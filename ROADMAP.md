@@ -1,0 +1,46 @@
+# GB/UNIX development roadmap
+
+Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-level interfaces, text-first shell with graphical input, immutable ROM base, versioned writable system overlays. No assumption of FUZIX binary compatibility.
+
+| Release | Scope | Status |
+|---|---|---|
+| 0.1 | Boot, shell, persistent text files | Implemented |
+| 0.2 | Hierarchical SRAM filesystem, descriptors, ABI | Implemented |
+| 0.2.1 | Merged VFS, ROMFS, larger SRAM extents, mount policy, migration | Implemented; emulator test pending |
+| 0.2.2 | Copy-on-write overlays, binary-safe storage, shared block allocator | Planned |
+| 0.2.3 | Version history, transactional activation, rollback and immutable recovery | Planned |
+| 0.3 | Native loader, memory allocator, PATH lookup, patch-aware dispatch | Planned |
+| 0.4 | Small C library, FUZIX-source utility ports | Planned |
+| 0.5 | Cooperative scheduler and IPC | Planned |
+| 0.6 | Serial drivers, DEVFS, PROCFS, optional external storage | Planned |
+| 0.7 | Native graphical toolkit | Planned |
+| 0.8 | Public SDK, desktop cross-compiler/runtime | Planned |
+| 0.9 | On-device programming | Planned |
+| 1.0 | Stable operating environment | Planned |
+
+## 0.2.2 acceptance criteria — writable system covers
+
+- Keep ROM immutable. Use stable ROM file IDs and explicit overlay metadata; do not confuse legacy root shadowing with a patch.
+- Resolve active replacement first, ROM base otherwise. Historical revisions are not automatically active. Direct writes to immutable ROM remain rejected; patch commands stage modifications explicitly.
+- Introduce binary-safe length-based storage and reusable blocks. Maintain a documented SRAM budget, storage exhaustion checks and migration from format 3.
+- First prove a replacement of `/boot/version` (ordinary data) and a ROM text resource; the same lookup must work through shell and descriptor ABI. Provide a factory view that bypasses covers.
+- Stage a replacement, validate base identity/checksum and length, then activate. On failed validation or insufficient space leave the original active. No execution patches until loader and recovery are present.
+
+## 0.2.3 acceptance criteria — history and recovery
+
+- Per-file revision IDs, active revision pointer, previous revision retention and factory revision 0. Full replacement first; optional differential patches later, with explicit base checksum and bounded reconstruction.
+- Commit staged data and checksum before switching active metadata. Use redundant commit records with checksums or an equivalent crash-safe protocol. Test interruption at each write boundary.
+- `patch list`, `patch stage`, `patch commit`, `patch history`, `patch rollback`, `patch restore`, `patch verify`, `patch gc` (names subject to input constraints). Keep revision metadata outside the visible merged namespace or expose it through explicit read-only views.
+- Immutable ROM recovery path: boot chord before overlay activation, factory boot ignores covers, preserve user data, and validate patches. Boot success marker and fallback after failed boot.
+- Test reboot, rollback across multiple revisions, storage exhaustion, corrupt data/metadata and interrupted commit. Keep the last known-good revision pinned. Do not enable native code patches until 0.3.
+
+## 0.3 acceptance criteria — executable and dispatch integration
+
+- Implement independent SM83 program loading and a versioned ABI, memory reservations, bounds checks and exit to shell. Support ROM-backed native code and bounded executable WRAM region; do not assume SRAM capacity equals directly mapped executable memory.
+- Use stable file identity and entry metadata for actual executable files in `/bin` and `/usr/bin`; existing text manifests are only interim descriptors. PATH resolver consults active cover. Factory executable must always remain available to recovery.
+- Introduce writable dispatch for selected patchable kernel services; immutable boot and recovery are not replaceable. Validate ABI, base hash, entry points and memory budget before activation. No hardware memory isolation; native patches are trusted code.
+- Test original and patched execution, manual rollback, rejection of malformed or oversized programs, and boot with all covers disabled.
+
+## Constraints and decisions
+
+The standard build uses 32 KiB ROM and 8 KiB SRAM, on stock GBC hardware. A custom cartridge may expand storage later but is not required for the current build. 0.2.1 uses fixed extents rather than a shared allocator to preserve existing file IDs and simplify migration; this is interim. Device files, live proc files, native executable covers, real rollback and crash-safe commits are not implemented in 0.2.1.

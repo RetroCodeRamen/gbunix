@@ -4,7 +4,7 @@ Models CPU flags, stack, WRAM, cartridge SRAM enable and basic LCD/joypad regist
 """
 from pathlib import Path
 P=Path(__file__).resolve().parent
-rom=(P/'gbunix-0.2.gbc').read_bytes()
+rom=(P/'gbunix-0.2.1.gbc').read_bytes()
 sym={name:int(addr,16) for addr,name in (l.split() for l in (P/'symbols.txt').read_text().splitlines())}
 class CPU:
  def __init__(self,sram=None):
@@ -109,7 +109,7 @@ def check():
  assert len(rom)==32768 and rom[0x147]==0x1b and rom[0x149]==2
  assert ((sum(rom[0x134:0x14e])+25)&255)==0
  assert (sum(rom[:0x14e])+sum(rom[0x150:]))&65535==int.from_bytes(rom[0x14e:0x150],'big')
- c=CPU().boot();assert 'GB/UNIX ready.' in c.text();assert c.sram[:4]==b'GBU\2';assert c.m[0x9800:0x9811]==b'GB/UNIX  ALPHA 0.'
+ c=CPU().boot();assert 'GB/UNIX ready.' in c.text();assert c.sram[:4]==b'GBU\3';assert c.m[0x9800:0x9813]==b'GB/UNIX ALPHA 0.2.1'
  c.press(16);assert c.m[0xc020]==ord('q');c.press(1);c.press(16);assert c.m[0xc020:0xc022]==b'qw';c.press(32);assert c.m[0xc020:0xc022]==b'q\0';c.press(64);c.press(16);assert c.m[0xc020:0xc022]==b'qW';c.press(96);assert c.m[0xc000]==0
  c.press(4);assert c.m[0xc001]==31;c.press(8);assert c.m[0xc001]==1;c.press(2);assert c.m[0xc001]==0;c.press(128);assert 'write PATH TEXT' in c.text()
  cases=[('pwd','/home'),('ls','(empty)'),('ls /','home/'),('mkdir work','Saved.'),('mkdir work','Already exists.'),('cd work','/home/work'),('write a hello','Saved.'),('cat a','hello'),('append a world','Saved.'),('cat a','helloworld'),('touch a','Saved.'),('cat a','helloworld'),('mkdir sub','Saved.'),('cd sub','/home/work/sub'),('cat ../a','helloworld'),('write b hi','Saved.'),('cat /home/work/sub/b','hi'),('cd b','Not a directory.'),('mkdir b/sub','Invalid path/name.'),('cd /','/'),('ls /home/work','a\nsub/'),('rm /home/work','Is a directory.'),('rmdir /home/work','Directory not empty.'),('rmdir /home','Directory busy.'),('rmdir /','Directory busy.'),('rm /home/work/sub/b','Removed.'),('rmdir /home/work/sub','Removed.'),('cd /home/work/./../','/home'),('touch abcdefghijkl','Invalid path/name.'),('touch missing/x','Invalid path/name.'),('cat missing','File not found.'),('write demo echo hi;echo bye','Saved.'),('run demo','hi\nbye'),('write loop run loop','Saved.'),('run loop','Nested run blocked.'),('echo Hello world','Hello world'),('stat','5/24 records used.'),('ver','GB/UNIX alpha 0.2'),('abi','ABI 1: CALL $3000'),('bogus','Unknown command.'),('clear','')]
@@ -133,7 +133,7 @@ def check():
  assert f.command('rm f0')=='Removed.';assert f.command('touch reuse')=='Saved.'
  # Existing 0.1 SRAM image migration, including holes and data in original slot 3.
  old=bytearray(8192);old[:4]=b'GBU\1';old[16:22]=b'notes\0';old[28:35]=b'legacy\0';old[208:213]=b'last\0';old[220:224]=b'yes\0'
- m=CPU(old).boot();assert m.command('cat notes')=='legacy';assert m.command('cat last')=='yes';assert m.command('ls /')=='home/';assert m.command('stat').startswith('3/24');assert CPU(old).boot().command('cat notes')=='legacy'
+ m=CPU(old).boot();assert m.command('cat notes')=='legacy';assert m.command('cat last')=='yes';assert 'home/' in m.command('ls /');assert m.command('stat').startswith('3/24');assert CPU(old).boot().command('cat notes')=='legacy'
  # Call actual fixed ABI entry addresses, not internal labels.
  a=CPU().boot(); base=0xc800; buf=0xc900
  def abi(i, path=None, fd=0, count=0, payload=None):
@@ -146,8 +146,41 @@ def check():
  assert abi(2,fd=1,count=1,payload=b'X')==(1,0);assert abi(1,fd=1,count=5)==(2,0);assert a.m[buf:buf+2]==b'lo';assert abi(1,fd=1,count=5)==(0,0)
  assert abi(0,path='file')==(2,0);assert abi(0,path='file')==(3,0);assert abi(0,path='file')==(255,1);assert abi(9,path='nope')==(255,1)
  assert abi(3,fd=3)==(0,0);assert abi(3,fd=3)==(255,1);assert abi(3,fd=9)==(255,1)
- assert abi(4,fd=0)==(0,0);assert abi(2,fd=0,count=44,payload=b'z'*44)==(44,0);assert abi(2,fd=0,count=1,payload=b'!')==(255,1)
+ assert abi(4,fd=0)==(0,0);assert abi(2,fd=0,count=250,payload=b'z'*250)==(250,0);assert abi(2,fd=0,count=1,payload=b'!')==(255,1)
  assert abi(5,fd=0)==(0,0);assert abi(2,fd=0,count=3,payload=b'a\0b')==(255,1);assert abi(2,fd=0,count=3,payload=b'new')==(3,0)
  assert abi(3,fd=0)==(0,0);assert abi(3,fd=1)==(0,0);assert abi(3,fd=2)==(0,0);assert a.command('cat file')=='new';assert a.command('cat nope')=='File not found.'
+ # ROM VFS and writable mount integration, through shell and actual ABI.
+ v=CPU().boot()
+ checks=[('cat /boot/version','GB/UNIX alpha 0.2.1'),('cat /bin/ls','builtin ls'),('cat /lib/abi','CALL $3000'),('ls /bin','help\nls\ncat'),('cd /bin','/bin'),('pwd','/bin'),('cd ..','/'),('mkdir /bin/new','Read-only ROM.'),('touch /boot/new','Read-only ROM.'),('write /boot/version x','Read-only ROM.'),('append /bin/ls x','Read-only ROM.'),('rm /bin/ls','Read-only ROM.'),('rmdir /lib','Read-only ROM.'),('rename /boot/version x','Read-only ROM.'),('write /etc/config yes','Saved.'),('cat /etc/config','yes'),('write /usr/bin/demo echo OK','Saved.'),('run /usr/bin/demo','OK'),('mkdir /usr/test','Saved.'),('cd /usr/test','/usr/test'),('rename /usr/test work','Renamed.'),('pwd','/usr/work'),('cd /home','/home'),('touch a','Saved.'),('rename a b','Renamed.'),('rename b .','Invalid path/name.'),('cat a','File not found.'),('cat /boot/version','GB/UNIX alpha 0.2.1'),('mount','Root: merged')]
+ for cmd,expected in checks:
+  got=v.command(cmd);assert expected in got,(cmd,expected,got)
+ assert CPU(v.sram).boot().command('cat /etc/config')=='yes'
+ assert CPU(v.sram).boot().command('run /usr/bin/demo')=='OK'
+ # Check scrollback includes all VFS directories and all 22 command records.
+ v.command('ls /'); output=bytes(v.m[0xc400:0xc680]);assert all(x in output for x in (b'home/',b'bin/',b'boot/',b'lib/',b'etc/',b'usr/',b'dev/',b'proc/'))
+ v.command('ls /bin'); output=bytes(v.m[0xc400:0xc680]);assert b'rename' in output and b'help3' in output
+ # Test real legacy v2 record migration and conflict recovery without data loss.
+ old2=bytearray(8192);old2[:4]=b'GBU\2'
+ def oldrec(i,name,payload,parent,kind):
+  off=16+64*i;old2[off:off+len(name)+1]=name.encode()+b'\0';old2[off+12:off+13+len(payload)]=payload+b'\0';old2[off+62]=parent;old2[off+63]=kind
+ oldrec(4,'home',b'',255,2);oldrec(0,'bin',b'',255,2);oldrec(1,'legacy',b'L'*49,0,1);oldrec(23,'last',b'end',4,1)
+ m2=CPU(old2).boot();assert old2[:4]==b'GBU\3';assert m2.command('cat /home/last')=='end';assert m2.command('cat /bin/legacy').replace('\n','')=='L'*49
+ m2.command('ls /');assert bytes(m2.m[0xc400:0xc680]).count(b'bin/')==1
+ assert m2.command('rename /bin oldbin')=='Renamed.';assert m2.command('cat /bin/ls')=='builtin ls';assert m2.command('cat /oldbin/legacy').replace('\n','')=='L'*49
+ assert CPU(old2).boot().command('cat /home/last')=='end'
+ # ABI read-only semantics and 255-byte boundary. Reuse ABI helper with new CPU.
+ a=CPU().boot();assert abi(0,path='/boot/version')==(0,0);assert abi(1,fd=0,count=255)==(19,0);assert a.m[buf:buf+19]==b'GB/UNIX alpha 0.2.1';assert abi(1,fd=0,count=1)==(0,0)
+ assert abi(2,fd=0,count=1,payload=b'X')==(255,1);assert abi(5,fd=0)==(255,1);assert abi(4,fd=0)==(0,0);assert abi(3,fd=0)==(0,0);assert abi(9,path='/boot/version')==(255,1);assert abi(9,path='/bin/new')==(255,1);assert abi(10,path='/lib/new')==(255,1)
+ assert abi(9,path='big')==(0,0);payload=bytes(65+i%26 for i in range(255));assert abi(2,fd=0,count=255,payload=payload)==(255,0);assert abi(2,fd=0,count=1,payload=b'Z')==(255,1);assert abi(3,fd=0)==(0,0)
+ assert abi(0,path='big')==(0,0);assert abi(1,fd=0,count=255)==(255,0);assert bytes(a.m[buf:buf+255])==payload;assert abi(1,fd=0,count=1)==(0,0);assert abi(3,fd=0)==(0,0)
+ # Ensure each extent is disjoint, including highest slot, and survives reboot.
+ x=CPU().boot()
+ for i in range(23):assert x.command('touch f'+str(i))=='Saved.'
+ a=x;assert abi(0,path='f22')==(0,0);assert abi(2,fd=0,count=255,payload=b'Q'*255)==(255,0);assert abi(3,fd=0)==(0,0);assert x.sram[0x1e00:0x1eff]==b'Q'*255;assert x.sram[0x1eff]==0
+ assert CPU(x.sram).boot().command('cat f21')==''
+ # Scripts can exceed the old 49-byte record limit, but individual commands cannot overflow the interactive buffer.
+ x=CPU().boot();assert x.command('write demo echo one;echo two')=='Saved.';assert x.command('append demo ;echo three;echo four')=='Saved.';assert x.command('append demo ;echo five;echo six')=='Saved.';assert 'six' in x.command('run demo')
+ a=x;assert abi(9,path='long')==(0,0);assert abi(2,fd=0,count=43,payload=b'echo '+b'A'*38)==(43,0);assert abi(3,fd=0)==(0,0);assert 'Script command >37B.' in x.command('run long')
+ print(f'PASS: {len(checks)} new VFS shell checks, root/bin scrollback, ROM write protection via ABI, writable mounts, v2 migration with shadowed names, 255-byte reads/writes and EOF, highest extent isolation, longer scripts and overflow guard.')
  print(f'PASS: ROM header/checksums, boot, VRAM banner, keyboard and joypad command entry; {len(cases)} shell cases; nested directories, script execution, persistence, full storage and scrollback, 0.1 save migration, fixed-address ABI descriptor allocation/read/write/EOF/overflow/truncate/close/errors.')
 if __name__=='__main__':check()

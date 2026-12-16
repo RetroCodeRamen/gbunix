@@ -1,10 +1,35 @@
-# GB/UNIX Alpha 0.3.3 — dense SRAM, native applications and ABI v4
+# GB/UNIX Alpha 0.4.0 — C SDK and Unix utilities
+
+Release highlights: nine separately C-compiled native GBX applications; two substantive FUZIX-source-inspired adaptations (`wc`, `cmp`), original `head`/`grep` subsets, equivalent `true`/`false`, and C examples. Existing kernel ABI v4 and filesystem v8 retained because they work for this slice, not for backwards compatibility. Use the new demo save. The ROM itself contains the kernel and original built-ins; the C applications are installed in `/usr/bin` on the supplied save.
+
+Close the emulator, rename `gbunix-0.4.0-demo.sav` to `gbunix-0.4.0.sav` and put it where your emulator expects raw battery saves. Launch `gbunix-0.4.0.gbc`. Try:
+
+```
+chello one two
+wc sample.txt
+head -2 sample.txt
+cmp sample.txt same.txt
+cmp sample.txt other.txt
+grep alpha sample.txt
+cfile
+cblock
+true
+false
+```
+
+The C SDK is experimental, not SDCC or full C/POSIX. See [C SDK guide](c_sdk/README.md) and [port provenance](c_sdk/PORTS.md) for restrictions and reproducible build commands. Full emulator/hardware validation remains outstanding. This release's full storage stress test was not rerun; the prior release passed it and the current shorter cross-bank test passed.
+
+---
+
+## Prior operating environment documentation (updated release filenames)
+
+# GB/UNIX Alpha 0.4.0 — dense SRAM, native applications and ABI v4
 
 An original, native SM83 operating environment inspired by FUZIX. Not a FUZIX port or POSIX-compatible OS. This release targets Game Boy Color exclusively (CGB header 0xC0), with MBC5 + SRAM + battery, no rumble (type 0x1B). ROM is 32 KiB; the standard mapper supports up to 8 MiB ROM and 128 KiB SRAM. The ROM declares the full 128 KiB SRAM (header 0x149 = 0x04); physical cartridges must actually provide it. The kernel and ROM directory currently remain in banks 0 and 1; far-ROM resource support is future work. No custom cartridge mapper required.
 
 ## Build and run
 
-Open `gbunix-0.3.3.gbc` in CGB mode in a Game Boy emulator. The build is reproducible with Python 3 alone:
+Open `gbunix-0.4.0.gbc` in CGB mode in a Game Boy emulator. The build is reproducible with Python 3 alone:
 
 ```
 python build.py
@@ -58,8 +83,8 @@ System directories are `/bin`, `/boot`, `/lib`, `/etc`, `/home`, `/usr`, `/dev`,
 First boot the ROM and close the emulator so its raw SRAM save is flushed. The offline tool validates the allocation map, chains, ownership and checksums, and can import a file into `/home` using a new output save:
 
 ```sh
-python save_tool.py check gbunix-0.3.3.sav
-python save_tool.py import gbunix-0.3.3.sav demo.txt demo.txt imported.sav
+python save_tool.py check gbunix-0.4.0.sav
+python save_tool.py import gbunix-0.4.0.sav demo.txt demo.txt imported.sav
 python save_tool.py check imported.sav
 ```
 
@@ -82,7 +107,7 @@ patch factory /boot/version
 patch list
 ```
 
-Before commit, `cat` returns `GB/UNIX alpha 0.3.3`. After commit it returns `custom-v`; `patch factory` always returns the ROM original. Reboot and check persistence. Restore the original:
+Before commit, `cat` returns `GB/UNIX alpha 0.4.0`. After commit it returns `custom-v`; `patch factory` always returns the ROM original. Reboot and check persistence. Restore the original:
 
 ```
 patch restore /boot/version
@@ -152,13 +177,13 @@ Protocol: 0xA7 magic, 8-bit payload length, payload, CRC-8 (poly 0x07, init 0, o
 
 ## Native apps
 
-For immediate testing copy `gbunix-0.3.3-demo.sav` beside the ROM as `gbunix-0.3.3.sav` while the emulator is closed. Back up any existing save first. Run `ls /usr/bin`, `hello`, `args hello world`, `filedemo`, `cat /home/app.txt`, `allocdemo`, `bigdemo`, or `bankdemo`. The six applications were built separately by app_sdk.py; they are not built-in kernel commands.
+For immediate testing copy `gbunix-0.4.0-demo.sav` beside the ROM as `gbunix-0.4.0.sav` while the emulator is closed. Back up any existing save first. Run `ls /usr/bin`, `hello`, `args hello world`, `filedemo`, `cat /home/app.txt`, `allocdemo`, `bigdemo`, or `bankdemo`. The six applications were built separately by app_sdk.py; they are not built-in kernel commands.
 
 Build examples: `python app_sdk.py examples apps`. Pack an independently assembled flat SM83 image linked at D000: `python app_sdk.py pack program.bin program.gbx`. Install into an initialized raw save: `python save_tool.py import old.sav program.gbx program new.sav --bin`. The output is a new file; rename it to match the ROM after closing your emulator. Use `program your arguments` to launch it, or a path like `/home/program` for a program imported without --bin. `run` continues to execute text scripts. The ABI and application format are documented in ABI.md.
 
 Native overlays: import a GBX under /home (e.g. cover), then `patch stage /bin/echo cover`, `patch commit /bin/echo`, `echo test`. `patch restore /bin/echo` restores factory behavior. Factory mode skips native execution. The first boot after an interrupted native app enters factory mode; `patch normal` explicitly allows apps again. There is no forced timeout, hardware isolation or arbitrary kernel hook support. A native program must be trusted and return normally.
 
-## Alpha 0.3.3 quick test
+## Alpha 0.4.0 quick test
 
 Use a fresh save or the supplied demo save. The filesystem is v8; GBX/3 executables remain rejected by ABI v4. The demo save contains six independently built apps and two hook files in /home.
 

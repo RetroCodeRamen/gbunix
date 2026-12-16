@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
-"""Generate a fresh v8 save using the actual ROM boot and offline installer."""
+"""Fresh v8 save with independent assembly and C applications."""
 from pathlib import Path
 from test import CPU
 from app_sdk import examples,upper_hook
-from save_tool import import_file, inspect
+from save_tool import import_file,inspect
+P=Path(__file__).resolve().parent
 s=CPU().boot().sram
-for name, data in examples().items(): s=import_file(s,name,data,53)
+for name,data in examples().items():s=import_file(s,name,data,53)
+for name in ('chello','cfile','cblock','wc','cmp','head','grep','true','false'):
+    s=import_file(s,name,(P/'apps'/name).read_bytes(),53)
 s=import_file(s,'upper',upper_hook())
 s=import_file(s,'identity',b'GBH\x01\xc9')
 s=import_file(s,'largecover',examples()['bigdemo'])
+s=import_file(s,'sample.txt',b'alpha beta\ngamma delta\nalpha again\nlast line\n')
+s=import_file(s,'same.txt',b'alpha beta\ngamma delta\nalpha again\nlast line\n')
+s=import_file(s,'other.txt',b'alpha beta\ngamma Zelta\nalpha again\nlast line\n')
 assert not inspect(s)[2]
-Path(__file__).with_name('gbunix-0.3.3-demo.sav').write_bytes(s)
+(P/'gbunix-0.4.0-demo.sav').write_bytes(s)

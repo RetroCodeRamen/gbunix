@@ -14,7 +14,8 @@ Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-le
 | 0.3.1 | Terminal hook, boot-success marker, banked application data | Implemented |
 | 0.3.2 | Multi-block executable covers, link integrity | Implemented |
 | 0.3.3 | Dense storage redesign and length validation | Implemented; instruction-tested |
-| 0.4 | Small C library, FUZIX-source utility ports | Planned |
+| 0.4.0 | Restricted native C compiler, partial libc, adapted Unix utilities | Implemented; instruction-tested |
+| 0.4.1 | Full SDCC/GBDK toolchain integration, improve C ABI and standard streams | Next |
 | 0.5 | Cooperative scheduler and IPC | Planned |
 | 0.6 | Serial and IR device drivers, DEVFS, PROCFS, file/patch transport with ACK and retries, optional external storage | Planned |
 | 0.7 | Native graphical toolkit | Planned |
@@ -103,3 +104,9 @@ We control the whole project and there are no external consumers yet. Break inte
 - Full 240-block runtime write/reclaim verified, plus boundary tests, partial writes at the file limit and pool limit, malformed length rejection, native execution, hook rollback, history and journal fault injection. Stronger checksums and on-device full fsck remain outstanding.
 - Next 0.4: minimal C runtime and FUZIX-source utility ports, standard streams and argument handling, begin with separately compiled simple utilities and a reproducible compiler toolchain. Future native bank-aware executable support, robust transport, scheduler and UI remain planned.
 - Compatibility policy unchanged: no backward compatibility requirement before 1.0; change internal structures freely when useful.
+
+## 0.4.0 outcome
+
+- Independent C-to-SM83 restricted compiler and partial libc, argc/argv, stdout/stderr, numeric descriptors and chunked binary I/O; nine compiled apps with demo save. Two FUZIX adaptations (`wc`, `cmp`), original `head` and `grep`, equivalent `true` and `false`.
+- SDCC/GBDK unavailable in this build environment; compiler is intentionally incomplete and not standard C. Prioritize SDCC integration, conventional signed semantics and real stdin/stdio in 0.4.1 before wider FUZIX imports. Then 0.5 multitasking/IPC.
+- Preserve no alpha backward compatibility unless useful. Review compatibility at 1.0. Native apps remain limited to 4096-byte images.

@@ -1,0 +1,11 @@
+# Utility provenance and differences
+
+The FUZIX reference sources were inspected at the following URLs. Direct repository downloads were unavailable; the two substantive adaptations below are rewritten for the constrained runtime, not verbatim builds of upstream files. No FUZIX kernel or full FUZIX libc is included.
+
+- **wc** — based on the public-domain implementation by David L. Messer (1986-02-10), heavily modified by Andy Tanenbaum, as published in [FUZIX Applications/util/wc.c](https://github.com/EtchedPixels/FUZIX/blob/master/Applications/util/wc.c). This adaptation retains line/word/byte counting, including upstream form-feed line handling, uses chunked numeric-descriptor reads, counts a final unterminated word, and handles one explicit file. No flags, stdin, aggregate totals, or formatted output width.
+- **cmp** — based on [FUZIX Applications/util/cmp.c](https://github.com/EtchedPixels/FUZIX/blob/master/Applications/util/cmp.c), Copyright (c) 1993 by David I. Bell. Permission is granted to use, distribute, or modify this source, provided that this copyright notice remains intact. Adaptation retains buffered comparison, size/content distinction and zero-based difference offsets, with smaller buffers and no stat/inode optimization. Exit 0 equal, 1 different, 2 error. Different lengths are reported when the common prefix matches.
+- **head** — new GB/UNIX C implementation, not a FUZIX source port. `head [-N] FILE`, default 10 lines. No stdin, multiple files, or `-n N` syntax.
+- **grep** — new GB/UNIX C implementation, literal case-sensitive search (not regular expressions). `grep TEXT FILE`; line limit 128 bytes; embedded NUL rejected. Exit 0 match, 1 no match, 2 error. No options or stdin.
+- **true/false** — trivial equivalent implementations of the FUZIX utilities; exit 0/1 respectively.
+
+Reference: https://github.com/EtchedPixels/FUZIX (project has since moved to Codeberg). All modifications and source files are in `ports/`.

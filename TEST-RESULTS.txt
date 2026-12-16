@@ -1,0 +1,1 @@
+PASS: ROM header/checksums, boot, VRAM banner, D-pad/keyboard, 21 shell cases, end-to-end joypad file creation, touch preservation, script execution and recursion guard, SRAM reboot persistence.

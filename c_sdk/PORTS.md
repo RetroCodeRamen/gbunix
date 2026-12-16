@@ -9,3 +9,9 @@ The FUZIX reference sources were inspected at the following URLs. Direct reposit
 - **true/false** — trivial equivalent implementations of the FUZIX utilities; exit 0/1 respectively.
 
 Reference: https://github.com/EtchedPixels/FUZIX (project has since moved to Codeberg). All modifications and source files are in `ports/`.
+
+### 0.4.1 additions
+
+- `basename` and `dirname`: original GB/UNIX C implementations informed by FUZIX utility behavior ([basename](https://github.com/EtchedPixels/FUZIX/blob/master/Applications/util/basename.c), [dirname](https://github.com/EtchedPixels/FUZIX/blob/master/Applications/util/dirname.c)). Not verbatim upstream code or new authentic source ports. Support simple path arguments, trailing slash handling, and optional suffix for basename; no flags or multiple paths.
+- `capture`: original console-to-file utility, `capture FILE` truncates then reads lines until B+Start EOF.
+- `readline`, `streamdemo`, `fmtdemo`: original native C examples of interactive stdin, standard-style file streams and literal formatting.

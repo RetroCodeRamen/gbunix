@@ -5,6 +5,8 @@ from pathlib import Path
 from pycparser import c_ast as C, c_parser
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from app_sdk import App
+try: from .format_lower import lower
+except ImportError: from format_lower import lower
 ROOT=Path(__file__).resolve().parent
 # Type representation: scalar 'int' or 'char', ('ptr', type), ('array', type, length).
 def typ(n):
@@ -32,7 +34,7 @@ class Compiler:
    elif isinstance(node,C.Decl) and not isinstance(node.type,C.FuncDecl):
     t=typ(node.type); lab=self.reserve('global_'+node.name,t);self.globals[node.name]=(lab,t)
     if node.init:self.init.append((node.name,node.init))
-  self.builtins={'kopen':(2,self.kopen),'kread':(3,self.kread),'kwrite':(3,self.kwrite),'kclose':(1,self.kclose),'kputc':(1,self.kputc),'kputs':(1,self.kputs),'kalloc':(1,self.kalloc),'kexit':(1,self.kexit),'kseek':(2,self.kseek),'ktruncate':(1,self.ktruncate)}
+  self.builtins={'kopen':(2,self.kopen),'kread':(3,self.kread),'kwrite':(3,self.kwrite),'kclose':(1,self.kclose),'kputc':(1,self.kputc),'kputs':(1,self.kputs),'kalloc':(1,self.kalloc),'kexit':(1,self.kexit),'kseek':(2,self.kseek),'ktruncate':(1,self.ktruncate),'kgetchar':(0,self.kgetchar),'kend':(1,self.kend)}
  def reserve(self,n,t):
   lab='v_'+n+'_'+str(len(self.data));nbytes=size(t)
   if not 0<nbytes<=4096:raise ValueError('invalid object size')
@@ -79,7 +81,7 @@ class Compiler:
   raise ValueError('unsupported lvalue '+type(n).__name__)
  def truth(self):self.e(0x7c,0xb5)
  def boolval(self,jump):
-  yes,end=self.unique(),self.unique();self.op(jump,yes);self.op(0x21,0);self.op(0xc3,end);self.label(yes);self.op(0x21,1);self.label(end)
+  end=self.unique();self.op(0x21,0);self.op({0xca:0xc2,0xc2:0xca,0xda:0xd2,0xd2:0xda}[jump],end);self.e(0x23);self.label(end)
  def number(self,n):
   if n.type=='char':return ord(ast.literal_eval(n.value))
   return int(re.sub(r'[uUlL]+$','',n.value),0)
@@ -156,9 +158,11 @@ class Compiler:
  def kwrite(self):
   self.e(0xc1,0xe1,0xd1,0x78,0xb7);bad,term,end=self.unique(),self.unique(),self.unique();self.op(0xc2,bad);self.e(0x7b,0xfe,1);self.op(0xca,term);self.e(0xfe,2);self.op(0xca,term);self.e(0xd6,3,0x47);self.op(0xda,bad);self.op(0xcd,0x3006);self.status();self.op(0xc3,end)
   self.label(term);self.e(0xc5);loop,done=self.unique(),self.unique();self.label(loop);self.e(0x79,0xb7);self.op(0xca,done);self.e(0x2a,0xe5,0xc5);self.op(0xcd,0x3015);self.e(0xc1,0xe1,0x0d);self.op(0xc3,loop);self.label(done);self.e(0xe1);self.op(0xc3,end);self.label(bad);self.op(0x21,65535);self.label(end)
+ def kend(self):self.e(0xe1,0x7d,0xd6,3,0x47);self.op(0xcd,0x300c);self.status()
  def kclose(self):self.e(0xe1,0x7d,0xd6,3,0x47);self.op(0xcd,0x3009);self.status()
  def ktruncate(self):self.e(0xe1,0x7d,0xd6,3,0x47);self.op(0xcd,0x300f);self.status()
  def kseek(self):self.e(0xe1,0xd1,0x7b,0xd6,3,0x47);self.op(0xcd,0x3030);self.status()
+ def kgetchar(self):self.op(0xcd,0x3042);self.status()
  def kputc(self):self.e(0xe1,0xe5,0x7d);self.op(0xcd,0x3015);self.e(0xe1)
  def kputs(self):self.e(0xe1);self.op(0xcd,0x3018);self.op(0x21,0)
  def kalloc(self):self.e(0xc1);self.op(0xcd,0x3033)
@@ -181,7 +185,9 @@ class Compiler:
    else:self.op(0x21,0)
    self.e(0xc9)
   elif isinstance(n,C.If):
-   other,end=self.unique(),self.unique();self.expr(n.cond);self.truth();self.op(0xca,other);self.stmt(n.iftrue);self.op(0xc3,end);self.label(other);self.stmt(n.iffalse);self.label(end)
+   other,end=self.unique(),self.unique();self.expr(n.cond);self.truth();self.op(0xca,other);self.stmt(n.iftrue)
+   if n.iffalse is not None:self.op(0xc3,end)
+   self.label(other);self.stmt(n.iffalse);self.label(end)
   elif isinstance(n,(C.While,C.For)):
    top,cont,end=self.unique(),self.unique(),self.unique();self.loop.append((cont,end));old=self.env.copy()
    if isinstance(n,C.For):self.stmt(n.init)
@@ -215,13 +221,15 @@ class Compiler:
    if f in path:raise ValueError('recursive functions not supported')
    for g in self.graph.get(f,[]):visit(g,path|{f})
   visit('main',set())
-  for l,b in self.data.items():self.label(l);self.a.code.extend(b)
+  used={name for _,name in self.a.fix}
+  for l,b in self.data.items():
+   if l in used:self.label(l);self.a.code.extend(b)
   return self.a.finish()
 def compile_file(path,name=None):
  # Host preprocessor only; target code is emitted by this compiler, not host GCC.
  src=subprocess.run(['cpp','-P','-nostdinc','-I',str(ROOT/'include'),str(path)],check=True,capture_output=True,text=True).stdout
  rt=subprocess.run(['cpp','-P','-nostdinc','-I',str(ROOT/'include'),str(ROOT/'runtime.c')],check=True,capture_output=True,text=True).stdout
- tree=c_parser.CParser().parse(rt+'\n'+src,filename=str(path));return Compiler(tree).finish(name or path.stem)
+ tree=c_parser.CParser().parse(rt+'\n'+src,filename=str(path));return Compiler(lower(tree)).finish(name or path.stem)
 def main():
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('source',type=Path);p.add_argument('output',type=Path);p.add_argument('--name');a=p.parse_args();data=compile_file(a.source,a.name);a.output.write_bytes(data);print(f'{a.output}: {len(data)-8} bytes native image')
 if __name__=='__main__':main()

@@ -26,7 +26,9 @@ int read(int fd, char *buf, unsigned int count) {
     unsigned int done = 0;
     unsigned int chunk;
     int got;
-    if (fd < 3 || fd > 6 || count > 32767) return -1;
+    if (count > 32767) return -1;
+    if (fd == 0) { while (done < count) { got=kgetchar(); if(got==-1) break; buf[done++]=got; if(got==10) break; } return done; }
+    if (fd < 3 || fd > 6) return -1;
     while (done < count) {
         chunk = count - done;
         if (chunk > 255) chunk = 255;
@@ -55,7 +57,49 @@ int write(int fd, const char *buf, unsigned int count) {
 int putchar(int c) { return kputc(c); }
 int print(const char *s) { kputs(s); return 0; }
 int puts(const char *s) { kputs(s); kputc('\n'); return 0; }
-int fgetc(int fd) { char ch; int r = kread(fd,&ch,1); if (r != 1) return -1; return ch; }
+/* Opaque FILE* tokens: fd + 1. Never dereference. */
+char stream_state[7];
+FILE *fopen(const char *path,const char *mode) {
+    int fd;
+    if(!mode[0] || (mode[1] && (mode[1]!='b' || mode[2]))) return 0;
+    if (mode[0]=='r') fd=open(path,0);
+    else if (mode[0]=='w' || mode[0]=='a') {
+        fd=open(path,1); if(fd==-1) return 0;
+        if(mode[0]=='w') { if(truncate(fd)==-1) { close(fd); return 0; } }
+        else { if(kend(fd)==-1) { close(fd); return 0; } }
+    } else return 0;
+    if(fd==-1) return 0;
+    if(mode[0]=='r') stream_state[fd]=4; else stream_state[fd]=8; return (FILE *)(fd+1);
+}
+int fclose(FILE *f) { int fd=(int)f-1; if(fd<3 || fd>6) return -1; stream_state[fd]=0; return close(fd); }
+int fgetc(FILE *f) {
+    int fd=(int)f-1; char ch; int r;
+    if(fd==0) { r=kgetchar(); if(r==-1) stream_state[0]|=1; return r; }
+    if(fd>6) return -1;
+    if(!(stream_state[fd]&4)) { stream_state[fd]|=2; return -1; }
+    r=kread(fd,&ch,1); if(r!=1) { if(r==0) stream_state[fd]|=1; else stream_state[fd]|=2; return -1; } return ch;
+}
+int getchar(void) { return fgetc(stdin); }
+int fputc(int c,FILE *f) {
+    int fd=(int)f-1; char ch=c;
+    if(fd>6) return -1;
+    if(!fd || (fd>=3 && !(stream_state[fd]&8))) { stream_state[fd]|=2; return -1; }
+    if(kwrite(fd,&ch,1)!=1) { stream_state[fd]|=2; return -1; } return ch;
+}
+int fputs(const char *s,FILE *f) { while(*s) { if(fputc(*s++,f)==-1) return -1; } return 0; }
+int feof(FILE *f) { int fd=(int)f-1; if(fd>6) return 0; return stream_state[fd]&1; }
+int ferror(FILE *f) { int fd=(int)f-1; if(fd>6) return 1; return stream_state[fd]&2; }
+void clearerr(FILE *f) { int fd=(int)f-1; if(fd<=6) stream_state[fd]&=12; }
+char *fgets(char *s,int n,FILE *f) { int i=0,c; if(n==0 || n>32767) return 0; while(i+1<n) { c=fgetc(f); if(c==-1) { if(!i) return 0; break; } s[i++]=c; if(c==10) break; } s[i]=0; return s; }
+unsigned int fread(char *s,unsigned int size,unsigned int count,FILE *f) {
+    unsigned int i=0,j; int c; if(!size) return 0;
+    while(i<count) { j=0; while(j<size) { c=fgetc(f); if(c==-1) return i; *s++=c; j++; } i++; } return i;
+}
+unsigned int fwrite(const char *s,unsigned int size,unsigned int count,FILE *f) {
+    unsigned int i=0,j; if(!size) return 0;
+    while(i<count) { j=0; while(j<size) { if(fputc(*s++,f)==-1) return i; j++; } i++; } return i;
+}
+
 void *malloc(unsigned int n) { return kalloc(n); }
 unsigned int strlen(const char *s) { unsigned int n=0; while (*s++) n++; return n; }
 int strcmp(const char *a,const char *b) { while (*a && *a == *b) { a++; b++; } return *a-*b; }
@@ -74,4 +118,42 @@ int print_uint(unsigned int n) {
         else place=0;
     }
     return 0;
+}
+
+char *strcpy(char *d,const char *s) { char *r=d; while((*d++=*s++)) {} return r; }
+char *strchr(const char *s,int c) { while(*s) { if(*s==c) return (char *)s; s++; } if(c==0) return (char *)s; return 0; }
+void *memcpy(char *d,const char *s,unsigned int n) { char *r=d; while(n) { *d++=*s++; n--; } return r; }
+void *memset(char *d,int c,unsigned int n) { char *r=d; while(n) { *d++=c; n--; } return r; }
+int memcmp(const char *a,const char *b,unsigned int n) { while(n) { if(*a!=*b) return *a-*b; a++; b++; n--; } return 0; }
+/* printf-family helpers. Specializations supply format literals at compile time. */
+int fmt_char(char *dest,unsigned int cap,unsigned int pos,int console,int c) {
+    if(console) kputc(c);
+    else if(cap && pos<cap-1) dest[pos]=c;
+    return 1;
+}
+int fmt_text(char *dest,unsigned int cap,unsigned int pos,int console,const char *s) {
+    unsigned int n=0;
+    if(!s) s="(null)";
+    while(*s) { fmt_char(dest,cap,pos+n,console,*s++); n++; }
+    return n;
+}
+int fmt_number(char *dest,unsigned int cap,unsigned int pos,int console,unsigned int n,int base,int is_signed,int upper) {
+    unsigned int place,digit,count=0; int started=0; int ch;
+    if(is_signed && n>=32768) { fmt_char(dest,cap,pos,console,'-'); count++; n=0-n; }
+    if(base==16) place=4096; else place=10000;
+    while(place) {
+        digit=0;
+        while(n>=place) { n-=place; digit++; }
+        if(digit || started || place==1) {
+            ch='0'+digit;
+            if(digit>9) { if(upper) ch='A'+digit-10; else ch='a'+digit-10; }
+            fmt_char(dest,cap,pos+count,console,ch); count++; started=1;
+        }
+        if(base==16) {
+            if(place==4096) place=256; else if(place==256) place=16; else if(place==16) place=1; else place=0;
+        } else {
+            if(place==10000) place=1000; else if(place==1000) place=100; else if(place==100) place=10; else if(place==10) place=1; else place=0;
+        }
+    }
+    return count;
 }

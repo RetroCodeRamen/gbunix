@@ -1,4 +1,4 @@
-# GB/UNIX C SDK — alpha 0.4.0
+# GB/UNIX C SDK — alpha 0.4.1
 
 This is a real experimental native-code compiler for a restricted subset of C. It uses the host C preprocessor and pycparser to parse source, then generates SM83 machine instructions and packages them as GBX/4. It does not execute C on the host, interpret C on the handheld, or select prewritten binary templates. This is not SDCC or a standards-conforming C compiler. SDCC/GBDK could not be installed or downloaded in the build environment; integration is still a development goal.
 
@@ -18,7 +18,7 @@ Compile any supported C source independently:
 
 ```
 python c_sdk/cc.py c_sdk/examples/chello.c hello.gbx --name hello
-python save_tool.py import gbunix-0.4.0-demo.sav hello.gbx myhello new.sav --bin
+python save_tool.py import gbunix-0.4.1-demo.sav hello.gbx myhello new.sav --bin
 ```
 
 Close the emulator before replacing its raw battery save with `new.sav` (renamed to match the ROM). Then type `myhello one two`. `argv[0]` is the compile-time name, not the invocation path; subsequent entries are split on ASCII spaces. Quoting/escaping is not implemented. `argv[argc]` is null. The shell limits command input to 37 characters.
@@ -27,9 +27,23 @@ Close the emulator before replacing its raw battery save with `new.sav` (renamed
 
 - Functions, direct calls, `main(void)` or `main(int argc, char **argv)`, local/global scalar variables, fixed-size one-dimensional arrays, pointers, address/dereference, pointer indexing, string and character literals.
 - If/else, while, for, break, continue, return, arithmetic addition/subtraction, bitwise &, |, ^, logical operators and comparisons, increment/decrement, compound assignments for supported operators.
-- All integer values use 16-bit modular arithmetic except `char` storage, which is unsigned 8-bit. Relational comparisons are **unsigned even for `int`**. Use `== -1` to test I/O failure. No general signed arithmetic semantics, multiplication/division/modulo, shifts, floating point, structs/unions, enums, typedefs, function pointers, variadics, switch, recursion or multiple translation units. Some syntax may parse but is not supported; this compiler is experimental and does not comprehensively validate C semantics or pointer safety. Local and parameter storage is static; no recursion or reentrancy. Zero-initialized image, code, static storage and heap share 4096 bytes. Kernel stack is separate but finite; avoid large expression depth. Return value low byte is shell exit status. `exit()` currently supported directly in main only. `malloc` uses a bump allocator and all memory is reclaimed at exit; no `free`.
-- Header names are familiar but interfaces are intentionally partial; no standard FILE abstraction, printf, live stdin, pipes, redirection, errno or complete POSIX compatibility. `fgetc` takes a numeric file descriptor, not FILE*. stdout/stderr (1/2) are the same terminal; fd 0 is reserved, and reads from it return -1. Files are descriptors 3–6. `open(path,0)` opens an existing file, `open(path,1)` creates or opens; this is not POSIX flag semantics or enforced read-only open. Use `truncate(fd)` explicitly for replacement. `seek` is absolute and cannot exceed EOF. `read`/`write` split requests into <=255-byte kernel calls; count limit 32767; return actual count or -1. `puts` appends newline; `print` does not. `print_uint` prints decimal 0–65535. No native app is isolated from kernel memory.
+- All integer values use 16-bit modular arithmetic except `char` storage, which is unsigned 8-bit. Relational comparisons are **unsigned even for `int`**. Use `== -1` to test I/O failure. No general signed arithmetic semantics, multiplication/division/modulo, shifts, floating point, structs/unions, enums, typedefs, function pointers, general variadics (literal printf family is special-cased), switch, recursion or multiple translation units. Some syntax may parse but is not supported; this compiler is experimental and does not comprehensively validate C semantics or pointer safety. Local and parameter storage is static; no recursion or reentrancy. Zero-initialized image, code, static storage and heap share 4096 bytes. Kernel stack is separate but finite; avoid large expression depth. Return value low byte is shell exit status. `exit()` currently supported directly in main only. `malloc` uses a bump allocator and all memory is reclaimed at exit; no `free`.
+- Header names are familiar but interfaces are intentionally partial; partial FILE abstraction and literal printf-family formatting are available. stdout/stderr (1/2) share the terminal; fd 0 reads line-oriented keyboard input. No pipes, redirection, errno, general varargs or complete POSIX compatibility. Files are descriptors 3–6. `open(path,0)` opens an existing file, `open(path,1)` creates or opens; this is not POSIX flag semantics or enforced read-only open. Use `truncate(fd)` explicitly for replacement. `seek` is absolute and cannot exceed EOF. `read`/`write` split requests into <=255-byte kernel calls; count limit 32767; return actual count or -1. `puts` appends newline; `print` does not. `print_uint` prints decimal 0–65535. No native app is isolated from kernel memory.
 
 ## Utility provenance
 
 See PORTS.md. `wc` and `cmp` are adapted from the identified FUZIX utility designs/source, with restricted command-line functionality. `head` and `grep` are original compatible subsets, not copied FUZIX source. `true` and `false` are trivial equivalent implementations. All are distributed as C source and independently compiled GBX files.
+
+## New in 0.4.1
+
+- `FILE*` is an opaque handle token, never dereference it. `fopen` supports `r`, `w`, `a`, optionally `b`; no `+` modes. `fclose`, `fgetc`, `fputc`, `fputs`, `fgets`, `fread`, `fwrite`, `feof`, `ferror`, `clearerr`, `getchar`, `stdin`, `stdout`, `stderr` supported. Stream access direction enforced separately from numeric descriptors. Streams are unbuffered, binary-capable, and limited to four open disk streams. EOF/error flags are per descriptor; do not mix raw close/reopen with FILE handles. `fread`/`fwrite` are byte-at-a-time and return complete item counts. Append seeks to EOF when opened, not before every write; no concurrent writes.
+- `read(0, ...)` returns up to one submitted line per call. B+Start cancels pending input and signals EOF; Start inserts LF. `getchar()` consumes bytes from the same line buffer.
+- `printf`, `sprintf`, `snprintf` support literal format strings and `%s`, `%c`, `%d`, `%i`, `%u`, `%x`, `%X`, `%%`. No field widths, flags, precision, length modifiers, floating point or dynamic formats. Compiler specializes each call; this is not a variadic calling convention. `%d` interprets the value as signed 16-bit even though general comparisons remain unsigned. `snprintf` truncates and terminates when cap > 0, returns the full intended length (16-bit); `sprintf` requires sufficient buffer.
+- Added `strcpy`, `strchr`, `memcpy`, `memset`, `memcmp` (nonoverlapping buffers for memcpy). All remain limited to the experimental compiler's type model; no standard typedefs, recursion, or complete C semantics.
+- Dead static storage elimination and shorter branch code reduce image size.
+
+### External toolchain packaging
+
+`python c_sdk/ihx2gbx.py linked.ihx myapp.gbx` accepts checksum-validated Intel HEX containing native SM83 code/data linked into D000–DFFF, with executable entry at D000. It rejects overlapping or out-of-range records and fills holes with zero. Your external CRT must preserve the loader contract (HL raw argument string, balanced stack, A status, RET); all required initialized data must be in the image and memory beyond it must be allocated or reserved. The converter was tested with actual SM83 code; compiling/linking with SDCC and a conventional CRT has not been verified. No external compiler is bundled.
+
+Run `python test_stdio.py` and `python test_format.py` after rebuilding and generating the demo save.

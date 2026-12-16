@@ -15,7 +15,9 @@ Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-le
 | 0.3.2 | Multi-block executable covers, link integrity | Implemented |
 | 0.3.3 | Dense storage redesign and length validation | Implemented; instruction-tested |
 | 0.4.0 | Restricted native C compiler, partial libc, adapted Unix utilities | Implemented; instruction-tested |
-| 0.4.1 | Full SDCC/GBDK toolchain integration, improve C ABI and standard streams | Next |
+| 0.4.1 | Interactive stdin, FILE streams, literal formatting, compiler density, more utilities, Intel HEX packaging | Implemented; instruction-tested |
+| 0.4.2 | Mature SDCC/GBDK integration, C startup and standard calling convention, bank-aware executable design | Next |
+| 0.4.3 | Additional authentic FUZIX utility ports, improved libc and portable build workflow | Planned |
 | 0.5 | Cooperative scheduler and IPC | Planned |
 | 0.6 | Serial and IR device drivers, DEVFS, PROCFS, file/patch transport with ACK and retries, optional external storage | Planned |
 | 0.7 | Native graphical toolkit | Planned |
@@ -110,3 +112,11 @@ We control the whole project and there are no external consumers yet. Break inte
 - Independent C-to-SM83 restricted compiler and partial libc, argc/argv, stdout/stderr, numeric descriptors and chunked binary I/O; nine compiled apps with demo save. Two FUZIX adaptations (`wc`, `cmp`), original `head` and `grep`, equivalent `true` and `false`.
 - SDCC/GBDK unavailable in this build environment; compiler is intentionally incomplete and not standard C. Prioritize SDCC integration, conventional signed semantics and real stdin/stdio in 0.4.1 before wider FUZIX imports. Then 0.5 multitasking/IPC.
 - Preserve no alpha backward compatibility unless useful. Review compatibility at 1.0. Native apps remain limited to 4096-byte images.
+
+## 0.4.1 outcome
+
+- Added native `console_getchar` at 3042 and line-oriented fd 0; EOF and keyboard editing tested. Added unbuffered FILE-style stream functions, direction checks and EOF/error state, literal printf/sprintf/snprintf specialization, and small string functions.
+- Rebuilt all C apps; original basename, dirname, capture, streamdemo, readline and fmtdemo added. Reduced image size with dead static-data elimination and shorter boolean/if code.
+- Added verified Intel HEX to GBX adapter for external linked images. No SDCC installed; DNS lookup to Debian mirror failed. Do not confuse this adapter with verified SDCC integration.
+- Next 0.4.2: get a mature compiler in a suitable build environment, define conventional CRT/linker/ABI, add bank-aware code or overlays, then port larger FUZIX utilities. General signed C semantics and real variadic calls remain unimplemented in interim compiler.
+- Pre-1.0: freely replace formats, APIs, ABIs, memory maps and tools. Review backwards compatibility at 1.0.

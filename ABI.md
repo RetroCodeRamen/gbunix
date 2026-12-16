@@ -1,4 +1,4 @@
-# GB/UNIX Alpha 0.4.0 — experimental SM83 ABI v4
+# GB/UNIX Alpha 0.4.1 — experimental SM83 ABI v4
 
 This is an original, fixed-address jump table, not FUZIX or POSIX binary compatibility. Each entry is a three-byte JP instruction; callers use CALL to the table address. The ABI is available to trusted ROM and independently loaded GBX applications after OS initialization. All registers and flags are volatile unless a result is specified. Calls are synchronous, non-reentrant, and expect the OS memory map, SRAM enabled in bank 0, ROM bank 1 mapped at 0x4000, and a valid stack. No memory protection or pointer validation. Callers must provide valid buffers and NUL-terminated paths. The OS is not interrupt-safe. ABI version 4 is experimental and may change before stable release.
 
@@ -26,6 +26,7 @@ This is an original, fixed-address jump table, not FUZIX or POSIX binary compati
 | 0x3039 | bank_free | B bank ID | A=0, carry on invalid/unowned page |
 | 0x303C | bank_read | B bank, HL page offset, DE bank-1 buffer, C count | A=count, carry on error |
 | 0x303F | bank_write | B bank, HL page offset, DE bank-1 buffer, C count | A=count, carry on error |
+| 0x3042 | console_getchar | none (active native app) | A=byte, carry clear; A=255 and carry set on EOF |
 
 Except `resolve` and display routines, errors return A=255 and carry set; successful file operations clear carry. `resolve` only guarantees carry on failure (A unspecified); root is a successful A=255 with carry clear. The display routines have no status return. `putc`/`puts` append to the current command's 32-line output buffer. To refresh the physical screen, call viewrender and render.
 
@@ -61,7 +62,7 @@ message: db "hello"
 
 ## Memory reservations
 
-OS state, buffers and terminal output use 0xC000–0xC67F, 0xC700–0xC7FF, and 0xCB00–0xCC9B (kernel scratch and patch/IR state), and 0xCD00–0xCEF8 (504-byte cache plus NUL); stack starts at 0xD000 and grows downward. The instruction tests use 0xC800 and 0xC900 for temporary caller buffers. ROM file records occupy bank 1 starting at 0x4000. Application loader state occupies CB60–CB6A, arguments CC40–CC65, header CC80–CC87. D000–DFFF (WRAM bank 1) is a 4096-byte native arena. Code and data occupy its beginning; remaining bytes form a bump heap. The kernel stack remains below D000; applications must balance their stack and must not change ROM/SRAM/WRAM banking or interrupt configuration. The jump table is in fixed ROM bank 0, extension code begins at 0x3100; history and chained-file code start at 0x5000 in permanently mapped ROM bank 1; font data occupies 0x2000–0x2FFF. `symbols.txt` contains internal labels for debugging, not stable application entry points.
+OS state, buffers and terminal output use 0xC000–0xC67F, 0xC700–0xC7FF, and 0xCB00–0xCC9B (kernel scratch and patch/IR state), and 0xCD00–0xCEF8 (504-byte cache plus NUL); stack starts at 0xD000 and grows downward. The instruction tests use 0xC800 and 0xC900 for temporary caller buffers. Console input reserves C950–C985; applications must not use this fixed kernel area. ROM file records occupy bank 1 starting at 0x4000. Application loader state occupies CB60–CB6A, arguments CC40–CC65, header CC80–CC87. D000–DFFF (WRAM bank 1) is a 4096-byte native arena. Code and data occupy its beginning; remaining bytes form a bump heap. The kernel stack remains below D000; applications must balance their stack and must not change ROM/SRAM/WRAM banking or interrupt configuration. The jump table is in fixed ROM bank 0, extension code begins at 0x3100; history and chained-file code start at 0x5000 in permanently mapped ROM bank 1; font data occupies 0x2000–0x2FFF. `symbols.txt` contains internal labels for debugging, not stable application entry points.
 
 ## Storage backend (save format 8)
 
@@ -85,6 +86,10 @@ The public ABI entries 3015 and 3018 route character output through an optional 
 
 Pre-1.0 policy: no backward compatibility guarantees or preservation requirement. Review compatibility at 1.0; keep current ROM, tools, SDK and tests consistent.
 
-## C SDK (0.4.0)
+## C SDK (0.4.1)
 
-The C compiler emits GBX/4 with static data and direct CALL instructions. HL on entry remains the raw argument string; CRT splits it into argc/argv. C numeric fds 3–6 map to kernel handles 0–3; C stdout/stderr 1/2 share terminal output; stdin is reserved but not functional. C return value low byte maps to A on native return. See c_sdk/README.md for full supported subset and restrictions. No change to kernel ABI required.
+The C compiler emits GBX/4 with static data and direct CALL instructions. HL on entry remains the raw argument string; CRT splits it into argc/argv. C numeric fds 3–6 map to kernel handles 0–3; C stdout/stderr 1/2 share terminal output; stdin (fd 0) is line-oriented keyboard input. C return value low byte maps to A on native return. See c_sdk/README.md for full supported subset and restrictions. New console_getchar entry at 3042; existing GBX header remains v4.
+
+### Console input
+
+CALL 3042 from a running native app. Blocking and synchronous: the first read opens the keyboard line editor, waits for a line of up to 37 characters and appends LF. Further reads consume the buffered bytes; another line opens when the buffer empties. B+Start signals EOF (discarding unsubmitted input). EOF persists until the next native app. The input editor temporarily owns the shell command buffer, and uses a separate copy of the application arguments. It restores normal controls when the app returns. All registers volatile. No interrupts, asynchronous input, pipes or hardware watchdog. Console rendering and key handling are tested with instruction-level joypad events; real LCD timing remains unverified.

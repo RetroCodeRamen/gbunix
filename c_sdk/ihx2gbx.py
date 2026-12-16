@@ -5,7 +5,7 @@ import argparse,sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from app_sdk import pack
 
-def convert(text):
+def parse(text):
     base=0;data={};eof=False;entry=None
     for line_no,line in enumerate(text.splitlines(),1):
         line=line.strip()
@@ -29,7 +29,12 @@ def convert(text):
             if n!=4 or addr or entry is not None:raise ValueError('malformed or duplicate entry record')
             entry=(int.from_bytes(payload[:2],'big')<<4)+int.from_bytes(payload[2:],'big') if kind==3 else int.from_bytes(payload,'big')
         else:raise ValueError(f'unknown record type {kind}')
-    if not eof or 0xd000 not in data or (entry is not None and entry!=0xd000):raise ValueError('require EOF and executable entry at D000')
+    if not eof:raise ValueError('require EOF')
+    return data,entry
+
+def convert(text):
+    data,entry=parse(text)
+    if 0xd000 not in data or (entry is not None and entry!=0xd000):raise ValueError('require executable entry at D000')
     return pack(bytes(data.get(a,0) for a in range(0xd000,max(data)+1)))
 
 def main():

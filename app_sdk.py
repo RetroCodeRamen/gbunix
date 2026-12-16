@@ -11,6 +11,15 @@ def pack(code):
  if not 1<=len(code)<=4096: raise ValueError('Native image must be 1..4096 bytes')
  return b'GBX\x04'+struct.pack('<H',len(code))+b'\0\0'+code
 
+FAR_CALL=0x3045
+
+def pack_banked(images):
+ """Link each image at D000. Pad all but the last to 4 KiB."""
+ if not 1<=len(images)<=6 or any(not 1<=len(x)<=4096 for x in images):
+  raise ValueError('Need 1..6 images, each 1..4096 bytes')
+ code=b''.join(x.ljust(4096,b'\0') if i<len(images)-1 else x for i,x in enumerate(images))
+ return b'GBX\x04'+struct.pack('<HBB',len(code),len(images)-1,0)+code
+
 class App:
  def __init__(self):self.code=bytearray();self.labels={};self.fix=[]
  def emit(self,*values):self.code.extend(values)
@@ -20,9 +29,10 @@ class App:
   self.code.extend(struct.pack('<H',value))
  def label(self,n):self.labels[n]=BASE+len(self.code)
  def text(self,n,s):self.label(n);self.code.extend(s.encode('ascii')+b'\0')
- def finish(self):
+ def raw(self):
   for p,n in self.fix:self.code[p:p+2]=struct.pack('<H',self.labels[n])
-  return pack(bytes(self.code))
+  return bytes(self.code)
+ def finish(self):return pack(self.raw())
 
 def pack_hook(code):
  if not 1<=len(code)<=251: raise ValueError("Hook code must be 1..251 bytes")
@@ -44,8 +54,9 @@ def examples():
  return {'hello':hello,'args':args,'filedemo':filedemo,'allocdemo':allocdemo,'bigdemo':bigdemo,'bankdemo':bankdemo}
 
 def main():
- p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='cmd',required=True);b=sub.add_parser('pack');b.add_argument('raw',type=Path);b.add_argument('output',type=Path);h=sub.add_parser('pack-hook');h.add_argument('raw',type=Path);h.add_argument('output',type=Path);e=sub.add_parser('examples');e.add_argument('directory',type=Path);a=p.parse_args()
+ p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='cmd',required=True);b=sub.add_parser('pack');b.add_argument('raw',type=Path);b.add_argument('output',type=Path);k=sub.add_parser('pack-banked');k.add_argument('output',type=Path);k.add_argument('images',nargs='+',type=Path);h=sub.add_parser('pack-hook');h.add_argument('raw',type=Path);h.add_argument('output',type=Path);e=sub.add_parser('examples');e.add_argument('directory',type=Path);a=p.parse_args()
  if a.cmd=='pack':a.output.write_bytes(pack(a.raw.read_bytes()))
+ elif a.cmd=='pack-banked':a.output.write_bytes(pack_banked([p.read_bytes() for p in a.images]))
  elif a.cmd=='pack-hook':a.output.write_bytes(pack_hook(a.raw.read_bytes()))
  else:
   a.directory.mkdir(parents=True,exist_ok=True)

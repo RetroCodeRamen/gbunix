@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""Experimental SDCC SM83 adapter. A complete SDCC build has not yet been run.
+A main(void) and fixed bridge replace the Game Boy cartridge startup. No initialized
+mutable globals or heap in this first profile. Data segment is fixed at DF00.
+"""
+from pathlib import Path
+import argparse, re, shutil, subprocess, tempfile
+try: from .ihx2gbx import parse
+except ImportError: from ihx2gbx import parse
+from app_sdk import pack
+ROOT=Path(__file__).resolve().parent
+
+def link_image(text,maptext):
+    data,entry=parse(text)
+    # ASlink map uses hexadecimal address then symbol; reject ambiguous or missing entry.
+    hits={int(m,16) for m in re.findall(r'(?m)^\s*(?:[A-Za-z]:\s*)?([0-9a-fA-F]{4,8})\s+_main(?:\s|$)',maptext)}
+    if len(hits)!=1:raise ValueError('Cannot find unique _main address in SDCC map')
+    main=hits.pop()
+    if not 0xd040<=main<0xdf00 or main not in data:raise ValueError('main must be linked in D040..DEFF')
+    if entry is not None and entry!=main:raise ValueError('unexpected linker entry point')
+    if any(a<0xd040 or a>=0xdf00 for a in data):raise ValueError('initialized bytes outside code area; data init not supported')
+    # Check ASlink area table, fail closed if the map lacks the required sections.
+    areas={n:(int(a,16),int(sz,16)) for n,a,sz in re.findall(r'(?m)^\s*(_[A-Za-z][A-Za-z0-9_]*)\s+([0-9A-Fa-f]{4,8})\s+([0-9A-Fa-f]{4,8})(?:\s|$)',maptext)}
+    if '_CODE' not in areas:raise ValueError('Missing _CODE area in linker map')
+    for name,(addr,size) in areas.items():
+        if not size:continue
+        if name in ('_INITIALIZED','_INITIALIZER','_GSINIT','_GSFINAL','_HOME','_HEADER','_BSEG','_HEAP'):
+            raise ValueError('unsupported startup/data area '+name)
+        if name in ('_DATA','_BSS'):
+            if not 0xdf00<=addr or addr+size>0xe000:raise ValueError('data outside DF00..DFFF')
+        elif not 0xd040<=addr or addr+size>0xdf00:raise ValueError('section outside code area '+name)
+    # Stack-based __sdcccall(0): args at SP+2, 16-bit return in DE.
+    image=bytearray(4096) # full reservation: no bump heap; data starts zero.
+    image[:5]=bytes((0xcd,main&255,main>>8,0x7b,0xc9)) # CALL _main; LD A,E; RET
+    image[0x10:0x10+11]=bytes.fromhex('210200392a666fcd1830c9')
+    image[0x20:0x20+9]=bytes.fromhex('210200397ecd1530c9')
+    # getchar returns 0..255 in DE, or -1 on carry/EOF.
+    image[0x30:0x30+13]=bytes.fromhex('cd4230da3ad05f1600c911ffff')
+    image[0x3d]=0xc9
+    for addr,value in data.items():image[addr-0xd000]=value
+    return pack(bytes(image))
+
+def build(source,compiler):
+    exe=shutil.which(compiler)
+    if not exe:raise SystemExit('SDCC not found. Install SDCC with SM83 support and retry.')
+    source=source.resolve()
+    with tempfile.TemporaryDirectory() as td:
+        p=Path(td); out=p/'app.ihx'
+        subprocess.run([exe,'-msm83','--sdcccall','0','--no-std-crt0','--code-loc','0xd040','--data-loc','0xdf00','--out-fmt-ihx','-I'+str(ROOT/'sdcc'),str(source),'-o',str(out)],cwd=p,check=True)
+        return link_image(out.read_text(),out.with_suffix('.map').read_text())
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('source',type=Path);p.add_argument('output',type=Path);p.add_argument('--sdcc',default='sdcc');a=p.parse_args();a.output.write_bytes(build(a.source,a.sdcc));print(a.output)
+if __name__=='__main__':main()

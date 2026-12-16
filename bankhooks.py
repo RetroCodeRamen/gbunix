@@ -1,17 +1,17 @@
 """Banked data memory and an opt-in terminal syscall hook."""
 def build_bankhooks(g):
  globals().update(g)
- ACTIVE=0xcb69; MASK=0xcb70; BANK=0xcb71; CNT=0xcb72; OFFSET=0xcb73; BUF=0xcb75; DIR=0xcb77; CH=0xcb78; MARK=0xcb79; BOOTOLD=0xcb7a; HOOKLEN=0xcb7b; BOUNCE=0xc800
+ ACTIVE=0xcb69; MASK=0xcb70; BANK=0xcb71; CNT=0xcb72; OFFSET=0xcb73; BUF=0xcb75; DIR=0xcb77; CH=0xcb78; MARK=0xcb79; BOOTOLD=0xcb7a; HOOKLEN=0xcb7b; HOOKBANK=0xcb7c; CODEMASK=0xcb6c; BOUNCE=0xc800
  def load16(a):get(a);emit(0x6f);get(a+1);emit(0x67)
  def store16(a):emit(0x7d);put(a);emit(0x7c);put(a+1)
  def resetbank():ld(1);ldhput(0x70)
- label('bank_reset'); zero(); put(MASK); ret()
+ label('bank_reset'); get(CODEMASK); put(MASK); ret()
  label('boot_begin'); get(0xa005); put(BOOTOLD); ld(0xa5); put(0xa005); ret()
  label('boot_guard'); get(BOOTOLD); cp(0xa5); jnz('boot_guard_done'); ld(1); put(SAFE); label('boot_guard_done'); call('bank_reset'); ret()
  label('boot_success'); zero(); put(0xa005); ret()
  label('bank_bit'); hl('bank_bits'); emit(0x78,0xd6,2,0x5f,0x16,0,0x19,0x7e); ret(); label('bank_bits'); emit(1,2,4,8,16)
- label('bank_require'); get(ACTIVE); emit(0xb7); jz('syserr'); emit(0x78); cp(2); jc('syserr'); cp(7); jnc('syserr'); call('bank_bit'); emit(0x47); get(MASK); emit(0xa0); jz('syserr'); zero(); ret()
- label('sys_bank_alloc'); get(ACTIVE); emit(0xb7); jz('syserr'); ld(2); put(BANK)
+ label('bank_require'); ldhget(0x70); emit(0xe6,7); cp(1); jnz('syserr'); get(ACTIVE); emit(0xb7); jz('syserr'); emit(0x78); cp(2); jc('syserr'); cp(7); jnc('syserr'); call('bank_bit'); emit(0x47); get(CODEMASK); emit(0xa0); jnz('syserr'); get(MASK); emit(0xa0); jz('syserr'); zero(); ret()
+ label('sys_bank_alloc'); ldhget(0x70); emit(0xe6,7); cp(1); jnz('syserr'); get(ACTIVE); emit(0xb7); jz('syserr'); ld(2); put(BANK)
  label('bank_find'); get(BANK); emit(0x47); call('bank_bit'); emit(0x47); get(MASK); emit(0xa0); jz('bank_found'); get(BANK); emit(0x3c); put(BANK); cp(7); jc('bank_find'); jp('syserr')
  label('bank_found'); get(MASK); emit(0xb0); put(MASK); get(BANK); ldhput(0x70); hl(0xd000); bc(4096); label('bank_clear'); zero(); emit(0x22,0x0b,0x78,0xb1); jnz('bank_clear'); resetbank(); get(BANK); emit(0xb7); ret()
  label('sys_bank_free'); emit(0x78); put(BANK); call('bank_require'); jc('syserr'); get(BANK); emit(0x47); call('bank_bit'); emit(0x2f,0x47); get(MASK); emit(0xa0); put(MASK); zero(); ret()
@@ -28,7 +28,7 @@ def build_bankhooks(g):
  label('api_puts'); emit(0x2a,0xb7); jz('api_puts_end'); emit(0xe5); call('api_putc'); emit(0xe1); jp('api_puts'); label('api_puts_end'); ret()
  label('api_putc'); put(CH); get(SAFE); emit(0xb7); jnz('hook_plain'); get(JFAULT); emit(0xb7); jnz('hook_plain'); ld(HOOKID); call('patchaddr'); emit(0x7e,0xb7); jz('hook_plain'); ld(HOOKID); call('data'); get(DLENHI); emit(0xb7); jnz('hook_plain'); get(DLEN); cp(5); jc('hook_plain'); emit(0xd6,4); put(HOOKLEN)
  for v in b'GBH\x01':emit(0x2a); cp(v); jnz('hook_plain')
- ld(7); ldhput(0x70); de(0xd000); get(HOOKLEN); emit(0x47); label('hook_copy'); emit(0x2a,0x12,0x13,0x05); jnz('hook_copy'); get(0xa004); put(MARK); ld(0xa5); put(0xa004); get(CH); call(0xd000); put(CH); resetbank(); get(MARK); put(0xa004)
+ ldhget(0x70); emit(0xe6,7); put(HOOKBANK); ld(7); ldhput(0x70); de(0xd000); get(HOOKLEN); emit(0x47); label('hook_copy'); emit(0x2a,0x12,0x13,0x05); jnz('hook_copy'); get(0xa004); put(MARK); ld(0xa5); put(0xa004); get(CH); call(0xd000); put(CH); get(HOOKBANK); ldhput(0x70); get(MARK); put(0xa004)
  label('hook_plain'); get(CH); jp('putc')
  label('do_filter'); call('getarg'); jp('api_puts')
  label('do_pages'); printstr('pages_msg'); ret(); string('pages_msg','Bank 1: code/heap\nBanks 2-6: data\nBank 7: hooks\n20 KiB data pages')

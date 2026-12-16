@@ -16,8 +16,8 @@ Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-le
 | 0.3.3 | Dense storage redesign and length validation | Implemented; instruction-tested |
 | 0.4.0 | Restricted native C compiler, partial libc, adapted Unix utilities | Implemented; instruction-tested |
 | 0.4.1 | Interactive stdin, FILE streams, literal formatting, compiler density, more utilities, Intel HEX packaging | Implemented; instruction-tested |
-| 0.4.2 | Mature SDCC/GBDK integration, C startup and standard calling convention, bank-aware executable design | Next |
-| 0.4.3 | Additional authentic FUZIX utility ports, improved libc and portable build workflow | Planned |
+| 0.4.2 | Banked native and C modules, far-call ABI, experimental SDCC linker bridge | Implemented; SDCC invocation unverified |
+| 0.4.3 | Validate SDCC end-to-end, conventional CRT/libc, additional authentic FUZIX utility ports | Next |
 | 0.5 | Cooperative scheduler and IPC | Planned |
 | 0.6 | Serial and IR device drivers, DEVFS, PROCFS, file/patch transport with ACK and retries, optional external storage | Planned |
 | 0.7 | Native graphical toolkit | Planned |
@@ -120,3 +120,9 @@ We control the whole project and there are no external consumers yet. Break inte
 - Added verified Intel HEX to GBX adapter for external linked images. No SDCC installed; DNS lookup to Debian mirror failed. Do not confuse this adapter with verified SDCC integration.
 - Next 0.4.2: get a mature compiler in a suitable build environment, define conventional CRT/linker/ABI, add bank-aware code or overlays, then port larger FUZIX utilities. General signed C semantics and real variadic calls remain unimplemented in interim compiler.
 - Pre-1.0: freely replace formats, APIs, ABIs, memory maps and tools. Review backwards compatibility at 1.0.
+
+## 0.4.2 outcome
+- GBX/4 explicit banked payloads, up to 24 KiB in banks 1–6; new far call ABI at 3045 with nested mapping restoration. Protect code banks from data allocator. Bank 7 remains hooks; hooks restore caller bank.
+- Two new demo apps: `fardemo` (assembly), `cbank` (three independently compiled C modules, file I/O in secondary bank). Total 23 installed demo executables. C module tool is not automatic banked linking.
+- Experimental SDCC bridge with fixed startup and stack-convention console wrappers, tested on synthetic linked SM83 image. SDCC unavailable (no installed compiler, DNS failure); no claim of end-to-end compiler validation. Next 0.4.3: get actual SDCC build and test, complete CRT including initialized data/argc, add libc and genuine source ports. Multi-bank system covers and automatic linking still outstanding.
+- No pre-1.0 backward compatibility requirement; retained disk layout because the changes do not require a redesign. Full hardware and emulator validation still required.

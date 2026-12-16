@@ -1,61 +1,34 @@
-GB/UNIX 0.4.1 — actual test results
---- test.py ---
+GB/UNIX 0.4.2 — actual test results
+--- test.py (exit 0) ---
 PASS: 29 new VFS shell checks, root/bin scrollback, ROM write protection via ABI, writable mounts, 255-byte reads/writes and EOF, highest extent isolation, longer scripts and overflow guard.
 PASS: ROM header/checksums, boot, VRAM banner, keyboard and joypad command entry; 41 shell cases; nested directories, script execution, persistence, full storage and scrollback, fixed-address ABI descriptor allocation/read/write/EOF/overflow/truncate/close/errors.
---- test_native.py ---
-PASS: independent GBX binaries, VFS PATH and explicit paths, arguments, file syscalls, heap bounds, chained and max-size native load, malformed image rejection, exit status and descriptor cleanup, executable ROM cover and factory restore, reset-during-app recovery, offline integrity.
---- test_bankhooks.py ---
+--- test_bankhooks.py (exit 0) ---
 PASS: five zeroed data banks, page isolation and boundaries, exhaustion/free/reuse, fixed ABI calls, hook activation and rollback, native output, factory bypass, reset during hook and boot.
---- test_history.py ---
-PASS: retained history, rollback swap/factory/reboot, safe boot chord and ABI, invalid revision rejection, bounded history eviction and GC, corrupt-journal safe mode and explicit reset; 16 individual commit SRAM-write power-cut snapshots replayed.
---- test_covers.py ---
-PASS: 4,104-byte native cover, full 4 KiB execution with tail message, source independence, ABI cross-block reads/seek/EOF, write protection, 2-block rollback, oversized/hook/IR guards, corrupt tail/link fallback, factory reset, 17 multi-block eviction power-cut snapshots.
---- test_slice.py ---
-PASS: staged/persistent/binary covers, immutable factory reads, explicit activation, corrupted stage rejection, corrupted active fallback, slot reclamation, interrupted pointer alias, binary descriptor EOF, bank 15 / block 240, exhaustion.
-PASS: digital IR loopback for empty, binary, 32-byte and 255-byte payloads, bounded LED pulses, CRC corruption rejection, no overwrite, receiver shutdown and RP diagnostic. Analog/physical timing unverified.
---- test_dense.py (retry) ---
-PASS: 12 length boundaries, zero-length transfers, exact EOF, partial pool/file-cap writes, malformed 16-bit block length, offline integrity, stack/cache separation on boundary calls.
---- test_save_tool.py ---
-PASS: offline import, 7,680-byte actual ROM ABI read, unchanged input, chain integrity/cycle detection.
---- test_c.py ---
+--- test_c.py (exit 0) ---
 PASS: 9 independently compiled C GBX apps; 23 command cases; deterministic recompilation, arguments, file I/O and multi-block counts, binary roundtrip, heap allocation, status, cleanup, reboot, independent user C function, recursion rejection.
---- test_stdio.py ---
+--- test_covers.py (exit 0) ---
+PASS: 4,104-byte native cover, full 4 KiB execution with tail message, source independence, ABI cross-block reads/seek/EOF, write protection, 2-block rollback, oversized/hook/IR guards, corrupt tail/link fallback, factory reset, 17 multi-block eviction power-cut snapshots.
+--- test_dense.py (exit 0) ---
+PASS: 12 length boundaries, zero-length transfers, exact EOF, partial pool/file-cap writes, malformed 16-bit block length, offline integrity, stack/cache separation on boundary calls.
+--- test_format.py (exit 0) ---
+PASS: literal printf/sprintf/snprintf, signed/unsigned/hex formatting, truncation and zero-size buffer, exact return counts, unsupported formats rejected; stream access modes and clearerr; Intel HEX adapter round-trip and malformed image rejection.
+--- test_history.py (exit 0) ---
+PASS: retained history, rollback swap/factory/reboot, safe boot chord and ABI, invalid revision rejection, bounded history eviction and GC, corrupt-journal safe mode and explicit reset; 16 individual commit SRAM-write power-cut snapshots replayed.
+--- test_native.py (exit 0) ---
+PASS: independent GBX binaries, VFS PATH and explicit paths, arguments, file syscalls, heap bounds, chained and max-size native load, malformed image rejection, exit status and descriptor cleanup, executable ROM cover and factory restore, reset-during-app recovery, offline integrity.
+--- test_save_tool.py (exit 0) ---
+PASS: offline import, 7,680-byte actual ROM ABI read, unchanged input, chain integrity/cycle detection.
+--- test_stdio.py (exit 0) ---
 'Enter text:\nqW\nYou typed: qW'
 'B+START ends input\nq\nw\nSaved.'
 independent stream image 3326
 PASS: C stream binary roundtrip, EOF and error flags, append, basename/dirname, real joypad line edit/case/backspace/submit, EOF reset, two-line capture and filesystem integrity.
---- test_format.py ---
-PASS: literal printf/sprintf/snprintf, signed/unsigned/hex formatting, truncation and zero-size buffer, exact return counts, unsupported formats rejected; stream access modes and clearerr; Intel HEX adapter round-trip and malformed image rejection.
---- demo save ---
-27 files; 90/240 referenced blocks
-hello           32 B parent=53
-args            13 B parent=53
-filedemo        82 B parent=53
-allocdemo       40 B parent=53
-bigdemo        635 B parent=53
-bankdemo        98 B parent=53
-chello         703 B parent=53
-cfile         2526 B parent=53
-cblock        2791 B parent=53
-wc            3055 B parent=53
-cmp           3396 B parent=53
-head          3243 B parent=53
-grep          2663 B parent=53
-true           540 B parent=53
-false          543 B parent=53
-readline      1121 B parent=53
-streamdemo    3775 B parent=53
-basename      1525 B parent=53
-dirname       1198 B parent=53
-capture       2727 B parent=53
-fmtdemo       3132 B parent=53
-upper           17 B parent=4
-identity         5 B parent=4
-largecover     635 B parent=4
-sample.txt      45 B parent=4
-same.txt        45 B parent=4
-other.txt       45 B parent=4
-PASS: 8,286-byte binary chain, crossing banks, seek/overwrite/append, reboot, short-loader guards, recovery preserves chains, truncate with concurrent descriptors, partial writes/EOF, corruption rejection, legacy save refusal. Full 120,960-byte allocation skipped.
-
-Combined regression invocations hit the tool timeout; the interrupted suites were rerun separately and the PASS lines above are observed on the final build. Full 120,960-byte capacity stress not rerun. No full emulator, physical GBC or optical IR validation. SDCC/GBDK not available; DNS lookup failed. Intel HEX adapter tested with native SM83 image only.
-PASS: all 15 C application images deterministically recompiled and matched the bundled applications.
+--- test_banked.py ---
+PASS: nested far calls, bank 1 re-entry, terminal hooks from overlays, 24 KiB image, code-bank protection, malformed images, allocation cleanup, reset recovery.
+--- test_cbank.py ---
+PASS: independently compiled 3-bank C application, deterministic output, argv in primary, nested far call status, invalid bank rejection, filesystem read in bank 3, hooks from C banks, cleanup and overlay signature validation.
+--- test_sdcc_bridge.py ---
+PASS: synthetic SDCC-style linker output, actual CRT and stack argument bridge execution, status return, keyboard character and EOF, malformed entry/data/initialization checks. SDCC itself not run.
+--- test_slice.py ---
+Combined run timed out; complete IR regression not verified on this build. Full storage capacity stress not rerun. Full emulator and physical hardware not tested.
+PASS: staged/persistent/binary covers, immutable factory reads, explicit activation, corrupted stage rejection, corrupted active fallback, slot reclamation, interrupted pointer alias, binary descriptor EOF, bank 15 / block 240, exhaustion.

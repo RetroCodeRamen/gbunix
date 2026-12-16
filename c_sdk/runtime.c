@@ -157,3 +157,6 @@ int fmt_number(char *dest,unsigned int cap,unsigned int pos,int console,unsigned
     }
     return count;
 }
+
+/* Call another independently linked code bank at D000. */
+int far_call(unsigned int bank) { return kfar(bank); }

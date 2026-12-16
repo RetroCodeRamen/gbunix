@@ -47,3 +47,13 @@ See PORTS.md. `wc` and `cmp` are adapted from the identified FUZIX utility desig
 `python c_sdk/ihx2gbx.py linked.ihx myapp.gbx` accepts checksum-validated Intel HEX containing native SM83 code/data linked into D000–DFFF, with executable entry at D000. It rejects overlapping or out-of-range records and fills holes with zero. Your external CRT must preserve the loader contract (HL raw argument string, balanced stack, A status, RET); all required initialized data must be in the image and memory beyond it must be allocated or reserved. The converter was tested with actual SM83 code; compiling/linking with SDCC and a conventional CRT has not been verified. No external compiler is bundled.
 
 Run `python test_stdio.py` and `python test_format.py` after rebuilding and generating the demo save.
+
+## 0.4.2: Explicitly banked C modules
+
+`python c_sdk/banked_cc.py app.gbx primary.c secondary.c ...` compiles one to six C sources independently. Each source has its own main; only primary may accept argc/argv. Each module must fit in 4 KiB. Include `<gbbank.h>` and call `far_call(2)` to execute the entry of the second bank. Return codes are 8-bit; -1 means invalid target. Modules have independent static data/runtime; no automatic linker, arbitrary cross-bank calls or pointer sharing. Multi-bank programs have no bump heap; file I/O and console calls from overlays are tested.
+
+Example: `python c_sdk/banked_cc.py apps/cbank c_sdk/banked_examples/main.c c_sdk/banked_examples/second.c c_sdk/banked_examples/third.c`.
+
+## Experimental SDCC bridge
+
+With an installed modern SDCC containing the SM83 backend, try `python c_sdk/sdcc_build.py c_sdk/sdcc/hello.c hello.gbx`. It invokes the compiler with `-msm83 --sdcccall 0 --no-std-crt0 --code-loc 0xd040 --data-loc 0xdf00`. The packer reads the linked Intel HEX and ASlink map, rejects unsupported startup sections and adds a fixed CRT and console bridges. The small profile accepts `main(void)`, zero-initialized data only, no heap and no general standard library. `gb_puts`, `gb_putc` and `gb_getchar` are provided in `sdcc/gbunix.h`; bridge uses the SDCC version-0 stack argument / DE return convention. Code area D040–DEFF, data DF00–DFFF. A real SDCC invocation could not be tested; synthetic linker output tests prove machine-code bridge execution, not compiler integration. The adapter may require adjustments for the actual linker map/sections. See https://sdcc.sourceforge.net/doc/sdccman.pdf and https://gbdk.org/docs/api/docs_toolchain_settings.html.

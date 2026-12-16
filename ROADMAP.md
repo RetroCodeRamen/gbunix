@@ -7,12 +7,12 @@ Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-le
 | 0.1 | Boot, shell, persistent text files | Implemented |
 | 0.2 | Hierarchical SRAM filesystem, descriptors, ABI | Implemented |
 | 0.2.1 | Merged VFS, ROMFS, larger SRAM extents, mount policy, migration | Implemented; emulator test pending |
-| 0.2.2 | Copy-on-write overlays, binary-safe storage, shared block allocator | Planned |
+| 0.2.2 | MBC5 128 KiB SRAM, staged system covers, shared allocator, binary-safe ABI, experimental IR transfer | Implemented; physical/emulator validation pending |
 | 0.2.3 | Version history, transactional activation, rollback and immutable recovery | Planned |
 | 0.3 | Native loader, memory allocator, PATH lookup, patch-aware dispatch | Planned |
 | 0.4 | Small C library, FUZIX-source utility ports | Planned |
 | 0.5 | Cooperative scheduler and IPC | Planned |
-| 0.6 | Serial drivers, DEVFS, PROCFS, optional external storage | Planned |
+| 0.6 | Serial and IR device drivers, DEVFS, PROCFS, file/patch transport with ACK and retries, optional external storage | Planned |
 | 0.7 | Native graphical toolkit | Planned |
 | 0.8 | Public SDK, desktop cross-compiler/runtime | Planned |
 | 0.9 | On-device programming | Planned |
@@ -43,4 +43,11 @@ Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-le
 
 ## Constraints and decisions
 
-The standard build uses 32 KiB ROM and 8 KiB SRAM, on stock GBC hardware. A custom cartridge may expand storage later but is not required for the current build. 0.2.1 uses fixed extents rather than a shared allocator to preserve existing file IDs and simplify migration; this is interim. Device files, live proc files, native executable covers, real rollback and crash-safe commits are not implemented in 0.2.1.
+The standard build uses a 32 KiB ROM and declares 128 KiB battery-backed SRAM with non-rumble MBC5, on stock GBC hardware with an appropriately equipped cartridge. Target maximum: 8 MiB ROM (512 banks) and 128 KiB SRAM (16 banks); use 9-bit ROM bank IDs and fixed-bank trampolines when expanding ROM. Current build actually uses ROM banks 0 and 1 only. A custom cartridge may expand storage later but is not required for the current build. 0.2.1 uses fixed extents rather than a shared allocator to preserve existing file IDs and simplify migration; this is interim. Device files, live proc files, native executable covers, real rollback and crash-safe commits are not implemented in 0.2.1.
+
+## 0.2.2 implementation notes and next acceptance criteria
+
+- 240 reusable 512-byte blocks span SRAM banks 1–15, shared by regular files and staged/active covers. Bank 0 preserves metadata and old migration extents. One-block/255-byte payload and 24-record limits remain. Next extend metadata capacity, chain blocks with 16-bit offsets and lengths, and reclaim old extents after migration support is stable. Add integrity checking/rebuilding of allocation metadata.
+- Full replacement covers work through the VFS and ABI; immutable ROM view, explicit staging/activation, factory restore, and checksum fallback work. Prior active non-factory revisions are released; no historical rollback yet. Add revision retention, strong checksums, redundant commit records, recovery boot chord, and fault-injection tests in 0.2.3.
+- IR transport v0 uses bounded pulse-pair frames with length and CRC-8. Digital loopback passes, physical range and timing remain untested. For 0.6: expose `/dev/ir`, introduce packet version/type/sequence, acknowledgements and retry, chunked transfers for larger files, discovery and explicit patch import/export. Never auto-activate incoming files. Consider normal/double-speed compensation and real-hardware timing calibration.
+- No arbitrary ROM overlay execution yet. Loader will need a mapped ROM path, executable WRAM reservation and 9-bit bank-aware access.

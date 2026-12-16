@@ -1,12 +1,28 @@
-# GB/UNIX Alpha 0.2.1 — unified filesystem
+# GB/UNIX Alpha 0.2.2 — MBC5 banking, writable covers and infrared
 
-Original native SM83 operating-environment prototype inspired by FUZIX. This is not a FUZIX port, a POSIX-compliant OS or a PocketDesk derivative.
+An original, native SM83 operating environment inspired by FUZIX. Not a FUZIX port or POSIX-compatible OS. This release targets Game Boy Color exclusively (CGB header 0xC0), with MBC5 + SRAM + battery, no rumble (type 0x1B). ROM is 32 KiB; the standard mapper supports up to 8 MiB ROM and 128 KiB SRAM. The ROM declares the full 128 KiB SRAM (header 0x149 = 0x04); physical cartridges must actually provide it. The kernel and ROM directory currently remain in banks 0 and 1; the executable loader and far-ROM resource support are future work. No custom cartridge mapper required.
 
-## Run
+## Build and run
 
-Open `gbunix-0.2.1.gbc` in a Game Boy Color emulator. The ROM is 32 KiB, MBC5+RAM+battery, with 8 KiB SRAM. Full emulator and physical hardware testing are pending; the included instruction-level tests pass.
+Open `gbunix-0.2.2.gbc` in CGB mode in a Game Boy emulator. The build is reproducible with Python 3 alone:
 
-Back up your 0.1 or 0.2 battery save, then copy it to the new ROM's matching `.sav` filename. On boot, format 1 is migrated to format 3 via format 2 metadata; format 2 is migrated directly to 3. Keep the backup: the migration is one-way and not power-loss-safe. Do not load an old emulator save state. The working directory starts at `/home`.
+```
+python build.py
+python test.py
+python test_slice.py
+```
+
+The included instruction-level CPU and digital IR timing harnesses are not full emulators. Display/mapper behavior on a full emulator and real hardware, optical range, sensor response and physical IR timing have not been verified. Do not assume the IR protocol interoperates with retail games or other IR devices.
+
+### Existing saves
+
+Back up the old `.sav`; do not use a save state. Save formats 1, 2 and 3 migrate to format 4. The emulator may require the file to match the new 128 KiB SRAM size. Use the included host tool to pad an old raw 8 KiB battery save without modifying the original:
+
+```
+python prepare_save.py gbunix-0.2.1.sav gbunix-0.2.2.sav
+```
+
+Use matching ROM/save names in the emulator. If the emulator writes a different save container format, export raw SRAM first. Migration is one-way; keep the backup. Do not power off during migration. Fresh boots start in `/home`.
 
 ## Controls
 
@@ -14,78 +30,83 @@ Back up your 0.1 or 0.2 battery save, then copy it to the new ROM's matching `.s
 |---|---|
 | D-pad | Select keyboard character |
 | A | Insert character |
-| B | Backspace |
-| Start | Run command |
+| B | Backspace; cancel initial IR wait |
+| Start | Execute command |
 | Select | Change keyboard page |
 | B + Select | Clear command |
 | B + Up / Down | Scroll output |
 
-Commands accept up to 37 characters. Output has 32 buffered lines, seven visible at once. Press Start with no command for help. `help2` and `help3` list additional commands.
+Commands accept 37 characters. Terminal has 32 output lines (7 visible). Help pages: `help`, `help2`, `help3`, `help4`.
 
-## New in this release
-
-- A merged namespace and backend-aware path, directory and descriptor routines. ROM entries and SRAM entries share the same path API.
-- Real read-only ROM-resident directory records, system information files and built-in command manifests. The manifests are text descriptors, not standalone executable code; the shell still dispatches built-in commands directly.
-- Writable `/etc`, `/usr` and `/usr/bin` mount points, with immutable directory metadata. `/home` and existing SRAM files remain writable. `/dev` and `/proc` are reserved ROM directories with README files; real device and live process files are not implemented.
-- Each SRAM record now has a separate four-block, 256-byte extent (255 non-NUL bytes plus terminator). No general free-block allocator or binary file support yet.
-- `mount`, `help3`, and `rename PATH NAME` (same-parent rename, not a move).
-- Existing ABI v1 addresses preserved. Descriptor writes and truncation to ROM are rejected. ROM records do not consume SRAM slots.
-
-## Try it
+## Memory and filesystem
 
 ```
-ls /
-ls /bin
-cat /bin/ls
-cat /boot/version
-cat /lib/abi
+mem
+df
+stat
 mount
-write /etc/config hello
-cat /etc/config
-write /usr/bin/demo echo hello
-run /usr/bin/demo
-write /boot/version test
-rm /bin/ls
+ls /
 ```
 
-The last two commands should return `Read-only ROM.` Reboot and verify the config and script persist. Use B+Down to scroll long listings. `cat /bin/ls` displays `builtin ls`, not native machine code. `run /bin/ls` is not supported; use `ls` directly.
+`mem` displays hardware capacity, `df` displays allocated pool blocks, `stat` counts writable records. Bank 0 holds the filesystem metadata, overlay pointers, free-block map and legacy data reserved for migration. Banks 1–15 form a 120 KiB shared pool of 240 aligned 512-byte blocks. Files and staged/active covers allocate and release blocks from the same pool. Every block has a 4-byte header and a maximum 255-byte payload at present; the rest is reserved for a future chained block format and larger offsets. There are still 24 writable records (23 user slots on fresh boot), four file handles and one block per file or cover. The 120 KiB pool is addressable and reusable but not all its bytes are usable as payload with the current file/record limits. The ABI is binary-safe for read/write, with explicit byte counts; `cat`, `write`, `append` and scripts are still text-oriented. Ordinary file writes and patch pointer changes are not journaled. The SRAM bank is restored to 0 at return from all public file calls. No memory protection.
 
-### Existing root name conflicts
+System directories are `/bin`, `/boot`, `/lib`, `/etc`, `/home`, `/usr`, `/dev`, `/proc`. `/dev` and `/proc` still contain placeholders, not actual device nodes. `/bin` contains manifests, not separately loaded executables. If an old user-created root directory shadows a system mount, rename it to reveal the system directory as in 0.2.1.
 
-Alpha 0.2 permitted user-created root entries such as `/bin`. A legacy SRAM entry retains precedence over a same-named new ROM directory to avoid silently hiding user data. `ls` does not duplicate that name. Rename the old entry (e.g. `rename /bin oldbin`) to reveal the ROM directory; the old directory contents remain intact. If the new name already exists, choose another. This is a compatibility exception, not the future patch mechanism.
+## Writable system covers
 
-## Commands
+The VFS resolves a valid active cover before its immutable factory ROM content. Covers are explicit, not silently created by ordinary writes. ROM file identity is stable across 0.2.1 and this release; new ROM command manifests are appended. Covers are full replacements, identified by ROM record ID and additive 8-bit base/payload checksums (not cryptographic integrity). Corrupt/mismatched active covers fall back to factory content on reads. A new staged cover never affects normal reads until committed.
 
-| Command | Behavior |
+Try:
+
+```
+write new custom-v
+patch stage /boot/version new
+cat /boot/version
+patch status /boot/version
+patch commit /boot/version
+cat /boot/version
+patch factory /boot/version
+patch list
+```
+
+Before commit, `cat` returns `GB/UNIX alpha 0.2.2`. After commit it returns `custom-v`; `patch factory` always returns the ROM original. Reboot and check persistence. Restore the original:
+
+```
+patch restore /boot/version
+cat /boot/version
+```
+
+| Command | Purpose |
 |---|---|
-| help, help2, help3 | Help pages |
-| pwd, cd PATH, ls [PATH] | Navigate and list merged namespace |
-| mkdir PATH, rmdir PATH | Create/remove writable directories |
-| touch PATH, write PATH TEXT, append PATH TEXT | Create/write/append writable text files |
-| cat PATH, rm PATH | Read regular file, remove writable regular file |
-| rename PATH NAME | Rename a writable file/directory within its existing parent |
-| run PATH | Execute semicolon-delimited commands from writable text file |
-| echo TEXT, clear | Terminal output |
-| stat, mem, ver, abi, mount | System information |
+| `patch stage DST SRC` | Copy an ordinary SRAM file into a separate staging block |
+| `patch commit PATH` | Validate and activate the staged cover; free superseded active block |
+| `patch factory PATH` | Display the original ROM text |
+| `patch status PATH` | Show presence of active/staged slots (not a full integrity check) |
+| `patch list` | List paths with active or staged covers |
+| `patch discard PATH` | Remove staged cover |
+| `patch restore PATH` | Remove active cover and use factory ROM |
 
-Names are case-sensitive, 1–11 chars, no spaces/slashes. Relative and absolute paths, repeated slashes, `.` and `..` are supported. There are 24 SRAM records (one reserved for `/home`); directories also consume records. Scripts can hold 255 bytes but individual commands are limited to 37 bytes; an oversized command stops the script (earlier commands may have executed). No quotes, globs, pipes, binary files, dynamic executables or crash-safe metadata yet. `stat` reports SRAM record usage only.
+Direct write, truncate, create and unlink of ROM paths remain rejected, even if a cover is present. Activation/restoration invalidates all open file handles. Patches change file reads, not built-in command execution or kernel dispatch. This slice does not retain prior non-factory revisions; true history, rollback, boot recovery, stronger integrity checks and power-loss-safe transactions belong to 0.2.3. The current order is write staged data, publish stage, validate, publish active, clear stage, free old block. A power interruption can leak blocks; the tests cover a shared active/staged pointer interruption but not general crash consistency. Do not reset during writes/activation.
 
-## Storage format 3
+## Experimental infrared file transfer
 
-8 KiB cartridge SRAM, bank 0:
-
-- `0000–0003`: `GBU` + version byte 3.
-- `0010–060F`: 24 metadata records, 64 bytes each. Name at 0–11, old inline text at 12–61 (unused by format 3), parent index at 62, type at 63. Root index 255; home index 4; ROM IDs start at 24. Mount IDs are stable for this release and should be preserved by future versions.
-- `0700–1EFF`: 24 non-overlapping 256-byte data extents, four 64-byte blocks each. A file payload is NUL-terminated. An empty name marks a free record; creation initializes the first payload byte to zero. Deletion does not securely erase data.
-- Remaining bytes reserved. No allocation journal or CRC yet.
-
-ROM catalog starts at 0x4000 in cartridge bank 1. ROM entries share metadata format and keep up to 49 bytes of inline text. ROM bank 1 and SRAM bank 0 must stay mapped for current ABI calls. The kernel itself is not yet exported as a file.
-
-## Build/test
+Use two Game Boy Colors running this ROM, in normal speed, with matching IR ports facing each other at close range. The receiver must start first; prepare the sender command before starting the receiver. On receiver:
 
 ```
-python3 build.py
-python3 test.py
+ir recv incoming
 ```
 
-No external dependencies. See `ABI.md`, `ROADMAP.md`, and `TEST-RESULTS.txt`. Test harness models implemented instructions and simple hardware registers, not cycle accuracy, full banking, or real PPU timing.
+On sender, after creating a file:
+
+```
+write hello hello gbc
+ir send hello
+```
+
+Then `cat incoming` on receiver. Receive creates a NEW file only after magic, length and CRC-8 verification. Existing file names are refused; bad frames do not create a file. The receiver waits about 20–25 seconds for the first pulse; B is checked during initial wait chunks. Later symbol timeouts are bounded. The sender reports frame sent, not acknowledged; check the receiver. One file (0–255 bytes) per transfer. No ACK/retries, filename exchange, security/authentication, or multi-file protocol. Never automatically activate an incoming patch. Both `ir` (sensor check) and `ir pulse` (single short LED pulse) are available. Actual optical timing needs physical validation. Most emulators will not connect IR automatically; digital loopback in `test_slice.py` is a separate software test.
+
+Protocol: 0xA7 magic, 8-bit payload length, payload, CRC-8 (poly 0x07, init 0, over length and payload). MSB-first pulse pairs with short/long dark gap, ~80 us LED pulses, longer gap between pairs; exact timing in `infrared.py`. Receiver uses RP (FF56), active-low bit 1, warms sensor before polling. Source references: https://gbdev.io/pandocs/MBC5.html and https://gbdev.io/pandocs/CGB_Registers.html#ff56--rp-cgb-mode-only-infrared-communications-port ; https://eldred.fr/pandocs/IR.html.
+
+## Other commands
+
+`pwd`, `cd PATH`, `ls [PATH]`, `mkdir PATH`, `rmdir PATH`, `touch PATH`, `write PATH TEXT`, `append PATH TEXT`, `cat PATH`, `rm PATH`, `rename PATH NAME`, `run PATH` (semicolon-separated text scripts), `echo TEXT`, `clear`, `mem`, `df`, `stat`, `ver`, `abi`, `mount`. Names up to 11 characters. See ABI.md for machine-code interface and ROADMAP.md for next slices.

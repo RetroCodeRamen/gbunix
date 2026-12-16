@@ -1,4 +1,4 @@
-# GB/UNIX Alpha 0.2.1 — experimental SM83 ABI v1
+# GB/UNIX Alpha 0.2.2 — experimental SM83 ABI v1
 
 This is an original, fixed-address jump table, not FUZIX or POSIX binary compatibility. Each entry is a three-byte JP instruction; callers use CALL to the table address. The ABI is available to trusted ROM code after OS initialization. Dynamic loading of independently installed programs is not implemented in this version. All registers and flags are volatile unless a result is specified. Calls are synchronous, non-reentrant, and expect the OS memory map, SRAM enabled in bank 0, ROM bank 1 mapped at 0x4000, and a valid stack. No memory protection or pointer validation. Callers must provide valid buffers and NUL-terminated paths. The OS is not interrupt-safe. ABI version 1 is experimental and may change before stable release.
 
@@ -18,10 +18,12 @@ This is an original, fixed-address jump table, not FUZIX or POSIX binary compati
 | 0x3021 | chdir | HL path | A=0 |
 | 0x3024 | viewrender | none | Update visible output in screen buffer |
 | 0x3027 | render | none | Copy screen buffer to hardware tile map |
+| 0x302A | ir_sample | none | A=2 if light detected, A=0 otherwise; disables RP on return |
+| 0x302D | ir_pulse | A=0 off, nonzero pulse | Emits bounded pulse (~80 us normal speed), LED off on return |
 
 Except `resolve` and display routines, errors return A=255 and carry set; successful file operations clear carry. `resolve` only guarantees carry on failure (A unspecified); root is a successful A=255 with carry clear. The display routines have no status return. `putc`/`puts` append to the current command's 32-line output buffer. To refresh the physical screen, call viewrender and render.
 
-Descriptors are 0–3, not Unix reserved stdin/stdout/stderr. `open` requires an existing regular file and opens at offset zero. SRAM handles are read/write; ROM handles are read-only. `create` rejects existing ROM files and creation inside read-only mounts. `create` opens without truncating. The descriptor pool is global, and each descriptor has its own offset. `read` never writes a trailing NUL; callers must append one if desired. `write` preserves the existing suffix on overwrite, extends up to 255 bytes, rejects embedded NUL bytes, and fails before writing when capacity would be exceeded. No sparse files. A successful 255-byte read or write returns A=255 with carry clear; check carry to distinguish errors. ROM writes and truncation return A=255 with carry set. A handle whose offset is beyond EOF after another handle truncates the file returns an error on read/write; seek_end can recover it. Shell unlink invalidates all open descriptors. These are prototype semantics, not full POSIX semantics.
+Descriptors are 0–3, not Unix reserved stdin/stdout/stderr. `open` requires an existing regular file and opens at offset zero. SRAM handles are read/write; ROM handles are read-only. `create` rejects existing ROM files and creation inside read-only mounts. `create` opens without truncating. The descriptor pool is global, and each descriptor has its own offset. `read` never writes a trailing NUL; callers must append one if desired. `write` preserves the existing suffix on overwrite, extends up to 255 bytes, accepts all byte values including embedded NUL, and fails before writing when capacity would be exceeded. `read` uses an explicit length, not a terminator. ROM reads resolve validated active covers, while the underlying ROM path remains read-only. Activation and restoration invalidate open handles. No sparse files. A successful 255-byte read or write returns A=255 with carry clear; check carry to distinguish errors. ROM writes and truncation return A=255 with carry set. A handle whose offset is beyond EOF after another handle truncates the file returns an error on read/write; seek_end can recover it. Shell unlink invalidates all open descriptors. These are prototype semantics, not full POSIX semantics.
 
 ## Example SM83 assembly (illustrative, to link into trusted ROM code)
 
@@ -53,4 +55,8 @@ message: db "hello"
 
 ## Memory reservations
 
-OS state, buffers and terminal output use 0xC000–0xC67F and 0xC700–0xC7FF; stack starts at 0xD000 and grows downward. The instruction tests use 0xC800 and 0xC900 for temporary caller buffers. ROM file records occupy bank 1 starting at 0x4000. No region is yet formally assigned to dynamically loaded applications. The jump table is in fixed ROM bank 0; font data occupies 0x2000–0x2FFF. `symbols.txt` contains internal labels for debugging, not stable application entry points.
+OS state, buffers and terminal output use 0xC000–0xC67F, 0xC700–0xC7FF, and 0xCA00–0xCB18 (banked-file cache and patch/IR state); stack starts at 0xD000 and grows downward. The instruction tests use 0xC800 and 0xC900 for temporary caller buffers. ROM file records occupy bank 1 starting at 0x4000. No region is yet formally assigned to dynamically loaded applications. The jump table is in fixed ROM bank 0, extension code begins at 0x3100; font data occupies 0x2000–0x2FFF. `symbols.txt` contains internal labels for debugging, not stable application entry points.
+
+## Storage backend
+
+MBC5 SRAM bank 0 contains metadata and a 240-byte allocation map at A610–A6FF, legacy extents A700–BEFF reserved for migration, and active/staged cover pointers at BF00–BFFF. Banks 1–15 expose 16 blocks of 512 bytes each. Block IDs 1–240 select bank `1+(id-1)//16` and offset `512*((id-1)%16)`. The header contains length, ROM owner ID (zero for ordinary files), additive payload check, additive base check; data starts at +4. One block per file or cover, maximum payload 255 bytes. File descriptor operations return with SRAM bank 0 restored. ROM code and records currently use banks 0 and 1, not all 512 ROM banks. IR calls are synchronous and use CGB normal speed; high-level transfer is shell-only in this alpha. No ABI changes to prior call addresses.

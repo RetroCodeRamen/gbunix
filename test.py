@@ -4,7 +4,7 @@ Models CPU flags, stack, WRAM, cartridge SRAM enable and basic LCD/joypad regist
 """
 from pathlib import Path
 P=Path(__file__).resolve().parent
-rom=(P/'gbunix-alpha.gbc').read_bytes()
+rom=(P/'gbunix-0.2.gbc').read_bytes()
 sym={name:int(addr,16) for addr,name in (l.split() for l in (P/'symbols.txt').read_text().splitlines())}
 class CPU:
  def __init__(self,sram=None):
@@ -51,6 +51,7 @@ class CPU:
  def step(self):
   at=self.pc;o=self.fetch()
   if o in (0,0xf3):return
+  if o==0x37:self.c=1;self.n=self.h=0;return
   if 0x40<=o<0x80 and o!=0x76:self.rs((o>>3)&7,self.rg(o&7));return
   if 0x80<=o<0xc0:self.alu((o>>3)&7,self.rg(o&7));return
   if o&0xc7==6:self.rs((o>>3)&7,self.fetch());return
@@ -108,24 +109,45 @@ def check():
  assert len(rom)==32768 and rom[0x147]==0x1b and rom[0x149]==2
  assert ((sum(rom[0x134:0x14e])+25)&255)==0
  assert (sum(rom[:0x14e])+sum(rom[0x150:]))&65535==int.from_bytes(rom[0x14e:0x150],'big')
- c=CPU().boot();assert 'GB/UNIX ready.' in c.text();assert c.sram[:4]==b'GBU\1';assert c.m[0x9800:0x9811]==b'GB/UNIX  ALPHA 0.'
- # Keyboard, all directions, mode changes, delete and clear chord.
+ c=CPU().boot();assert 'GB/UNIX ready.' in c.text();assert c.sram[:4]==b'GBU\2';assert c.m[0x9800:0x9811]==b'GB/UNIX  ALPHA 0.'
  c.press(16);assert c.m[0xc020]==ord('q');c.press(1);c.press(16);assert c.m[0xc020:0xc022]==b'qw';c.press(32);assert c.m[0xc020:0xc022]==b'q\0';c.press(64);c.press(16);assert c.m[0xc020:0xc022]==b'qW';c.press(96);assert c.m[0xc000]==0
- c.press(4);assert c.m[0xc001]==31;c.press(8);assert c.m[0xc001]==1;c.press(2);assert c.m[0xc001]==0;c.press(128);assert 'write NAME TEXT' in c.text()
- checks=[('ls','(empty)'),('pwd','/home'),('echo Hello world','Hello world'),('write notes hello world','Saved.'),('cat notes','hello world'),('ls','notes'),('stat','1/4 file slots used.'),('write notes changed','Saved.'),('cat notes','changed'),('touch a','Saved.'),('touch b','Saved.'),('touch c','Saved.'),('touch d','File slots full.'),('rm b','Removed.'),('touch d','Saved.'),('write abcdefghijkl x','Name: 1-11 chars.'),('write a/b x','Name: 1-11 chars.'),('bogus','Unknown command.'),('mem','CGB WRAM: 32 KiB'),('ver','GB/UNIX alpha 0.1'),('clear','')]
- for cmd,expect in checks:
-  got=c.command(cmd);assert expect in got,(cmd,expect,got)
- # Execute a real command via the joypad path, not direct command injection.
+ c.press(4);assert c.m[0xc001]==31;c.press(8);assert c.m[0xc001]==1;c.press(2);assert c.m[0xc001]==0;c.press(128);assert 'write PATH TEXT' in c.text()
+ cases=[('pwd','/home'),('ls','(empty)'),('ls /','home/'),('mkdir work','Saved.'),('mkdir work','Already exists.'),('cd work','/home/work'),('write a hello','Saved.'),('cat a','hello'),('append a world','Saved.'),('cat a','helloworld'),('touch a','Saved.'),('cat a','helloworld'),('mkdir sub','Saved.'),('cd sub','/home/work/sub'),('cat ../a','helloworld'),('write b hi','Saved.'),('cat /home/work/sub/b','hi'),('cd b','Not a directory.'),('mkdir b/sub','Invalid path/name.'),('cd /','/'),('ls /home/work','a\nsub/'),('rm /home/work','Is a directory.'),('rmdir /home/work','Directory not empty.'),('rmdir /home','Directory busy.'),('rmdir /','Directory busy.'),('rm /home/work/sub/b','Removed.'),('rmdir /home/work/sub','Removed.'),('cd /home/work/./../','/home'),('touch abcdefghijkl','Invalid path/name.'),('touch missing/x','Invalid path/name.'),('cat missing','File not found.'),('write demo echo hi;echo bye','Saved.'),('run demo','hi\nbye'),('write loop run loop','Saved.'),('run loop','Nested run blocked.'),('echo Hello world','Hello world'),('stat','5/24 records used.'),('ver','GB/UNIX alpha 0.2'),('abi','ABI 1: CALL $3000'),('bogus','Unknown command.'),('clear','')]
+ for cmd,expected in cases:
+  got=c.command(cmd);assert expected in got,(cmd,expected,got)
+ assert CPU(c.sram).boot().command('cat /home/work/a')=='helloworld'
+ # Joypad end-to-end entry and output.
  k=CPU().boot(); keyboard='qwertyuiopasdfghjkl zxcvbnm.,/1234567890'
  for ch in 'write a hi':
   target=keyboard.index(ch)
   while k.m[0xc001]!=target:k.press(1)
   k.press(16)
  k.press(128);assert k.text()=='Saved.';assert k.command('cat a')=='hi'
- assert k.command('touch a')=='Saved.';assert k.command('cat a')=='hi'
- assert k.command('write demo echo hi;echo bye')=='Saved.';assert k.command('run demo')=='hi\nbye'
- assert k.command('write loop run loop')=='Saved.';assert k.command('run loop')=='Nested run blocked.'
- c2=CPU(c.sram).boot();assert c2.command('cat notes')=='changed';assert 'notes' in c2.command('ls');assert c2.command('rm notes')=='Removed.';assert c2.command('cat notes')=='File not found.'
- print(f'PASS: ROM header/checksums, boot, VRAM banner, D-pad/keyboard, {len(checks)} shell cases, end-to-end joypad file creation, touch preservation, script execution and recursion guard, SRAM reboot persistence.')
- return c2
+ # Filesystem full; scroll all 23 entries; delete and reuse slot.
+ f=CPU().boot()
+ for i in range(23):assert f.command('touch f'+str(i))=='Saved.'
+ assert f.command('stat').startswith('24/24');assert f.command('touch overflow')=='File slots full.'
+ f.command('ls');assert 'f0' in f.text()
+ for i in range(17):f.press(0x28)
+ assert 'f22' in f.text();f.press(0x24);assert f.m[0xc01e]==16
+ assert f.command('rm f0')=='Removed.';assert f.command('touch reuse')=='Saved.'
+ # Existing 0.1 SRAM image migration, including holes and data in original slot 3.
+ old=bytearray(8192);old[:4]=b'GBU\1';old[16:22]=b'notes\0';old[28:35]=b'legacy\0';old[208:213]=b'last\0';old[220:224]=b'yes\0'
+ m=CPU(old).boot();assert m.command('cat notes')=='legacy';assert m.command('cat last')=='yes';assert m.command('ls /')=='home/';assert m.command('stat').startswith('3/24');assert CPU(old).boot().command('cat notes')=='legacy'
+ # Call actual fixed ABI entry addresses, not internal labels.
+ a=CPU().boot(); base=0xc800; buf=0xc900
+ def abi(i, path=None, fd=0, count=0, payload=None):
+  if path is not None:a.m[base:base+len(path)+1]=path.encode()+b'\0'
+  if payload is not None:a.m[buf:buf+len(payload)]=payload
+  a.setpair(2,base if path is not None else buf);a.r[0]=fd;a.r[1]=count;a.push(0xff80);a.pc=0x3000+3*i;a.until(0xff80);return a.r[7],a.c
+ assert abi(10,path='api')==(0,0);assert abi(11,path='api')==(0,0)
+ assert abi(9,path='file')==(0,0);assert abi(2,fd=0,count=5,payload=b'hello')==(5,0)
+ assert abi(0,path='file')==(1,0);assert abi(1,fd=1,count=2)==(2,0);assert a.m[buf:buf+2]==b'he'
+ assert abi(2,fd=1,count=1,payload=b'X')==(1,0);assert abi(1,fd=1,count=5)==(2,0);assert a.m[buf:buf+2]==b'lo';assert abi(1,fd=1,count=5)==(0,0)
+ assert abi(0,path='file')==(2,0);assert abi(0,path='file')==(3,0);assert abi(0,path='file')==(255,1);assert abi(9,path='nope')==(255,1)
+ assert abi(3,fd=3)==(0,0);assert abi(3,fd=3)==(255,1);assert abi(3,fd=9)==(255,1)
+ assert abi(4,fd=0)==(0,0);assert abi(2,fd=0,count=44,payload=b'z'*44)==(44,0);assert abi(2,fd=0,count=1,payload=b'!')==(255,1)
+ assert abi(5,fd=0)==(0,0);assert abi(2,fd=0,count=3,payload=b'a\0b')==(255,1);assert abi(2,fd=0,count=3,payload=b'new')==(3,0)
+ assert abi(3,fd=0)==(0,0);assert abi(3,fd=1)==(0,0);assert abi(3,fd=2)==(0,0);assert a.command('cat file')=='new';assert a.command('cat nope')=='File not found.'
+ print(f'PASS: ROM header/checksums, boot, VRAM banner, keyboard and joypad command entry; {len(cases)} shell cases; nested directories, script execution, persistence, full storage and scrollback, 0.1 save migration, fixed-address ABI descriptor allocation/read/write/EOF/overflow/truncate/close/errors.')
 if __name__=='__main__':check()

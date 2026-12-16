@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Offline v7 SRAM checker and /home file importer. Never edits input saves."""
+"""Offline v8 SRAM checker and /home file importer. Never edits input saves."""
 import argparse
 from pathlib import Path
 SIZE=131072; MAP=0xc10; REC=16; N=48; PATCH=0x1f00; HIST=0xd10; J=0xd00
-ROM=Path(__file__).with_name('gbunix-0.3.2.gbc').read_bytes()
+ROM=Path(__file__).with_name('gbunix-0.3.3.gbc').read_bytes()
 ROMRECS=[ROM[i:i+64] for i in range(0x4000,0x5000,64) if ROM[i]]
 def addr(i):return (1+(i-1)//16)*8192+((i-1)%16)*512
 def record(s,i):return s[REC+i*64:REC+(i+1)*64]
 def inspect(s):
- if len(s)!=SIZE or s[:4]!=b'GBU\7':raise ValueError('Not an initialized raw 128 KiB v7 save')
+ if len(s)!=SIZE or s[:4]!=b'GBU\10':raise ValueError('Not an initialized raw 128 KiB v8 save')
  if s[J+8]:raise ValueError('Pending/faulted journal: boot ROM recovery first')
  claimed={};files={};errors=[]
  def claim(i,owner,cover=0):
@@ -17,13 +17,15 @@ def inspect(s):
   while i:
    if not 1<=i<=240 or i in seen:errors.append(f'{owner}: invalid/cyclic block {i}');break
    if i in claimed:errors.append(f'{owner}: shared block {i} with {claimed[i]}');break
-   seen.add(i);claimed[i]=owner;p=addr(i);n,typ,chk,_=s[p:p+4];nxt=s[p+259];chunk=s[p+4:p+4+n]
+   seen.add(i);claimed[i]=owner;p=addr(i);lo,typ,chk,_,hi=s[p:p+5];n=lo+256*hi;nxt=s[p+509];chunk=s[p+5:p+5+n]
+   if n>504:errors.append(f'{owner}: invalid length {n}');break
    if s[MAP+i-1]!=1:errors.append(f'{owner}: block {i} unallocated')
    if typ!=cover or sum(chunk)&255!=chk:errors.append(f'{owner}: block {i} owner/checksum mismatch')
    if cover and s[p+3]!=(sum(ROMRECS[cover-N][12:62].split(b'\0')[0])&255):errors.append(f'{owner}: base mismatch at {i}')
-   if s[p+260]!=(nxt^255):errors.append(f'{owner}: bad link complement at {i}');break
-   if nxt and (n!=255):errors.append(f'{owner}: malformed continuation at {i}');break
+   if s[p+510]!=(nxt^255):errors.append(f'{owner}: bad link complement at {i}');break
+   if nxt and (n!=504):errors.append(f'{owner}: malformed continuation at {i}');break
    data.extend(chunk);i=nxt
+  if not cover and len(data)>64512:errors.append(f'{owner}: oversized file')
   if cover and (len(data)>4104 or (ROMRECS[cover-N][:12].split(b'\0')[0]==b'putc.hook' and len(data)>255)):errors.append(f'{owner}: oversized cover')
   return bytes(data)
  for i in range(N):
@@ -55,11 +57,12 @@ def import_file(s,name,data,parent=4):
  if not 1<=len(n)<=11 or any(x<=32 or x>=127 or x==47 for x in n) or name in ('.','..'):raise ValueError('Use 1–11 ASCII filename characters, no spaces or slashes')
  if any(record(s,i)[0] and record(s,i)[62]==parent and record(s,i)[:12].split(b'\0')[0]==n for i in range(N)):raise ValueError('Destination already exists')
  slot=next((i for i in range(N) if not record(s,i)[0]),None)
- free=[i for i in range(1,241) if not s[MAP+i-1]];need=max(1,(len(data)+254)//255)
+ free=[i for i in range(1,241) if not s[MAP+i-1]];need=max(1,(len(data)+503)//504)
+ if len(data)>64512:raise ValueError('File exceeds 64,512 bytes')
  if slot is None or len(free)<need:raise ValueError('Insufficient free records or blocks')
  s=bytearray(s);ids=free[:need]
  for j,i in enumerate(ids):
-  part=data[j*255:(j+1)*255];p=addr(i);s[p:p+512]=bytes(512);s[p:p+4]=bytes((len(part),0,sum(part)&255,0));s[p+4:p+4+len(part)]=part;s[p+259]=ids[j+1] if j+1<need else 0;s[p+260]=s[p+259]^255;s[MAP+i-1]=1
+  part=data[j*504:(j+1)*504];p=addr(i);s[p:p+512]=bytes(512);s[p:p+5]=bytes((len(part)&255,0,sum(part)&255,0,len(part)>>8));s[p+5:p+5+len(part)]=part;s[p+509]=ids[j+1] if j+1<need else 0;s[p+510]=s[p+509]^255;s[MAP+i-1]=1
  p=REC+slot*64;s[p:p+64]=bytes(64);s[p:p+len(n)]=n;s[p+12]=ids[0];s[p+62:p+64]=bytes((parent,1));assert not inspect(s)[2];return s
 
 def import_home(s,name,data):return import_file(s,name,data,4)

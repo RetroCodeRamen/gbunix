@@ -1,14 +1,25 @@
-GB/UNIX 0.3.2 — final ROM instruction-level tests
-PASS build.py: 32768-byte CGB-only MBC5 ROM, checksums validated by test.py.
-PASS test.py: 70 shell/VFS cases, boot, joypad input, scrollback, fixed ABI calls, ROM protections.
-PASS test_history.py: revision retention, rollback, factory mode, corrupt journal, 16 individual commit SRAM-write power-cut snapshots.
-PASS test_slice.py: binary overlays, persistence, bank 15 / block 240, digital IR loopback (empty, binary, 32-byte, 255-byte), corruption rejection.
-PASS test_native.py: independent GBX, VFS PATH, arguments, filesystem API, heap, max-size native load, malformed rejection, descriptor cleanup, reset recovery.
-PASS test_bankhooks.py: all five data pages, isolation, range checks, hook activation, rollback, recovery.
-PASS test_covers.py: 4104-byte cover and full 4 KiB native code execution with tail message, source independence, ABI cross-block read and seek, EOF, write protection, multi-block rollback, invalid size, hook and IR guards, bad tail payload/link fallback, factory reset, 18 multi-block eviction power-cut snapshots.
-PASS test_save_tool.py: 7680-byte imported file through actual ROM ABI, original unchanged, link complement and cycle detection.
-PASS test_chains.py --quick: 5186-byte chain, cross-bank seek/overwrite/append, reboot, exhaustion/short writes, truncation/reclamation, corrupt block, old save refusal.
-PASS demo save: 9 files and 13 blocks, offline integrity, largecover stage/execute/restore.
-INCOMPLETE: final full 61200-byte write stress test timed out during combined run; quick suite passed. Full test remains runnable without --quick.
-NOT TESTED: full emulator or physical GBC; physical optical IR.
-DEFERRED: physical block density redesign (still 255 bytes per 512-byte block), larger native code banking, broader kernel hooks, multi-block IR, full ordinary filesystem journaling. Link complement is not cryptographic and a power cut between link writes can require recovery.
+GB/UNIX 0.3.3 — actual instruction-level test results
+Full emulator and physical hardware not tested.
+
+PASS: 29 new VFS shell checks, root/bin scrollback, ROM write protection via ABI, writable mounts, 255-byte reads/writes and EOF, highest extent isolation, longer scripts and overflow guard.
+PASS: ROM header/checksums, boot, VRAM banner, keyboard and joypad command entry; 41 shell cases; nested directories, script execution, persistence, full storage and scrollback, fixed-address ABI descriptor allocation/read/write/EOF/overflow/truncate/close/errors.
+PASS: staged/persistent/binary covers, immutable factory reads, explicit activation, corrupted stage rejection, corrupted active fallback, slot reclamation, interrupted pointer alias, binary descriptor EOF, bank 15 / block 240, exhaustion.
+PASS: digital IR loopback for empty, binary, 32-byte and 255-byte payloads, bounded LED pulses, CRC corruption rejection, no overwrite, receiver shutdown and RP diagnostic. Analog/physical timing unverified.
+PASS: retained history, rollback swap/factory/reboot, safe boot chord and ABI, invalid revision rejection, bounded history eviction and GC, corrupt-journal safe mode and explicit reset; 16 individual commit SRAM-write power-cut snapshots replayed.
+PASS: 4,104-byte native cover, full 4 KiB execution with tail message, source independence, ABI cross-block reads/seek/EOF, write protection, 2-block rollback, oversized/hook/IR guards, corrupt tail/link fallback, factory reset, 17 multi-block eviction power-cut snapshots.
+PASS: independent GBX binaries, VFS PATH and explicit paths, arguments, file syscalls, heap bounds, chained and max-size native load, malformed image rejection, exit status and descriptor cleanup, executable ROM cover and factory restore, reset-during-app recovery, offline integrity.
+PASS: five zeroed data banks, page isolation and boundaries, exhaustion/free/reuse, fixed ABI calls, hook activation and rollback, native output, factory bypass, reset during hook and boot.
+PASS: offline import, 7,680-byte actual ROM ABI read, unchanged input, chain integrity/cycle detection.
+PASS: 8,286-byte binary chain, crossing banks, seek/overwrite/append, reboot, short-loader guards, recovery preserves chains, truncate with concurrent descriptors, partial writes/EOF, corruption rejection, legacy save refusal. Full 120,960-byte allocation across 240 blocks passed.
+PASS: 12 length boundaries, zero-length transfers, exact EOF, partial pool/file-cap writes, malformed 16-bit block length, offline integrity, stack/cache separation on boundary calls.
+
+9 files; 11/240 referenced blocks
+hello           32 B parent=53
+args            13 B parent=53
+filedemo        82 B parent=53
+allocdemo       40 B parent=53
+bigdemo        635 B parent=53
+bankdemo        98 B parent=53
+upper           17 B parent=4
+identity         5 B parent=4
+largecover     635 B parent=4

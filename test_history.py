@@ -3,7 +3,7 @@
 from test import CPU, sym
 from test_slice import abi, block
 J=0xd00; H=0xd10; P=0x1f00; MAP=0xc10
-PATH='/boot/version'; FACTORY='GB/UNIX alpha 0.3.2'
+PATH='/boot/version'; FACTORY='GB/UNIX alpha 0.3.3'
 def stage(c,value,path=PATH):
  assert c.command('write new '+value)=='Saved.'
  assert c.command('patch stage '+path+' new')=='Patch staged.'
@@ -37,7 +37,7 @@ def main():
  assert d.command('patch safe')=='Factory mode: ON.';assert d.command('cat '+PATH)==FACTORY
  assert d.command('patch normal')=='Covers enabled.'
  # Corrupt historical payload: rollback must leave active unchanged.
- r=refs(c);slot=r[3];assert slot;c.sram[block(slot)+4]^=1
+ r=refs(c);slot=r[3];assert slot;c.sram[block(slot)+5]^=1
  assert c.command('patch rollback '+PATH+' 2')=='Patch check failed.';assert c.command('cat '+PATH)=='four';assert 'INVALID' in c.command('patch verify '+PATH)
  # Full history evicts oldest and frees its allocation, GC never removes active.
  c=CPU().boot()

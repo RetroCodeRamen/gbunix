@@ -13,7 +13,7 @@ Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-le
 | 0.3.0 | Native loader, memory arena, PATH lookup, executable command covers, reset recovery | Implemented; instruction-tested |
 | 0.3.1 | Terminal hook, boot-success marker, banked application data | Implemented |
 | 0.3.2 | Multi-block executable covers, link integrity | Implemented |
-| 0.3.3 | Dense storage redesign and stronger filesystem integrity | Planned |
+| 0.3.3 | Dense storage redesign and length validation | Implemented; instruction-tested |
 | 0.4 | Small C library, FUZIX-source utility ports | Planned |
 | 0.5 | Cooperative scheduler and IPC | Planned |
 | 0.6 | Serial and IR device drivers, DEVFS, PROCFS, file/patch transport with ACK and retries, optional external storage | Planned |
@@ -95,3 +95,11 @@ We control the whole project and there are no external consumers yet. Break inte
 - Density unchanged: 240 blocks, 255 payload bytes each. This is not to maintain backward compatibility; a dense block design requires changes to the cache, lengths, block addressing, shell/IR callers and recovery simultaneously.
 - Next 0.3.3: replace storage design with near-full 512-byte payload blocks or another dense layout; use 16-bit lengths/offsets as appropriate, revise cache and allocation, verify on all 16 banks, then proceed to C runtime. Larger native code banking, broader hooks and robust IR remain outstanding.
 - Standing alpha policy confirmed: no backward compatibility requirement whatsoever until 1.0 review; all internal structures and tools may change. Prioritize working current releases and avoid destroying old saves.
+
+## 0.3.3 outcome
+
+- Clean v8 filesystem: 504-byte payload per 512-byte block, 240 blocks, 120,960 aggregate payload bytes (118.125 KiB). 16-bit block lengths and offsets; 64,512-byte ordinary file ceiling. Eight bytes overhead per block. Shared ROM cover chains now need at most nine blocks; 4,104-byte cover cap and 255-byte GBH hook cap remain.
+- Cache moved to fixed WRAM CD00–CEF8; updated ordinary I/O, VFS overlays, history reclamation, loader signature checks and offline tooling. Existing ABI v4 retained because signatures remain suitable, not due to a compatibility requirement. Old saves are refused.
+- Full 240-block runtime write/reclaim verified, plus boundary tests, partial writes at the file limit and pool limit, malformed length rejection, native execution, hook rollback, history and journal fault injection. Stronger checksums and on-device full fsck remain outstanding.
+- Next 0.4: minimal C runtime and FUZIX-source utility ports, standard streams and argument handling, begin with separately compiled simple utilities and a reproducible compiler toolchain. Future native bank-aware executable support, robust transport, scheduler and UI remain planned.
+- Compatibility policy unchanged: no backward compatibility requirement before 1.0; change internal structures freely when useful.

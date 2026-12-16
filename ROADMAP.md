@@ -77,3 +77,11 @@ We control the whole project and there are no external consumers yet. Break inte
 - ROM command records now contain mapped entry pointers; PATH lookup uses filesystem identity instead of a shell command-name comparison table. Command-level binary overlays and factory restoration work. Builtin manifests are still readable descriptions, not exported raw binaries.
 - Persistent interrupted-app marker triggers one factory-mode boot; factory boot chord remains available. No automatic startup patch execution or watchdog.
 - Deferred to 0.3.1: writable kernel syscall dispatch, true boot-success tracking, improved patch validation and stronger isolation where software allows. Expand executable memory beyond one bank and patch payload capacity before a public SDK. Consider 508-byte payload blocks to reclaim wasted SRAM, then move to a small C runtime and FUZIX utility ports. No compatibility promise between alphas.
+
+## 0.3.1 outcome
+
+- ABI v4; five allocatable 4 KiB WRAM data pages in banks 2–6; 4 KiB code/heap bank 1; bank 7 reserved for executable terminal hooks. Copy-based access, bounds checks, zero-on-allocation, page release and automatic cleanup. Native image remains 4 KiB.
+- Public `putc`/`puts` dispatch through a versioned GBH/1 character-transform cover on `/lib/putc.hook`. Existing patch transaction/history and factory mode apply. Immutable internal terminal output is not hooked. Trusted native leaf code only; other kernel services are not yet patchable.
+- Persistent boot-in-progress marker, reset during hook recovery, six demo apps and two hook files. Existing v6 disk layout retained for engineering simplicity; GBX/3 is intentionally incompatible.
+- Deferred storage redesign and large executable covers to 0.3.2, before C runtime: reclaim reserved half-block payload, update metadata/offsets/checksums and all tools together, support multi-block immutable cover chains and journaled reclamation; retain factory recovery. Expand actual executable banking only once code trampolines and relocation strategy are designed. No backwards compatibility requirement.
+- 0.4 remains the small C library and FUZIX utility source ports. Full emulator/hardware and physical optical IR testing remain pending.

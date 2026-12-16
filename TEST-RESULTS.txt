@@ -1,20 +1,12 @@
-GB/UNIX 0.3.0 — instruction-level validation
-Final ROM (with mapped ROM command entry pointers):
-PASS python test_native.py: independent GBX binaries, PATH lookup and explicit paths,
-  raw arguments, native file creation, heap bounds, cross-block and 4096-byte loads,
-  malformed/truncated/trailing/oversize rejection, exit status and descriptor cleanup,
-  executable command cover, factory restoration, interrupted-app reset recovery.
-PASS python test.py: 41 original shell cases + 29 VFS cases, header/checksums,
-  boot, keyboard, VRAM banner, filesystem and descriptor tests.
-PASS python test_history.py: history, rollback, safe mode, GC, reset, 16 interrupted
-  commit SRAM-write snapshots.
-PASS python test_save_tool.py: 7680-byte import read by ROM ABI, unchanged source save,
-  integrity/cycle checks.
-PASS demo save checker: 5 independently compiled files, 7 blocks, no errors.
-
-Earlier intermediate 0.3 build (before switching built-in dispatch to ROM entry pointers):
-PASS python test_slice.py: block exhaustion and binary covers, IR digital loopback,
-  empty/binary/32/255-byte transfers, CRC error rejection and receiver shutdown.
-The final combined rerun timed out after the history test; final IR and full 61,200-byte
-chain stress tests are not certified for this release. Chained loading and 7680-byte
-file import/read were tested on the final ROM. No full emulator or physical hardware test.
+GB/UNIX 0.3.1 — final ROM instruction-level tests
+PASS build.py: 32768-byte CGB-only MBC5 ROM; header and global checksums verified by test.py.
+PASS test.py: 70 shell/VFS cases, boot, joypad input, scrollback, fixed ABI calls, ROM protections.
+PASS test_history.py: revision retention, rollback, factory mode, corrupt journal, 16 power-cut snapshots.
+PASS test_slice.py: binary overlays, persistence, allocation bank 15, CRC-checked digital IR loopback (0, 32, 255 bytes and binary), no overwrite.
+PASS test_chains.py: 61,200-byte allocation across all 240 blocks, cross-bank read/write/seek, short writes, truncate, reclaim, corruption and old save refusal.
+PASS test_native.py: six native apps, argument passing, file APIs, heap bounds, malformed image rejection, exact 4 KiB executable, descriptor cleanup, executable covers and reset recovery.
+PASS test_bankhooks.py: all five WRAM pages zeroed, isolation, 255-byte transfers across the last page offsets, invalid ranges, free/reallocation, independently executed bankdemo, output hook activation, rollback, factory bypass, reset during hook and boot.
+PASS test_save_tool.py: 7,680-byte import and actual ROM reads, source unchanged, cycle checking.
+PASS save_tool.py check gbunix-0.3.1-demo.sav: 8 files, 10 referenced blocks, no errors.
+NOT TESTED: full Game Boy emulator or physical GBC; IR analog range/timing. Instruction harness is not cycle-accurate except its limited IR model.
+DEFERRED: larger patch payloads, more storage density, larger native code images, generalized hook table, stronger integrity checks.

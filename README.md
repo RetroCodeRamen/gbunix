@@ -1,10 +1,10 @@
-# GB/UNIX Alpha 0.3.0 — native applications and ABI v3
+# GB/UNIX Alpha 0.3.1 — banked memory, terminal hooks and ABI v4
 
 An original, native SM83 operating environment inspired by FUZIX. Not a FUZIX port or POSIX-compatible OS. This release targets Game Boy Color exclusively (CGB header 0xC0), with MBC5 + SRAM + battery, no rumble (type 0x1B). ROM is 32 KiB; the standard mapper supports up to 8 MiB ROM and 128 KiB SRAM. The ROM declares the full 128 KiB SRAM (header 0x149 = 0x04); physical cartridges must actually provide it. The kernel and ROM directory currently remain in banks 0 and 1; far-ROM resource support is future work. No custom cartridge mapper required.
 
 ## Build and run
 
-Open `gbunix-0.3.0.gbc` in CGB mode in a Game Boy emulator. The build is reproducible with Python 3 alone:
+Open `gbunix-0.3.1.gbc` in CGB mode in a Game Boy emulator. The build is reproducible with Python 3 alone:
 
 ```
 python build.py
@@ -55,8 +55,8 @@ System directories are `/bin`, `/boot`, `/lib`, `/etc`, `/home`, `/usr`, `/dev`,
 First boot the ROM and close the emulator so its raw SRAM save is flushed. The offline tool validates the allocation map, chains, ownership and checksums, and can import a file into `/home` using a new output save:
 
 ```sh
-python save_tool.py check gbunix-0.3.0.sav
-python save_tool.py import gbunix-0.3.0.sav demo.txt demo.txt imported.sav
+python save_tool.py check gbunix-0.3.1.sav
+python save_tool.py import gbunix-0.3.1.sav demo.txt demo.txt imported.sav
 python save_tool.py check imported.sav
 ```
 
@@ -79,7 +79,7 @@ patch factory /boot/version
 patch list
 ```
 
-Before commit, `cat` returns `GB/UNIX alpha 0.3.0`. After commit it returns `custom-v`; `patch factory` always returns the ROM original. Reboot and check persistence. Restore the original:
+Before commit, `cat` returns `GB/UNIX alpha 0.3.1`. After commit it returns `custom-v`; `patch factory` always returns the ROM original. Reboot and check persistence. Restore the original:
 
 ```
 patch restore /boot/version
@@ -147,10 +147,21 @@ Protocol: 0xA7 magic, 8-bit payload length, payload, CRC-8 (poly 0x07, init 0, o
 
 `pwd`, `cd PATH`, `ls [PATH]`, `mkdir PATH`, `rmdir PATH`, `touch PATH`, `write PATH TEXT`, `append PATH TEXT`, `cat PATH`, `rm PATH`, `rename PATH NAME`, `run PATH` (semicolon-separated text scripts), `echo TEXT`, `clear`, `mem`, `df`, `stat`, `ver`, `abi`, `mount`. Names up to 11 characters. See ABI.md for machine-code interface and ROADMAP.md for next slices.
 
-## Native apps (0.3.0)
+## Native apps (0.3.1)
 
-For immediate testing copy `gbunix-0.3.0-demo.sav` beside the ROM as `gbunix-0.3.0.sav` while the emulator is closed. Back up any existing save first. Run `ls /usr/bin`, `hello`, `args hello world`, `filedemo`, `cat /home/app.txt`, `allocdemo`, or `bigdemo`. The five applications were built separately by app_sdk.py; they are not built-in kernel commands.
+For immediate testing copy `gbunix-0.3.1-demo.sav` beside the ROM as `gbunix-0.3.1.sav` while the emulator is closed. Back up any existing save first. Run `ls /usr/bin`, `hello`, `args hello world`, `filedemo`, `cat /home/app.txt`, `allocdemo`, `bigdemo`, or `bankdemo`. The six applications were built separately by app_sdk.py; they are not built-in kernel commands.
 
 Build examples: `python app_sdk.py examples apps`. Pack an independently assembled flat SM83 image linked at D000: `python app_sdk.py pack program.bin program.gbx`. Install into an initialized raw save: `python save_tool.py import old.sav program.gbx program new.sav --bin`. The output is a new file; rename it to match the ROM after closing your emulator. Use `program your arguments` to launch it, or a path like `/home/program` for a program imported without --bin. `run` continues to execute text scripts. The ABI and application format are documented in ABI.md.
 
 Native overlays: import a GBX under /home (e.g. cover), then `patch stage /bin/echo cover`, `patch commit /bin/echo`, `echo test`. `patch restore /bin/echo` restores factory behavior. Factory mode skips native execution. The first boot after an interrupted native app enters factory mode; `patch normal` explicitly allows apps again. There is no forced timeout, hardware isolation or arbitrary kernel hook support. A native program must be trusted and return normally.
+
+## Alpha 0.3.1 quick test
+
+Use a fresh save or the supplied demo save. The underlying v6 layout is unchanged, but GBX/3 executables are intentionally rejected by ABI v4. The demo save contains six independently built apps and two hook files in /home.
+
+- `pages` shows the new WRAM roles. `bankdemo` should print `Bank OK` after writing and reading eight bytes at the end of a separately allocated bank. It frees the page before returning.
+- `filter Hello` initially prints `Hello`. With the demo save, enter `patch stage /lib/putc.hook upper` then `patch commit /lib/putc.hook`. Now `filter Hello` prints `HELLO`, and `hello` prints `HELLO FROM GBX!`. Normal `echo Hello` stays unchanged, as do kernel messages.
+- Stage `identity` instead of `upper` and commit it; `filter Hello` prints `Hello` again. `patch rollback /lib/putc.hook 1` returns to uppercase. `patch restore /lib/putc.hook` restores the factory identity function.
+- `patch safe` or boot holding Start+Select bypasses the hook and installed native apps. `patch normal` explicitly reenables them.
+
+Build the ROM and demo: `python build.py`, `python app_sdk.py examples apps`, `python make_demo_save.py`. New test: `python test_bankhooks.py`. Native executable size remains 4096 bytes; five separate 4096-byte data pages are accessible via copy calls. Kernel hook code is limited to 251 bytes. Larger executable covers and improved storage density are deferred to 0.3.2; file payload, IR and script limits are unchanged. Full emulator and hardware validation are outstanding.

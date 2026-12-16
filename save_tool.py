@@ -3,7 +3,7 @@
 import argparse
 from pathlib import Path
 SIZE=131072; MAP=0xc10; REC=16; N=48; PATCH=0x1f00; HIST=0xd10; J=0xd00
-ROM=Path(__file__).with_name('gbunix-0.3.0.gbc').read_bytes()
+ROM=Path(__file__).with_name('gbunix-0.3.1.gbc').read_bytes()
 ROMRECS=[ROM[i:i+64] for i in range(0x4000,0x5000,64) if ROM[i]]
 def addr(i):return (1+(i-1)//16)*8192+((i-1)%16)*512
 def record(s,i):return s[REC+i*64:REC+(i+1)*64]

@@ -8,11 +8,11 @@ def main():
  c=CPU().boot();s=c.sram
  for n,data in examples().items():s=import_file(s,n,data,53)
  c=CPU(s).boot();assert c.command('path')=='/bin:/usr/bin'
- for cmd,expected in [('hello','Hello from GBX!'),('args hello world','hello world'),('/usr/bin/hello','Hello from GBX!'),('filedemo','File written.'),('cat app.txt','GBX file'),('allocdemo','A'),('bigdemo','Chained GBX works!'),('/bin/pwd','/home'),('cd /usr/bin','/usr/bin'),('./hello','Hello from GBX!'),('cd /home','/home')]:
+ for cmd,expected in [('hello','Hello from GBX!'),('args hello world','hello world'),('/usr/bin/hello','Hello from GBX!'),('filedemo','File written.'),('cat app.txt','GBX file'),('allocdemo','A'),('bigdemo','Chained GBX works!'),('bankdemo','Bank OK'),('/bin/pwd','/home'),('cd /usr/bin','/usr/bin'),('./hello','Hello from GBX!'),('cd /home','/home')]:
   got=c.command(cmd);assert got==expected,(cmd,got,expected);assert c.sram[4]==0;assert not any(c.m[0xc090:0xc0a0:4]);assert c.bank==0
  assert CPU(c.sram).boot().command('hello')=='Hello from GBX!'
  # Native application returning nonzero and exact maximum image; malformed/truncated/trailing data.
- for n,data,out in [('status',pack(b'\x3e\xfe\xc9'),'Exit: 0xFE'),('max',pack(b'\xaf\xc9'+bytes(4094)),''),('trunc',pack(b'\xaf\xc9')[:-1],'Invalid executable.'),('trail',pack(b'\xaf\xc9')+b'X','Invalid executable.'),('wrong',b'GBX\x02\x01\x00\x00\x00\xc9','Invalid executable.'),('huge',b'GBX\x03\x01\x10\x00\x00','Invalid executable.')]:
+ for n,data,out in [('status',pack(b'\x3e\xfe\xc9'),'Exit: 0xFE'),('max',pack(b'\xaf\xc9'+bytes(4094)),''),('trunc',pack(b'\xaf\xc9')[:-1],'Invalid executable.'),('trail',pack(b'\xaf\xc9')+b'X','Invalid executable.'),('wrong',b'GBX\x02\x01\x00\x00\x00\xc9','Invalid executable.'),('huge',b'GBX\x04\x01\x10\x00\x00','Invalid executable.')]:
   c=CPU(import_file(c.sram,n,data,53)).boot();got=c.command(n);assert out in got,(n,got);assert not any(c.m[0xc090:0xc0a0:4]);assert c.sram[4]==0
  # Built-in replacement is an independently compiled program; rollback restores ROM.
  c=CPU(import_file(c.sram,'cover',examples()['hello'])).boot();assert c.command('patch stage /bin/echo cover')=='Patch staged.';assert c.command('patch commit /bin/echo')=='Patch active.';assert c.command('echo ignored')=='Hello from GBX!'

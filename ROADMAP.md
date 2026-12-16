@@ -9,7 +9,7 @@ Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-le
 | 0.2.1 | Merged VFS, ROMFS, larger SRAM extents, mount policy, migration | Implemented; emulator test pending |
 | 0.2.2 | MBC5 128 KiB SRAM, staged system covers, shared allocator, binary-safe ABI, experimental IR transfer | Implemented; physical/emulator validation pending |
 | 0.2.3 | Bounded history, journaled activation, rollback and immutable factory mode | Implemented; instruction-tested, emulator pending |
-| 0.2.4 | Chained binary files, 16-bit offsets, expanded directory records, allocator integrity | Planned; prerequisite to 0.3 |
+| 0.2.4 | Chained binary files, 16-bit offsets, expanded directory records, allocator integrity | Implemented; emulator pending |
 | 0.3 | Native loader, memory allocator, PATH lookup, patch-aware dispatch | Planned |
 | 0.4 | Small C library, FUZIX-source utility ports | Planned |
 | 0.5 | Cooperative scheduler and IPC | Planned |
@@ -57,4 +57,15 @@ The standard build uses a 32 KiB ROM and declares 128 KiB battery-backed SRAM wi
 
 - Three relative history slots per file, factory revision 0, preview and validated rollback, journaled activation/restore/rollback/GC; 16 full-history commit power-cut snapshots tested. Explicit factory mode (Start+Select), corrupt-journal write lock and emergency overlay reset preserving ordinary file records.
 - Permanent revision IDs, pinned last-known-good policy independent of the three-slot retention cap, differential patching, stronger checksums, automatic boot-success watchdog and comprehensive power-cut testing remain future work. Boot-success fallback is required before enabling native system patches in 0.3.
-- 0.2.4: keep stable existing ABI entry points; add versioned 16-bit length/offset calls, chained blocks and larger metadata, test cross-bank binary files, save migration, exhaustion, reclaim, and interruption handling. Existing IR protocol stays 255-byte maximum until chunked transfer is introduced.
+- 0.2.4: replace the ABI and save layout where useful; chained blocks, 16-bit offsets, larger metadata, cross-bank files, exhaustion and reclaim tests. Legacy migration is not a release requirement. Existing IR protocol stays 255-byte maximum until chunked transfer is introduced.
+
+## Alpha engineering policy (0.2.4 onward)
+
+We control the whole project and there are no external consumers yet. Break internal APIs, file formats, memory layouts and tools when it improves the design. Update all current callers, tests and documentation together. Do not silently destroy existing user data: refuse old saves or provide an explicit export/migration tool only when useful. Defer stable ABI and save compatibility promises until an external developer ecosystem exists.
+
+## 0.2.4 delivered / deferred
+
+- 48 directory records, chained ordinary files (up to 61,200 bytes total), four 16-bit descriptor offsets and absolute seek. Read/write remain bounded to 255 bytes per call; short writes report progress.
+- Full 240-block allocation exercised, cross-bank binary overwrite, truncate, unlink, corruption check, recovery of ordinary allocation map, legacy save refusal. Offline checker and importer.
+- 255-byte patches, scripts and IR frames deliberately remain bounded; large inputs explicitly rejected. Remaining physical block space is reserved. Future block redesign can reclaim it without maintaining v6 compatibility. Ordinary writes are not journaled; on-device full fsck and comprehensive crash recovery remain future work.
+- Next: 0.3 native loader, real executable records and PATH resolution, memory allocator. Keep executable patching gated on automatic failed-boot recovery; split into 0.3.x slices if needed.

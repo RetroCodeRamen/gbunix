@@ -1,29 +1,25 @@
-# GB/UNIX Alpha 0.2.3 — versioned overlays and recovery
+# GB/UNIX Alpha 0.2.4 — chained storage and ABI v2
 
 An original, native SM83 operating environment inspired by FUZIX. Not a FUZIX port or POSIX-compatible OS. This release targets Game Boy Color exclusively (CGB header 0xC0), with MBC5 + SRAM + battery, no rumble (type 0x1B). ROM is 32 KiB; the standard mapper supports up to 8 MiB ROM and 128 KiB SRAM. The ROM declares the full 128 KiB SRAM (header 0x149 = 0x04); physical cartridges must actually provide it. The kernel and ROM directory currently remain in banks 0 and 1; the executable loader and far-ROM resource support are future work. No custom cartridge mapper required.
 
 ## Build and run
 
-Open `gbunix-0.2.3.gbc` in CGB mode in a Game Boy emulator. The build is reproducible with Python 3 alone:
+Open `gbunix-0.2.4.gbc` in CGB mode in a Game Boy emulator. The build is reproducible with Python 3 alone:
 
 ```
 python build.py
 python test.py
 python test_slice.py
 python test_history.py
+python test_chains.py
+python test_save_tool.py
 ```
 
 The included instruction-level CPU and digital IR timing harnesses are not full emulators. Display/mapper behavior on a full emulator and real hardware, optical range, sensor response and physical IR timing have not been verified. Do not assume the IR protocol interoperates with retail games or other IR devices.
 
-### Existing saves
+### Fresh save required (format 6)
 
-Back up the old `.sav`; do not use a save state. Save formats 1–4 migrate to format 5. An existing 128 KiB v4 save can be copied directly to the new ROM name. Covers of changed ROM resources (notably /boot/version) deliberately fail the old base fingerprint and fall back to the new factory version; stage them again if desired. The emulator may require the file to match the new 128 KiB SRAM size. Use the included host tool to pad an old raw 8 KiB battery save without modifying the original:
-
-```
-python prepare_save.py gbunix-0.2.1.sav gbunix-0.2.3.sav
-```
-
-Use matching ROM/save names in the emulator. If the emulator writes a different save container format, export raw SRAM first. Migration is one-way; keep the backup. Do not power off during migration. Fresh boots start in `/home`.
+Alpha releases are allowed to break save and ABI compatibility. This release doubles the record table and relocates the allocation map and patch journal, so earlier saves cannot be used. Back up the old `.sav` and boot with a fresh save. Recognized `GBU` saves with another format version are refused at boot without changing their data. Do not use old save states. A raw battery save must be 128 KiB; fresh boots start in `/home`.
 
 ## Controls
 
@@ -49,13 +45,25 @@ mount
 ls /
 ```
 
-`mem` displays hardware capacity, `df` displays allocated pool blocks, `stat` counts writable records. Bank 0 holds filesystem metadata, overlay pointers, the free-block map, the activation journal and three history slots per ROM record. Banks 1–15 form a 120 KiB shared pool of 240 aligned 512-byte blocks. Files and staged/active covers allocate and release blocks from the same pool. Every block has a 4-byte header and a maximum 255-byte payload at present; the rest is reserved for a future chained block format and larger offsets. There are still 24 writable records (23 user slots on fresh boot), four file handles and one block per file or cover. The 120 KiB pool is addressable and reusable but not all its bytes are usable as payload with the current file/record limits. The ABI is binary-safe for read/write, with explicit byte counts; `cat`, `write`, `append` and scripts are still text-oriented. Ordinary file writes and stage/discard remain unjournaled; activation, rollback, factory restore and history GC are journaled. The SRAM bank is restored to 0 at return from all public file calls. No memory protection.
+`mem` displays hardware capacity, `df` counts allocated pool blocks, and `stat` counts writable records. SRAM bank 0 contains the 48-record directory, allocation bitmap, overlay pointers, journal and history. Banks 1–15 form a shared 120 KiB pool of 240 physical 512-byte blocks. Ordinary files chain blocks of up to 255 payload bytes, with an explicit length, checksum and next-block pointer. A single ordinary file can occupy all 240 blocks (61,200 bytes, or approximately 59.8 KiB). This is the maximum payload across all files and covers, not 120 KiB: the remainder of each block is reserved, an intentional interim simplification to retain the existing small cache and 8-bit block identifiers. 47 records remain after the home directory. There are four concurrent descriptors; their offsets are now 16-bit. Read/write calls transfer 0–255 bytes per call; absolute seek is available. Writes can return a short count when full. `cat` streams text across blocks; binary data should use descriptor calls. Terminal output retains only the last 32 lines. Large scripts, patch payloads and IR transfers are rejected explicitly (255-byte maximum for each), not silently truncated. Ordinary writes remain unjournaled; activation/rollback/restore/history GC remain journaled. All public file calls restore SRAM bank 0. No memory protection.
 
-System directories are `/bin`, `/boot`, `/lib`, `/etc`, `/home`, `/usr`, `/dev`, `/proc`. `/dev` and `/proc` still contain placeholders, not actual device nodes. `/bin` contains manifests, not separately loaded executables. If an old user-created root directory shadows a system mount, rename it to reveal the system directory as in 0.2.1.
+System directories are `/bin`, `/boot`, `/lib`, `/etc`, `/home`, `/usr`, `/dev`, `/proc`. `/dev` and `/proc` contain placeholders; `/bin` contains manifests, not independent executables.
+
+### Import a larger file from a desktop
+
+First boot the ROM and close the emulator so its raw SRAM save is flushed. The offline tool validates the allocation map, chains, ownership and checksums, and can import a file into `/home` using a new output save:
+
+```sh
+python save_tool.py check gbunix-0.2.4.sav
+python save_tool.py import gbunix-0.2.4.sav demo.txt demo.txt imported.sav
+python save_tool.py check imported.sav
+```
+
+Keep your original save; rename the imported save to the ROM's expected battery-save filename with the emulator closed. This is an offline utility, not an on-device filesystem checker or file-transfer protocol. It refuses to overwrite an output file or an existing destination.
 
 ## Writable system covers
 
-The VFS resolves a valid active cover before its immutable factory ROM content. Covers are explicit, not silently created by ordinary writes. ROM file identity is stable across 0.2.1 and this release; new ROM command manifests are appended. Covers are full replacements, identified by ROM record ID and additive 8-bit base/payload checksums (not cryptographic integrity). Corrupt/mismatched active covers fall back to factory content on reads. A new staged cover never affects normal reads until committed.
+The VFS resolves a valid active cover before its immutable factory ROM content. Covers are explicit, not silently created by ordinary writes. ROM file identifiers are specific to the current alpha format. Covers are full replacements, identified by ROM record ID and additive 8-bit base/payload checksums (not cryptographic integrity). Corrupt/mismatched active covers fall back to factory content on reads. A new staged cover never affects normal reads until committed.
 
 Try:
 
@@ -70,7 +78,7 @@ patch factory /boot/version
 patch list
 ```
 
-Before commit, `cat` returns `GB/UNIX alpha 0.2.3`. After commit it returns `custom-v`; `patch factory` always returns the ROM original. Reboot and check persistence. Restore the original:
+Before commit, `cat` returns `GB/UNIX alpha 0.2.4`. After commit it returns `custom-v`; `patch factory` always returns the ROM original. Reboot and check persistence. Restore the original:
 
 ```
 patch restore /boot/version
@@ -113,7 +121,7 @@ History slots are relative positions, not permanent revision IDs. A commit or fa
 
 Hold **Start + Select** while powering on/resetting (before the OS enters the shell) for factory-only mode. No covers are used by normal file reads, but user files remain accessible. `patch safe` and `patch normal` toggle the same setting during a normal session. Recovery uses the immutable ROM shell; no executable overlay can run. A pending valid activation journal is replayed before applying the boot chord. An invalid journal forces factory mode and blocks file/patch writes until recovery. `patch reset yes` in factory mode discards ALL overlays, staged covers and history, rebuilding the pool map from ordinary file records. It does not format user files. Back up the save first. If emergency reset is interrupted, the next boot remains in factory mode with writes blocked until reset is repeated. Normal safe mode is not persistent.
 
-Commit/restore/rollback/GC write a desired pointer state and checksum before publishing a one-byte journal marker. Replay applies pointers before reclaiming the old block and clears the marker last. This assumes byte-granular SRAM writes; additive 8-bit integrity checks are not cryptographic and do not detect every corruption. The instruction harness tests 16 cut points for a full-history commit. It does not establish physical power-loss safety for all filesystem operations; staging, ordinary files and migration can still leak or damage data if interrupted. No boot-success watchdog, permanent revision IDs or differential patch format yet. Larger/chained files and expanded record capacity move to 0.2.4 before the loader. The current 255-byte file and IR limit remains.
+Commit/restore/rollback/GC write a desired pointer state and checksum before publishing a one-byte journal marker. Replay applies pointers before reclaiming the old block and clears the marker last. This assumes byte-granular SRAM writes; additive 8-bit integrity checks are not cryptographic and do not detect every corruption. The instruction harness tests 16 cut points for a full-history commit. It does not establish physical power-loss safety for all filesystem operations; staging and ordinary file writes can still leak or damage data if interrupted. No boot-success watchdog, permanent revision IDs or differential patch format yet. Chained ordinary files and expanded records are implemented; the 255-byte patch, script and IR payload limits remain.
 
 ## Experimental infrared file transfer
 

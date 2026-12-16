@@ -36,7 +36,7 @@ def zero(): emit(0xaf)
 def string(n,s): label(n); emit(*s.encode('ascii'),0)
 def printstr(n): hl(n); call('puts')
 def copy(n,d): hl(n); de(d); call('copyz')
-LEN=0xc000; CUR=0xc001; MODE=0xc002; PREV=0xc003; KEYS=0xc004; OUT=0xc005; ARG=0xc006; CONTENT=0xc008; TOUCH=0xc00a; SCRIPT=0xc00b; SCRIPT_PTR=0xc00c; SCRIPT_BUF=0xc300; CMD=0xc020; SCREEN=0xc100; REC=0xa010; STRIDE=64; N=24; ROOT=255; CWD=0xc00e; PARENT=0xc00f; IDX=0xc010; TARGET=0xc011; OP=0xc012; PATHPTR=0xc013; TMP=0xc015; COUNT=0xc016; FDNUM=0xc017; FDBUF=0xc018; FDLEN=0xc01a; FDENT=0xc01b; NAME=0xc080; FDS=0xc090; IOBUF=0xc0a0; ROW=0xc01d; VIEW=0xc01e; SCROLL=0xc400; EXTEND=0xc01f
+LEN=0xc000; CUR=0xc001; MODE=0xc002; PREV=0xc003; KEYS=0xc004; OUT=0xc005; ARG=0xc006; CONTENT=0xc008; TOUCH=0xc00a; SCRIPT=0xc00b; SCRIPT_PTR=0xc00c; SCRIPT_BUF=0xc300; CMD=0xc020; SCREEN=0xc100; REC=0xa010; STRIDE=64; N=48; ROOT=255; CWD=0xc00e; PARENT=0xc00f; IDX=0xc010; TARGET=0xc011; OP=0xc012; PATHPTR=0xc013; TMP=0xc015; COUNT=0xc016; FDNUM=0xc017; FDBUF=0xc018; FDLEN=0xc01a; FDENT=0xc01b; NAME=0xc080; FDS=0xc090; IOBUF=0xc0a0; ROW=0xc01d; VIEW=0xc01e; SCROLL=0xc400; EXTEND=0xc01f
 # SRAM metadata remains at the v2 offsets; v3 stores payload in four 64-byte
 # blocks reserved per slot (256 bytes, including NUL), starting at A700.
 DATA=0xa700; IOBUF=0xc700; TOTAL=0 # finalized below
@@ -46,9 +46,9 @@ def node(name,parent=ROOT,kind=2,text=''):
  i=N+len(romnodes); romnodes.append((name,parent,kind,text)); return i
 BIN=node('bin'); BOOT=node('boot'); LIB=node('lib'); ETC=node('etc'); USR=node('usr'); USRBIN=node('bin',USR); DEV=node('dev'); PROC=node('proc')
 for command in COMMANDS: node(command,BIN,1,'builtin '+command)
-node('version',BOOT,1,'GB/UNIX alpha 0.2.3')
-node('kernel.info',BOOT,1,'SM83 ROM kernel; ABI 1')
-node('abi',LIB,1,'CALL $3000; 16 entry points; ABI 1')
+node('version',BOOT,1,'GB/UNIX alpha 0.2.4')
+node('kernel.info',BOOT,1,'SM83 ROM kernel; ABI 2')
+node('abi',LIB,1,'CALL $3000; 17 entry points; ABI 2')
 node('README',DEV,1,'Device drivers not yet mounted.')
 node('README',PROC,1,'Live process files not yet mounted.')
 # Append new ROM records only: existing ROM directory and file IDs stay stable.
@@ -56,9 +56,9 @@ COMMANDS += ['patch','ir','help4','df']
 for command in COMMANDS[-4:]: node(command,BIN,1,'builtin '+command)
 TOTAL=N+len(romnodes)
 # v5: separate journal and three retained cover pointers per ROM node.
-JOURNAL=0xa700; HISTORY=0xa710; SAFE=0xcb19; HISTSEL=0xcb1a; HSTATE=0xcb20; HVICTIM=0xcb25; HINDEX=0xcb26; JFAULT=0xcb27
+JOURNAL=0xad00; HISTORY=0xad10; SAFE=0xcb19; HISTSEL=0xcb1a; HSTATE=0xcb20; HVICTIM=0xcb25; HINDEX=0xcb26; JFAULT=0xcb27
 # 240 allocatable 512-byte blocks in SRAM banks 1..15. Bank 0 stays metadata.
-MAP=0xa610; PATCH=0xbf00; CACHE=0xca00; DLEN=0xcb00; SLOT=0xcb01; DID=0xcb02; DBASE=0xcb03; DOFF=0xcb04; OLD_SLOT=0xcb05; PATCHID=0xcb06; SOURCE=0xcb07; PMODE=0xcb08; PNEW=0xcb09; POLD=0xcb0a; CHECK=0xcb0b; SAVELEN=0xcb0c; MIGIDX=0xcb0d; IRMODE=0xcb0e; BASECHK=0xcb0f
+MAP=0xac10; PATCH=0xbf00; CACHE=0xca00; DLEN=0xcb00; SLOT=0xcb01; DID=0xcb02; DBASE=0xcb03; DOFF=0xcb04; OLD_SLOT=0xcb05; PATCHID=0xcb06; SOURCE=0xcb07; PMODE=0xcb08; PNEW=0xcb09; POLD=0xcb0a; CHECK=0xcb0b; SAVELEN=0xcb0c; MIGIDX=0xcb0d; IRMODE=0xcb0e; BASECHK=0xcb0f
 
 # Boot: disable interrupts, wait for VBlank before switching LCD off.
 label('boot'); emit(0xf3); op16(0x31,0xd000); ldhget(0x40); emit(0xe6,0x80); jz('lcd_off'); label('boot_wait'); ldhget(0x44); cp(144); jc('boot_wait'); zero(); ldhput(0x40)
@@ -74,23 +74,13 @@ ld(1); ldhput(0x4f); hl(0x9800); bc(2048); label('attrclear'); zero(); emit(0x22
 hl(0xc000); bc(0x300); label('wclear'); zero(); emit(0x22,0x0b,0x78,0xb1); jnz('wclear')
 # Enable cartridge SRAM; initialize only on missing signature.
 ld(0x0a); put(0x0000); ld(1); put(0x2000); zero(); put(0x3000); put(0x4000)
-get(0xa000); cp(0x47); jnz('initfs'); get(0xa001); cp(0x42); jnz('initfs'); get(0xa002); cp(0x55); jnz('initfs'); get(0xa003); cp(5); jz('fsready'); cp(4); jz('migrate4'); cp(3); jz('migrate3'); cp(2); jz('migrate2'); cp(1); jz('migrate')
-label('initfs'); hl(REC); bc(N*STRIDE); label('fsclear'); zero(); emit(0x22,0x0b,0x78,0xb1); jnz('fsclear'); jp('makehome')
-label('migrate'); hl(REC+4*STRIDE); bc((N-4)*STRIDE); label('migclear'); zero(); emit(0x22,0x0b,0x78,0xb1); jnz('migclear')
-for i in range(4):
- ld(4); put(REC+i*STRIDE+62); ld(1); put(REC+i*STRIDE+63); zero(); put(REC+i*STRIDE+61)
-label('makehome'); copy('homestr',REC+4*STRIDE); ld(ROOT); put(REC+4*STRIDE+62); ld(2); put(REC+4*STRIDE+63)
-# Migration copies old inline payloads before advancing the format version.
-# New and legacy saves use the same path; fresh metadata was zeroed above.
-label('migrate2')
-for i in range(N):
- hl(REC+i*STRIDE+12); de(DATA+i*256); emit(0x06,50); label('migdata'+str(i)); emit(0x2a,0x12,0x13,0x05); jnz('migdata'+str(i))
-for i,v in enumerate([0x47,0x42,0x55,3]): ld(v); put(0xa000+i)
-label('migrate3'); hl(MAP); bc(240); label('mapinit'); zero(); emit(0x22,0x0b,0x78,0xb1); jnz('mapinit'); hl(PATCH); emit(0x06,0); label('patchinit'); zero(); emit(0x22,0x05); jnz('patchinit'); zero(); put(MIGIDX)
-label('mig3loop'); get(MIGIDX); call('record'); emit(0x7e,0xb7); jz('mig3next'); get(MIGIDX); call('type'); cp(1); jnz('mig3next'); get(MIGIDX); emit(0xc6,DATA>>8,0x67,0x2e,0); de(CACHE); call('copyz'); hl(CACHE); call('strlen'); put(DLEN); call('alloc'); jc('migratefail'); put(SLOT); get(MIGIDX); call('record'); de(12); emit(0x19); get(SLOT); emit(0x77); call('saveblock'); label('mig3next'); get(MIGIDX); emit(0x3c); put(MIGIDX); cp(N); jc('mig3loop'); ld(4); put(0xa003); jp('migrate4'); label('migratefail'); jp('migratefail')
-label('migrate4'); hl(JOURNAL); bc(0x200); label('histinit'); zero(); emit(0x22,0x0b,0x78,0xb1); jnz('histinit'); ld(5); put(0xa003)
+get(0xa000); cp(0x47); jnz('initfs'); get(0xa001); cp(0x42); jnz('initfs'); get(0xa002); cp(0x55); jnz('initfs'); get(0xa003); cp(6); jz('fsready'); jp('oldsave')
+label('initfs'); hl(0xa000); bc(8192); label('fsclear'); zero(); emit(0x22,0x0b,0x78,0xb1); jnz('fsclear'); copy('homestr',REC+4*STRIDE); ld(ROOT); put(REC+4*STRIDE+62); ld(2); put(REC+4*STRIDE+63)
+for i,v in enumerate([0x47,0x42,0x55,6]): ld(v); put(0xa000+i)
 label('fsready'); call('history_boot'); ld(4); put(CWD); hl(SCREEN); bc(360); label('screenclear'); ld(32); emit(0x22,0x0b,0x78,0xb1); jnz('screenclear')
 copy('banner',SCREEN); copy('rule',SCREEN+20); copy('controls1',SCREEN+320); copy('controls2',SCREEN+340); call('clearout'); printstr('welcome'); get(SAFE); emit(0xb7); jz('bootnormalmsg'); printstr('safebanner'); label('bootnormalmsg'); call('drawui'); call('render'); ld(0x91); ldhput(0x40)
+# Incompatible signed saves are never silently reformatted.
+jp('main'); label('oldsave'); hl(SCREEN); bc(360); label('oldscreen'); ld(32); emit(0x22,0x0b,0x78,0xb1); jnz('oldscreen'); copy('banner',SCREEN); copy('oldsave1',SCREEN+40); copy('oldsave2',SCREEN+60); copy('oldsave3',SCREEN+80); call('render'); ld(0x91); ldhput(0x40); label('oldsavehalt'); jp('oldsavehalt')
 # Wait once per frame; use rising button edges.
 label('main'); label('wait_visible'); ldhget(0x44); cp(144); jnc('wait_visible'); label('wait_blank'); ldhget(0x44); cp(144); jc('wait_blank'); call('joy'); put(KEYS); emit(0x47); get(PREV); emit(0x2f,0xa0,0x4f,0x78); put(PREV); emit(0x79,0xb7); jz('main'); emit(0x47)
 # B+Select clears command (check current held keys, when a new key is pressed).
@@ -151,7 +141,7 @@ label('strlen'); emit(0x06,0); label('strlenloop'); emit(0x7e,0xb7); jz('strlend
 # A=block ID 1..240 -> HL=512-byte block in selected SRAM bank. All other routines restore bank 0.
 label('blockaddr'); emit(0x3d,0x47,0xe6,0xf0,0xcb,0x37,0x3c); put(0x4000); emit(0x78,0xe6,15,0x87,0xc6,0xa0,0x67,0x2e,0); ret()
 label('mapaddr'); emit(0x3d,0x5f,0x16,0); hl(MAP); emit(0x19); ret()
-label('alloc'); hl(MAP); emit(0x06,1); label('allocloop'); emit(0x7e,0xb7); jz('allocfound'); emit(0x23,0x04,0x78); cp(241); jc('allocloop'); emit(0x37); ret(); label('allocfound'); emit(0x36,1,0x78,0xb7); ret()
+label('alloc'); hl(MAP); emit(0x06,1); label('allocloop'); emit(0x7e,0xb7); jz('allocfound'); emit(0x23,0x04,0x78); cp(241); jc('allocloop'); emit(0x37); ret(); label('allocfound'); emit(0x36,1,0x78); put(0xcb4e); call('blockaddr'); de(259); emit(0x19); zero(); emit(0x77); put(0x4000); get(0xcb4e); emit(0xb7); ret()
 label('freeblock'); emit(0xb7); jz('freeblockdone'); cp(241); jnc('freeblockdone'); call('mapaddr'); zero(); emit(0x77); label('freeblockdone'); ret()
 # block header: length, owner (ROM ID for cover, zero for ordinary), checksum, reserved; payload at +4.
 label('loadblock'); put(SLOT); emit(0xb7); jz('emptyblock'); cp(241); jnc('emptyblock'); call('mapaddr'); emit(0x7e,0xb7); jz('emptyblock'); get(SLOT); call('blockaddr'); emit(0x2a); put(DLEN); emit(0x2a); put(DBASE); emit(0x2a); put(CHECK); emit(0x2a); put(BASECHK); de(CACHE); get(DLEN); emit(0x47,0xb7); jz('loadend'); label('loadloop'); emit(0x2a,0x12,0x13,0x05); jnz('loadloop'); label('loadend'); zero(); emit(0x12); put(0x4000); hl(CACHE); ret()
@@ -194,7 +184,7 @@ label('do_mkdir'); get(JFAULT); emit(0xb7); jnz('historyblocked'); call('getarg'
 label('do_rm'); get(JFAULT); emit(0xb7); jnz('historyblocked'); call('getarg'); call('resolve'); jc('notfound'); cp(ROOT); jz('isdir'); cp(N); jnc('readonly'); put(TARGET); call('type'); cp(1); jnz('isdir'); jp('remove')
 label('do_rmdir'); get(JFAULT); emit(0xb7); jnz('historyblocked'); call('getarg'); call('resolve'); jc('notfound'); cp(ROOT); jz('busy'); cp(4); jz('busy'); cp(N); jnc('readonly'); put(TARGET); emit(0x47); get(CWD); emit(0xb8); jz('busy'); get(TARGET); call('type'); cp(2); jnz('notdir'); zero(); put(IDX)
 label('rdloop'); get(IDX); call('record'); emit(0x7e,0xb7); jz('rdnext'); de(62); emit(0x19,0x46); get(TARGET); emit(0xb8); jz('notempty'); label('rdnext'); get(IDX); emit(0x3c); put(IDX); cp(N); jc('rdloop')
-label('remove'); get(TARGET); call('type'); cp(1); jnz('remove_meta'); get(TARGET); call('record'); de(12); emit(0x19,0x7e); call('freeblock'); label('remove_meta'); get(TARGET); call('record'); zero(); emit(0x77); # invalidate all open handles on unlink (shell has none)
+label('remove'); get(TARGET); call('type'); cp(1); jnz('remove_meta'); get(TARGET); call('record'); de(12); emit(0x19,0x7e); call('chain_free'); label('remove_meta'); get(TARGET); call('record'); zero(); emit(0x77); # invalidate all open handles on unlink (shell has none)
 hl(FDS); emit(0x06,16); label('fdreset'); zero(); emit(0x22,0x05); jnz('fdreset'); printstr('removed'); ret()
 # Rename a writable record within its existing parent. Also allows recovery of
 # v2 root names that happen to shadow newly introduced ROM mount names.
@@ -203,12 +193,14 @@ label('ren_split'); emit(0x7e,0xb7); jz('badname'); cp(32); jz('ren_space'); emi
 label('ren_space'); emit(0x36,0,0x23,0x7d); put(CONTENT); emit(0x7c); put(CONTENT+1); call('getarg'); call('resolve'); jc('notfound'); cp(ROOT); jz('busy'); cp(4); jz('busy'); cp(N); jnc('readonly'); put(TOUCH); call('parentof'); put(PARENT); call('getcontent'); de(NAME); emit(0x06,0)
 label('ren_copy'); emit(0x7e,0xb7); jz('ren_end'); cp(32); jz('badname'); cp(47); jz('badname'); emit(0x12,0x13,0x23,0x04,0x78); cp(12); jnc('badname'); jp('ren_copy')
 label('ren_end'); emit(0x78,0xb7); jz('badname'); zero(); emit(0x12); hl(NAME); de('dot'); call('strcmp'); jz('badname'); hl(NAME); de('dotdot'); call('strcmp'); jz('badname'); call('lookup'); cp(ROOT); jnz('exists'); get(TOUCH); call('record'); emit(0x54,0x5d); hl(NAME); call('copyz'); printstr('renamed'); ret()
-label('do_cat'); call('getarg'); call('sys_open'); jc('notfound'); put(COUNT); emit(0x47); hl(IOBUF); ld(255); emit(0x4f); call('sys_read'); emit(0x5f,0x16,0); hl(IOBUF); emit(0x19); zero(); emit(0x77); get(COUNT); emit(0x47); call('sys_close'); hl(IOBUF); call('puts'); ret()
+label('do_cat'); call('getarg'); call('sys_open'); jc('notfound'); put(COUNT)
+label('cat_chunk'); get(COUNT); emit(0x47); hl(IOBUF); emit(0x0e,255); call('sys_read'); jc('cat_error'); put(0xcb4f); emit(0xb7); jz('cat_close'); emit(0x5f,0x16,0); hl(IOBUF); emit(0x19); zero(); emit(0x77); hl(IOBUF); call('puts'); get(0xcb4f); cp(255); jz('cat_chunk'); jp('cat_close')
+label('cat_error'); printstr('missing'); label('cat_close'); get(COUNT); emit(0x47); call('sys_close'); ret()
 # Shell writer resolves path then opens existing or creates. append is mode 2, write 1, touch 0.
 label('do_touch'); get(JFAULT); emit(0xb7); jnz('historyblocked'); zero(); jp('writemode'); label('do_write'); get(JFAULT); emit(0xb7); jnz('historyblocked'); ld(1); jp('writemode'); label('do_append'); get(JFAULT); emit(0xb7); jnz('historyblocked'); ld(2)
-label('writemode'); put(TOUCH); call('getarg'); emit(0x7e,0xb7); jz('badname'); label('wsplit'); emit(0x7e,0xb7); jz('wend'); cp(32); jz('wspace'); emit(0x23); jp('wsplit'); label('wspace'); emit(0x36,0,0x23); label('wend'); emit(0x7d); put(CONTENT); emit(0x7c); put(CONTENT+1); call('getarg'); call('resolve'); jnc('wexists'); get(TMP); cp(1); jnz('badname'); call('writable_parent'); jc('readonly'); ld(1); put(OP); call('create'); jc('full'); label('wexists'); cp(ROOT); jz('isdir'); cp(N); jnc('readonly'); put(TARGET); call('type'); cp(1); jnz('isdir'); get(TOUCH); emit(0xb7); jz('wsaved'); call('getarg'); call('sys_open'); jc('notfound'); put(COUNT); get(TOUCH); cp(1); jnz('wappend'); get(COUNT); emit(0x47); call('sys_truncate'); jp('wdata'); label('wappend'); get(COUNT); emit(0x47); call('sys_end'); label('wdata'); call('getcontent'); emit(0x06,0); label('wlen'); emit(0x2a,0xb7); jz('wlenend'); emit(0x04); jp('wlen'); label('wlenend'); emit(0x48); call('getcontent'); get(COUNT); emit(0x47); call('sys_write'); put(TOUCH); get(COUNT); emit(0x47); call('sys_close'); get(TOUCH); cp(255); jz('full'); label('wsaved'); printstr('saved'); ret()
+label('writemode'); put(TOUCH); call('getarg'); emit(0x7e,0xb7); jz('badname'); label('wsplit'); emit(0x7e,0xb7); jz('wend'); cp(32); jz('wspace'); emit(0x23); jp('wsplit'); label('wspace'); emit(0x36,0,0x23); label('wend'); emit(0x7d); put(CONTENT); emit(0x7c); put(CONTENT+1); call('getarg'); call('resolve'); jnc('wexists'); get(TMP); cp(1); jnz('badname'); call('writable_parent'); jc('readonly'); ld(1); put(OP); call('create'); jc('full'); label('wexists'); cp(ROOT); jz('isdir'); cp(N); jnc('readonly'); put(TARGET); call('type'); cp(1); jnz('isdir'); get(TOUCH); emit(0xb7); jz('wsaved'); call('getarg'); call('sys_open'); jc('notfound'); put(COUNT); get(TOUCH); cp(1); jnz('wappend'); get(COUNT); emit(0x47); call('sys_truncate'); jc('wfailed'); jp('wdata'); label('wappend'); get(COUNT); emit(0x47); call('sys_end'); jc('wfailed'); label('wdata'); call('getcontent'); emit(0x06,0); label('wlen'); emit(0x2a,0xb7); jz('wlenend'); emit(0x04); jp('wlen'); label('wlenend'); emit(0x48,0x79); put(0xcb50); call('getcontent'); get(COUNT); emit(0x47); call('sys_write'); jc('wfailed'); emit(0x47); get(0xcb50); emit(0xb8); jnz('wfailed'); put(TOUCH); get(COUNT); emit(0x47); call('sys_close'); jp('wsaved'); label('wfailed'); get(COUNT); emit(0x47); call('sys_close'); jp('full'); label('wsaved'); printstr('saved'); ret()
 for n,msg in [('notfound','missing'),('badname','badnametext'),('full','fulltext'),('notdir','notdirtext'),('isdir','isdirtext'),('exists','existtext'),('busy','busytext'),('notempty','notemptytext'),('readonly','readonlytext')]: label(n); printstr(msg); ret()
-label('do_stat'); zero(); put(IDX); put(COUNT); label('statloop'); get(IDX); call('record'); emit(0x7e,0xb7); jz('statnext'); get(COUNT); emit(0x3c); put(COUNT); label('statnext'); get(IDX); emit(0x3c); put(IDX); cp(N); jc('statloop'); get(COUNT); cp(10); jc('statones'); cp(20); jc('statteen'); ld(50); call('putc'); get(COUNT); emit(0xd6,20); jp('statones'); label('statteen'); ld(49); call('putc'); get(COUNT); emit(0xd6,10); label('statones'); emit(0xc6,48); call('putc'); printstr('stattext'); ret()
+label('do_stat'); zero(); put(IDX); put(COUNT); label('statloop'); get(IDX); call('record'); emit(0x7e,0xb7); jz('statnext'); get(COUNT); emit(0x3c); put(COUNT); label('statnext'); get(IDX); emit(0x3c); put(IDX); cp(N); jc('statloop'); get(COUNT); call('printnum8'); printstr('stattext'); ret()
 # Stable call ABI, all registers volatile. fd entry: active,index,offset,reserved.
 # open HL=path -> A=fd 0..3, carry error. No create; regular files only.
 label('sys_open'); call('resolve'); jc('syserr'); label('openindex'); put(TARGET); call('type'); cp(1); jnz('syserr'); hl(FDS); emit(0x06,0); label('fdopenloop'); emit(0x7e,0xb7); jz('fdopenfound'); de(4); emit(0x19,0x04,0x78); cp(4); jc('fdopenloop'); jp('syserr'); label('fdopenfound'); ld(1); emit(0x22); get(TARGET); emit(0x22); zero(); emit(0x22,0x77,0x78,0xb7); ret()
@@ -218,11 +210,12 @@ label('sys_close'); call('fdget'); jc('syserr'); zero(); emit(0x77); ret()
 # Internal: save pointer to offset byte, HL = data + current offset; A=offset.
 label('fddata'); call('fdget'); jc('syserr'); emit(0x23,0x46,0x23,0x7d); put(FDENT); emit(0x7c); put(FDENT+1); emit(0x7e); put(FDNUM); emit(0x78); call('data'); get(FDNUM); emit(0x47); get(DLEN); emit(0xb8); jc('syserr'); emit(0x58,0x16,0,0x19); get(FDNUM); emit(0xb7); ret()
 label('fdstore'); get(FDENT); emit(0x6f); get(FDENT+1); emit(0x67); get(FDNUM); emit(0x77); ret()
-label('sys_read'); emit(0x7d); put(FDBUF); emit(0x7c); put(FDBUF+1); emit(0x79); put(FDLEN); call('fddata'); jc('syserr'); get(FDBUF); emit(0x5f); get(FDBUF+1); emit(0x57); emit(0x06,0); label('readloop'); get(FDLEN); emit(0xb8); jz('readend'); get(FDNUM); emit(0x4f); get(DLEN); emit(0xb9); jz('readend'); emit(0x2a,0x12,0x13,0x04); get(FDNUM); emit(0x3c); put(FDNUM); jp('readloop'); label('readend'); call('fdstore'); emit(0x78,0xb7); ret()
+label('sys_read'); emit(0xc5,0xe5); call('fdget'); jc('read_bad_args'); emit(0x23,0x7e); cp(N); emit(0xe1,0xc1); jc('chain_read'); jp('legacy_read'); label('read_bad_args'); emit(0xe1,0xc1); jp('syserr'); label('legacy_read'); emit(0x7d); put(FDBUF); emit(0x7c); put(FDBUF+1); emit(0x79); put(FDLEN); call('fddata'); jc('syserr'); get(FDBUF); emit(0x5f); get(FDBUF+1); emit(0x57); emit(0x06,0); label('readloop'); get(FDLEN); emit(0xb8); jz('readend'); get(FDNUM); emit(0x4f); get(DLEN); emit(0xb9); jz('readend'); emit(0x2a,0x12,0x13,0x04); get(FDNUM); emit(0x3c); put(FDNUM); jp('readloop'); label('readend'); call('fdstore'); emit(0x78,0xb7); ret()
 # Binary-safe write with preflight capacity, preserve suffix, explicit EOF.
-label('sys_write'); emit(0x7d); put(FDBUF); emit(0x7c); put(FDBUF+1); emit(0x79); put(FDLEN); emit(0xc5); call('fdwritable'); emit(0xc1); jc('syserr'); call('fddata'); jc('syserr'); get(SLOT); emit(0xb7); jz('syserr'); get(FDLEN); emit(0x47); get(FDNUM); emit(0x80); jc('syserr'); put(DOFF); get(FDBUF); emit(0x5f); get(FDBUF+1); emit(0x57); get(FDLEN); emit(0x47,0xb7); jz('writeend'); label('fdwloop'); emit(0x1a,0x13,0x22,0x05); jnz('fdwloop'); label('writeend'); get(DOFF); emit(0x47); get(DLEN); emit(0xb8); jnc('writekeep'); emit(0x78); put(DLEN); label('writekeep'); get(DOFF); put(FDNUM); call('fdstore'); call('saveblock'); get(FDLEN); emit(0xb7); ret()
-label('sys_truncate'); emit(0xc5); call('fdwritable'); emit(0xc1); jc('syserr'); call('fdget'); jc('syserr'); emit(0x23,0x46,0x23); zero(); emit(0x77,0x78); call('data'); get(SLOT); emit(0xb7); jz('syserr'); zero(); put(DLEN); call('saveblock'); zero(); ret()
-label('sys_end'); call('fdget'); jc('syserr'); emit(0x23,0x46,0x23,0xe5,0x78); call('data'); get(DLEN); emit(0xe1,0x77); zero(); ret()
+label('sys_write'); jp('chain_write')
+label('sys_truncate'); jp('chain_truncate')
+label('sys_end'); emit(0xc5); call('fdget'); jc('end_bad_args'); emit(0x23,0x7e); cp(N); emit(0xc1); jc('chain_end'); jp('legacy_end'); label('end_bad_args'); emit(0xc1); jp('syserr')
+label('legacy_end'); call('fdget'); jc('syserr'); emit(0x23,0x46,0x23,0xe5,0x78); call('data'); get(DLEN); emit(0xe1,0x22); zero(); emit(0x77); ret()
 # create-or-open, mkdir, chdir: HL=path. C=carry on error.
 label('sys_create'); get(JFAULT); emit(0xb7); jnz('syserr'); emit(0x7e,0xb7); jz('syserr'); call('resolve'); jc('cremissing'); cp(N); jnc('syserr'); jp('openindex'); label('cremissing'); get(TMP); cp(1); jnz('syserr'); # reserve capacity before creating a file
 hl(FDS); emit(0x06,4); label('crefdloop'); emit(0x7e,0xb7); jz('crefdok'); de(4); emit(0x19,0x05); jnz('crefdloop'); jp('syserr'); label('crefdok'); ld(1); put(OP); call('create'); jc('syserr'); jp('openindex')
@@ -232,7 +225,7 @@ label('syserr'); ld(255); emit(0x37); ret()
 # Run a stored semicolon-delimited shell script, copied to WRAM before execution.
 # No recursive run, so the one script buffer cannot be overwritten by nested calls.
 label('do_run'); get(SCRIPT); emit(0xb7); jz('runok'); printstr('nested'); ret()
-label('runok'); call('getarg'); call('resolve'); jc('notfound'); cp(N); jnc('romrun'); put(TARGET); call('type'); cp(1); jnz('isdir'); get(TARGET); call('data'); de(SCRIPT_BUF); call('copyz'); ld(1); put(SCRIPT); hl(SCRIPT_BUF)
+label('runok'); call('getarg'); call('resolve'); jc('notfound'); cp(N); jnc('romrun'); put(TARGET); call('type'); cp(1); jnz('isdir'); get(TARGET); call('data'); call('single_only'); jc('largeunsupported'); hl(CACHE); de(SCRIPT_BUF); call('copyz'); ld(1); put(SCRIPT); hl(SCRIPT_BUF)
 label('scriptnext'); emit(0x7e,0xb7); jz('scriptdone'); cp(32); jz('scriptskip'); cp(59); jz('scriptskip'); de(CMD); emit(0x06,0)
 label('scriptcopy'); emit(0x7e,0xb7); jz('scriptendcmd'); cp(59); jz('scriptendcmd'); emit(0x12,0x13,0x23,0x04,0x78); cp(38); jnc('scriptlong'); jp('scriptcopy')
 label('scriptendcmd'); zero(); emit(0x12,0x7e,0xb7); jz('scriptptr'); emit(0x23)
@@ -244,7 +237,7 @@ resume_pc=pc; org(0x3100); build_extensions(globals()); assert pc<0x4000,hex(pc)
 # Static strings.
 for c in COMMANDS: string('cmd_'+c,c)
 for n,s in {
-'banner':'GB/UNIX ALPHA 0.2.3','rule':'-------------------',
+'oldsave1':'Old save format.', 'oldsave2':'Use a fresh save.', 'oldsave3':'Old data unchanged.', 'banner':'GB/UNIX ALPHA 0.2.4','rule':'-------------------',
 'controls1':'A:TYPE B:DEL ST:RUN','controls2':'SEL:PAGE B+UD:SCROL',
 'status0':'[abc]  KEYBOARD     ','status1':'[ABC]  KEYBOARD     ','status2':'[!?#]  KEYBOARD     ',
 'keys0':'qwertyuiop'+'asdfghjkl '+'zxcvbnm.,/'+'1234567890',
@@ -252,7 +245,7 @@ for n,s in {
 'keys2':'!@#$%^&*()'+'-_=+[]{}; '+'\'":<>?\\|`~'+'0123456789',
 'welcome':'GB/UNIX ready.\nType help or help3.\nROM + SRAM VFS.\nD-pad selects keys.\nB+UP/DN scroll.\nSTART runs command.',
 'helptext':'ls cat PATH rm PATH\nwrite PATH TEXT\ntouch PATH/run PATH\necho TEXT pwd mem\nstat ver clear abi\nhelp2: directories\nSTART runs command',
-'homestr':'home','dot':'.','dotdot':'..','abitext':'ABI 1: CALL $3000\nOpen/read/write\nClose/end/truncate\nCreate/mkdir/chdir\nSee SDK document.','help2text':'cd PATH / pwd\nmkdir PATH / rmdir\nappend PATH TEXT\nls [PATH] / abi\nPaths: / . ..\nstat mem ver clear', 'notdirtext':'Not a directory.','isdirtext':'Is a directory.','existtext':'Already exists.','busytext':'Directory busy.','notemptytext':'Directory not empty.','memtext':'CGB WRAM: 32 KiB\nCart RAM: 128 KiB\n240 x 512B blocks','vertext':'GB/UNIX alpha 0.2.3\nSM83 native kernel\nUnix-inspired shell','unknown':'Unknown command.\nType help.','empty':'(empty)','removed':'Removed.','missing':'File not found.','badnametext':'Invalid path/name.\nName max 11 chars.','fulltext':'File slots full.' ,'readonlytext':'Read-only ROM.','scriptlongtext':'Script command >37B.','renamed':'Renamed.','romruntext':'ROM command record.\nUse command name.','mounttext':'ROM: /bin /boot /lib\nROM: /dev /proc\nSRAM: /home /etc\nSRAM: /usr /usr/bin\nRoot: merged','help3text':'mount: storage map\nls /bin\ncat /boot/version\nwrite /etc/config X\nFiles: 255 bytes max\nhelp4: patch / IR' ,'help4text':'patch stage DST SRC\npatch commit PATH\npatch history PATH\npatch rollback P N\npatch restore PATH\npatch safe / normal\nir send/recv FILE\ndf: block usage','saved':'Saved.','nested':'Nested run blocked.','stattext':'/24 records used.\nNames: 11 chars max.\nData: 255 bytes max.'}.items(): string(n,s)
+'homestr':'home','dot':'.','dotdot':'..','abitext':'ABI 2: CALL $3000\nOpen/read/write\nClose/end/truncate\nCreate/mkdir/chdir\nSee SDK document.','help2text':'cd PATH / pwd\nmkdir PATH / rmdir\nappend PATH TEXT\nls [PATH] / abi\nPaths: / . ..\nstat mem ver clear', 'notdirtext':'Not a directory.','isdirtext':'Is a directory.','existtext':'Already exists.','busytext':'Directory busy.','notemptytext':'Directory not empty.','memtext':'CGB WRAM: 32 KiB\nCart RAM: 128 KiB\n240 x 512B blocks','vertext':'GB/UNIX alpha 0.2.4\nSM83 native kernel\nUnix-inspired shell','unknown':'Unknown command.\nType help.','empty':'(empty)','removed':'Removed.','missing':'File not found.','badnametext':'Invalid path/name.\nName max 11 chars.','fulltext':'File slots full.' ,'readonlytext':'Read-only ROM.','scriptlongtext':'Script command >37B.','renamed':'Renamed.','romruntext':'ROM command record.\nUse command name.','mounttext':'ROM: /bin /boot /lib\nROM: /dev /proc\nSRAM: /home /etc\nSRAM: /usr /usr/bin\nRoot: merged','help3text':'mount: storage map\nls /bin\ncat /boot/version\nwrite /etc/config X\nFiles: chained blocks\nhelp4: patch / IR' ,'help4text':'patch stage DST SRC\npatch commit PATH\npatch history PATH\npatch rollback P N\npatch restore PATH\npatch safe / normal\nir send/recv FILE\ndf: block usage','saved':'Saved.','nested':'Nested run blocked.','stattext':'/48 records used.\nNames: 11 chars max.\nData: up to 61200B.'}.items(): string(n,s)
 assert pc<0x2000,hex(pc)
 # Real, immutable ROM directory and file records, outside the kernel and font.
 org(0x4000); label('rom_records')
@@ -261,16 +254,16 @@ for name,parent,kind,text in romnodes:
  emit(*name.ljust(12,b'\0'),*text.ljust(50,b'\0'),parent,kind)
 assert pc<=0x5000
 # History routines in permanently mapped ROM bank 1 for this release.
-org(0x5000); from history import build_history; build_history(globals()); assert pc<0x8000,hex(pc)
+org(0x5000); from history import build_history; build_history(globals()); from chains import build_chains; build_chains(globals()); assert pc<0x8000,hex(pc)
 # 8x8 original bitmap font, generated from compact hand-authored 5x7 glyphs.
 from font import tiles
 org(0x2000); label('font'); emit(*tiles())
 org(0x3000); label('abi_table');
-for n in ['sys_open','sys_read','sys_write','sys_close','sys_end','sys_truncate','resolve','putc','puts','sys_create','sys_mkdir','sys_chdir','viewrender','render','ir_sample','ir_led']:
+for n in ['sys_open','sys_read','sys_write','sys_close','sys_end','sys_truncate','resolve','putc','puts','sys_create','sys_mkdir','sys_chdir','viewrender','render','ir_sample','ir_led','sys_seek']:
  jp(n)
 for p,n in fix: R[p:p+2]=struct.pack('<H',labels[n])
 # Cartridge header: 32 KiB MBC5+RAM+battery, CGB compatible.
 R[0x100:0x104]=bytes([0,0xc3,0x50,0x01]); R[0x104:0x134]=bytes.fromhex('CEED6666CC0D000B03730083000C000D0008111F8889000EDCCC6EE6DDDDD999BBBB67636E0EECCCDDDC999FBBB9333E')
-R[0x134:0x143]=b'GBUNIX ALPHA'.ljust(15,b'\0'); R[0x143]=0xc0; R[0x146]=0; R[0x147]=0x1b; R[0x148]=0; R[0x149]=4; R[0x14a]=1; R[0x14b]=0x33; R[0x144:0x146]=b'00'; R[0x14c]=4
+R[0x134:0x143]=b'GBUNIX ALPHA'.ljust(15,b'\0'); R[0x143]=0xc0; R[0x146]=0; R[0x147]=0x1b; R[0x148]=0; R[0x149]=4; R[0x14a]=1; R[0x14b]=0x33; R[0x144:0x146]=b'00'; R[0x14c]=5
 R[0x14d]=(-sum(R[0x134:0x14d])-25)&255; total=(sum(R)-R[0x14e]-R[0x14f])&65535; R[0x14e:0x150]=struct.pack('>H',total)
-(P/'gbunix-0.2.3.gbc').write_bytes(R); (P/'symbols.txt').write_text('\n'.join(f'{v:04x} {k}' for k,v in labels.items())+'\n'); print('Built',len(R),'bytes')
+(P/'gbunix-0.2.4.gbc').write_bytes(R); (P/'symbols.txt').write_text('\n'.join(f'{v:04x} {k}' for k,v in labels.items())+'\n'); print('Built',len(R),'bytes')

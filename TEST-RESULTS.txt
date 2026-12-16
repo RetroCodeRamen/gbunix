@@ -1,7 +1,9 @@
-PASS: 29 new VFS shell checks, root/bin scrollback, ROM write protection via ABI, writable mounts, v2 migration with shadowed names, 255-byte reads/writes and EOF, highest extent isolation, longer scripts and overflow guard.
-PASS: ROM header/checksums, boot, VRAM banner, keyboard and joypad command entry; 41 shell cases; nested directories, script execution, persistence, full storage and scrollback, 0.1 save migration, fixed-address ABI descriptor allocation/read/write/EOF/overflow/truncate/close/errors.
-PASS: staged/persistent/binary covers, immutable factory reads, explicit activation, corrupted stage rejection, corrupted active fallback, slot reclamation, interrupted pointer alias, binary descriptor EOF, bank 15 / block 240, exhaustion, exact v3 migration.
+Built 32768 bytes
+PASS: 29 new VFS shell checks, root/bin scrollback, ROM write protection via ABI, writable mounts, 255-byte reads/writes and EOF, highest extent isolation, longer scripts and overflow guard.
+PASS: ROM header/checksums, boot, VRAM banner, keyboard and joypad command entry; 41 shell cases; nested directories, script execution, persistence, full storage and scrollback, fixed-address ABI descriptor allocation/read/write/EOF/overflow/truncate/close/errors.
+PASS: staged/persistent/binary covers, immutable factory reads, explicit activation, corrupted stage rejection, corrupted active fallback, slot reclamation, interrupted pointer alias, binary descriptor EOF, bank 15 / block 240, exhaustion.
 PASS: digital IR loopback for empty, binary, 32-byte and 255-byte payloads, bounded LED pulses, CRC corruption rejection, no overwrite, receiver shutdown and RP diagnostic. Analog/physical timing unverified.
-PASS: retained history, rollback swap/factory/reboot, safe boot chord and ABI, invalid revision rejection, bounded history eviction and GC, v4 migration, corrupt-journal safe mode and explicit reset; 16 individual commit SRAM-write power-cut snapshots replayed.
-
-Full emulator, hardware and physical infrared tests not performed.
+PASS: retained history, rollback swap/factory/reboot, safe boot chord and ABI, invalid revision rejection, bounded history eviction and GC, corrupt-journal safe mode and explicit reset; 16 individual commit SRAM-write power-cut snapshots replayed.
+PASS (prior run of unchanged ROM): 5,186-byte binary chain, crossing banks, seek/overwrite/append, reboot, short-loader guards, recovery preserves chains, truncate with concurrent descriptors, full 61,200-byte allocation across 240 blocks, partial writes/EOF, corruption rejection, legacy save refusal.
+PASS (separate run): offline import, 7,680-byte actual ROM ABI read, unchanged input, chain integrity/cycle detection.
+Combined rerun timed out during the long full-pool test; individual runs completed successfully before packaging. Full emulator / physical hardware: not tested. Ordinary filesystem writes are not power-loss atomic.

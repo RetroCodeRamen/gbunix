@@ -2,15 +2,15 @@
 """Machine-code tests of the v5 patch manager and power-cut recovery."""
 from test import CPU, sym
 from test_slice import abi, block
-J=0x700; H=0x710; P=0x1f00; MAP=0x610
-PATH='/boot/version'; FACTORY='GB/UNIX alpha 0.2.3'
+J=0xd00; H=0xd10; P=0x1f00; MAP=0xc10
+PATH='/boot/version'; FACTORY='GB/UNIX alpha 0.2.4'
 def stage(c,value,path=PATH):
  assert c.command('write new '+value)=='Saved.'
  assert c.command('patch stage '+path+' new')=='Patch staged.'
 def activate(c,value,path=PATH):
  stage(c,value,path); assert c.command('patch commit '+path)=='Patch active.'
 def refs(c,path=PATH):
- i,err=abi(c,6,path=path);assert not err;i-=24
+ i,err=abi(c,6,path=path);assert not err;i-=48
  return list(c.sram[P+2*i:P+2*i+2])+list(c.sram[H+3*i:H+3*i+3])
 class TraceCPU(CPU):
  def __init__(self,*args):super().__init__(*args);self.trace=None
@@ -44,9 +44,6 @@ def main():
  for v in ('one','two','three','four'):activate(c,v)
  old=refs(c);activate(c,'five');new=refs(c);assert new[2:]==[old[0],old[2],old[3]];assert c.sram[MAP+old[4]-1]==0
  victim=new[4];assert c.command('patch gc '+PATH)=='Oldest removed.';assert c.sram[MAP+victim-1]==0;assert c.command('cat '+PATH)=='five'
- # v4 migration preserves normal files and active covers whose ROM base is unchanged.
- v=CPU().boot();activate(v,'custom','/bin/ls');v.sram[3]=4;v.sram[J:J+512]=b'\xfe'*512
- v=CPU(v.sram).boot();assert v.sram[:4]==b'GBU\5';assert v.command('cat /bin/ls')=='custom';assert refs(v,'/bin/ls')[2:]==[0,0,0];assert v.command('cat new')=='custom'
  # Capture each individual SRAM write during commit, including final marker clear.
  c=TraceCPU().boot()
  for v in ('one','two','three','four'):activate(c,v)
@@ -64,5 +61,5 @@ def main():
  d=CPU(bad).boot();assert d.command('cat '+PATH)==FACTORY;assert d.command('patch normal').startswith('Journal invalid.');assert d.command('patch stage '+PATH+' new').startswith('Journal invalid.')
  assert d.command('write new x').startswith('Journal invalid.');assert abi(d,9,path='bad')==(255,1);assert d.command('patch reset yes')=='All covers removed.\nUser files kept.';assert d.command('cat new')=='five';assert d.command('patch list')=='No patches.';assert d.command('patch normal')=='Covers enabled.';assert d.command('cat '+PATH)==FACTORY
  assert CPU(d.sram).boot().command('cat new')=='five'
- print(f'PASS: retained history, rollback swap/factory/reboot, safe boot chord and ABI, invalid revision rejection, bounded history eviction and GC, v4 migration, corrupt-journal safe mode and explicit reset; {len(trace)} individual commit SRAM-write power-cut snapshots replayed.')
+ print(f'PASS: retained history, rollback swap/factory/reboot, safe boot chord and ABI, invalid revision rejection, bounded history eviction and GC, corrupt-journal safe mode and explicit reset; {len(trace)} individual commit SRAM-write power-cut snapshots replayed.')
 if __name__=='__main__':main()

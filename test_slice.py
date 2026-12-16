@@ -15,11 +15,11 @@ def block(slot):return (1+(slot-1)//16)*8192+((slot-1)%16)*512
 def patch_checks():
  c=CPU().boot();assert c.command('write new custom-v')=='Saved.'
  assert c.command('patch stage /boot/version new')=='Patch staged.'
- assert c.command('cat /boot/version')=='GB/UNIX alpha 0.2.2'
+ assert c.command('cat /boot/version')=='GB/UNIX alpha 0.2.3'
  assert c.command('patch status /boot/version')=='Active: ROM\nStaged: yes'
  assert c.command('patch list')=='/boot/version'
  c=CPU(c.sram).boot();assert c.command('patch commit /boot/version')=='Patch active.'
- assert c.command('cat /boot/version')=='custom-v';assert c.command('patch factory /boot/version')=='GB/UNIX alpha 0.2.2'
+ assert c.command('cat /boot/version')=='custom-v';assert c.command('patch factory /boot/version')=='GB/UNIX alpha 0.2.3'
  assert c.command('write /boot/version x')=='Read-only ROM.'
  assert c.command('rm /boot/version')=='Read-only ROM.'
  c=CPU(c.sram).boot();assert abi(c,0,path='/boot/version')==(0,0);assert abi(c,1,count=255)==(8,0);assert c.m[BUF:BUF+8]==b'custom-v';assert abi(c,2,count=1,payload=b'X')==(255,1);assert abi(c,3)==(0,0)
@@ -28,9 +28,9 @@ def patch_checks():
  version_id,_=abi(c,6,path='/boot/version');ptr=0x1f00+2*(version_id-24);active,stage=c.sram[ptr:ptr+2];assert active and stage and active!=stage
  c.sram[block(stage)+4]^=1;assert c.command('patch commit /boot/version')=='Patch check failed.';assert c.command('cat /boot/version')=='custom-v'
  assert c.command('patch discard /boot/version')=='Stage discarded.';assert c.sram[0x610+stage-1]==0
- assert c.command('patch stage /boot/version new')=='Patch staged.';assert c.command('patch commit /boot/version')=='Patch active.';assert c.sram[0x610+active-1]==0
- active=c.sram[ptr];c.sram[block(active)+4]^=1;assert c.command('cat /boot/version')=='GB/UNIX alpha 0.2.2'
- assert c.command('patch restore /boot/version')=='Factory restored.';assert c.command('patch list')=='No patches.'
+ assert c.command('patch stage /boot/version new')=='Patch staged.';assert c.command('patch commit /boot/version')=='Patch active.';assert c.sram[0x610+active-1]==1
+ active=c.sram[ptr];c.sram[block(active)+4]^=1;assert c.command('cat /boot/version')=='GB/UNIX alpha 0.2.3'
+ assert c.command('patch restore /boot/version')=='Factory restored.';assert c.command('patch list')=='/boot/version'
  # Binary data, overwrite suffix, explicit EOF and patch through ABI.
  assert abi(c,9,path='binary')==(0,0);p=bytes(range(255));assert abi(c,2,count=255,payload=p)==(255,0);assert abi(c,3)==(0,0)
  assert abi(c,0,path='binary')==(0,0);assert abi(c,1,count=255)==(255,0);assert c.m[BUF:BUF+255]==p;assert abi(c,1,count=1)==(0,0);assert abi(c,3)==(0,0)
@@ -43,11 +43,11 @@ def patch_checks():
  h=CPU().boot();h.sram[0x610:0x610+239]=b'\1'*239
  assert h.command('write last BANK15')=='Saved.';assert '240/240' in h.command('df');assert h.sram[block(240)+4:block(240)+10]==b'BANK15';assert h.bank==0
  assert h.command('write no data')=='File slots full.';assert h.command('cat no')=='File not found.'
- assert h.command('patch stage /boot/version last')=='Patch pool full.';assert h.command('cat /boot/version')=='GB/UNIX alpha 0.2.2'
+ assert h.command('patch stage /boot/version last')=='Patch pool full.';assert h.command('cat /boot/version')=='GB/UNIX alpha 0.2.3'
  assert h.command('rm last')=='Removed.';assert h.sram[0x610+239]==0;assert h.command('write again yes')=='Saved.';assert h.command('cat again')=='yes'
  # Exact v3 migration fixture: old metadata and old 256-byte extent.
  old=bytearray(8192);old[:4]=b'GBU\3';o=16+4*64;old[o:o+5]=b'home\0';old[o+62:o+64]=bytes([255,2]);o=16+23*64;old[o:o+5]=b'last\0';old[o+62:o+64]=bytes([4,1]);old[0x1e00:0x1eff]=b'Z'*255
- m=CPU(old).boot();assert old[:4]==b'GBU\4';assert abi(m,0,path='last')==(0,0);assert abi(m,1,count=255)==(255,0);assert m.m[BUF:BUF+255]==b'Z'*255;assert m.bank==0
+ m=CPU(old).boot();assert old[:4]==b'GBU\5';assert abi(m,0,path='last')==(0,0);assert abi(m,1,count=255)==(255,0);assert m.m[BUF:BUF+255]==b'Z'*255;assert m.bank==0
  print('PASS: staged/persistent/binary covers, immutable factory reads, explicit activation, corrupted stage rejection, corrupted active fallback, slot reclamation, interrupted pointer alias, binary descriptor EOF, bank 15 / block 240, exhaustion, exact v3 migration.')
 
 class TimedCPU(CPU):

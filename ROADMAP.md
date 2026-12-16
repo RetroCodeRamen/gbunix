@@ -8,7 +8,8 @@ Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-le
 | 0.2 | Hierarchical SRAM filesystem, descriptors, ABI | Implemented |
 | 0.2.1 | Merged VFS, ROMFS, larger SRAM extents, mount policy, migration | Implemented; emulator test pending |
 | 0.2.2 | MBC5 128 KiB SRAM, staged system covers, shared allocator, binary-safe ABI, experimental IR transfer | Implemented; physical/emulator validation pending |
-| 0.2.3 | Version history, transactional activation, rollback and immutable recovery | Planned |
+| 0.2.3 | Bounded history, journaled activation, rollback and immutable factory mode | Implemented; instruction-tested, emulator pending |
+| 0.2.4 | Chained binary files, 16-bit offsets, expanded directory records, allocator integrity | Planned; prerequisite to 0.3 |
 | 0.3 | Native loader, memory allocator, PATH lookup, patch-aware dispatch | Planned |
 | 0.4 | Small C library, FUZIX-source utility ports | Planned |
 | 0.5 | Cooperative scheduler and IPC | Planned |
@@ -51,3 +52,9 @@ The standard build uses a 32 KiB ROM and declares 128 KiB battery-backed SRAM wi
 - Full replacement covers work through the VFS and ABI; immutable ROM view, explicit staging/activation, factory restore, and checksum fallback work. Prior active non-factory revisions are released; no historical rollback yet. Add revision retention, strong checksums, redundant commit records, recovery boot chord, and fault-injection tests in 0.2.3.
 - IR transport v0 uses bounded pulse-pair frames with length and CRC-8. Digital loopback passes, physical range and timing remain untested. For 0.6: expose `/dev/ir`, introduce packet version/type/sequence, acknowledgements and retry, chunked transfers for larger files, discovery and explicit patch import/export. Never auto-activate incoming files. Consider normal/double-speed compensation and real-hardware timing calibration.
 - No arbitrary ROM overlay execution yet. Loader will need a mapped ROM path, executable WRAM reservation and 9-bit bank-aware access.
+
+## 0.2.3 delivered / deferred
+
+- Three relative history slots per file, factory revision 0, preview and validated rollback, journaled activation/restore/rollback/GC; 16 full-history commit power-cut snapshots tested. Explicit factory mode (Start+Select), corrupt-journal write lock and emergency overlay reset preserving ordinary file records.
+- Permanent revision IDs, pinned last-known-good policy independent of the three-slot retention cap, differential patching, stronger checksums, automatic boot-success watchdog and comprehensive power-cut testing remain future work. Boot-success fallback is required before enabling native system patches in 0.3.
+- 0.2.4: keep stable existing ABI entry points; add versioned 16-bit length/offset calls, chained blocks and larger metadata, test cross-bank binary files, save migration, exhaustion, reclaim, and interruption handling. Existing IR protocol stays 255-byte maximum until chunked transfer is introduced.

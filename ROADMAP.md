@@ -11,7 +11,9 @@ Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-le
 | 0.2.3 | Bounded history, journaled activation, rollback and immutable factory mode | Implemented; instruction-tested, emulator pending |
 | 0.2.4 | Chained binary files, 16-bit offsets, expanded directory records, allocator integrity | Implemented; emulator pending |
 | 0.3.0 | Native loader, memory arena, PATH lookup, executable command covers, reset recovery | Implemented; instruction-tested |
-| 0.3.1 | Kernel-service patch hooks, full boot-success recovery, improved arena and storage | Planned |
+| 0.3.1 | Terminal hook, boot-success marker, banked application data | Implemented |
+| 0.3.2 | Multi-block executable covers, link integrity | Implemented |
+| 0.3.3 | Dense storage redesign and stronger filesystem integrity | Planned |
 | 0.4 | Small C library, FUZIX-source utility ports | Planned |
 | 0.5 | Cooperative scheduler and IPC | Planned |
 | 0.6 | Serial and IR device drivers, DEVFS, PROCFS, file/patch transport with ACK and retries, optional external storage | Planned |
@@ -62,7 +64,7 @@ The standard build uses a 32 KiB ROM and declares 128 KiB battery-backed SRAM wi
 
 ## Alpha engineering policy (0.2.4 onward)
 
-We control the whole project and there are no external consumers yet. Break internal APIs, file formats, memory layouts and tools when it improves the design. Update all current callers, tests and documentation together. Do not silently destroy existing user data: refuse old saves or provide an explicit export/migration tool only when useful. Defer stable ABI and save compatibility promises until an external developer ecosystem exists.
+We control the whole project and there are no external consumers yet. Break internal APIs, file formats, memory layouts and tools when it improves the design. Update all current callers, tests and documentation together. Do not silently destroy existing user data: refuse old saves or provide an explicit export/migration tool only when useful. No backward compatibility requirement before 1.0, even if an external developer ecosystem emerges earlier. Review the compatibility policy at 1.0.
 
 ## 0.2.4 delivered / deferred
 
@@ -85,3 +87,11 @@ We control the whole project and there are no external consumers yet. Break inte
 - Persistent boot-in-progress marker, reset during hook recovery, six demo apps and two hook files. Existing v6 disk layout retained for engineering simplicity; GBX/3 is intentionally incompatible.
 - Deferred storage redesign and large executable covers to 0.3.2, before C runtime: reclaim reserved half-block payload, update metadata/offsets/checksums and all tools together, support multi-block immutable cover chains and journaled reclamation; retain factory recovery. Expand actual executable banking only once code trampolines and relocation strategy are designed. No backwards compatibility requirement.
 - 0.4 remains the small C library and FUZIX utility source ports. Full emulator/hardware and physical optical IR testing remain pending.
+
+## 0.3.2 outcome
+
+- v7 save format, no migration. Ordinary files and ROM covers share the chain allocator. Full GBX image plus header (4,104 bytes) can be staged, committed, executed and rolled back. Hooks remain 255-byte covers.
+- Validates every cover block before resolution; independent copy ownership, immutable fallback on corruption, link complement validation and offline checks. Multi-block history eviction uses existing journal replay; 18 interruption points tested.
+- Density unchanged: 240 blocks, 255 payload bytes each. This is not to maintain backward compatibility; a dense block design requires changes to the cache, lengths, block addressing, shell/IR callers and recovery simultaneously.
+- Next 0.3.3: replace storage design with near-full 512-byte payload blocks or another dense layout; use 16-bit lengths/offsets as appropriate, revise cache and allocation, verify on all 16 banks, then proceed to C runtime. Larger native code banking, broader hooks and robust IR remain outstanding.
+- Standing alpha policy confirmed: no backward compatibility requirement whatsoever until 1.0 review; all internal structures and tools may change. Prioritize working current releases and avoid destroying old saves.

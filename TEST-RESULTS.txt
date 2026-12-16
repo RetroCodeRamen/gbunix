@@ -1,12 +1,14 @@
-GB/UNIX 0.3.1 — final ROM instruction-level tests
-PASS build.py: 32768-byte CGB-only MBC5 ROM; header and global checksums verified by test.py.
+GB/UNIX 0.3.2 — final ROM instruction-level tests
+PASS build.py: 32768-byte CGB-only MBC5 ROM, checksums validated by test.py.
 PASS test.py: 70 shell/VFS cases, boot, joypad input, scrollback, fixed ABI calls, ROM protections.
-PASS test_history.py: revision retention, rollback, factory mode, corrupt journal, 16 power-cut snapshots.
-PASS test_slice.py: binary overlays, persistence, allocation bank 15, CRC-checked digital IR loopback (0, 32, 255 bytes and binary), no overwrite.
-PASS test_chains.py: 61,200-byte allocation across all 240 blocks, cross-bank read/write/seek, short writes, truncate, reclaim, corruption and old save refusal.
-PASS test_native.py: six native apps, argument passing, file APIs, heap bounds, malformed image rejection, exact 4 KiB executable, descriptor cleanup, executable covers and reset recovery.
-PASS test_bankhooks.py: all five WRAM pages zeroed, isolation, 255-byte transfers across the last page offsets, invalid ranges, free/reallocation, independently executed bankdemo, output hook activation, rollback, factory bypass, reset during hook and boot.
-PASS test_save_tool.py: 7,680-byte import and actual ROM reads, source unchanged, cycle checking.
-PASS save_tool.py check gbunix-0.3.1-demo.sav: 8 files, 10 referenced blocks, no errors.
-NOT TESTED: full Game Boy emulator or physical GBC; IR analog range/timing. Instruction harness is not cycle-accurate except its limited IR model.
-DEFERRED: larger patch payloads, more storage density, larger native code images, generalized hook table, stronger integrity checks.
+PASS test_history.py: revision retention, rollback, factory mode, corrupt journal, 16 individual commit SRAM-write power-cut snapshots.
+PASS test_slice.py: binary overlays, persistence, bank 15 / block 240, digital IR loopback (empty, binary, 32-byte, 255-byte), corruption rejection.
+PASS test_native.py: independent GBX, VFS PATH, arguments, filesystem API, heap, max-size native load, malformed rejection, descriptor cleanup, reset recovery.
+PASS test_bankhooks.py: all five data pages, isolation, range checks, hook activation, rollback, recovery.
+PASS test_covers.py: 4104-byte cover and full 4 KiB native code execution with tail message, source independence, ABI cross-block read and seek, EOF, write protection, multi-block rollback, invalid size, hook and IR guards, bad tail payload/link fallback, factory reset, 18 multi-block eviction power-cut snapshots.
+PASS test_save_tool.py: 7680-byte imported file through actual ROM ABI, original unchanged, link complement and cycle detection.
+PASS test_chains.py --quick: 5186-byte chain, cross-bank seek/overwrite/append, reboot, exhaustion/short writes, truncation/reclamation, corrupt block, old save refusal.
+PASS demo save: 9 files and 13 blocks, offline integrity, largecover stage/execute/restore.
+INCOMPLETE: final full 61200-byte write stress test timed out during combined run; quick suite passed. Full test remains runnable without --quick.
+NOT TESTED: full emulator or physical GBC; physical optical IR.
+DEFERRED: physical block density redesign (still 255 bytes per 512-byte block), larger native code banking, broader kernel hooks, multi-block IR, full ordinary filesystem journaling. Link complement is not cryptographic and a power cut between link writes can require recovery.

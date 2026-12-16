@@ -1,10 +1,10 @@
-# GB/UNIX Alpha 0.3.1 — banked memory, terminal hooks and ABI v4
+# GB/UNIX Alpha 0.3.2 — multi-block executable covers and link integrity
 
 An original, native SM83 operating environment inspired by FUZIX. Not a FUZIX port or POSIX-compatible OS. This release targets Game Boy Color exclusively (CGB header 0xC0), with MBC5 + SRAM + battery, no rumble (type 0x1B). ROM is 32 KiB; the standard mapper supports up to 8 MiB ROM and 128 KiB SRAM. The ROM declares the full 128 KiB SRAM (header 0x149 = 0x04); physical cartridges must actually provide it. The kernel and ROM directory currently remain in banks 0 and 1; far-ROM resource support is future work. No custom cartridge mapper required.
 
 ## Build and run
 
-Open `gbunix-0.3.1.gbc` in CGB mode in a Game Boy emulator. The build is reproducible with Python 3 alone:
+Open `gbunix-0.3.2.gbc` in CGB mode in a Game Boy emulator. The build is reproducible with Python 3 alone:
 
 ```
 python build.py
@@ -20,7 +20,7 @@ The included instruction-level CPU and digital IR timing harnesses are not full 
 
 ### Fresh save recommended (format 6)
 
-Alpha releases are allowed to break save and ABI compatibility. This release retains the v6 storage layout from 0.2.4; earlier formats remain unsupported. Old covers may have changed base fingerprints. Back up the old `.sav` and use a fresh save or the supplied demo save. Recognized `GBU` saves with another format version are refused at boot without changing their data. Do not use old save states. A raw battery save must be 128 KiB; fresh boots start in `/home`.
+Alpha releases are allowed to break save and ABI compatibility. This release introduces v7 storage with linked system covers and link-complement validation. Use a fresh save; v6 and earlier formats are refused. Old covers may have changed base fingerprints. Back up the old `.sav` and use a fresh save or the supplied demo save. Recognized `GBU` saves with another format version are refused at boot without changing their data. Do not use old save states. A raw battery save must be 128 KiB; fresh boots start in `/home`.
 
 ## Controls
 
@@ -46,7 +46,7 @@ mount
 ls /
 ```
 
-`mem` displays hardware capacity, `df` counts allocated pool blocks, and `stat` counts writable records. SRAM bank 0 contains the 48-record directory, allocation bitmap, overlay pointers, journal and history. Banks 1–15 form a shared 120 KiB pool of 240 physical 512-byte blocks. Ordinary files chain blocks of up to 255 payload bytes, with an explicit length, checksum and next-block pointer. A single ordinary file can occupy all 240 blocks (61,200 bytes, or approximately 59.8 KiB). This is the maximum payload across all files and covers, not 120 KiB: the remainder of each block is reserved, an intentional interim simplification to retain the existing small cache and 8-bit block identifiers. 47 records remain after the home directory. There are four concurrent descriptors; their offsets are now 16-bit. Read/write calls transfer 0–255 bytes per call; absolute seek is available. Writes can return a short count when full. `cat` streams text across blocks; binary data should use descriptor calls. Terminal output retains only the last 32 lines. Large scripts, patch payloads and IR transfers are rejected explicitly (255-byte maximum for each), not silently truncated. Ordinary writes remain unjournaled; activation/rollback/restore/history GC remain journaled. All public file calls restore SRAM bank 0. No memory protection.
+`mem` displays hardware capacity, `df` counts allocated pool blocks, and `stat` counts writable records. SRAM bank 0 contains the 48-record directory, allocation bitmap, overlay pointers, journal and history. Banks 1–15 form a shared 120 KiB pool of 240 physical 512-byte blocks. Ordinary files chain blocks of up to 255 payload bytes, with an explicit length, checksum and next-block pointer. A single ordinary file can occupy all 240 blocks (61,200 bytes, or approximately 59.8 KiB). This is the maximum payload across all files and covers, not 120 KiB: the remainder of each block is reserved, an interim limitation of the 8-bit cache/offset architecture, not a compatibility requirement. 47 records remain after the home directory. There are four concurrent descriptors; their offsets are now 16-bit. Read/write calls transfer 0–255 bytes per call; absolute seek is available. Writes can return a short count when full. `cat` streams text across blocks; binary data should use descriptor calls. Terminal output retains only the last 32 lines. Scripts, terminal hooks and IR transfers are capped at 255 bytes; other system covers may occupy up to 4,104 bytes (17 blocks). Oversized inputs are explicitly rejected. Ordinary writes remain unjournaled; activation/rollback/restore/history GC remain journaled. All public file calls restore SRAM bank 0. No memory protection.
 
 System directories are `/bin`, `/boot`, `/lib`, `/etc`, `/home`, `/usr`, `/dev`, `/proc`. `/dev` and `/proc` contain placeholders; `/bin` contains executable ROM entry pointers with readable text manifests; `/usr/bin` holds independently installed GBX files.
 
@@ -55,8 +55,8 @@ System directories are `/bin`, `/boot`, `/lib`, `/etc`, `/home`, `/usr`, `/dev`,
 First boot the ROM and close the emulator so its raw SRAM save is flushed. The offline tool validates the allocation map, chains, ownership and checksums, and can import a file into `/home` using a new output save:
 
 ```sh
-python save_tool.py check gbunix-0.3.1.sav
-python save_tool.py import gbunix-0.3.1.sav demo.txt demo.txt imported.sav
+python save_tool.py check gbunix-0.3.2.sav
+python save_tool.py import gbunix-0.3.2.sav demo.txt demo.txt imported.sav
 python save_tool.py check imported.sav
 ```
 
@@ -79,7 +79,7 @@ patch factory /boot/version
 patch list
 ```
 
-Before commit, `cat` returns `GB/UNIX alpha 0.3.1`. After commit it returns `custom-v`; `patch factory` always returns the ROM original. Reboot and check persistence. Restore the original:
+Before commit, `cat` returns `GB/UNIX alpha 0.3.2`. After commit it returns `custom-v`; `patch factory` always returns the ROM original. Reboot and check persistence. Restore the original:
 
 ```
 patch restore /boot/version
@@ -122,7 +122,7 @@ History slots are relative positions, not permanent revision IDs. A commit or fa
 
 Hold **Start + Select** while powering on/resetting (before the OS enters the shell) for factory-only mode. No covers are used by normal file reads, but user files remain accessible. `patch safe` and `patch normal` toggle the same setting during a normal session. Recovery uses the immutable ROM shell; no executable overlay can run. A pending valid activation journal is replayed before applying the boot chord. An invalid journal forces factory mode and blocks file/patch writes until recovery. `patch reset yes` in factory mode discards ALL overlays, staged covers and history, rebuilding the pool map from ordinary file records. It does not format user files. Back up the save first. If emergency reset is interrupted, the next boot remains in factory mode with writes blocked until reset is repeated. Normal safe mode is not persistent.
 
-Commit/restore/rollback/GC write a desired pointer state and checksum before publishing a one-byte journal marker. Replay applies pointers before reclaiming the old block and clears the marker last. This assumes byte-granular SRAM writes; additive 8-bit integrity checks are not cryptographic and do not detect every corruption. The instruction harness tests 16 cut points for a full-history commit. It does not establish physical power-loss safety for all filesystem operations; staging and ordinary file writes can still leak or damage data if interrupted. No boot-success watchdog, permanent revision IDs or differential patch format yet. Chained ordinary files and expanded records are implemented; the 255-byte patch, script and IR payload limits remain.
+Commit/restore/rollback/GC write a desired pointer state and checksum before publishing a one-byte journal marker. Replay applies pointers before reclaiming the old block and clears the marker last. This assumes byte-granular SRAM writes; additive 8-bit integrity checks are not cryptographic and do not detect every corruption. The instruction harness tests 16 cut points for a full-history commit. It does not establish physical power-loss safety for all filesystem operations; staging and ordinary file writes can still leak or damage data if interrupted. No boot-success watchdog, permanent revision IDs or differential patch format yet. Chained ordinary files and system covers are implemented; scripts, hooks and IR frames retain the 255-byte limit. Each block link has a stored complement to detect a mismatched link. This is not a substitute for a full filesystem journal.
 
 ## Experimental infrared file transfer
 
@@ -147,21 +147,42 @@ Protocol: 0xA7 magic, 8-bit payload length, payload, CRC-8 (poly 0x07, init 0, o
 
 `pwd`, `cd PATH`, `ls [PATH]`, `mkdir PATH`, `rmdir PATH`, `touch PATH`, `write PATH TEXT`, `append PATH TEXT`, `cat PATH`, `rm PATH`, `rename PATH NAME`, `run PATH` (semicolon-separated text scripts), `echo TEXT`, `clear`, `mem`, `df`, `stat`, `ver`, `abi`, `mount`. Names up to 11 characters. See ABI.md for machine-code interface and ROADMAP.md for next slices.
 
-## Native apps (0.3.1)
+## Native apps (0.3.2)
 
-For immediate testing copy `gbunix-0.3.1-demo.sav` beside the ROM as `gbunix-0.3.1.sav` while the emulator is closed. Back up any existing save first. Run `ls /usr/bin`, `hello`, `args hello world`, `filedemo`, `cat /home/app.txt`, `allocdemo`, `bigdemo`, or `bankdemo`. The six applications were built separately by app_sdk.py; they are not built-in kernel commands.
+For immediate testing copy `gbunix-0.3.2-demo.sav` beside the ROM as `gbunix-0.3.2.sav` while the emulator is closed. Back up any existing save first. Run `ls /usr/bin`, `hello`, `args hello world`, `filedemo`, `cat /home/app.txt`, `allocdemo`, `bigdemo`, or `bankdemo`. The six applications were built separately by app_sdk.py; they are not built-in kernel commands.
 
 Build examples: `python app_sdk.py examples apps`. Pack an independently assembled flat SM83 image linked at D000: `python app_sdk.py pack program.bin program.gbx`. Install into an initialized raw save: `python save_tool.py import old.sav program.gbx program new.sav --bin`. The output is a new file; rename it to match the ROM after closing your emulator. Use `program your arguments` to launch it, or a path like `/home/program` for a program imported without --bin. `run` continues to execute text scripts. The ABI and application format are documented in ABI.md.
 
 Native overlays: import a GBX under /home (e.g. cover), then `patch stage /bin/echo cover`, `patch commit /bin/echo`, `echo test`. `patch restore /bin/echo` restores factory behavior. Factory mode skips native execution. The first boot after an interrupted native app enters factory mode; `patch normal` explicitly allows apps again. There is no forced timeout, hardware isolation or arbitrary kernel hook support. A native program must be trusted and return normally.
 
-## Alpha 0.3.1 quick test
+## Alpha 0.3.2 quick test
 
-Use a fresh save or the supplied demo save. The underlying v6 layout is unchanged, but GBX/3 executables are intentionally rejected by ABI v4. The demo save contains six independently built apps and two hook files in /home.
+Use a fresh save or the supplied demo save. The v7 save layout intentionally rejects older formats. ABI v4 remains unchanged because the existing calls are adequate. The demo save contains six independently built apps and two hook files in /home.
 
 - `pages` shows the new WRAM roles. `bankdemo` should print `Bank OK` after writing and reading eight bytes at the end of a separately allocated bank. It frees the page before returning.
 - `filter Hello` initially prints `Hello`. With the demo save, enter `patch stage /lib/putc.hook upper` then `patch commit /lib/putc.hook`. Now `filter Hello` prints `HELLO`, and `hello` prints `HELLO FROM GBX!`. Normal `echo Hello` stays unchanged, as do kernel messages.
 - Stage `identity` instead of `upper` and commit it; `filter Hello` prints `Hello` again. `patch rollback /lib/putc.hook 1` returns to uppercase. `patch restore /lib/putc.hook` restores the factory identity function.
 - `patch safe` or boot holding Start+Select bypasses the hook and installed native apps. `patch normal` explicitly reenables them.
 
-Build the ROM and demo: `python build.py`, `python app_sdk.py examples apps`, `python make_demo_save.py`. New test: `python test_bankhooks.py`. Native executable size remains 4096 bytes; five separate 4096-byte data pages are accessible via copy calls. Kernel hook code is limited to 251 bytes. Larger executable covers and improved storage density are deferred to 0.3.2; file payload, IR and script limits are unchanged. Full emulator and hardware validation are outstanding.
+Build the ROM and demo: `python build.py`, `python app_sdk.py examples apps`, `python make_demo_save.py`. New test: `python test_bankhooks.py`. Native executable size remains 4096 bytes; five separate 4096-byte data pages are accessible via copy calls. Kernel hook code is limited to 251 bytes. Executable covers now support the entire 4 KiB GBX image plus its header. Storage density, native executable banking and broader hook dispatch remain separate engineering tasks. IR and script limits are unchanged. Full emulator and hardware validation are outstanding.
+
+## Multi-block executable cover demo
+
+The demo save includes `/home/largecover` (a 635-byte independently built GBX).
+
+```sh
+echo factory
+patch stage /bin/echo largecover
+patch commit /bin/echo
+echo test
+patch restore /bin/echo
+echo factory
+```
+
+The patched invocation prints `Chained GBX works!`. Covers are independent copies; the source file can be deleted. A bad block checksum or link complement causes fallback to the factory resource. The ABI supports random access to large covers, and refuses writes. All retained revisions consume storage. Staging, normal file writes and a link/complement update are not journaled; corruption can require offline checking or factory reset.
+
+## Alpha development policy
+
+No backward compatibility requirement until the 1.0 review. Change any internal layout, ABI, executable format, tools or architecture when it improves the current system. Keep the current release internally coherent, update tests and tools together, and never silently overwrite recognized old saves. Do not spend development effort on migrations unless needed.
+
+Run `python test_covers.py` for max-size executable cover, cross-block ABI, rollback, corruption, and multi-block eviction recovery tests.

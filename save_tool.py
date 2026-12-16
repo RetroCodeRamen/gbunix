@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Offline v6 SRAM checker and /home file importer. Never edits input saves."""
+"""Offline v7 SRAM checker and /home file importer. Never edits input saves."""
 import argparse
 from pathlib import Path
 SIZE=131072; MAP=0xc10; REC=16; N=48; PATCH=0x1f00; HIST=0xd10; J=0xd00
-ROM=Path(__file__).with_name('gbunix-0.3.1.gbc').read_bytes()
+ROM=Path(__file__).with_name('gbunix-0.3.2.gbc').read_bytes()
 ROMRECS=[ROM[i:i+64] for i in range(0x4000,0x5000,64) if ROM[i]]
 def addr(i):return (1+(i-1)//16)*8192+((i-1)%16)*512
 def record(s,i):return s[REC+i*64:REC+(i+1)*64]
 def inspect(s):
- if len(s)!=SIZE or s[:4]!=b'GBU\6':raise ValueError('Not an initialized raw 128 KiB v6 save')
+ if len(s)!=SIZE or s[:4]!=b'GBU\7':raise ValueError('Not an initialized raw 128 KiB v7 save')
  if s[J+8]:raise ValueError('Pending/faulted journal: boot ROM recovery first')
  claimed={};files={};errors=[]
  def claim(i,owner,cover=0):
@@ -20,8 +20,11 @@ def inspect(s):
    seen.add(i);claimed[i]=owner;p=addr(i);n,typ,chk,_=s[p:p+4];nxt=s[p+259];chunk=s[p+4:p+4+n]
    if s[MAP+i-1]!=1:errors.append(f'{owner}: block {i} unallocated')
    if typ!=cover or sum(chunk)&255!=chk:errors.append(f'{owner}: block {i} owner/checksum mismatch')
-   if nxt and (cover or n!=255):errors.append(f'{owner}: malformed continuation at {i}');break
+   if cover and s[p+3]!=(sum(ROMRECS[cover-N][12:62].split(b'\0')[0])&255):errors.append(f'{owner}: base mismatch at {i}')
+   if s[p+260]!=(nxt^255):errors.append(f'{owner}: bad link complement at {i}');break
+   if nxt and (n!=255):errors.append(f'{owner}: malformed continuation at {i}');break
    data.extend(chunk);i=nxt
+  if cover and (len(data)>4104 or (ROMRECS[cover-N][:12].split(b'\0')[0]==b'putc.hook' and len(data)>255)):errors.append(f'{owner}: oversized cover')
   return bytes(data)
  for i in range(N):
   r=record(s,i)
@@ -56,7 +59,7 @@ def import_file(s,name,data,parent=4):
  if slot is None or len(free)<need:raise ValueError('Insufficient free records or blocks')
  s=bytearray(s);ids=free[:need]
  for j,i in enumerate(ids):
-  part=data[j*255:(j+1)*255];p=addr(i);s[p:p+512]=bytes(512);s[p:p+4]=bytes((len(part),0,sum(part)&255,0));s[p+4:p+4+len(part)]=part;s[p+259]=ids[j+1] if j+1<need else 0;s[MAP+i-1]=1
+  part=data[j*255:(j+1)*255];p=addr(i);s[p:p+512]=bytes(512);s[p:p+4]=bytes((len(part),0,sum(part)&255,0));s[p+4:p+4+len(part)]=part;s[p+259]=ids[j+1] if j+1<need else 0;s[p+260]=s[p+259]^255;s[MAP+i-1]=1
  p=REC+slot*64;s[p:p+64]=bytes(64);s[p:p+len(n)]=n;s[p+12]=ids[0];s[p+62:p+64]=bytes((parent,1));assert not inspect(s)[2];return s
 
 def import_home(s,name,data):return import_file(s,name,data,4)

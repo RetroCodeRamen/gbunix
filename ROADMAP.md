@@ -10,7 +10,8 @@ Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-le
 | 0.2.2 | MBC5 128 KiB SRAM, staged system covers, shared allocator, binary-safe ABI, experimental IR transfer | Implemented; physical/emulator validation pending |
 | 0.2.3 | Bounded history, journaled activation, rollback and immutable factory mode | Implemented; instruction-tested, emulator pending |
 | 0.2.4 | Chained binary files, 16-bit offsets, expanded directory records, allocator integrity | Implemented; emulator pending |
-| 0.3 | Native loader, memory allocator, PATH lookup, patch-aware dispatch | Planned |
+| 0.3.0 | Native loader, memory arena, PATH lookup, executable command covers, reset recovery | Implemented; instruction-tested |
+| 0.3.1 | Kernel-service patch hooks, full boot-success recovery, improved arena and storage | Planned |
 | 0.4 | Small C library, FUZIX-source utility ports | Planned |
 | 0.5 | Cooperative scheduler and IPC | Planned |
 | 0.6 | Serial and IR device drivers, DEVFS, PROCFS, file/patch transport with ACK and retries, optional external storage | Planned |
@@ -69,3 +70,10 @@ We control the whole project and there are no external consumers yet. Break inte
 - Full 240-block allocation exercised, cross-bank binary overwrite, truncate, unlink, corruption check, recovery of ordinary allocation map, legacy save refusal. Offline checker and importer.
 - 255-byte patches, scripts and IR frames deliberately remain bounded; large inputs explicitly rejected. Remaining physical block space is reserved. Future block redesign can reclaim it without maintaining v6 compatibility. Ordinary writes are not journaled; on-device full fsck and comprehensive crash recovery remain future work.
 - Next: 0.3 native loader, real executable records and PATH resolution, memory allocator. Keep executable patching gated on automatic failed-boot recovery; split into 0.3.x slices if needed.
+
+## 0.3.0 outcome and next slice
+
+- GBX/3 fixed-address 4 KiB image loader, 16-bit chained file reads, raw argument string, exit status and descriptor cleanup, per-application bump allocator. Standalone SDK packer and five sample applications, demo save and /usr/bin installer.
+- ROM command records now contain mapped entry pointers; PATH lookup uses filesystem identity instead of a shell command-name comparison table. Command-level binary overlays and factory restoration work. Builtin manifests are still readable descriptions, not exported raw binaries.
+- Persistent interrupted-app marker triggers one factory-mode boot; factory boot chord remains available. No automatic startup patch execution or watchdog.
+- Deferred to 0.3.1: writable kernel syscall dispatch, true boot-success tracking, improved patch validation and stronger isolation where software allows. Expand executable memory beyond one bank and patch payload capacity before a public SDK. Consider 508-byte payload blocks to reclaim wasted SRAM, then move to a small C runtime and FUZIX utility ports. No compatibility promise between alphas.

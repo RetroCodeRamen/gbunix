@@ -1,10 +1,10 @@
-# GB/UNIX Alpha 0.2.4 — chained storage and ABI v2
+# GB/UNIX Alpha 0.3.0 — native applications and ABI v3
 
-An original, native SM83 operating environment inspired by FUZIX. Not a FUZIX port or POSIX-compatible OS. This release targets Game Boy Color exclusively (CGB header 0xC0), with MBC5 + SRAM + battery, no rumble (type 0x1B). ROM is 32 KiB; the standard mapper supports up to 8 MiB ROM and 128 KiB SRAM. The ROM declares the full 128 KiB SRAM (header 0x149 = 0x04); physical cartridges must actually provide it. The kernel and ROM directory currently remain in banks 0 and 1; the executable loader and far-ROM resource support are future work. No custom cartridge mapper required.
+An original, native SM83 operating environment inspired by FUZIX. Not a FUZIX port or POSIX-compatible OS. This release targets Game Boy Color exclusively (CGB header 0xC0), with MBC5 + SRAM + battery, no rumble (type 0x1B). ROM is 32 KiB; the standard mapper supports up to 8 MiB ROM and 128 KiB SRAM. The ROM declares the full 128 KiB SRAM (header 0x149 = 0x04); physical cartridges must actually provide it. The kernel and ROM directory currently remain in banks 0 and 1; far-ROM resource support is future work. No custom cartridge mapper required.
 
 ## Build and run
 
-Open `gbunix-0.2.4.gbc` in CGB mode in a Game Boy emulator. The build is reproducible with Python 3 alone:
+Open `gbunix-0.3.0.gbc` in CGB mode in a Game Boy emulator. The build is reproducible with Python 3 alone:
 
 ```
 python build.py
@@ -13,13 +13,14 @@ python test_slice.py
 python test_history.py
 python test_chains.py
 python test_save_tool.py
+python test_native.py
 ```
 
 The included instruction-level CPU and digital IR timing harnesses are not full emulators. Display/mapper behavior on a full emulator and real hardware, optical range, sensor response and physical IR timing have not been verified. Do not assume the IR protocol interoperates with retail games or other IR devices.
 
-### Fresh save required (format 6)
+### Fresh save recommended (format 6)
 
-Alpha releases are allowed to break save and ABI compatibility. This release doubles the record table and relocates the allocation map and patch journal, so earlier saves cannot be used. Back up the old `.sav` and boot with a fresh save. Recognized `GBU` saves with another format version are refused at boot without changing their data. Do not use old save states. A raw battery save must be 128 KiB; fresh boots start in `/home`.
+Alpha releases are allowed to break save and ABI compatibility. This release retains the v6 storage layout from 0.2.4; earlier formats remain unsupported. Old covers may have changed base fingerprints. Back up the old `.sav` and use a fresh save or the supplied demo save. Recognized `GBU` saves with another format version are refused at boot without changing their data. Do not use old save states. A raw battery save must be 128 KiB; fresh boots start in `/home`.
 
 ## Controls
 
@@ -47,15 +48,15 @@ ls /
 
 `mem` displays hardware capacity, `df` counts allocated pool blocks, and `stat` counts writable records. SRAM bank 0 contains the 48-record directory, allocation bitmap, overlay pointers, journal and history. Banks 1–15 form a shared 120 KiB pool of 240 physical 512-byte blocks. Ordinary files chain blocks of up to 255 payload bytes, with an explicit length, checksum and next-block pointer. A single ordinary file can occupy all 240 blocks (61,200 bytes, or approximately 59.8 KiB). This is the maximum payload across all files and covers, not 120 KiB: the remainder of each block is reserved, an intentional interim simplification to retain the existing small cache and 8-bit block identifiers. 47 records remain after the home directory. There are four concurrent descriptors; their offsets are now 16-bit. Read/write calls transfer 0–255 bytes per call; absolute seek is available. Writes can return a short count when full. `cat` streams text across blocks; binary data should use descriptor calls. Terminal output retains only the last 32 lines. Large scripts, patch payloads and IR transfers are rejected explicitly (255-byte maximum for each), not silently truncated. Ordinary writes remain unjournaled; activation/rollback/restore/history GC remain journaled. All public file calls restore SRAM bank 0. No memory protection.
 
-System directories are `/bin`, `/boot`, `/lib`, `/etc`, `/home`, `/usr`, `/dev`, `/proc`. `/dev` and `/proc` contain placeholders; `/bin` contains manifests, not independent executables.
+System directories are `/bin`, `/boot`, `/lib`, `/etc`, `/home`, `/usr`, `/dev`, `/proc`. `/dev` and `/proc` contain placeholders; `/bin` contains executable ROM entry pointers with readable text manifests; `/usr/bin` holds independently installed GBX files.
 
 ### Import a larger file from a desktop
 
 First boot the ROM and close the emulator so its raw SRAM save is flushed. The offline tool validates the allocation map, chains, ownership and checksums, and can import a file into `/home` using a new output save:
 
 ```sh
-python save_tool.py check gbunix-0.2.4.sav
-python save_tool.py import gbunix-0.2.4.sav demo.txt demo.txt imported.sav
+python save_tool.py check gbunix-0.3.0.sav
+python save_tool.py import gbunix-0.3.0.sav demo.txt demo.txt imported.sav
 python save_tool.py check imported.sav
 ```
 
@@ -78,7 +79,7 @@ patch factory /boot/version
 patch list
 ```
 
-Before commit, `cat` returns `GB/UNIX alpha 0.2.4`. After commit it returns `custom-v`; `patch factory` always returns the ROM original. Reboot and check persistence. Restore the original:
+Before commit, `cat` returns `GB/UNIX alpha 0.3.0`. After commit it returns `custom-v`; `patch factory` always returns the ROM original. Reboot and check persistence. Restore the original:
 
 ```
 patch restore /boot/version
@@ -145,3 +146,11 @@ Protocol: 0xA7 magic, 8-bit payload length, payload, CRC-8 (poly 0x07, init 0, o
 ## Other commands
 
 `pwd`, `cd PATH`, `ls [PATH]`, `mkdir PATH`, `rmdir PATH`, `touch PATH`, `write PATH TEXT`, `append PATH TEXT`, `cat PATH`, `rm PATH`, `rename PATH NAME`, `run PATH` (semicolon-separated text scripts), `echo TEXT`, `clear`, `mem`, `df`, `stat`, `ver`, `abi`, `mount`. Names up to 11 characters. See ABI.md for machine-code interface and ROADMAP.md for next slices.
+
+## Native apps (0.3.0)
+
+For immediate testing copy `gbunix-0.3.0-demo.sav` beside the ROM as `gbunix-0.3.0.sav` while the emulator is closed. Back up any existing save first. Run `ls /usr/bin`, `hello`, `args hello world`, `filedemo`, `cat /home/app.txt`, `allocdemo`, or `bigdemo`. The five applications were built separately by app_sdk.py; they are not built-in kernel commands.
+
+Build examples: `python app_sdk.py examples apps`. Pack an independently assembled flat SM83 image linked at D000: `python app_sdk.py pack program.bin program.gbx`. Install into an initialized raw save: `python save_tool.py import old.sav program.gbx program new.sav --bin`. The output is a new file; rename it to match the ROM after closing your emulator. Use `program your arguments` to launch it, or a path like `/home/program` for a program imported without --bin. `run` continues to execute text scripts. The ABI and application format are documented in ABI.md.
+
+Native overlays: import a GBX under /home (e.g. cover), then `patch stage /bin/echo cover`, `patch commit /bin/echo`, `echo test`. `patch restore /bin/echo` restores factory behavior. Factory mode skips native execution. The first boot after an interrupted native app enters factory mode; `patch normal` explicitly allows apps again. There is no forced timeout, hardware isolation or arbitrary kernel hook support. A native program must be trusted and return normally.

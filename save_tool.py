@@ -3,7 +3,7 @@
 import argparse
 from pathlib import Path
 SIZE=131072; MAP=0xc10; REC=16; N=48; PATCH=0x1f00; HIST=0xd10; J=0xd00
-ROM=Path(__file__).with_name('gbunix-0.2.4.gbc').read_bytes()
+ROM=Path(__file__).with_name('gbunix-0.3.0.gbc').read_bytes()
 ROMRECS=[ROM[i:i+64] for i in range(0x4000,0x5000,64) if ROM[i]]
 def addr(i):return (1+(i-1)//16)*8192+((i-1)%16)*512
 def record(s,i):return s[REC+i*64:REC+(i+1)*64]
@@ -44,23 +44,25 @@ def inspect(s):
   if v and i not in claimed:errors.append(f'block {i}: allocated but unreachable')
  return files,claimed,errors
 
-def import_home(s,name,data):
+def import_file(s,name,data,parent=4):
  files,claimed,errors=inspect(s)
  if errors:raise ValueError('Save has integrity errors; run check first')
  try:n=name.encode('ascii')
  except UnicodeEncodeError:raise ValueError('ASCII name required') from None
  if not 1<=len(n)<=11 or any(x<=32 or x>=127 or x==47 for x in n) or name in ('.','..'):raise ValueError('Use 1–11 ASCII filename characters, no spaces or slashes')
- if any(record(s,i)[0] and record(s,i)[62]==4 and record(s,i)[:12].split(b'\0')[0]==n for i in range(N)):raise ValueError('Destination already exists')
+ if any(record(s,i)[0] and record(s,i)[62]==parent and record(s,i)[:12].split(b'\0')[0]==n for i in range(N)):raise ValueError('Destination already exists')
  slot=next((i for i in range(N) if not record(s,i)[0]),None)
  free=[i for i in range(1,241) if not s[MAP+i-1]];need=max(1,(len(data)+254)//255)
  if slot is None or len(free)<need:raise ValueError('Insufficient free records or blocks')
  s=bytearray(s);ids=free[:need]
  for j,i in enumerate(ids):
   part=data[j*255:(j+1)*255];p=addr(i);s[p:p+512]=bytes(512);s[p:p+4]=bytes((len(part),0,sum(part)&255,0));s[p+4:p+4+len(part)]=part;s[p+259]=ids[j+1] if j+1<need else 0;s[MAP+i-1]=1
- p=REC+slot*64;s[p:p+64]=bytes(64);s[p:p+len(n)]=n;s[p+12]=ids[0];s[p+62:p+64]=bytes((4,1));assert not inspect(s)[2];return s
+ p=REC+slot*64;s[p:p+64]=bytes(64);s[p:p+len(n)]=n;s[p+12]=ids[0];s[p+62:p+64]=bytes((parent,1));assert not inspect(s)[2];return s
+
+def import_home(s,name,data):return import_file(s,name,data,4)
 
 def main():
- a=argparse.ArgumentParser(description=__doc__);sub=a.add_subparsers(dest='cmd',required=True);c=sub.add_parser('check');c.add_argument('save',type=Path);i=sub.add_parser('import');i.add_argument('save',type=Path);i.add_argument('input',type=Path);i.add_argument('name');i.add_argument('output',type=Path);args=a.parse_args()
+ a=argparse.ArgumentParser(description=__doc__);sub=a.add_subparsers(dest='cmd',required=True);c=sub.add_parser('check');c.add_argument('save',type=Path);i=sub.add_parser('import');i.add_argument('save',type=Path);i.add_argument('input',type=Path);i.add_argument('name');i.add_argument('output',type=Path);i.add_argument('--bin',action='store_true',help='install in /usr/bin');args=a.parse_args()
  try:
   s=args.save.read_bytes()
   if args.cmd=='check':
@@ -68,8 +70,8 @@ def main():
    for _,(name,parent,data) in files.items():print(f'{name:11} {len(data):6} B parent={parent}')
    for e in errors:print('ERROR:',e)
    return int(bool(errors))
-  out=import_home(s,args.name,args.input.read_bytes());
+  out=import_file(s,args.name,args.input.read_bytes(),53 if args.bin else 4);
   with args.output.open('xb') as f:f.write(out)
-  print(f'Imported /home/{args.name} into {args.output}');return 0
+  print(f'Imported {args.name} into {args.output}');return 0
  except (ValueError,OSError) as e:print('ERROR:',e);return 1
 if __name__=='__main__':raise SystemExit(main())

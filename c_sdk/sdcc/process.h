@@ -16,6 +16,7 @@
 #define PROC_MAIL 3
 #define PROC_EXIT 4
 #define PROC_TICKS 5
+#define PROC_PERSISTENT 6
 #define PROC_MAX 4
 #define spawn ((int (*)(const char *))0x30a8u)
 #define recv_wait ((int (*)(void))0x30aeu)

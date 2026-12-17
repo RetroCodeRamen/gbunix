@@ -32,7 +32,7 @@ It is not Linux, a direct FUZIX kernel port, or a Unix-certified system. It does
 
 The ambition is a small, self-contained computer with a proper application ecosystem. The hardware is just considerably less enthusiastic about that ambition than I am.
 
-## Status: Alpha 0.5.4
+## Status: Alpha 0.5.5
 
 | Piece | What it does today |
 | --- | --- |
@@ -93,11 +93,11 @@ The current ROM uses only two ROM banks. A suitably equipped MBC5 cartridge is r
 
 ## Give it a go
 
-Grab the ROM and matching demo save from [**Alpha 0.5.4**](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.5.4), or browse [all the releases](https://github.com/RetroCodeRamen/gbunix/releases).
+Grab the ROM and matching demo save from [**Alpha 0.5.5**](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.5.5), or browse [all the releases](https://github.com/RetroCodeRamen/gbunix/releases).
 
 1. Close your Game Boy emulator.
-2. Rename a copy of `gbunix-0.5.4-demo.sav` to `gbunix-0.5.4.sav`.
-3. Put it beside `gbunix-0.5.4.gbc` (or in your emulator's configured battery-save directory).
+2. Rename a copy of `gbunix-0.5.5-demo.sav` to `gbunix-0.5.5.sav`.
+3. Put it beside `gbunix-0.5.5.gbc` (or in your emulator's configured battery-save directory).
 4. Boot the ROM in Game Boy Color mode.
 
 Back up any existing battery saves first. This is alpha software, and the filesystem layout is allowed to change between releases. Don't reuse old save states.
@@ -192,7 +192,7 @@ Save that as `hello.c`, then compile and install it separately:
 
 ```sh
 python3 c_sdk/cc.py hello.c hello.gbx --name hello
-python3 save_tool.py import gbunix-0.5.4-demo.sav hello.gbx myhello new.sav --bin
+python3 save_tool.py import gbunix-0.5.5-demo.sav hello.gbx myhello new.sav --bin
 ```
 
 Copy the new save to the emulator's battery-save location with the emulator closed, boot the ROM, and run `myhello`. No kernel rebuild involved.
@@ -244,21 +244,37 @@ P1: peer exit 7
 
 The first sends 42, the second sends 43 back, and both explicitly yield. The kernel preserves their stacks, register state (apart from the syscall result), descriptor offsets and working directories. Each has its own 4 KiB code/data bank. The group ends when both have exited. I rather enjoy the idea of two little processes politely negotiating whose turn it is to run on a Game Boy.
 
-The scheduler supports prepackaged pairs and a group leader that can dynamically load up to three ordinary single-bank children from the filesystem. Blocking receive, child waiting and timer-driven sleep now work. No fork, exec, background shell jobs or preemption yet. The group leader may use the full-screen terminal and frame-paced joypad polling; line input, heap/banked allocation and far calls remain disabled in groups. Native programs remain trusted.
+The scheduler supports prepackaged pairs and a group leader that can dynamically load up to three ordinary single-bank children from the filesystem. Blocking receive, child waiting and timer-driven sleep now work. Persistent background shell jobs are now supported; no fork, exec or preemption yet. The group leader may use the full-screen terminal and frame-paced joypad polling; line input, heap/banked allocation and far calls remain disabled in groups. Native programs remain trusted.
 
 ### GBTop: a little color in the process table
 
-Run `gbtop` for a live process monitor with three independently loaded cooperative worker processes, or `gbtop /usr/bin/sdhello` to watch another single-bank executable. Up/down selects a process; Select requests child termination, A confirms or consumes an IPC message, B closes the monitor (terminating its live children). Start cycles through sampled active-time percentages (the default), hardware-timer ticks and scheduler dispatches. Left toggles PID/CPU sorting; Right toggles details for the selected PID. Selection follows the PID when rows move. The title and selected rows use actual CGB background palettes. Individual tile palettes provide CPU, SRAM and reserved WRAM-bank utilization bars, colored process-state indicators and a red confirmation row. Names come from kernel-maintained launch paths, rather than hardcoded task labels.
+Run `gbtop` for a live process monitor with three independently loaded cooperative worker processes, or `gbtop /usr/bin/sdhello` to watch another single-bank executable. Up/down selects a process; Select requests child termination, A confirms or consumes an IPC message, B closes the monitor (terminating demo children in standalone mode, leaving existing jobs alive in attached mode). Start cycles through sampled active-time percentages (the default), hardware-timer ticks and scheduler dispatches. Left toggles PID/CPU sorting; Right toggles details for the selected PID. Selection follows the PID when rows move. The title and selected rows use actual CGB background palettes. Individual tile palettes provide CPU, SRAM and reserved WRAM-bank utilization bars, colored process-state indicators and a red confirmation row. Names come from kernel-maintained launch paths, rather than hardcoded task labels.
 
-[See the actual GBTop 0.4 screen](docs/screenshots/0.5.4/gbtop.png). GBTop 0.4 shows all four process slots in the default demo. A 64 Hz timer interrupt accounts elapsed active time, including synchronous kernel work and frame waits. Tasks can now sleep, block on a mailbox or wait for a child to exit. When no task is runnable but at least one is sleeping, the CPU halts until the timer wakes one. The monitor measures idle ticks separately and displays each process's share of the sampled interval, alongside the idle percentage. These are sampled active/idle time shares, not instruction-level profiling. Counters wrap after 32768 ticks (512 seconds); dispatch counts saturate at 32767.
+[See the actual GBTop 0.4 screen](docs/screenshots/0.5.4/gbtop.png). GBTop 0.5 shows all four process slots in the default demo. A 64 Hz timer interrupt accounts elapsed active time, including synchronous kernel work and frame waits. Tasks can now sleep, block on a mailbox or wait for a child to exit. When no task is runnable but at least one is sleeping, the CPU halts until the timer wakes one. The monitor measures idle ticks separately and displays each process's share of the sampled interval, alongside the idle percentage. These are sampled active/idle time shares, not instruction-level profiling. Counters wrap after 32768 ticks (512 seconds); dispatch counts saturate at 32767.
 
 The workers perform bounded synthetic work, keep independent descriptors open, send mailbox heartbeats and sleep between bursts. The kernel detects a group with no runnable tasks or pending timer wakeups and aborts it with exit status 125 rather than spinning forever. An application that never yields, blocks or returns can still monopolize the CPU.
+
+### Background jobs: the shell is part of the scheduler
+
+This is the bit I've been waiting for. Start two real native programs, return to the shell, and open the monitor without stopping either of them:
+
+```sh
+bg /usr/bin/topworker
+bg /usr/bin/topworker
+jobs
+echo shell alive
+gbtop
+```
+
+GBTop attaches to the existing process table automatically. Press B to return to the shell; the workers keep running. Use `jobs` to inspect their states, `kill 2` to terminate PID 2, and `bgstop` to shut down the persistent scheduler and all remaining jobs. Without background mode, GBTop still runs its original demonstration.
+
+PID 1 is the shell or its current foreground application; PIDs 2–4 are background workers. Jobs retain independent code/data banks, saved stacks, descriptors and launch directories. They must cooperate by yielding, sleeping or blocking. Background commands take an exact executable path, without arguments. Background terminal output is discarded; the foreground owns the display. Banked native applications, blocking foreground input, and destructive directory/system changes are restricted until `bgstop`. Single-bank foreground programs can run, but a long synchronous command can delay scheduling. CPU sampling counts shell polling as active time. Jobs survive shell commands, not a power cycle.
 
 ### Hardware smoke test
 
 This release still needs physical Game Boy Color validation. Use a compatible MBC5 cartridge/flashcart supporting 128 KiB battery SRAM and a matching, backed-up demo save. Run `procdemo`, then `gbtop`. Confirm four task rows, advancing timer/turn counts, selection colors, termination of one worker while the others continue, and return to the shell with B. Run the editor and verify a saved test file after power cycling. Keep important saves backed up: alpha ABI and filesystem changes remain unrestricted until 1.0. Do not treat emulator tests as physical hardware certification.
 
-The next goal is system-wide process inspection independent of a foreground group and a background job model. Currently the monitor owns a foreground group; it does not enumerate unrelated shell jobs. See the architecture notes in ROADMAP.md.
+Next: the 0.6 device/VFS milestone, including live process-file views and further foreground/background resource isolation. See ROADMAP.md.
 
 ### Testing
 
@@ -273,6 +289,7 @@ python3 test_processes.py /path/to/sdcc
 python3 test_spawn.py /path/to/sdcc
 python3 test_four.py /path/to/sdcc
 python3 test_blocking.py /path/to/sdcc
+python3 test_background.py /path/to/sdcc
 ```
 
 See [TEST-RESULTS.txt](TEST-RESULTS.txt) for the complete recorded results and limitations. The current tests execute emitted SM83 instructions in the project's own instruction-level harness. PyBoy 2.9.0 now passes a full-emulator smoke test: actual ROM boot, joypad entry, SDCC demos, menu navigation and file persistence after reboot. Install it with `python3 -m pip install pyboy==2.9.0` and run `python3 test_pyboy.py`. Physical cartridge and optical IR validation remain outstanding.

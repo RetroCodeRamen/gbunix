@@ -1,4 +1,4 @@
-# GB/UNIX C SDK — alpha 0.5.4
+# GB/UNIX C SDK — alpha 0.5.5
 
 This is a real experimental native-code compiler for a restricted subset of C. It uses the host C preprocessor and pycparser to parse source, then generates SM83 machine instructions and packages them as GBX/4. It does not execute C on the host, interpret C on the handheld, or select prewritten binary templates. This is not SDCC or a standards-conforming C compiler. A separate freestanding SDCC 4.6.2 SM83 profile is now verified; see 0.4.4 below.
 
@@ -147,3 +147,7 @@ GBTop 0.3 cycles through timer ticks, dispatches and sampled active-time percent
 gb_cellcolor(row,col,palette) in gbunix.h selects a palette for an individual character cell (0–17, 0–19, 0–7). Existing gb_rowcolor sets all 20 cells in the row. Set color after gb_clear and before gb_refresh. A colored space is sufficient to render a bar segment. The same foreground ownership checks apply.
 
 proc_namechar(pid,index) in process.h reads a byte from the actual saved launch path (38-byte zero-padded record). Stop at NUL; -1 indicates an invalid PID/index or unallocated slot. Paths remain readable after exit until reuse. The root stores its command token and a prelinked peer has the synthetic name [peer]. This is a group-local API, not system-wide enumeration. GBTop 0.4 is 4,019 bytes including its GBX header; it fits one code/data bank and defaults to active share view. Start cycles views, Left sorts by CPU/PID, Right toggles details, Up/Down selects, Select and A confirm kill, B exits. The monitor's own task is not killable.
+
+## 0.5.5: background workers
+
+Build an ordinary single-bank SDCC executable, import it into the save, and start it with bg /usr/bin/NAME. It receives its launch path as argv[0], no additional arguments, and the launch CWD. A worker should use yield(), sleep_ticks() or recv_wait() to return control to the scheduler. Output to the public console is suppressed in persistent background mode. The shell reserves PID 1, and up to three workers occupy PID 2–4. Use proc_info(0, PROC_PERSISTENT) to detect attachment. GBTop 0.5 attaches automatically, without starting demo children, and B detaches without killing workers. The root cannot block on recv_wait or waitpid in persistent mode; sleep_ticks and yield are supported. Shell jobs, kill PID and bgstop manage the children. No preemption, per-job terminal, background arguments or task persistence across power loss. See ABI.md for restrictions.

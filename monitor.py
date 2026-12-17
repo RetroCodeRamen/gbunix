@@ -1,5 +1,5 @@
 """Process inspection, foreground ownership, peer termination and pad polling."""
-from processes import SLOTS,NAMES,fds,IDLE
+from processes import SLOTS,NAMES,fds,IDLE,BG
 def build_monitor(g):
  globals().update(g)
  # int proc_info(pid, field); actual table state, not estimated CPU utilization.
@@ -8,7 +8,8 @@ def build_monitor(g):
  get(0xc680); emit(0xb7); jz('sd_fail'); emit(0x78);emit(0xb7);jz('info_idle')
  for i,n in enumerate(NAMES):cp(i+1);jz('info_'+n)
  jp('sd_fail')
- label('info_idle');emit(0x79);cp(5);jnz('sd_fail');emit(0xf3);get(IDLE);emit(0x5f);get(IDLE+1);emit(0x57);zero();emit(0xfb);ret()
+ label('info_idle');emit(0x79);cp(6);jz('info_background');cp(5);jnz('sd_fail');emit(0xf3);get(IDLE);emit(0x5f);get(IDLE+1);emit(0x57);zero();emit(0xfb);ret()
+ label('info_background');get(BG);emit(0xb7);jp('sd_result')
  for i,n in enumerate(NAMES):
   pid=i+1;state,sp,exit,mail,full,ctr,tick=SLOTS[i];fd=fds(i)
   pre='info_'+n

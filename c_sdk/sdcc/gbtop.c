@@ -4,7 +4,7 @@
 static unsigned char count=1,mode=2,sort=0,selected=2,confirm=0,detail=0;
 static unsigned char order[4]={1,2,3,4};
 static unsigned int previous[5],share[5],delta[5];
-static unsigned char sampled;
+static unsigned char sampled,attached;
 static char names[5][12];
 static void text(unsigned char y,unsigned char x,const char *s){
     while(*s && x<20)gb_cell(y,x++,(unsigned char)*s++);
@@ -20,7 +20,6 @@ static void num(unsigned char y,unsigned char x,unsigned int n,unsigned char wid
 static void bar(unsigned char y,unsigned char x,unsigned int pct){
     unsigned char i;
     for(i=0;i<10;i++){
-        gb_cell(y,x+i,32);
         gb_cellcolor(y,x+i,pct>=5+10*i?3:6);
     }
 }
@@ -66,7 +65,9 @@ static void row(unsigned char pid,unsigned char y){
 int main(int argc,char **argv){
     int key,st,i,j,used,live;
     if(argc>2){gb_puts("gbtop [PATH]");return 2;}
-    for(i=2;i<=(argc==2?2:PROC_MAX);++i){
+    attached=proc_info(0,PROC_PERSISTENT)==1;
+    if(attached)count=PROC_MAX;
+    else for(i=2;i<=(argc==2?2:PROC_MAX);++i){
         if(spawn(argc==2?argv[1]:"/usr/bin/topworker")!=i)break;
         count=i;
     }
@@ -76,9 +77,9 @@ int main(int argc,char **argv){
         sample();gb_clear();
         gb_rowcolor(0,1);gb_rowcolor(5,2);
         for(i=14;i<18;++i)gb_rowcolor(i,1);
-        text(0,0,"GBTOP 0.4   SM83");
+        text(0,0,"GBTOP 0.5   SM83");
         text(1,0,"CPU");num(1,4,100-share[0],3);gb_cell(1,7,37);bar(1,9,100-share[0]);
-        used=storage_used();text(2,0,"SRM");num(2,4,percent(used,240),3);gb_cell(2,7,37);bar(2,9,percent(used,240));
+        used=percent(storage_used(),240);text(2,0,"SRM");num(2,4,used,3);gb_cell(2,7,37);bar(2,9,used);
         live=0;for(i=1;i<=count;++i)if(proc_info(i,PROC_STATE)!=0)++live;
         text(3,0,"RAM");num(3,4,live+3,1);text(3,5,"/8");bar(3,9,percent(live+3,8));
         text(4,0,sort?"Sort: CPU":"Sort: PID");
@@ -98,7 +99,7 @@ int main(int argc,char **argv){
         text(16,0,"SELECT kill A yes");
         text(17,0,"B exit monitor");
         gb_refresh();key=poll_key();
-        if(key&GB_B){for(i=2;i<=count;++i)if(proc_info(i,PROC_STATE)!=0)proc_kill(i);break;}
+        if(key&GB_B){if(!attached)for(i=2;i<=count;++i)if(proc_info(i,PROC_STATE)!=0)proc_kill(i);break;}
         for(j=0;j<count && order[j]!=selected;++j){}
         if(key&GB_UP){selected=order[j?j-1:count-1];confirm=0;}
         if(key&GB_DOWN){selected=order[j+1<count?j+1:0];confirm=0;}

@@ -26,8 +26,8 @@ Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-le
 | 0.5.2 | Four task slots, 64 Hz active-time accounting, four-row GBTop | Implemented |
 | 0.5.3 | Blocking receive/wait, timer sleep, idle accounting and GBTop active-time view | Implemented |
 | 0.5.4 | GBTop per-cell color bars, CPU sorting, process names/details | Implemented |
-| 0.5.5 | Persistent scheduler ownership, background job architecture and global process inspection | Next |
-| 0.6 | Local device/VFS interfaces, DEVFS, PROCFS, hardware-independent I/O, serial/IR primitives where useful | Planned |
+| 0.5.5 | Persistent shell scheduler, background jobs and GBTop attachment | Implemented |
+| 0.6 | Local device/VFS interfaces, DEVFS, PROCFS, hardware-independent I/O, serial/IR primitives where useful | Next |
 | 0.7 | Native graphical toolkit | Planned |
 | 0.8 | Public SDK, desktop cross-compiler/runtime | Planned |
 | 0.9 | On-device programming | Planned |
@@ -198,3 +198,9 @@ GBTop 0.4 uses per-cell CGB palettes for three utilization bars (CPU active shar
 The current scheduler is entered from the native loader with a saved parent shell stack and returns only when its group terminates. The shell and foreground application currently share global command, terminal, loader, VFS scratch and active-stack state. Do not make a background job by simply returning early from proc_run: that would invalidate saved shell frames and could cause the next launch to overwrite a live task bank.
 
 Next, introduce a scheduler-owned shell context and persistent task table, with explicit memory bank ownership across launches and a foreground console owner independent of PID. Move shared launch arguments, working directory and descriptor context into task-owned records. Keep kernel calls synchronous/non-reentrant initially. Give the shell a frame-paced cooperative scheduling boundary and let it wait for foreground completion without destroying unrelated tasks. Define process creation, cleanup, exit collection and reset recovery before exposing background launch commands. Then let GBTop attach to the persistent table without spawning demo workers and add ps/procfs inspection. Verify background tasks survive shell commands, two launches cannot overwrite each other, and console input ownership is exclusive. Retain the existing 32 KiB WRAM budget and offline-first hardware policy; no preemption or networking is required.
+
+## 0.5.5 outcome
+
+Persistent scheduler mode uses PID 1 for the ROM shell or its current single-bank foreground application; child slots 2–4 survive shell commands and GBTop attachment/detachment. The shell yields at its main-loop boundary. The loader rejects multi-bank images while jobs are active; worker output is discarded, and destructive directory/system operations are guarded. The background launch path and CWD are copied into task records; each task retains independent descriptors and saved stack. The reset marker remains set while a worker is alive, but jobs are not persisted across reset. GBTop 0.5 attaches to existing jobs rather than spawning a demo group, and leaves them alive when closed. Legacy foreground groups remain supported. Shell commands: bg PATH, jobs, kill PID, bgstop. The final tests exercise actual emulator joypad entry, multiple workers, shell/native application execution, attachment and detachment, selective kill, and reset recovery.
+
+Remaining: independently scheduled shell/foreground contexts, richer argument passing and console routing, wait/reap semantics, PID generations and foreground blocking input while jobs are active. Timer accounting includes shell polling, and ordinary non-yielding commands still monopolize the CPU. No preemption, protection or networking. 0.6 begins local devices/procfs; refresh the full README gallery at that milestone. Physical GBC testing is now the next validation gate.

@@ -5,7 +5,7 @@ def build_extensions(g):
  label('basecheck'); call('record'); de(12); emit(0x19,0x0e,0); label('basecheckloop'); emit(0x2a,0xb7); jz('basecheckdone'); emit(0x81,0x4f); jp('basecheckloop'); label('basecheckdone'); emit(0x79); ret()
  # validate loaded cover against expected owner, original ROM text, and payload.
  # patch command subcommand parser; shift ARG to target path.
- label('do_patch'); call('getarg'); emit(0x7d); put(SOURCE); emit(0x7c); put(0xcb10)
+ label('do_patch'); get(0xc6d0);emit(0xb7);jnz('bg_restricted'); call('getarg'); emit(0x7d); put(SOURCE); emit(0x7c); put(0xcb10)
  label('psplit'); emit(0x7e,0xb7); jz('parg'); cp(32); jz('pspace'); emit(0x23); jp('psplit'); label('pspace'); emit(0x36,0,0x23); label('parg'); emit(0x7d); put(ARG); emit(0x7c); put(ARG+1)
  for sub in ['stage','commit','factory','restore','discard','status','list','history','rollback','safe','normal','verify','gc','reset','show']:
   get(SOURCE); emit(0x6f); get(0xcb10); emit(0x67); de('p_'+sub); call('strcmp'); jz('patch_'+sub)
@@ -28,7 +28,7 @@ def build_extensions(g):
  # IR primitives: sample after warm-up, LED pulse ~90us at normal speed; no continuous LED.
  label('ir_led'); emit(0xb7); jz('ir_off'); ld(1); ldhput(0x56); emit(0x06,16); label('ir_pulsewait'); emit(0x05); jnz('ir_pulsewait'); label('ir_off'); zero(); ldhput(0x56); ret()
  label('ir_sample'); ld(0xc0); ldhput(0x56); bc(14000); label('ir_warm'); emit(0x0b,0x78,0xb1); jnz('ir_warm'); ldhget(0x56); emit(0xe6,2,0x47); zero(); ldhput(0x56); emit(0x78,0xee,2,0xb7); ret()
- label('do_ir'); call('getarg'); emit(0x7d); put(SOURCE); emit(0x7c); put(0xcb10); label('irsplit'); emit(0x7e,0xb7); jz('irarg'); cp(32); jz('irspace'); emit(0x23); jp('irsplit'); label('irspace'); emit(0x36,0,0x23); label('irarg'); emit(0x7d); put(ARG); emit(0x7c); put(ARG+1)
+ label('do_ir'); get(0xc6d0);emit(0xb7);jnz('bg_restricted'); call('getarg'); emit(0x7d); put(SOURCE); emit(0x7c); put(0xcb10); label('irsplit'); emit(0x7e,0xb7); jz('irarg'); cp(32); jz('irspace'); emit(0x23); jp('irsplit'); label('irspace'); emit(0x36,0,0x23); label('irarg'); emit(0x7d); put(ARG); emit(0x7c); put(ARG+1)
  for sub in ('send','recv'):
   get(SOURCE); emit(0x6f); get(0xcb10); emit(0x67); de('ir_'+sub+'_cmd'); call('strcmp'); jz('ir_'+sub)
  get(SOURCE); emit(0x6f); get(0xcb10); emit(0x67); de('ir_pulse_cmd'); call('strcmp'); jz('ir_testpulse'); call('ir_sample'); emit(0xb7); jz('ir_idle'); printstr('ir_seen'); ret(); label('ir_idle'); printstr('ir_dark'); ret(); label('ir_testpulse'); ld(1); call('ir_led'); printstr('ir_sent'); ret()

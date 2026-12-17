@@ -12,13 +12,13 @@ def build_blocking(g):
   get(state);emit(0xb8);jnz('wake_skip_'+str(i));ld(2);put(state)
   label('wake_skip_'+str(i))
  ret()
- label('sd_recv_wait');get(0xc680);emit(0xb7);jz('sd_fail')
+ label('sd_recv_wait');get(0xc680);emit(0xb7);jz('sd_fail');call('bg_root_guard');jc('sd_fail')
  label('recv_wait_retry');call('proc_recv');jnc('sd_result')
  choose('block_recv_')
  for i,n in enumerate(NAMES):
   label('block_recv_'+n);ld(3);put(SLOTS[i][0]);call('yield_save');jc('sd_fail');jp('recv_wait_retry')
  # Leader waits for an actually allocated child; avoids PID reuse races.
- label('sd_waitpid');get(0xc680);emit(0xb7);jz('sd_fail');get(0xc681);cp(1);jnz('sd_fail')
+ label('sd_waitpid');get(0xc680);emit(0xb7);jz('sd_fail');call('bg_root_guard');jc('sd_fail');get(0xc681);cp(1);jnz('sd_fail')
  hl(2);emit(0x39,0x2a,0x47,0x7e,0xb7);jnz('sd_fail');emit(0x78)
  for i,n in enumerate(NAMES[1:],1):
   cp(i+1);jz('wait_'+n)

@@ -26,9 +26,9 @@ def build_bankhooks(g):
  label('bank_memcpy'); get(CNT); emit(0x47); label('bank_memcpy_loop'); emit(0x2a,0x12,0x13,0x05); jnz('bank_memcpy_loop'); ret()
  # Public terminal calls only; kernel/recovery output is immutable.
  label('api_puts'); emit(0x2a,0xb7); jz('api_puts_end'); emit(0xe5); call('api_putc'); emit(0xe1); jp('api_puts'); label('api_puts_end'); ret()
- label('api_putc'); put(CH); get(SAFE); emit(0xb7); jnz('hook_plain'); get(JFAULT); emit(0xb7); jnz('hook_plain'); ld(HOOKID); call('patchaddr'); emit(0x7e,0xb7); jz('hook_plain'); ld(HOOKID); call('data'); get(DLENHI); emit(0xb7); jnz('hook_plain'); get(DLEN); cp(5); jc('hook_plain'); emit(0xd6,4); put(HOOKLEN)
+ label('api_putc'); put(CH); get(0xc6d0);emit(0xb7);jz('hook_check');get(0xc681);cp(1);jnz('hook_silent');label('hook_check'); get(SAFE); emit(0xb7); jnz('hook_plain'); get(JFAULT); emit(0xb7); jnz('hook_plain'); ld(HOOKID); call('patchaddr'); emit(0x7e,0xb7); jz('hook_plain'); ld(HOOKID); call('data'); get(DLENHI); emit(0xb7); jnz('hook_plain'); get(DLEN); cp(5); jc('hook_plain'); emit(0xd6,4); put(HOOKLEN)
  for v in b'GBH\x01':emit(0x2a); cp(v); jnz('hook_plain')
  ldhget(0x70); emit(0xe6,7); put(HOOKBANK); ld(7); ldhput(0x70); de(0xd000); get(HOOKLEN); emit(0x47); label('hook_copy'); emit(0x2a,0x12,0x13,0x05); jnz('hook_copy'); get(0xa004); put(MARK); ld(0xa5); put(0xa004); get(CH); call(0xd000); put(CH); get(HOOKBANK); ldhput(0x70); get(MARK); put(0xa004)
- label('hook_plain'); get(CH); jp('putc')
+ label('hook_plain'); get(CH); jp('putc');label('hook_silent');get(CH);ret()
  label('do_filter'); call('getarg'); jp('api_puts')
  label('do_pages'); printstr('pages_msg'); ret(); string('pages_msg','Bank 1: code/heap\nBanks 2-6: data\nBank 7: hooks\n20 KiB data pages')

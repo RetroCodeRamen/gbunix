@@ -6,7 +6,7 @@ SLOTS=[
  (0xc6e2,0xc6e3,0xc6e5,0xc6e6,0xc6e7,0xc6e8,0xc6fa),
  (0xc6ec,0xc6ed,0xc6ef,0xc6f0,0xc6f1,0xc6f2,0xc6fc)]
 NAMES=['one','two','three','four']
-SLEEP=0xc9a0; IDLE=0xc9a4; USED=0xc9a6
+SLEEP=0xc9a0; IDLE=0xc9a4; USED=0xc9a6; BG=0xc6d0; FG=0xc6d1
 def stk(i):return 0xd000+256*i
 def fds(i):return 0xd500+16*i
 def cwd(i):return 0xd540+i
@@ -29,17 +29,17 @@ def build_processes(g):
   for j in range(1,4):
    k=(i+j)%4;get(SLOTS[k][0]);emit(0x3d);cp(2);jc(prefix+NAMES[k])
   jp(none)
- label('proc_run');get(0xcc87);cp(2);jz('proc_group');cp(3);jz('proc_group');hl(0xcc40);jp(0xd000)
- label('proc_group');savesp(PARENTSP);get(CWD);put(PARENTCWD)
- zero();put(0xc6a5);put(0xc6eb)
+ label('proc_run');get(BG);emit(0xb7);jnz('bg_foreground');get(0xcc87);cp(2);jz('proc_group');cp(3);jz('proc_group');hl(0xcc40);jp(0xd000)
+ label('proc_group');savesp(PARENTSP);get(CWD);put(PARENTCWD);call('proc_init');jp('proc_group_start')
+ label('proc_init');zero();put(0xc6a5);put(0xc6eb)
  for a in range(SLEEP,USED+1):put(a)
  for state,sp,ex,mail,full,ctr,tick in SLOTS:
   for a in (state,ex,full,ctr,ctr+1,tick,tick+1):put(a)
- ld(1);put(GROUP);put(PID);put(SLOTS[0][0]);put(SLOTS[0][5]);put(USED)
- get(0xcc87);cp(3);jz('proc_start_clock');ld(1);put(SLOTS[1][0]);ld(3);put(USED)
+ ld(1);put(GROUP);put(PID);put(SLOTS[0][0]);put(SLOTS[0][5]);put(USED);ret()
+ label('proc_group_start');get(0xcc87);cp(3);jz('proc_start_clock');ld(1);put(SLOTS[1][0]);ld(3);put(USED)
  label('proc_start_clock');bank6();hl(path(0));emit(0x06,38);label('root_name_zero');zero();emit(0x22,0x05);jnz('root_name_zero');hl(CMD);de(path(0));call('copyz')
  hl(path(1));emit(0x06,38);label('peer_name_zero');zero();emit(0x22,0x05);jnz('peer_name_zero');hl('proc_peer_name');de(path(1));call('copyz');ld(1);ldhput(0x70);call('clock_start')
- label('proc_first');loadsp(PARENTSP);get(PID);ldhput(0x70);hl('proc_finish');emit(0xe5);hl(0xcc40);emit(0xfb);jp(0xd000)
+ label('proc_first');loadsp(PARENTSP);get(PID);ldhput(0x70);hl('proc_finish');emit(0xe5);get(0xc6eb);emit(0xb7);jz('proc_original_args');hl('bg_empty');jp('proc_enter');label('proc_original_args');hl(0xcc40);label('proc_enter');emit(0xfb);jp(0xd000)
  label('proc_pid');get(GROUP);emit(0xb7);jz('proc_fail');get(PID);emit(0xb7);ret()
  label('proc_yield');get(GROUP);emit(0xb7);jz('proc_fail');choose('yield_')
  for i,n in enumerate(NAMES):
@@ -78,7 +78,7 @@ def build_processes(g):
   state,sp,ex,mail,full,ctr,tick=SLOTS[i]
   label('switch_'+n);emit(0xf3);get(ctr+1);cp(127);jnz('dispatch_'+n+'_inc');get(ctr);cp(255);jz('dispatch_'+n+'_done')
   label('dispatch_'+n+'_inc');hl(ctr);emit(0x34);jnz('dispatch_'+n+'_done');emit(0x23,0x34)
-  label('dispatch_'+n+'_done');ld(i+1);put(PID);get(state);cp(1);jz('new_'+n)
+  label('dispatch_'+n+'_done');ld(i+1);put(PID);call('bg_active');get(state);cp(1);jz('new_'+n)
   bank6();copyloop('restore_stack_'+n,stk(i),0xcf00,0);copyloop('restore_fds_'+n,fds(i),FDS,16);get(cwd(i));put(CWD)
   loadsp(sp);ld(i+1);ldhput(0x70);jp('proc_resume')
   label('new_'+n);zero();put(0xc6eb)
@@ -88,8 +88,8 @@ def build_processes(g):
    ld(1);put(0xc6eb);bank6();copyloop('restore_name_'+n,path(i),0xc6a8,38)
   jp('proc_new')
  label('proc_resume');emit(0xe1,0xd1,0xc1);zero();emit(0xfb);ret()
- label('proc_new');loadsp(PARENTSP);call('patchclose');get(PARENTCWD);put(CWD);jp('proc_first')
- label('proc_exit');put(TEMP);get(GROUP);emit(0xb7);jz('proc_fail');get(TEMP)
+ label('proc_new');loadsp(PARENTSP);call('patchclose');call('bg_childcwd');jp('proc_first')
+ label('proc_exit');put(TEMP);get(GROUP);emit(0xb7);jz('proc_fail');call('bg_root_guard');jc('proc_fail');get(TEMP)
  label('proc_finish');emit(0xf3);put(TEMP);call('patchclose');choose('finish_')
  for i,n in enumerate(NAMES):
   state,sp,ex,mail,full,ctr,tick=SLOTS[i]

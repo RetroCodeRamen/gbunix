@@ -339,10 +339,12 @@ I want this thing to feel less like a ROM that happens to have a shell and more 
 | 0.5.x | Cooperative process groups, then dynamic task creation, blocking IPC and scheduler refinements |
 | 0.6 | Local device interfaces, filesystem integration and hardware-independent I/O |
 | 0.7 | Native graphical application toolkit |
-| 0.8 | Complete SDK and desktop development tools |
-| 0.9 | Programming on the handheld itself |
-| 1.0 | Stable standalone operating environment and compatibility review |
+| 0.8 | SDK, desktop development tools and native assembler/linker |
+| 0.9 | Native on-device C-subset compiler and programming environment |
+| 1.0 | Stable offline OS and native development environment; compatibility review |
 | Later | Optional ESP32 link-port networking and external hardware |
+
+**Native development goal:** by 1.0, write a C-subset program on the Game Boy Color itself, compile and link real SM83 code, save it and run it without a PC, ESP32 or network. Self-hosting is a longer-term goal. See the [native toolchain plan](docs/NATIVE-TOOLCHAIN.md).
 
 Networking can wait until I've built the ESP32 link-port accessory. The plan is to let that little coprocessor do the TCP/IP, Wi-Fi and TLS work, while the Game Boy gets a small socket-like interface. A perfectly useful offline computer is the goal for 1.0; the network adapter is an expansion, not a prerequisite.
 

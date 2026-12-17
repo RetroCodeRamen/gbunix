@@ -52,3 +52,8 @@ Expose actual ROM capacity, SRAM blocks/records, WRAM reservations and available
 - Keep networking outside standalone 1.0 dependencies.
 
 0.6.0 supplies PROCFS/DEVFS and the baseline; 0.6.1 supplies the bank reader and packed archive. 0.6.2 mounts factory ROMFS and reclaims duplicate SRAM storage. Writable metadata redesign is next. Versioned covers for archive files are deferred; writable shadows are supported.
+
+
+## Native toolchain dependencies
+
+The filesystem must accommodate source, output and temporary files, bounded streaming I/O, explicit out-of-space errors and safe publication of executables. Memory ownership must permit banked compiler passes and symbol/code workspaces with explicit lifetimes, without corrupting tasks or interrupt state. Measure peak storage and WRAM usage against actual compiler workloads. Do not assume immutable ROM is writable or directly executable by the current loader. See [native toolchain](NATIVE-TOOLCHAIN.md).

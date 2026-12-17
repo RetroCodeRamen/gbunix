@@ -34,9 +34,10 @@ Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-le
 | 0.6.3 | Writable storage and scalable directory metadata | Next |
 | 0.6.x | Memory/device ownership, resource reporting, measured optimization | Planned |
 | 0.7 | Native graphical toolkit using both VRAM banks, palette/tile/sprite allocation | Planned |
-| 0.8 | Public SDK, desktop cross-compiler/runtime | Planned |
-| 0.9 | On-device programming | Planned |
-| 1.0 | Stable standalone operating environment | Planned |
+| 0.8 | Public SDK, desktop toolchain, native SM83 assembler, linker and GBX packaging | Planned |
+| 0.9 | On-device editor and native C-subset compiler targeting SM83 | Planned |
+| 1.0 | Stable standalone operating and native development environment | Planned |
+| Post-1.0 | Expand native C coverage; attempt compiler self-hosting | Research goal |
 | Later / hardware expansion | ESP32 link-port adapter, socket offload, network applications and external peripherals | Deferred until hardware is available |
 
 ## 0.2.2 acceptance criteria — writable system covers
@@ -228,3 +229,10 @@ Live proc files, null/zero devices, native descriptor support, measured resource
 ## 0.6.2 outcome
 
 All 41 factory executables mounted through VFS and loaded from ROM into WRAM. Blank saves work; demo/full use nine blocks and leave 39 writable records. Existing v8 saves preserved; writable shadows take precedence. Legacy overlays remain intact; archive-specific versioned patching deferred. Next: writable metadata and directory capacity, full stress validation.
+
+
+## Native development is a 1.0 release requirement
+
+GB/UNIX must support writing, compiling, linking, saving and executing a real native SM83 program entirely on a stock Game Boy Color (GBC, not GBA) with the supported cartridge. Desktop SDCC remains supported but is not a dependency of the handheld workflow. The existing Python/pycparser compiler is host-side, not an on-device compiler.
+
+See [the native toolchain plan](docs/NATIVE-TOOLCHAIN.md) for stages, resource constraints and acceptance tests. Immediate next slice remains 0.6.3 (writable filesystem capacity and recovery), followed by resource management and graphics. Preserve an executable/working-data model capable of multipass tools. Self-hosting and broader C conformance are post-1.0 research goals.

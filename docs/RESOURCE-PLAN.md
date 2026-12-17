@@ -57,3 +57,5 @@ Expose actual ROM capacity, SRAM blocks/records, WRAM reservations and available
 ## Native toolchain dependencies
 
 The filesystem must accommodate source, output and temporary files, bounded streaming I/O, explicit out-of-space errors and safe publication of executables. Memory ownership must permit banked compiler passes and symbol/code workspaces with explicit lifetimes, without corrupting tasks or interrupt state. Measure peak storage and WRAM usage against actual compiler workloads. Do not assume immutable ROM is writable or directly executable by the current loader. See [native toolchain](NATIVE-TOOLCHAIN.md).
+
+The writable volume and its ROM/VFS integration are collectively named **GBUFS**. The current implementation is documented in [the GBUFS filesystem specification](GBUFS.md).

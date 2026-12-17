@@ -245,3 +245,7 @@ V9 expands fixed writable records from 48 to 112 in the same 8 KiB metadata bank
 ## 0.6.4 outcome
 
 V10 supports 47-byte inline files, promotion, failed-allocation preservation, gb_publish for existing writable outputs, and 236 publication power-cut snapshots. Demo/full use two blocks and seven inline files. Offline v8/v9 migration compacts tiny files. Full allocation stress passed. Next: bank ownership, measured resource inventory and compiler workspaces. Fixed directory records and general crash atomicity remain limitations.
+
+### Filesystem identity
+
+The original filesystem developed for GB/UNIX is named **GBUFS** (GB/UNIX File System). See [the current filesystem format specification](docs/GBUFS.md). Keep this specification synchronized with implementation changes before each release; formal compatibility remains a 1.0 review item.

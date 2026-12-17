@@ -38,7 +38,7 @@ The ambition is a small, self-contained computer with a proper application ecosy
 | --- | --- |
 | Kernel | Boots directly from ROM, exposes a native system-call ABI, and manages memory, files and application loading. |
 | Shell | Text commands, directories, PATH lookup, scripts, and an on-screen keyboard. |
-| Filesystem | Hierarchical ROM and writable SRAM files, binary I/O, chained storage blocks, 16-bit file offsets. |
+| Filesystem | [GBUFS](docs/GBUFS.md), our custom filesystem: hierarchical ROM and SRAM files, inline storage, chained blocks, binary I/O, and journaled publication. |
 | Applications | Independently built GBX executables in `/usr/bin`. Up to six 4 KiB executable banks with explicit far calls. |
 | C environment | Verified SDCC 4.6.2, compact GBX images, linked libc, descriptor I/O, FILE streams and variadic formatting; separate experimental C compiler remains available. |
 | Processes | Four-task foreground groups, dynamic single-bank child loading, process inspection and termination, explicit yields, blocking receive, child wait, timed sleep and byte mailboxes. |
@@ -106,6 +106,12 @@ The ROM is sized to the smallest supported power-of-two cartridge capacity that 
 The fixed-bank reader selects both MBC5 ROM registers and restores kernel bank 1 before returning, without changing SRAM or WRAM selection. Calls can cross a 16 KiB boundary. It masks interrupts only during the bounded copy; timer interrupts may be delayed. Tests exercise all archive bytes in the instruction harness and both an actual eight-bank release ROM and a synthetic 512-bank fixture in PyBoy. No physical cartridge test yet. All 41 factory programs are loaded from ROM into WRAM. A fresh save has zero allocated blocks and 111 free records (the home directory occupies one). Demo and full saves are identical sample-data images: eight files, seven inline files, two blocks, 238 free blocks (119,952 block payload bytes), 103 free records.
 
 Factory executables are immutable. The offline importer can deliberately install a writable same-name replacement in /usr/bin; it takes precedence, and deleting it reveals the factory file. Existing v8 saves are not silently rewritten. Legacy versioned overlays remain supported; archive-specific versioned patching is deferred. Factory recovery mode still blocks all native execution.
+
+### GBUFS — the GB/UNIX File System
+
+GB/UNIX has its own filesystem, **GBUFS**, designed specifically for the Game Boy Color and banked MBC5 cartridge storage. It is not a port of FAT, ext2 or another existing filesystem. GBUFS combines writable battery-backed SRAM, immutable factory ROM resources and live virtual files in one hierarchical namespace. Its custom format supports inline small files, cross-bank allocation chains, versioned system overlays and journaled replacement of completed files.
+
+The current GBUFS v10 format provides 112 writable records, 240 data blocks, 47-byte inline files, and 65,520-byte individual files. The entire collection of 41 factory executables lives in ROM. See the [GBUFS filesystem specification](docs/GBUFS.md) for byte-level layouts, mapper addressing, allocation, journals, recovery, and offline tooling. The format remains experimental until the 1.0 compatibility review.
 
 ### Writable filesystem v10 (0.6.4)
 
@@ -362,6 +368,7 @@ Until 1.0, the ABI, filesystem, memory layout and tools are deliberately free to
 
 ## Under the hood
 
+- [GBUFS filesystem specification](docs/GBUFS.md) — raw image layout, allocation, ROM archive, overlays, journals, recovery and tooling.
 - [ABI.md](ABI.md) — kernel calls, executable format, memory map and native application contract.
 - [C SDK guide](c_sdk/README.md) — compiler, runtime, banked modules and application development.
 - [Utility provenance](c_sdk/PORTS.md) — FUZIX adaptations and attribution.

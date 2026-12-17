@@ -1,5 +1,7 @@
 # GB/UNIX Alpha 0.6.4 — experimental SM83 ABI v4
 
+The current on-cartridge filesystem is **GBUFS**. See [the GBUFS v10 specification](docs/GBUFS.md) for the authoritative current binary layout; older sections below retain historical ABI notes.
+
 This is an original, fixed-address jump table, not FUZIX or POSIX binary compatibility. Each entry is a three-byte JP instruction; callers use CALL to the table address. The ABI is available to trusted ROM and independently loaded GBX applications after OS initialization. All registers and flags are volatile unless a result is specified. Calls are synchronous, non-reentrant, and expect the OS memory map, SRAM enabled in bank 0, ROM bank 1 mapped at 0x4000, and a valid stack. No memory protection or pointer validation. Callers must provide valid buffers and NUL-terminated paths. The OS is not interrupt-safe. ABI version 4 is experimental and may change before stable release.
 
 | Address | Name | Input | Result |

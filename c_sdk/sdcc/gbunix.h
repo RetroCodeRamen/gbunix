@@ -19,4 +19,5 @@
 #define GB_START 128
 #define GB_REVERSE 128
 #define gb_rowcolor ((int (*)(unsigned int,unsigned int))0x30abu)
+#define gb_cellcolor ((int (*)(unsigned int,unsigned int,unsigned int))0x30b7u)
 #endif

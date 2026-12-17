@@ -1,4 +1,4 @@
-# GB/UNIX C SDK — alpha 0.5.3
+# GB/UNIX C SDK — alpha 0.5.4
 
 This is a real experimental native-code compiler for a restricted subset of C. It uses the host C preprocessor and pycparser to parse source, then generates SM83 machine instructions and packages them as GBX/4. It does not execute C on the host, interpret C on the handheld, or select prewritten binary templates. This is not SDCC or a standards-conforming C compiler. A separate freestanding SDCC 4.6.2 SM83 profile is now verified; see 0.4.4 below.
 
@@ -141,3 +141,9 @@ PROC_TICKS is sampled by the hardware timer at 64 Hz and wraps at 32768. Subtrac
 The process.h header now provides recv_wait(), waitpid(pid), sleep_ticks(ticks), and the existing proc_info(0, PROC_TICKS) reports idle time. recv_wait returns an unsigned byte as int, including 255, and blocks when no byte is pending. waitpid accepts an allocated child PID 2–4 from the leader and returns the stored exit byte (including 143 for killed child); repeated reads before slot reuse are allowed. sleep_ticks(1..255) suspends the caller until its 64 Hz countdown expires, then returns on dispatch. All calls fail outside a group. Invalid arguments return -1. A completely deadlocked group returns to the shell with status 125. send is still nonblocking and mailbox capacity is one byte. No background jobs or preemptive wakeups.
 
 GBTop 0.3 cycles through timer ticks, dispatches and sampled active-time percentages with Start. B/W/L indicate blocked receive, child wait and timed sleep. The idle percentage uses actual HALT timer ticks. See ABI.md for counter wrap and sampling limitations. The procdemo now exercises blocking receive and child wait while retaining the same shell output. Run test_blocking.py with actual SDCC and test_pyboy.py to test the timer and monitor.
+
+## 0.5.4: terminal attributes and process names
+
+gb_cellcolor(row,col,palette) in gbunix.h selects a palette for an individual character cell (0–17, 0–19, 0–7). Existing gb_rowcolor sets all 20 cells in the row. Set color after gb_clear and before gb_refresh. A colored space is sufficient to render a bar segment. The same foreground ownership checks apply.
+
+proc_namechar(pid,index) in process.h reads a byte from the actual saved launch path (38-byte zero-padded record). Stop at NUL; -1 indicates an invalid PID/index or unallocated slot. Paths remain readable after exit until reuse. The root stores its command token and a prelinked peer has the synthetic name [peer]. This is a group-local API, not system-wide enumeration. GBTop 0.4 is 4,019 bytes including its GBX header; it fits one code/data bank and defaults to active share view. Start cycles views, Left sorts by CPU/PID, Right toggles details, Up/Down selects, Select and A confirm kill, B exits. The monitor's own task is not killable.

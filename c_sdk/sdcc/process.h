@@ -21,4 +21,5 @@
 #define recv_wait ((int (*)(void))0x30aeu)
 #define waitpid ((int (*)(int))0x30b1u)
 #define sleep_ticks ((int (*)(int))0x30b4u)
+#define proc_namechar ((int (*)(int,int))0x30bau)
 #endif

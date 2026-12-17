@@ -1,0 +1,12 @@
+{
+  "version": "0.5.4",
+  "rom_sha256": "1644250a4754745828b344b4e787cd2b79024b15006f75ecc05c60f0eb8d7cee",
+  "demo_save_sha256": "b0c49a1d981aa8e236b74b587ed8a8cc9191620622d556031617f55dc8beb78e",
+  "screenshots": [
+    {
+      "file": "gbtop.png",
+      "sha256": "7d57989c7142374f335d6a01b047cbb0365f3eda610063d8a70bce45b5382284",
+      "colors": 9
+    }
+  ]
+}

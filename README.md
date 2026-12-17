@@ -32,7 +32,7 @@ It is not Linux, a direct FUZIX kernel port, or a Unix-certified system. It does
 
 The ambition is a small, self-contained computer with a proper application ecosystem. The hardware is just considerably less enthusiastic about that ambition than I am.
 
-## Status: Alpha 0.5.3
+## Status: Alpha 0.5.4
 
 | Piece | What it does today |
 | --- | --- |
@@ -93,11 +93,11 @@ The current ROM uses only two ROM banks. A suitably equipped MBC5 cartridge is r
 
 ## Give it a go
 
-Grab the ROM and matching demo save from [**Alpha 0.5.3**](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.5.3), or browse [all the releases](https://github.com/RetroCodeRamen/gbunix/releases).
+Grab the ROM and matching demo save from [**Alpha 0.5.4**](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.5.4), or browse [all the releases](https://github.com/RetroCodeRamen/gbunix/releases).
 
 1. Close your Game Boy emulator.
-2. Rename a copy of `gbunix-0.5.3-demo.sav` to `gbunix-0.5.3.sav`.
-3. Put it beside `gbunix-0.5.3.gbc` (or in your emulator's configured battery-save directory).
+2. Rename a copy of `gbunix-0.5.4-demo.sav` to `gbunix-0.5.4.sav`.
+3. Put it beside `gbunix-0.5.4.gbc` (or in your emulator's configured battery-save directory).
 4. Boot the ROM in Game Boy Color mode.
 
 Back up any existing battery saves first. This is alpha software, and the filesystem layout is allowed to change between releases. Don't reuse old save states.
@@ -192,7 +192,7 @@ Save that as `hello.c`, then compile and install it separately:
 
 ```sh
 python3 c_sdk/cc.py hello.c hello.gbx --name hello
-python3 save_tool.py import gbunix-0.5.3-demo.sav hello.gbx myhello new.sav --bin
+python3 save_tool.py import gbunix-0.5.4-demo.sav hello.gbx myhello new.sav --bin
 ```
 
 Copy the new save to the emulator's battery-save location with the emulator closed, boot the ROM, and run `myhello`. No kernel rebuild involved.
@@ -201,7 +201,7 @@ The in-tree C compiler is a restricted native-code compiler, not full ISO C. The
 
 ### A more ordinary C environment
 
-The SDCC profile now accepts main(argc, argv) and familiar open/read/write/close calls. The old wc and cmp adaptations also build with SDCC as sdwc and sdcmp, and sum is a newly adapted public-domain FUZIX utility. The copy program sdcp refuses existing destinations. The default 35-entry demo leaves 46 storage blocks (23,184 payload bytes). A separate full save includes all 41 entries and leaves 25 blocks (12,600 payload bytes), but has very few free directory records. Use the default demo or a fresh save for editing files. Compact SDCC images store code and initialized data only; the kernel zeroes the rest of the bank at load time.
+The SDCC profile now accepts main(argc, argv) and familiar open/read/write/close calls. The old wc and cmp adaptations also build with SDCC as sdwc and sdcmp, and sum is a newly adapted public-domain FUZIX utility. The copy program sdcp refuses existing destinations. The default 35-entry demo leaves 45 storage blocks (22,680 payload bytes). A separate full save includes all 41 entries and leaves 24 blocks (12,096 payload bytes), but has very few free directory records. Use the default demo or a fresh save for editing files. Compact SDCC images store code and initialized data only; the kernel zeroes the rest of the bank at load time.
 
 Compile a program that uses argc and argv:
 
@@ -248,9 +248,9 @@ The scheduler supports prepackaged pairs and a group leader that can dynamically
 
 ### GBTop: a little color in the process table
 
-Run `gbtop` for a live process monitor with three independently loaded cooperative worker processes, or `gbtop /usr/bin/sdhello` to watch another single-bank executable. Up/down selects a process; Select requests child termination, A confirms or consumes an IPC message, B closes the monitor (terminating its live children). Start cycles through hardware-timer ticks, scheduler dispatches and sampled active-time percentages. The title, storage and selected rows use actual CGB background palettes, with a red confirmation row.
+Run `gbtop` for a live process monitor with three independently loaded cooperative worker processes, or `gbtop /usr/bin/sdhello` to watch another single-bank executable. Up/down selects a process; Select requests child termination, A confirms or consumes an IPC message, B closes the monitor (terminating its live children). Start cycles through sampled active-time percentages (the default), hardware-timer ticks and scheduler dispatches. Left toggles PID/CPU sorting; Right toggles details for the selected PID. Selection follows the PID when rows move. The title and selected rows use actual CGB background palettes. Individual tile palettes provide CPU, SRAM and reserved WRAM-bank utilization bars, colored process-state indicators and a red confirmation row. Names come from kernel-maintained launch paths, rather than hardcoded task labels.
 
-GBTop 0.3 shows all four process slots in the default demo. A 64 Hz timer interrupt accounts elapsed active time, including synchronous kernel work and frame waits. Tasks can now sleep, block on a mailbox or wait for a child to exit. When no task is runnable but at least one is sleeping, the CPU halts until the timer wakes one. The monitor measures idle ticks separately and displays each process's share of the sampled interval, alongside the idle percentage. These are sampled active/idle time shares, not instruction-level profiling. Counters wrap after 32768 ticks (512 seconds); dispatch counts saturate at 32767.
+[See the actual GBTop 0.4 screen](docs/screenshots/0.5.4/gbtop.png). GBTop 0.4 shows all four process slots in the default demo. A 64 Hz timer interrupt accounts elapsed active time, including synchronous kernel work and frame waits. Tasks can now sleep, block on a mailbox or wait for a child to exit. When no task is runnable but at least one is sleeping, the CPU halts until the timer wakes one. The monitor measures idle ticks separately and displays each process's share of the sampled interval, alongside the idle percentage. These are sampled active/idle time shares, not instruction-level profiling. Counters wrap after 32768 ticks (512 seconds); dispatch counts saturate at 32767.
 
 The workers perform bounded synthetic work, keep independent descriptors open, send mailbox heartbeats and sleep between bursts. The kernel detects a group with no runnable tasks or pending timer wakeups and aborts it with exit status 125 rather than spinning forever. An application that never yields, blocks or returns can still monopolize the CPU.
 
@@ -258,7 +258,7 @@ The workers perform bounded synthetic work, keep independent descriptors open, s
 
 This release still needs physical Game Boy Color validation. Use a compatible MBC5 cartridge/flashcart supporting 128 KiB battery SRAM and a matching, backed-up demo save. Run `procdemo`, then `gbtop`. Confirm four task rows, advancing timer/turn counts, selection colors, termination of one worker while the others continue, and return to the shell with B. Run the editor and verify a saved test file after power cycling. Keep important saves backed up: alpha ABI and filesystem changes remain unrestricted until 1.0. Do not treat emulator tests as physical hardware certification.
 
-The next goal is system-wide process inspection independent of a foreground group, richer process display and an eventual background job model.
+The next goal is system-wide process inspection independent of a foreground group and a background job model. Currently the monitor owns a foreground group; it does not enumerate unrelated shell jobs. See the architecture notes in ROADMAP.md.
 
 ### Testing
 

@@ -25,7 +25,8 @@ Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-le
 | 0.5.1 | GBTop, dynamic single child, process inspection, termination, CGB terminal palettes | Implemented |
 | 0.5.2 | Four task slots, 64 Hz active-time accounting, four-row GBTop | Implemented |
 | 0.5.3 | Blocking receive/wait, timer sleep, idle accounting and GBTop active-time view | Implemented |
-| 0.5.4 | Global process inspection, process display improvements and background-job architecture | Next |
+| 0.5.4 | GBTop per-cell color bars, CPU sorting, process names/details | Implemented |
+| 0.5.5 | Persistent scheduler ownership, background job architecture and global process inspection | Next |
 | 0.6 | Local device/VFS interfaces, DEVFS, PROCFS, hardware-independent I/O, serial/IR primitives where useful | Planned |
 | 0.7 | Native graphical toolkit | Planned |
 | 0.8 | Public SDK, desktop cross-compiler/runtime | Planned |
@@ -187,3 +188,13 @@ The baseline gallery was captured after 0.5.2 was published; it is a documentati
 ## 0.5.3 outcome
 
 Blocking receive and leader waitpid now park the task instead of polling. Timer-driven sleep wakes tasks after 1–255 ticks; the idle scheduler halts when no task is runnable but a sleeping task can wake. Entirely deadlocked groups abort to the shell with status 125. GBTop 0.3 uses actual idle and active tick deltas for a percentage view, retains ticks/dispatch modes, and shows blocked, waiting and sleeping states. Four foreground tasks remain the limit. Send still uses a nonblocking one-byte mailbox; no buffered pipes, preemption, background shell or system-wide process namespace. Physical validation remains pending. The 0.5.2 screenshot gallery is intentionally retained until the next minor milestone.
+
+## 0.5.4 outcome
+
+GBTop 0.4 uses per-cell CGB palettes for three utilization bars (CPU active share, SRAM allocation, and reserved WRAM banks), state indicators and highlighted selection. It sorts by PID or sampled CPU share, retaining the selected PID even when rows reorder. The details view shows the saved executable basename, cumulative ticks and descriptor count. Kernel launch-path metadata is available through proc_namechar; prelinked peer is labeled [peer] because it has no independent filesystem path. Terminal attribute storage is packed into 180 bytes of fixed WRAM. The monitor remains confined to its foreground process group. The README screenshot gallery stays at 0.5.2 until a minor milestone.
+
+### Background job architecture gate
+
+The current scheduler is entered from the native loader with a saved parent shell stack and returns only when its group terminates. The shell and foreground application currently share global command, terminal, loader, VFS scratch and active-stack state. Do not make a background job by simply returning early from proc_run: that would invalidate saved shell frames and could cause the next launch to overwrite a live task bank.
+
+Next, introduce a scheduler-owned shell context and persistent task table, with explicit memory bank ownership across launches and a foreground console owner independent of PID. Move shared launch arguments, working directory and descriptor context into task-owned records. Keep kernel calls synchronous/non-reentrant initially. Give the shell a frame-paced cooperative scheduling boundary and let it wait for foreground completion without destroying unrelated tasks. Define process creation, cleanup, exit collection and reset recovery before exposing background launch commands. Then let GBTop attach to the persistent table without spawning demo workers and add ps/procfs inspection. Verify background tasks survive shell commands, two launches cannot overwrite each other, and console input ownership is exclusive. Retain the existing 32 KiB WRAM budget and offline-first hardware policy; no preemption or networking is required.

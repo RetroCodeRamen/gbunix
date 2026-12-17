@@ -10,7 +10,7 @@ def build_spawn(g):
  jp('sd_fail')
  for i,n in enumerate(NAMES[1:],1):
   label('spawn_slot_'+n);ld(i+1);put(0xc6a7);jp('spawn_path')
- label('spawn_path')
+ label('spawn_path');hl(0xc6a8);emit(0x06,38);label('spawn_name_zero');zero();emit(0x22,0x05);jnz('spawn_name_zero')
  hl(2);emit(0x39,0x2a,0x66,0x6f);de(0xc6a8);emit(0x06,38)
  label('spawn_name');emit(0x2a,0x12,0x13,0xb7);jz('spawn_open');emit(0x05);jnz('spawn_name');jp('sd_fail')
  label('spawn_open');hl(0xc6a8);call('sys_open');jc('sd_fail');put(FD)

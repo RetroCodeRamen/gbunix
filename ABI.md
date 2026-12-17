@@ -1,4 +1,4 @@
-# GB/UNIX Alpha 0.5.3 — experimental SM83 ABI v4
+# GB/UNIX Alpha 0.5.4 — experimental SM83 ABI v4
 
 This is an original, fixed-address jump table, not FUZIX or POSIX binary compatibility. Each entry is a three-byte JP instruction; callers use CALL to the table address. The ABI is available to trusted ROM and independently loaded GBX applications after OS initialization. All registers and flags are volatile unless a result is specified. Calls are synchronous, non-reentrant, and expect the OS memory map, SRAM enabled in bank 0, ROM bank 1 mapped at 0x4000, and a valid stack. No memory protection or pointer validation. Callers must provide valid buffers and NUL-terminated paths. The OS is not interrupt-safe. ABI version 4 is experimental and may change before stable release.
 
@@ -211,3 +211,18 @@ recv_wait consumes an available mailbox immediately, otherwise suspends the task
 Internal state 0 is vacant/exited, 1 new, 2 saved runnable, 3 waiting for receive, 4–7 waiting for PID 1–4, 8 timed sleep. proc_info(pid, PROC_STATE) returns the public states 0–6: exited, new, running, saved runnable, blocked receive, child wait, sleeping. The new countdowns live at C9A0–C9A3, idle ticks C9A4–C9A5, allocated-slot bit mask C9A6. These are reserved kernel scratch during groups. The ISR decrements each sleeping task's countdown and makes it runnable at zero. The scheduler skips blocked/sleeping tasks. If none runnable and any sleeper exists, PID=0 marks an idle HALT until the next timer interrupt; no external interrupt wake sources are enabled. If all live tasks are blocked with no possible timer wake, the group aborts with root status 125, clears task states/mailboxes and returns to the shell. This is deliberate deadlock recovery, not per-task cancellation.
 
 proc_info(0, PROC_TICKS) returns the group's idle counter; other fields for PID 0 are rejected. Active ticks for each task and idle ticks wrap modulo 32768. GBTop uses successive deltas across all four slots plus idle, calculates integer percentages of the measured interval, and shows idle separately. Values are quantized, rounded down and include active synchronous I/O and display waits. They are not hardware instruction counts or preemptive CPU utilization. The active stack and interrupt restrictions from 0.5.2 remain.
+
+## 0.5.4: per-cell color and launch metadata
+
+Two SDCC call(0) ABI entries extend the table to 63:
+
+| Address | Call | Result |
+|---|---|---|
+| 30B7 | gb_cellcolor(row,col,palette) | 0 success / -1 invalid or unauthorized |
+| 30BA | proc_namechar(pid,index) | launch-path byte 0–255 or -1 |
+
+gb_cellcolor accepts rows 0–17, columns 0–19 and palettes 0–7. The existing gb_rowcolor fills an entire row; cellcolor overrides individual cells. Attributes are packed as two four-bit nibbles per byte at CA00–CAB3 (even column low nibble), rendered to VRAM bank 1, and cleared on terminal clear/native return. Terminal ownership rules remain unchanged: outside a group a native application may draw; inside a group only the leader may draw. The kernel preserves the original text tile map and restores VRAM bank 0. This is tile-level palette selection, not arbitrary RGB per pixel.
+
+proc_namechar reads the zero-padded 38-byte launch path for an allocated group slot, including exited slots until reuse. Index 0–37 and PID 1–4 are valid; unused slots fail. The root stores the command token, dynamic children store their supplied filesystem paths, and a prelinked peer stores [peer]. Paths are copied into bank-6 process records and the active code bank is restored before returning. No global process namespace is exposed yet. No compatibility promises before 1.0.
+
+GBTop's CPU percentages remain interval samples, including synchronous kernel work and display waits; brief work can occur entirely between 64 Hz ticks. Dispatch counts are a separate measure of task progress. RAM bars count logically reserved banks (kernel, context and hook reservations plus live task banks), not allocated bytes. SRAM bars count allocated blocks. The monitor uses rounded 10-cell bars, integer percentages, PID-stable selection, and five-character abbreviated names in the table; details expose up to 11 characters of basename.

@@ -37,7 +37,8 @@ def build_processes(g):
   for a in (state,ex,full,ctr,ctr+1,tick,tick+1):put(a)
  ld(1);put(GROUP);put(PID);put(SLOTS[0][0]);put(SLOTS[0][5]);put(USED)
  get(0xcc87);cp(3);jz('proc_start_clock');ld(1);put(SLOTS[1][0]);ld(3);put(USED)
- label('proc_start_clock');call('clock_start')
+ label('proc_start_clock');bank6();hl(path(0));emit(0x06,38);label('root_name_zero');zero();emit(0x22,0x05);jnz('root_name_zero');hl(CMD);de(path(0));call('copyz')
+ hl(path(1));emit(0x06,38);label('peer_name_zero');zero();emit(0x22,0x05);jnz('peer_name_zero');hl('proc_peer_name');de(path(1));call('copyz');ld(1);ldhput(0x70);call('clock_start')
  label('proc_first');loadsp(PARENTSP);get(PID);ldhput(0x70);hl('proc_finish');emit(0xe5);hl(0xcc40);emit(0xfb);jp(0xd000)
  label('proc_pid');get(GROUP);emit(0xb7);jz('proc_fail');get(PID);emit(0xb7);ret()
  label('proc_yield');get(GROUP);emit(0xb7);jz('proc_fail');choose('yield_')
@@ -113,3 +114,6 @@ def build_processes(g):
  for name,target in [('sd_yield','proc_yield'),('sd_pid','proc_pid'),('sd_recv','proc_recv'),('sd_status','proc_status')]:
   label(name);call(target);jp('sd_result')
  label('sd_send');hl(2);emit(0x39,0x2a,0x47,0x2a,0xb7);jnz('sd_fail');emit(0x2a,0x57,0x7e,0xb7);jnz('sd_fail');emit(0x7a);call('proc_send');jp('sd_result')
+
+ # Label for prelinked peer (dynamic paths replace it).
+ string('proc_peer_name','[peer]')

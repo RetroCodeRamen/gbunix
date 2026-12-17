@@ -30,3 +30,10 @@ root,peer=(unpack(build(ROOT/'sdcc'/('proc_'+name+'.c'),args.sdcc)) for name in 
 group=pack_group(root,peer)
 (ROOT.parent/'apps'/'procdemo').write_bytes(group)
 print('procdemo',len(group),'bytes')
+
+from process_sdk import pack_leader
+for src,dst,argv in [('gbtop.c','gbtop',True),('gbtop_worker.c','topworker',False)]:
+    data=build(ROOT/'sdcc'/src,args.sdcc,argv)
+    if dst=='gbtop':data=pack_leader(data)
+    (ROOT.parent/'apps'/dst).write_bytes(data)
+    print(dst,len(data),'bytes')

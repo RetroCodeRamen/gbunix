@@ -18,4 +18,5 @@
 #define GB_SELECT 64
 #define GB_START 128
 #define GB_REVERSE 128
+#define gb_rowcolor ((int (*)(unsigned int,unsigned int))0x30abu)
 #endif

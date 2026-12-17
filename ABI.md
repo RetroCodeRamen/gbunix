@@ -1,4 +1,4 @@
-# GB/UNIX Alpha 0.5.0 — experimental SM83 ABI v4
+# GB/UNIX Alpha 0.5.1 — experimental SM83 ABI v4
 
 This is an original, fixed-address jump table, not FUZIX or POSIX binary compatibility. Each entry is a three-byte JP instruction; callers use CALL to the table address. The ABI is available to trusted ROM and independently loaded GBX applications after OS initialization. All registers and flags are volatile unless a result is specified. Calls are synchronous, non-reentrant, and expect the OS memory map, SRAM enabled in bank 0, ROM bank 1 mapped at 0x4000, and a valid stack. No memory protection or pointer validation. Callers must provide valid buffers and NUL-terminated paths. The OS is not interrupt-safe. ABI version 4 is experimental and may change before stable release.
 
@@ -168,3 +168,20 @@ All raw failures use A=255 and carry set. Outside a group all these calls fail. 
 Process table C680-C691 holds state, current PID, saved SP, exit status and mailboxes. The stack lives at CF00-D000; each suspended task's complete 256-byte fixed-stack snapshot is stored in bank 6 at D000 or D100, with descriptor tables D200/D210 and CWD D220/D221. BC/DE/HL are preserved on the saved stack; AF is the syscall result. The shell's original stack frame is restored at group completion. The root and peer each inherit the launch CWD and have separate descriptor tables (four descriptors each); closing/exiting one task does not close the other's descriptors. Shared filesystem storage, shell scrollback, and kernel scratch remain global; syscalls run synchronously to completion. No concurrent kernel entry. Guard at yield rejects a stack pointer below CF00; this cannot undo corruption caused by a prior overflow. Use small stack locals. Code/data in banks 1/2 are private by convention, not hardware-protected.
 
 The bank allocator, bump heap and far-call API are unavailable to groups. Bank 6 is scheduler scratch; bank 7 remains hook storage. Line stdin reports EOF and full-screen terminal calls reject group execution; output is shared. No timer, blocking queue or signal scheduling. A task that fails to yield or return can hang the group. Native reset recovery remains active for the entire group. Existing single-task applications remain supported.
+
+## 0.5.1: dynamic child and color terminal
+
+GBX/4 flag 3 requires a single-bank image and enters a cooperative group with PID 1 initially alone. It reserves the full application bank (no heap). PID 1 may spawn a regular flag-0 or flag-1 single-bank executable by exact path (NUL-terminated, maximum 37 bytes) into PID 2 while its slot is vacant/exited. The image header and exact payload length are checked before making the child runnable; the child bank is cleared, the loader's temporary descriptor closed and the parent bank restored. PID 2 inherits the original group launch CWD, with independent empty descriptors. For the SDCC argv profile it receives the path as argv[0], no arguments. Repeated spawn resets the peer dispatch count, mailbox and exit state. The monitor is still foreground-only.
+
+| Address | SDCC call(0) API | Result |
+|---|---|---|
+| 309C | proc_info(pid,field) | integer or -1 |
+| 309F | proc_kill(pid) | 0 or -1 |
+| 30A2 | storage_used() | allocated block count 0–240 or -1 |
+| 30A5 | poll_key() | rising-edge joypad mask, 0 if none, or -1 |
+| 30A8 | spawn(path) | PID 2 or -1 |
+| 30AB | gb_rowcolor(row,palette) | 0 or -1 |
+
+proc_info fields: 0 state (0 exited/vacant, 1 new/ready, 2 running, 3 suspended), 1 dispatch count (saturates at 32767), 2 open file descriptors, 3 mailbox full flag, 4 exit status (only valid when exited). Counts are dispatches, not CPU time. Kill is restricted to group leader terminating PID 2; it sets exit status 143 and clears the peer descriptor table and mailbox. No asynchronous cancellation/preemption. Poll waits for a frame boundary, not a button, and is available to the foreground owner. Group leader owns full-screen clear, cell, refresh, color and poll; blocking terminal input and line stdin are still disabled for groups.
+
+CGB terminal color is row-granular in this release. Rows 0–17 accept palette indices 0–7; invalid values are rejected. Palette 0 is the shell palette; 1 navy, 2 teal, 3 green/dark cyan, 4 amber, 5 red, 6 gray, 7 blue. Four RGB555 entries per palette are initialized at boot. The font uses color indices 0 and 3. The row palette buffer is at C6D0; refresh copies attributes to VRAM bank 1 and restores VBK=0. Clear resets row palettes, and native return clears hardware attributes so the shell resumes in palette 0. This is not arbitrary per-cell color or a general graphics API.

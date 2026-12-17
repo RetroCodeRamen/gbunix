@@ -14,10 +14,11 @@ def build_processes(g):
   hl(src);de(dst);emit(0x06,count);label(name);emit(0x2a,0x12,0x13,0x05);jnz(name)
  def bank6():ld(6);ldhput(0x70)
  # Enter via same call frame as the old CALL D000; normal applications jump straight there.
- label('proc_run'); get(0xcc87);cp(2);jz('proc_group');hl(0xcc40);jp(0xd000)
+ label('proc_run'); get(0xcc87);cp(2);jz('proc_group');cp(3);jz('proc_group');hl(0xcc40);jp(0xd000)
  label('proc_group');savesp(PARENTSP);get(CWD);put(PARENTCWD)
- zero();put(FULL1);put(FULL2);put(EXIT1);put(EXIT2)
- ld(1);put(GROUP);put(PID);put(STATE1);put(STATE2);jp('proc_first')
+ zero();put(FULL1);put(FULL2);put(EXIT1);put(EXIT2);put(0xc692);put(0xc693);put(0xc694);put(0xc695);put(0xc6a5)
+ ld(1);put(0xc692)
+ ld(1);put(GROUP);put(PID);put(STATE1);put(STATE2);get(0xcc87);cp(3);jnz('proc_first');zero();put(STATE2);jp('proc_first')
  # Kernel root return address stays at PARENTSP; each task starts with a synthetic RET.
  label('proc_first');loadsp(PARENTSP);get(PID);ldhput(0x70);hl('proc_finish');emit(0xe5);hl(0xcc40);jp(0xd000)
  label('proc_pid');get(GROUP);emit(0xb7);jz('proc_fail');get(PID);emit(0xb7);ret()
@@ -36,11 +37,11 @@ def build_processes(g):
  get(CWD);put(0xd220);jp('switch_two')
  label('yield_overflow');emit(0xe1,0xd1,0xc1);jp('proc_fail')
  # Never CALL or PUSH between stack copy and restoring SP.
- label('switch_one');ld(1);put(PID);get(STATE1);cp(1);jz('proc_new')
+ label('switch_one');get(50835);cp(127);jnz('dispatch_one_inc');get(50834);cp(255);jz('dispatch_one_done');label('dispatch_one_inc');hl(50834);emit(0x34);jnz('dispatch_one_done');emit(0x23,0x34);label('dispatch_one_done');ld(1);put(PID);get(STATE1);cp(1);jz('proc_new')
  bank6();copyloop('restore_stack1',0xd000,0xcf00,0)
  copyloop('restore_fds1',0xd200,FDS,16);get(0xd220);put(CWD)
  loadsp(SP1);ld(1);ldhput(0x70);jp('proc_resume')
- label('switch_two');ld(2);put(PID);get(STATE2);cp(1);jz('proc_new')
+ label('switch_two');get(50837);cp(127);jnz('dispatch_two_inc');get(50836);cp(255);jz('dispatch_two_done');label('dispatch_two_inc');hl(50836);emit(0x34);jnz('dispatch_two_done');emit(0x23,0x34);label('dispatch_two_done');ld(2);put(PID);get(STATE2);cp(1);jz('proc_new')
  bank6();copyloop('restore_stack2',0xd100,0xcf00,0)
  copyloop('restore_fds2',0xd210,FDS,16);get(0xd221);put(CWD)
  loadsp(SP2);ld(2);ldhput(0x70)

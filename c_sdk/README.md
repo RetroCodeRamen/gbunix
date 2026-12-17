@@ -1,4 +1,4 @@
-# GB/UNIX C SDK — alpha 0.5.0
+# GB/UNIX C SDK — alpha 0.5.1
 
 This is a real experimental native-code compiler for a restricted subset of C. It uses the host C preprocessor and pycparser to parse source, then generates SM83 machine instructions and packages them as GBX/4. It does not execute C on the host, interpret C on the handheld, or select prewritten binary templates. This is not SDCC or a standards-conforming C compiler. A separate freestanding SDCC 4.6.2 SM83 profile is now verified; see 0.4.4 below.
 
@@ -121,3 +121,11 @@ python process_sdk.py root.gbx peer.gbx group.gbx
 ```
 
 Install group.gbx as a native app using save_tool.py. process_sdk validates single-bank inputs and packs two entry points. The default procdemo is built the same way by build_sdcc_apps.py. Test with test_processes.py using actual SDCC. Full details in ABI.md.
+
+## 0.5.1: monitor and CGB color
+
+Use process.h for spawn(path), proc_info(pid,field), proc_kill(pid), storage_used() and poll_key(). A leader built with the normal SDCC builder can be converted to a single-bank flag-3 GBX using process_sdk.pack_leader(image). The group leader may load one ordinary single-bank child from the filesystem; the child must yield or exit. This is not fork/exec or a background job. See ABI.md for state and accounting fields and restrictions.
+
+The gbunix.h function gb_rowcolor(row,palette) sets one terminal row's CGB palette (0–7). Call after gb_clear() and before gb_refresh(). Palette 0 is default, 1 navy, 2 teal, 3 green/dark cyan, 4 amber, 5 red, 6 gray, 7 blue. Terminal colors reset on clear and native return. The foreground leader may use these services while its peer is suspended.
+
+Run `gbtop` or `gbtop /usr/bin/sdhello`. The separately installed topworker demonstrates descriptor and mailbox counters. Run test_spawn.py with the actual SDCC path and test_pyboy.py to verify dynamic loading, color and lifecycle.

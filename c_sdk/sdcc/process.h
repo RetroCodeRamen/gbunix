@@ -6,4 +6,14 @@
 #define send ((int (*)(int,int))0x3093u)
 #define recv ((int (*)(void))0x3096u)
 #define peer_status ((int (*)(void))0x3099u)
+#define proc_info ((int (*)(int,int))0x309cu)
+#define proc_kill ((int (*)(int))0x309fu)
+#define storage_used ((int (*)(void))0x30a2u)
+#define poll_key ((int (*)(void))0x30a5u)
+#define PROC_STATE 0
+#define PROC_DISPATCHES 1
+#define PROC_FDS 2
+#define PROC_MAIL 3
+#define PROC_EXIT 4
+#define spawn ((int (*)(const char *))0x30a8u)
 #endif

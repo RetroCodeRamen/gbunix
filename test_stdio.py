@@ -14,7 +14,7 @@ class InputCPU(CPU):
    assert self.keys,'Unexpected additional keyboard request'
    self.buttons=self.keys.pop(0)
   super().step()
-s=bytearray((P/'gbunix-0.5.0-demo.sav').read_bytes())
+s=bytearray((P/'gbunix-0.5.1-demo.sav').read_bytes())
 c=CPU(s).boot()
 for cmd,expected in [('streamdemo','FILE I/O OK'),('basename /home/foo.txt .txt','foo'),('basename /foo/bar/','bar'),('basename /','/'),('dirname /home/foo.txt','/home'),('dirname a','.'),('dirname /foo','/'),('dirname a/b///','a'),('dirname /','/')]:
  got=c.command(cmd); assert got==expected,(cmd,got,expected)

@@ -17,7 +17,7 @@ def build_native(g):
  get(AFD); emit(0x47); hl(HDR); emit(0x0e,8); call('sys_read'); jc('app_bad_close'); cp(8); jnz('app_bad_close')
  for i,v in enumerate(b'GBX\x04'):get(HDR+i); cp(v); jnz('app_bad_close')
  # Header byte 6 is number of additional code banks (0..5); byte 7: 0 normal, 1 compact single bank, 2 cooperative two-task group.
- get(HDR+7); cp(3); jnc('app_bad_close'); emit(0xb7); jz('app_flag_ok'); cp(2); jz('app_group_flag'); get(HDR+6); emit(0xb7); jnz('app_bad_close'); jp('app_flag_ok'); label('app_group_flag'); get(HDR+6); cp(1); jnz('app_bad_close'); label('app_flag_ok'); get(HDR+6); cp(6); jnc('app_bad_close')
+ get(HDR+7); cp(4); jnc('app_bad_close'); emit(0xb7); jz('app_flag_ok'); cp(2); jz('app_group_flag'); get(HDR+6); emit(0xb7); jnz('app_bad_close'); jp('app_flag_ok'); label('app_group_flag'); get(HDR+6); cp(1); jnz('app_bad_close'); label('app_flag_ok'); get(HDR+6); cp(6); jnc('app_bad_close')
  get(HDR+5); cp(0x60); jc('app_size_ok'); jnz('app_bad_close'); get(HDR+4); emit(0xb7); jnz('app_bad_close')
  label('app_size_ok'); get(HDR+4); emit(0x47); get(HDR+5); emit(0xb0); jz('app_bad_close')
  # Compute extra banks as (length - 1) >> 12, validate against the header.
@@ -28,7 +28,7 @@ def build_native(g):
  label('app_clearbank'); get(LOADBANK); ldhput(0x70); hl(0xd000); bc(0x1000); label('app_zero'); zero(); emit(0x22,0x0b,0x78,0xb1); jnz('app_zero'); ret()
  label('app_eof'); get(AFD); emit(0x47); hl(HDR); emit(0x0e,1); call('sys_read'); jc('app_bad_close'); emit(0xb7); jnz('app_bad_close'); get(AFD); emit(0x47); call('sys_close'); ld(1); ldhput(0x70); load16(DEST); get(HDR+6); emit(0x47); get(HDR+7); emit(0xb0); jz('app_heap_set'); hl(0xe000); label('app_heap_set'); store16(HEAP); get(HDR+6); emit(0x5f,0x16,0); hl('app_code_masks'); emit(0x19,0x7e); put(CODEMASK); call('bank_reset'); call('stdin_reset'); ld(1); put(ACTIVE); ld(0xa5); put(PENDING); call('proc_run'); put(STATUS)
  # Native code is trusted and must preserve stack and mapping. Close all its handles.
- ld(1); ldhput(0x70); zero(); put(PENDING); put(ACTIVE); put(CODEMASK); call('bank_reset'); call('patchclose'); copy('banner',SCREEN); copy('rule',SCREEN+20); copy('controls1',SCREEN+320); copy('controls2',SCREEN+340); get(STATUS); emit(0xb7); jz('app_return'); printstr('app_exit_msg'); get(STATUS); emit(0xcb,0x37,0xe6,15); call('app_hex'); get(STATUS); emit(0xe6,15); call('app_hex'); label('app_return'); ret()
+ ld(1); ldhput(0x70); zero(); put(PENDING); put(ACTIVE); put(CODEMASK); call('bank_reset'); call('patchclose'); call('color_clear'); call('color_render'); copy('banner',SCREEN); copy('rule',SCREEN+20); copy('controls1',SCREEN+320); copy('controls2',SCREEN+340); get(STATUS); emit(0xb7); jz('app_return'); printstr('app_exit_msg'); get(STATUS); emit(0xcb,0x37,0xe6,15); call('app_hex'); get(STATUS); emit(0xe6,15); call('app_hex'); label('app_return'); ret()
  label('app_hex'); cp(10); jc('app_digit'); emit(0xc6,7); label('app_digit'); emit(0xc6,48); jp('putc')
  label('app_bad_close'); ld(1); ldhput(0x70); get(AFD); emit(0x47); call('sys_close'); label('app_invalid'); printstr('app_invalid_msg'); ret(); label('app_disabled'); printstr('app_disabled_msg'); ret()
  # BC size -> HL pointer. Zero size and allocation outside active process fail.

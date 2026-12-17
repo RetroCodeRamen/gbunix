@@ -2,7 +2,7 @@
 def build_stdin(g):
  globals().update(g)
  POS=0xc950; END=0xc951; EOF=0xc952; BUF=0xc960
- label('stdin_reset'); zero(); put(POS); put(END); put(EOF); ret()
+ label('stdin_reset'); zero(); put(POS); put(END); put(EOF); put(0xc696); ret()
  # Returns A byte, carry clear; carry set on EOF. No app memory touched.
  label('stdin_char'); get(0xc680); emit(0xb7); jnz('stdin_eof'); get(0xcb69); emit(0xb7); jz('stdin_eof'); get(EOF); emit(0xb7); jnz('stdin_eof'); get(POS); emit(0x47); get(END); emit(0xb8); jnz('stdin_take'); call('stdin_line'); get(EOF); emit(0xb7); jnz('stdin_eof')
  label('stdin_take'); get(POS); emit(0x5f,0x16,0,0x3c); put(POS); hl(BUF); emit(0x19,0x7e,0xb7); ret()

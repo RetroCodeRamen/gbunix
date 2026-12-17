@@ -22,7 +22,8 @@ Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-le
 | 0.4.5 | SDCC argv, file descriptor bridges, two migrated FUZIX adaptations and new sum port | Implemented |
 | 0.4.6 | Compact SDCC images, linked libc, FILE/formatting, editor, SDCC uniq | Implemented |
 | 0.5.0 | Two-task cooperative scheduler, saved contexts and byte-mailbox IPC | Implemented |
-| 0.5.1 | Generalize process creation/lifecycle, wait and blocking IPC, inspectable process table | Next |
+| 0.5.1 | GBTop, dynamic single child, process inspection, termination, CGB terminal palettes | Implemented |
+| 0.5.2 | Additional task slots, blocking/wait semantics and measured task timing | Next |
 | 0.6 | Local device/VFS interfaces, DEVFS, PROCFS, hardware-independent I/O, serial/IR primitives where useful | Planned |
 | 0.7 | Native graphical toolkit | Planned |
 | 0.8 | Public SDK, desktop cross-compiler/runtime | Planned |
@@ -158,3 +159,7 @@ Networking is optional and is not a prerequisite for 1.0. GB/UNIX must remain fu
 ## 0.5.0 outcome
 
 A flag-2 GBX image launches two prelinked tasks in WRAM banks 1 and 2. The scheduler saves/restores BC/DE/HL and the return frame, stack snapshot, descriptor table and CWD; PID-local mailboxes, explicit exit and peer status are implemented. Bank 6 holds context snapshots. Root exit status is reported after both tasks terminate. No dynamic spawn, arbitrary background tasks, preemption, blocked-process scheduler, kernel reentrancy, protected memory, or network stack. Full-screen terminal and blocking console input are disabled for groups. The next slice should improve lifecycle and wait semantics before adding more task types. ESP32 networking remains hardware-gated after 1.0.
+
+## 0.5.1 outcome
+
+GBTop is a genuine native monitor, built with SDCC. It dynamically loads an ordinary single-bank peer executable from the filesystem rather than bundling its worker. The process API exposes states, dispatch counts, open descriptors, mailbox occupancy and exit status, with leader-only kill and frame-paced input. CGB row palettes support colored headers, selected rows and warnings. PyBoy verifies VRAM attribute selection and restoration, custom app launch and natural/forced exits. Remaining: system-wide monitoring outside a two-task foreground group, additional task slots, blocking IPC and wait, timer-based runtime accounting, process names beyond the launch path, and a live procfs. No native TCP/IP work.

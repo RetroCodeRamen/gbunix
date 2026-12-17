@@ -5,7 +5,7 @@ from pyboy import PyBoy
 P=Path(__file__).resolve().parent
 KEYS='qwertyuiopasdfghjkl zxcvbnm.,/1234567890'
 def tiles(g):
- return b''.join(bytes(g.memory[0x9800+32*y:0x9800+32*y+20]) for y in range(18))
+ return b''.join(bytes(g.memory[0,0x9800+32*y:0x9800+32*y+20]) for y in range(18))
 def wait(g,predicate,description,frames=1200):
  for _ in range(frames//5):
   g.tick(5,False)
@@ -30,12 +30,12 @@ def shell_has(g,text):
  return text.encode() in tiles(g)[40:180]
 with tempfile.TemporaryDirectory() as td:
  rom=Path(td)/'test.gbc'
- shutil.copyfile(P/'gbunix-0.5.0.gbc',rom)
- shutil.copyfile(P/'gbunix-0.5.0-demo.sav',str(rom)+'.ram')
+ shutil.copyfile(P/'gbunix-0.5.1.gbc',rom)
+ shutil.copyfile(P/'gbunix-0.5.1-demo.sav',str(rom)+'.ram')
  g=PyBoy(str(rom),window='null',cgb=True,sound_emulated=False)
  try:
   g.set_emulation_speed(0)
-  wait(g,lambda:tiles(g).startswith(b'GB/UNIX ALPHA 0.5.0'),'boot')
+  wait(g,lambda:tiles(g).startswith(b'GB/UNIX ALPHA 0.5.1'),'boot')
   g.tick(30,False)
   type_command(g,'sdhello');wait(g,lambda:shell_has(g,'Hello from SDCC!'),'SDCC hello')
   g.tick(30,False)
@@ -51,10 +51,37 @@ with tempfile.TemporaryDirectory() as td:
   assert tiles(g)[41:46]==bytes(x|128 for x in b'Hello')
   tap(g,'down');wait(g,lambda:tiles(g)[81:85]==bytes(x|128 for x in b'Exit'),'menu selection')
   tap(g,'a');wait(g,lambda:shell_has(g,'Menu closed.'),'menu exit')
-  assert tiles(g).startswith(b'GB/UNIX ALPHA 0.5.0')
+  assert tiles(g).startswith(b'GB/UNIX ALPHA 0.5.1')
   g.tick(30,False)
   type_command(g,'procdemo');wait(g,lambda:shell_has(g,'P1: peer exit 7'),'two-task cooperative scheduler')
   assert shell_has(g,'P2: start') and shell_has(g,'P1: reply 43') and shell_has(g,'P2: exit')
+  g.tick(30,False)
+  type_command(g,'gbtop');wait(g,lambda:tiles(g).startswith(b'GBTOP 0.1'),'gbtop')
+  def row(y):return tiles(g)[20*y:20*y+20]
+  wait(g,lambda:row(7)[3:4]==b'S' and row(7)[11:12]==b'1' and row(6)[13:14]==b'1','live worker descriptor/mailbox')
+  assert row(2).startswith(b'SRAM ') and 0<int(row(2)[5:8])<=240
+  def attr(y):
+   return bytes(g.memory[1,0x9800+32*y:0x9800+32*y+20])
+  wait(g,lambda:attr(0)==bytes([1])*20 and attr(7)==bytes([2])*20,'CGB header and selected row palettes')
+  before=int(row(7)[5:10]);g.tick(120,False)
+  assert int(row(7)[5:10])>before,(before,row(7))
+  def hold(key):
+   g.button_press(key);g.tick(80,False);g.button_release(key);g.tick(80,False)
+  hold('up');assert row(6).startswith(b'>1') and row(7).startswith(b' 2')
+  wait(g,lambda:attr(6)==bytes([2])*20 and attr(7)==bytes(20),'selection palette')
+  hold('select');assert b'Kill worker?' not in row(11)
+  hold('down');hold('select');wait(g,lambda:b'Kill worker?' in row(11),'kill confirmation')
+  wait(g,lambda:attr(11)==bytes([5])*20,'red confirmation palette')
+  hold('a');wait(g,lambda:row(7)[3:4]==b'X' and b'Worker exit: 143' in row(11),'worker killed')
+  assert row(7)[11:14]==b'0 0'
+  before=int(row(7)[5:10]);g.tick(100,False);assert int(row(7)[5:10])==before
+  hold('b');wait(g,lambda:shell_has(g,'Monitor closed.'),'gbtop returned to shell')
+  wait(g,lambda:attr(0)==bytes(20) and attr(11)==bytes(20),'shell palette restored')
+  g.tick(30,False)
+  type_command(g,'gbtop /usr/bin/sdhello');wait(g,lambda:tiles(g).startswith(b'GBTOP 0.1'),'gbtop custom app')
+  wait(g,lambda:row(7)[3:4]==b'X' and b'Worker exit: 000' in row(11),'custom executable exited')
+  assert row(7)[15:20]==b'sdhel'
+  hold('b');wait(g,lambda:shell_has(g,'Monitor closed.'),'custom monitor return')
   g.tick(30,False)
   type_command(g,'sdstream');wait(g,lambda:shell_has(g,'SDCC stream OK'),'linked streams')
   g.tick(30,False)
@@ -75,8 +102,8 @@ with tempfile.TemporaryDirectory() as td:
  # A fresh emulator process must recover the actual battery save.
  g=PyBoy(str(rom),window='null',cgb=True,sound_emulated=False)
  try:
-  g.set_emulation_speed(0);wait(g,lambda:tiles(g).startswith(b'GB/UNIX ALPHA 0.5.0'),'reboot')
+  g.set_emulation_speed(0);wait(g,lambda:tiles(g).startswith(b'GB/UNIX ALPHA 0.5.1'),'reboot')
   g.tick(30,False);type_command(g,'cat emutest');wait(g,lambda:shell_has(g,'hello'),'persisted file')
   g.tick(30,False);type_command(g,'cat note');wait(g,lambda:shell_has(g,'ab'),'persisted editor file')
  finally:g.stop(save=False)
-print('PASS: PyBoy CGB boot, joypad shell, SDCC hello/data/wc/copy/cmp, full-screen menu, cooperative scheduler and IPC, linked streams and formatting, editor, SRAM file write/read and persisted reboot.')
+print('PASS: PyBoy CGB boot, joypad shell, SDCC hello/data/wc/copy/cmp, full-screen menu, cooperative scheduler and IPC, live GBTop and worker termination, linked streams and formatting, editor, SRAM file write/read and persisted reboot.')

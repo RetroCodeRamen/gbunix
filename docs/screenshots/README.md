@@ -20,3 +20,5 @@ python tools/capture_screenshots.py --version 0.6.0
 The tool uses a temporary copy of the release ROM and demo battery save, enters commands through the emulated joypad, and writes actual rendered RGB frames. It does not require Pillow. The current scenarios are tailored to 0.6.0; adapt them for each future minor milestone. Review the outputs and update the README image links before tagging that release. The JSON manifest records input and image hashes. No original save is modified.
 
 See the release checklist in [ROADMAP.md](../../ROADMAP.md).
+
+- [0.6.6 integrated self-test](0.6.6/hwtest.png) — actual normal ROM capture.

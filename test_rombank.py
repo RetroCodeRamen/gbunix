@@ -11,7 +11,7 @@ from tools.capture_screenshots import tiles,wait,type_command,shell_has
 P=Path(__file__).resolve().parent
 compiler=sys.argv[1] if len(sys.argv)>1 else 'sdcc'
 manifest=json.loads((P/'ROM-MANIFEST.json').read_text())
-assert verify(rom,manifest,P/'apps')==41
+assert verify(rom,manifest,P/'apps')==len(manifest['files'])
 assert pack(rom[:32768],P/'apps')[0]==rom
 # Header-controlled fixture tests the full 9-bit register range, without
 # inflating the actual release. Write distinct patterns near bank edges.
@@ -102,7 +102,7 @@ with tempfile.TemporaryDirectory() as td:
   file=root/(tag+'.gbc');file.write_bytes(image);Path(str(file)+'.ram').write_bytes(s)
   g=PyBoy(str(file),window='null',cgb=True,sound_emulated=False)
   try:
-   g.set_emulation_speed(0);wait(g,lambda:tiles(g).startswith(b'GB/UNIX ALPHA 0.6.5'),'boot '+tag)
+   g.set_emulation_speed(0);wait(g,lambda:tiles(g).startswith(b'GB/UNIX ALPHA 0.6.6'),'boot '+tag)
    g.tick(30,False);type_command(g,'romtest')
    wait(g,lambda:shell_has(g,'ROM banks OK'),'native bank read '+tag,frames=1800)
    assert g.memory[0xff07]&4==0 and g.memory[0xc680]==0

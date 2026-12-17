@@ -1,24 +1,24 @@
 {
-  "version": "0.6.5",
+  "version": "0.6.6",
   "rom": {
-    "bytes": 131072,
-    "banks": 8,
+    "bytes": 262144,
+    "banks": 16,
     "mapper": "MBC5",
-    "sha256": "98859adb2de1c34108fe0a664802473e556ed36e8c2ddd8ac4130a82ac914e87",
+    "sha256": "c3f953c09d901815048245f34514fe50496fb76913f4805ac6ecd7f7a655bd61",
     "legacy_directory_nodes": 64,
     "legacy_directory_capacity": 64,
-    "factory_directory_nodes": 41,
-    "total_rom_vfs_nodes": 105,
+    "factory_directory_nodes": 44,
+    "total_rom_vfs_nodes": 108,
     "archive": {
       "format": "RFS1",
-      "index_bytes": 828,
-      "payload_bytes": 92708,
-      "padding_bytes": 4768
+      "index_bytes": 888,
+      "payload_bytes": 98112,
+      "padding_bytes": 130376
     }
   },
   "factory_app_source": {
-    "count": 41,
-    "bytes": 92708,
+    "count": 44,
+    "bytes": 98112,
     "location": "Mounted immutable /usr/bin ROMFS; no demo duplicates"
   },
   "sram": {
@@ -38,7 +38,7 @@
   "saves": {
     "demo": {
       "files": 8,
-      "factory_executable_entries": 41,
+      "factory_executable_entries": 44,
       "sram_executable_entries": 0,
       "blocks_used": 2,
       "blocks_free": 238,
@@ -50,7 +50,7 @@
     },
     "full": {
       "files": 8,
-      "factory_executable_entries": 41,
+      "factory_executable_entries": 44,
       "sram_executable_entries": 0,
       "blocks_used": 2,
       "blocks_free": 238,
@@ -86,13 +86,13 @@
   },
   "limitations": [
     "Reservation inventory, not measured stack/heap usage",
-    "Physical hardware not verified",
+    "0.6.5 boot confirmed on physical GBC by user; full hardware functionality pending",
     "No versioned covers for banked files; no double-speed mode",
     "Inline files add payload beyond the block pool; record capacity fixed",
     "Only publication and overlay commits journaled"
   ],
   "blank_save": {
-    "factory_executable_entries": 41,
+    "factory_executable_entries": 44,
     "blocks_used": 0,
     "blocks_free": 240,
     "free_block_payload_bytes": 120960,

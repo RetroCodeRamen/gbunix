@@ -1,4 +1,4 @@
-# GB/UNIX Alpha 0.6.5 — experimental SM83 ABI v4
+# GB/UNIX Alpha 0.6.6 — experimental SM83 ABI v4
 
 The current on-cartridge filesystem is **GBUFS**. See [the GBUFS v10 specification](docs/GBUFS.md) for the authoritative current binary layout; older sections below retain historical ABI notes.
 
@@ -291,3 +291,7 @@ New SDCC call(0) entries (DE result, -1 error):
 | 30D2 | int bank_write(unsigned int bank,unsigned int offset,const void *buf,unsigned int count) | Count or -1 |
 
 mem_info fields 0–7 identify bank roles (0 free, 1 kernel, 2 code, 3 workspace, 4 context, 5 hook, 6 task, 7 shell, 8 vacant reserved task). Field 8 gives bank-5 workspace owner PID (1 standalone, 0 no workspace). Field 9 samples stack pointer minus CF00 (0–255 or -1 if outside reserved region). Sampling includes the call frame and does not measure peak usage. Existing stack-switch check remains; no new general overflow guard. See [memory ownership](docs/MEMORY.md). GBUFS v10 unchanged.
+
+## 0.6.6: integrated self-test
+
+ABI remains 71 entries, GBUFS v10 unchanged. The normal ROM includes hwtest, diagdisk and diagpeer; see docs/HARDWARE-TEST.md.

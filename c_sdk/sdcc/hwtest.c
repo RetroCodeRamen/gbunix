@@ -1,9 +1,8 @@
-/* On-device self-test dashboard. Run only in the dedicated diagnostic image. */
+/* On-device self-test of the running production-path alpha kernel. */
 #include "gbunix.h"
 #include "process.h"
 #include "memory.h"
 #include "unistd.h"
-#include "diag_edges.h"
 static unsigned char b[32],results[12],fail,skip,pass;
 static const char *const names[]={"ROM banks","Factory VFS","PROC access","DEV null/zero","FD limits","WRAM lease","Task/IPC","Timer sleep","GBUFS data","SRAM banks","LCD palettes","Joypad"};
 static void text(unsigned char y,unsigned char x,const char *s){while(*s&&x<20)gb_cell(y,x++,*s++);}
@@ -18,15 +17,18 @@ static void show(void){
 }
 static void result(unsigned char i,int v){results[i]=v; if(v==1)pass++;else if(v==2)fail++;else skip++;show();}
 static int rom(void){
- unsigned char i;
+ unsigned char i,j,n;
  if(gb_rom_read(0,0x104,b,4)!=4||b[0]!=0xce||b[1]!=0xed||b[2]!=0x66||b[3]!=0x66)return 0;
+ if(gb_rom_read(0,0x148,b,1)!=1||b[0]>5)return 0;
+ n=2<<b[0];
  if(gb_rom_read(2,0,b,4)!=4||b[0]!='R'||b[1]!='F'||b[2]!='S'||b[3]!='1')return 0;
- /* Verify exact expected bytes at every bank boundary using build-generated samples. */
- for(i=0;i<DIAG_BANKS-1;i++){
-  if(gb_rom_read(i,16380,b,8)!=8)return 0;
-  if(b[0]!=diag_edge[i][0]||b[1]!=diag_edge[i][1]||b[2]!=diag_edge[i][2]||b[3]!=diag_edge[i][3]||b[4]!=diag_edge[i][4]||b[5]!=diag_edge[i][5]||b[6]!=diag_edge[i][6]||b[7]!=diag_edge[i][7])return 0;
+ /* Compare cross-bank reads against independent single-bank reads.
+    No build-specific expected offsets; works as the factory archive grows. */
+ for(i=0;i<n-1;i++){
+  if(gb_rom_read(i,16380,b,8)!=8||gb_rom_read(i,16380,b+8,4)!=4||gb_rom_read(i+1,0,b+12,4)!=4)return 0;
+  for(j=0;j<8;j++)if(b[j]!=b[j+8])return 0;
  }
- return gb_rom_read(DIAG_BANKS,0,b,1)==-1;
+ return gb_rom_read(n,0,b,1)==-1;
 }
 static int readtag(const char *p,const char *tag,unsigned char n){
  int fd=gb_raw_open(p),ok;unsigned char i;
@@ -74,9 +76,9 @@ int main(void){
  else{if(p>1)proc_kill(p);if(q>1)proc_kill(q);if(r>1)proc_kill(r);}
  result(6,ok?1:2);
  t=proc_info(0,PROC_TICKS);ok=sleep_ticks(8)==0&&proc_info(0,PROC_TICKS)!=t;result(7,ok?1:2);
- text(16,0,"Testing SRAM...     ");text(17,0,"Do not power off    ");gb_refresh();p=spawn("/usr/bin/diagdisk");
+ text(16,0,"Testing GBUFS...    ");text(17,0,"Do not power off    ");gb_refresh();p=spawn("/usr/bin/diagdisk");
  if(p<0){result(8,2);result(9,2);}
- else {t=waitpid(p);result(8,t<0?2:(t&4)?3:((t&1)?2:1));result(9,t<0?2:(t&4)?3:((t&2)?2:1));}
+ else {t=waitpid(p);result(8,t<0?2:((t&1)?2:1));result(9,t<0?2:(t&4)?3:((t&2)?2:1));}
  /* visual verification is explicitly manual */
  for(k=0;k<8;k++){gb_cell(1,k*2,'0'+k);gb_cellcolor(1,k*2,k);gb_cell(1,k*2+1,'#');gb_cellcolor(1,k*2+1,k);}gb_refresh();
  do{k=poll_key();}while(!(k&(GB_A|GB_B|GB_START)));

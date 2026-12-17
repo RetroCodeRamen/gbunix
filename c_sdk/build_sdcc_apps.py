@@ -37,3 +37,6 @@ for src,dst,argv in [('gbtop.c','gbtop',True),('gbtop_worker.c','topworker',Fals
     if dst=='gbtop':data=pack_leader(data)
     (ROOT.parent/'apps'/dst).write_bytes(data)
     print(dst,len(data),'bytes')
+
+from tools.build_hwtest import build_apps
+build_apps(args.sdcc)

@@ -34,7 +34,8 @@ Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-le
 | 0.6.3 | Writable directory expansion, v9 migration and full allocation validation | Implemented |
 | 0.6.4 | Inline small-file allocation and journaled compiler output publication | Implemented |
 | 0.6.5 | WRAM ownership, task workspace leases, live inventory and native C memory API | Implemented |
-| 0.6.6 | Device ownership, local I/O contracts and graphics preparation | Next |
+| 0.6.6 | Integrated on-device self-test in the normal ROM | Implemented |
+| 0.6.7 | Device ownership, local I/O contracts and graphics preparation | Next |
 | 0.7 | Native graphical toolkit using both VRAM banks, palette/tile/sprite allocation | Planned |
 | 0.8 | Public SDK, desktop toolchain, native SM83 assembler, linker and GBX packaging | Planned |
 | 0.9 | On-device editor and native C-subset compiler targeting SM83 | Planned |
@@ -257,4 +258,4 @@ Standalone five-bank allocator exposed to SDCC, exclusive group bank-5 lease, cl
 
 ### Pre-1.0 development policy clarification
 
-All alpha test volumes are disposable. We can wipe and rebuild test storage, replace formats, ABIs and internal designs freely until 1.0; do not constrain new architecture to preserve disposable alpha test data. The dedicated destructive hardware test ROM resets its own volume automatically. Normal release and diagnostic builds remain separately named so their results are unambiguous. Review compatibility at 1.0.
+All alpha test volumes are disposable. We can wipe and rebuild test storage, replace formats, ABIs and internal designs freely until 1.0; do not constrain new architecture to preserve disposable alpha test data. The integrated hwtest app runs against the regular kernel and may use disposable scratch files. No separate test image is required. Review compatibility at 1.0.

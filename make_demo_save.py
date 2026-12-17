@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fresh v10 sample data save; factory applications mount from ROM."""
 from pathlib import Path
-from test import CPU
+from tests.test import CPU
 from app_sdk import examples,upper_hook
 from save_tool import import_file,inspect
 P=Path(__file__).resolve().parent

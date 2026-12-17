@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/gbunix-banner.webp" alt="GB/UNIX logo" width="480">
+</p>
+
 # GB/UNIX
 
 **Unix, if it had wandered into a toy store in 1998 and come home on a Game Boy cartridge.**
@@ -173,6 +177,19 @@ The planned **GB Dock** will provide external keyboard and mouse input, extra st
 The dock is a 1.0 release goal, not a requirement to run GB/UNIX. The handheld must be able to edit, compile, link, save and execute native programs without a PC, network or dock. Programmable use of the built-in IR port and wireless file exchange are also planned. Custom cartridges and flashcart firmware research can wait.
 
 Until 1.0, the ABI, filesystem and internal layout are free to change. Historical release tags keep the corresponding source and binaries together.
+
+## Project layout
+
+| Location | Purpose |
+| --- | --- |
+| Root Python modules | ROM emitter and kernel components |
+| apps/ | Factory GBX binaries |
+| c_sdk/ | C compiler, runtime and application sources |
+| tests/ | Regression tests and instruction harness |
+| tools/ | Build, diagnostics and reporting utilities |
+| docs/ | Architecture, artwork and screenshot archive |
+
+See the [test guide](tests/README.md) for commands and dependencies.
 
 ## Testing and technical documentation
 

@@ -11,7 +11,7 @@ python -m pip install -r c_sdk/requirements.txt
 python build.py
 python c_sdk/build_apps.py
 python make_demo_save.py
-python test_c.py
+python -m tests.test_c
 ```
 
 Compile any supported C source independently:
@@ -46,7 +46,7 @@ See PORTS.md. `wc` and `cmp` are adapted from the identified FUZIX utility desig
 
 `python c_sdk/ihx2gbx.py linked.ihx myapp.gbx` accepts checksum-validated Intel HEX containing native SM83 code/data linked into D000–DFFF, with executable entry at D000. It rejects overlapping or out-of-range records and fills holes with zero. Your external CRT must preserve the loader contract (HL raw argument string, balanced stack, A status, RET); all required initialized data must be in the image and memory beyond it must be allocated or reserved. The converter was tested with actual SM83 code; compiling/linking with SDCC and a conventional CRT has not been verified. No external compiler is bundled.
 
-Run `python test_stdio.py` and `python test_format.py` after rebuilding and generating the demo save.
+Run `python -m tests.test_stdio` and `python -m tests.test_format` after rebuilding and generating the demo save.
 
 ## 0.4.2: Explicitly banked C modules
 
@@ -61,7 +61,7 @@ With an installed modern SDCC containing the SM83 backend, try `python c_sdk/sdc
 ## 0.4.3 additions
 `strncmp`, `strncpy`, `strrchr`, `memmove`, `isdigit`, `isalpha`, `toupper`, `tolower` are available in the interim SDK. Character helpers are ASCII-only. `strncpy` follows its usual zero-padding and non-termination-on-truncation semantics. `memmove` handles overlapping byte buffers. New utilities: `uniq [-c|-d|-u] FILE` (text lines at most 128 bytes, no stdin, combines adjacent equal lines and normalizes trailing newline), `tail [-N] FILE` (two forward passes, default 10 lines), `strings FILE` (ASCII printable runs at least four bytes). All are native GBX binaries.
 
-The SDCC bridge supports `_INITIALIZER`/`_INITIALIZED` of equal length and disjoint code/data areas; initialized bytes are placed into the executable before load, and remaining data starts zero. Still requires `main(void)` and the limited console bridge, not the interim SDK's full libc. Try `python test_sdcc_real.py` on a host with SDCC installed. The test invokes SDCC itself and verifies runtime output, including initialized and zeroed globals. Exit 77 means skipped, not passed. Actual SDCC was unavailable for 0.4.3. No claim of POSIX or full C compliance.
+The SDCC bridge supports `_INITIALIZER`/`_INITIALIZED` of equal length and disjoint code/data areas; initialized bytes are placed into the executable before load, and remaining data starts zero. Still requires `main(void)` and the limited console bridge, not the interim SDK's full libc. Try `python -m tests.test_sdcc_real` on a host with SDCC installed. The test invokes SDCC itself and verifies runtime output, including initialized and zeroed globals. Exit 77 means skipped, not passed. Actual SDCC was unavailable for 0.4.3. No claim of POSIX or full C compliance.
 
 ## 0.4.4: actual SDCC
 
@@ -70,8 +70,8 @@ Verified with GBDK SDCC 4.6.2 #16705 Linux SM83. The adapter uses --nostdlib, --
 ```sh
 python c_sdk/build_sdcc_apps.py --sdcc /path/to/sdcc
 python make_demo_save.py
-python test_sdcc_real.py /path/to/sdcc
-python test_terminal.py
+python -m tests.test_sdcc_real /path/to/sdcc
+python -m tests.test_terminal
 ```
 
 The three original precompiled SDCC programs are sdhello, sddata and termdemo. Build your own via sdcc_build.py source.c app.gbx --sdcc /path/to/sdcc. The original profile uses main(void). See 0.4.5 below for the additional argv and descriptor profile; no default SDCC library or automatic bank linking.
@@ -88,7 +88,7 @@ Headers under sdcc/ now include unistd.h, fcntl.h, stdio.h, string.h and ctype.h
 python c_sdk/sdcc_build.py source.c app.gbx --argv --sdcc /path/to/sdcc
 python c_sdk/build_sdcc_apps.py --sdcc /path/to/sdcc
 python make_demo_save.py
-python test_sdcc_fs.py /path/to/sdcc
+python -m tests.test_sdcc_fs /path/to/sdcc
 ```
 
 New binaries: sdargs, sdcp, sdwc, sdcmp, sum. The last is an actual upstream FUZIX utility adaptation with public-domain attribution. The earlier wc/cmp adaptations compile unchanged in logic with SDCC; their large buffers are static in the SDCC profile. Legacy commands remain in the demo. No project-wide license change.
@@ -107,7 +107,7 @@ New programs: sdstream, sdfmt, edit, sduniq. The existing FUZIX-derived uniq now
 python c_sdk/build_sdcc_apps.py --sdcc /path/to/gbdk/bin/sdcc
 python make_demo_save.py
 python make_demo_save.py --full
-python test_sdcc_runtime.py /path/to/gbdk/bin/sdcc
+python -m tests.test_sdcc_runtime /path/to/gbdk/bin/sdcc
 ```
 
 ## 0.5.0: cooperative process groups

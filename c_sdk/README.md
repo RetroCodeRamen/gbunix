@@ -1,4 +1,4 @@
-# GB/UNIX C SDK — alpha 0.4.5
+# GB/UNIX C SDK — alpha 0.4.6
 
 This is a real experimental native-code compiler for a restricted subset of C. It uses the host C preprocessor and pycparser to parse source, then generates SM83 machine instructions and packages them as GBX/4. It does not execute C on the host, interpret C on the handheld, or select prewritten binary templates. This is not SDCC or a standards-conforming C compiler. A separate freestanding SDCC 4.6.2 SM83 profile is now verified; see 0.4.4 below.
 
@@ -92,3 +92,20 @@ python test_sdcc_fs.py /path/to/sdcc
 ```
 
 New binaries: sdargs, sdcp, sdwc, sdcmp, sum. The last is an actual upstream FUZIX utility adaptation with public-domain attribution. The earlier wc/cmp adaptations compile unchanged in logic with SDCC; their large buffers are static in the SDCC profile. Legacy commands remain in the demo. No project-wide license change.
+
+## 0.4.6: linked libc and compact images
+
+The tested GBDK SDCC 4.6.2 profile requires SDCC, sdar and the matching SM83 stdarg header (GBDK include/asm/sm83/stdarg.h). The builder separately compiles the application and runtime modules under sdcc/lib, archives the latter into gb.lib, and links referenced object modules only. This is static linkage, not a resident shared library. Descriptor modes are now owned by one library translation unit. The argv startup still wraps one user source file; arbitrary multi-file application projects are not exposed by the CLI yet.
+
+Two links determine a compact data base directly after code. The packer materializes initializers, drops redundant initializer storage and strips trailing zero bytes. GBX/4 flag 1 reserves all 4096 WRAM bytes while omitting zero-filled tail storage; no heap in the SDCC profile. Code and data/BSS bounds are checked. This supersedes the fixed DC00/DF00 layout in older notes.
+
+stdio.h now declares FILE, stdin/stdout/stderr, fopen/fclose, fgetc/fputc, fgets/fputs, fread/fwrite, feof/ferror/clearerr and fflush. Streams are unbuffered; fflush does not implement durability or a write cache. Modes r/w/a, optional + and b; standard streams remain console-backed. Four file descriptors remain. fread/fwrite report complete elements; partial records may be transferred. No fseek/ftell/ungetc or errno. printf and snprintf accept dynamic format strings and actual varargs: %%, %c, %s, %d, %i, %u, %x, %X. Use matching 16-bit argument types (cast -32768 to int on this target); no long, floating point, width or precision. Unsupported formats return -1. snprintf returns would-have-written count, allows size zero, and terminates if size is nonzero. Formatter is non-reentrant.
+
+New programs: sdstream, sdfmt, edit, sduniq. The existing FUZIX-derived uniq now also compiles with SDCC; its buffers are static to avoid consuming the small shared stack. Editor is bounded to 200 bytes, printable ASCII and LF, and uses non-atomic truncate/write on save. New applications still cannot use an SDCC heap, standard full libc or automatic bank linking.
+
+```sh
+python c_sdk/build_sdcc_apps.py --sdcc /path/to/gbdk/bin/sdcc
+python make_demo_save.py
+python make_demo_save.py --full
+python test_sdcc_runtime.py /path/to/gbdk/bin/sdcc
+```

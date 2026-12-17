@@ -9,7 +9,7 @@ from c_sdk.cc import compile_file
 from c_sdk.sdcc_build import link_image
 from test_sdcc_bridge import rec
 P=Path(__file__).resolve().parent
-s=(P/'gbunix-0.4.5-demo.sav').read_bytes()
+s=(P/'gbunix-0.4.6-demo.sav').read_bytes()
 for name in ('uniq','tail','strings'):
  assert compile_file(P/'c_sdk'/'ports'/(name+'.c'))==(P/'apps'/name).read_bytes()
 c=CPU(bytearray(s)).boot()
@@ -22,7 +22,7 @@ code=bytes.fromhex('fa04dfcd1530fa00df5f1600c9')
 text='\n'.join([rec(0,0xd040,code),rec(0,0xd060,b'Z'),rec(1,0)])
 mt='_CODE 0000D040 00000020 = 32. bytes\n_DATA 0000DF00 00000004 = 4. bytes\n_INITIALIZER 0000D060 00000001 = 1. bytes\n_INITIALIZED 0000DF04 00000001 = 1. bytes\n 0000D040 _main module\n'
 image=link_image(text,mt)
-assert image[8+0xf04]==ord('Z') and image[8+0xf00]==0
+assert image[7]==1 and image[8+0xf04]==ord('Z') and image[8+0xf00]==0
 c=CPU(import_file(CPU().boot().sram,'init',image,53)).boot();assert c.command('init')=='Z'
 for bad in (mt.replace('0000DF04','0000DF03'),mt.replace('_INITIALIZED 0000DF04 00000001','_INITIALIZED 0000DF04 00000002'),mt.replace('0000D060','0000D070')):
  try:link_image(text,bad)

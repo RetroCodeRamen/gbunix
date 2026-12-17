@@ -1,4 +1,4 @@
-# GB/UNIX Alpha 0.4.5 — experimental SM83 ABI v4
+# GB/UNIX Alpha 0.4.6 — experimental SM83 ABI v4
 
 This is an original, fixed-address jump table, not FUZIX or POSIX binary compatibility. Each entry is a three-byte JP instruction; callers use CALL to the table address. The ABI is available to trusted ROM and independently loaded GBX applications after OS initialization. All registers and flags are volatile unless a result is specified. Calls are synchronous, non-reentrant, and expect the OS memory map, SRAM enabled in bank 0, ROM bank 1 mapped at 0x4000, and a valid stack. No memory protection or pointer validation. Callers must provide valid buffers and NUL-terminated paths. The OS is not interrupt-safe. ABI version 4 is experimental and may change before stable release.
 
@@ -138,3 +138,9 @@ Raw calls require an active native application; failure is A=255/carry set. The 
 All raw calls are trusted, synchronous and non-reentrant. Counts above 255 and descriptor words with a nonzero high byte are rejected. Root resolve ID 255 is distinct from -1. The C wrapper adds descriptors 0/1/2 for streams, translates file descriptors 3–6, enforces access modes and splits reads/writes up to 32767 bytes into kernel-sized chunks. Seek is absolute, not POSIX lseek. No pointer isolation.
 
 The optional SDCC --argv profile links code at D040–DBFF and reserves DC00–DFFF for static data, including startup arrays. Startup copies the command name and arguments from C020 and CC40, splits spaces, and constructs a null-terminated argv vector; shell input is limited to 37 characters, no quoting or expansion. Full 4 KiB GBX image reserved, no heap. The main(void) profile still uses DF00 data base. Use static buffers, not large stack locals: the stack starts at D000 and shares fixed WRAM above the CD00–CEFF filesystem cache. Deep recursion or large locals can corrupt kernel state.
+
+## 0.4.6 compact SDCC images
+
+GBX/4 byte 7 now accepts 0 (normal) or 1 (compact single-bank image, heap disabled). Flag 1 is rejected for multi-bank images; all other values are rejected. The kernel clears the whole application bank before loading the stored payload and reserves the complete bank by setting the bump-heap limit/start to E000. Omitted zero-initialized data is therefore valid and cannot be overwritten by the raw allocator. The application is trusted as before.
+
+The SDCC SDK compiles application and runtime source separately, links an indexed object archive, probes the linked code end, then relinks the static-data area immediately following code on a 16-byte boundary. Linker map bounds and section overlap are validated before packaging. Initialized values are copied to their target addresses; redundant initializer bytes and trailing zero bytes are omitted. Code, static data and BSS must fit in D000–DFFF; the first 64 bytes remain the CRT bridge. No SDCC heap or automatic far linking. This replaces the fixed DF00/DC00 layout described in previous release notes.

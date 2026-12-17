@@ -25,3 +25,7 @@ Reference: https://github.com/EtchedPixels/FUZIX (project has since moved to Cod
 - wc and cmp: the existing FUZIX-derived application sources are now compiled with real SDCC 4.6.2 using the new descriptor and argv headers; only buffer storage changes for SDCC. Installed as sdwc and sdcmp alongside the experimental compiler binaries.
 - sum: directly adapted from [FUZIX Applications/util/sum.c](https://github.com/EtchedPixels/FUZIX/blob/master/Applications/util/sum.c), upstream Git blob 92505db362977155f1cdc884d87b0921564f7f82. Original author Martin C. Atkins (public domain, notice must be retained without alteration); stdio removed by Alan Cox, 2015. Original notice preserved verbatim in sdcc/ports/sum.c. Retains rotating 16-bit checksum, stdin/file arguments, 512-byte block counts and fixed-width decimal output. Replaces long size and division with incremental block counting and division-free formatting for freestanding SM83. No upstream GPL code added.
 - sdcp and sdargs: original GB/UNIX examples, not upstream ports. Copy refuses any existing destination.
+
+## 0.4.6
+
+The existing John Woods FUZIX-derived uniq adaptation is now built with real SDCC as sduniq. Only static buffer storage changes for this compiler. No additional upstream source was imported; the editor and runtime demos are original GB/UNIX code.

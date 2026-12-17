@@ -1,6 +1,6 @@
-GB/UNIX Alpha 0.4.5 — Python 3.12 / SDCC 4.6.2 / PyBoy 2.9.0
+GB/UNIX Alpha 0.4.6 — Python 3.12 / SDCC 4.6.2 / PyBoy 2.9.0
 
-All 21 suites listed below completed successfully on the final build.
+All 22 listed test suites passed.
 
 --- test.py ---
 PASS: 29 new VFS shell checks, root/bin scrollback, ROM write protection via ABI, writable mounts, 255-byte reads/writes and EOF, highest extent isolation, longer scripts and overflow guard.
@@ -52,7 +52,7 @@ pyboy.api.screen               WARNING  Cannot generate screen image. Missing de
 pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency "Pillow". Screenshots disabled
 pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency "Pillow".
 pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency "Pillow". Screenshots disabled
-PASS: PyBoy CGB boot, joypad shell, SDCC hello/data/wc/copy/cmp, full-screen menu, SRAM file write/read and persisted reboot.
+PASS: PyBoy CGB boot, joypad shell, SDCC hello/data/wc/copy/cmp, full-screen menu, linked streams and formatting, editor, SRAM file write/read and persisted reboot.
 
 --- test_save_tool.py ---
 PASS: offline import, 7,680-byte actual ROM ABI read, unchanged input, chain integrity/cycle detection.
@@ -85,6 +85,9 @@ PASS: upstream sum adaptation reads interactive stdin until EOF.
 --- test_sdcc_real.py ---
 PASS: actual SDCC compilation, linking, packaging, native execution, initialized and zero data.
 
+--- test_sdcc_runtime.py ---
+PASS: compact GBX flags and no-heap guard; actual linked streams and variadic formatting; migrated uniq; editor creation, reopening, cancellation, deletion, save and persistence; binary/oversize/ROM refusal.
+
 --- test_slice.py ---
 PASS: staged/persistent/binary covers, immutable factory reads, explicit activation, corrupted stage rejection, corrupted active fallback, slot reclamation, interrupted pointer alias, binary descriptor EOF, bank 15 / block 240, exhaustion.
 PASS: digital IR loopback for empty, binary, 32-byte and 255-byte payloads, bounded LED pulses, CRC corruption rejection, no overwrite, receiver shutdown and RP diagnostic. Analog/physical timing unverified.
@@ -98,5 +101,5 @@ PASS: C stream binary roundtrip, EOF and error flags, append, basename/dirname, 
 --- test_terminal.py ---
 PASS: SDCC native menu navigation, inverse text, refresh, key input, shell restoration, bounds and active-app guard.
 
-Demo save: 34 native executables (8 actual SDCC, 19 experimental C compiler, 7 assembly), 42 files, 222/240 allocated storage blocks; offline integrity check passed.
-Full 120,960-byte allocation stress not rerun; quick chain exhaustion test passed. Physical hardware and optical IR remain untested. SDCC is a freestanding single-translation-unit subset, not full libc/POSIX; no dynamic heap in current profile. Use static buffers to avoid fixed-stack overlap. No project-wide license change.
+Default save: 34 native executables, 42 files, 177/240 blocks. Complete save: 38 native executables (12 SDCC), 46 files, 197/240 blocks. Both offline integrity checks passed.
+The initial new test run exposed an overly strict expected error message and a full demo directory; both addressed, then rerun successfully. Physical hardware/optical IR not tested. Full storage exhaustion stress not rerun; quick test passed. SDCC FILE streams unbuffered; no SDCC heap, automatic bank linking, general POSIX or full printf. Editor 200-byte text only, non-atomic save. ROM-resident utilities and new upstream source imports deferred.

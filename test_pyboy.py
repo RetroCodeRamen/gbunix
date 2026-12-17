@@ -30,12 +30,12 @@ def shell_has(g,text):
  return text.encode() in tiles(g)[40:180]
 with tempfile.TemporaryDirectory() as td:
  rom=Path(td)/'test.gbc'
- shutil.copyfile(P/'gbunix-0.4.5.gbc',rom)
- shutil.copyfile(P/'gbunix-0.4.5-demo.sav',str(rom)+'.ram')
+ shutil.copyfile(P/'gbunix-0.4.6.gbc',rom)
+ shutil.copyfile(P/'gbunix-0.4.6-demo.sav',str(rom)+'.ram')
  g=PyBoy(str(rom),window='null',cgb=True,sound_emulated=False)
  try:
   g.set_emulation_speed(0)
-  wait(g,lambda:tiles(g).startswith(b'GB/UNIX ALPHA 0.4.5'),'boot')
+  wait(g,lambda:tiles(g).startswith(b'GB/UNIX ALPHA 0.4.6'),'boot')
   g.tick(30,False)
   type_command(g,'sdhello');wait(g,lambda:shell_has(g,'Hello from SDCC!'),'SDCC hello')
   g.tick(30,False)
@@ -51,7 +51,19 @@ with tempfile.TemporaryDirectory() as td:
   assert tiles(g)[41:46]==bytes(x|128 for x in b'Hello')
   tap(g,'down');wait(g,lambda:tiles(g)[81:85]==bytes(x|128 for x in b'Exit'),'menu selection')
   tap(g,'a');wait(g,lambda:shell_has(g,'Menu closed.'),'menu exit')
-  assert tiles(g).startswith(b'GB/UNIX ALPHA 0.4.5')
+  assert tiles(g).startswith(b'GB/UNIX ALPHA 0.4.6')
+  g.tick(30,False)
+  type_command(g,'sdstream');wait(g,lambda:shell_has(g,'SDCC stream OK'),'linked streams')
+  g.tick(30,False)
+  type_command(g,'sdfmt');wait(g,lambda:shell_has(g,'C -32768 65535 BEEF'),'variadic formatting')
+  g.tick(30,False)
+  type_command(g,'edit note');wait(g,lambda:tiles(g).startswith(b'GB/UNIX EDIT'),'editor')
+  tap(g,'a');wait(g,lambda:tiles(g)[40]==ord('a'),'insert a')
+  tap(g,'up');wait(g,lambda:tiles(g)[28]==(ord('b')|128),'select b')
+  tap(g,'a');wait(g,lambda:tiles(g)[41]==ord('b'),'insert b')
+  tap(g,'start');wait(g,lambda:shell_has(g,'Saved.'),'save editor document')
+  g.tick(30,False)
+  type_command(g,'cat note');wait(g,lambda:shell_has(g,'ab'),'editor document')
   g.tick(30,False)
   type_command(g,'write emutest hello');wait(g,lambda:shell_has(g,'Saved.'),'file write')
   g.tick(30,False)
@@ -60,7 +72,8 @@ with tempfile.TemporaryDirectory() as td:
  # A fresh emulator process must recover the actual battery save.
  g=PyBoy(str(rom),window='null',cgb=True,sound_emulated=False)
  try:
-  g.set_emulation_speed(0);wait(g,lambda:tiles(g).startswith(b'GB/UNIX ALPHA 0.4.5'),'reboot')
+  g.set_emulation_speed(0);wait(g,lambda:tiles(g).startswith(b'GB/UNIX ALPHA 0.4.6'),'reboot')
   g.tick(30,False);type_command(g,'cat emutest');wait(g,lambda:shell_has(g,'hello'),'persisted file')
+  g.tick(30,False);type_command(g,'cat note');wait(g,lambda:shell_has(g,'ab'),'persisted editor file')
  finally:g.stop(save=False)
-print('PASS: PyBoy CGB boot, joypad shell, SDCC hello/data/wc/copy/cmp, full-screen menu, SRAM file write/read and persisted reboot.')
+print('PASS: PyBoy CGB boot, joypad shell, SDCC hello/data/wc/copy/cmp, full-screen menu, linked streams and formatting, editor, SRAM file write/read and persisted reboot.')

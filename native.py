@@ -12,12 +12,12 @@ def build_native(g):
  call('data'); get(DLENHI); emit(0xb7); jnz('app_magic'); get(DLEN); cp(4); jc('app_builtin'); label('app_magic');  emit(0x2a); cp(71); jnz('app_builtin'); emit(0x2a); cp(66); jnz('app_builtin'); emit(0x7e); cp(88); jz('app_load')
  label('app_builtin'); get(AID); call('record'); de(60); emit(0x19,0x2a,0x66,0x6f,0x7c,0xb5); jz('app_unknown'); emit(0xe9)
  label('app_unknown'); printstr('unknown'); ret()
- # Header: GBX, ABI byte 4, payload length LE, 2 zero reserved bytes.
+ # Header: GBX, ABI byte 4, payload length LE, extra-bank count and image flags.
  label('app_load'); get(SAFE); emit(0xb7); jnz('app_disabled'); get(JFAULT); emit(0xb7); jnz('app_disabled'); get(ACTIVE); emit(0xb7); jnz('app_disabled'); call('getarg'); de(ARGS); call('copyz'); get(AID); call('openindex'); jc('app_invalid'); put(AFD)
  get(AFD); emit(0x47); hl(HDR); emit(0x0e,8); call('sys_read'); jc('app_bad_close'); cp(8); jnz('app_bad_close')
  for i,v in enumerate(b'GBX\x04'):get(HDR+i); cp(v); jnz('app_bad_close')
- # Header byte 6 is number of additional code banks (0..5); byte 7 reserved.
- get(HDR+7); emit(0xb7); jnz('app_bad_close'); get(HDR+6); cp(6); jnc('app_bad_close')
+ # Header byte 6 is number of additional code banks (0..5); byte 7 is 0 (normal) or 1 (single bank, no heap).
+ get(HDR+7); cp(2); jnc('app_bad_close'); emit(0xb7); jz('app_flag_ok'); get(HDR+6); emit(0xb7); jnz('app_bad_close'); label('app_flag_ok'); get(HDR+6); cp(6); jnc('app_bad_close')
  get(HDR+5); cp(0x60); jc('app_size_ok'); jnz('app_bad_close'); get(HDR+4); emit(0xb7); jnz('app_bad_close')
  label('app_size_ok'); get(HDR+4); emit(0x47); get(HDR+5); emit(0xb0); jz('app_bad_close')
  # Compute extra banks as (length - 1) >> 12, validate against the header.
@@ -26,7 +26,7 @@ def build_native(g):
  label('app_readloop'); get(REMN+1); emit(0xb7); jnz('app_fullchunk'); get(REMN); emit(0xb7); jz('app_eof'); cp(128); jc('app_chunk'); label('app_fullchunk'); ld(128); label('app_chunk'); put(REQ); load16(DEST); get(AFD); emit(0x47); get(REQ); emit(0x4f); call('sys_read'); jc('app_bad_close'); emit(0x47); get(REQ); emit(0xb8); jnz('app_bad_close'); load16(DEST); get(REQ); emit(0x5f,0x16,0,0x19); store16(DEST); get(REQ); emit(0x47); get(REMN); emit(0x90); put(REMN); get(REMN+1); emit(0xde,0); put(REMN+1); emit(0x47); get(REMN); emit(0xb0); jz('app_readloop'); get(DEST+1); cp(0xe0); jnz('app_readloop'); get(LOADBANK); emit(0x3c); put(LOADBANK); call('app_clearbank'); hl(0xd000); store16(DEST); jp('app_readloop')
  # Clear selected code bank before loading, including the unused final tail.
  label('app_clearbank'); get(LOADBANK); ldhput(0x70); hl(0xd000); bc(0x1000); label('app_zero'); zero(); emit(0x22,0x0b,0x78,0xb1); jnz('app_zero'); ret()
- label('app_eof'); get(AFD); emit(0x47); hl(HDR); emit(0x0e,1); call('sys_read'); jc('app_bad_close'); emit(0xb7); jnz('app_bad_close'); get(AFD); emit(0x47); call('sys_close'); ld(1); ldhput(0x70); load16(DEST); get(HDR+6); emit(0xb7); jz('app_heap_set'); hl(0xe000); label('app_heap_set'); store16(HEAP); get(HDR+6); emit(0x5f,0x16,0); hl('app_code_masks'); emit(0x19,0x7e); put(CODEMASK); call('bank_reset'); call('stdin_reset'); ld(1); put(ACTIVE); ld(0xa5); put(PENDING); hl(ARGS); call(0xd000); put(STATUS)
+ label('app_eof'); get(AFD); emit(0x47); hl(HDR); emit(0x0e,1); call('sys_read'); jc('app_bad_close'); emit(0xb7); jnz('app_bad_close'); get(AFD); emit(0x47); call('sys_close'); ld(1); ldhput(0x70); load16(DEST); get(HDR+6); emit(0x47); get(HDR+7); emit(0xb0); jz('app_heap_set'); hl(0xe000); label('app_heap_set'); store16(HEAP); get(HDR+6); emit(0x5f,0x16,0); hl('app_code_masks'); emit(0x19,0x7e); put(CODEMASK); call('bank_reset'); call('stdin_reset'); ld(1); put(ACTIVE); ld(0xa5); put(PENDING); hl(ARGS); call(0xd000); put(STATUS)
  # Native code is trusted and must preserve stack and mapping. Close all its handles.
  ld(1); ldhput(0x70); zero(); put(PENDING); put(ACTIVE); put(CODEMASK); call('bank_reset'); call('patchclose'); copy('banner',SCREEN); copy('rule',SCREEN+20); copy('controls1',SCREEN+320); copy('controls2',SCREEN+340); get(STATUS); emit(0xb7); jz('app_return'); printstr('app_exit_msg'); get(STATUS); emit(0xcb,0x37,0xe6,15); call('app_hex'); get(STATUS); emit(0xe6,15); call('app_hex'); label('app_return'); ret()
  label('app_hex'); cp(10); jc('app_digit'); emit(0xc6,7); label('app_digit'); emit(0xc6,48); jp('putc')

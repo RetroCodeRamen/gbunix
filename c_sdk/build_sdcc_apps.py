@@ -16,3 +16,8 @@ for src,dst in [('sdcc/args.c','sdargs'),('sdcc/copy.c','sdcp'),('ports/wc.c','s
     data=build(ROOT/src,args.sdcc,True)
     (ROOT.parent/'apps'/dst).write_bytes(data)
     print(dst,len(data),'bytes')
+
+for src,dst,argv in [('sdcc/streamtest.c','sdstream',False),('sdcc/formattest.c','sdfmt',False),('sdcc/edit.c','edit',True),('ports/uniq.c','sduniq',True)]:
+    data=build(ROOT/src,args.sdcc,argv)
+    (ROOT.parent/'apps'/dst).write_bytes(data)
+    print(dst,len(data),'bytes')

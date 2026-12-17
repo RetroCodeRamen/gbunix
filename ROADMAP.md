@@ -20,8 +20,8 @@ Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-le
 | 0.4.3 | Initialized-data bridge, eight libc helpers, FUZIX uniq adaptation, tail/strings, six-bank executable covers | Implemented; actual SDCC still blocked |
 | 0.4.4 | Verified SDCC, curses-style terminal, PyBoy smoke test | Implemented |
 | 0.4.5 | SDCC argv, file descriptor bridges, two migrated FUZIX adaptations and new sum port | Implemented |
-| 0.4.6 | SDCC linked libc, FILE streams and smaller executable/storage footprint; more ports | Next |
-| 0.5 | Cooperative scheduler and IPC | Planned |
+| 0.4.6 | Compact SDCC images, linked libc, FILE/formatting, editor, SDCC uniq | Implemented |
+| 0.5 | Cooperative scheduler and IPC | Next |
 | 0.6 | Serial and IR device drivers, DEVFS, PROCFS, file/patch transport with ACK and retries, optional external storage | Planned |
 | 0.7 | Native graphical toolkit | Planned |
 | 0.8 | Public SDK, desktop cross-compiler/runtime | Planned |
@@ -144,3 +144,7 @@ Real SDCC 4.6.2 freestanding compiler/linker/loader path verified, including ini
 ## 0.4.5 outcome
 
 Eight actual SDCC programs, 34 native apps overall. Conventional argument startup, 9 stack-call filesystem bridges, access-mode enforcement, binary chunking, absolute seek, truncate and append. New upstream sum adaptation retains original public-domain notice; wc/cmp adaptations compile with both compilers. Full POSIX, FILE/printf for SDCC, automatic bank linking and deeper terminal apps remain deferred. Prioritize smaller SDCC images and library linking before scheduling.
+
+## 0.4.6 outcome
+
+Compact SDCC GBX payloads, dynamic code/data layout, separately compiled indexed libc archive, unbuffered FILE streams and bounded variadic printf/snprintf. Native 200-byte text editor and migrated FUZIX-derived uniq. Default and complete saves separate to leave directory capacity. No new upstream source port, ROM-resident application loader, general allocator or full POSIX added in this slice. Prioritize process state, stack architecture and cooperative scheduler before expanding applications further.

@@ -22,8 +22,14 @@ void emitline(char *s,unsigned int count,int mode) {
     if(mode==1) { print_uint(count); putchar(' '); }
     puts(s);
 }
+#ifdef __SDCC
+static char a[129],b[129];
+#endif
 int main(int argc,char **argv) {
-    char a[129],b[129]; char *prev=a,*now=b,*tmp;
+#ifndef __SDCC
+    char a[129],b[129];
+#endif
+    char *prev=a,*now=b,*tmp;
     int fd,r,mode=0,arg=1; unsigned int count=1;
     if(argc==3) {
         arg=2;

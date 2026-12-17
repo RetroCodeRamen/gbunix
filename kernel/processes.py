@@ -1,4 +1,5 @@
 """Four-slot cooperative task scheduler. Context switching is synchronous."""
+from kernel.state import GROUP_ACTIVE, CURRENT_PID, BACKGROUND_ACTIVE, FOREGROUND_ATTACHED, WORKSPACE_OWNER
 # Preserve first two metadata slots used by older diagnostics.
 SLOTS=[
  (0xc685,0xc687,0xc68b,0xc68d,0xc68f,0xc692,0xc6f6),
@@ -6,14 +7,14 @@ SLOTS=[
  (0xc6e2,0xc6e3,0xc6e5,0xc6e6,0xc6e7,0xc6e8,0xc6fa),
  (0xc6ec,0xc6ed,0xc6ef,0xc6f0,0xc6f1,0xc6f2,0xc6fc)]
 NAMES=['one','two','three','four']
-SLEEP=0xc9a0; IDLE=0xc9a4; USED=0xc9a6; BG=0xc6d0; FG=0xc6d1
+SLEEP=0xc9a0; IDLE=0xc9a4; USED=0xc9a6; BG=BACKGROUND_ACTIVE; FG=FOREGROUND_ATTACHED
 def stk(i):return 0xd000+256*i
 def fds(i):return 0xd500+16*i
 def cwd(i):return 0xd540+i
 def path(i):return 0xd550+38*i
 def build_processes(g):
  globals().update(g)
- GROUP=0xc680; PID=0xc681; PARENTSP=0xc682; PARENTCWD=0xc684; TEMP=0xc691
+ GROUP=GROUP_ACTIVE; PID=CURRENT_PID; PARENTSP=0xc682; PARENTCWD=0xc684; TEMP=0xc691
  def loadsp(a):
   get(a);emit(0x6f);get(a+1);emit(0x67,0xf9)
  def savesp(a):
@@ -31,7 +32,7 @@ def build_processes(g):
   jp(none)
  label('proc_run');get(BG);emit(0xb7);jnz('bg_foreground');get(0xcc87);cp(2);jz('proc_group');cp(3);jz('proc_group');hl(0xcc40);jp(0xd000)
  label('proc_group');savesp(PARENTSP);get(CWD);put(PARENTCWD);call('proc_init');jp('proc_group_start')
- label('proc_init');zero();put(0xcb7d);put(0xc6a5);put(0xc6eb)
+ label('proc_init');zero();put(WORKSPACE_OWNER);put(0xc6a5);put(0xc6eb)
  for a in range(SLEEP,USED+1):put(a)
  for state,sp,ex,mail,full,ctr,tick in SLOTS:
   for a in (state,ex,full,ctr,ctr+1,tick,tick+1):put(a)
@@ -94,7 +95,7 @@ def build_processes(g):
  for i,n in enumerate(NAMES):
   state,sp,ex,mail,full,ctr,tick=SLOTS[i]
   label('finish_'+n);get(TEMP);put(ex);zero();put(state);put(full);ld(i+1);call('workspace_release');call('wake_waiters');nextslot(i,'switch_','schedule_idle')
- label('proc_done');call('clock_stop');zero();put(GROUP);put(PID);put(0xcb7d);get(PARENTCWD);put(CWD);loadsp(PARENTSP);ld(1);ldhput(0x70);get(SLOTS[0][2]);ret()
+ label('proc_done');call('clock_stop');zero();put(GROUP);put(PID);put(WORKSPACE_OWNER);get(PARENTCWD);put(CWD);loadsp(PARENTSP);ld(1);ldhput(0x70);get(SLOTS[0][2]);ret()
  label('proc_send');put(TEMP);get(GROUP);emit(0xb7);jz('proc_fail');get(PID);emit(0xb8);jz('proc_fail');emit(0x78)
  for i,n in enumerate(NAMES):cp(i+1);jz('send_'+n)
  jp('proc_fail')

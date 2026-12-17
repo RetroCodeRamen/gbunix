@@ -1,8 +1,9 @@
 """Journaled publication of a completed ordinary file over an existing one."""
+from kernel.state import GROUP_ACTIVE
 def build_publish(g):
  globals().update(g)
  J=0xbe00 # source ID, target ID, old head, new head, checksum, marker
- label('sd_publish');get(JFAULT);emit(0xb7);jnz('sd_fail');get(0xc680);emit(0xb7);jnz('sd_fail')
+ label('sd_publish');get(JFAULT);emit(0xb7);jnz('sd_fail');get(GROUP_ACTIVE);emit(0xb7);jnz('sd_fail')
  hl(FDS);emit(0x06,4);de(4);label('pub_fdcheck');emit(0x7e,0xb7);jnz('sd_fail');emit(0x19,0x05);jnz('pub_fdcheck')
  # Closed descriptors retain stale bytes, so only check active flags (see below).
  label('pub_args');hl(2);emit(0x39,0x2a,0x5f,0x2a,0x57,0x2a,0x66,0x6f,0xe5,0x62,0x6b)

@@ -1,4 +1,5 @@
 """Live, bounded virtual text files and null/zero character devices."""
+from kernel.state import GROUP_ACTIVE, CURRENT_PID, NATIVE_ACTIVE
 from kernel.processes import SLOTS,USED,IDLE,path
 def build_virtualfs(g):
  globals().update(g)
@@ -25,7 +26,7 @@ def build_virtualfs(g):
  label('vrecord_next');emit(0x19,0x05);jnz('vrecord_count');emit(0x69,0x26,0);call('vnumber');char(10);label('vbank_report');append('vbanks_text');zero();put(VNUM)
  label('vbank_loop');get(VNUM);call('resource_role');emit(0x5f,0x16,0);hl('vbank_chars');emit(0x19,0x7e);call('vchar');get(VNUM);emit(0x3c);put(VNUM);cp(8);jc('vbank_loop')
  append('vowner_text');call('resource_owner');emit(0xc6,48);call('vchar');char(10);jp('vfinish')
- label('vsched');append('vsched_text');get(0xc680);emit(0xb7);jz('vsched_off');append('von');append('vidle');wordval(IDLE);call('vnumber');char(10);jp('vfinish')
+ label('vsched');append('vsched_text');get(GROUP_ACTIVE);emit(0xb7);jz('vsched_off');append('von');append('vidle');wordval(IDLE);call('vnumber');char(10);jp('vfinish')
  label('vsched_off');append('voff');append('vidle');hl(0);call('vnumber');char(10);jp('vfinish')
  label('vps');append('vps_text')
  for i in range(1,5):
@@ -34,30 +35,30 @@ def build_virtualfs(g):
  for i in range(1,5):
   label('vstatus_'+str(i));ld(i);put(VPID);jp('vstatus')
  label('vstatus');call('vpid_state');append('vpid_text');get(VPID);emit(0xc6,48);call('vchar');append('vstate_text');get(VSTATE);call('vchar');append('vname_text');call('vpid_name');append('vticks_text');call('vpid_ticks');call('vnumber');append('vturns_text');call('vpid_turns');call('vnumber');char(10);jp('vfinish')
- label('vpid_state');get(0xc680);emit(0xb7);jz('vstate_outside');get(VPID)
+ label('vpid_state');get(GROUP_ACTIVE);emit(0xb7);jz('vstate_outside');get(VPID)
  for i,(state,*_) in enumerate(SLOTS,1):cp(i);jz('vstate_'+str(i))
  jp('vstate_unused')
  for i,(state,*_) in enumerate(SLOTS,1):
   label('vstate_'+str(i));get(USED);emit(0xe6,1<<(i-1));jz('vstate_unused')
-  get(0xc681);cp(i);jz('vstate_running')
+  get(CURRENT_PID);cp(i);jz('vstate_running')
   get(state);emit(0x5f,0x16,0);hl('vstates');emit(0x19,0x7e);put(VSTATE);ret()
  label('vstate_outside');get(VPID);cp(1);jz('vstate_running')
  label('vstate_unused');ld(45);put(VSTATE);ret()
  label('vstate_running');ld(82);put(VSTATE);ret()
  # Names are 11-byte fixed fields; use actual basename from the saved path.
- label('vpid_name');get(VSTATE);cp(45);jz('vname_unused');get(0xc680);emit(0xb7);jz('vname_shell')
+ label('vpid_name');get(VSTATE);cp(45);jz('vname_unused');get(GROUP_ACTIVE);emit(0xb7);jz('vname_shell')
  ldhget(0x70);emit(0xe6,7);put(VBANK);ld(6);ldhput(0x70);get(VPID);emit(0x3d);hl(path(0));de(38);emit(0xb7);jz('vname_scan')
  label('vname_addr');emit(0x19,0x3d);jnz('vname_addr')
  label('vname_scan');emit(0x54,0x5d)
  label('vname_scanloop');emit(0x2a,0xb7);jz('vname_found');cp(47);jnz('vname_scanloop');emit(0x54,0x5d);jp('vname_scanloop')
  label('vname_found');emit(0x62,0x6b);call('vname_copy');get(VBANK);ldhput(0x70);ret()
  label('vname_unused');hl('vunused');jp('vname_copy')
- label('vname_shell');get(0xcb69);emit(0xb7);jz('vname_romshell');hl('vnative');jp('vname_copy');label('vname_romshell');hl('vshell');jp('vname_copy')
+ label('vname_shell');get(NATIVE_ACTIVE);emit(0xb7);jz('vname_romshell');hl('vnative');jp('vname_copy');label('vname_romshell');hl('vshell');jp('vname_copy')
  label('vname_copy');emit(0x06,11)
  label('vname_loop');emit(0x2a,0xb7);jz('vname_pad');emit(0xc5,0xe5);call('vchar');emit(0xe1,0xc1,0x05);jnz('vname_loop');ret()
  label('vname_pad');emit(0xc5);ld(32);call('vchar');emit(0xc1,0x05);jnz('vname_pad');ret()
  for kind,idx in [('ticks',6),('turns',5)]:
-  label('vpid_'+kind);get(0xc680);emit(0xb7);jz('vvalue_zero');get(VSTATE);cp(45);jz('vvalue_zero');get(VPID)
+  label('vpid_'+kind);get(GROUP_ACTIVE);emit(0xb7);jz('vvalue_zero');get(VSTATE);cp(45);jz('vvalue_zero');get(VPID)
   for i,slot in enumerate(SLOTS,1):cp(i);jz('v'+kind+str(i))
   jp('vvalue_zero')
   for i,slot in enumerate(SLOTS,1):

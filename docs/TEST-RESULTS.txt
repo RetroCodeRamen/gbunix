@@ -180,3 +180,10 @@ PASS test_sram32.py (PyBoy, 48 blocks, 32 KiB save and reboot).
 PASS test_pyboy.py (CGB shell, SDCC applications, scheduling, IPC, GBTop, editor, persistence).
 Pillow not installed in test venv; screenshot capture disabled, not required for this structural subrelease.
 No full regression suite or physical GBC/optical testing claimed.
+
+=== 0.6.5.2 structural audit ===
+Pre-renumber ROMs, symbols and manifest byte-identical to 0.6.5.1.
+PASS: test_state, test_terminal, test, test_history, test_sram_capacity,
+test_sram_probe, test_slice, test_sram32, test_pyboy.
+Physical hardware and remaining compiler-dependent suites not run.
+Pillow unavailable in PyBoy environment; no new screenshots.

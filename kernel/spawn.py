@@ -1,10 +1,11 @@
 """Load a single-bank GBX executable into the vacant peer slot."""
+from kernel.state import GROUP_ACTIVE, CURRENT_PID
 from kernel.processes import SLOTS,NAMES,path,USED,SLEEP,cwd
 def build_spawn(g):
  globals().update(g)
  FD=0xc697; HEAD=0xc698; LEFT=0xc6a0; DEST=0xc6a2; NUM=0xc6a4
  # Only root can spawn; input points to root memory. Resolve/open before bank change.
- label('sd_spawn');get(0xc680);emit(0xb7);jz('sd_fail');get(0xc681);cp(1);jnz('sd_fail');
+ label('sd_spawn');get(GROUP_ACTIVE);emit(0xb7);jz('sd_fail');get(CURRENT_PID);cp(1);jnz('sd_fail');
  for i,n in enumerate(NAMES[1:],1):
   get(SLOTS[i][0]);emit(0xb7);jz('spawn_slot_'+n)
  jp('sd_fail')

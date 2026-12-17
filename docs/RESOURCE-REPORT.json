@@ -1,10 +1,10 @@
 {
-  "version": "0.6.5.1",
+  "version": "0.6.5.2",
   "rom": {
     "bytes": 262144,
     "banks": 16,
     "mapper": "MBC5",
-    "sha256": "028cd41ed03002c6ceb2bf7e194d5249cdf440e40cae31638c2ed1d829101bc5",
+    "sha256": "63906c36282dbc0b232f81730470b4f00f78729f10d1a53b98c23fbb925f5e23",
     "legacy_directory_nodes": 64,
     "legacy_directory_capacity": 64,
     "factory_directory_nodes": 48,

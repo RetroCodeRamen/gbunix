@@ -14,3 +14,9 @@ Baseline: 0.6.9 (00e6f19). Four-part numbering denotes a structural series, not 
 Before renumbering, both ROMs, symbols and manifest matched 0.6.9 byte-for-byte. Emission order and shared labels are unchanged. Source separation is not runtime separation: the ROM shell still shares the kernel context; console still has a 32-line per-command buffer. No replaceable native shell or new graphics API yet. Modules share the existing emitter context.
 
 Next audit: inventory cross-module calls and WRAM; separate console and shell interfaces, budget 128 lines and 32 commands; implement native foreground spawn/wait/exit and boot shell selection with immutable recovery; then graphics and generic input. No flashcart changes.
+
+## 0.6.5.2 — shared state
+
+Centralized the six cross-component ownership flags and console geometry in kernel/state.py. Build-time validation checks seven selected fixed-WRAM reservations; this is not an exhaustive map or runtime isolation. Before changing the version, both ROM profiles and generated metadata matched the preceding build byte-for-byte. The new test_state suite exercises initial ownership and the actual terminal clear permission matrix. The scheduler, ABI and filesystem remain unchanged.
+
+Next: session scrollback. The existing 640-byte output buffer occupies C400–C67F. A 128-line buffer would consume 2560 bytes, more than can fit there. Do not claim free banked WRAM: banks 2–6 have application/task roles and bank 7 is reserved for hooks. Audit a dedicated backing allocation and explicitly preserve the foreground/background contract.

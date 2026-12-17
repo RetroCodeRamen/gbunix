@@ -2,6 +2,7 @@
 All calls restore bank 1, preserve SRAM/WRAM selection, and mask timer
 interrupts only during the bounded transfer. Trusted app pointers only.
 """
+from kernel.state import GROUP_ACTIVE
 def build_rombank(g):
  globals().update(g)
  RB=0xc6da; OFF=0xc6dc; DST=0xc6de; CNT=0xc6e0
@@ -31,6 +32,6 @@ def build_rombank(g):
  label('rom_copy');emit(0x2a,0x12,0x13,0x05);jz('rom_restore');emit(0x7c);cp(0x80);jnz('rom_copy')
  incbank();call('rom_map');hl(0x4000);jp('rom_copy')
  label('rom_restore');ld(1);put(0x2000);zero();put(0x3000)
- get(0xc680);emit(0xb7);jz('rom_read_done');emit(0xfb)
+ get(GROUP_ACTIVE);emit(0xb7);jz('rom_read_done');emit(0xfb)
  label('rom_read_done');get(CNT);emit(0xb7);jp('sd_result')
  label('rom_map');get(RB);put(0x2000);get(RB+1);put(0x3000);ret()

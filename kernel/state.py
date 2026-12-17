@@ -1,0 +1,38 @@
+"""Shared runtime addresses and console geometry, not an allocator.
+
+Only cross-component fields audited in 0.6.5.2 are defined here.
+Addresses are CPU addresses in fixed WRAM unless otherwise noted.
+"""
+GROUP_ACTIVE = 0xc680
+CURRENT_PID = 0xc681
+BACKGROUND_ACTIVE = 0xc6d0
+FOREGROUND_ATTACHED = 0xc6d1
+NATIVE_ACTIVE = 0xcb69
+WORKSPACE_OWNER = 0xcb7d
+SCREEN = 0xc100
+SCROLL = 0xc400
+COLS = 20
+SCREEN_ROWS = 18
+OUTPUT_ROWS = 32
+VISIBLE_OUTPUT_ROWS = 7
+COMMAND_MAX = 37
+
+# Half-open ranges, deliberately limited to audited allocations.
+REGIONS = (
+    ("screen", SCREEN, SCREEN + COLS * SCREEN_ROWS),
+    ("command output", SCROLL, SCROLL + COLS * OUTPUT_ROWS),
+    ("process flags", GROUP_ACTIVE, CURRENT_PID + 1),
+    ("background flags", BACKGROUND_ACTIVE, FOREGROUND_ATTACHED + 1),
+    ("native active", NATIVE_ACTIVE, NATIVE_ACTIVE + 1),
+    ("workspace owner", WORKSPACE_OWNER, WORKSPACE_OWNER + 1),
+    ("active stack", 0xcf00, 0xd000),
+)
+
+def validate():
+    for name, start, end in REGIONS:
+        if not 0xc000 <= start < end <= 0xd000:
+            raise ValueError(f"invalid fixed WRAM region: {name}")
+    ordered = sorted(REGIONS, key=lambda r: r[1])
+    for a, b in zip(ordered, ordered[1:]):
+        if a[2] > b[1]:
+            raise ValueError(f"overlapping regions: {a[0]} and {b[0]}")

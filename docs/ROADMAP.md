@@ -39,6 +39,7 @@ Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-le
 | 0.6.8 | Detailed on-device storage failure trace | Implemented; hardware result pending |
 | 0.6.9 | Adaptive SRAM geometry and capacity-bounded GBUFS | Implemented; physical retest pending |
 | 0.6.5.1 | Structural audit: source module separation (after 0.6.9) | Implemented |
+| 0.6.5.2 | Shared kernel state and selected WRAM reservations | Implemented |
 | 0.7 | Graphics, windowing and graphical desktop | Planned |
 | 0.8 | Serial, programmable IR, hardware control and GB Dock | Planned |
 | 0.9 | Native assembler, linker, C-subset compiler and IDE | Planned |
@@ -269,7 +270,7 @@ All alpha test volumes are disposable. We can wipe and rebuild test storage, rep
 This series follows 0.6.9, not a rollback. Historical tags remain intact. This section supersedes older forward-looking plans.
 
 - 0.6.5.1: separate boot, shell UI, console core, command dispatch and SRAM geometry emitters.
-- 0.6.5.2: audit shared state, memory ownership, console interfaces and process execution.
+- 0.6.5.2: centralize shared ownership state, validate selected WRAM reservations and test terminal ownership (implemented).
 - 0.6.5.3: session-wide scrollback (target 128 lines), command history (32 commands initially), line editing and history navigation, subject to WRAM budget.
 - 0.6.5.4 onward: independent default gsh executable, boot selection, foreground process lifecycle and alternate shells; retain immutable recovery shell.
 - 0.7: native graphics, primitives, events, windowing, C SDK, optional desktop shell, file manager, launcher, editor.

@@ -1,4 +1,5 @@
 """CGB terminal row palette selection. Font uses indices 0 and 3."""
+from kernel.state import GROUP_ACTIVE, CURRENT_PID, NATIVE_ACTIVE
 def build_color(g):
  globals().update(g)
  ROWS=0xca00
@@ -8,7 +9,7 @@ def build_color(g):
  label('color_init_loop');emit(0x2a);ldhput(0x69);emit(0x05);jnz('color_init_loop');jp('color_clear')
  label('color_clear');hl(ROWS);emit(0x06,180)
  label('color_clear_loop');zero();emit(0x22,0x05);jnz('color_clear_loop');ret()
- label('sd_rowcolor');get(0xcb69);emit(0xb7);jz('sd_fail');get(0xc680);emit(0xb7);jz('color_owner');get(0xc681);cp(1);jnz('sd_fail')
+ label('sd_rowcolor');get(NATIVE_ACTIVE);emit(0xb7);jz('sd_fail');get(GROUP_ACTIVE);emit(0xb7);jz('color_owner');get(CURRENT_PID);cp(1);jnz('sd_fail')
  label('color_owner');hl(2);emit(0x39,0x2a);cp(18);jnc('sd_fail');emit(0x47,0x2a,0xb7);jnz('sd_fail')
  emit(0x2a);cp(8);jnc('sd_fail');emit(0x4f,0x7e,0xb7);jnz('sd_fail')
  emit(0x78);call('color_rowaddr');emit(0x79,0xcb,0x37,0xb1,0x06,10)
@@ -17,7 +18,7 @@ def build_color(g):
  label('color_rowaddr');hl(ROWS);de(10);emit(0xb7);jz('color_addr_done')
  label('color_addr_loop');emit(0x19,0x3d);jnz('color_addr_loop')
  label('color_addr_done');ret()
- label('sd_cellcolor');get(0xcb69);emit(0xb7);jz('sd_fail');get(0xc680);emit(0xb7);jz('cellcolor_owner');get(0xc681);cp(1);jnz('sd_fail')
+ label('sd_cellcolor');get(NATIVE_ACTIVE);emit(0xb7);jz('sd_fail');get(GROUP_ACTIVE);emit(0xb7);jz('cellcolor_owner');get(CURRENT_PID);cp(1);jnz('sd_fail')
  label('cellcolor_owner');hl(2);emit(0x39,0x2a);cp(18);jnc('sd_fail');emit(0x47,0x2a,0xb7);jnz('sd_fail')
  emit(0x2a);cp(20);jnc('sd_fail');emit(0x4f,0x2a,0xb7);jnz('sd_fail')
  emit(0x2a);cp(8);jnc('sd_fail');put(0xc9a7);emit(0x7e,0xb7);jnz('sd_fail')

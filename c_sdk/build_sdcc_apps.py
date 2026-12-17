@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the three freestanding SDCC demo programs using a real SM83 compiler."""
+"""Build the freestanding and argv SDCC applications using a real SM83 compiler."""
 from pathlib import Path
 import argparse
 from sdcc_build import build
@@ -9,5 +9,10 @@ p.add_argument('--sdcc',default='sdcc')
 args=p.parse_args()
 for src,dst in [('hello','sdhello'),('initialized','sddata'),('termdemo','termdemo')]:
     data=build(ROOT/'sdcc'/(src+'.c'),args.sdcc)
+    (ROOT.parent/'apps'/dst).write_bytes(data)
+    print(dst,len(data),'bytes')
+
+for src,dst in [('sdcc/args.c','sdargs'),('sdcc/copy.c','sdcp'),('ports/wc.c','sdwc'),('ports/cmp.c','sdcmp'),('sdcc/ports/sum.c','sum')]:
+    data=build(ROOT/src,args.sdcc,True)
     (ROOT.parent/'apps'/dst).write_bytes(data)
     print(dst,len(data),'bytes')

@@ -30,22 +30,28 @@ def shell_has(g,text):
  return text.encode() in tiles(g)[40:180]
 with tempfile.TemporaryDirectory() as td:
  rom=Path(td)/'test.gbc'
- shutil.copyfile(P/'gbunix-0.4.4.gbc',rom)
- shutil.copyfile(P/'gbunix-0.4.4-demo.sav',str(rom)+'.ram')
+ shutil.copyfile(P/'gbunix-0.4.5.gbc',rom)
+ shutil.copyfile(P/'gbunix-0.4.5-demo.sav',str(rom)+'.ram')
  g=PyBoy(str(rom),window='null',cgb=True,sound_emulated=False)
  try:
   g.set_emulation_speed(0)
-  wait(g,lambda:tiles(g).startswith(b'GB/UNIX ALPHA 0.4.4'),'boot')
+  wait(g,lambda:tiles(g).startswith(b'GB/UNIX ALPHA 0.4.5'),'boot')
   g.tick(30,False)
   type_command(g,'sdhello');wait(g,lambda:shell_has(g,'Hello from SDCC!'),'SDCC hello')
   g.tick(30,False)
   type_command(g,'sddata');wait(g,lambda:shell_has(g,'Z'),'SDCC initialized data')
   g.tick(30,False)
+  type_command(g,'sdwc sample.txt');wait(g,lambda:shell_has(g,'4 8 45'),'SDCC wc')
+  g.tick(30,False)
+  type_command(g,'sdcp sample.txt cp.txt');wait(g,lambda:shell_has(g,'Copied.'),'SDCC copy')
+  g.tick(30,False)
+  type_command(g,'sdcmp sample.txt cp.txt');wait(g,lambda:shell_has(g,'Files are identical'),'SDCC cmp')
+  g.tick(30,False)
   type_command(g,'termdemo');wait(g,lambda:tiles(g).startswith(b'GB/UNIX MENU'),'menu')
   assert tiles(g)[41:46]==bytes(x|128 for x in b'Hello')
   tap(g,'down');wait(g,lambda:tiles(g)[81:85]==bytes(x|128 for x in b'Exit'),'menu selection')
   tap(g,'a');wait(g,lambda:shell_has(g,'Menu closed.'),'menu exit')
-  assert tiles(g).startswith(b'GB/UNIX ALPHA 0.4.4')
+  assert tiles(g).startswith(b'GB/UNIX ALPHA 0.4.5')
   g.tick(30,False)
   type_command(g,'write emutest hello');wait(g,lambda:shell_has(g,'Saved.'),'file write')
   g.tick(30,False)
@@ -54,7 +60,7 @@ with tempfile.TemporaryDirectory() as td:
  # A fresh emulator process must recover the actual battery save.
  g=PyBoy(str(rom),window='null',cgb=True,sound_emulated=False)
  try:
-  g.set_emulation_speed(0);wait(g,lambda:tiles(g).startswith(b'GB/UNIX ALPHA 0.4.4'),'reboot')
+  g.set_emulation_speed(0);wait(g,lambda:tiles(g).startswith(b'GB/UNIX ALPHA 0.4.5'),'reboot')
   g.tick(30,False);type_command(g,'cat emutest');wait(g,lambda:shell_has(g,'hello'),'persisted file')
  finally:g.stop(save=False)
-print('PASS: PyBoy CGB boot, joypad shell, SDCC hello/data, full-screen menu, SRAM file write/read and persisted reboot.')
+print('PASS: PyBoy CGB boot, joypad shell, SDCC hello/data/wc/copy/cmp, full-screen menu, SRAM file write/read and persisted reboot.')

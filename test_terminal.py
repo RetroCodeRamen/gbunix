@@ -24,7 +24,7 @@ for keys,expected in [([8,16],2),([16,16,32],3),([32],1)]:
   assert c.screens[1][81:85]==bytes(x|128 for x in b'Exit')
  if keys[0]==16:
   assert c.screens[1][142:158]==b'Hello, Game Boy!'
- assert c.m[0xc100:0xc113]==b'GB/UNIX ALPHA 0.4.4'
+ assert c.m[0xc100:0xc113]==b'GB/UNIX ALPHA 0.4.5'
  assert c.command('echo shell OK')=='shell OK'
 # Raw ABI: rejected when not active; last cell, invalid bounds and control characters.
 c=CPU().boot()

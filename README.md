@@ -32,7 +32,7 @@ It is not Linux, a direct FUZIX kernel port, or a Unix-certified system. It does
 
 The ambition is a small, self-contained computer with a proper application ecosystem. The hardware is just considerably less enthusiastic about that ambition than I am.
 
-## Status: Alpha 0.4.4
+## Status: Alpha 0.4.5
 
 | Piece | What it does today |
 | --- | --- |
@@ -40,14 +40,14 @@ The ambition is a small, self-contained computer with a proper application ecosy
 | Shell | Text commands, directories, PATH lookup, scripts, and an on-screen keyboard. |
 | Filesystem | Hierarchical ROM and writable SRAM files, binary I/O, chained storage blocks, 16-bit file offsets. |
 | Applications | Independently built GBX executables in `/usr/bin`. Up to six 4 KiB executable banks with explicit far calls. |
-| C environment | Verified freestanding SDCC 4.6.2 SM83 bridge; separate experimental compiler with partial libc, FILE streams and formatting. |
+| C environment | Verified SDCC 4.6.2 SM83 startup, argc/argv and descriptor-based file I/O; separate experimental compiler with partial libc, FILE streams and formatting. |
 | Full-screen terminal | 20×18 cells, positioned text, inverse highlighting, refresh and joypad input; a small curses-style header. |
 | Unix utilities | `wc`, `cmp`, `uniq`, `head`, `tail`, `grep`, `strings` and friends. Some are FUZIX adaptations; others are original, smaller implementations. |
 | System updates | Writable overlays can replace ROM resources and commands. Staging, revision history, rollback and factory restoration are implemented. |
 | Recovery | Immutable factory boot and reset-based detection of interrupted startup or native execution. |
 | Infrared | Experimental single-file transfer, up to 255 bytes. Digital loopback works; actual optical hardware remains untested. |
 
-The current demo save contains **29 native applications**, 22 compiled from C (including three built with SDCC) and seven from assembly. The utilities aren't shell commands pretending to be separate programs. They live in the filesystem and the kernel loads them.
+The current demo save contains **34 native applications**, 27 compiled from C (including eight built with SDCC) and seven from assembly. The utilities aren't shell commands pretending to be separate programs. They live in the filesystem and the kernel loads them.
 
 No multitasking yet. No memory protection, either. The hardware and I have agreed to trust one another, which is a generous arrangement on its part.
 
@@ -71,11 +71,11 @@ The current ROM uses only two ROM banks. A suitably equipped MBC5 cartridge is r
 
 ## Give it a go
 
-Grab the ROM and matching demo save from [**Alpha 0.4.4**](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.4.4), or browse [all the releases](https://github.com/RetroCodeRamen/gbunix/releases).
+Grab the ROM and matching demo save from [**Alpha 0.4.5**](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.4.5), or browse [all the releases](https://github.com/RetroCodeRamen/gbunix/releases).
 
 1. Close your Game Boy emulator.
-2. Rename a copy of `gbunix-0.4.4-demo.sav` to `gbunix-0.4.4.sav`.
-3. Put it beside `gbunix-0.4.4.gbc` (or in your emulator's configured battery-save directory).
+2. Rename a copy of `gbunix-0.4.5-demo.sav` to `gbunix-0.4.5.sav`.
+3. Put it beside `gbunix-0.4.5.gbc` (or in your emulator's configured battery-save directory).
 4. Boot the ROM in Game Boy Color mode.
 
 Back up any existing battery saves first. This is alpha software, and the filesystem layout is allowed to change between releases. Don't reuse old save states.
@@ -93,6 +93,11 @@ wc sample.txt
 uniq -c repeat.txt
 tail -2 sample.txt
 cbank hello
+sdargs one two
+sdwc sample.txt
+sdcp sample.txt copy.txt
+sdcmp sample.txt copy.txt
+sum sample.txt
 sdhello
 sddata
 termdemo
@@ -165,25 +170,37 @@ Save that as `hello.c`, then compile and install it separately:
 
 ```sh
 python3 c_sdk/cc.py hello.c hello.gbx --name hello
-python3 save_tool.py import gbunix-0.4.4-demo.sav hello.gbx myhello new.sav --bin
+python3 save_tool.py import gbunix-0.4.5-demo.sav hello.gbx myhello new.sav --bin
 ```
 
 Copy the new save to the emulator's battery-save location with the emulator closed, boot the ROM, and run `myhello`. No kernel rebuild involved.
 
 The in-tree C compiler is a restricted native-code compiler, not full ISO C. The freestanding SDCC 4.6.2 SM83 profile now compiles, links and executes real C applications, including initialized globals. It is not yet a full libc or POSIX target. The goal is to make a conventional toolchain the normal way to develop applications, rather than maintaining a language implementation just because I accidentally built one.
 
+### A more ordinary C environment
+
+The SDCC profile now accepts main(argc, argv) and familiar open/read/write/close calls. The old wc and cmp adaptations also build with SDCC as sdwc and sdcmp, and sum is a newly adapted public-domain FUZIX utility. The copy program sdcp refuses existing destinations. The 34-app demo has only 18 storage blocks (9,072 payload bytes) left: for serious tinkering use a fresh save and install only the programs you need.
+
+Compile a program that uses argc and argv:
+
+```sh
+python3 c_sdk/sdcc_build.py source.c app.gbx --argv --sdcc /path/to/sdcc
+```
+
+This is a small freestanding libc/POSIX-style subset, not a full standard library. See the SDK guide for restrictions, particularly the small shared kernel/application stack.
+
 ### A slightly more civilized terminal
 
 Run `termdemo`. The entire screen belongs to the application: D-pad changes the highlighted option, A accepts it, B exits. Twenty columns, eighteen rows, and a tiny `curses.h` that knows about positioned text and reverse video. A rather small terminal, even by my standards.
 
-Build the three SDCC demos with an installed SM83-capable compiler:
+Build the eight SDCC programs with an installed SM83-capable compiler:
 
 ```sh
 python3 c_sdk/build_sdcc_apps.py --sdcc /path/to/sdcc
 python3 make_demo_save.py
 ```
 
-The three precompiled binaries are tracked, so the demo save can also be built without SDCC.
+The eight precompiled binaries are tracked, so the demo save can also be built without SDCC.
 
 ### Testing
 

@@ -1,25 +1,102 @@
-GB/UNIX Alpha 0.4.4 — Kitsune, Python 3.12 / pycparser 3.12 / SDCC 4.6.2 / PyBoy 2.9.0
+GB/UNIX Alpha 0.4.5 — Python 3.12 / SDCC 4.6.2 / PyBoy 2.9.0
 
-PASS test.py: 70 shell cases, ROM header, keyboard, filesystem, ABI.
-PASS test_native.py: independent native loader, invalid image rejection, heap and descriptor cleanup, command cover, reset recovery.
-PASS test_banked.py: 24 KiB executable, nested far calls and allocation guards.
-PASS test_c.py: prior C compilation and 23 application cases.
-PASS test_cbank.py: three C banks, file I/O, terminal hooks and cleanup.
-PASS test_bankhooks.py: bank allocator, kernel hooks and startup recovery.
-PASS test_stdio.py: interactive stdin, FILE streams, binary I/O and EOF.
-PASS test_format.py: formatting and stream modes, Intel HEX converter.
-PASS test_history.py: 16 interrupted commit-write snapshots.
-PASS test_covers.py: 17 multi-block eviction interruption snapshots, corruption guards.
-PASS test_dense.py: file boundary and malformed length checks.
-PASS test_slice.py: IR digital loopback and patch checks.
-PASS test_save_tool.py: offline binary import and allocation checks.
-PASS test_043.py: 11 utility cases, initialized data synthetic map, maximum-size cover and rollback.
-PASS test_libc043.py: eight libc helpers.
-PASS test_sdcc_bridge.py: synthetic CRT/input/error tests.
-PASS test_chains.py --quick: chained file I/O, exhaustion, corruption and truncation.
-PASS test_sdcc_real.py: actual SDCC compile/link/pack/run, initialized and BSS globals.
-PASS test_terminal.py: real SDCC menu via curses subset, navigation, inverse text, refresh and VRAM map, raw bounds/active guard and shell restoration.
-PASS test_pyboy.py: actual CGB ROM boot, simulated joypad entry, SDCC hello/initialized, menu selection/exit, file write/read and battery persistence after reopening emulator.
-PASS make_demo_save.py: offline save integrity; 29 executables, 37 files total, 177/240 blocks referenced.
+All 21 suites listed below completed successfully on the final build.
 
-Initial concurrent regression batch hit OS process limits in four compiler tests; all four passed on sequential rerun. Terminal and PyBoy tests were repeated after compiling the final curses menu and rebuilding the demo save. Full 120,960-byte stress allocation not rerun; quick chain exhaustion test passed. Instruction harness has additional SM83 instructions required by actual SDCC; it remains incomplete. PyBoy smoke test is not comprehensive hardware certification. No physical GBC/IR validation; no complete SDCC libc, POSIX or curses compatibility. No new FUZIX source ports this slice.
+--- test.py ---
+PASS: 29 new VFS shell checks, root/bin scrollback, ROM write protection via ABI, writable mounts, 255-byte reads/writes and EOF, highest extent isolation, longer scripts and overflow guard.
+PASS: ROM header/checksums, boot, VRAM banner, keyboard and joypad command entry; 41 shell cases; nested directories, script execution, persistence, full storage and scrollback, fixed-address ABI descriptor allocation/read/write/EOF/overflow/truncate/close/errors.
+
+--- test_043.py ---
+'q\nExit: 0x71'
+PASS: synthetic SDCC-style linker output, actual CRT and stack argument bridge execution, status return, malformed entry/data/initialization checks. SDCC itself not run.
+PASS: 11 demo utility cases; deterministic C builds
+PASS: initialized data, BSS, invalid section rejection (synthetic SDCC link)
+PASS: 24,584-byte cover, 49 blocks, far call to bank 6, reboot, factory restore and rollback
+
+--- test_banked.py ---
+PASS: nested far calls, bank 1 re-entry, terminal hooks from overlays, 24 KiB image, code-bank protection, malformed images, allocation cleanup, reset recovery.
+
+--- test_bankhooks.py ---
+PASS: five zeroed data banks, page isolation and boundaries, exhaustion/free/reuse, fixed ABI calls, hook activation and rollback, native output, factory bypass, reset during hook and boot.
+
+--- test_c.py ---
+PASS: 9 independently compiled C GBX apps; 23 command cases; deterministic recompilation, arguments, file I/O and multi-block counts, binary roundtrip, heap allocation, status, cleanup, reboot, independent user C function, recursion rejection.
+
+--- test_cbank.py ---
+PASS: independently compiled 3-bank C application, deterministic output, argv in primary, nested far call status, invalid bank rejection, filesystem read in bank 3, hooks from C banks, cleanup and overlay signature validation.
+
+--- test_chains.py --quick ---
+PASS: 8,286-byte binary chain, crossing banks, seek/overwrite/append, reboot, short-loader guards, recovery preserves chains, truncate with concurrent descriptors, partial writes/EOF, corruption rejection, legacy save refusal. Full 120,960-byte allocation skipped.
+
+--- test_covers.py ---
+PASS: 4,104-byte native cover, full 4 KiB execution with tail message, source independence, ABI cross-block reads/seek/EOF, write protection, 2-block rollback, oversized/hook/IR guards, corrupt tail/link fallback, factory reset, 17 multi-block eviction power-cut snapshots.
+
+--- test_dense.py ---
+PASS: 12 length boundaries, zero-length transfers, exact EOF, partial pool/file-cap writes, malformed 16-bit block length, offline integrity, stack/cache separation on boundary calls.
+
+--- test_format.py ---
+PASS: literal printf/sprintf/snprintf, signed/unsigned/hex formatting, truncation and zero-size buffer, exact return counts, unsupported formats rejected; stream access modes and clearerr; Intel HEX adapter round-trip and malformed image rejection.
+
+--- test_history.py ---
+PASS: retained history, rollback swap/factory/reboot, safe boot chord and ABI, invalid revision rejection, bounded history eviction and GC, corrupt-journal safe mode and explicit reset; 16 individual commit SRAM-write power-cut snapshots replayed.
+
+--- test_libc043.py ---
+PASS: 8 libc helpers; bounded copy, overlap in both directions, character boundaries, null search
+
+--- test_native.py ---
+PASS: independent GBX binaries, VFS PATH and explicit paths, arguments, file syscalls, heap bounds, chained and max-size native load, malformed image rejection, exit status and descriptor cleanup, executable ROM cover and factory restore, reset-during-app recovery, offline integrity.
+
+--- test_pyboy.py ---
+UserWarning: Using SDL2 binaries from pysdl2-dll 2.32.10
+pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency "Pillow".
+pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency "Pillow". Screenshots disabled
+pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency "Pillow".
+pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency "Pillow". Screenshots disabled
+PASS: PyBoy CGB boot, joypad shell, SDCC hello/data/wc/copy/cmp, full-screen menu, SRAM file write/read and persisted reboot.
+
+--- test_save_tool.py ---
+PASS: offline import, 7,680-byte actual ROM ABI read, unchanged input, chain integrity/cycle detection.
+
+--- test_sdcc_bridge.py ---
+'q\nExit: 0x71'
+PASS: synthetic SDCC-style linker output, actual CRT and stack argument bridge execution, status return, malformed entry/data/initialization checks. SDCC itself not run.
+
+--- test_sdcc_fs.py ---
+sdargs
+sdargs one   two
+/usr/bin/sdargs hello
+sdwc a
+sdwc big
+sdwc empty
+sdwc missing
+sdcp binary copy
+sdcmp binary copy
+sdcmp binary other
+sdcp binary copy
+sdcp binary ./binary
+sdcp binary /boot/version
+sum binary
+sum empty
+sum missing
+PASS: 16 SDCC utility cases, exact binary copy and reboot
+PASS: independent SDCC 600-byte binary read/write, seek, EOF, bounds, access modes, append, truncate, ROM protection and descriptor exhaustion
+PASS: upstream sum adaptation reads interactive stdin until EOF.
+
+--- test_sdcc_real.py ---
+PASS: actual SDCC compilation, linking, packaging, native execution, initialized and zero data.
+
+--- test_slice.py ---
+PASS: staged/persistent/binary covers, immutable factory reads, explicit activation, corrupted stage rejection, corrupted active fallback, slot reclamation, interrupted pointer alias, binary descriptor EOF, bank 15 / block 240, exhaustion.
+PASS: digital IR loopback for empty, binary, 32-byte and 255-byte payloads, bounded LED pulses, CRC corruption rejection, no overwrite, receiver shutdown and RP diagnostic. Analog/physical timing unverified.
+
+--- test_stdio.py ---
+'Enter text:\nqW\nYou typed: qW'
+'B+START ends input\nq\nw\nSaved.'
+independent stream image 3326
+PASS: C stream binary roundtrip, EOF and error flags, append, basename/dirname, real joypad line edit/case/backspace/submit, EOF reset, two-line capture and filesystem integrity.
+
+--- test_terminal.py ---
+PASS: SDCC native menu navigation, inverse text, refresh, key input, shell restoration, bounds and active-app guard.
+
+Demo save: 34 native executables (8 actual SDCC, 19 experimental C compiler, 7 assembly), 42 files, 222/240 allocated storage blocks; offline integrity check passed.
+Full 120,960-byte allocation stress not rerun; quick chain exhaustion test passed. Physical hardware and optical IR remain untested. SDCC is a freestanding single-translation-unit subset, not full libc/POSIX; no dynamic heap in current profile. Use static buffers to avoid fixed-stack overlap. No project-wide license change.

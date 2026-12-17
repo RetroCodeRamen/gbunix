@@ -8,8 +8,13 @@
 #include <fcntl.h>
 #include <stdio.h>
 #include <ctype.h>
+#ifdef __SDCC
+static char buf[128];
+#endif
 int main(int argc,char **argv) {
+#ifndef __SDCC
     char buf[128];
+#endif
     int fd; int got; unsigned int i; int inword=0;
     unsigned int lines=0,words=0,bytes=0;
     if (argc!=2) { puts("wc FILE"); return 2; }

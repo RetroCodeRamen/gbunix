@@ -1,4 +1,4 @@
-# GB/UNIX C SDK — alpha 0.4.4
+# GB/UNIX C SDK — alpha 0.4.5
 
 This is a real experimental native-code compiler for a restricted subset of C. It uses the host C preprocessor and pycparser to parse source, then generates SM83 machine instructions and packages them as GBX/4. It does not execute C on the host, interpret C on the handheld, or select prewritten binary templates. This is not SDCC or a standards-conforming C compiler. A separate freestanding SDCC 4.6.2 SM83 profile is now verified; see 0.4.4 below.
 
@@ -74,6 +74,21 @@ python test_sdcc_real.py /path/to/sdcc
 python test_terminal.py
 ```
 
-The three precompiled programs are sdhello, sddata and termdemo. Build your own via sdcc_build.py source.c app.gbx --sdcc /path/to/sdcc. Requires main(void), not argc/argv; no default SDCC library, general libc, compiler helper library, filesystem bridge or automatic bank linking yet.
+The three original precompiled SDCC programs are sdhello, sddata and termdemo. Build your own via sdcc_build.py source.c app.gbx --sdcc /path/to/sdcc. The original profile uses main(void). See 0.4.5 below for the additional argv and descriptor profile; no default SDCC library or automatic bank linking.
 
 sdcc/curses.h is a single-translation-unit subset: LINES=18, COLS=20, initscr, clear, move, addch, addstr, mvaddch, mvaddstr, refresh, getch, attron/attroff(A_REVERSE), endwin. Printable ASCII, no wrapping or scrolling; clipped writes return ERR. getch maps directions to KEY_UP/DOWN/LEFT/RIGHT, A=LF, B=Escape, Start=CR, Select=Tab; combinations prioritize first recognized key. No WINDOW objects, printw, keypad settings, echo modes or complete curses semantics. Kernel restores shell on return. Existing interim compiler and partial libc still build previous utilities; new FUZIX ports deferred.
+
+## 0.4.5: SDCC application portability
+
+Use --argv for a program declaring int main(int argc, char **argv). argv[0] is the command spelling; spaces split arguments and argv[argc] is NULL. No quoting or expansion. The generated startup copies the argument string before interactive input can modify shell buffers. The older main(void) profile remains available. Code/data are bounded by D040–DBFF / DC00–DFFF in the argv profile. Large buffers must be static: the shared fixed-WRAM stack has only a small margin above the filesystem cache. No dynamic allocation in either SDCC profile.
+
+Headers under sdcc/ now include unistd.h, fcntl.h, stdio.h, string.h and ctype.h. The functions are single-translation-unit static implementations. open(path, flags) supports O_RDONLY, O_WRONLY, O_RDWR, O_CREAT, O_TRUNC, O_APPEND; no permissions argument, O_EXCL or nonblocking. Writable opens on ROM rejected. close, read, write, seek (unsigned absolute position), truncate; file descriptors 3–6; stdin 0 returns at line end, stdout/stderr 1/2 are console text, not redirected byte streams. Read/write counts at most 32767, partial transfers preserved. No errno, FILE streams, printf, lseek, stat or full POSIX. stdio includes puts, putchar, getchar, print and print_uint. string includes strlen, strcmp, memcpy, memset. ctype includes isspace, isdigit, isalpha.
+
+```sh
+python c_sdk/sdcc_build.py source.c app.gbx --argv --sdcc /path/to/sdcc
+python c_sdk/build_sdcc_apps.py --sdcc /path/to/sdcc
+python make_demo_save.py
+python test_sdcc_fs.py /path/to/sdcc
+```
+
+New binaries: sdargs, sdcp, sdwc, sdcmp, sum. The last is an actual upstream FUZIX utility adaptation with public-domain attribution. The earlier wc/cmp adaptations compile unchanged in logic with SDCC; their large buffers are static in the SDCC profile. Legacy commands remain in the demo. No project-wide license change.

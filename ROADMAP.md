@@ -19,7 +19,8 @@ Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-le
 | 0.4.2 | Banked native and C modules, far-call ABI, experimental SDCC linker bridge | Implemented; SDCC invocation unverified |
 | 0.4.3 | Initialized-data bridge, eight libc helpers, FUZIX uniq adaptation, tail/strings, six-bank executable covers | Implemented; actual SDCC still blocked |
 | 0.4.4 | Verified SDCC, curses-style terminal, PyBoy smoke test | Implemented |
-| 0.4.5 | SDCC libc/POSIX file bridges, genuine utility ports, further terminal apps | Next |
+| 0.4.5 | SDCC argv, file descriptor bridges, two migrated FUZIX adaptations and new sum port | Implemented |
+| 0.4.6 | SDCC linked libc, FILE streams and smaller executable/storage footprint; more ports | Next |
 | 0.5 | Cooperative scheduler and IPC | Planned |
 | 0.6 | Serial and IR device drivers, DEVFS, PROCFS, file/patch transport with ACK and retries, optional external storage | Planned |
 | 0.7 | Native graphical toolkit | Planned |
@@ -139,3 +140,7 @@ We control the whole project and there are no external consumers yet. Break inte
 ## 0.4.4 outcome
 
 Real SDCC 4.6.2 freestanding compiler/linker/loader path verified, including initialized and BSS data. Four native terminal calls and four SDCC wrappers, small curses-style header and independent interactive menu. 29 executables in demo save. PyBoy 2.9.0 verified actual ROM boot, joypad, SDCC demos, menu, SRAM write/read and persistence. Full libc/POSIX, new upstream ports, multitasking and physical hardware validation remain future work.
+
+## 0.4.5 outcome
+
+Eight actual SDCC programs, 34 native apps overall. Conventional argument startup, 9 stack-call filesystem bridges, access-mode enforcement, binary chunking, absolute seek, truncate and append. New upstream sum adaptation retains original public-domain notice; wc/cmp adaptations compile with both compilers. Full POSIX, FILE/printf for SDCC, automatic bank linking and deeper terminal apps remain deferred. Prioritize smaller SDCC images and library linking before scheduling.

@@ -19,3 +19,9 @@ Reference: https://github.com/EtchedPixels/FUZIX (project has since moved to Cod
 ### 0.4.3 additions
 - `uniq`: adaptation of the public-domain two-line-buffer algorithm by John Woods (02/08/86), published in [FUZIX Applications/util/uniq.c](https://github.com/EtchedPixels/FUZIX/blob/master/Applications/util/uniq.c). The new implementation uses bounded 129-byte buffers and numeric descriptor reads, supports one of -c/-d/-u, requires an explicit file, rejects binary and overlong lines, and handles an unterminated last line. Not an unmodified upstream build.
 - `tail`, `strings`: original GB/UNIX C utilities, not upstream source ports.
+
+## 0.4.5: SDCC ports
+
+- wc and cmp: the existing FUZIX-derived application sources are now compiled with real SDCC 4.6.2 using the new descriptor and argv headers; only buffer storage changes for SDCC. Installed as sdwc and sdcmp alongside the experimental compiler binaries.
+- sum: directly adapted from [FUZIX Applications/util/sum.c](https://github.com/EtchedPixels/FUZIX/blob/master/Applications/util/sum.c), upstream Git blob 92505db362977155f1cdc884d87b0921564f7f82. Original author Martin C. Atkins (public domain, notice must be retained without alteration); stdio removed by Alan Cox, 2015. Original notice preserved verbatim in sdcc/ports/sum.c. Retains rotating 16-bit checksum, stdin/file arguments, 512-byte block counts and fixed-width decimal output. Replaces long size and division with incremental block counting and division-free formatting for freestanding SM83. No upstream GPL code added.
+- sdcp and sdargs: original GB/UNIX examples, not upstream ports. Copy refuses any existing destination.

@@ -1,4 +1,4 @@
-# GB/UNIX Alpha 0.4.4 — experimental SM83 ABI v4
+# GB/UNIX Alpha 0.4.5 — experimental SM83 ABI v4
 
 This is an original, fixed-address jump table, not FUZIX or POSIX binary compatibility. Each entry is a three-byte JP instruction; callers use CALL to the table address. The ABI is available to trusted ROM and independently loaded GBX applications after OS initialization. All registers and flags are volatile unless a result is specified. Calls are synchronous, non-reentrant, and expect the OS memory map, SRAM enabled in bank 0, ROM bank 1 mapped at 0x4000, and a valid stack. No memory protection or pointer validation. Callers must provide valid buffers and NUL-terminated paths. The OS is not interrupt-safe. ABI version 4 is experimental and may change before stable release.
 
@@ -120,3 +120,21 @@ C SDK `far_call(bank)` targets D000 in that bank and returns 0..255 or -1 on inv
 | 305D | SDCC gb_key | none | DE=mask or -1 |
 
 Raw calls require an active native application; failure is A=255/carry set. The screen buffer at C100 has 360 cells, separate from shell scrollback. Clear fills spaces; cell accepts rows 0–17, columns 0–19, ASCII 32–126 with optional bit 7 inverse. Invalid coordinates or characters are rejected before writing. Refresh copies to the hardware map. Key waits for release, a fresh nonzero mask, then release; right=1, left=2, up=4, down=8, A=16, B=32, Select=64, Start=128. Shell banner and controls restore on native return. No scrolling or asynchronous events. SDCC wrappers use __sdcccall(0) and reject nonzero high argument bytes for cell. See c_sdk/sdcc/curses.h for source-level helpers.
+
+## 0.4.5 SDCC filesystem extension
+
+| Address | SDCC call(0) stack arguments (16-bit words) | DE return |
+|---|---|---|
+| 3060 | open(path) | raw fd 0–3 or -1 |
+| 3063 | create(path) | raw fd 0–3 or -1 |
+| 3066 | close(fd) | 0 or -1 |
+| 3069 | read(fd, buffer, count) | 0–255 or -1 |
+| 306C | write(fd, buffer, count) | 0–255 or -1 |
+| 306F | seek(fd, absolute offset) | 0 or -1 |
+| 3072 | end(fd) | 0 or -1 |
+| 3075 | truncate(fd) | 0 or -1 |
+| 3078 | resolve(path) | VFS ID 0–255 or -1 |
+
+All raw calls are trusted, synchronous and non-reentrant. Counts above 255 and descriptor words with a nonzero high byte are rejected. Root resolve ID 255 is distinct from -1. The C wrapper adds descriptors 0/1/2 for streams, translates file descriptors 3–6, enforces access modes and splits reads/writes up to 32767 bytes into kernel-sized chunks. Seek is absolute, not POSIX lseek. No pointer isolation.
+
+The optional SDCC --argv profile links code at D040–DBFF and reserves DC00–DFFF for static data, including startup arrays. Startup copies the command name and arguments from C020 and CC40, splits spaces, and constructs a null-terminated argv vector; shell input is limited to 37 characters, no quoting or expansion. Full 4 KiB GBX image reserved, no heap. The main(void) profile still uses DF00 data base. Use static buffers, not large stack locals: the stack starts at D000 and shares fixed WRAM above the CD00–CEFF filesystem cache. Deep recursion or large locals can corrupt kernel state.

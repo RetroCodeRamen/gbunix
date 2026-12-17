@@ -709,5 +709,16 @@
 6639 term_sdcc_cell
 665d term_sdcc_key
 6667 term_sdcc_fail
+666b sd_open
+6678 sd_create
+6685 sd_resolve
+6692 sd_close
+66a3 sd_end
+66b4 sd_truncate
+66c5 sd_read
+66e3 sd_write
+6701 sd_seek
+6712 sd_result
+6719 sd_fail
 2000 font
 3000 abi_table

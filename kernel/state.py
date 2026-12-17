@@ -1,6 +1,6 @@
 """Shared runtime addresses and console geometry, not an allocator.
 
-Only cross-component fields audited in 0.6.5.2 are defined here.
+Only cross-component fields audited in 0.6.5.3 are defined here.
 Addresses are CPU addresses in fixed WRAM unless otherwise noted.
 """
 GROUP_ACTIVE = 0xc680

@@ -8,7 +8,7 @@ P=Path(__file__).resolve().parent.parent
 sources=[P/'c_sdk/banked_examples'/n for n in ('main.c','second.c','third.c')]
 app=pack_banked([compile_file(p,overlay=i!=0)[8:] for i,p in enumerate(sources)])
 assert app==(P/'apps/cbank').read_bytes()
-s=bytearray((P/'dist'/'gbunix-0.6.5.2-demo.sav').read_bytes());c=CPU(s).boot();expect='hello\nC bank 2\nC bank 3 read OK\nC bank 2 restored\nC bank 1 restored';assert c.command('cbank hello')==expect;assert not any(c.m[0xc090:0xc0a0:4]);assert c.wbank==1 and c.m[0xcb6c]==0
+s=bytearray((P/'dist'/'gbunix-0.6.5.3-demo.sav').read_bytes());c=CPU(s).boot();expect='hello\nC bank 2\nC bank 3 read OK\nC bank 2 restored\nC bank 1 restored';assert c.command('cbank hello')==expect;assert not any(c.m[0xc090:0xc0a0:4]);assert c.wbank==1 and c.m[0xcb6c]==0
 assert c.command('patch stage /lib/putc.hook upper')=='Patch staged.';assert c.command('patch commit /lib/putc.hook')=='Patch active.';assert c.command('cbank hello')==expect.upper();assert c.wbank==1;assert not inspect(c.sram)[2]
 with TemporaryDirectory() as t:
  p=Path(t)/'invalid.c';p.write_text('int main(int argc,char **argv){return argc;}')

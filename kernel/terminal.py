@@ -2,18 +2,19 @@
 from kernel.state import GROUP_ACTIVE, CURRENT_PID, NATIVE_ACTIVE
 def build_terminal(g):
  globals().update(g)
+ label('terminal_owner'); get(GROUP_ACTIVE); emit(0xb7); jz('terminal_native'); get(CURRENT_PID); cp(1); jnz('syserr'); label('terminal_native'); get(NATIVE_ACTIVE); emit(0xb7); jz('syserr'); zero(); ret()
  # Native app only: shell owns the screen otherwise. No direct VRAM writes except render.
- label('term_clear'); get(GROUP_ACTIVE); emit(0xb7); jz('term_clear_owner'); get(CURRENT_PID); cp(1); jnz('syserr'); label('term_clear_owner'); get(NATIVE_ACTIVE); emit(0xb7); jz('syserr'); hl(SCREEN); bc(360)
+ label('term_clear'); call('terminal_owner'); jc('syserr'); hl(SCREEN); bc(360)
  label('term_clear_loop'); ld(32); emit(0x22,0x0b,0x78,0xb1); jnz('term_clear_loop'); call('color_clear'); zero(); ret()
  # B=row C=column A=ASCII tile (bit 7 selects inverse). Preserve bounds.
- label('term_cell'); emit(0x57); get(GROUP_ACTIVE); emit(0xb7); jz('term_cell_owner'); get(CURRENT_PID); cp(1); jnz('syserr'); label('term_cell_owner'); get(NATIVE_ACTIVE); emit(0xb7); jz('syserr')
+ label('term_cell'); emit(0x57); call('terminal_owner'); jc('syserr')
  emit(0x78); cp(18); jnc('syserr'); emit(0x79); cp(20); jnc('syserr')
  emit(0x7a,0xe6,127); cp(32); jc('syserr'); cp(127); jnc('syserr')
  # Save tile on fixed kernel stack, compute y*20+x with a bounded loop.
  emit(0xd5); hl(SCREEN); de(20); emit(0x78,0xb7); jz('term_col')
  label('term_row'); emit(0x19,0x3d); jnz('term_row')
  label('term_col'); emit(0x59,0x16,0,0x19,0xd1,0x72); zero(); ret()
- label('term_refresh'); get(GROUP_ACTIVE); emit(0xb7); jz('term_refresh_owner'); get(CURRENT_PID); cp(1); jnz('syserr'); label('term_refresh_owner'); get(NATIVE_ACTIVE); emit(0xb7); jz('syserr'); call('render'); call('color_render'); zero(); ret()
+ label('term_refresh'); call('terminal_owner'); jc('syserr'); call('render'); call('color_render'); zero(); ret()
  # Wait for a fresh press and its release; return the raw joypad mask in A.
  label('term_key'); get(GROUP_ACTIVE); emit(0xb7); jnz('syserr'); get(NATIVE_ACTIVE); emit(0xb7); jz('syserr'); call('stdin_release')
  label('term_poll'); call('stdin_frame'); call('joy'); emit(0xb7); jz('term_poll')

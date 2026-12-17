@@ -271,8 +271,12 @@ This series follows 0.6.9, not a rollback. Historical tags remain intact. This s
 
 - 0.6.5.1: separate boot, shell UI, console core, command dispatch and SRAM geometry emitters.
 - 0.6.5.2: centralize shared ownership state, validate selected WRAM reservations and test terminal ownership (implemented).
-- 0.6.5.3: session-wide scrollback (target 128 lines), command history (32 commands initially), line editing and history navigation, subject to WRAM budget.
-- 0.6.5.4 onward: independent default gsh executable, boot selection, foreground process lifecycle and alternate shells; retain immutable recovery shell.
+- 0.6.5.3: terminal service boundary, retain 32 lines (implemented).
+- 0.6.5.4: native process execution and lifecycle.
+- 0.6.5.5: independent G-Shell executable.
+- 0.6.5.6: init and configurable default shell; immutable recovery.
+- 0.6.5.7: session scrollback, command history and editing.
+- 0.6.5.8: structural integration and validation.
 - 0.7: native graphics, primitives, events, windowing, C SDK, optional desktop shell, file manager, launcher, editor.
 - 0.8: link-port driver, programmable IR sensor/LED, reliable GBC-to-GBC IR transfers, GB Dock firmware/protocol, I2C keyboard/mouse, storage, networking and physical integration. Dock hotplug must hide the on-screen keyboard only when a physical keyboard is available, reclaim the display, map buttons to secondary functions, support Up/Down command history and independent scrolling, restore handheld input on disconnect. Verify electrical levels and synchronous serial timing.
 - 0.9: native assembler/linker, GBX packaging, C-subset compiler and integrated editor; works without dock.

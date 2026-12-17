@@ -187,3 +187,7 @@ PASS: test_state, test_terminal, test, test_history, test_sram_capacity,
 test_sram_probe, test_slice, test_sram32, test_pyboy.
 Physical hardware and remaining compiler-dependent suites not run.
 Pillow unavailable in PyBoy environment; no new screenshots.
+
+=== 0.6.5.3 ===
+PASS: test_console_service, test_state, test_terminal, test, test_pyboy, test_sram32.
+Physical hardware and remaining compiler-dependent suites not run.

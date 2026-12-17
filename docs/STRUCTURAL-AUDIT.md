@@ -20,3 +20,7 @@ Next audit: inventory cross-module calls and WRAM; separate console and shell in
 Centralized the six cross-component ownership flags and console geometry in kernel/state.py. Build-time validation checks seven selected fixed-WRAM reservations; this is not an exhaustive map or runtime isolation. Before changing the version, both ROM profiles and generated metadata matched the preceding build byte-for-byte. The new test_state suite exercises initial ownership and the actual terminal clear permission matrix. The scheduler, ABI and filesystem remain unchanged.
 
 Next: session scrollback. The existing 640-byte output buffer occupies C400–C67F. A 128-line buffer would consume 2560 bytes, more than can fit there. Do not claim free banked WRAM: banks 2–6 have application/task roles and bank 7 is reserved for hooks. Audit a dedicated backing allocation and explicitly preserve the foreground/background contract.
+
+## 0.6.5.3 — terminal service boundary
+
+Recovery shell presentation is in kernel/shell_view.py. Console output, LCD rendering and viewport operations remain in kernel/console_core.py. The shell and blocking input editor use common console_up/down/tail operations. Native drawing and palette APIs share terminal_owner. No extra WRAM, public ABI changes or filesystem changes. The output buffer remains 32 lines per command; session history is deferred. The initial source extraction was byte-identical before the interface changes.

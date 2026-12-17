@@ -1,6 +1,6 @@
 """v9 metadata, v8 migration safety, full record and overlay boundaries."""
 from test import CPU,sym
-from save_tool import inspect,migrate_v8,N,REC,MAP,record,import_file
+from save_tool import inspect,migrate_v8,N,REC,MAP,record,import_file,migrate_v9,addr
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import subprocess,sys
@@ -11,16 +11,26 @@ assert c.command('mkdir source')=='Saved.'
 assert c.command('write source/main.c int x;')=='Saved.'
 assert c.command('write /etc/config safe')=='Saved.'
 s=import_file(c.sram,'myapp',b'\x01\x02\x03',N+5)
-old=bytearray(s);old[:8192]=bytes(8192);old[:4]=b'GBU\x08'
-old[0xc10:0xc10+240]=s[MAP:MAP+240]
+legacy=bytearray(s);legacy[3]=9
+for i,(_,_,data) in inspect(s)[0].items():
+ p=REC+i*64
+ if legacy[p+12]:continue
+ b=next(j for j in range(1,241) if not legacy[MAP+j-1]);q=addr(b)
+ legacy[MAP+b-1]=1;legacy[q:q+512]=bytes(512)
+ legacy[q:q+5]=bytes((len(data),0,sum(data)&255,0,0))
+ legacy[q+5:q+5+len(data)]=data;legacy[q+510]=255
+ legacy[p+12:p+62]=bytes(50);legacy[p+12]=b
+assert inspect(migrate_v9(legacy))[0]==inspect(s)[0]
+old=bytearray(legacy);old[:8192]=bytes(8192);old[:4]=b'GBU\x08'
+old[0xc10:0xc10+240]=legacy[MAP:MAP+240]
 for i in range(48):
- r=bytearray(record(s,i))
+ r=bytearray(record(legacy,i))
  if r[0] and N<=r[62]<N+64:r[62]-=64
  old[REC+i*64:REC+(i+1)*64]=r
 snapshot=bytes(old)
 d=CPU(old);d.until(sym['oldsavehalt']);assert bytes(d.sram)==snapshot
 new=migrate_v8(old)
-assert bytes(old)==snapshot and new==s
+assert bytes(old)==snapshot and inspect(new)[0]==inspect(s)[0]
 assert new[8192:]==old[8192:]
 d=CPU(new).boot()
 assert d.command('cat source/main.c')=='int x;'

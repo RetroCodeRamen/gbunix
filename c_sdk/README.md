@@ -1,4 +1,4 @@
-# GB/UNIX C SDK — alpha 0.6.3
+# GB/UNIX C SDK — alpha 0.6.4
 
 This is a real experimental native-code compiler for a restricted subset of C. It uses the host C preprocessor and pycparser to parse source, then generates SM83 machine instructions and packages them as GBX/4. It does not execute C on the host, interpret C on the handheld, or select prewritten binary templates. This is not SDCC or a standards-conforming C compiler. A separate freestanding SDCC 4.6.2 SM83 profile is now verified; see 0.4.4 below.
 
@@ -167,3 +167,7 @@ All 41 factory GBX files are immutable /usr/bin entries. Open/read/seek/close wo
 ## 0.6.3: writable storage v9
 
 112 writable records; 65,520-byte ordinary file maximum; same 240-block pool and 16-bit offsets. File IDs are opaque, not stable across alpha versions. Use matching v9 saves. The offline migration command converts intact v8 ordinary files, not patch history. Existing descriptor APIs remain unchanged. Test the full pool with test_chains.py (no --quick), and migration/directory capacity with test_storage_v9.py.
+
+## 0.6.4: inline storage and publication
+
+New files up to 47 bytes use no data blocks. gb_publish(temp,target) in unistd.h replaces an existing writable ordinary file using the journal. Distinct files, all descriptors closed, no active group; returns 0 or -1. Validate compiler output before publication. For first build, explicitly create an empty target or use shell rename. Use v10 saves; migrate-v8 and migrate-v9 produce a new checked save. Run test_inline_publish.py with SDCC.

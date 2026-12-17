@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Offline v9 SRAM checker and /home file importer. Never edits input saves."""
+"""Offline v10 SRAM checker and /home file importer. Never edits input saves."""
 import argparse
 from pathlib import Path
 SIZE=131072; MAP=0x1c10; REC=16; N=112; PATCH=0x1f00; HIST=0x1d10; J=0x1d00
-ROM=Path(__file__).with_name('gbunix-0.6.3.gbc').read_bytes()
+ROM=Path(__file__).with_name('gbunix-0.6.4.gbc').read_bytes()
 ROMRECS=[ROM[i:i+64] for i in range(0x4000,0x5000,64) if ROM[i]]
 def addr(i):return (1+(i-1)//16)*8192+((i-1)%16)*512
 def record(s,i):return s[REC+i*64:REC+(i+1)*64]
 def inspect(s):
- if len(s)!=SIZE or s[:4]!=b'GBU\x09':raise ValueError('Not an initialized raw 128 KiB v9 save')
- if s[J+8]:raise ValueError('Pending/faulted journal: boot ROM recovery first')
+ if len(s)!=SIZE or s[:4]!=b'GBU\x0a':raise ValueError('Not an initialized raw 128 KiB v10 save')
+ if s[J+8] or s[0x1e05]:raise ValueError('Pending/faulted journal: boot ROM recovery first')
  claimed={};files={};errors=[]
  def claim(i,owner,cover=0):
   data=bytearray();seen=set()
@@ -36,7 +36,12 @@ def inspect(s):
   key=(parent,bytes(raw))
   if key in siblings:errors.append(f'record {i}: duplicate sibling name')
   siblings.add(key)
-  if kind==1:files[i]=(name,parent,claim(r[12],f'file {i}:{name}'))
+  if kind==1:
+   if r[12]:data=claim(r[12],f'file {i}:{name}')
+   else:
+    n=r[13];data=bytes(r[15:15+n])
+    if n>47 or sum(data)&255!=r[14]:errors.append(f'record {i}: invalid inline length/checksum')
+   files[i]=(name,parent,data)
   elif kind!=2:errors.append(f'record {i}: invalid kind {kind}')
   if parent!=255:
    pr=records.get(parent,b'') if parent<N else ROMRECS[parent-N] if parent-N<len(ROMRECS) else b''
@@ -66,13 +71,15 @@ def import_file(s,name,data,parent=4):
  if not 1<=len(n)<=11 or any(x<=32 or x>=127 or x==47 for x in n) or name in ('.','..'):raise ValueError('Use 1–11 ASCII filename characters, no spaces or slashes')
  if any(record(s,i)[0] and record(s,i)[62]==parent and record(s,i)[:12].split(b'\0')[0]==n for i in range(N)):raise ValueError('Destination already exists')
  slot=next((i for i in range(N) if not record(s,i)[0]),None)
- free=[i for i in range(1,241) if not s[MAP+i-1]];need=max(1,(len(data)+503)//504)
+ free=[i for i in range(1,241) if not s[MAP+i-1]];need=0 if len(data)<=47 else (len(data)+503)//504
  if len(data)>65520:raise ValueError('File exceeds 65,520 bytes')
  if slot is None or len(free)<need:raise ValueError('Insufficient free records or blocks')
  s=bytearray(s);ids=free[:need]
  for j,i in enumerate(ids):
   part=data[j*504:(j+1)*504];p=addr(i);s[p:p+512]=bytes(512);s[p:p+5]=bytes((len(part)&255,0,sum(part)&255,0,len(part)>>8));s[p+5:p+5+len(part)]=part;s[p+509]=ids[j+1] if j+1<need else 0;s[p+510]=s[p+509]^255;s[MAP+i-1]=1
- p=REC+slot*64;s[p:p+64]=bytes(64);s[p:p+len(n)]=n;s[p+12]=ids[0];s[p+62:p+64]=bytes((parent,1));assert not inspect(s)[2];return s
+ p=REC+slot*64;s[p:p+64]=bytes(64);s[p:p+len(n)]=n;s[p+12]=ids[0] if ids else 0
+ if not ids:s[p+13]=len(data);s[p+14]=sum(data)&255;s[p+15:p+15+len(data)]=data
+ s[p+62:p+64]=bytes((parent,1));assert not inspect(s)[2];return s
 
 def migrate_v8(s):
  """Convert an intact, cover-free v8 save to v9 without altering data banks.
@@ -82,11 +89,12 @@ def migrate_v8(s):
  if len(s)!=SIZE or s[:4]!=b'GBU\x08':raise ValueError('Expected raw 128 KiB v8 save')
  if s[4] or s[5] or s[0xd08]:raise ValueError('v8 save needs recovery with its original ROM before migration')
  if any(s[0xd10:0xd10+3*64]) or any(s[0x1f00:0x1f00+2*64]):raise ValueError('v8 save contains patch revisions; preserve it and export files with the original release first')
- out=bytearray(s);out[:8192]=bytes(8192);out[:4]=b'GBU\x09'
+ out=bytearray(s);out[:8192]=bytes(8192);out[:4]=b'GBU\x0a'
  out[MAP:MAP+240]=s[0xc10:0xc10+240]
  for i in range(48):
   r=bytearray(record(s,i))
   if not r[0]:continue
+  if r[63]==1 and not r[12]:raise ValueError("v8 file has no block")
   parent=r[62]
   if 48<=parent<112:r[62]=parent+64
   elif parent>=48 and parent!=255:raise ValueError(f'Invalid v8 parent ID: {parent}')
@@ -94,12 +102,35 @@ def migrate_v8(s):
  files,_,errors=inspect(out)
  if any(len(data)>64512 for _,_,data in files.values()):errors.append('Invalid v8 file length')
  if errors:raise ValueError('v8 integrity check failed: '+'; '.join(errors))
+ return compact_small(out)
+
+def compact_small(s):
+ """Offline compaction of checked chain-backed tiny files."""
+ files,_,errors=inspect(s)
+ if errors:raise ValueError('; '.join(errors))
+ out=bytearray(s)
+ for i,(_,_,data) in files.items():
+  p=REC+i*64;head=out[p+12]
+  if head and len(data)<=47:
+   out[MAP+head-1]=0;out[p+12:p+62]=bytes(50)
+   out[p+13]=len(data);out[p+14]=sum(data)&255;out[p+15:p+15+len(data)]=data
+ assert not inspect(out)[2]
  return out
+
+def migrate_v9(s):
+ if len(s)!=SIZE or s[:4]!=b'GBU\x09':raise ValueError('Expected raw 128 KiB v9 save')
+ if s[4] or s[5] or s[J+8]:raise ValueError('Recover v9 with its original ROM first')
+ if any(s[HIST:HIST+192]) or any(s[PATCH:PATCH+128]):raise ValueError('v9 contains patch revisions; export with original ROM first')
+ for i in range(N):
+  r=record(s,i)
+  if r[0] and r[63]==1 and not r[12]:raise ValueError('v9 file has no block')
+ out=bytearray(s);out[3]=10
+ return compact_small(out)
 
 def import_home(s,name,data):return import_file(s,name,data,4)
 
 def main():
- a=argparse.ArgumentParser(description=__doc__);sub=a.add_subparsers(dest='cmd',required=True);c=sub.add_parser('check');c.add_argument('save',type=Path);i=sub.add_parser('import');i.add_argument('save',type=Path);i.add_argument('input',type=Path);i.add_argument('name');i.add_argument('output',type=Path);i.add_argument('--bin',action='store_true',help='install in /usr/bin');m=sub.add_parser('migrate-v8',help='convert intact v8 user files into a new v9 save');m.add_argument('save',type=Path);m.add_argument('output',type=Path);args=a.parse_args()
+ a=argparse.ArgumentParser(description=__doc__);sub=a.add_subparsers(dest='cmd',required=True);c=sub.add_parser('check');c.add_argument('save',type=Path);i=sub.add_parser('import');i.add_argument('save',type=Path);i.add_argument('input',type=Path);i.add_argument('name');i.add_argument('output',type=Path);i.add_argument('--bin',action='store_true',help='install in /usr/bin');m=sub.add_parser('migrate-v8',help='convert intact v8 user files into a new v10 save');m.add_argument('save',type=Path);m.add_argument('output',type=Path);m=sub.add_parser('migrate-v9');m.add_argument('save',type=Path);m.add_argument('output',type=Path);args=a.parse_args()
  try:
   s=args.save.read_bytes()
   if args.cmd=='check':
@@ -107,10 +138,10 @@ def main():
    for _,(name,parent,data) in files.items():print(f'{name:11} {len(data):6} B parent={parent}')
    for e in errors:print('ERROR:',e)
    return int(bool(errors))
-  if args.cmd=='migrate-v8':
-   out=migrate_v8(s)
+  if args.cmd in ('migrate-v8','migrate-v9'):
+   out=(migrate_v8 if args.cmd=='migrate-v8' else migrate_v9)(s)
    with args.output.open('xb') as f:f.write(out)
-   print(f'Migrated v8 user files into {args.output}; original unchanged');return 0
+   print(f'Migrated user files into {args.output}; original unchanged');return 0
   out=import_file(s,args.name,args.input.read_bytes(),(N+5) if args.bin else 4);
   with args.output.open('xb') as f:f.write(out)
   print(f'Imported {args.name} into {args.output}');return 0

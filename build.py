@@ -49,9 +49,9 @@ def node(name,parent=ROOT,kind=2,text=''):
  i=N+len(romnodes); romnodes.append((name,parent,kind,text)); return i
 BIN=node('bin'); BOOT=node('boot'); LIB=node('lib'); ETC=node('etc'); USR=node('usr'); USRBIN=node('bin',USR); DEV=node('dev'); PROC=node('proc')
 for command in COMMANDS: node(command,BIN,1,'builtin '+command)
-node('version',BOOT,1,'GB/UNIX alpha 0.6.3')
+node('version',BOOT,1,'GB/UNIX alpha 0.6.4')
 node('kernel.info',BOOT,1,'SM83 ROM kernel; ABI 4')
-node('abi',LIB,1,'CALL $3000; 65 entry points; ABI 4')
+node('abi',LIB,1,'CALL $3000; 66 entry points; ABI 4')
 node('README',DEV,1,'Character devices: null, zero.')
 node('README',PROC,1,'Live kernel and process views.')
 # Append new ROM records only: existing ROM directory and file IDs stay stable.
@@ -97,10 +97,10 @@ ld(1); ldhput(0x4f); hl(0x9800); bc(2048); label('attrclear'); zero(); emit(0x22
 hl(0xc000); bc(0x300); label('wclear'); zero(); emit(0x22,0x0b,0x78,0xb1); jnz('wclear')
 # Enable cartridge SRAM; initialize only on missing signature.
 ld(0x0a); put(0x0000); ld(1); put(0x2000); zero(); put(0x3000); put(0x4000)
-get(0xa000); cp(0x47); jnz('initfs'); get(0xa001); cp(0x42); jnz('initfs'); get(0xa002); cp(0x55); jnz('initfs'); get(0xa003); cp(9); jz('fsready'); jp('oldsave')
+get(0xa000); cp(0x47); jnz('initfs'); get(0xa001); cp(0x42); jnz('initfs'); get(0xa002); cp(0x55); jnz('initfs'); get(0xa003); cp(10); jz('fsready'); jp('oldsave')
 label('initfs'); hl(0xa000); bc(8192); label('fsclear'); zero(); emit(0x22,0x0b,0x78,0xb1); jnz('fsclear'); copy('homestr',REC+4*STRIDE); ld(ROOT); put(REC+4*STRIDE+62); ld(2); put(REC+4*STRIDE+63)
-for i,v in enumerate([0x47,0x42,0x55,9]): ld(v); put(0xa000+i)
-label('fsready'); call('boot_begin'); call('history_boot'); call('app_boot'); call('factory_init'); call('boot_guard'); ld(4); put(CWD); hl(SCREEN); bc(360); label('screenclear'); ld(32); emit(0x22,0x0b,0x78,0xb1); jnz('screenclear')
+for i,v in enumerate([0x47,0x42,0x55,10]): ld(v); put(0xa000+i)
+label('fsready'); call('boot_begin'); call('history_boot'); call('publish_replay'); call('app_boot'); call('factory_init'); call('boot_guard'); ld(4); put(CWD); hl(SCREEN); bc(360); label('screenclear'); ld(32); emit(0x22,0x0b,0x78,0xb1); jnz('screenclear')
 copy('banner',SCREEN); copy('rule',SCREEN+20); copy('controls1',SCREEN+320); copy('controls2',SCREEN+340); call('clearout'); printstr('welcome'); get(SAFE); emit(0xb7); jz('bootnormalmsg'); printstr('safebanner'); label('bootnormalmsg'); call('drawui'); call('render'); ld(0x91); ldhput(0x40)
 call('boot_success')
 # Incompatible signed saves are never silently reformatted.
@@ -155,7 +155,7 @@ label('record'); cp(N); jnc('romrecord'); de(REC); jp('recordaddr')
 label('romrecord'); cp(FSTART); jnc('factory_record'); emit(0xd6,N); de('rom_records')
 label('recordaddr'); emit(0x6f,0x26,0,0x29,0x29,0x29,0x29,0x29,0x29,0x19); ret()
 # A=VFS ID -> HL=cache or ROM data; DLEN=length; bank 0 restored.
-label('data'); put(DID); cp(FSTART); jnc('factory_large_data'); cp(VSTART); jnc('virtual_data'); cp(N); jnc('romdata'); call('record'); de(12); emit(0x19,0x7e); jp('loadblock')
+label('data'); put(DID); cp(FSTART); jnc('factory_large_data'); cp(VSTART); jnc('virtual_data'); cp(N); jnc('romdata'); call('record'); de(12); emit(0x19,0x7e,0xb7); jnz('loadblock'); get(DID); jp('inline_load')
 label('romdata'); get(SAFE); emit(0xb7); jnz('factorydata'); get(DID); call('patchaddr'); emit(0x7e,0xb7); jz('factorydata'); call('loadblock'); get(DID); call('validatecover'); jc('factorydata'); hl(CACHE); ret()
 label('factorydata'); zero(); put(SLOT); put(DLENHI); get(DID); call('record'); de(12); emit(0x19,0xe5); call('strlen'); put(DLEN); emit(0xe1); ret()
 # Bounded NUL length for legacy data and ROM text. A=count, max 255.
@@ -196,7 +196,7 @@ label('resslash'); emit(0x23); jp('resloop'); label('rescurrent'); get(PARENT); 
 label('pathptr'); get(PATHPTR); emit(0x6f); get(PATHPTR+1); emit(0x67); ret()
 label('freefile'); zero(); put(IDX); label('freeloop'); get(IDX); call('record'); emit(0x7e,0xb7); jz('freefound'); get(IDX); emit(0x3c); put(IDX); cp(N); jc('freeloop'); emit(0x37); ret(); label('freefound'); get(IDX); emit(0xb7); ret()
 # create after failed resolve, OP=type. A=index, carry on failure.
-label('create'); get(JFAULT); emit(0xb7); jnz('createfail'); call('writable_parent'); jc('createfail'); call('freefile'); jc('createfail'); put(TARGET); zero(); put(SLOT); get(OP); cp(1); jnz('create_meta'); call('alloc'); jc('createfail'); put(SLOT); zero(); put(DLEN); put(DLENHI); call('saveblock'); label('create_meta'); get(TARGET); call('record'); emit(0xe5,0x54,0x5d); hl(NAME); call('copyz'); emit(0xe1); de(12); emit(0x19); get(SLOT); emit(0x77); de(50); emit(0x19); get(PARENT); emit(0x22); get(OP); emit(0x77); get(TARGET); emit(0xb7); ret(); label('createfail'); emit(0x37); ret()
+label('create'); get(JFAULT); emit(0xb7); jnz('createfail'); call('writable_parent'); jc('createfail'); call('freefile'); jc('createfail'); put(TARGET); zero(); put(SLOT); label('create_meta'); get(TARGET); call('record'); emit(0xe5,0x54,0x5d); hl(NAME); call('copyz'); emit(0xe1); de(12); emit(0x19); zero(); emit(0x22,0x22,0x22); de(47); emit(0x19); get(PARENT); emit(0x22); get(OP); emit(0x77); get(TARGET); emit(0xb7); ret(); label('createfail'); emit(0x37); ret()
 label('do_cd'); call('getarg'); call('resolve'); jc('notfound'); put(TARGET); call('type'); cp(2); jnz('notdir'); get(TARGET); put(CWD); jp('do_pwd')
 # Recursively print parent names (bounded by record count; valid tree has no cycles).
 label('do_pwd'); get(CWD); cp(ROOT); jnz('pwdchild'); ld(47); call('putc'); ret(); label('pwdchild'); call('printpath'); ret()
@@ -248,7 +248,7 @@ label('syserr'); ld(255); emit(0x37); ret()
 # Run a stored semicolon-delimited shell script, copied to WRAM before execution.
 # No recursive run, so the one script buffer cannot be overwritten by nested calls.
 label('do_run'); get(SCRIPT); emit(0xb7); jz('runok'); printstr('nested'); ret()
-label('runok'); call('getarg'); call('resolve'); jc('notfound'); cp(N); jnc('romrun'); put(TARGET); call('type'); cp(1); jnz('isdir'); get(TARGET); call('data'); call('single_only'); jc('largeunsupported'); hl(CACHE); de(SCRIPT_BUF); call('copyz'); ld(1); put(SCRIPT); hl(SCRIPT_BUF)
+label('runok'); call('getarg'); call('resolve'); jc('notfound'); cp(N); jnc('romrun'); put(TARGET); call('type'); cp(1); jnz('isdir'); get(TARGET); call('data'); jc('largeunsupported'); call('single_only'); jc('largeunsupported'); hl(CACHE); de(SCRIPT_BUF); call('copyz'); ld(1); put(SCRIPT); hl(SCRIPT_BUF)
 label('scriptnext'); emit(0x7e,0xb7); jz('scriptdone'); cp(32); jz('scriptskip'); cp(59); jz('scriptskip'); de(CMD); emit(0x06,0)
 label('scriptcopy'); emit(0x7e,0xb7); jz('scriptendcmd'); cp(59); jz('scriptendcmd'); emit(0x12,0x13,0x23,0x04,0x78); cp(38); jnc('scriptlong'); jp('scriptcopy')
 label('scriptendcmd'); zero(); emit(0x12,0x7e,0xb7); jz('scriptptr'); emit(0x23)
@@ -260,7 +260,7 @@ resume_pc=pc; org(0x3100); build_extensions(globals()); assert pc<0x4000,hex(pc)
 # Static strings.
 for c in COMMANDS: string('cmd_'+c,c)
 for n,s in {
-'oldsave1':'Old save format.', 'oldsave2':'Use a fresh save.', 'oldsave3':'Old data unchanged.', 'banner':'GB/UNIX ALPHA 0.6.3','rule':'-------------------',
+'oldsave1':'Old save format.', 'oldsave2':'Use a fresh save.', 'oldsave3':'Old data unchanged.', 'banner':'GB/UNIX ALPHA 0.6.4','rule':'-------------------',
 'controls1':'A:TYPE B:DEL ST:RUN','controls2':'SEL:PAGE B+UD:SCROL',
 'status0':'[abc]  KEYBOARD     ','status1':'[ABC]  KEYBOARD     ','status2':'[!?#]  KEYBOARD     ',
 'keys0':'qwertyuiop'+'asdfghjkl '+'zxcvbnm.,/'+'1234567890',
@@ -268,7 +268,7 @@ for n,s in {
 'keys2':'!@#$%^&*()'+'-_=+[]{}; '+'\'":<>?\\|`~'+'0123456789',
 'welcome':'GB/UNIX ready.\nType help or help3.\nROM + SRAM VFS.\nD-pad selects keys.\nB+UP/DN scroll.\nSTART runs command.',
 'helptext':'ls cat PATH rm PATH\nwrite PATH TEXT\ntouch PATH/run PATH\necho TEXT pwd mem\nstat ver clear abi\nhelp2: directories\nSTART runs command',
-'homestr':'home','dot':'.','dotdot':'..','abitext':'ABI 4: CALL $3000\nOpen/read/write\nClose/end/truncate\nCreate/mkdir/chdir\nSee SDK document.','help2text':'cd PATH / pwd\nmkdir PATH / rmdir\nappend PATH TEXT\nls [PATH] / abi\nPaths: / . ..\nstat mem ver clear', 'notdirtext':'Not a directory.','isdirtext':'Is a directory.','existtext':'Already exists.','busytext':'Directory busy.','notemptytext':'Directory not empty.','memtext':'CGB WRAM: 32 KiB\nCart RAM: 128 KiB\n240 x 512B blocks','vertext':'GB/UNIX alpha 0.6.3\nSM83 native kernel\nUnix-inspired shell','unknown':'Unknown command.\nType help.','empty':'(empty)','removed':'Removed.','missing':'File not found.','badnametext':'Invalid path/name.\nName max 11 chars.','fulltext':'File slots full.' ,'readonlytext':'Read-only ROM.','scriptlongtext':'Script command >37B.','renamed':'Renamed.','romruntext':'ROM command record.\nUse command name.','mounttext':'ROM: /bin /boot /lib\nROM: /dev /proc\nSRAM: /home /etc\nSRAM: /usr /usr/bin\nRoot: merged','help3text':'mount: storage map\nls /dev /proc\ncat /proc/meminfo\nps: process table\nFiles: chained blocks\nhelp4: patch / IR'  ,'help4text':'patch stage DST SRC\npatch commit PATH\npatch history PATH\npatch rollback P N\npatch restore PATH\npatch safe / normal\nir send/recv FILE\ndf: block usage\nhelp5: native apps','saved':'Saved.','nested':'Nested run blocked.','stattext':'/112 records used.\nNames: 11 chars max.\nData: up to 65520B.'}.items(): string(n,s)
+'homestr':'home','dot':'.','dotdot':'..','abitext':'ABI 4: CALL $3000\nOpen/read/write\nClose/end/truncate\nCreate/mkdir/chdir\nSee SDK document.','help2text':'cd PATH / pwd\nmkdir PATH / rmdir\nappend PATH TEXT\nls [PATH] / abi\nPaths: / . ..\nstat mem ver clear', 'notdirtext':'Not a directory.','isdirtext':'Is a directory.','existtext':'Already exists.','busytext':'Directory busy.','notemptytext':'Directory not empty.','memtext':'CGB WRAM: 32 KiB\nCart RAM: 128 KiB\n240 x 512B blocks','vertext':'GB/UNIX alpha 0.6.4\nSM83 native kernel\nUnix-inspired shell','unknown':'Unknown command.\nType help.','empty':'(empty)','removed':'Removed.','missing':'File not found.','badnametext':'Invalid path/name.\nName max 11 chars.','fulltext':'File slots full.' ,'readonlytext':'Read-only ROM.','scriptlongtext':'Script command >37B.','renamed':'Renamed.','romruntext':'ROM command record.\nUse command name.','mounttext':'ROM: /bin /boot /lib\nROM: /dev /proc\nSRAM: /home /etc\nSRAM: /usr /usr/bin\nRoot: merged','help3text':'mount: storage map\nls /dev /proc\ncat /proc/meminfo\nps: process table\nFiles: chained blocks\nhelp4: patch / IR'  ,'help4text':'patch stage DST SRC\npatch commit PATH\npatch history PATH\npatch rollback P N\npatch restore PATH\npatch safe / normal\nir send/recv FILE\ndf: block usage\nhelp5: native apps','saved':'Saved.','nested':'Nested run blocked.','stattext':'/112 records used.\nNames: 11 chars max.\nData: up to 65520B.'}.items(): string(n,s)
 assert pc<0x2000,hex(pc)
 # Real, immutable ROM directory and file records, outside the kernel and font.
 org(0x4000); label('rom_records')
@@ -287,9 +287,9 @@ org(0x2000); from background import build_background; build_background(globals()
 from virtualfs import build_virtualfs; build_virtualfs(globals()); assert pc<=0x2c00,hex(pc)
 org(0x2c00); label('font'); emit(*tiles()[0:2048:2])
 org(0x3000); label('abi_table');
-for n in ['sys_open','sys_read','sys_write','sys_close','sys_end','sys_truncate','resolve','api_putc','api_puts','sys_create','sys_mkdir','sys_chdir','viewrender','render','ir_sample','ir_led','sys_seek','sys_alloc','sys_bank_alloc','sys_bank_free','sys_bank_read','sys_bank_write','stdin_char','sys_farcall','term_clear','term_cell','term_refresh','term_key','term_clear','term_sdcc_cell','term_refresh','term_sdcc_key','sd_open','sd_create','sd_close','sd_read','sd_write','sd_seek','sd_end','sd_truncate','sd_resolve','proc_yield','proc_pid','proc_send','proc_recv','proc_status','proc_exit','sd_yield','sd_pid','sd_send','sd_recv','sd_status','sd_info','sd_kill','sd_storage','sd_poll','sd_spawn','sd_rowcolor','sd_recv_wait','sd_waitpid','sd_sleep','sd_cellcolor','sd_namechar','sd_canwrite','sd_rom_read']:
+for n in ['sys_open','sys_read','sys_write','sys_close','sys_end','sys_truncate','resolve','api_putc','api_puts','sys_create','sys_mkdir','sys_chdir','viewrender','render','ir_sample','ir_led','sys_seek','sys_alloc','sys_bank_alloc','sys_bank_free','sys_bank_read','sys_bank_write','stdin_char','sys_farcall','term_clear','term_cell','term_refresh','term_key','term_clear','term_sdcc_cell','term_refresh','term_sdcc_key','sd_open','sd_create','sd_close','sd_read','sd_write','sd_seek','sd_end','sd_truncate','sd_resolve','proc_yield','proc_pid','proc_send','proc_recv','proc_status','proc_exit','sd_yield','sd_pid','sd_send','sd_recv','sd_status','sd_info','sd_kill','sd_storage','sd_poll','sd_spawn','sd_rowcolor','sd_recv_wait','sd_waitpid','sd_sleep','sd_cellcolor','sd_namechar','sd_canwrite','sd_rom_read','sd_publish']:
  jp(n)
-org(extensions_end); from rombank import build_rombank; build_rombank(globals()); from romfs import build_romfs_helpers; build_romfs_helpers(globals()); assert pc<0x4000,hex(pc)
+org(extensions_end); from rombank import build_rombank; build_rombank(globals()); from romfs import build_romfs_helpers; build_romfs_helpers(globals()); from inlinefs import build_inline; build_inline(globals()); from publish import build_publish; build_publish(globals()); assert pc<0x4000,hex(pc)
 org(0x50); jp('clock_irq')
 for p,n in fix: R[p:p+2]=struct.pack('<H',labels[n])
 # Pack actual factory payload after the fixed kernel banks.
@@ -300,4 +300,4 @@ assert len(R)==ROM_SIZE
 R[0x100:0x104]=bytes([0,0xc3,0x50,0x01]); R[0x104:0x134]=bytes.fromhex('CEED6666CC0D000B03730083000C000D0008111F8889000EDCCC6EE6DDDDD999BBBB67636E0EECCCDDDC999FBBB9333E')
 R[0x134:0x143]=b'GBUNIX ALPHA'.ljust(15,b'\0'); R[0x143]=0xc0; R[0x146]=0; R[0x147]=0x1b; R[0x148]=(len(R)//32768).bit_length()-1; R[0x149]=4; R[0x14a]=1; R[0x14b]=0x33; R[0x144:0x146]=b'00'; R[0x14c]=8
 R[0x14d]=(-sum(R[0x134:0x14d])-25)&255; total=(sum(R)-R[0x14e]-R[0x14f])&65535; R[0x14e:0x150]=struct.pack('>H',total)
-(P/'gbunix-0.6.3.gbc').write_bytes(R); (P/'symbols.txt').write_text('\n'.join(f'{v:04x} {k}' for k,v in labels.items())+'\n'); print('Built',len(R),'bytes')
+(P/'gbunix-0.6.4.gbc').write_bytes(R); (P/'symbols.txt').write_text('\n'.join(f'{v:04x} {k}' for k,v in labels.items())+'\n'); print('Built',len(R),'bytes')

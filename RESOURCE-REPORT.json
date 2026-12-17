@@ -1,10 +1,10 @@
 {
-  "version": "0.6.3",
+  "version": "0.6.4",
   "rom": {
     "bytes": 131072,
     "banks": 8,
     "mapper": "MBC5",
-    "sha256": "cf246bc5d824e15a92f7c824767e3e4e136a0c046346e07ec3bc461afcbde27e",
+    "sha256": "f33986cc3939682a96d1c22ec77105491c8a27c19f02c6c62501acb7b1cf8c13",
     "legacy_directory_nodes": 64,
     "legacy_directory_capacity": 64,
     "factory_directory_nodes": 41,
@@ -27,21 +27,24 @@
     "metadata_bytes": 8192,
     "blocks": 240,
     "block_payload_bytes": 504,
-    "maximum_payload_bytes": 120960,
+    "maximum_block_payload_bytes": 120960,
     "directory_records": 112,
     "record_bytes": 64,
     "directory_bytes": 7168,
     "max_file_bytes": 65520,
-    "save_format": 9
+    "save_format": 10,
+    "inline_file_bytes": 47
   },
   "saves": {
     "demo": {
       "files": 8,
       "factory_executable_entries": 41,
       "sram_executable_entries": 0,
-      "blocks_used": 9,
-      "blocks_free": 231,
-      "free_block_payload_bytes": 116424,
+      "blocks_used": 2,
+      "blocks_free": 238,
+      "free_block_payload_bytes": 119952,
+      "inline_files": 7,
+      "inline_payload_bytes": 204,
       "records_used": 9,
       "records_free": 103
     },
@@ -49,9 +52,11 @@
       "files": 8,
       "factory_executable_entries": 41,
       "sram_executable_entries": 0,
-      "blocks_used": 9,
-      "blocks_free": 231,
-      "free_block_payload_bytes": 116424,
+      "blocks_used": 2,
+      "blocks_free": 238,
+      "free_block_payload_bytes": 119952,
+      "inline_files": 7,
+      "inline_payload_bytes": 204,
       "records_used": 9,
       "records_free": 103
     }
@@ -79,7 +84,9 @@
   "limitations": [
     "Reservation inventory, not measured stack/heap usage",
     "Physical hardware not verified",
-    "No versioned covers for banked files; no double-speed mode"
+    "No versioned covers for banked files; no double-speed mode",
+    "Inline files add payload beyond the block pool; record capacity fixed",
+    "Only publication and overlay commits journaled"
   ],
   "blank_save": {
     "factory_executable_entries": 41,

@@ -30,12 +30,12 @@ def shell_has(g,text):
  return text.encode() in tiles(g)[40:180]
 with tempfile.TemporaryDirectory() as td:
  rom=Path(td)/'test.gbc'
- shutil.copyfile(P/'gbunix-0.6.3.gbc',rom)
- shutil.copyfile(P/'gbunix-0.6.3-demo.sav',str(rom)+'.ram')
+ shutil.copyfile(P/'gbunix-0.6.4.gbc',rom)
+ shutil.copyfile(P/'gbunix-0.6.4-demo.sav',str(rom)+'.ram')
  g=PyBoy(str(rom),window='null',cgb=True,sound_emulated=False)
  try:
   g.set_emulation_speed(0)
-  wait(g,lambda:tiles(g).startswith(b'GB/UNIX ALPHA 0.6.3'),'boot')
+  wait(g,lambda:tiles(g).startswith(b'GB/UNIX ALPHA 0.6.4'),'boot')
   g.tick(30,False)
   type_command(g,'cat /proc/meminfo');wait(g,lambda:shell_has(g,'Blocks: 00240') and shell_has(g,'WRAM: 32 KiB'),'live memory')
   g.tick(30,False)
@@ -57,7 +57,7 @@ with tempfile.TemporaryDirectory() as td:
   assert tiles(g)[41:46]==bytes(x|128 for x in b'Hello')
   tap(g,'down');wait(g,lambda:tiles(g)[81:85]==bytes(x|128 for x in b'Exit'),'menu selection')
   tap(g,'a');wait(g,lambda:shell_has(g,'Menu closed.'),'menu exit')
-  assert tiles(g).startswith(b'GB/UNIX ALPHA 0.6.3')
+  assert tiles(g).startswith(b'GB/UNIX ALPHA 0.6.4')
   g.tick(30,False)
   type_command(g,'procdemo');wait(g,lambda:shell_has(g,'P1: peer exit 7'),'two-task cooperative scheduler')
   assert shell_has(g,'P2: start') and shell_has(g,'P1: reply 43') and shell_has(g,'P2: exit')
@@ -65,7 +65,7 @@ with tempfile.TemporaryDirectory() as td:
   type_command(g,'gbtop');wait(g,lambda:tiles(g).startswith(b'GBTOP 0.5'),'gbtop')
   def row(y):return tiles(g)[20*y:20*y+20]
   wait(g,lambda:all(row(y)[3:4] in (b'S',b'L') and row(y)[11:12]==b'1' for y in (7,8,9)) and row(6)[13:14]==b'1','three live workers')
-  assert row(2).startswith(b'SRM ') and 0<int(row(2)[4:7])<=100
+  assert row(2).startswith(b'SRM ') and 0<=int(row(2)[4:7])<=100
   assert row(3).startswith(b'RAM 7/8')
   def attr(y):
    return bytes(g.memory[1,0x9800+32*y:0x9800+32*y+20])
@@ -163,7 +163,7 @@ with tempfile.TemporaryDirectory() as td:
  # A fresh emulator process must recover the actual battery save.
  g=PyBoy(str(rom),window='null',cgb=True,sound_emulated=False)
  try:
-  g.set_emulation_speed(0);wait(g,lambda:tiles(g).startswith(b'GB/UNIX ALPHA 0.6.3'),'reboot')
+  g.set_emulation_speed(0);wait(g,lambda:tiles(g).startswith(b'GB/UNIX ALPHA 0.6.4'),'reboot')
   g.tick(30,False);type_command(g,'cat emutest');wait(g,lambda:shell_has(g,'hello'),'persisted file')
   g.tick(30,False);type_command(g,'cat note');wait(g,lambda:shell_has(g,'ab'),'persisted editor file')
  finally:g.stop(save=False)

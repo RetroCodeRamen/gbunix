@@ -1,4 +1,4 @@
-# GB/UNIX Alpha 0.6.3 — experimental SM83 ABI v4
+# GB/UNIX Alpha 0.6.4 — experimental SM83 ABI v4
 
 This is an original, fixed-address jump table, not FUZIX or POSIX binary compatibility. Each entry is a three-byte JP instruction; callers use CALL to the table address. The ABI is available to trusted ROM and independently loaded GBX applications after OS initialization. All registers and flags are volatile unless a result is specified. Calls are synchronous, non-reentrant, and expect the OS memory map, SRAM enabled in bank 0, ROM bank 1 mapped at 0x4000, and a valid stack. No memory protection or pointer validation. Callers must provide valid buffers and NUL-terminated paths. The OS is not interrupt-safe. ABI version 4 is experimental and may change before stable release.
 
@@ -264,3 +264,11 @@ This section supersedes the v8 physical layout and ROM IDs above. ABI remains 65
 Ordinary files can span 130 full 504-byte payload blocks, at most 65,520 bytes (within the existing unsigned 16-bit offset). Total pool remains 240 blocks and 120,960 payload bytes. No sparse seeks; empty files still require one block. No general-purpose crash journal or atomic replacement has been added. Existing versioned overlay pointer recovery remains intact.
 
 Signed older saves halt without being reformatted. The offline migrate-v8 command converts intact ordinary user files and directories, retaining all data banks, remapping legacy ROM parents by +64, and validating allocation, chain integrity and directory ancestry. It refuses pending recovery or any cover/history revisions, and never overwrites the source or an existing destination. User IDs remain fixed within converted saves. Alpha format/ABI compatibility remains unpromised until 1.0.
+
+## 0.6.4: inline files and journaled publication (v10)
+
+66 calls; GBU format byte 0A. Same 112 records, IDs, map and physical block layout as v9. Ordinary record +12 is chain head; zero means inline with +13 length (0–47), +14 additive checksum, +15..61 binary payload. New files are inline; growth beyond 47 promotes to a chain. Failed allocation preserves previous bytes and offset. Chain truncation retains its head. Inline writes/promotion are not crash atomic.
+
+SDCC call(0) 30C3: int gb_publish(const char *temp,const char *target). 0 success, -1 rejection. Distinct existing writable ordinary files only, all descriptors closed, no process group. Validates storage integrity, not GBX semantics. Target keeps name/parent; source removed, prior target chain reclaimed. Cannot create a missing target.
+
+Journal BE00..BE05: source ID, target ID, old head, new head, additive checksum of first four bytes, marker (0 empty, A5 committed). Marker written last. Replay copies source +12..61 to target, clears source first name byte, frees old chain, clears marker. Source data fields remain intact for replay. Invalid journal forces factory/write-blocked mode; patch reset refuses pending publication. Existing overlay journal separate. Tested 236 individual SRAM-write cut snapshots. General ordinary-file crash atomicity remains unimplemented.

@@ -32,8 +32,8 @@ Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-le
 | 0.6.1 | MBC5 ROM banking, fixed-bank reader and packed factory archive | Implemented |
 | 0.6.2 | Mount ROM-backed factory applications and resources, remove SRAM duplicates | Implemented |
 | 0.6.3 | Writable directory expansion, v9 migration and full allocation validation | Implemented |
-| 0.6.4 | Small-file allocation, compact metadata and safe compiler output publication | Next |
-| 0.6.x | Memory/device ownership, resource reporting, measured optimization | Planned |
+| 0.6.4 | Inline small-file allocation and journaled compiler output publication | Implemented |
+| 0.6.x | Memory/device ownership, resource reporting, measured optimization | Next |
 | 0.7 | Native graphical toolkit using both VRAM banks, palette/tile/sprite allocation | Planned |
 | 0.8 | Public SDK, desktop toolchain, native SM83 assembler, linker and GBX packaging | Planned |
 | 0.9 | On-device editor and native C-subset compiler targeting SM83 | Planned |
@@ -236,8 +236,12 @@ All 41 factory executables mounted through VFS and loaded from ROM into WRAM. Bl
 
 GB/UNIX must support writing, compiling, linking, saving and executing a real native SM83 program entirely on a stock Game Boy Color (GBC, not GBA) with the supported cartridge. Desktop SDCC remains supported but is not a dependency of the handheld workflow. The existing Python/pycparser compiler is host-side, not an on-device compiler.
 
-See [the native toolchain plan](docs/NATIVE-TOOLCHAIN.md) for stages, resource constraints and acceptance tests. Immediate next slice is 0.6.4 (small-file allocation and safe compiler output publication), followed by resource management and graphics. Preserve an executable/working-data model capable of multipass tools. Self-hosting and broader C conformance are post-1.0 research goals.
+See [the native toolchain plan](docs/NATIVE-TOOLCHAIN.md) for stages, resource constraints and acceptance tests. 0.6.4 provides inline storage and journaled output publication; resource management and graphics are next. Preserve an executable/working-data model capable of multipass tools. Self-hosting and broader C conformance are post-1.0 research goals.
 
 ## 0.6.3 outcome
 
 V9 expands fixed writable records from 48 to 112 in the same 8 KiB metadata bank, relocates map/journal/history, raises per-file cap to 65,520 bytes and preserves all 240 blocks. Full allocator stress and overlay power-cut regression passed. Explicit offline v8 migration for intact ordinary files; older signed saves are refused unchanged, overlays/pending recovery are not migrated. Next: compact small-file allocation and safe output publication for the native compiler, then resource ownership. General ordinary-file crash atomicity and dynamically expandable directories are not implemented.
+
+## 0.6.4 outcome
+
+V10 supports 47-byte inline files, promotion, failed-allocation preservation, gb_publish for existing writable outputs, and 236 publication power-cut snapshots. Demo/full use two blocks and seven inline files. Offline v8/v9 migration compacts tiny files. Full allocation stress passed. Next: bank ownership, measured resource inventory and compiler workspaces. Fixed directory records and general crash atomicity remain limitations.

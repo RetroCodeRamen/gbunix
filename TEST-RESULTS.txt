@@ -1,6 +1,6 @@
-GB/UNIX Alpha 0.6.3 — SDCC 4.6.2 / PyBoy 2.9.0
+GB/UNIX Alpha 0.6.4 — SDCC 4.6.2 / PyBoy 2.9.0
 
-All 31 regression suites passed.
+All 32 regression suites passed.
 
 --- test.py ---
 PASS: 29 new VFS shell checks, root/bin scrollback, ROM write protection via ABI, writable mounts, 255-byte reads/writes and EOF, highest extent isolation, longer scripts and overflow guard.
@@ -49,6 +49,9 @@ PASS: four dynamic SDCC tasks, per-task argv/FDs/stack/data/mailboxes, full-slot
 --- test_history.py ---
 PASS: retained history, rollback swap/factory/reboot, safe boot chord and ABI, invalid revision rejection, bounded history eviction and GC, corrupt-journal safe mode and explicit reset; 16 individual commit SRAM-write power-cut snapshots replayed.
 
+--- test_inline_publish.py ---
+PASS: inline 0..47-byte storage, promotion, concurrent offsets, full-pool preservation, checksum rejection, four publish combinations, 236 individual SRAM-write power-cut snapshots, invalid journal refusal and native SDCC publish ABI.
+
 --- test_libc043.py ---
 PASS: 8 libc helpers; bounded copy, overlap in both directions, character boundaries, null search
 
@@ -56,8 +59,8 @@ PASS: 8 libc helpers; bounded copy, overlap in both directions, character bounda
 PASS: independent GBX binaries, VFS PATH and explicit paths, arguments, file syscalls, heap bounds, chained and max-size native load, malformed image rejection, exit status and descriptor cleanup, executable ROM cover and factory restore, reset-during-app recovery, offline integrity.
 
 --- test_processes.py ---
-/tmp/tmpzaz3xrih/root.c:11: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
-/tmp/tmpzaz3xrih/peer.c:11: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
+/tmp/tmpf3dilhpj/root.c:11: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
+/tmp/tmpf3dilhpj/peer.c:11: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
 PASS: actual SDCC task groups, round-robin yields, private code/data/stack/descriptors and CWD, full/empty mailbox semantics, root/peer exit ordering, nested explicit exit, invalid outside calls, repeat launch, reset recovery.
 
 --- test_pyboy.py ---
@@ -133,7 +136,7 @@ independent stream image 3326
 PASS: C stream binary roundtrip, EOF and error flags, append, basename/dirname, real joypad line edit/case/backspace/submit, EOF reset, two-line capture and filesystem integrity.
 
 --- test_storage_v9.py ---
-Migrated v8 user files into /tmp/tmp6t6tob3i/new.sav; original unchanged
+Migrated user files into /tmp/tmpu_vtacuh/new.sav; original unchanged
 PASS: v9 full directory and overlays coexist, slot reuse, v8 boot refusal byte-for-byte, explicit lossless ordinary-file migration, nested paths, ROM-parent relocation, recovery/overlay/corruption refusal, exclusive output and cycle detection.
 
 --- test_terminal.py ---
@@ -142,6 +145,7 @@ PASS: SDCC native menu navigation, inverse text, refresh, key input, shell resto
 --- test_virtualfs.py ---
 PASS: compact font equivalence, live CPU/ROM/memory/process files, chunked native reads/EOF/seek, device permission probes, 600-byte zero/null I/O, shell safeguards, live status and unchanged SRAM.
 
-v9: 112 writable records, 65,520-byte maximum file, all 240 physical blocks retained. Full 120,960-byte pool written and reclaimed. Legacy overlay journal recovery tests passed.
-Actual v0.6.2 demo migrated into a byte-identical v0.6.3 sample save; old save refusal, corruption and overlay/history refusal, and exclusive output tested. Initial offline checker bytearray hashing error corrected and affected tests rerun.
-Limitations: fixed records, one block minimum per ordinary file, no general ordinary-file crash atomicity or dynamic directories yet. Physical hardware validation pending. Screenshot gallery remains 0.6.0.
+v10: inline 0–47 byte files and automatic promotion; two-block sample saves, seven inline files, 238 free blocks and 103 free records. Full 120,960-byte data pool test passed.
+gb_publish validates distinct writable files, requires closed descriptors/no active group, and journal-replaces existing targets. 236 individual SRAM-write cut snapshots passed. Actual SDCC native call passed.
+Existing v9 sample migrated with identical file data, compacting seven chains. v8 migration and older-format refusal tested.
+The initial GBTop regression assertion required positive rounded storage percentage; updated to permit zero for tiny usage, then reran successfully. Limits: chained truncate retains head; ordinary writes/promotion not crash-atomic; no general transaction system, fixed directory capacity, physical GBC testing pending. Gallery remains 0.6.0.

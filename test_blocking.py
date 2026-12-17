@@ -52,7 +52,7 @@ with tempfile.TemporaryDirectory() as td:
   return pack_leader(b) if leader else b
  s=CPU().boot().sram
  for n,b in [('blocktest',app(root,True)),('sleeper',app(sleeper)),('receiver',app(receiver)),('deadlock',app(dead,True))]:
-  s=import_file(s,n,b,53)
+  s=import_file(s,n,b,117)
 c=CPU(s).boot();got=c.command('blocktest');assert got=='Blocking IPC OK',got
 assert c.sp==0xd000 and c.wbank==1 and c.m[0xc680]==0 and not any(c.m[0xc090:0xc0a0])
 assert c.m[0xffff]==0 and c.m[0xff07]==0

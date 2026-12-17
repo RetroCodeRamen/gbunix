@@ -2,15 +2,15 @@
 """Machine-code tests of the v5 patch manager and power-cut recovery."""
 from test import CPU, sym
 from test_slice import abi, block
-J=0xd00; H=0xd10; P=0x1f00; MAP=0xc10
-PATH='/boot/version'; FACTORY='GB/UNIX alpha 0.6.2'
+J=0x1d00; H=0x1d10; P=0x1f00; MAP=0x1c10
+PATH='/boot/version'; FACTORY='GB/UNIX alpha 0.6.3'
 def stage(c,value,path=PATH):
  assert c.command('write new '+value)=='Saved.'
  assert c.command('patch stage '+path+' new')=='Patch staged.'
 def activate(c,value,path=PATH):
  stage(c,value,path); assert c.command('patch commit '+path)=='Patch active.'
 def refs(c,path=PATH):
- i,err=abi(c,6,path=path);assert not err;i-=48
+ i,err=abi(c,6,path=path);assert not err;i-=112
  return list(c.sram[P+2*i:P+2*i+2])+list(c.sram[H+3*i:H+3*i+3])
 class TraceCPU(CPU):
  def __init__(self,*args):super().__init__(*args);self.trace=None

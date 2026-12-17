@@ -1,10 +1,10 @@
 {
-  "version": "0.6.2",
+  "version": "0.6.3",
   "rom": {
     "bytes": 131072,
     "banks": 8,
     "mapper": "MBC5",
-    "sha256": "67e4647d9fedb32c747b98a494fb01e9b723f0c5392c5cfd0a8e1e771ecdfe8f",
+    "sha256": "cf246bc5d824e15a92f7c824767e3e4e136a0c046346e07ec3bc461afcbde27e",
     "legacy_directory_nodes": 64,
     "legacy_directory_capacity": 64,
     "factory_directory_nodes": 41,
@@ -28,7 +28,11 @@
     "blocks": 240,
     "block_payload_bytes": 504,
     "maximum_payload_bytes": 120960,
-    "directory_records": 48
+    "directory_records": 112,
+    "record_bytes": 64,
+    "directory_bytes": 7168,
+    "max_file_bytes": 65520,
+    "save_format": 9
   },
   "saves": {
     "demo": {
@@ -39,7 +43,7 @@
       "blocks_free": 231,
       "free_block_payload_bytes": 116424,
       "records_used": 9,
-      "records_free": 39
+      "records_free": 103
     },
     "full": {
       "files": 8,
@@ -49,7 +53,7 @@
       "blocks_free": 231,
       "free_block_payload_bytes": 116424,
       "records_used": 9,
-      "records_free": 39
+      "records_free": 103
     }
   },
   "wram": {
@@ -83,6 +87,6 @@
     "blocks_free": 240,
     "free_block_payload_bytes": 120960,
     "records_used": 1,
-    "records_free": 47
+    "records_free": 111
   }
 }

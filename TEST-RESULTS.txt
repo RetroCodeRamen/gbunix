@@ -1,6 +1,6 @@
-GB/UNIX Alpha 0.6.2 — SDCC 4.6.2 / PyBoy 2.9.0
+GB/UNIX Alpha 0.6.3 — SDCC 4.6.2 / PyBoy 2.9.0
 
-All 30 regression suites passed on the final build.
+All 31 regression suites passed.
 
 --- test.py ---
 PASS: 29 new VFS shell checks, root/bin scrollback, ROM write protection via ABI, writable mounts, 255-byte reads/writes and EOF, highest extent isolation, longer scripts and overflow guard.
@@ -31,8 +31,8 @@ PASS: 9 independently compiled C GBX apps; 23 command cases; deterministic recom
 --- test_cbank.py ---
 PASS: independently compiled 3-bank C application, deterministic output, argv in primary, nested far call status, invalid bank rejection, filesystem read in bank 3, hooks from C banks, cleanup and overlay signature validation.
 
---- test_chains.py --quick ---
-PASS: 8,286-byte binary chain, crossing banks, seek/overwrite/append, reboot, short-loader guards, recovery preserves chains, truncate with concurrent descriptors, partial writes/EOF, corruption rejection, legacy save refusal. Full 120,960-byte allocation skipped.
+--- test_chains.py ---
+PASS: 8,286-byte binary chain, crossing banks, seek/overwrite/append, reboot, short-loader guards, recovery preserves chains, truncate with concurrent descriptors, partial writes/EOF, corruption rejection, legacy save refusal. Full 120,960-byte allocation across 240 blocks passed.
 
 --- test_covers.py ---
 PASS: 4,104-byte native cover, full 4 KiB execution with tail message, source independence, ABI cross-block reads/seek/EOF, write protection, 2-block rollback, oversized/hook/IR guards, corrupt tail/link fallback, factory reset, 17 multi-block eviction power-cut snapshots.
@@ -56,8 +56,8 @@ PASS: 8 libc helpers; bounded copy, overlap in both directions, character bounda
 PASS: independent GBX binaries, VFS PATH and explicit paths, arguments, file syscalls, heap bounds, chained and max-size native load, malformed image rejection, exit status and descriptor cleanup, executable ROM cover and factory restore, reset-during-app recovery, offline integrity.
 
 --- test_processes.py ---
-/tmp/tmpwuo10dre/root.c:11: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
-/tmp/tmpwuo10dre/peer.c:11: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
+/tmp/tmpzaz3xrih/root.c:11: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
+/tmp/tmpzaz3xrih/peer.c:11: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
 PASS: actual SDCC task groups, round-robin yields, private code/data/stack/descriptors and CWD, full/empty mailbox semantics, root/peer exit ordering, nested explicit exit, invalid outside calls, repeat launch, reset recovery.
 
 --- test_pyboy.py ---
@@ -132,12 +132,16 @@ PASS: dynamic child argv, malformed/short/extra image rejection, repeated spawn,
 independent stream image 3326
 PASS: C stream binary roundtrip, EOF and error flags, append, basename/dirname, real joypad line edit/case/backspace/submit, EOF reset, two-line capture and filesystem integrity.
 
+--- test_storage_v9.py ---
+Migrated v8 user files into /tmp/tmp6t6tob3i/new.sav; original unchanged
+PASS: v9 full directory and overlays coexist, slot reuse, v8 boot refusal byte-for-byte, explicit lossless ordinary-file migration, nested paths, ROM-parent relocation, recovery/overlay/corruption refusal, exclusive output and cycle detection.
+
 --- test_terminal.py ---
 PASS: SDCC native menu navigation, inverse text, refresh, key input, shell restoration, bounds and active-app guard.
 
 --- test_virtualfs.py ---
 PASS: compact font equivalence, live CPU/ROM/memory/process files, chunked native reads/EOF/seek, device permission probes, 600-byte zero/null I/O, shell safeguards, live status and unchanged SRAM.
 
-ROM 128 KiB, eight banks, all 41 factory executable files mounted in /usr/bin. All payload bytes read through descriptors and all loader entries verified against original WRAM images. PyBoy blank-save boot and ROM-only applications passed.
-Demo/full: eight sample files, nine blocks, 231 free blocks (116424 payload bytes), 39 free records. Blank save: zero blocks and 47 free records. User shadows and malformed header/extent rejection tested.
-Limitations: no versioned patching of new banked archive files; legacy overlays remain supported. No in-place execution, no hardware validation, and full allocator stress remains pending (quick chain checks passed). Screenshot gallery remains 0.6.0.
+v9: 112 writable records, 65,520-byte maximum file, all 240 physical blocks retained. Full 120,960-byte pool written and reclaimed. Legacy overlay journal recovery tests passed.
+Actual v0.6.2 demo migrated into a byte-identical v0.6.3 sample save; old save refusal, corruption and overlay/history refusal, and exclusive output tested. Initial offline checker bytearray hashing error corrected and affected tests rerun.
+Limitations: fixed records, one block minimum per ordinary file, no general ordinary-file crash atomicity or dynamic directories yet. Physical hardware validation pending. Screenshot gallery remains 0.6.0.

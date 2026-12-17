@@ -12,7 +12,7 @@ s=CPU().boot().sram
 for name,src in sources.items():
     app=build(P/'c_sdk'/src,compiler,True)
     assert app==(P/'apps'/name).read_bytes(),name
-    s=import_file(s,name,app,53)
+    s=import_file(s,name,app,117)
 binary=bytes(i%256 for i in range(1300))
 for n,b in [('a',b'one two\nthree\nlast'),('big',b'one two\n'*80+b'end'),('empty',b''),('binary',binary),('other',binary[:700]+b'!'+binary[701:])]:
     s=import_file(s,n,b)
@@ -75,7 +75,7 @@ with TemporaryDirectory() as td:
     for name,src,expected in [('roundtrip',program,'600 bytes OK'),('modes',mode_program,'Modes OK')]:
         f=Path(td)/'source.c';f.write_text(src)
         app=build(f,compiler,True)
-        c=CPU(import_file(c.sram,name,app,53)).boot()
+        c=CPU(import_file(c.sram,name,app,117)).boot()
         got=c.command(name+' target');assert got==expected,(name,got)
         files,_,errors=inspect(c.sram);assert not errors
         exp=bytes(i%256 for i in range(600)) if name=='roundtrip' else b'ABC'

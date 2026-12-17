@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fresh v8 sample data save; factory applications mount from ROM."""
+"""Fresh v9 sample data save; factory applications mount from ROM."""
 from pathlib import Path
 from test import CPU
 from app_sdk import examples,upper_hook
@@ -17,4 +17,4 @@ s=import_file(s,'other.txt',b'alpha beta\ngamma Zelta\nalpha again\nlast line\n'
 s=import_file(s,'repeat.txt',b'alpha\nalpha\nbeta\nalpha\nalpha\n')
 s=import_file(s,'words.bin',b'\x00HELLO\xffabc\x00world!\x01')
 assert not inspect(s)[2]
-(P/('gbunix-0.6.2-full.sav' if full else 'gbunix-0.6.2-demo.sav')).write_bytes(s)
+(P/('gbunix-0.6.3-full.sav' if full else 'gbunix-0.6.3-demo.sav')).write_bytes(s)

@@ -32,7 +32,7 @@ It is not Linux, a direct FUZIX kernel port, or a Unix-certified system. It does
 
 The ambition is a small, self-contained computer with a proper application ecosystem. The hardware is just considerably less enthusiastic about that ambition than I am.
 
-## Status: Alpha 0.6.2
+## Status: Alpha 0.6.3
 
 | Piece | What it does today |
 | --- | --- |
@@ -103,17 +103,30 @@ The current ROM packs the entire 41-executable factory collection into banks 2â€
 
 The ROM is sized to the smallest supported power-of-two cartridge capacity that fits the actual contents: 128 KiB, not the initially estimated 256 KiB. The archive starts at physical ROM offset 32768 (bank 2). Its 41 executable payloads occupy 92,756 bytes; the index is 828 bytes and padding 4,720 bytes. See [ROM-MANIFEST.json](ROM-MANIFEST.json) for exact offsets, lengths and SHA-256 hashes.
 
-The fixed-bank reader selects both MBC5 ROM registers and restores kernel bank 1 before returning, without changing SRAM or WRAM selection. Calls can cross a 16 KiB boundary. It masks interrupts only during the bounded copy; timer interrupts may be delayed. Tests exercise all archive bytes in the instruction harness and both an actual eight-bank release ROM and a synthetic 512-bank fixture in PyBoy. No physical cartridge test yet. All 41 factory programs are loaded from ROM into WRAM. A fresh save has zero allocated blocks and 47 free records (the home directory occupies one). Demo and full saves are identical sample-data images: eight files, nine blocks, 231 free blocks (116,424 payload bytes), 39 free records.
+The fixed-bank reader selects both MBC5 ROM registers and restores kernel bank 1 before returning, without changing SRAM or WRAM selection. Calls can cross a 16 KiB boundary. It masks interrupts only during the bounded copy; timer interrupts may be delayed. Tests exercise all archive bytes in the instruction harness and both an actual eight-bank release ROM and a synthetic 512-bank fixture in PyBoy. No physical cartridge test yet. All 41 factory programs are loaded from ROM into WRAM. A fresh save has zero allocated blocks and 111 free records (the home directory occupies one). Demo and full saves are identical sample-data images: eight files, nine blocks, 231 free blocks (116,424 payload bytes), 103 free records.
 
-Factory executables are immutable. The offline importer can deliberately install a writable same-name replacement in /usr/bin; it takes precedence, and deleting it reveals the factory file. Existing v8 saves are not silently deduplicated. Legacy versioned overlays remain supported; archive-specific versioned patching is deferred. Factory recovery mode still blocks all native execution.
+Factory executables are immutable. The offline importer can deliberately install a writable same-name replacement in /usr/bin; it takes precedence, and deleting it reveals the factory file. Existing v8 saves are not silently rewritten. Legacy versioned overlays remain supported; archive-specific versioned patching is deferred. Factory recovery mode still blocks all native execution.
+
+### Writable filesystem v9 (0.6.3)
+
+The metadata bank now contains 112 writable records instead of 48, retaining the full 240-block allocation pool. A single file can span 130 blocks (65,520 bytes), while aggregate payload remains 120,960 bytes. Empty files still consume one 512-byte block; directory records are fixed-size, not dynamically expandable. Small-file packing and general crash-consistent writes remain future work. The existing journal protects versioned overlay pointer commits, not every file write.
+
+**Save-format change:** the GBC refuses a signed v8 save without modifying it. Use a fresh or matching v9 save. The offline tool can migrate intact v8 saves containing ordinary files and directories:
+
+```sh
+python3 save_tool.py migrate-v8 old.sav converted.sav
+python3 save_tool.py check converted.sav
+```
+
+It writes a new file only, retains data banks byte-for-byte, remaps immutable parent IDs and checks integrity. It refuses saves with pending recovery, active/staged/historical covers or corruption. Keep the original v8 save and ROM for recovery or export. This is an explicit migration convenience, not a promise of pre-1.0 compatibility.
 
 ## Give it a go
 
-Grab the ROM (a blank save is sufficient) and optional matching demo save from [**Alpha 0.6.2**](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.6.2), or browse [all the releases](https://github.com/RetroCodeRamen/gbunix/releases).
+Grab the ROM (a blank save is sufficient) and optional matching demo save from [**Alpha 0.6.3**](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.6.3), or browse [all the releases](https://github.com/RetroCodeRamen/gbunix/releases).
 
 1. Close your Game Boy emulator.
-2. Rename a copy of `gbunix-0.6.2-demo.sav` to `gbunix-0.6.2.sav`.
-3. Put it beside `gbunix-0.6.2.gbc` (or in your emulator's configured battery-save directory).
+2. Rename a copy of `gbunix-0.6.3-demo.sav` to `gbunix-0.6.3.sav`.
+3. Put it beside `gbunix-0.6.3.gbc` (or in your emulator's configured battery-save directory).
 4. Boot the ROM in Game Boy Color mode.
 
 Back up any existing battery saves first. This is alpha software, and the filesystem layout is allowed to change between releases. Don't reuse old save states.
@@ -208,7 +221,7 @@ Save that as `hello.c`, then compile and install it separately:
 
 ```sh
 python3 c_sdk/cc.py hello.c hello.gbx --name hello
-python3 save_tool.py import gbunix-0.6.2-demo.sav hello.gbx myhello new.sav --bin
+python3 save_tool.py import gbunix-0.6.3-demo.sav hello.gbx myhello new.sav --bin
 ```
 
 Copy the new save to the emulator's battery-save location with the emulator closed, boot the ROM, and run `myhello`. No kernel rebuild involved.
@@ -217,7 +230,7 @@ The in-tree C compiler is a restricted native-code compiler, not full ISO C. The
 
 ### A more ordinary C environment
 
-The SDCC profile now accepts main(argc, argv) and familiar open/read/write/close calls. The old wc and cmp adaptations also build with SDCC as sdwc and sdcmp, and sum is a newly adapted public-domain FUZIX utility. The copy program sdcp refuses existing destinations. The sample saves leave 231 free blocks (116,424 payload bytes) and 39 free directory records. Fresh saves have all 240 blocks free and all factory applications available. Compact SDCC images store code and initialized data only; the kernel zeroes the rest of the bank at load time.
+The SDCC profile now accepts main(argc, argv) and familiar open/read/write/close calls. The old wc and cmp adaptations also build with SDCC as sdwc and sdcmp, and sum is a newly adapted public-domain FUZIX utility. The copy program sdcp refuses existing destinations. The sample saves leave 231 free blocks (116,424 payload bytes) and 103 free directory records. Fresh saves have all 240 blocks free and all factory applications available. Compact SDCC images store code and initialized data only; the kernel zeroes the rest of the bank at load time.
 
 Compile a program that uses argc and argv:
 
@@ -300,7 +313,7 @@ cat /proc/2/status
 
 These read-only proc files are generated from kernel state on each read. Multi-read results are not atomic snapshots. Four process slot directories exist even when unused; unused slots have state "-" and zero counters. CPU information describes normal-speed CGB operation. /dev/null returns EOF; /dev/zero returns zero bytes indefinitely on bounded reads. Both discard writes without using SRAM. The shell refuses unbounded cat of zero. Virtual nodes do not support overlays.
 
-Font storage is now 1 KiB ROM rather than 4 KiB, with identical 4 KiB VRAM output. See the measured [resource report](RESOURCE-REPORT.json), generated by tools/resource_report.py. Banked ROMFS is mounted; writable directory and metadata redesign is next.
+Font storage is now 1 KiB ROM rather than 4 KiB, with identical 4 KiB VRAM output. See the measured [resource report](RESOURCE-REPORT.json), generated by tools/resource_report.py. Banked ROMFS is mounted; v9 expands writable directory capacity. Compact small-file allocation remains a follow-up.
 
 ### Hardware smoke test
 
@@ -325,6 +338,7 @@ python3 test_background.py /path/to/sdcc
 python3 test_virtualfs.py /path/to/sdcc
 python3 test_rombank.py /path/to/sdcc
 python3 test_romfs.py
+python3 test_storage_v9.py
 ```
 
 See [TEST-RESULTS.txt](TEST-RESULTS.txt) for the complete recorded results and limitations. The current tests execute emitted SM83 instructions in the project's own instruction-level harness. PyBoy 2.9.0 now passes a full-emulator smoke test: actual ROM boot, joypad entry, SDCC demos, menu navigation and file persistence after reboot. Install it with `python3 -m pip install pyboy==2.9.0` and run `python3 test_pyboy.py`. Physical cartridge and optical IR validation remain outstanding.

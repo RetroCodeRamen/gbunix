@@ -20,5 +20,5 @@ int main(void) {
 }'''
 with TemporaryDirectory() as td:
  p=Path(td)/'libctest.c';p.write_text(src);data=compile_file(p)
- c=CPU(import_file(CPU().boot().sram,'libctest',data,53)).boot();assert c.command('libctest')=='libc OK',c.text()
+ c=CPU(import_file(CPU().boot().sram,'libctest',data,117)).boot();assert c.command('libctest')=='libc OK',c.text()
 print('PASS: 8 libc helpers; bounded copy, overlap in both directions, character boundaries, null search')

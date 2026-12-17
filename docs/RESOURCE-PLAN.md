@@ -35,7 +35,7 @@ Acceptance: every factory executable loads including multi-bank apps; fresh save
 
 ## 0.6.3 — writable storage redesign
 
-Current v8 reserves an 8 KiB metadata bank and has 48 writable records, 240 physical 512-byte blocks, 504 payload bytes/block, aggregate 120,960 bytes before tail waste/overlays, maximum file 64,512 bytes. Evaluate compact records, scalable directories, small-file packing, block allocation and wider offsets/IDs. Compare usable bytes, lookup cost and reset recovery. Keep journal and rollback integrity. Do not sacrifice recovery for small savings.
+V9 (0.6.3) uses the same 8 KiB metadata bank for 112 fixed writable records, 240 physical 512-byte blocks, 504 payload bytes/block, aggregate 120,960 bytes before tail waste/overlays, maximum file 65,520 bytes. The full allocator exhaustion test passed. Evaluate compact records, scalable directories, small-file packing, block allocation and wider offsets/IDs. Compare usable bytes, lookup cost and reset recovery. Keep journal and rollback integrity. Do not sacrifice recovery for small savings.
 
 Alpha compatibility: format and ABI changes allowed until 1.0. Change signature/version when incompatible; detect and reject old saves without modifying them, document backup/export/import. Full allocation and interrupted-write stress tests required.
 
@@ -51,7 +51,7 @@ Expose actual ROM capacity, SRAM blocks/records, WRAM reservations and available
 - Refresh real README screenshots each minor milestone, publish matching tagged source and verified assets.
 - Keep networking outside standalone 1.0 dependencies.
 
-0.6.0 supplies PROCFS/DEVFS and the baseline; 0.6.1 supplies the bank reader and packed archive. 0.6.2 mounts factory ROMFS and reclaims duplicate SRAM storage. Writable metadata redesign is next. Versioned covers for archive files are deferred; writable shadows are supported.
+0.6.0 supplies PROCFS/DEVFS and the baseline; 0.6.1 supplies the bank reader and packed archive. 0.6.2 mounts factory ROMFS and reclaims duplicate SRAM storage. 0.6.3 expands writable directory capacity and validates the entire allocation pool. Small-file packing, compact metadata and safe compiler output publication are next. Versioned covers for archive files are deferred; writable shadows are supported.
 
 
 ## Native toolchain dependencies

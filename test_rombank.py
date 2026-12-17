@@ -97,12 +97,12 @@ with tempfile.TemporaryDirectory() as td:
  for tag,image in [('release',rom),('high',fixture)]:
   src=root/'romtest.c';src.write_text(source(image))
   app=pack_leader(build(src,compiler))
-  s=import_file(CPU().boot().sram,'romtest',app,53)
+  s=import_file(CPU().boot().sram,'romtest',app,117)
   assert not inspect(s)[2]
   file=root/(tag+'.gbc');file.write_bytes(image);Path(str(file)+'.ram').write_bytes(s)
   g=PyBoy(str(file),window='null',cgb=True,sound_emulated=False)
   try:
-   g.set_emulation_speed(0);wait(g,lambda:tiles(g).startswith(b'GB/UNIX ALPHA 0.6.2'),'boot '+tag)
+   g.set_emulation_speed(0);wait(g,lambda:tiles(g).startswith(b'GB/UNIX ALPHA 0.6.3'),'boot '+tag)
    g.tick(30,False);type_command(g,'romtest')
    wait(g,lambda:shell_has(g,'ROM banks OK'),'native bank read '+tag,frames=1800)
    assert g.memory[0xff07]&4==0 and g.memory[0xc680]==0

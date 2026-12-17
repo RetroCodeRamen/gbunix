@@ -4,7 +4,7 @@ from app_sdk import pack_banked, App, PUTS, FAR_CALL, BANK_ALLOC, BANK_FREE, upp
 from banked_sdk import demo
 from test_bankhooks import invoke
 
-def install(c,n,data):return CPU(import_file(c.sram,n,data,53)).boot()
+def install(c,n,data):return CPU(import_file(c.sram,n,data,117)).boot()
 def longcmd(c,s):
  b=s.encode()+b"\0";c.m[0xc020:0xc020+len(b)]=b;c.push(0xff80);c.pc=sym["execute"];c.until(0xff80,20000000);return c.text()
 def main():

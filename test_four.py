@@ -53,7 +53,7 @@ with tempfile.TemporaryDirectory() as td:
  p=Path(td)/'root.c';q=Path(td)/'child.c';p.write_text(root);q.write_text(child)
  leader=pack_leader(build(p,compiler));peer=build(q,compiler,True)
 s=CPU().boot().sram
-for n,b,par in [('leader',leader,53),('childa',peer,53),('childb',peer,53),('sample',b'ABC',4)]:
+for n,b,par in [('leader',leader,117),('childa',peer,117),('childb',peer,117),('sample',b'ABC',4)]:
  s=import_file(s,n,b,par)
 c=CPU(s).boot();got=c.command('leader');assert got=='Four tasks OK',got
 assert c.sp==0xd000 and c.wbank==1 and c.m[0xc680]==0 and not any(c.m[0xc090:0xc0a0])

@@ -19,7 +19,7 @@ c=CPU().boot();c.sram[MAP:MAP+239]=b'\1'*239;assert abi(c,9,path='last')==(0,0)
 assert write(c,b'a'*255)==(255,0);assert write(c,b'b'*245)==(245,0);assert write(c,b'c'*10)==(4,0);assert write(c,b'd')==(255,1)
 assert seek(c,500)==(0,0);assert read(c,10)==b'cccc';assert abi(c,3)==(0,0);assert c.command('rm last')=='Removed.'
 # File-length cap also returns partial progress, even with spare blocks.
-c=CPU().boot();s=import_file(c.sram,'cap',b'x'*64510);c=CPU(s).boot();assert abi(c,0,path='cap')==(0,0);assert abi(c,4)==(0,0);assert write(c,b'1234')==(2,0);assert write(c,b'5')==(255,1);assert seek(c,64510)==(0,0);assert read(c,4)==b'12';assert not inspect(c.sram)[2]
+c=CPU().boot();s=import_file(c.sram,'cap',b'x'*65518);c=CPU(s).boot();assert abi(c,0,path='cap')==(0,0);assert abi(c,4)==(0,0);assert write(c,b'1234')==(2,0);assert write(c,b'5')==(255,1);assert seek(c,65518)==(0,0);assert read(c,4)==b'12';assert not inspect(c.sram)[2]
 # Reject malformed length rather than reading through cache or stack.
 c=CPU().boot();assert abi(c,9,path='broken')==(0,0);assert write(c,b'Z')==(1,0);assert seek(c,0)==(0,0);c.sram[block(1)+4]=2;assert abi(c,1,count=1)==(255,1);assert any('invalid length' in e for e in inspect(c.sram)[2]);assert c.bank==0
 print('PASS: 12 length boundaries, zero-length transfers, exact EOF, partial pool/file-cap writes, malformed 16-bit block length, offline integrity, stack/cache separation on boundary calls.')

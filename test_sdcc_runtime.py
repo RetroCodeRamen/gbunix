@@ -13,7 +13,7 @@ for name,(src,argv) in sources.items():
     b=build(P/'c_sdk'/src,compiler,argv)
     assert b==(P/'apps'/name).read_bytes(),name
     assert b[7]==1 and len(b)<4104
-    s=import_file(s,name,b,53)
+    s=import_file(s,name,b,117)
 s=import_file(s,'repeated',b'alpha\nalpha\nbeta\nalpha\nalpha\n')
 s=import_file(s,'long',b'x'*201)
 s=import_file(s,'binary',b'a\x00b')
@@ -27,7 +27,7 @@ assert any(n=='sdf.bin' and data==b'A\0B' for n,p,data in files.values())
 a=App();a.emit(0x01,1,0);a.address(0xcd,0x3033);a.address(0xda,'ok');a.emit(0x3e,1,0xc9);a.label('ok');a.emit(0xaf,0xc9)
 b=bytearray(a.finish());b[7]=1
 for n,app,out in [('noheap',b,''),('badflag',b[:7]+b'\x02'+b[8:],'Invalid executable.'),('badbank',pack_banked([b'\xaf\xc9',b'\xc9'])[:7]+b'\x01'+pack_banked([b'\xaf\xc9',b'\xc9'])[8:],'Invalid executable.')]:
-    c=CPU(import_file(c.sram,n,app,53)).boot();got=c.command(n);assert (got==out if not out else got.startswith(out)),(n,got)
+    c=CPU(import_file(c.sram,n,app,117)).boot();got=c.command(n);assert (got==out if not out else got.startswith(out)),(n,got)
 # Screen capture and genuine input path.
 class InputCPU(CPU):
     def __init__(self,sram,keys):super().__init__(sram);self.keys=list(keys);self.screens=[]

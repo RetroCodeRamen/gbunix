@@ -37,4 +37,4 @@ Illustrative target workflow (not implemented yet):
     cc hello.c -o hello
     run hello
 
-The immediate priority remains writable filesystem redesign, then resource ownership and graphics. Alpha formats and APIs may change before the 1.0 compatibility review. Preserve user data and existing release tags.
+The 0.6.3 v9 layout expands directory capacity and passes full allocator stress. Next comes small-file efficiency and safe compiler output publication, then resource ownership and graphics. Alpha formats and APIs may change before the 1.0 compatibility review. Preserve user data and existing release tags.

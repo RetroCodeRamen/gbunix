@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""v8 chain regressions through actual SM83 fixed ABI calls."""
+"""v9 chain regressions through actual SM83 fixed ABI calls."""
 from test import CPU,sym
 from test_slice import abi,block,BUF
-MAP=0xc10
+MAP=0x1c10
 
 def seek(c,offset,fd=0):
  c.setpair(2,offset);c.r[0]=fd;c.push(0xff80);c.pc=0x3030;c.until(0xff80);return c.r[7],c.c
@@ -49,7 +49,7 @@ def main(quick=False):
  if not quick:
   # Two files fill all 240 physical blocks. Actual ROM writes every byte.
   c=CPU().boot()
-  for name,blocks in [('max',128),('other',112)]:
+  for name,blocks in [('max',130),('other',110)]:
    assert abi(c,9,path=name)==(0,0)
    for i in range(blocks):
     assert write(c,bytes([i])*252)==(252,0),(name,i,0)

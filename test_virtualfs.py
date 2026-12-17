@@ -36,7 +36,7 @@ with TemporaryDirectory() as td:
  p=Path(td)/'vfs.c';p.write_text(src);app=build(p,compiler)
 c=CPU().boot()
 assert c.m[0x8000:0x9000]==tiles()
-c=CPU(import_file(c.sram,'vfstest',app,53)).boot()
+c=CPU(import_file(c.sram,'vfstest',app,117)).boot()
 before=bytes(c.sram)
 assert c.command('vfstest')=='Virtual FS OK',c.text()
 assert bytes(c.sram)==before
@@ -53,7 +53,7 @@ assert 'Infinite device.' in c.command('cat /dev/zero')
 assert c.command('write /proc/ps x')=='Read-only ROM.'
 assert bytes(c.sram)==before
 # Independent live status and process table, not cached SRAM text.
-s=import_file(c.sram,'topworker',Path('apps/topworker').read_bytes(),53)
+s=import_file(c.sram,'topworker',Path('apps/topworker').read_bytes(),117)
 c=CPU(s).boot()
 assert '2 - -' in c.command('ps')
 assert c.command('bg /usr/bin/topworker')=='Started PID 2'

@@ -1,4 +1,4 @@
-# GB/UNIX C SDK — alpha 0.6.2
+# GB/UNIX C SDK — alpha 0.6.3
 
 This is a real experimental native-code compiler for a restricted subset of C. It uses the host C preprocessor and pycparser to parse source, then generates SM83 machine instructions and packages them as GBX/4. It does not execute C on the host, interpret C on the handheld, or select prewritten binary templates. This is not SDCC or a standards-conforming C compiler. A separate freestanding SDCC 4.6.2 SM83 profile is now verified; see 0.4.4 below.
 
@@ -163,3 +163,7 @@ gb_rom_read(bank, offset, buffer, count) in gbunix.h reads up to 255 bytes from 
 ## 0.6.2: factory ROMFS
 
 All 41 factory GBX files are immutable /usr/bin entries. Open/read/seek/close work across ROM banks. No new ABI calls. The loader copies to WRAM. Programs run without a demo save, though applications requiring sample data need their input files. Explicit writable same-name entries shadow factory files. Run test_romfs.py with PyBoy.
+
+## 0.6.3: writable storage v9
+
+112 writable records; 65,520-byte ordinary file maximum; same 240-block pool and 16-bit offsets. File IDs are opaque, not stable across alpha versions. Use matching v9 saves. The offline migration command converts intact v8 ordinary files, not patch history. Existing descriptor APIs remain unchanged. Test the full pool with test_chains.py (no --quick), and migration/directory capacity with test_storage_v9.py.

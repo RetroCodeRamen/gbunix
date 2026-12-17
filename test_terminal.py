@@ -13,7 +13,7 @@ class InputCPU(CPU):
    self.vram.append(b''.join(bytes(self.m[0x9800+32*y:0x9800+32*y+20]) for y in range(18)))
    self.buttons=self.keys.pop(0)
   super().step()
-s=import_file(CPU().boot().sram,'termdemo',(P/'apps/termdemo').read_bytes(),53)
+s=import_file(CPU().boot().sram,'termdemo',(P/'apps/termdemo').read_bytes(),117)
 for keys,expected in [([8,16],2),([16,16,32],3),([32],1)]:
  c=InputCPU(bytearray(s),keys).boot()
  assert c.command('termdemo')=='Menu closed.',c.text()
@@ -24,7 +24,7 @@ for keys,expected in [([8,16],2),([16,16,32],3),([32],1)]:
   assert c.screens[1][81:85]==bytes(x|128 for x in b'Exit')
  if keys[0]==16:
   assert c.screens[1][142:158]==b'Hello, Game Boy!'
- assert c.m[0xc100:0xc113]==b'GB/UNIX ALPHA 0.6.2'
+ assert c.m[0xc100:0xc113]==b'GB/UNIX ALPHA 0.6.3'
  assert c.command('echo shell OK')=='shell OK'
 # Raw ABI: rejected when not active; last cell, invalid bounds and control characters.
 c=CPU().boot()

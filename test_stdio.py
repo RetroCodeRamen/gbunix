@@ -14,7 +14,7 @@ class InputCPU(CPU):
    assert self.keys,'Unexpected additional keyboard request'
    self.buttons=self.keys.pop(0)
   super().step()
-s=bytearray((P/'gbunix-0.6.2-demo.sav').read_bytes())
+s=bytearray((P/'gbunix-0.6.3-demo.sav').read_bytes())
 c=CPU(s).boot()
 for cmd,expected in [('streamdemo','FILE I/O OK'),('basename /home/foo.txt .txt','foo'),('basename /foo/bar/','bar'),('basename /','/'),('dirname /home/foo.txt','/home'),('dirname a','.'),('dirname /foo','/'),('dirname a/b///','a'),('dirname /','/')]:
  got=c.command(cmd); assert got==expected,(cmd,got,expected)
@@ -29,5 +29,5 @@ files,_,errors=inspect(c.sram);assert not errors;assert any(n=='typed' and b==b'
 with TemporaryDirectory() as td:
  f=Path(td)/'stdio.c';f.write_text('''#include <stdio.h>
 int main(void){FILE *f;char b[5]; f=fopen("newstream","w");if(!f)return 1;if(fputs("ab",f))return 2;fclose(f);f=fopen("newstream","a");if(!f)return 3;if(fputc('c',f)!=99)return 4;fclose(f);f=fopen("newstream","r");if(!f)return 5;if(!fgets(b,5,f))return 6;if(!feof(f))return 7;fclose(f);puts(b);return 0;}''')
- data=compile_file(f);print('independent stream image',len(data)-8);d=CPU(import_file(c.sram,'stdio',data,53)).boot();assert d.command('stdio')=='abc'
+ data=compile_file(f);print('independent stream image',len(data)-8);d=CPU(import_file(c.sram,'stdio',data,117)).boot();assert d.command('stdio')=='abc'
 print('PASS: C stream binary roundtrip, EOF and error flags, append, basename/dirname, real joypad line edit/case/backspace/submit, EOF reset, two-line capture and filesystem integrity.')

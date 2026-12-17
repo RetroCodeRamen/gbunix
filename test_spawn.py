@@ -63,7 +63,7 @@ with TemporaryDirectory() as td:
  p=Path(td)/'root.c';q=Path(td)/'child.c';p.write_text(root);q.write_text(child)
  leader=pack_leader(build(p,compiler));peer=build(q,compiler,True)
 s=CPU().boot().sram
-for n,b,parent in [('leader',leader,53),('child',peer,53),('sample',b'ABC',4),('invalid',b'NO FILE!',4),('short',peer[:-1],4),('extra',peer+b'X',4)]:
+for n,b,parent in [('leader',leader,117),('child',peer,117),('sample',b'ABC',4),('invalid',b'NO FILE!',4),('short',peer[:-1],4),('extra',peer+b'X',4)]:
  s=import_file(s,n,b,parent)
 from test import sym
 class ColorCPU(CPU):

@@ -11,6 +11,6 @@ if not shutil.which(compiler):
     sys.exit(77)
 for name,expected in [('hello','Hello from SDCC!'),('initialized','Z')]:
     data=build(P/'c_sdk'/'sdcc'/(name+'.c'),compiler)
-    c=CPU(import_file(CPU().boot().sram,'sdccapp',data,53)).boot()
+    c=CPU(import_file(CPU().boot().sram,'sdccapp',data,117)).boot()
     assert c.command('sdccapp')==expected,c.text()
 print('PASS: actual SDCC compilation, linking, packaging, native execution, initialized and zero data.')

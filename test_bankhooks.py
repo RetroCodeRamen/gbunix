@@ -23,13 +23,13 @@ def main():
   assert invoke(c,0x303f,b,8,off,ptr)==(255,1);assert c.wbank==1
  assert invoke(c,0x3039,4)==(0,0);assert invoke(c,0x3039,4)==(255,1);assert invoke(c,0x303c,4,1,0,0xd000)==(255,1);assert invoke(c,0x3036)==(4,0);assert not any(c.wram[4]);assert c.wbank==1
  c=CPU(c.sram).boot();assert c.m[0xcb70]==0
- c=CPU(import_file(c.sram,'bankdemo',examples()['bankdemo'],53)).boot();assert c.command('bankdemo')=='Bank OK';assert c.m[0xcb70]==0 and c.wbank==1
+ c=CPU(import_file(c.sram,'bankdemo',examples()['bankdemo'],117)).boot();assert c.command('bankdemo')=='Bank OK';assert c.m[0xcb70]==0 and c.wbank==1
  # Hook runs in bank 7; public puts routes through it, normal shell bypasses it.
  from app_sdk import upper_hook
  c=CPU(import_file(c.sram,'upper',upper_hook())).boot();assert c.command('filter Hello!')=='Hello!'
  assert c.command('patch stage /lib/putc.hook upper')=='Patch staged.';assert c.command('filter Hello!')=='Hello!';assert c.command('patch commit /lib/putc.hook')=='Patch active.'
  assert c.command('filter Hello!')=='HELLO!';assert c.command('echo Hello!')=='Hello!';assert c.wbank==1 and c.sram[4]==0
- c=CPU(import_file(c.sram,'hello',examples()['hello'],53)).boot();assert c.command('hello')=='HELLO FROM GBX!';assert c.sram[4]==0
+ c=CPU(import_file(c.sram,'hello',examples()['hello'],117)).boot();assert c.command('hello')=='HELLO FROM GBX!';assert c.sram[4]==0
  # Replace with second hook, then rollback to uppercase.
  c=CPU(import_file(c.sram,'identity',b'GBH\x01\xc9')).boot();assert c.command('patch stage /lib/putc.hook identity')=='Patch staged.';assert c.command('patch commit /lib/putc.hook')=='Patch active.';assert c.command('filter Mixed')=='Mixed';assert c.command('patch rollback /lib/putc.hook 1')=='Rollback active.';assert c.command('filter Mixed')=='MIXED'
  assert c.command('patch safe')=='Factory mode: ON.';assert c.command('filter Mixed')=='Mixed';assert c.command('patch normal')=='Covers enabled.';assert c.command('filter Mixed')=='MIXED'

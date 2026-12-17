@@ -90,7 +90,7 @@ def build_virtualfs(g):
  'vcpu_text':'CPU: SM83\nModel: CGB\nClock: 4194304 Hz\n',
  'vmem_text':'WRAM: 32 KiB\nSRAM: 128 KiB\nBlocks: 00240\nUsed: ',
  'vfree_text':'\nFree: ',
- 'vrecords_text':'\nRecords: 00048\nR used: ',
+ 'vrecords_text':'\nRecords: 00112\nR used: ',
  'vrom_text':f'ROM: {ROM_SIZE//1024:05d} KiB\nBanks: {ROM_SIZE//16384:05d}\nMapper: MBC5\nRAM banks: 00016\n',
  'vsched_text':'Timer: 64 Hz\nGroup: ',
  'von':'active  \n','voff':'inactive\n','vidle':'Idle ticks: ',

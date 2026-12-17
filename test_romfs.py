@@ -57,7 +57,7 @@ assert c.command('write /usr/bin/hello x')=='Read-only ROM.'
 assert c.command('rm /usr/bin/hello')=='Read-only ROM.'
 assert c.command('patch status /usr/bin/hello').startswith('Invalid patch')
 a=App();a.address(0x21,'msg');a.address(0xcd,PUTS);a.emit(0xaf,0xc9);a.text('msg','User shadow')
-c=CPU(import_file(c.sram,'hello',a.finish(),53)).boot()
+c=CPU(import_file(c.sram,'hello',a.finish(),117)).boot()
 assert c.command('hello')=='User shadow'
 assert c.command('rm /usr/bin/hello')=='Removed.'
 assert c.command('hello')=='Hello from GBX!'
@@ -81,10 +81,10 @@ for mode in ('header','zero_length','outside','index_overlap','reserved'):
 print('PASS: all 41 factory files byte-for-byte via descriptors, every native loader entry and WRAM payload, 16-bit seeks/EOF/write rejection, user shadow and reveal, malformed archive recovery, unchanged SRAM.',flush=True)
 # No battery save at all: real CGB boot and ROM-only native commands.
 with tempfile.TemporaryDirectory() as td:
- f=Path(td)/'blank.gbc';shutil.copyfile(P/'gbunix-0.6.2.gbc',f)
+ f=Path(td)/'blank.gbc';shutil.copyfile(P/'gbunix-0.6.3.gbc',f)
  g=PyBoy(str(f),window='null',cgb=True,sound_emulated=False)
  try:
-  g.set_emulation_speed(0);wait(g,lambda:tiles(g).startswith(b'GB/UNIX ALPHA 0.6.2'),'blank boot')
+  g.set_emulation_speed(0);wait(g,lambda:tiles(g).startswith(b'GB/UNIX ALPHA 0.6.3'),'blank boot')
   g.tick(30,False);type_command(g,'sdhello');wait(g,lambda:shell_has(g,'Hello from SDCC!'),'ROM SDCC executable')
   g.tick(30,False);type_command(g,'procdemo');wait(g,lambda:shell_has(g,'P1: peer exit 7'),'ROM cooperative group')
   g.tick(30,False);type_command(g,'df');wait(g,lambda:shell_has(g,'0/240'),'zero SRAM data allocation')

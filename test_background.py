@@ -41,7 +41,7 @@ with tempfile.TemporaryDirectory() as td:
  p=Path(td)/'worker.c';p.write_text(worker);w=build(p,compiler,True)
  p=Path(td)/'attach.c';p.write_text(attach);a=pack_leader(build(p,compiler))
 s=CPU().boot().sram
-for n,b in [('bgtask',w),('attach',a)]:s=import_file(s,n,b,53)
+for n,b in [('bgtask',w),('attach',a)]:s=import_file(s,n,b,117)
 c=CPU(s).boot()
 assert c.command('mkdir a')=='Saved.'
 assert c.command('mkdir b')=='Saved.'

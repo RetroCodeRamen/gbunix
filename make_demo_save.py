@@ -17,4 +17,4 @@ s=import_file(s,'other.txt',b'alpha beta\ngamma Zelta\nalpha again\nlast line\n'
 s=import_file(s,'repeat.txt',b'alpha\nalpha\nbeta\nalpha\nalpha\n')
 s=import_file(s,'words.bin',b'\x00HELLO\xffabc\x00world!\x01')
 assert not inspect(s)[2]
-(P/('gbunix-0.6.7-full.sav' if full else 'gbunix-0.6.7-demo.sav')).write_bytes(s)
+(P/('gbunix-0.6.8-full.sav' if full else 'gbunix-0.6.8-demo.sav')).write_bytes(s)

@@ -32,7 +32,7 @@ It is not Linux, a direct FUZIX kernel port, or a Unix-certified system. It does
 
 The ambition is a small, self-contained computer with a proper application ecosystem. The hardware is just considerably less enthusiastic about that ambition than I am.
 
-## Status: Alpha 0.6.7
+## Status: Alpha 0.6.8
 
 | Piece | What it does today |
 | --- | --- |
@@ -48,7 +48,7 @@ The ambition is a small, self-contained computer with a proper application ecosy
 | Recovery | Immutable factory boot and reset-based detection of interrupted startup or native execution. |
 | Infrared | Experimental single-file transfer, up to 255 bytes. Digital loopback works; actual optical hardware remains untested. |
 
-All **46 native factory executables** are now available directly from cartridge ROM under /usr/bin, including GBTop and its worker. No prepopulated save is required. The utilities aren't shell commands pretending to be separate programs. They live in the filesystem and the kernel loads them.
+All **48 native factory executables** are now available directly from cartridge ROM under /usr/bin, including GBTop and its worker. No prepopulated save is required. The utilities aren't shell commands pretending to be separate programs. They live in the filesystem and the kernel loads them.
 
 Cooperative multitasking has arrived: up to four separately linked tasks can yield, exchange messages, and exit independently. No preemption or memory protection, though. The hardware and I have agreed to trust one another, which is a generous arrangement on its part.
 
@@ -97,13 +97,13 @@ Every byte has a job. Some of those bytes have two jobs and would probably like 
 
 The filesystem uses 512-byte physical blocks with 504 bytes of payload. The application loader maps executable code into switchable WRAM, and the unused application banks can hold data. One bank remains reserved for kernel hooks.
 
-The current ROM packs the entire 46-executable factory collection starting in bank 2 using a deterministic RFS1 archive. The first two banks hold the kernel and legacy directory. The archive is mounted through ordinary VFS descriptors and the native loader; demo saves no longer contain factory executable duplicates. The [resource architecture plan](docs/RESOURCE-PLAN.md) prioritizes banked ROMFS, factory executables, efficient writable storage and explicit hardware ownership in the 0.6 cycle. The two-bank limit is not a design goal. A suitably equipped MBC5 cartridge is required for the full SRAM capacity; the ROM header cannot conjure extra RAM out of a cartridge that doesn't have it.
+The current ROM packs the entire 48-executable factory collection starting in bank 2 using a deterministic RFS1 archive. The first two banks hold the kernel and legacy directory. The archive is mounted through ordinary VFS descriptors and the native loader; demo saves no longer contain factory executable duplicates. The [resource architecture plan](docs/RESOURCE-PLAN.md) prioritizes banked ROMFS, factory executables, efficient writable storage and explicit hardware ownership in the 0.6 cycle. The two-bank limit is not a design goal. A suitably equipped MBC5 cartridge is required for the full SRAM capacity; the ROM header cannot conjure extra RAM out of a cartridge that doesn't have it.
 
 ### Banked factory filesystem (0.6.2)
 
-The ROM is sized to the smallest supported power-of-two cartridge capacity that fits the actual contents: 256 KiB in 0.6.6. The archive starts at physical ROM offset 32768 (bank 2). Its 46 executable payloads occupy 98,988 bytes; the index is 928 bytes and padding 129,460 bytes. See [ROM-MANIFEST.json](ROM-MANIFEST.json) for exact offsets, lengths and SHA-256 hashes.
+The ROM is sized to the smallest supported power-of-two cartridge capacity that fits the actual contents: 256 KiB in 0.6.6. The archive starts at physical ROM offset 32768 (bank 2). Its 48 executable payloads occupy 103,785 bytes; the index is 968 bytes and padding 124,623 bytes. See [ROM-MANIFEST.json](ROM-MANIFEST.json) for exact offsets, lengths and SHA-256 hashes.
 
-The fixed-bank reader selects both MBC5 ROM registers and restores kernel bank 1 before returning, without changing SRAM or WRAM selection. Calls can cross a 16 KiB boundary. It masks interrupts only during the bounded copy; timer interrupts may be delayed. Tests exercise all archive bytes in the instruction harness and both the actual release ROM and a synthetic 512-bank fixture in PyBoy. 0.6.5 boot was confirmed on a real GBC with a Game Boy Pro Max; full self-test on physical hardware is pending. All 46 factory programs are loaded from ROM into WRAM. A fresh save has zero allocated blocks and 111 free records (the home directory occupies one). Demo and full saves are identical sample-data images: eight files, seven inline files, two blocks, 238 free blocks (119,952 block payload bytes), 103 free records.
+The fixed-bank reader selects both MBC5 ROM registers and restores kernel bank 1 before returning, without changing SRAM or WRAM selection. Calls can cross a 16 KiB boundary. It masks interrupts only during the bounded copy; timer interrupts may be delayed. Tests exercise all archive bytes in the instruction harness and both the actual release ROM and a synthetic 512-bank fixture in PyBoy. 0.6.5 boot was confirmed on a real GBC with a Game Boy Pro Max; full self-test on physical hardware is pending. All 48 factory programs are loaded from ROM into WRAM. A fresh save has zero allocated blocks and 111 free records (the home directory occupies one). Demo and full saves are identical sample-data images: eight files, seven inline files, two blocks, 238 free blocks (119,952 block payload bytes), 103 free records.
 
 Factory executables are immutable. The offline importer can deliberately install a writable same-name replacement in /usr/bin; it takes precedence, and deleting it reveals the factory file. Existing v8 saves are not silently rewritten. Legacy versioned overlays remain supported; archive-specific versioned patching is deferred. Factory recovery mode still blocks all native execution.
 
@@ -111,7 +111,7 @@ Factory executables are immutable. The offline importer can deliberately install
 
 GB/UNIX has its own filesystem, **GBUFS**, designed specifically for the Game Boy Color and banked MBC5 cartridge storage. It is not a port of FAT, ext2 or another existing filesystem. GBUFS combines writable battery-backed SRAM, immutable factory ROM resources and live virtual files in one hierarchical namespace. Its custom format supports inline small files, cross-bank allocation chains, versioned system overlays and journaled replacement of completed files.
 
-The current GBUFS v10 format provides 112 writable records, 240 data blocks, 47-byte inline files, and 65,520-byte individual files. The entire collection of 46 factory executables lives in ROM. See the [GBUFS filesystem specification](docs/GBUFS.md) for byte-level layouts, mapper addressing, allocation, journals, recovery, and offline tooling. The format remains experimental until the 1.0 compatibility review.
+The current GBUFS v10 format provides 112 writable records, 240 data blocks, 47-byte inline files, and 65,520-byte individual files. The entire collection of 48 factory executables lives in ROM. See the [GBUFS filesystem specification](docs/GBUFS.md) for byte-level layouts, mapper addressing, allocation, journals, recovery, and offline tooling. The format remains experimental until the 1.0 compatibility review.
 
 ### Writable filesystem v10 (0.6.4)
 
@@ -133,11 +133,11 @@ Actual 160×144 PyBoy captures from the 0.6.5 release. GBUFS v10 is unchanged.
 
 ## Give it a go
 
-Grab the ROM (a blank save is sufficient) and optional matching demo save from [**Alpha 0.6.7**](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.6.7), or browse [all the releases](https://github.com/RetroCodeRamen/gbunix/releases).
+Grab the ROM (a blank save is sufficient) and optional matching demo save from [**Alpha 0.6.8**](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.6.8), or browse [all the releases](https://github.com/RetroCodeRamen/gbunix/releases).
 
 1. Close your Game Boy emulator.
-2. Rename a copy of `gbunix-0.6.7-demo.sav` to `gbunix-0.6.7.sav`.
-3. Put it beside `gbunix-0.6.7.gbc` (or in your emulator's configured battery-save directory).
+2. Rename a copy of `gbunix-0.6.8-demo.sav` to `gbunix-0.6.8.sav`.
+3. Put it beside `gbunix-0.6.8.gbc` (or in your emulator's configured battery-save directory).
 4. Boot the ROM in Game Boy Color mode.
 
 Back up any existing battery saves first. This is alpha software, and the filesystem layout is allowed to change between releases. Don't reuse old save states.
@@ -232,7 +232,7 @@ Save that as `hello.c`, then compile and install it separately:
 
 ```sh
 python3 c_sdk/cc.py hello.c hello.gbx --name hello
-python3 save_tool.py import gbunix-0.6.7-demo.sav hello.gbx myhello new.sav --bin
+python3 save_tool.py import gbunix-0.6.8-demo.sav hello.gbx myhello new.sav --bin
 ```
 
 Copy the new save to the emulator's battery-save location with the emulator closed, boot the ROM, and run `myhello`. No kernel rebuild involved.
@@ -403,3 +403,5 @@ Built because the computer that could have been is sometimes more interesting th
 Run **`hwtest`** from the normal shell to test the exact currently running ROM and kernel. [Self-test documentation](docs/HARDWARE-TEST.md). Includes ROM/VFS, virtual devices, workspace ownership, cooperative processes, timer sleep, GBUFS and interactive LCD/joypad checks. No separate ROM or supplied save required. The storage checks are independent: inline GBUFS, raw SRAM bank mapping, and full-pool allocation. On a fresh empty block pool it writes/verifies all 240 blocks; otherwise reports SKIP for the full-pool test. Failure codes identify the failing phase or bank. It creates test scratch files and never resets storage at boot.
 
 ![Self-test results on the actual 0.6.7 ROM](docs/screenshots/0.6.7/hwtest.png)
+
+**Storage failure investigation:** run `storcheck` from the normal shell on a fresh disposable save. Photograph both report pages (A or Right switches pages). See [storage trace guide](docs/STORAGE-TRACE.md).

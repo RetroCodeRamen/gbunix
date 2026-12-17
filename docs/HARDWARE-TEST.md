@@ -30,3 +30,7 @@ The app uses /home/hwtest.i, /home/hwtest.a, /home/hwtest.b and /home/hwtest.x; 
 The direct probe bypasses filesystem allocation to isolate hardware mapping. A failed raw probe can still be caused by flashcart firmware or incorrect emulation of mapper writes; do not infer physical chip size without further testing. Normal boot path unchanged. Physical persistence, IR, audio, publication recovery and all possible code paths are not covered. A hang is not a PASS.
 
 Rebuild with python3 tools/build_hwtest.py --sdcc /path/to/sdcc, then python3 build.py. test_sram_probe.py injects 16/8/4/1-bank mapper masks in the instruction harness; test_hwtest.py drives the normal ROM through PyBoy with no save and repeats on occupied storage.
+
+## Detailed storage trace in 0.6.8
+
+Run `storcheck` if GBUFS or SRAM fails. This is a native app in the normal ROM; see [storage trace guide](STORAGE-TRACE.md).

@@ -81,10 +81,10 @@ for mode in ('header','zero_length','outside','index_overlap','reserved'):
 print('PASS: all factory files byte-for-byte via descriptors, every native loader entry and WRAM payload, 16-bit seeks/EOF/write rejection, user shadow and reveal, malformed archive recovery, unchanged SRAM.',flush=True)
 # No battery save at all: real CGB boot and ROM-only native commands.
 with tempfile.TemporaryDirectory() as td:
- f=Path(td)/'blank.gbc';shutil.copyfile(P/'gbunix-0.6.7.gbc',f)
+ f=Path(td)/'blank.gbc';shutil.copyfile(P/'gbunix-0.6.8.gbc',f)
  g=PyBoy(str(f),window='null',cgb=True,sound_emulated=False)
  try:
-  g.set_emulation_speed(0);wait(g,lambda:tiles(g).startswith(b'GB/UNIX ALPHA 0.6.7'),'blank boot')
+  g.set_emulation_speed(0);wait(g,lambda:tiles(g).startswith(b'GB/UNIX ALPHA 0.6.8'),'blank boot')
   g.tick(30,False);type_command(g,'sdhello');wait(g,lambda:shell_has(g,'Hello from SDCC!'),'ROM SDCC executable')
   g.tick(30,False);type_command(g,'procdemo');wait(g,lambda:shell_has(g,'P1: peer exit 7'),'ROM cooperative group')
   g.tick(30,False);type_command(g,'df');wait(g,lambda:shell_has(g,'0/240'),'zero SRAM data allocation')

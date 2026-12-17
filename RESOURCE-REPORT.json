@@ -1,24 +1,24 @@
 {
-  "version": "0.6.7",
+  "version": "0.6.8",
   "rom": {
     "bytes": 262144,
     "banks": 16,
     "mapper": "MBC5",
-    "sha256": "48100cf4c11f8385944c5da881fd58571badb0fc9db10a4024be20fcb909fb23",
+    "sha256": "9f7b04628d63a87d6389e66660a645f27b77a33cddb592246ce10a491ffc4392",
     "legacy_directory_nodes": 64,
     "legacy_directory_capacity": 64,
-    "factory_directory_nodes": 46,
-    "total_rom_vfs_nodes": 110,
+    "factory_directory_nodes": 48,
+    "total_rom_vfs_nodes": 112,
     "archive": {
       "format": "RFS1",
-      "index_bytes": 928,
-      "payload_bytes": 98988,
-      "padding_bytes": 129460
+      "index_bytes": 968,
+      "payload_bytes": 103785,
+      "padding_bytes": 124623
     }
   },
   "factory_app_source": {
-    "count": 46,
-    "bytes": 98988,
+    "count": 48,
+    "bytes": 103785,
     "location": "Mounted immutable /usr/bin ROMFS; no demo duplicates"
   },
   "sram": {
@@ -38,7 +38,7 @@
   "saves": {
     "demo": {
       "files": 8,
-      "factory_executable_entries": 46,
+      "factory_executable_entries": 48,
       "sram_executable_entries": 0,
       "blocks_used": 2,
       "blocks_free": 238,
@@ -50,7 +50,7 @@
     },
     "full": {
       "files": 8,
-      "factory_executable_entries": 46,
+      "factory_executable_entries": 48,
       "sram_executable_entries": 0,
       "blocks_used": 2,
       "blocks_free": 238,
@@ -92,7 +92,7 @@
     "Only publication and overlay commits journaled"
   ],
   "blank_save": {
-    "factory_executable_entries": 46,
+    "factory_executable_entries": 48,
     "blocks_used": 0,
     "blocks_free": 240,
     "free_block_payload_bytes": 120960,

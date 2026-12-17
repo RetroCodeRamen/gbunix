@@ -1,0 +1,16 @@
+{
+  "version": "0.6.8",
+  "rom_sha256": "9f7b04628d63a87d6389e66660a645f27b77a33cddb592246ce10a491ffc4392",
+  "initial_save": "absent",
+  "method": "PyBoy real LCD frame",
+  "screenshots": [
+    {
+      "file": "storcheck-fs.png",
+      "sha256": "7898d4aaceeed9ba5ad9389f341414ea24cd0090a9691a7deead5980bd06cb89"
+    },
+    {
+      "file": "storcheck-sram.png",
+      "sha256": "5ca8de120dd0c06870d10cef477df4a71bded3b7cdc6c4c9169f02e40475684d"
+    }
+  ]
+}

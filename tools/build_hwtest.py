@@ -6,9 +6,9 @@ sys.path.insert(0,str(ROOT))
 from c_sdk.sdcc_build import build
 from process_sdk import pack_leader
 def build_apps(compiler):
- for name in ('diagdisk','diagpeer','diagfs','diagsram','hwtest'):
+ for name in ('diagdisk','diagpeer','diagfs','diagsram','hwtest','storcheck','tracepool'):
   data=build(ROOT/'c_sdk'/'sdcc'/(name+'.c'),compiler)
-  if name=='hwtest':data=pack_leader(data)
+  if name in ('hwtest','storcheck'):data=pack_leader(data)
   (ROOT/'apps'/name).write_bytes(data)
   print(name,len(data),'bytes')
 if __name__=='__main__':

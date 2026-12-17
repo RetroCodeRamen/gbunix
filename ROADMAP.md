@@ -176,8 +176,8 @@ Starting with the 0.5.2 gallery, actual emulator screenshots are a release deliv
 - Build and test the exact release ROM and its matching demo save.
 - Capture real rendered LCD frames from that build, using normal joypad input. Use CGB mode, preserve the native 160×144 PNGs, and avoid mockups or reconstructed tile-map images.
 - Show the shell, the major features of the new milestone, and representative existing applications. Refresh the capture scenarios when the UI or commands change.
-- Store screenshots in \`docs/screenshots/<version>/\`, with a capture manifest recording the version and ROM/save SHA-256 hashes. Keep previous version folders.
+- Store screenshots in `docs/screenshots/<version>/`, with a capture manifest recording the version and ROM/save SHA-256 hashes. Keep previous version folders.
 - Update the README gallery and its version caption, review every PNG for readability and correct UI state, and verify the relative image paths.
 - Include the screenshot changes in the release source commit **before** creating the tag and matching source archive. Do not move or rewrite historical release tags.
 
-The baseline gallery was captured after 0.5.2 was published; it is a documentation-only follow-up. Its manifest identifies the original released ROM and save. The reusable capture tool is \`tools/capture_screenshots.py\`; run with the release's version and adapt the UI scenarios as needed.
+The baseline gallery was captured after 0.5.2 was published; it is a documentation-only follow-up. Its manifest identifies the original released ROM and save. The reusable capture tool is `tools/capture_screenshots.py`; run with the release's version and adapt the UI scenarios as needed.

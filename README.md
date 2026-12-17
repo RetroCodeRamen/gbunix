@@ -1,223 +1,217 @@
-# GB/UNIX Alpha 0.4.3 — Unix utilities, initialized C data, six-bank system patches
+# GB/UNIX
 
-19 independently C-compiled applications (one is three banked modules), seven assembly applications (one is banked), native console input, FILE-style streams, literal printf-family formatting, and an experimental external SDCC bridge. Kernel GBX ABI v4 and filesystem v8 remain in use because they fit the current architecture; no compatibility guarantee is made before 1.0. Use the supplied fresh demo save.
+**Unix, if it had wandered into a toy store in 1998 and come home on a Game Boy cartridge.**
 
-Close the emulator, copy `gbunix-0.4.3-demo.sav` to `gbunix-0.4.3.sav` alongside the ROM (or the emulator's save directory), and launch `gbunix-0.4.3.gbc`.
+*(No touchscreen. No keyboard. No hard drive. There is, however, a filesystem. I may have taken this a little too far.)*
 
-Try:
+Part of [**Retro Code Ramen**](https://retrocodera.men/), my little workshop for technology from timelines that never quite happened.
 
-```
-fardemo
-cbank hello
-readline
-capture notes
-cat notes
-streamdemo
-fmtdemo
-basename /home/demo.txt .txt
-dirname /home/demo.txt
+## Why does this exist?
+
+I have a particular weakness for anachronistic computers. Not just old computers doing old things, but old hardware doing things it was never really intended to do. The kind of machine that makes you wonder what might have happened if somebody in 1998 had taken a slightly different turn.
+
+That tickles a very specific part of my anachronistic brain.
+
+This started with [PocketDesk 98](https://github.com/RetroCodeRamen/PocketDesk98), my attempt to squeeze a Windows 98-style desktop into a Game Boy Color. Windows, a Start menu, a notepad, Solitaire, a little BASIC environment. All the comforting trappings of a late-'90s computer, lovingly crammed into 160×144 pixels.
+
+PocketDesk 98 is a desktop simulator, and that's exactly what I wanted it to be. But somewhere in the middle of building it, I started wondering what it would take to make a **real operating system** for the Game Boy instead.
+
+Not a more convincing desktop. Not a collection of built-in apps with a pretty launcher. A kernel, a filesystem, system calls, a shell, and programs that can be compiled separately, installed, and run without rebuilding the OS.
+
+Naturally, the sensible thing to do was start another operating system.
+
+GB/UNIX is that spin-off. PocketDesk gets the teal taskbar. This one gets the dollar-sign prompt.
+
+> The Game Boy was sold as a games console. I'm interested in the little general-purpose computer hiding inside it.
+
+## What this is
+
+GB/UNIX is an original, native SM83 operating system for the **Game Boy Color**. It borrows ideas from Unix and [FUZIX](https://github.com/EtchedPixels/FUZIX), particularly the idea that modest hardware can still provide a useful, coherent programming environment.
+
+It is not Linux, a direct FUZIX kernel port, or a Unix-certified system. It does not emulate a Z80 or run a desktop OS on a host computer. The kernel and its applications execute Game Boy machine code. An emulator is useful for testing, but it isn't part of the operating system.
+
+The ambition is a small, self-contained computer with a proper application ecosystem. The hardware is just considerably less enthusiastic about that ambition than I am.
+
+## Status: Alpha 0.4.3
+
+| Piece | What it does today |
+| --- | --- |
+| Kernel | Boots directly from ROM, exposes a native system-call ABI, and manages memory, files and application loading. |
+| Shell | Text commands, directories, PATH lookup, scripts, and an on-screen keyboard. |
+| Filesystem | Hierarchical ROM and writable SRAM files, binary I/O, chained storage blocks, 16-bit file offsets. |
+| Applications | Independently built GBX executables in `/usr/bin`. Up to six 4 KiB executable banks with explicit far calls. |
+| C environment | Experimental C-to-SM83 compiler, partial libc, console input, FILE-style streams and formatting. |
+| Unix utilities | `wc`, `cmp`, `uniq`, `head`, `tail`, `grep`, `strings` and friends. Some are FUZIX adaptations; others are original, smaller implementations. |
+| System updates | Writable overlays can replace ROM resources and commands. Staging, revision history, rollback and factory restoration are implemented. |
+| Recovery | Immutable factory boot and reset-based detection of interrupted startup or native execution. |
+| Infrared | Experimental single-file transfer, up to 255 bytes. Digital loopback works; actual optical hardware remains untested. |
+
+The current demo save contains **26 native applications**, 19 compiled from C and seven from assembly. The utilities aren't shell commands pretending to be separate programs. They live in the filesystem and the kernel loads them.
+
+No multitasking yet. No memory protection, either. The hardware and I have agreed to trust one another, which is a generous arrangement on its part.
+
+## The machine
+
+| Resource | Budget |
+| --- | --- |
+| CPU | SM83, native Game Boy Color instructions |
+| Screen | 160×144 pixels |
+| Cartridge ROM | 32 KiB in the current build |
+| Mapper | MBC5 + battery-backed SRAM, non-rumble |
+| Working RAM | 32 KiB total, including kernel and banked application memory |
+| Cartridge SRAM | 128 KiB, of which 120,960 bytes are available as file and overlay payload |
+| Native executable capacity | Up to 24 KiB across six banks, not a flat address space |
+
+Every byte has a job. Some of those bytes have two jobs and would probably like a union.
+
+The filesystem uses 512-byte physical blocks with 504 bytes of payload. The application loader maps executable code into switchable WRAM, and the unused application banks can hold data. One bank remains reserved for kernel hooks.
+
+The current ROM uses only two ROM banks. A suitably equipped MBC5 cartridge is required for the full SRAM capacity; the ROM header cannot conjure extra RAM out of a cartridge that doesn't have it.
+
+## Give it a go
+
+Grab the ROM and matching demo save from [**Alpha 0.4.3**](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.4.3), or browse [all the releases](https://github.com/RetroCodeRamen/gbunix/releases).
+
+1. Close your Game Boy emulator.
+2. Rename a copy of `gbunix-0.4.3-demo.sav` to `gbunix-0.4.3.sav`.
+3. Put it beside `gbunix-0.4.3.gbc` (or in your emulator's configured battery-save directory).
+4. Boot the ROM in Game Boy Color mode.
+
+Back up any existing battery saves first. This is alpha software, and the filesystem layout is allowed to change between releases. Don't reuse old save states.
+
+### The first few commands
+
+```sh
+help
+ls /
+ls /usr/bin
+mem
+df
+chello hello
 wc sample.txt
-head -2 sample.txt
-cmp sample.txt same.txt
-grep alpha sample.txt
 uniq -c repeat.txt
 tail -2 sample.txt
-strings words.bin
+cbank hello
 ```
 
-**New in this release:** `uniq` (adapted from John Woods’ public-domain FUZIX implementation), `tail` and `strings` (original GB/UNIX C utilities). The demo now has 26 native executable files (19 C applications, including cbank, and 7 assembly applications). Added eight libc functions; SDCC bridge materializes initialized data from matched linker sections, with real SDCC still unverified. Full six-bank executable covers are supported (24,584 bytes including GBX header); GBH hooks remain at 255 bytes. Run `python test_043.py` and `python test_libc043.py` for this slice. Optional `python test_sdcc_real.py` is a real compiler acceptance gate; returns exit 77 if SDCC is unavailable. No backwards compatibility requirement before 1.0.
+Want to write something? Run `capture notes`, enter a few lines, then press B + Start to finish. `cat notes` reads it back from the cartridge.
 
-During input (prompt `>`): D-pad chooses a key, A inserts, B deletes, Select switches keyboard page, Start submits the line, B+Start signals EOF and discards any unsubmitted text. Release the buttons between actions. `capture FILE` creates/truncates the file, reads multiple lines and stops on EOF; use a new filename for testing. Input is locally echoed. Every submitted line contains a newline, including empty lines. Up to 37 characters per line. EOF is sticky within an application and resets at the next application launch.
+There's something wonderfully unnecessary about counting words in a text file on a Game Boy. That's rather the point.
 
-`streamdemo` tests binary FILE reads/writes; `fmtdemo` demonstrates signed/unsigned formatting, hex, literal percent and bounded formatting. `basename` and `dirname` are original compatible subsets informed by FUZIX source behavior; the existing `wc` and `cmp` adaptations remain. `capture` is original GB/UNIX software.
+### How you drive it
 
-SDCC/GBDK still unavailable and the Debian mirror DNS lookup failed. This release uses the experimental compiler, with literal-format specialization, not a full C compiler. The external Intel HEX packer is tested with a native image, not actual SDCC-produced code. General signed comparisons, arbitrary variadics, buffered FILE I/O, standard POSIX flags, and redirection remain outstanding. Explicit banked executable code is implemented. Full emulator and physical hardware validation pending. See [C SDK guide](c_sdk/README.md), [ABI](ABI.md), [roadmap](ROADMAP.md), and [test results](TEST-RESULTS.txt).
+| Button | Job |
+| --- | --- |
+| D-pad | Choose a character on the on-screen keyboard |
+| A | Insert the character |
+| B | Backspace |
+| Start | Run the command, or submit an input line |
+| Select | Switch keyboard page |
+| B + Select | Clear the shell command |
+| B + Up / Down | Scroll terminal output |
+| B + Start | End input (EOF) when an app is reading stdin |
+| Start + Select at boot | Enter immutable factory recovery mode |
+
+The terminal retains 32 output lines, with seven visible at a time. Command and input lines are limited to 37 characters. A full-size keyboard would be lovely. For now, the D-pad has been promoted.
+
+## An operating system you can tinker with
+
+One of my favorite parts is that the factory ROM is immutable, but the running system doesn't have to stay that way.
+
+The filesystem can store versioned replacements for system resources, including native executable commands. Try this with the demo save:
+
+```sh
+patch stage /bin/echo largecover
+patch commit /bin/echo
+echo test
+patch history /bin/echo
+patch restore /bin/echo
+```
+
+The original ROM version is always there. Staged patches don't affect the running system until committed, and factory mode lets you bypass them if your latest improvement turns out to be an improvement in the abstract sense only.
+
+Ordinary filesystem writes are not fully power-loss safe, and native code is trusted, not sandboxed. Back up the save before experimenting.
+
+## Build it
+
+The kernel is assembled by a Python build tool. No external Game Boy assembler is required for the current build.
+
+```sh
+python3 build.py
+python3 app_sdk.py examples apps
+python3 -m pip install -r c_sdk/requirements.txt
+python3 c_sdk/build_apps.py
+python3 make_demo_save.py
+```
+
+The C tools require Python, pycparser and a host C preprocessor (`cpp`). The resulting ROM and demo save are in the project directory.
+
+A tiny native C program looks reassuringly familiar:
+
+```c
+#include <stdio.h>
+
+int main(void) {
+    puts("Hello from a Game Boy.");
+    return 0;
+}
+```
+
+Save that as `hello.c`, then compile and install it separately:
+
+```sh
+python3 c_sdk/cc.py hello.c hello.gbx --name hello
+python3 save_tool.py import gbunix-0.4.3-demo.sav hello.gbx myhello new.sav --bin
+```
+
+Copy the new save to the emulator's battery-save location with the emulator closed, boot the ROM, and run `myhello`. No kernel rebuild involved.
+
+The in-tree C compiler is a restricted native-code compiler, not full ISO C. SDCC integration is experimental and has not yet been validated with a real SDCC compilation. The goal is to make a conventional toolchain the normal way to develop applications, rather than maintaining a language implementation just because I accidentally built one.
+
+### Testing
+
+```sh
+python3 test.py
+python3 test_native.py
+python3 test_c.py
+python3 test_043.py
+python3 test_libc043.py
+```
+
+See [TEST-RESULTS.txt](TEST-RESULTS.txt) for the complete recorded results and limitations. The current tests execute emitted SM83 instructions in the project's own instruction-level harness. Full emulator and physical cartridge validation of this release are still outstanding. The test harness is not a complete Game Boy emulator.
+
+## Where this is going
+
+I want this thing to feel less like a ROM that happens to have a shell and more like a little computer that happens to have a cartridge slot.
+
+| Milestone | Direction |
+| --- | --- |
+| 0.4.x | Mature C toolchain, more Unix/FUZIX utility ports, curses-style terminal API |
+| 0.5 | Cooperative multitasking and interprocess communication |
+| 0.6 | Device drivers, serial/IR communications and reliable file transfers |
+| 0.7 | Native graphical application toolkit |
+| 0.8 | Complete SDK and desktop development tools |
+| 0.9 | Programming on the handheld itself |
+| 1.0 | Stable operating environment and compatibility review |
+
+Until 1.0, the ABI, filesystem, memory layout and tools are deliberately free to change. I would rather get the architecture right than preserve an early mistake in amber. The historical Git tags keep each alpha's code, ROM and save together.
+
+## Under the hood
+
+- [ABI.md](ABI.md) — kernel calls, executable format, memory map and native application contract.
+- [C SDK guide](c_sdk/README.md) — compiler, runtime, banked modules and application development.
+- [Utility provenance](c_sdk/PORTS.md) — FUZIX adaptations and attribution.
+- [ROADMAP.md](ROADMAP.md) — the long version of what is built and what's next.
+- [Original 0.4.3 operating notes](https://github.com/RetroCodeRamen/gbunix/blob/v0.4.3/README.md) — detailed shell, filesystem, patch, recovery and IR instructions.
+
+## Other questionable timelines
+
+[PocketDesk 98](https://github.com/RetroCodeRamen/PocketDesk98) is the Windows 98-shaped handheld that started this particular adventure. GB/UNIX is its more terminal-minded sibling. They are separate projects with different goals.
+
+[RamenDesk 95](https://github.com/RetroCodeRamen/ramen-desk-95) is another trip down the desktop road. [TTYPE Desk](https://github.com/RetroCodeRamen/ttypedesk) takes the window manager into the terminal instead. Apparently I have a type.
 
 ---
 
-## Prior operating environment documentation (updated release filenames)
+Built because the computer that could have been is sometimes more interesting than the one that actually was.
 
-# GB/UNIX Alpha 0.4.3 — dense SRAM, native applications and ABI v4
-
-An original, native SM83 operating environment inspired by FUZIX. Not a FUZIX port or POSIX-compatible OS. This release targets Game Boy Color exclusively (CGB header 0xC0), with MBC5 + SRAM + battery, no rumble (type 0x1B). ROM is 32 KiB; the standard mapper supports up to 8 MiB ROM and 128 KiB SRAM. The ROM declares the full 128 KiB SRAM (header 0x149 = 0x04); physical cartridges must actually provide it. The kernel and ROM directory currently remain in banks 0 and 1; far-ROM resource support is future work. No custom cartridge mapper required.
-
-## Build and run
-
-Open `gbunix-0.4.3.gbc` in CGB mode in a Game Boy emulator. The build is reproducible with Python 3 alone:
-
-```
-python build.py
-python test.py
-python test_slice.py
-python test_history.py
-python test_chains.py
-python test_save_tool.py
-python test_native.py
-python test_bankhooks.py
-python test_covers.py
-python test_dense.py
-```
-
-The included instruction-level CPU and digital IR timing harnesses are not full emulators. Display/mapper behavior on a full emulator and real hardware, optical range, sensor response and physical IR timing have not been verified. Do not assume the IR protocol interoperates with retail games or other IR devices.
-
-### Fresh save required (format 8)
-
-Alpha releases are allowed to break save and ABI compatibility. This release uses the dense v8 storage layout; earlier formats are unsupported. Old covers may have changed base fingerprints. Back up the old `.sav` and use a fresh save or the supplied demo save. Recognized `GBU` saves with another format version are refused at boot without changing their data. Do not use old save states. A raw battery save must be 128 KiB; fresh boots start in `/home`.
-
-## Controls
-
-| Button | Action |
-|---|---|
-| D-pad | Select keyboard character |
-| A | Insert character |
-| B | Backspace; cancel initial IR wait |
-| Start | Execute command |
-| Select | Change keyboard page |
-| B + Select | Clear command |
-| B + Up / Down | Scroll output |
-
-Commands accept 37 characters. Terminal has 32 output lines (7 visible). Help pages: `help`, `help2`, `help3`, `help4`.
-
-## Memory and filesystem
-
-```
-mem
-df
-stat
-mount
-ls /
-```
-
-`mem` displays hardware capacity, `df` counts allocated pool blocks, and `stat` counts writable records. SRAM bank 0 holds metadata; banks 1–15 provide 240 reusable physical 512-byte blocks. Each now stores up to 504 payload bytes and eight bytes of overhead. The shared capacity is 120,960 bytes (118.125 KiB), excluding metadata and block overhead. This is aggregate capacity across ordinary files and system covers; individual ordinary files are limited to 64,512 bytes (128 blocks), keeping offsets and EOF within the 16-bit ABI. There are 48 writable records (47 after `/home`), four concurrent descriptors, 16-bit offsets, and up to 255 bytes per read/write call. Short writes report progress at either the file-size limit or storage exhaustion. `cat` streams text across blocks; use descriptor calls for binary data. ROM covers can occupy up to 24,584 bytes (49 blocks); GBH hooks, scripts and IR transfers remain limited to 255 bytes. Normal file writes remain unjournaled. All public file calls restore SRAM bank 0; native applications have no hardware memory protection.
-
-System directories are `/bin`, `/boot`, `/lib`, `/etc`, `/home`, `/usr`, `/dev`, `/proc`. `/dev` and `/proc` contain placeholders; `/bin` contains executable ROM entry pointers with readable text manifests; `/usr/bin` holds independently installed GBX files.
-
-### Import a larger file from a desktop
-
-First boot the ROM and close the emulator so its raw SRAM save is flushed. The offline tool validates the allocation map, chains, ownership and checksums, and can import a file into `/home` using a new output save:
-
-```sh
-python save_tool.py check gbunix-0.4.3.sav
-python save_tool.py import gbunix-0.4.3.sav demo.txt demo.txt imported.sav
-python save_tool.py check imported.sav
-```
-
-Keep your original save; rename the imported save to the ROM's expected battery-save filename with the emulator closed. This is an offline utility, not an on-device filesystem checker or file-transfer protocol. It refuses to overwrite an output file or an existing destination.
-
-## Writable system covers
-
-The VFS resolves a valid active cover before its immutable factory ROM content. Covers are explicit, not silently created by ordinary writes. ROM file identifiers are specific to the current alpha format. Covers are full replacements, identified by ROM record ID and additive 8-bit base/payload checksums (not cryptographic integrity). Corrupt/mismatched active covers fall back to factory content on reads. A new staged cover never affects normal reads until committed.
-
-Try:
-
-```
-write new custom-v
-patch stage /boot/version new
-cat /boot/version
-patch status /boot/version
-patch commit /boot/version
-cat /boot/version
-patch factory /boot/version
-patch list
-```
-
-Before commit, `cat` returns `GB/UNIX alpha 0.4.3`. After commit it returns `custom-v`; `patch factory` always returns the ROM original. Reboot and check persistence. Restore the original:
-
-```
-patch restore /boot/version
-cat /boot/version
-```
-
-| Command | Purpose |
-|---|---|
-| `patch stage DST SRC` | Copy an ordinary SRAM file into a separate staging block |
-| `patch commit PATH` | Validate and activate; retain prior active cover |
-| `patch factory PATH` | Display the original ROM text |
-| `patch status PATH` | Show presence of active/staged slots (not a full integrity check) |
-| `patch list` | List paths with active, staged or historical covers |
-| `patch discard PATH` | Remove staged cover |
-| `patch restore PATH` | Retain active cover in history and use factory ROM |
-
-| `patch history PATH` | Show active and three relative history slots, with validation |
-| `patch show PATH N` | Preview historical text (0=factory, 1–3=history) |
-| `patch rollback PATH N` | Validate and swap selected history slot with active (0=factory) |
-| `patch verify PATH` | Validate active, stage and history slots |
-| `patch gc PATH` | Remove the highest-numbered occupied history slot |
-| `patch safe` / `patch normal` | Toggle factory-only reads for this session |
-| `patch reset yes` | In factory mode, remove all covers and rebuild allocation metadata from user file records |
-
-For example, after committing the first replacement above:
-
-```
-write new second-v
-patch stage /boot/version new
-patch commit /boot/version
-patch history /boot/version
-patch show /boot/version 1
-patch rollback /boot/version 1
-cat /boot/version
-```
-
-History slots are relative positions, not permanent revision IDs. A commit or factory restore pushes the previous active cover to slot 1, shifting older slots; if all three are occupied, slot 3 is automatically reclaimed. Rollback swaps the selected slot and active cover, so the previously active version is available in that slot. Restoring factory content does not erase history. The original ROM remains immutable. `patch show` is text-only, not a binary hex viewer. Direct ROM writes are still rejected. All activation/rollback/restore/GC operations close open descriptors. Valid GBX covers can replace execution of built-in commands.
-
-## Recovery and power-loss behavior
-
-Hold **Start + Select** while powering on/resetting (before the OS enters the shell) for factory-only mode. No covers are used by normal file reads, but user files remain accessible. `patch safe` and `patch normal` toggle the same setting during a normal session. Recovery uses the immutable ROM shell; no executable overlay can run. A pending valid activation journal is replayed before applying the boot chord. An invalid journal forces factory mode and blocks file/patch writes until recovery. `patch reset yes` in factory mode discards ALL overlays, staged covers and history, rebuilding the pool map from ordinary file records. It does not format user files. Back up the save first. If emergency reset is interrupted, the next boot remains in factory mode with writes blocked until reset is repeated. Normal safe mode is not persistent.
-
-Commit/restore/rollback/GC write a desired pointer state and checksum before publishing a one-byte journal marker. Replay applies pointers before reclaiming the old block and clears the marker last. This assumes byte-granular SRAM writes; additive 8-bit integrity checks are not cryptographic and do not detect every corruption. The instruction harness tests 16 cut points for a full-history commit. It does not establish physical power-loss safety for all filesystem operations; staging and ordinary file writes can still leak or damage data if interrupted. Reset-based startup and native execution detection exist; no hardware watchdog, permanent revision IDs or differential patches yet. Executable covers can span 9 blocks; scripts, GBH hooks and IR retain their 255-byte limits.
-
-## Experimental infrared file transfer
-
-Use two Game Boy Colors running this ROM, in normal speed, with matching IR ports facing each other at close range. The receiver must start first; prepare the sender command before starting the receiver. On receiver:
-
-```
-ir recv incoming
-```
-
-On sender, after creating a file:
-
-```
-write hello hello gbc
-ir send hello
-```
-
-Then `cat incoming` on receiver. Receive creates a NEW file only after magic, length and CRC-8 verification. Existing file names are refused; bad frames do not create a file. The receiver waits about 20–25 seconds for the first pulse; B is checked during initial wait chunks. Later symbol timeouts are bounded. The sender reports frame sent, not acknowledged; check the receiver. One file (0–255 bytes) per transfer. No ACK/retries, filename exchange, security/authentication, or multi-file protocol. Never automatically activate an incoming patch. Both `ir` (sensor check) and `ir pulse` (single short LED pulse) are available. Actual optical timing needs physical validation. Most emulators will not connect IR automatically; digital loopback in `test_slice.py` is a separate software test.
-
-Protocol: 0xA7 magic, 8-bit payload length, payload, CRC-8 (poly 0x07, init 0, over length and payload). MSB-first pulse pairs with short/long dark gap, ~80 us LED pulses, longer gap between pairs; exact timing in `infrared.py`. Receiver uses RP (FF56), active-low bit 1, warms sensor before polling. Source references: https://gbdev.io/pandocs/MBC5.html and https://gbdev.io/pandocs/CGB_Registers.html#ff56--rp-cgb-mode-only-infrared-communications-port ; https://eldred.fr/pandocs/IR.html.
-
-## Other commands
-
-`pwd`, `cd PATH`, `ls [PATH]`, `mkdir PATH`, `rmdir PATH`, `touch PATH`, `write PATH TEXT`, `append PATH TEXT`, `cat PATH`, `rm PATH`, `rename PATH NAME`, `run PATH` (semicolon-separated text scripts), `echo TEXT`, `clear`, `mem`, `df`, `stat`, `ver`, `abi`, `mount`. Names up to 11 characters. See ABI.md for machine-code interface and ROADMAP.md for next slices.
-
-## Native apps
-
-For immediate testing copy `gbunix-0.4.3-demo.sav` beside the ROM as `gbunix-0.4.3.sav` while the emulator is closed. Back up any existing save first. Run `ls /usr/bin`, `hello`, `args hello world`, `filedemo`, `cat /home/app.txt`, `allocdemo`, `bigdemo`, or `bankdemo`. The six applications were built separately by app_sdk.py; they are not built-in kernel commands.
-
-Build examples: `python app_sdk.py examples apps`. Pack an independently assembled flat SM83 image linked at D000: `python app_sdk.py pack program.bin program.gbx`. Install into an initialized raw save: `python save_tool.py import old.sav program.gbx program new.sav --bin`. The output is a new file; rename it to match the ROM after closing your emulator. Use `program your arguments` to launch it, or a path like `/home/program` for a program imported without --bin. `run` continues to execute text scripts. The ABI and application format are documented in ABI.md.
-
-Native overlays: import a GBX under /home (e.g. cover), then `patch stage /bin/echo cover`, `patch commit /bin/echo`, `echo test`. `patch restore /bin/echo` restores factory behavior. Factory mode skips native execution. The first boot after an interrupted native app enters factory mode; `patch normal` explicitly allows apps again. There is no forced timeout, hardware isolation or arbitrary kernel hook support. A native program must be trusted and return normally.
-
-## Additional quick tests
-
-Use a fresh save or the supplied demo save. The filesystem is v8; GBX/3 executables remain rejected by ABI v4. The demo save contains six independently built apps and two hook files in /home.
-
-- `pages` shows the new WRAM roles. `bankdemo` should print `Bank OK` after writing and reading eight bytes at the end of a separately allocated bank. It frees the page before returning.
-- `filter Hello` initially prints `Hello`. With the demo save, enter `patch stage /lib/putc.hook upper` then `patch commit /lib/putc.hook`. Now `filter Hello` prints `HELLO`, and `hello` prints `HELLO FROM GBX!`. Normal `echo Hello` stays unchanged, as do kernel messages.
-- Stage `identity` instead of `upper` and commit it; `filter Hello` prints `Hello` again. `patch rollback /lib/putc.hook 1` returns to uppercase. `patch restore /lib/putc.hook` restores the factory identity function.
-- `patch safe` or boot holding Start+Select bypasses the hook and installed native apps. `patch normal` explicitly reenables them.
-
-Build the ROM and demo: `python build.py`, `python app_sdk.py examples apps`, `python c_sdk/build_apps.py`, `python make_demo_save.py`. New test: `python test_bankhooks.py`. Single-bank native executable size remains 4096 bytes; multi-bank images can use up to 24 KiB across banks 1–6. Unoccupied banks 2–6 are available as data pages through copy calls. Kernel hook code is limited to 251 bytes. Executable covers support 24,584 bytes; dense file payloads support 504 bytes per block. IR and script limits are unchanged. Full emulator and hardware validation are outstanding.
-
-## Dense-storage quick test
-
-`df` should show 504B/block payload. For larger binary data, use `save_tool.py import` on a fresh v8 battery save. `save_tool.py check` reports file lengths and allocation integrity. `bigdemo` tests a chained native application. `patch stage /bin/echo largecover`, `patch commit /bin/echo`, then `echo test` tests a chained executable cover (expected: `Chained GBX works!`). `patch restore /bin/echo` returns to ROM behavior. The full instruction test writes 120,960 payload bytes into two files, verifies the offline map and removes both. Full emulator/physical validation is still pending.
-
-## Banked execution (introduced in 0.4.2)
-
-Native GBX payloads may now span banks 1–6 (up to 24,576 bytes). Each bank maps to D000–DFFF; there is no flat 24 KiB pointer space. Bank 7 remains reserved for terminal hooks. Bank 1 is the initial entry point. The loader reserves occupied code banks, rejects invalid lengths and bank counts, zeroes loaded banks and restores bank 1 after return. A multi-bank program has no primary bump heap because its first bank is fully reserved. Unoccupied banks remain available as data pages from bank 1 only. Explicit nested far calls are available at 3045; terminal hooks preserve the caller’s WRAM bank. Banked modules may use terminal and filesystem APIs with pointers valid in their own bank. No direct cross-bank pointers or arbitrary cross-bank C function linking.
-
-Run `fardemo` and `cbank hello`. The latter exercises primary argv, nested C calls, filesystem reads from bank 3 and returning to bank 1. Rebuild with `python c_sdk/build_apps.py`, then `python make_demo_save.py`. The SDK also includes `python app_sdk.py pack-banked output.gbx bank1.bin bank2.bin ...`. See ABI.md.
-
-The experimental SDCC adapter is `python c_sdk/sdcc_build.py c_sdk/sdcc/hello.c hello.gbx`. SDCC is not installed here; the linker-output packer, startup machine code, console bridge and argument/return convention were tested using a synthetic linked machine-code image only. The full external compiler invocation remains unverified. The first profile uses `main(void)`, no initialized mutable globals, and reserves the entire 4 KiB bank. It is not a general libc replacement.
-
-Pre-1.0 policy: no required backward compatibility. The filesystem format did not need to change for this slice. System executable covers now support 24,584 bytes, including all six code banks. Automatic cross-bank C linking and actual SDCC validation remain planned.
+**[Retro Code Ramen](https://retrocodera.men/)** 🍜

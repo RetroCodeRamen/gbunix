@@ -22,7 +22,7 @@ int main(void){
  if(gb_rowcolor(0,1)!=0)return 5;
  fd=open("sample",O_RDONLY);if(fd!=3)return 6;
  for(n=0;n<2;n++){
-   if(spawn("/usr/bin/child")!=2||proc_info(2,PROC_STATE)!=1||spawn("/usr/bin/child")!=-1)return 7;
+   if(spawn("/usr/bin/child")!=2||proc_info(2,PROC_STATE)!=1||spawn("missing")!=-1)return 7;
    if(proc_info(2,PROC_DISPATCHES)!=0||proc_info(2,PROC_FDS)!=0)return 8;
    if(yield()||proc_info(2,PROC_STATE)!=3||proc_info(2,PROC_DISPATCHES)!=1)return 9;
    if(proc_info(2,PROC_FDS)!=1||proc_info(2,PROC_MAIL)!=0||proc_info(1,PROC_FDS)!=1)return 10;

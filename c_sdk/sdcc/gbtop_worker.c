@@ -4,7 +4,10 @@
 int main(void){
     int fd=open("/home/sample.txt",O_RDONLY);
     unsigned char beat=0;
+    volatile unsigned int work;
     for(;;){
+        /* Bounded synthetic workload so hardware time accounting is visible. */
+        for(work=0;work<256;++work){}
         send(1,beat++);
         if(yield()<0)break;
     }

@@ -1,4 +1,4 @@
-# GB/UNIX C SDK — alpha 0.5.1
+# GB/UNIX C SDK — alpha 0.5.2
 
 This is a real experimental native-code compiler for a restricted subset of C. It uses the host C preprocessor and pycparser to parse source, then generates SM83 machine instructions and packages them as GBX/4. It does not execute C on the host, interpret C on the handheld, or select prewritten binary templates. This is not SDCC or a standards-conforming C compiler. A separate freestanding SDCC 4.6.2 SM83 profile is now verified; see 0.4.4 below.
 
@@ -129,3 +129,9 @@ Use process.h for spawn(path), proc_info(pid,field), proc_kill(pid), storage_use
 The gbunix.h function gb_rowcolor(row,palette) sets one terminal row's CGB palette (0–7). Call after gb_clear() and before gb_refresh(). Palette 0 is default, 1 navy, 2 teal, 3 green/dark cyan, 4 amber, 5 red, 6 gray, 7 blue. Terminal colors reset on clear and native return. The foreground leader may use these services while its peer is suspended.
 
 Run `gbtop` or `gbtop /usr/bin/sdhello`. The separately installed topworker demonstrates descriptor and mailbox counters. Run test_spawn.py with the actual SDCC path and test_pyboy.py to verify dynamic loading, color and lifecycle.
+
+## 0.5.2: four cooperative tasks
+
+process.h defines PROC_MAX=4 and PROC_TICKS=5. A flag-3 group leader can call spawn(path) three times to load independent single-bank children into PID 2, 3 and 4. When a child exits or is killed, that slot can be reused. Each new task receives its own launch path in argv[0], private code/data and saved stack, and an empty descriptor table. send(pid,byte) and proc_info(pid,field) work across all four slots. The leader can terminate a selected child; use PROC_EXIT for its exit status. peer_status() retains the legacy PID 1/2 convention. No dynamic arguments other than argv[0], no preemption, no wait/blocking calls or protected memory.
+
+PROC_TICKS is sampled by the hardware timer at 64 Hz and wraps at 32768. Subtract successive samples modulo 32768 for elapsed ticks. Counts include synchronous I/O and frame waits, and are not CPU utilization. Interrupts are masked during stack swaps; keep stack locals small (ISR requires an additional six bytes). GBTop 0.2 uses the real counter and defaults to four tasks; Start switches to dispatch counts. Run test_four.py with actual SDCC and test_pyboy.py for timer and four-task regression.

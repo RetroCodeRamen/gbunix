@@ -23,7 +23,8 @@ Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-le
 | 0.4.6 | Compact SDCC images, linked libc, FILE/formatting, editor, SDCC uniq | Implemented |
 | 0.5.0 | Two-task cooperative scheduler, saved contexts and byte-mailbox IPC | Implemented |
 | 0.5.1 | GBTop, dynamic single child, process inspection, termination, CGB terminal palettes | Implemented |
-| 0.5.2 | Additional task slots, blocking/wait semantics and measured task timing | Next |
+| 0.5.2 | Four task slots, 64 Hz active-time accounting, four-row GBTop | Implemented |
+| 0.5.3 | Blocking IPC/wait, idle-aware accounting, richer monitor controls | Next |
 | 0.6 | Local device/VFS interfaces, DEVFS, PROCFS, hardware-independent I/O, serial/IR primitives where useful | Planned |
 | 0.7 | Native graphical toolkit | Planned |
 | 0.8 | Public SDK, desktop cross-compiler/runtime | Planned |
@@ -163,3 +164,7 @@ A flag-2 GBX image launches two prelinked tasks in WRAM banks 1 and 2. The sched
 ## 0.5.1 outcome
 
 GBTop is a genuine native monitor, built with SDCC. It dynamically loads an ordinary single-bank peer executable from the filesystem rather than bundling its worker. The process API exposes states, dispatch counts, open descriptors, mailbox occupancy and exit status, with leader-only kill and frame-paced input. CGB row palettes support colored headers, selected rows and warnings. PyBoy verifies VRAM attribute selection and restoration, custom app launch and natural/forced exits. Remaining: system-wide monitoring outside a two-task foreground group, additional task slots, blocking IPC and wait, timer-based runtime accounting, process names beyond the launch path, and a live procfs. No native TCP/IP work.
+
+## 0.5.2 outcome
+
+Four native cooperative contexts, dynamic spawn into PID 2–4, independent per-task paths, descriptors, stack snapshots, data and mailboxes, selective kill and slot reuse. Hardware timer interrupt measures active elapsed ticks at 64 Hz. GBTop 0.2 defaults to three worker processes, with a four-row color table and Start toggle between ticks and dispatches. PyBoy verifies all four hardware counters advance at the expected aggregate rate, selective kill freezes only the selected counter, and timer shutdown on shell return. Still foreground groups, not preemption or system-wide monitoring. Blocking IPC/wait and idle-aware utilization remain next; networking stays deferred. Physical GBC testing is the next hardware validation gate.

@@ -6,7 +6,7 @@ int main(void) {
     const char *name=(const char *)0xc020u;
     const char *args=(const char *)0xcc40u;
     char *p=gb_argtext;
-    if (*(const unsigned char *)0xc680u && *(const unsigned char *)0xc681u==2 && *(const unsigned char *)0xc6a5u) {
+    if (*(const unsigned char *)0xc680u && *(const unsigned char *)0xc681u>1 && *(const unsigned char *)0xc6ebu) {
         name=(const char *)0xc6a8u;args="";
     }
     for(i=0;i<37 && name[i];++i) gb_cmdname[i]=name[i];

@@ -1,6 +1,6 @@
 #ifndef GBUNIX_PROCESS_H
 #define GBUNIX_PROCESS_H
-/* Two-task cooperative groups. -1 means unavailable, empty, or peer live. */
+/* Four-slot cooperative groups. -1 means unavailable, empty, or peer live. */
 #define getpid ((int (*)(void))0x3090u)
 #define yield ((int (*)(void))0x308du)
 #define send ((int (*)(int,int))0x3093u)
@@ -15,5 +15,7 @@
 #define PROC_FDS 2
 #define PROC_MAIL 3
 #define PROC_EXIT 4
+#define PROC_TICKS 5
+#define PROC_MAX 4
 #define spawn ((int (*)(const char *))0x30a8u)
 #endif

@@ -21,7 +21,8 @@ Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-le
 | 0.4.4 | Verified SDCC, curses-style terminal, PyBoy smoke test | Implemented |
 | 0.4.5 | SDCC argv, file descriptor bridges, two migrated FUZIX adaptations and new sum port | Implemented |
 | 0.4.6 | Compact SDCC images, linked libc, FILE/formatting, editor, SDCC uniq | Implemented |
-| 0.5 | Cooperative scheduler and IPC | Next |
+| 0.5.0 | Two-task cooperative scheduler, saved contexts and byte-mailbox IPC | Implemented |
+| 0.5.1 | Generalize process creation/lifecycle, wait and blocking IPC, inspectable process table | Next |
 | 0.6 | Local device/VFS interfaces, DEVFS, PROCFS, hardware-independent I/O, serial/IR primitives where useful | Planned |
 | 0.7 | Native graphical toolkit | Planned |
 | 0.8 | Public SDK, desktop cross-compiler/runtime | Planned |
@@ -153,3 +154,7 @@ Compact SDCC GBX payloads, dynamic code/data layout, separately compiled indexed
 ## Networking and external hardware policy
 
 Networking is optional and is not a prerequisite for 1.0. GB/UNIX must remain fully useful offline on a stock Game Boy Color with its supported cartridge. Prioritize process management, IPC, local filesystem/device interfaces, terminal and graphics, and the SDK. Generic descriptor ownership, blocking/wakeup semantics and a byte-stream device abstraction should accommodate future transports without implementing network protocols now. The planned ESP32 link-port accessory will own Wi-Fi, TCP/IP, DNS, DHCP, TLS and socket buffers. GB/UNIX will eventually expose a small socket-like API over a framed, flow-controlled synchronous serial protocol, with disconnect/error handling and a mock transport for tests. Do not commit to packet formats, timing, pinout or a native TCP/IP stack before the accessory is prototyped. A native stack is only worth revisiting for a raw-packet network adapter or an explicit educational goal. Existing IR functionality remains; expanded transport is optional and hardware-gated. No release tag or executable change is needed for this roadmap decision.
+
+## 0.5.0 outcome
+
+A flag-2 GBX image launches two prelinked tasks in WRAM banks 1 and 2. The scheduler saves/restores BC/DE/HL and the return frame, stack snapshot, descriptor table and CWD; PID-local mailboxes, explicit exit and peer status are implemented. Bank 6 holds context snapshots. Root exit status is reported after both tasks terminate. No dynamic spawn, arbitrary background tasks, preemption, blocked-process scheduler, kernel reentrancy, protected memory, or network stack. Full-screen terminal and blocking console input are disabled for groups. The next slice should improve lifecycle and wait semantics before adding more task types. ESP32 networking remains hardware-gated after 1.0.

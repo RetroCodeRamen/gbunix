@@ -1,4 +1,4 @@
-# GB/UNIX Alpha 0.4.6 — experimental SM83 ABI v4
+# GB/UNIX Alpha 0.5.0 — experimental SM83 ABI v4
 
 This is an original, fixed-address jump table, not FUZIX or POSIX binary compatibility. Each entry is a three-byte JP instruction; callers use CALL to the table address. The ABI is available to trusted ROM and independently loaded GBX applications after OS initialization. All registers and flags are volatile unless a result is specified. Calls are synchronous, non-reentrant, and expect the OS memory map, SRAM enabled in bank 0, ROM bank 1 mapped at 0x4000, and a valid stack. No memory protection or pointer validation. Callers must provide valid buffers and NUL-terminated paths. The OS is not interrupt-safe. ABI version 4 is experimental and may change before stable release.
 
@@ -144,3 +144,27 @@ The optional SDCC --argv profile links code at D040–DBFF and reserves DC00–D
 GBX/4 byte 7 now accepts 0 (normal) or 1 (compact single-bank image, heap disabled). Flag 1 is rejected for multi-bank images; all other values are rejected. The kernel clears the whole application bank before loading the stored payload and reserves the complete bank by setting the bump-heap limit/start to E000. Omitted zero-initialized data is therefore valid and cannot be overwritten by the raw allocator. The application is trusted as before.
 
 The SDCC SDK compiles application and runtime source separately, links an indexed object archive, probes the linked code end, then relinks the static-data area immediately following code on a 16-byte boundary. Linker map bounds and section overlap are validated before packaging. Initialized values are copied to their target addresses; redundant initializer bytes and trailing zero bytes are omitted. Code, static data and BSS must fit in D000–DFFF; the first 64 bytes remain the CRT bridge. No SDCC heap or automatic far linking. This replaces the fixed DF00/DC00 layout described in previous release notes.
+
+## 0.5.0 cooperative process groups
+
+GBX/4 flag byte 7 value 2 requires exactly two code banks (header byte 6 = 1); ordinary flags 0/1 retain their prior behavior. The image is two independently linked D000 entry points, first bank padded to 4096 bytes, second bank up to 4096. Both are launched automatically and run to return or explicit exit. PID 1/2 are local to the group. The foreground shell is suspended; it resumes after both tasks terminate and reports PID 1's exit code. No spawn/fork/exec or general wait yet.
+
+| Address | Raw register ABI | Result |
+|---|---|---|
+| 307B | yield() | A=0, carry clear; BC/DE/HL preserved |
+| 307E | getpid() | A=1 or 2 |
+| 3081 | send(B=destination PID, A=byte) | A=0 |
+| 3084 | recv() | A=byte, including 255 on success |
+| 3087 | peer_status() | A=peer exit byte if exited |
+| 308A | exit(A=status) | does not return within group |
+| 308D | SDCC yield() | DE=0 or -1 |
+| 3090 | SDCC getpid() | DE=PID or -1 |
+| 3093 | SDCC send(pid,byte) | DE=0 or -1 |
+| 3096 | SDCC recv() | DE=byte or -1 |
+| 3099 | SDCC peer_status() | DE=exit byte or -1 |
+
+All raw failures use A=255 and carry set. Outside a group all these calls fail. Mailboxes hold one byte per recipient; send to self, nonexistent/exited peer or full mailbox fails; empty recv fails; peer_status fails while peer is alive. Values are not shared pointers. Yield is a no-op if the peer has exited. Call only at application boundaries, not from kernel code or a hook.
+
+Process table C680-C691 holds state, current PID, saved SP, exit status and mailboxes. The stack lives at CF00-D000; each suspended task's complete 256-byte fixed-stack snapshot is stored in bank 6 at D000 or D100, with descriptor tables D200/D210 and CWD D220/D221. BC/DE/HL are preserved on the saved stack; AF is the syscall result. The shell's original stack frame is restored at group completion. The root and peer each inherit the launch CWD and have separate descriptor tables (four descriptors each); closing/exiting one task does not close the other's descriptors. Shared filesystem storage, shell scrollback, and kernel scratch remain global; syscalls run synchronously to completion. No concurrent kernel entry. Guard at yield rejects a stack pointer below CF00; this cannot undo corruption caused by a prior overflow. Use small stack locals. Code/data in banks 1/2 are private by convention, not hardware-protected.
+
+The bank allocator, bump heap and far-call API are unavailable to groups. Bank 6 is scheduler scratch; bank 7 remains hook storage. Line stdin reports EOF and full-screen terminal calls reject group execution; output is shared. No timer, blocking queue or signal scheduling. A task that fails to yield or return can hang the group. Native reset recovery remains active for the entire group. Existing single-task applications remain supported.

@@ -32,7 +32,7 @@ It is not Linux, a direct FUZIX kernel port, or a Unix-certified system. It does
 
 The ambition is a small, self-contained computer with a proper application ecosystem. The hardware is just considerably less enthusiastic about that ambition than I am.
 
-## Status: Alpha 0.4.6
+## Status: Alpha 0.5.0
 
 | Piece | What it does today |
 | --- | --- |
@@ -41,15 +41,16 @@ The ambition is a small, self-contained computer with a proper application ecosy
 | Filesystem | Hierarchical ROM and writable SRAM files, binary I/O, chained storage blocks, 16-bit file offsets. |
 | Applications | Independently built GBX executables in `/usr/bin`. Up to six 4 KiB executable banks with explicit far calls. |
 | C environment | Verified SDCC 4.6.2, compact GBX images, linked libc, descriptor I/O, FILE streams and variadic formatting; separate experimental C compiler remains available. |
+| Processes | Two-task foreground groups with local PIDs, saved stacks, independent descriptors and working directories, explicit yields and byte mailboxes. |
 | Full-screen terminal | 20×18 cells, positioned text, inverse highlighting, refresh and joypad input; a small curses-style header. |
 | Unix utilities | `wc`, `cmp`, `uniq`, `head`, `tail`, `grep`, `strings` and friends. Some are FUZIX adaptations; others are original, smaller implementations. |
 | System updates | Writable overlays can replace ROM resources and commands. Staging, revision history, rollback and factory restoration are implemented. |
 | Recovery | Immutable factory boot and reset-based detection of interrupted startup or native execution. |
 | Infrared | Experimental single-file transfer, up to 255 bytes. Digital loopback works; actual optical hardware remains untested. |
 
-The current demo save contains **34 native applications** in the default demo and **38** in the full collection (12 built with SDCC). The utilities aren't shell commands pretending to be separate programs. They live in the filesystem and the kernel loads them.
+The current demo save contains **35 native executable entries** in the default demo and **39** in the full collection (12 standalone SDCC apps plus one two-task SDCC group). The utilities aren't shell commands pretending to be separate programs. They live in the filesystem and the kernel loads them.
 
-No multitasking yet. No memory protection, either. The hardware and I have agreed to trust one another, which is a generous arrangement on its part.
+Cooperative multitasking has arrived: two separately linked tasks can yield, exchange messages, and exit independently. No preemption or memory protection, though. The hardware and I have agreed to trust one another, which is a generous arrangement on its part.
 
 ## The machine
 
@@ -71,11 +72,11 @@ The current ROM uses only two ROM banks. A suitably equipped MBC5 cartridge is r
 
 ## Give it a go
 
-Grab the ROM and matching demo save from [**Alpha 0.4.6**](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.4.6), or browse [all the releases](https://github.com/RetroCodeRamen/gbunix/releases).
+Grab the ROM and matching demo save from [**Alpha 0.5.0**](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.5.0), or browse [all the releases](https://github.com/RetroCodeRamen/gbunix/releases).
 
 1. Close your Game Boy emulator.
-2. Rename a copy of `gbunix-0.4.6-demo.sav` to `gbunix-0.4.6.sav`.
-3. Put it beside `gbunix-0.4.6.gbc` (or in your emulator's configured battery-save directory).
+2. Rename a copy of `gbunix-0.5.0-demo.sav` to `gbunix-0.5.0.sav`.
+3. Put it beside `gbunix-0.5.0.gbc` (or in your emulator's configured battery-save directory).
 4. Boot the ROM in Game Boy Color mode.
 
 Back up any existing battery saves first. This is alpha software, and the filesystem layout is allowed to change between releases. Don't reuse old save states.
@@ -170,7 +171,7 @@ Save that as `hello.c`, then compile and install it separately:
 
 ```sh
 python3 c_sdk/cc.py hello.c hello.gbx --name hello
-python3 save_tool.py import gbunix-0.4.6-demo.sav hello.gbx myhello new.sav --bin
+python3 save_tool.py import gbunix-0.5.0-demo.sav hello.gbx myhello new.sav --bin
 ```
 
 Copy the new save to the emulator's battery-save location with the emulator closed, boot the ROM, and run `myhello`. No kernel rebuild involved.
@@ -179,7 +180,7 @@ The in-tree C compiler is a restricted native-code compiler, not full ISO C. The
 
 ### A more ordinary C environment
 
-The SDCC profile now accepts main(argc, argv) and familiar open/read/write/close calls. The old wc and cmp adaptations also build with SDCC as sdwc and sdcmp, and sum is a newly adapted public-domain FUZIX utility. The copy program sdcp refuses existing destinations. The default 34-app demo now leaves 63 storage blocks (31,752 payload bytes). A separate full save includes all 38 apps and leaves 43 blocks (21,672 payload bytes), but has very few free directory records. Use the default demo or a fresh save for editing files. Compact SDCC images store code and initialized data only; the kernel zeroes the rest of the bank at load time.
+The SDCC profile now accepts main(argc, argv) and familiar open/read/write/close calls. The old wc and cmp adaptations also build with SDCC as sdwc and sdcmp, and sum is a newly adapted public-domain FUZIX utility. The copy program sdcp refuses existing destinations. The default 35-entry demo leaves 54 storage blocks (27,216 payload bytes). A separate full save includes all 39 entries and leaves 34 blocks (17,136 payload bytes), but has very few free directory records. Use the default demo or a fresh save for editing files. Compact SDCC images store code and initialized data only; the kernel zeroes the rest of the bank at load time.
 
 Compile a program that uses argc and argv:
 
@@ -198,7 +199,7 @@ Try `sdstream`, `sdfmt`, or `sduniq -c repeat.txt`. The first two exercise real 
 
 Run `termdemo`. The entire screen belongs to the application: D-pad changes the highlighted option, A accepts it, B exits. Twenty columns, eighteen rows, and a tiny `curses.h` that knows about positioned text and reverse video. A rather small terminal, even by my standards.
 
-Build the twelve SDCC programs with an installed SM83-capable compiler:
+Build the SDCC programs and two-task demo with an installed SM83-capable compiler:
 
 ```sh
 python3 c_sdk/build_sdcc_apps.py --sdcc /path/to/sdcc
@@ -206,7 +207,23 @@ python3 make_demo_save.py
 python3 make_demo_save.py --full
 ```
 
-The twelve precompiled binaries are tracked, so the demo save can also be built without SDCC.
+The precompiled binaries are tracked, so the demo save can also be built without SDCC.
+
+### Two programs, one little CPU
+
+Run `procdemo`. Two independently compiled C programs take turns on the same SM83 CPU:
+
+```text
+P1: start
+P2: start
+P1: reply 43
+P2: exit
+P1: peer exit 7
+```
+
+The first sends 42, the second sends 43 back, and both explicitly yield. The kernel preserves their stacks, register state (apart from the syscall result), descriptor offsets and working directories. Each has its own 4 KiB code/data bank. The group ends when both have exited. I rather enjoy the idea of two little processes politely negotiating whose turn it is to run on a Game Boy.
+
+This is the first scheduler slice, not a complete Unix process model. Both tasks are packaged in advance; no fork, exec, dynamic spawn, background shell jobs, preemption or blocking IPC yet. The shared console is output-only in groups, and heap/banked allocation, far calls and full-screen input are disabled. Native programs remain trusted.
 
 ### Testing
 
@@ -217,6 +234,7 @@ python3 test_c.py
 python3 test_043.py
 python3 test_libc043.py
 python3 test_sdcc_runtime.py /path/to/sdcc
+python3 test_processes.py /path/to/sdcc
 ```
 
 See [TEST-RESULTS.txt](TEST-RESULTS.txt) for the complete recorded results and limitations. The current tests execute emitted SM83 instructions in the project's own instruction-level harness. PyBoy 2.9.0 now passes a full-emulator smoke test: actual ROM boot, joypad entry, SDCC demos, menu navigation and file persistence after reboot. Install it with `python3 -m pip install pyboy==2.9.0` and run `python3 test_pyboy.py`. Physical cartridge and optical IR validation remain outstanding.
@@ -228,7 +246,7 @@ I want this thing to feel less like a ROM that happens to have a shell and more 
 | Milestone | Direction |
 | --- | --- |
 | 0.4.x | Mature C toolchain, more Unix/FUZIX utility ports, curses-style terminal API |
-| 0.5 | Cooperative multitasking and interprocess communication |
+| 0.5.x | Cooperative process groups, then dynamic task creation, blocking IPC and scheduler refinements |
 | 0.6 | Local device interfaces, filesystem integration and hardware-independent I/O |
 | 0.7 | Native graphical application toolkit |
 | 0.8 | Complete SDK and desktop development tools |

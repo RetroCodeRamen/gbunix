@@ -21,3 +21,12 @@ for src,dst,argv in [('sdcc/streamtest.c','sdstream',False),('sdcc/formattest.c'
     data=build(ROOT/src,args.sdcc,argv)
     (ROOT.parent/'apps'/dst).write_bytes(data)
     print(dst,len(data),'bytes')
+
+# Each process is separately linked at D000. Group packer pads bank one.
+import sys
+sys.path.insert(0,str(ROOT.parent))
+from process_sdk import pack_group,unpack
+root,peer=(unpack(build(ROOT/'sdcc'/('proc_'+name+'.c'),args.sdcc)) for name in ('root','peer'))
+group=pack_group(root,peer)
+(ROOT.parent/'apps'/'procdemo').write_bytes(group)
+print('procdemo',len(group),'bytes')

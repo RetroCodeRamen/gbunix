@@ -1,4 +1,4 @@
-# GB/UNIX C SDK — alpha 0.4.6
+# GB/UNIX C SDK — alpha 0.5.0
 
 This is a real experimental native-code compiler for a restricted subset of C. It uses the host C preprocessor and pycparser to parse source, then generates SM83 machine instructions and packages them as GBX/4. It does not execute C on the host, interpret C on the handheld, or select prewritten binary templates. This is not SDCC or a standards-conforming C compiler. A separate freestanding SDCC 4.6.2 SM83 profile is now verified; see 0.4.4 below.
 
@@ -109,3 +109,15 @@ python make_demo_save.py
 python make_demo_save.py --full
 python test_sdcc_runtime.py /path/to/gbdk/bin/sdcc
 ```
+
+## 0.5.0: cooperative process groups
+
+Include sdcc/process.h for getpid(), yield(), send(pid, byte), recv(), peer_status(). All return int; -1 indicates failure (empty/full mailbox, peer live, or outside group as appropriate). Each task owns its own banked code/static data, saved stack and file descriptors. The group shell is synchronous; return from main terminates that task. Other task continues until it exits. Root exit status is the shell result. No dynamic creation, blocking wait, background jobs or memory protection. Console output shared, no interactive stdin or curses in groups. Use small stack locals; no heap or far calls.
+
+```sh
+python c_sdk/sdcc_build.py c_sdk/sdcc/proc_root.c root.gbx --sdcc /path/to/sdcc
+python c_sdk/sdcc_build.py c_sdk/sdcc/proc_peer.c peer.gbx --sdcc /path/to/sdcc
+python process_sdk.py root.gbx peer.gbx group.gbx
+```
+
+Install group.gbx as a native app using save_tool.py. process_sdk validates single-bank inputs and packs two entry points. The default procdemo is built the same way by build_sdcc_apps.py. Test with test_processes.py using actual SDCC. Full details in ABI.md.

@@ -1,6 +1,6 @@
-GB/UNIX Alpha 0.4.6 — Python 3.12 / SDCC 4.6.2 / PyBoy 2.9.0
+GB/UNIX Alpha 0.5.0 — SDCC 4.6.2 / PyBoy 2.9.0
 
-All 22 listed test suites passed.
+All 23 listed automated test suites passed.
 
 --- test.py ---
 PASS: 29 new VFS shell checks, root/bin scrollback, ROM write protection via ABI, writable mounts, 255-byte reads/writes and EOF, highest extent isolation, longer scripts and overflow guard.
@@ -46,13 +46,18 @@ PASS: 8 libc helpers; bounded copy, overlap in both directions, character bounda
 --- test_native.py ---
 PASS: independent GBX binaries, VFS PATH and explicit paths, arguments, file syscalls, heap bounds, chained and max-size native load, malformed image rejection, exit status and descriptor cleanup, executable ROM cover and factory restore, reset-during-app recovery, offline integrity.
 
+--- test_processes.py ---
+/tmp/tmpe12dc74p/root.c:11: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
+/tmp/tmpe12dc74p/peer.c:11: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
+PASS: actual SDCC task groups, round-robin yields, private code/data/stack/descriptors and CWD, full/empty mailbox semantics, root/peer exit ordering, nested explicit exit, invalid outside calls, repeat launch, reset recovery.
+
 --- test_pyboy.py ---
 UserWarning: Using SDL2 binaries from pysdl2-dll 2.32.10
 pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency "Pillow".
 pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency "Pillow". Screenshots disabled
 pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency "Pillow".
 pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency "Pillow". Screenshots disabled
-PASS: PyBoy CGB boot, joypad shell, SDCC hello/data/wc/copy/cmp, full-screen menu, linked streams and formatting, editor, SRAM file write/read and persisted reboot.
+PASS: PyBoy CGB boot, joypad shell, SDCC hello/data/wc/copy/cmp, full-screen menu, cooperative scheduler and IPC, linked streams and formatting, editor, SRAM file write/read and persisted reboot.
 
 --- test_save_tool.py ---
 PASS: offline import, 7,680-byte actual ROM ABI read, unchanged input, chain integrity/cycle detection.
@@ -101,5 +106,5 @@ PASS: C stream binary roundtrip, EOF and error flags, append, basename/dirname, 
 --- test_terminal.py ---
 PASS: SDCC native menu navigation, inverse text, refresh, key input, shell restoration, bounds and active-app guard.
 
-Default save: 34 native executables, 42 files, 177/240 blocks. Complete save: 38 native executables (12 SDCC), 46 files, 197/240 blocks. Both offline integrity checks passed.
-The initial new test run exposed an overly strict expected error message and a full demo directory; both addressed, then rerun successfully. Physical hardware/optical IR not tested. Full storage exhaustion stress not rerun; quick test passed. SDCC FILE streams unbuffered; no SDCC heap, automatic bank linking, general POSIX or full printf. Editor 200-byte text only, non-atomic save. ROM-resident utilities and new upstream source imports deferred.
+Default save: 35 executable entries, 43 files, 186/240 blocks. Full save: 39 executable entries, 47 files, 206/240 blocks. Both offline integrity checks passed.
+New scheduler supports two prelinked foreground tasks only; no dynamic spawn, preemption, blocking IPC, protected memory, or background shell. Shared stack region uses bank 6 snapshots; group allocations and full-screen input disabled. Physical hardware and optical IR remain untested; full storage stress not rerun, quick chain test passed. Networking deferred until external ESP32 hardware is available.

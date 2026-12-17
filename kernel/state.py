@@ -9,6 +9,11 @@ BACKGROUND_ACTIVE = 0xc6d0
 FOREGROUND_ATTACHED = 0xc6d1
 NATIVE_ACTIVE = 0xcb69
 WORKSPACE_OWNER = 0xcb7d
+PARENT_PID = 0xc9a8
+TERMINAL_PID = 0xc9ac
+SPAWN_MODE = 0xc9ad
+FG_PENDING = 0xc9ae
+LAUNCH_ARGS = 0xc9b0
 SCREEN = 0xc100
 SCROLL = 0xc400
 COLS = 20
@@ -25,6 +30,7 @@ REGIONS = (
     ("background flags", BACKGROUND_ACTIVE, FOREGROUND_ATTACHED + 1),
     ("native active", NATIVE_ACTIVE, NATIVE_ACTIVE + 1),
     ("workspace owner", WORKSPACE_OWNER, WORKSPACE_OWNER + 1),
+    ("process lifecycle", PARENT_PID, LAUNCH_ARGS + 38),
     ("active stack", 0xcf00, 0xd000),
 )
 

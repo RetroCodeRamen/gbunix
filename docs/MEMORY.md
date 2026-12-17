@@ -64,3 +64,7 @@ GBTop 0.6 displays the number of nonfree banks, including reserved slots, over e
 Software ownership is not hardware isolation. Native code can bypass it by directly accessing hardware, which violates the ABI. No preemption, automatic relocation, compaction, general banked heap, peak stack watermark or device ownership arbitration added in this release. Compiler passes can use up to 20 KiB standalone workspace plus bounded source/output streams through GBUFS; group mode offers only one shared-in-time 4 KiB lease.
 
 [test_resources.py](../tests/test_resources.py) compiles actual SDCC programs and checks five-page allocation/exhaustion, bounds, zero-on-reuse, group contention, blocking and exit, kill/PID reuse, foreground attachment and bgstop, role/stack queries and actual PyBoy mapping. Physical GBC validation pending. GBUFS v10 unchanged.
+
+## 0.6.5.4 lifecycle reservations
+
+Fixed WRAM C9A8–C9D5 (46 bytes) holds four parent links, terminal owner, launch mode, pending foreground exit mask and a 38-byte argument staging buffer (including one reserved byte). Bank 6 D600–D697 (152 bytes) stores four argument snapshots, within the existing context bank. No additional WRAM bank, process slot or cartridge storage is reserved. Blocking and lifecycle code occupy previously unused space in fixed ROM bank 0. The 32-line output buffer is unchanged.

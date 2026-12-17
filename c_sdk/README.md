@@ -183,3 +183,13 @@ ABI remains 71 entries, GBUFS v10 unchanged. The normal ROM includes hwtest, dia
 ## 0.6.7: storage diagnostics
 
 ABI and GBUFS v10 unchanged. Independent inline, raw SRAM mapping and full-pool diagnostics; see docs/HARDWARE-TEST.md.
+
+## Native foreground lifecycle (0.6.5.4)
+
+Use process.h, compile the child with the argv profile if it needs arguments, and package a standalone launcher with the existing flag-3 pack_leader helper.
+
+    int pid = spawn_fg("/usr/bin/sdargs", "hello world");
+    if (pid < 0) return 1;
+    int status = waitpid(pid);
+
+The calling task regains terminal services when the child exits. Arguments are bounded to 37 bytes, split on spaces by the SDCC startup. PROC_PARENT exposes the parent PID. See docs/ABI.md for ownership, slot reservation and persistent background semantics.

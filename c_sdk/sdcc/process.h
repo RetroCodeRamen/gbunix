@@ -18,7 +18,9 @@
 #define PROC_EXIT 4
 #define PROC_TICKS 5
 #define PROC_PERSISTENT 6
+#define PROC_PARENT 7
 #define PROC_MAX 4
+#define spawn_fg ((int (*)(const char *,const char *))0x30d8u)
 #define spawn ((int (*)(const char *))0x30a8u)
 #define recv_wait ((int (*)(void))0x30aeu)
 #define waitpid ((int (*)(int))0x30b1u)

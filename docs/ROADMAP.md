@@ -40,6 +40,8 @@ Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-le
 | 0.6.9 | Adaptive SRAM geometry and capacity-bounded GBUFS | Implemented; physical retest pending |
 | 0.6.5.1 | Structural audit: source module separation (after 0.6.9) | Implemented |
 | 0.6.5.2 | Shared kernel state and selected WRAM reservations | Implemented |
+| 0.6.5.3 | Terminal service boundary | Implemented |
+| 0.6.5.4 | Native foreground child lifecycle | Implemented |
 | 0.7 | Graphics, windowing and graphical desktop | Planned |
 | 0.8 | Serial, programmable IR, hardware control and GB Dock | Planned |
 | 0.9 | Native assembler, linker, C-subset compiler and IDE | Planned |
@@ -272,7 +274,7 @@ This series follows 0.6.9, not a rollback. Historical tags remain intact. This s
 - 0.6.5.1: separate boot, shell UI, console core, command dispatch and SRAM geometry emitters.
 - 0.6.5.2: centralize shared ownership state, validate selected WRAM reservations and test terminal ownership (implemented).
 - 0.6.5.3: terminal service boundary, retain 32 lines (implemented).
-- 0.6.5.4: native process execution and lifecycle.
+- 0.6.5.4: native process execution and lifecycle (implemented).
 - 0.6.5.5: independent G-Shell executable.
 - 0.6.5.6: init and configurable default shell; immutable recovery.
 - 0.6.5.7: session scrollback, command history and editing.
@@ -282,3 +284,7 @@ This series follows 0.6.9, not a rollback. Historical tags remain intact. This s
 - 0.9: native assembler/linker, GBX packaging, C-subset compiler and integrated editor; works without dock.
 - 1.0: standalone operation AND working optional GB Dock are release gates, with physical validation and compatibility review.
 - Later: flashcart firmware research and custom cartridge.
+
+### Replaceable system environment and updates
+
+G-Shell (gsh, pronounced G Shell) must be an independently launched native application, not a kernel subsystem. A small init selects the configured shell, launches it, and falls back to immutable recovery if it cannot run. Other system services and utilities should be independently replaceable wherever the hardware and ABI permit. Writable, versioned system packages must be installable without reflashing the ROM, with staged validation, transactional activation, boot-success tracking and rollback. The future ESP32 dock can transport update packages; the OS remains responsible for validation, activation and recovery. Kernel ROM itself remains immutable unless a separately validated flashcart-specific mechanism is available.

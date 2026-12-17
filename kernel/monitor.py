@@ -1,5 +1,5 @@
 """Process inspection, foreground ownership, peer termination and pad polling."""
-from kernel.state import GROUP_ACTIVE, CURRENT_PID, NATIVE_ACTIVE
+from kernel.state import GROUP_ACTIVE, CURRENT_PID, NATIVE_ACTIVE, PARENT_PID
 from kernel.processes import SLOTS,NAMES,fds,IDLE,BG
 def build_monitor(g):
  globals().update(g)
@@ -14,7 +14,8 @@ def build_monitor(g):
  for i,n in enumerate(NAMES):
   pid=i+1;state,sp,exit,mail,full,ctr,tick=SLOTS[i];fd=fds(i)
   pre='info_'+n
-  label(pre); emit(0x79); cp(0); jz(pre+'_state'); cp(1); jz(pre+'_count'); cp(2); jz(pre+'_fds'); cp(3); jz(pre+'_mail'); cp(4); jz(pre+'_exit'); cp(5);jz(pre+'_ticks');jp('sd_fail')
+  label(pre); emit(0x79); cp(0); jz(pre+'_state'); cp(1); jz(pre+'_count'); cp(2); jz(pre+'_fds'); cp(3); jz(pre+'_mail'); cp(4); jz(pre+'_exit'); cp(5);jz(pre+'_ticks');cp(7);jz(pre+'_parent');jp('sd_fail')
+  label(pre+'_parent');get(PARENT_PID+i);emit(0xb7);jp('sd_result')
   label(pre+'_ticks');emit(0xf3);get(tick);emit(0x5f);get(tick+1);emit(0x57);zero();emit(0xfb);ret()
   label(pre+'_state'); get(state); emit(0xb7); jz('sd_result'); get(CURRENT_PID); cp(pid); jz(pre+'_running'); get(state); cp(1); jz('sd_result'); cp(2);jz(pre+'_saved');cp(3);jz(pre+'_recv');cp(8);jz(pre+'_sleep');ld(5);emit(0xb7);jp('sd_result')
   label(pre+'_saved');ld(3);jp('sd_result')
@@ -33,19 +34,19 @@ def build_monitor(g):
  label('info_fdnext'); emit(0x19,0x05); jnz('info_fdloop'); emit(0x79); ret()
  # Only the foreground group leader may terminate the other task.
  label('sd_kill'); hl(2);emit(0x39,0x2a,0x47,0x7e,0xb7);jnz('sd_fail')
- get(GROUP_ACTIVE);emit(0xb7);jz('sd_fail');get(CURRENT_PID);cp(1);jnz('sd_fail');emit(0x78)
+ get(GROUP_ACTIVE);emit(0xb7);jz('sd_fail');emit(0x78)
  for i,n in enumerate(NAMES[1:],1):cp(i+1);jz('kill_'+n)
  jp('sd_fail')
  for i,n in enumerate(NAMES[1:],1):
   state,sp,exit,mail,full,ctr,tick=SLOTS[i]
-  label('kill_'+n);get(state);emit(0xb7);jz('sd_fail');zero();put(state);put(full);ld(143);put(exit);ld(i+1);call('workspace_release');call('wake_waiters')
+  label('kill_'+n);get(CURRENT_PID);cp(1);jz('kill_allowed_'+n);emit(0x47);get(PARENT_PID+i);emit(0xb8);jnz('sd_fail');label('kill_allowed_'+n);get(state);emit(0xb7);jz('sd_fail');zero();put(state);put(full);ld(143);put(exit);ld(i+1);call('workspace_release');call('lifecycle_exit');call('wake_waiters')
   ld(6);ldhput(0x70);hl(fds(i));emit(0x06,16)
   label('kill_fds_'+n);zero();emit(0x22,0x05);jnz('kill_fds_'+n)
-  ld(1);ldhput(0x70);zero();jp('sd_result')
+  get(CURRENT_PID);ldhput(0x70);zero();jp('sd_result')
  # Count actual allocation-map entries, with SRAM bank zero restored.
  label('sd_storage'); get(NATIVE_ACTIVE); emit(0xb7); jz('sd_fail'); zero(); put(0x4000); hl(MAP); get(CAPEND); emit(0x3d,0x47,0x0e,0); jz("storage_empty")
  label('storage_count'); emit(0x2a,0xb7); jz('storage_next'); emit(0x0c)
  label('storage_next'); emit(0x05); jnz('storage_count'); label('storage_empty'); emit(0x79,0xb7); jp('sd_result')
  # At most one frame wait; never waits for a button. Rising edges only.
- label('sd_poll'); get(NATIVE_ACTIVE); emit(0xb7); jz('sd_fail'); get(GROUP_ACTIVE); emit(0xb7); jz('poll_owner'); get(CURRENT_PID); cp(1); jnz('sd_fail')
+ label('sd_poll');call('terminal_owner');jc('sd_fail')
  label('poll_owner'); call('stdin_frame'); call('joy'); emit(0x47); get(0xc696); emit(0x2f,0xa0,0x4f,0x78); put(0xc696); emit(0x79,0xb7); jp('sd_result')

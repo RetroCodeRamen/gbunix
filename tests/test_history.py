@@ -3,7 +3,7 @@
 from tests.test import CPU, sym
 from tests.test_slice import abi, block
 J=0x1d00; H=0x1d10; P=0x1f00; MAP=0x1c10
-PATH='/boot/version'; FACTORY='GB/UNIX 0.6.5.3'
+PATH='/boot/version'; FACTORY='GB/UNIX 0.6.5.4'
 def stage(c,value,path=PATH):
  assert c.command('write new '+value)=='Saved.'
  assert c.command('patch stage '+path+' new')=='Patch staged.'

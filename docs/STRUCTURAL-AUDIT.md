@@ -24,3 +24,7 @@ Next: session scrollback. The existing 640-byte output buffer occupies C400–C6
 ## 0.6.5.3 — terminal service boundary
 
 Recovery shell presentation is in kernel/shell_view.py. Console output, LCD rendering and viewport operations remain in kernel/console_core.py. The shell and blocking input editor use common console_up/down/tail operations. Native drawing and palette APIs share terminal_owner. No extra WRAM, public ABI changes or filesystem changes. The output buffer remains 32 lines per command; session history is deferred. The initial source extraction was byte-identical before the interface changes.
+
+## 0.6.5.4 — native execution boundary
+
+Added explicit parent links, terminal PID, argument snapshots and pending foreground exit reservation to the existing loader and scheduler. Moved blocking and lifecycle routines into unused fixed ROM bank 0 space rather than expanding the permanently mapped bank. SDK argv applications rebuilt against the new startup. Existing ROM recovery shell remains the normal environment until native G-Shell is introduced.

@@ -303,3 +303,19 @@ ABI and GBUFS v10 unchanged. Independent inline, raw SRAM mapping and full-pool 
 ### 0.6.9 capacity query
 
 30D5: SDCC call(0) storage_capacity(void), returns in DE the number of usable 512-byte GBUFS data blocks (0, 48, 112, or 240). storage_used() counts only within that geometry. All existing entry addresses unchanged.
+
+## 0.6.5.4: foreground native execution
+
+This supersedes the PID-1-only wait and terminal restrictions in historical sections.
+
+| Address | SDCC call(0) | Result |
+|---|---|---|
+| 30D8 | int spawn_fg(const char *path,const char *args) | Child PID or -1 |
+| 30B1 | int waitpid(int pid) | Exit byte (0–255), or -1 |
+| 309C | int proc_info(int pid,int field), field 7 (PROC_PARENT) | Parent PID, 0 if none |
+
+A flag-3 single-bank leader (or a native task already in a group) can launch an exact-path flag-0/1 single-bank GBX image, up to 4096 payload bytes, using spawn_fg. The caller must own the terminal. Paths and argument text are NUL terminated, at most 37 bytes each. An empty argument string is valid; SDCC argv startup copies the path and splits text on spaces (no quoting or expansion). The raw native entry receives HL pointing to the argument text; copy it before yielding or spawning another task. Arguments are copied before switching banks and saved with the task launch context. The child inherits the actual caller CWD and has an independent empty descriptor table.
+
+On success terminal ownership transfers to the new PID immediately; the caller should waitpid on that PID. This works recursively within the four-slot scheduler. An exited foreground slot is reserved until its parent collects the status. Wait checks the parent link, not just a PID number. Legacy exited status remains readable until slot reuse. Return, explicit exit and permitted kill restore ownership to the parent or recovery context, release the workspace, clear descriptor/mailbox state, and wake a blocked waiter. Kill returns status 143; PID 1 can kill other tasks and a nested parent can kill its own child. Orphans are reparented to the live root or detached if none exists. Persistent ROM shell jobs retain their detached semantics.
+
+Drawing, palette, key and line-input services use the foreground PID. The line-input buffer is reset on handoff and restoration; display contents are shared rather than snapshotted. Dynamic background output is suppressed; legacy prelinked pairs retain shared text output when no foreground child owns the terminal. The scheduler is still cooperative; blocking joypad input does not run other tasks. Trusted native code has no hardware memory protection. Legacy spawn(path) remains root-only and passes empty argument text. GBUFS format and GBX ABI header remain unchanged. Independent G-Shell and boot-time selection are not yet implemented.

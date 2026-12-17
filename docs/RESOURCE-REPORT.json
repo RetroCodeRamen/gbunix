@@ -1,10 +1,10 @@
 {
-  "version": "0.6.5.3",
+  "version": "0.6.5.4",
   "rom": {
     "bytes": 262144,
     "banks": 16,
     "mapper": "MBC5",
-    "sha256": "92428fecdab60e20aef9a30b69b046140290a2e23a6835f0a85a022519a6d4df",
+    "sha256": "1b17bc9f58cb0f0456a13b2872bbd7f6b9f956fb559c41612c98fc1cb7e01d46",
     "legacy_directory_nodes": 64,
     "legacy_directory_capacity": 64,
     "factory_directory_nodes": 48,
@@ -12,13 +12,13 @@
     "archive": {
       "format": "RFS1",
       "index_bytes": 968,
-      "payload_bytes": 104452,
-      "padding_bytes": 123956
+      "payload_bytes": 104447,
+      "padding_bytes": 123961
     }
   },
   "factory_app_source": {
     "count": 48,
-    "bytes": 104452,
+    "bytes": 104447,
     "location": "Mounted immutable /usr/bin ROMFS; no demo duplicates"
   },
   "sram": {
@@ -73,6 +73,8 @@
       "7": "hook reservation"
     },
     "maximum_group_tasks": 4,
+    "lifecycle_fixed_wram_bytes": 46,
+    "launch_arg_context_bytes": 152,
     "group_workspace_bytes": 4096,
     "standalone_workspace_max_bytes": 20480,
     "stack_reserved_bytes": 256

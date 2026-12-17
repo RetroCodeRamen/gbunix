@@ -1,0 +1,54 @@
+# GB/UNIX — hardware resource architecture
+
+Treat CGB as a small computer, not a 32 KiB ROM challenge. Use resources through kernel-owned abstractions, with explicit ownership, bounded operations and reproducible measurements. Do not inflate ROM or introduce unsafe shared state merely to maximize utilization.
+
+## Resource inventory
+
+| Resource | Physical envelope | Direction |
+|---|---|---|
+| MBC5 ROM | Up to 8 MiB, 512 x 16 KiB banks | Fixed kernel/interrupt entry, 9-bit ROM bank selection, immutable file extents, factory programs and assets |
+| Non-rumble MBC5 SRAM | Up to 128 KiB, 16 x 8 KiB banks | All banks addressed already; improve metadata and small-file efficiency |
+| WRAM | 32 KiB, fixed 4 KiB + seven switchable 4 KiB banks | Bank ownership, stack guards, scratch lifetime audit, evaluate spare bank 5 and hook bank reservation |
+| VRAM | Two 8 KiB banks | Tile/map allocators, palette ownership, safe graphics transfers; not a general heap |
+| HRAM | 127 bytes | Small critical routines/state where measured benefit justifies them |
+| OAM | 160 bytes, 40 sprites | Ownership, quotas, scanline constraints, safe transfers |
+| CPU | Normal ~4.19 MHz; CGB double speed ~8.39 MHz | Profile normal speed and idle first; validate timing before optional double speed |
+| Timers/interrupts | Timer, VBlank/LCD, serial, joypad | Kernel-owned dispatch and calibrated accounting |
+| Audio | Four sound channels and wave RAM | Device API, channel ownership |
+| Joypad, IR, serial | Local input and communication | Drivers, ownership, timeouts; networking stays external |
+
+References: [Pan Docs](https://gbdev.io/pandocs/), [MBC5](https://gbdev.io/pandocs/MBC5.html), [memory map](https://gbdev.io/pandocs/Memory_Map.html). Physical chip capacities vary. MBC5 alone does not provide RTC or flash-writing capabilities.
+
+## 0.6.1 — safe ROM banking
+
+The existing kernel and timer service assume bank 1 remains mapped at 4000–7FFF. Never switch away from executing code in that window. Use fixed-bank copy/switch trampolines; keep the interrupt path accessible or narrowly mask interrupts and restore the bank before enabling them. Track both MBC5 ROM bank registers and independent SRAM selection. Preserve WRAM selection and process contexts.
+
+Initial planning target: 256 KiB (16 banks), for the current 32 KiB kernel, 92,756 bytes of native GBX binaries (41 files measured in the working tree), index and growth overhead. Choose a supported image size based on final content; 8 MiB is a ceiling, not a required image size.
+
+Acceptance: deterministic packing and header/checksums; exact boundary and cross-bank reads; both ROM bank registers (synthetic high-bank fixture above 255); bank restoration on errors, independence of ROM/SRAM/WRAM; interrupt and scheduler safety; instruction and PyBoy tests.
+
+## 0.6.2 — factory ROM filesystem
+
+Store all current native executables and immutable resources in ROM with stable identities, explicit lengths and extent locations. Read them through normal VFS descriptors. Keep writable /usr/bin for installed programs. Specify factory/user lookup precedence and explicit versioned replacement overlays; preserve factory recovery. Continue loading executable code into WRAM initially, not arbitrary in-place execution from ROM.
+
+Acceptance: every factory executable loads including multi-bank apps; fresh saves have tools without SRAM copies; shell and C reads agree; installer and overlay fingerprints understand banked files; cross-bank seeks, EOF, malformed extent rejection and recovery; foreground/background execution. Measure free SRAM and directory records before and after.
+
+## 0.6.3 — writable storage redesign
+
+Current v8 reserves an 8 KiB metadata bank and has 48 writable records, 240 physical 512-byte blocks, 504 payload bytes/block, aggregate 120,960 bytes before tail waste/overlays, maximum file 64,512 bytes. Evaluate compact records, scalable directories, small-file packing, block allocation and wider offsets/IDs. Compare usable bytes, lookup cost and reset recovery. Keep journal and rollback integrity. Do not sacrifice recovery for small savings.
+
+Alpha compatibility: format and ABI changes allowed until 1.0. Change signature/version when incompatible; detect and reject old saves without modifying them, document backup/export/import. Full allocation and interrupted-write stress tests required.
+
+## 0.6.x — system ownership and accounting
+
+Expose actual ROM capacity, SRAM blocks/records, WRAM reservations and available banks, process/stack limits and device ownership via /proc and GBTop as supported. Distinguish reservations from allocations and sampled active time from exact instruction utilization. Audit all fixed WRAM/HRAM allocations, ISR stack needs, task snapshots, buffers and hooks. Kernel APIs should fail cleanly on busy/unsupported devices. Establish graphics transfer contracts for 0.7. Evaluate DMA, double speed and power use with real measurements and hardware validation, not assumptions.
+
+## Release gates
+
+- Record actual ROM size/banks, packed payload, SRAM usage/records, WRAM/device reservations and conflicts.
+- Test bank bounds, independent mapper state, scratch/stack non-overlap, user-data recovery and existing applications.
+- Retain 0.5.5 for physical testing. Normal speed remains baseline; do not change scheduler fundamentals just to consume unused memory.
+- Refresh real README screenshots each minor milestone, publish matching tagged source and verified assets.
+- Keep networking outside standalone 1.0 dependencies.
+
+The initial 0.6.0 PROCFS/DEVFS changes are still unreleased. These are next priorities, not claims of already implemented features.

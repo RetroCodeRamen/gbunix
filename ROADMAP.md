@@ -27,8 +27,13 @@ Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-le
 | 0.5.3 | Blocking receive/wait, timer sleep, idle accounting and GBTop active-time view | Implemented |
 | 0.5.4 | GBTop per-cell color bars, CPU sorting, process names/details | Implemented |
 | 0.5.5 | Persistent shell scheduler, background jobs and GBTop attachment | Implemented |
-| 0.6 | Local device/VFS interfaces, DEVFS, PROCFS, hardware-independent I/O, serial/IR primitives where useful | Next |
-| 0.7 | Native graphical toolkit | Planned |
+| 0.6 | Local devices, virtual filesystems and cartridge/system resource management | In progress |
+| 0.6.0 | Live PROCFS/DEVFS, ps and resource baseline | In progress; not released |
+| 0.6.1 | MBC5 ROM banking, fixed-bank trampolines and bank-aware tests | Priority next |
+| 0.6.2 | ROM-backed factory applications and resources | Planned |
+| 0.6.3 | Writable storage and scalable directory metadata | Planned |
+| 0.6.x | Memory/device ownership, resource reporting, measured optimization | Planned |
+| 0.7 | Native graphical toolkit using both VRAM banks, palette/tile/sprite allocation | Planned |
 | 0.8 | Public SDK, desktop cross-compiler/runtime | Planned |
 | 0.9 | On-device programming | Planned |
 | 1.0 | Stable standalone operating environment | Planned |
@@ -204,3 +209,10 @@ Next, introduce a scheduler-owned shell context and persistent task table, with 
 Persistent scheduler mode uses PID 1 for the ROM shell or its current single-bank foreground application; child slots 2–4 survive shell commands and GBTop attachment/detachment. The shell yields at its main-loop boundary. The loader rejects multi-bank images while jobs are active; worker output is discarded, and destructive directory/system operations are guarded. The background launch path and CWD are copied into task records; each task retains independent descriptors and saved stack. The reset marker remains set while a worker is alive, but jobs are not persisted across reset. GBTop 0.5 attaches to existing jobs rather than spawning a demo group, and leaves them alive when closed. Legacy foreground groups remain supported. Shell commands: bg PATH, jobs, kill PID, bgstop. The final tests exercise actual emulator joypad entry, multiple workers, shell/native application execution, attachment and detachment, selective kill, and reset recovery.
 
 Remaining: independently scheduled shell/foreground contexts, richer argument passing and console routing, wait/reap semantics, PID generations and foreground blocking input while jobs are active. Timer accounting includes shell polling, and ordinary non-yielding commands still monopolize the CPU. No preemption, protection or networking. 0.6 begins local devices/procfs; refresh the full README gallery at that milestone. Physical GBC testing is now the next validation gate.
+
+
+## Resource utilization requirement
+
+Use the entire useful CGB and MBC5 resource envelope, not an arbitrary 32 KiB ROM limit. Prioritize banked ROMFS and factory executables before adding large application suites. Preserve writable SRAM for user data, installed software and overlays. Account for all memory and devices without allocating resources merely to fill them.
+
+See [resource architecture and release gates](docs/RESOURCE-PLAN.md). Extend the 0.6 cycle as necessary. Each release must report actual ROM size, SRAM blocks and records, WRAM reservations and known conflicts. Preserve the tagged 0.5.5 hardware-test baseline. Hardware-dependent timing changes require validation; ESP32 networking remains deferred.

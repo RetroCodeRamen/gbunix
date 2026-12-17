@@ -89,7 +89,7 @@ Every byte has a job. Some of those bytes have two jobs and would probably like 
 
 The filesystem uses 512-byte physical blocks with 504 bytes of payload. The application loader maps executable code into switchable WRAM, and the unused application banks can hold data. One bank remains reserved for kernel hooks.
 
-The current ROM uses only two ROM banks. A suitably equipped MBC5 cartridge is required for the full SRAM capacity; the ROM header cannot conjure extra RAM out of a cartridge that doesn't have it.
+The current ROM uses only two ROM banks. The [resource architecture plan](docs/RESOURCE-PLAN.md) prioritizes banked ROMFS, factory executables, efficient writable storage and explicit hardware ownership in the 0.6 cycle. The two-bank limit is not a design goal. A suitably equipped MBC5 cartridge is required for the full SRAM capacity; the ROM header cannot conjure extra RAM out of a cartridge that doesn't have it.
 
 ## Give it a go
 

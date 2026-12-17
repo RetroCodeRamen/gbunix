@@ -1,4 +1,4 @@
-# GB/UNIX C SDK — alpha 0.5.5
+# GB/UNIX C SDK — alpha 0.6.0
 
 This is a real experimental native-code compiler for a restricted subset of C. It uses the host C preprocessor and pycparser to parse source, then generates SM83 machine instructions and packages them as GBX/4. It does not execute C on the host, interpret C on the handheld, or select prewritten binary templates. This is not SDCC or a standards-conforming C compiler. A separate freestanding SDCC 4.6.2 SM83 profile is now verified; see 0.4.4 below.
 
@@ -151,3 +151,7 @@ proc_namechar(pid,index) in process.h reads a byte from the actual saved launch 
 ## 0.5.5: background workers
 
 Build an ordinary single-bank SDCC executable, import it into the save, and start it with bg /usr/bin/NAME. It receives its launch path as argv[0], no additional arguments, and the launch CWD. A worker should use yield(), sleep_ticks() or recv_wait() to return control to the scheduler. Output to the public console is suppressed in persistent background mode. The shell reserves PID 1, and up to three workers occupy PID 2–4. Use proc_info(0, PROC_PERSISTENT) to detect attachment. GBTop 0.5 attaches automatically, without starting demo children, and B detaches without killing workers. The root cannot block on recv_wait or waitpid in persistent mode; sleep_ticks and yield are supported. Shell jobs, kill PID and bgstop manage the children. No preemption, per-job terminal, background arguments or task persistence across power loss. See ABI.md for restrictions.
+
+## 0.6.0: virtual file descriptors
+
+Use ordinary open/read/write/close with /dev/null and /dev/zero (bound reads). Both discard writes and consume no SRAM. /proc/cpuinfo, meminfo, rominfo, schedstat, ps and numeric PID status files are generated read-only text. Multi-read results are not atomic. gb_raw_canwrite(path) reports the kernel writable-node policy. Run test_virtualfs.py with SDCC.

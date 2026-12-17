@@ -1,0 +1,57 @@
+{
+  "version": "0.6.0",
+  "rom_sha256": "c5d1718a2e92aa8fca4d53b3d43716eeb9f72de983c700a7e34582fc60c9aea7",
+  "demo_save_sha256": "53a8a0dce8eb53ab8b5402c4ac14ea7c20a1f34fedbd3b7ca1f28939e0777ba2",
+  "screenshots": [
+    {
+      "file": "shell-ipc.png",
+      "sha256": "dca5b544e6ba39bfcea7b32866012976d8e92b30027ed6e0c125083ebca804de",
+      "colors": 2
+    },
+    {
+      "file": "filesystem.png",
+      "sha256": "8e4f8dc21dc5d15aca1d532010efb61c0ec7054f8ca7f18005cf5067cfa0f8e9",
+      "colors": 2
+    },
+    {
+      "file": "meminfo.png",
+      "sha256": "a531f7ba591ba29556c4d529814ee16f7558f83453f03b4b99a1848c06bfe1a2",
+      "colors": 2
+    },
+    {
+      "file": "rominfo.png",
+      "sha256": "64263a94c339f634e55e24baab0a068d59786358d228f6e04ff6acff5b28908c",
+      "colors": 2
+    },
+    {
+      "file": "ps.png",
+      "sha256": "d9c49b5a5b14b6b73e981c6f68a0bce2f7e9cb4ef487cbeef411ce3ba54d543e",
+      "colors": 2
+    },
+    {
+      "file": "proc-status.png",
+      "sha256": "9854d484fb28499a277f3050142f7f50d4149d4132bac06481aa46a26ea1b975",
+      "colors": 2
+    },
+    {
+      "file": "gbtop.png",
+      "sha256": "82e0e896a27bd80792195c5cfb9d0903078e628597d12b90cbbf55670e32ed9e",
+      "colors": 10
+    },
+    {
+      "file": "gbtop-kill.png",
+      "sha256": "94626d088f98f00a4817948faa65a818eadf20bdbe6331286ac16563150c0a7f",
+      "colors": 11
+    },
+    {
+      "file": "editor.png",
+      "sha256": "bae85665a5de8c2e650f6c724a854a24699036f5189932501dde4f4752688add",
+      "colors": 2
+    },
+    {
+      "file": "terminal-menu.png",
+      "sha256": "d91d6fbf7fb4b29b3cb3f7f2027cc2e31925829e9c36d176c8fbe6df5aa85d95",
+      "colors": 2
+    }
+  ]
+}

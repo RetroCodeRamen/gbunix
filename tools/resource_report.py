@@ -1,0 +1,25 @@
+#!/usr/bin/env python3
+"""Offline measured cartridge resource report for the v8 filesystem.
+WRAM reservations describe the current kernel architecture, not heap usage.
+"""
+from pathlib import Path
+import argparse,hashlib,json,sys
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
+from save_tool import inspect,record,N,ROMRECS
+def main():
+ p=argparse.ArgumentParser(description=__doc__)
+ p.add_argument('--version',default='0.6.0')
+ args=p.parse_args()
+ rom=(ROOT/f'gbunix-{args.version}.gbc').read_bytes()
+ assert len(rom)==(32768<<rom[0x148]) and rom[0x147]==0x1b and rom[0x149]==4
+ assert (sum(rom[:0x14e])+sum(rom[0x150:]))&65535==int.from_bytes(rom[0x14e:0x150],'big')
+ apps=[f for f in (ROOT/'apps').iterdir() if f.is_file() and f.read_bytes()[:3]==b'GBX']
+ report={'version':args.version,'rom':{'bytes':len(rom),'banks':len(rom)//16384,'mapper':'MBC5','sha256':hashlib.sha256(rom).hexdigest(),'directory_nodes':len(ROMRECS),'directory_capacity':64},'factory_app_source':{'count':len(apps),'bytes':sum(f.stat().st_size for f in apps),'location':'SRAM-installed GBX; banked ROMFS pending'},'sram':{'bytes':131072,'banks':16,'metadata_bytes':8192,'blocks':240,'block_payload_bytes':504,'maximum_payload_bytes':120960,'directory_records':N},'saves':{},'wram':{'bytes':32768,'bank_bytes':4096,'group_reservations':{'0':'fixed kernel and active stack','1':'root / foreground','2-4':'child tasks','5':'unassigned in group','6':'context snapshots','7':'hook reservation'},'maximum_group_tasks':4},'video':{'vram_bytes':16384,'banks':2,'font_vram_bytes':4096,'font_rom_bytes':1024,'palette_attribute_buffer_bytes':180},'limitations':['Reservation inventory, not measured stack/heap usage','Physical hardware not verified','No banked ROMFS or double-speed mode yet']}
+ for variant in ('demo','full'):
+  s=(ROOT/f'gbunix-{args.version}-{variant}.sav').read_bytes()
+  files,blocks,errors=inspect(s);assert not errors,errors
+  used=sum(bool(record(s,i)[0]) for i in range(N))
+  report['saves'][variant]={'files':len(files),'executable_entries':sum(par==53 and b[:3]==b'GBX' for name,par,b in files.values()),'blocks_used':len(blocks),'blocks_free':240-len(blocks),'free_block_payload_bytes':(240-len(blocks))*504,'records_used':used,'records_free':N-used}
+ print(json.dumps(report,indent=2))
+if __name__=='__main__':main()

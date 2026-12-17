@@ -13,6 +13,7 @@
 #define gb_raw_seek ((int (*)(int,unsigned int))0x306fu)
 #define gb_raw_end ((int (*)(int))0x3072u)
 #define gb_raw_truncate ((int (*)(int))0x3075u)
+#define gb_raw_canwrite ((int (*)(const char *))0x30bdu)
 #define gb_raw_resolve ((int (*)(const char *))0x3078u)
 int open(const char *,int);
 int close(int);

@@ -51,4 +51,4 @@ Expose actual ROM capacity, SRAM blocks/records, WRAM reservations and available
 - Refresh real README screenshots each minor milestone, publish matching tagged source and verified assets.
 - Keep networking outside standalone 1.0 dependencies.
 
-The initial 0.6.0 PROCFS/DEVFS changes are still unreleased. These are next priorities, not claims of already implemented features.
+0.6.0 supplies initial PROCFS/DEVFS and the measured baseline. Banked ROMFS and storage redesign remain subsequent priorities.

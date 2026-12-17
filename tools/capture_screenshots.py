@@ -2,7 +2,7 @@
 """Capture real CGB frames for a release README, using only PyBoy + its NumPy dependency.
 
 Run with the matching ROM/demo save available in the repository root.
-The scenarios below describe 0.5.2; update them as the UI evolves.
+Scenarios cover the 0.6 milestone; update them as the UI evolves.
 No changes to the source save, no injected commands, no drawn mockups.
 """
 import argparse
@@ -80,7 +80,7 @@ def capture(g,out,name,predicate):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--version',default='0.5.2')
+    p.add_argument('--version',default='0.6.0')
     p.add_argument('--output',type=Path)
     a=p.parse_args()
     rom=ROOT/f'gbunix-{a.version}.gbc'
@@ -105,14 +105,35 @@ def main():
             type_command(g,'ls /')
             g.tick(60,False)
             results.append(capture(g,out,'filesystem',lambda:tiles(g).startswith(banner) and shell_has(g,'home')))
+            type_command(g,'cat /proc/meminfo')
+            results.append(capture(g,out,'meminfo',lambda:shell_has(g,'WRAM: 32 KiB') and shell_has(g,'R used:')))
+            g.tick(30,False)
+            type_command(g,'cat /proc/rominfo')
+            results.append(capture(g,out,'rominfo',lambda:shell_has(g,'ROM: 00032 KiB') and shell_has(g,'Mapper: MBC5')))
+            g.tick(30,False)
+            type_command(g,'bg /usr/bin/topworker')
+            wait(g,lambda:shell_has(g,'Started PID 2'),'worker 2')
+            g.tick(30,False)
+            type_command(g,'bg /usr/bin/topworker')
+            wait(g,lambda:shell_has(g,'Started PID 3'),'worker 3')
+            g.tick(30,False)
+            type_command(g,'ps')
+            results.append(capture(g,out,'ps',lambda:shell_has(g,'PID S NAME') and shell_has(g,'topworker')))
+            g.tick(30,False)
+            type_command(g,'cat /proc/2/status')
+            results.append(capture(g,out,'proc-status',lambda:shell_has(g,'Name: topworker') and shell_has(g,'Turns:')))
+            g.tick(30,False)
             type_command(g,'gbtop')
-            wait(g,lambda:tiles(g).startswith(b'GBTOP 0.2') and all(tiles(g)[20*y+3:20*y+4]==b'S' for y in (7,8,9)),'four task monitor')
+            wait(g,lambda:tiles(g).startswith(b'GBTOP 0.5') and all(tiles(g)[20*y+15:20*y+20]==b'topwo' for y in (7,8)),'four task monitor')
             g.tick(360,False)
-            results.append(capture(g,out,'gbtop',lambda:tiles(g).startswith(b'GBTOP 0.2') and all(tiles(g)[20*y+3:20*y+4]==b'S' for y in (7,8,9))))
+            results.append(capture(g,out,'gbtop',lambda:tiles(g).startswith(b'GBTOP 0.5') and all(tiles(g)[20*y+15:20*y+20]==b'topwo' for y in (7,8))))
             g.button_press('select');g.tick(80,False);g.button_release('select');g.tick(80,False)
             results.append(capture(g,out,'gbtop-kill',lambda:b'Kill worker?' in tiles(g)[220:240]))
             g.button_press('b');g.tick(80,False);g.button_release('b')
             wait(g,lambda:shell_has(g,'Monitor closed.'),'monitor exit')
+            g.tick(30,False)
+            type_command(g,'bgstop')
+            wait(g,lambda:shell_has(g,'Background stopped.'),'stop jobs')
             g.tick(30,False)
             type_command(g,'edit sample.txt')
             results.append(capture(g,out,'editor',lambda:tiles(g).startswith(b'GB/UNIX EDIT') and b'alpha' in tiles(g)[40:260]))

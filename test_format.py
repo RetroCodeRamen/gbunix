@@ -6,7 +6,7 @@ from save_tool import import_file
 from c_sdk.cc import compile_file
 from c_sdk.ihx2gbx import convert
 P=Path(__file__).resolve().parent
-s=bytearray((P/'gbunix-0.5.5-demo.sav').read_bytes())
+s=bytearray((P/'gbunix-0.6.0-demo.sav').read_bytes())
 c=CPU(s).boot();assert c.command('fmtdemo')=='Value:-3276\n65535 beef BEEF % !'
 with TemporaryDirectory() as t:
  p=Path(t)/'fmt.c'

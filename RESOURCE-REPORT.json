@@ -1,0 +1,70 @@
+{
+  "version": "0.6.0",
+  "rom": {
+    "bytes": 32768,
+    "banks": 2,
+    "mapper": "MBC5",
+    "sha256": "c5d1718a2e92aa8fca4d53b3d43716eeb9f72de983c700a7e34582fc60c9aea7",
+    "directory_nodes": 64,
+    "directory_capacity": 64
+  },
+  "factory_app_source": {
+    "count": 41,
+    "bytes": 92756,
+    "location": "SRAM-installed GBX; banked ROMFS pending"
+  },
+  "sram": {
+    "bytes": 131072,
+    "banks": 16,
+    "metadata_bytes": 8192,
+    "blocks": 240,
+    "block_payload_bytes": 504,
+    "maximum_payload_bytes": 120960,
+    "directory_records": 48
+  },
+  "saves": {
+    "demo": {
+      "files": 43,
+      "executable_entries": 35,
+      "blocks_used": 195,
+      "blocks_free": 45,
+      "free_block_payload_bytes": 22680,
+      "records_used": 44,
+      "records_free": 4
+    },
+    "full": {
+      "files": 47,
+      "executable_entries": 41,
+      "blocks_used": 216,
+      "blocks_free": 24,
+      "free_block_payload_bytes": 12096,
+      "records_used": 48,
+      "records_free": 0
+    }
+  },
+  "wram": {
+    "bytes": 32768,
+    "bank_bytes": 4096,
+    "group_reservations": {
+      "0": "fixed kernel and active stack",
+      "1": "root / foreground",
+      "2-4": "child tasks",
+      "5": "unassigned in group",
+      "6": "context snapshots",
+      "7": "hook reservation"
+    },
+    "maximum_group_tasks": 4
+  },
+  "video": {
+    "vram_bytes": 16384,
+    "banks": 2,
+    "font_vram_bytes": 4096,
+    "font_rom_bytes": 1024,
+    "palette_attribute_buffer_bytes": 180
+  },
+  "limitations": [
+    "Reservation inventory, not measured stack/heap usage",
+    "Physical hardware not verified",
+    "No banked ROMFS or double-speed mode yet"
+  ]
+}

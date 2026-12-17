@@ -32,7 +32,7 @@ It is not Linux, a direct FUZIX kernel port, or a Unix-certified system. It does
 
 The ambition is a small, self-contained computer with a proper application ecosystem. The hardware is just considerably less enthusiastic about that ambition than I am.
 
-## Status: Alpha 0.5.5
+## Status: Alpha 0.6.0
 
 | Piece | What it does today |
 | --- | --- |
@@ -52,26 +52,34 @@ The current demo save contains **35 native executable entries** in the default d
 
 Cooperative multitasking has arrived: up to four separately linked tasks can yield, exchange messages, and exit independently. No preemption or memory protection, though. The hardware and I have agreed to trust one another, which is a generous arrangement on its part.
 
-## Screenshots — Alpha 0.5.2
+## Screenshots — Alpha 0.6.0
 
-A few actual moments from the little machine. These are rendered Game Boy Color frames captured from the released ROM in PyBoy, at the original 160×144 resolution. No concept art, no desktop rendering pretending to be a Game Boy.
+Actual CGB LCD frames captured from the release ROM in PyBoy at 160×144, with normal joypad input. No mockups.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/0.5.2/gbtop.png" alt="GBTop showing four live processes and hardware timer ticks in color" width="320"><br><b>Four processes in 160×144 pixels</b></td>
-    <td align="center"><img src="docs/screenshots/0.5.2/gbtop-kill.png" alt="GBTop showing the red process termination confirmation" width="320"><br><b>One of those processes is in trouble</b></td>
+    <td align="center"><img src="docs/screenshots/0.6.0/gbtop.png" alt="GBTop attached to background jobs" width="320"><br><b>GBTop attached to background jobs</b></td>
+    <td align="center"><img src="docs/screenshots/0.6.0/gbtop-kill.png" alt="Selective termination" width="320"><br><b>Selective termination</b></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/0.5.2/shell-ipc.png" alt="GB/UNIX shell showing two native processes exchanging IPC messages" width="320"><br><b>Two programs having a conversation</b></td>
-    <td align="center"><img src="docs/screenshots/0.5.2/filesystem.png" alt="Shell listing the root filesystem directories with its on-screen keyboard" width="320"><br><b>A surprisingly familiar filesystem</b></td>
+    <td align="center"><img src="docs/screenshots/0.6.0/ps.png" alt="Live process table" width="320"><br><b>Live process table</b></td>
+    <td align="center"><img src="docs/screenshots/0.6.0/proc-status.png" alt="Live process status file" width="320"><br><b>Live process status file</b></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/0.5.2/editor.png" alt="Native GB/UNIX text editor with an open document" width="320"><br><b>Writing documents the hard way</b></td>
-    <td align="center"><img src="docs/screenshots/0.5.2/terminal-menu.png" alt="Native full-screen terminal menu with an inverse-highlighted selection" width="320"><br><b>A little curses-style interface</b></td>
+    <td align="center"><img src="docs/screenshots/0.6.0/meminfo.png" alt="Live storage and directory usage" width="320"><br><b>Live storage and directory usage</b></td>
+    <td align="center"><img src="docs/screenshots/0.6.0/rominfo.png" alt="Cartridge mapper and ROM banks" width="320"><br><b>Cartridge mapper and ROM banks</b></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/0.6.0/shell-ipc.png" alt="Native IPC" width="320"><br><b>Native IPC</b></td>
+    <td align="center"><img src="docs/screenshots/0.6.0/filesystem.png" alt="Root filesystem" width="320"><br><b>Root filesystem</b></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/0.6.0/editor.png" alt="Native text editor" width="320"><br><b>Native text editor</b></td>
+    <td align="center"><img src="docs/screenshots/0.6.0/terminal-menu.png" alt="Native full-screen menu" width="320"><br><b>Native full-screen menu</b></td>
   </tr>
 </table>
 
-The gallery is refreshed at each minor milestone (0.6, 0.7, 0.8, and so on). Earlier captures stay in [the screenshot archive](docs/screenshots/) so the visual history of the project doesn't disappear.
+Previous captures remain in [the screenshot archive](docs/screenshots/). The complete gallery is refreshed at each minor milestone.
 
 ## The machine
 
@@ -93,11 +101,11 @@ The current ROM uses only two ROM banks. The [resource architecture plan](docs/R
 
 ## Give it a go
 
-Grab the ROM and matching demo save from [**Alpha 0.5.5**](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.5.5), or browse [all the releases](https://github.com/RetroCodeRamen/gbunix/releases).
+Grab the ROM and matching demo save from [**Alpha 0.6.0**](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.6.0), or browse [all the releases](https://github.com/RetroCodeRamen/gbunix/releases).
 
 1. Close your Game Boy emulator.
-2. Rename a copy of `gbunix-0.5.5-demo.sav` to `gbunix-0.5.5.sav`.
-3. Put it beside `gbunix-0.5.5.gbc` (or in your emulator's configured battery-save directory).
+2. Rename a copy of `gbunix-0.6.0-demo.sav` to `gbunix-0.6.0.sav`.
+3. Put it beside `gbunix-0.6.0.gbc` (or in your emulator's configured battery-save directory).
 4. Boot the ROM in Game Boy Color mode.
 
 Back up any existing battery saves first. This is alpha software, and the filesystem layout is allowed to change between releases. Don't reuse old save states.
@@ -192,7 +200,7 @@ Save that as `hello.c`, then compile and install it separately:
 
 ```sh
 python3 c_sdk/cc.py hello.c hello.gbx --name hello
-python3 save_tool.py import gbunix-0.5.5-demo.sav hello.gbx myhello new.sav --bin
+python3 save_tool.py import gbunix-0.6.0-demo.sav hello.gbx myhello new.sav --bin
 ```
 
 Copy the new save to the emulator's battery-save location with the emulator closed, boot the ROM, and run `myhello`. No kernel rebuild involved.
@@ -270,6 +278,22 @@ GBTop attaches to the existing process table automatically. Press B to return to
 
 PID 1 is the shell or its current foreground application; PIDs 2–4 are background workers. Jobs retain independent code/data banks, saved stacks, descriptors and launch directories. They must cooperate by yielding, sleeping or blocking. Background commands take an exact executable path, without arguments. Background terminal output is discarded; the foreground owns the display. Banked native applications, blocking foreground input, and destructive directory/system changes are restricted until `bgstop`. Single-bank foreground programs can run, but a long synchronous command can delay scheduling. CPU sampling counts shell polling as active time. Jobs survive shell commands, not a power cycle.
 
+### Live devices and resource files
+
+```sh
+ls /dev
+ps
+cat /proc/cpuinfo
+cat /proc/meminfo
+cat /proc/rominfo
+cat /proc/schedstat
+cat /proc/2/status
+```
+
+These read-only proc files are generated from kernel state on each read. Multi-read results are not atomic snapshots. Four process slot directories exist even when unused; unused slots have state "-" and zero counters. CPU information describes normal-speed CGB operation. /dev/null returns EOF; /dev/zero returns zero bytes indefinitely on bounded reads. Both discard writes without using SRAM. The shell refuses unbounded cat of zero. Virtual nodes do not support overlays.
+
+Font storage is now 1 KiB ROM rather than 4 KiB, with identical 4 KiB VRAM output. See the measured [resource report](RESOURCE-REPORT.json), generated by tools/resource_report.py. Banked ROMFS is the next target, not part of this release.
+
 ### Hardware smoke test
 
 This release still needs physical Game Boy Color validation. Use a compatible MBC5 cartridge/flashcart supporting 128 KiB battery SRAM and a matching, backed-up demo save. Run `procdemo`, then `gbtop`. Confirm four task rows, advancing timer/turn counts, selection colors, termination of one worker while the others continue, and return to the shell with B. Run the editor and verify a saved test file after power cycling. Keep important saves backed up: alpha ABI and filesystem changes remain unrestricted until 1.0. Do not treat emulator tests as physical hardware certification.
@@ -290,6 +314,7 @@ python3 test_spawn.py /path/to/sdcc
 python3 test_four.py /path/to/sdcc
 python3 test_blocking.py /path/to/sdcc
 python3 test_background.py /path/to/sdcc
+python3 test_virtualfs.py /path/to/sdcc
 ```
 
 See [TEST-RESULTS.txt](TEST-RESULTS.txt) for the complete recorded results and limitations. The current tests execute emitted SM83 instructions in the project's own instruction-level harness. PyBoy 2.9.0 now passes a full-emulator smoke test: actual ROM boot, joypad entry, SDCC demos, menu navigation and file persistence after reboot. Install it with `python3 -m pip install pyboy==2.9.0` and run `python3 test_pyboy.py`. Physical cartridge and optical IR validation remain outstanding.

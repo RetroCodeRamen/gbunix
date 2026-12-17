@@ -1,6 +1,6 @@
-GB/UNIX Alpha 0.5.5 — SDCC 4.6.2 / PyBoy 2.9.0
+GB/UNIX Alpha 0.6.0 — SDCC 4.6.2 / PyBoy 2.9.0
 
-All 27 regression suites passed on the final build.
+All 28 regression suites passed.
 
 --- test.py ---
 PASS: 29 new VFS shell checks, root/bin scrollback, ROM write protection via ABI, writable mounts, 255-byte reads/writes and EOF, highest extent isolation, longer scripts and overflow guard.
@@ -56,8 +56,8 @@ PASS: 8 libc helpers; bounded copy, overlap in both directions, character bounda
 PASS: independent GBX binaries, VFS PATH and explicit paths, arguments, file syscalls, heap bounds, chained and max-size native load, malformed image rejection, exit status and descriptor cleanup, executable ROM cover and factory restore, reset-during-app recovery, offline integrity.
 
 --- test_processes.py ---
-/tmp/tmpbhna_ln9/root.c:11: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
-/tmp/tmpbhna_ln9/peer.c:11: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
+/tmp/tmppijtsptf/root.c:11: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
+/tmp/tmppijtsptf/peer.c:11: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
 PASS: actual SDCC task groups, round-robin yields, private code/data/stack/descriptors and CWD, full/empty mailbox semantics, root/peer exit ordering, nested explicit exit, invalid outside calls, repeat launch, reset recovery.
 
 --- test_pyboy.py ---
@@ -118,6 +118,8 @@ PASS: C stream binary roundtrip, EOF and error flags, append, basename/dirname, 
 --- test_terminal.py ---
 PASS: SDCC native menu navigation, inverse text, refresh, key input, shell restoration, bounds and active-app guard.
 
-Default save: 35 executable entries, 43 files, 195/240 blocks. Full save: 41 executable entries, 47 files, 216/240 blocks. Both offline integrity checks passed.
-Persistent shell and worker lifecycle tested: independent launch directories/descriptors, shell and native commands, attachment/detachment, worker progress, termination, mutation guard, reset recovery and storage integrity. Initial storage regression exposed overlap with a test buffer; background flags relocated to reserved C6D0/C6D1 and all 27 suites rerun.
-Limits: cooperative scheduling; shell and foreground share PID 1, three background worker slots, no preemption or memory protection. Background output discarded, exact paths only, no extra arguments; some commands and blocking foreground input restricted until bgstop. Physical hardware and full storage allocation stress remain untested; quick chain tests passed. README gallery stays at 0.5.2 until minor milestone.
+--- test_virtualfs.py ---
+PASS: compact font equivalence, live CPU/ROM/memory/process files, chunked native reads/EOF/seek, device permission probes, 600-byte zero/null I/O, shell safeguards, live status and unchanged SRAM.
+
+Virtual files, native device I/O, unchanged SRAM, process status, font equivalence and full emulator regression passed.
+Physical hardware and full storage stress pending; no ROM banking yet.

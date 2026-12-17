@@ -28,8 +28,8 @@ Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-le
 | 0.5.4 | GBTop per-cell color bars, CPU sorting, process names/details | Implemented |
 | 0.5.5 | Persistent shell scheduler, background jobs and GBTop attachment | Implemented |
 | 0.6 | Local devices, virtual filesystems and cartridge/system resource management | In progress |
-| 0.6.0 | Live PROCFS/DEVFS, ps and resource baseline | In progress; not released |
-| 0.6.1 | MBC5 ROM banking, fixed-bank trampolines and bank-aware tests | Priority next |
+| 0.6.0 | Live PROCFS/DEVFS, ps and resource baseline | Implemented |
+| 0.6.1 | MBC5 ROM banking, fixed-bank trampolines and bank-aware tests | Next |
 | 0.6.2 | ROM-backed factory applications and resources | Planned |
 | 0.6.3 | Writable storage and scalable directory metadata | Planned |
 | 0.6.x | Memory/device ownership, resource reporting, measured optimization | Planned |
@@ -216,3 +216,7 @@ Remaining: independently scheduled shell/foreground contexts, richer argument pa
 Use the entire useful CGB and MBC5 resource envelope, not an arbitrary 32 KiB ROM limit. Prioritize banked ROMFS and factory executables before adding large application suites. Preserve writable SRAM for user data, installed software and overlays. Account for all memory and devices without allocating resources merely to fill them.
 
 See [resource architecture and release gates](docs/RESOURCE-PLAN.md). Extend the 0.6 cycle as necessary. Each release must report actual ROM size, SRAM blocks and records, WRAM reservations and known conflicts. Preserve the tagged 0.5.5 hardware-test baseline. Hardware-dependent timing changes require validation; ESP32 networking remains deferred.
+
+## 0.6.0 outcome
+
+Live proc files, null/zero devices, native descriptor support, measured resource report, byte-identical compressed font and ten real screenshots. ROM directory full at 64 entries; full demo has zero free writable records. Next: safe ROM banking and factory ROMFS. Physical testing remains pending.

@@ -8,7 +8,7 @@ int open(const char *path,int flags) {
     if(flags<0 || (flags&~31) || (flags&3)==3) return -1;
     mode=(flags&3)==O_RDONLY?1:((flags&3)==O_WRONLY?2:3);
     if((flags&(O_TRUNC|O_APPEND|O_CREAT)) && !(mode&2)) return -1;
-    if((mode&2) && gb_raw_resolve(path)>=48)return -1;
+    if((mode&2) && gb_raw_canwrite(path)==0)return -1;
     fd=(flags&O_CREAT)?gb_raw_create(path):gb_raw_open(path);
     if(fd<0 || fd>3) return -1;
     if((flags&O_TRUNC) && gb_raw_truncate(fd)<0) { gb_raw_close(fd);return -1; }

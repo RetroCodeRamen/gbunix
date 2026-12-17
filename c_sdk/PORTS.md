@@ -15,3 +15,7 @@ Reference: https://github.com/EtchedPixels/FUZIX (project has since moved to Cod
 - `basename` and `dirname`: original GB/UNIX C implementations informed by FUZIX utility behavior ([basename](https://github.com/EtchedPixels/FUZIX/blob/master/Applications/util/basename.c), [dirname](https://github.com/EtchedPixels/FUZIX/blob/master/Applications/util/dirname.c)). Not verbatim upstream code or new authentic source ports. Support simple path arguments, trailing slash handling, and optional suffix for basename; no flags or multiple paths.
 - `capture`: original console-to-file utility, `capture FILE` truncates then reads lines until B+Start EOF.
 - `readline`, `streamdemo`, `fmtdemo`: original native C examples of interactive stdin, standard-style file streams and literal formatting.
+
+### 0.4.3 additions
+- `uniq`: adaptation of the public-domain two-line-buffer algorithm by John Woods (02/08/86), published in [FUZIX Applications/util/uniq.c](https://github.com/EtchedPixels/FUZIX/blob/master/Applications/util/uniq.c). The new implementation uses bounded 129-byte buffers and numeric descriptor reads, supports one of -c/-d/-u, requires an explicit file, rejects binary and overlong lines, and handles an unterminated last line. Not an unmodified upstream build.
+- `tail`, `strings`: original GB/UNIX C utilities, not upstream source ports.

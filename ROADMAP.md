@@ -17,7 +17,8 @@ Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-le
 | 0.4.0 | Restricted native C compiler, partial libc, adapted Unix utilities | Implemented; instruction-tested |
 | 0.4.1 | Interactive stdin, FILE streams, literal formatting, compiler density, more utilities, Intel HEX packaging | Implemented; instruction-tested |
 | 0.4.2 | Banked native and C modules, far-call ABI, experimental SDCC linker bridge | Implemented; SDCC invocation unverified |
-| 0.4.3 | Validate SDCC end-to-end, conventional CRT/libc, additional authentic FUZIX utility ports | Next |
+| 0.4.3 | Initialized-data bridge, eight libc helpers, FUZIX uniq adaptation, tail/strings, six-bank executable covers | Implemented; actual SDCC still blocked |
+| 0.4.4 | Actual SDCC validation, libc/POSIX completion, curses-style terminal API | Next |
 | 0.5 | Cooperative scheduler and IPC | Planned |
 | 0.6 | Serial and IR device drivers, DEVFS, PROCFS, file/patch transport with ACK and retries, optional external storage | Planned |
 | 0.7 | Native graphical toolkit | Planned |
@@ -126,3 +127,9 @@ We control the whole project and there are no external consumers yet. Break inte
 - Two new demo apps: `fardemo` (assembly), `cbank` (three independently compiled C modules, file I/O in secondary bank). Total 23 installed demo executables. C module tool is not automatic banked linking.
 - Experimental SDCC bridge with fixed startup and stack-convention console wrappers, tested on synthetic linked SM83 image. SDCC unavailable (no installed compiler, DNS failure); no claim of end-to-end compiler validation. Next 0.4.3: get actual SDCC build and test, complete CRT including initialized data/argc, add libc and genuine source ports. Multi-bank system covers and automatic linking still outstanding.
 - No pre-1.0 backward compatibility requirement; retained disk layout because the changes do not require a redesign. Full hardware and emulator validation still required.
+
+## 0.4.3 outcome
+- Maximum cover 24,584 bytes / 49 blocks; supports all six GBX code banks. Tested bank 6 far call, persistence, source independence, restore and rollback. GBH unchanged.
+- Three new native C utilities: `uniq` (public-domain FUZIX algorithm adaptation), `tail` and `strings` (original implementations). 26 demo executables. Eight new libc string/character helpers.
+- SDCC packer accepts validated paired `_INITIALIZER` / `_INITIALIZED` sections and materializes initialized data in the GBX payload. Synthetic linker-image execution passed; no actual SDCC binary available (DNS failure), no claim of complete toolchain validation. `test_sdcc_real.py` is the explicit acceptance gate. Conventional argc/argv for SDCC, broader libc, automatic far linking and curses remain unimplemented.
+- Next: 0.4.4 prioritize a real SDCC environment and terminal API; do not expand the interim compiler indefinitely. Then 0.5 scheduler and IPC. Compatibility review at 1.0 only; formats, APIs and architecture may change freely until then.

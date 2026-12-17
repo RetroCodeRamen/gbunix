@@ -1,34 +1,21 @@
-GB/UNIX 0.4.2 — actual test results
---- test.py (exit 0) ---
-PASS: 29 new VFS shell checks, root/bin scrollback, ROM write protection via ABI, writable mounts, 255-byte reads/writes and EOF, highest extent isolation, longer scripts and overflow guard.
-PASS: ROM header/checksums, boot, VRAM banner, keyboard and joypad command entry; 41 shell cases; nested directories, script execution, persistence, full storage and scrollback, fixed-address ABI descriptor allocation/read/write/EOF/overflow/truncate/close/errors.
---- test_bankhooks.py (exit 0) ---
-PASS: five zeroed data banks, page isolation and boundaries, exhaustion/free/reuse, fixed ABI calls, hook activation and rollback, native output, factory bypass, reset during hook and boot.
---- test_c.py (exit 0) ---
-PASS: 9 independently compiled C GBX apps; 23 command cases; deterministic recompilation, arguments, file I/O and multi-block counts, binary roundtrip, heap allocation, status, cleanup, reboot, independent user C function, recursion rejection.
---- test_covers.py (exit 0) ---
-PASS: 4,104-byte native cover, full 4 KiB execution with tail message, source independence, ABI cross-block reads/seek/EOF, write protection, 2-block rollback, oversized/hook/IR guards, corrupt tail/link fallback, factory reset, 17 multi-block eviction power-cut snapshots.
---- test_dense.py (exit 0) ---
-PASS: 12 length boundaries, zero-length transfers, exact EOF, partial pool/file-cap writes, malformed 16-bit block length, offline integrity, stack/cache separation on boundary calls.
---- test_format.py (exit 0) ---
-PASS: literal printf/sprintf/snprintf, signed/unsigned/hex formatting, truncation and zero-size buffer, exact return counts, unsupported formats rejected; stream access modes and clearerr; Intel HEX adapter round-trip and malformed image rejection.
---- test_history.py (exit 0) ---
-PASS: retained history, rollback swap/factory/reboot, safe boot chord and ABI, invalid revision rejection, bounded history eviction and GC, corrupt-journal safe mode and explicit reset; 16 individual commit SRAM-write power-cut snapshots replayed.
---- test_native.py (exit 0) ---
-PASS: independent GBX binaries, VFS PATH and explicit paths, arguments, file syscalls, heap bounds, chained and max-size native load, malformed image rejection, exit status and descriptor cleanup, executable ROM cover and factory restore, reset-during-app recovery, offline integrity.
---- test_save_tool.py (exit 0) ---
-PASS: offline import, 7,680-byte actual ROM ABI read, unchanged input, chain integrity/cycle detection.
---- test_stdio.py (exit 0) ---
-'Enter text:\nqW\nYou typed: qW'
-'B+START ends input\nq\nw\nSaved.'
-independent stream image 3326
-PASS: C stream binary roundtrip, EOF and error flags, append, basename/dirname, real joypad line edit/case/backspace/submit, EOF reset, two-line capture and filesystem integrity.
---- test_banked.py ---
-PASS: nested far calls, bank 1 re-entry, terminal hooks from overlays, 24 KiB image, code-bank protection, malformed images, allocation cleanup, reset recovery.
---- test_cbank.py ---
-PASS: independently compiled 3-bank C application, deterministic output, argv in primary, nested far call status, invalid bank rejection, filesystem read in bank 3, hooks from C banks, cleanup and overlay signature validation.
---- test_sdcc_bridge.py ---
-PASS: synthetic SDCC-style linker output, actual CRT and stack argument bridge execution, status return, keyboard character and EOF, malformed entry/data/initialization checks. SDCC itself not run.
---- test_slice.py ---
-Combined run timed out; complete IR regression not verified on this build. Full storage capacity stress not rerun. Full emulator and physical hardware not tested.
-PASS: staged/persistent/binary covers, immutable factory reads, explicit activation, corrupted stage rejection, corrupted active fallback, slot reclamation, interrupted pointer alias, binary descriptor EOF, bank 15 / block 240, exhaustion.
+GB/UNIX Alpha 0.4.3 — final build, instruction-level SM83 harness
+
+PASS test.py: 70 shell cases (41+29), header, boot, input and ABI.
+PASS test_c.py: nine independently recompiled C apps, 23 command cases, binary I/O and cleanup.
+PASS test_native.py: native loader, invalid images, filesystem/heap, command cover, reset recovery.
+PASS test_banked.py: nested far calls, 24 KiB executable, allocation guards, reset.
+PASS test_cbank.py: three C banks, file I/O from bank 3, hooks and cleanup.
+PASS test_bankhooks.py: all five data banks, hook rollback, startup recovery.
+PASS test_stdio.py: streams, binary I/O, EOF and error, keyboard input and capture.
+PASS test_format.py: format functions, exact counts, stream modes and Intel HEX.
+PASS test_history.py: 16 individual commit-write interruption snapshots.
+PASS test_covers.py: 4,104-byte cover, 17 multi-block eviction interruption snapshots, corruption and oversized guards.
+PASS test_chains.py --quick: cross-bank reads/writes, truncate, storage exhaustion, corruption.
+PASS test_dense.py: 12 size boundaries, zero-length, EOF, malformed length, cache/stack separation.
+PASS test_slice.py: covers and digital IR loopback (empty, binary, 32 and 255 byte payloads, CRC rejection).
+PASS test_save_tool.py: imported 7,680 bytes, chain integrity and cycle detection.
+PASS test_043.py: 11 new utility cases and deterministic rebuild, synthetic SDCC CRT console and EOF, initialized/BSS globals, invalid maps, full 24,584-byte six-bank executable cover (49 blocks), far call bank 6, reboot, factory restore, rollback.
+PASS test_libc043.py: eight new libc functions, overlapping memmove both directions, strncpy, ASCII classification and case, bounded comparisons/search.
+PASS demo save offline integrity during make_demo_save.py.
+
+Combined test command timed out before test_043.py; rerun separately completed successfully. Full 120,960-byte allocation stress was not rerun. Real SDCC not installed, external downloads failed DNS; test_sdcc_real.py is an optional actual-compiler gate, not a completed test. Full emulator and physical GBC/IR validation not performed. All executed tests used the project's limited instruction-level CPU harness, not a complete emulator.

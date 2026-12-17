@@ -1,8 +1,8 @@
-# GB/UNIX Alpha 0.4.2 — banked native applications
+# GB/UNIX Alpha 0.4.3 — Unix utilities, initialized C data, six-bank system patches
 
-16 independently C-compiled applications (one is three banked modules), seven assembly applications (one is banked), native console input, FILE-style streams, literal printf-family formatting, and an experimental external SDCC bridge. Kernel GBX ABI v4 and filesystem v8 remain in use because they fit the current architecture; no compatibility guarantee is made before 1.0. Use the supplied fresh demo save.
+19 independently C-compiled applications (one is three banked modules), seven assembly applications (one is banked), native console input, FILE-style streams, literal printf-family formatting, and an experimental external SDCC bridge. Kernel GBX ABI v4 and filesystem v8 remain in use because they fit the current architecture; no compatibility guarantee is made before 1.0. Use the supplied fresh demo save.
 
-Close the emulator, copy `gbunix-0.4.2-demo.sav` to `gbunix-0.4.2.sav` alongside the ROM (or the emulator's save directory), and launch `gbunix-0.4.2.gbc`.
+Close the emulator, copy `gbunix-0.4.3-demo.sav` to `gbunix-0.4.3.sav` alongside the ROM (or the emulator's save directory), and launch `gbunix-0.4.3.gbc`.
 
 Try:
 
@@ -20,7 +20,12 @@ wc sample.txt
 head -2 sample.txt
 cmp sample.txt same.txt
 grep alpha sample.txt
+uniq -c repeat.txt
+tail -2 sample.txt
+strings words.bin
 ```
+
+**New in this release:** `uniq` (adapted from John Woods’ public-domain FUZIX implementation), `tail` and `strings` (original GB/UNIX C utilities). The demo now has 26 native executable files (19 C applications, including cbank, and 7 assembly applications). Added eight libc functions; SDCC bridge materializes initialized data from matched linker sections, with real SDCC still unverified. Full six-bank executable covers are supported (24,584 bytes including GBX header); GBH hooks remain at 255 bytes. Run `python test_043.py` and `python test_libc043.py` for this slice. Optional `python test_sdcc_real.py` is a real compiler acceptance gate; returns exit 77 if SDCC is unavailable. No backwards compatibility requirement before 1.0.
 
 During input (prompt `>`): D-pad chooses a key, A inserts, B deletes, Select switches keyboard page, Start submits the line, B+Start signals EOF and discards any unsubmitted text. Release the buttons between actions. `capture FILE` creates/truncates the file, reads multiple lines and stops on EOF; use a new filename for testing. Input is locally echoed. Every submitted line contains a newline, including empty lines. Up to 37 characters per line. EOF is sticky within an application and resets at the next application launch.
 
@@ -32,13 +37,13 @@ SDCC/GBDK still unavailable and the Debian mirror DNS lookup failed. This releas
 
 ## Prior operating environment documentation (updated release filenames)
 
-# GB/UNIX Alpha 0.4.2 — dense SRAM, native applications and ABI v4
+# GB/UNIX Alpha 0.4.3 — dense SRAM, native applications and ABI v4
 
 An original, native SM83 operating environment inspired by FUZIX. Not a FUZIX port or POSIX-compatible OS. This release targets Game Boy Color exclusively (CGB header 0xC0), with MBC5 + SRAM + battery, no rumble (type 0x1B). ROM is 32 KiB; the standard mapper supports up to 8 MiB ROM and 128 KiB SRAM. The ROM declares the full 128 KiB SRAM (header 0x149 = 0x04); physical cartridges must actually provide it. The kernel and ROM directory currently remain in banks 0 and 1; far-ROM resource support is future work. No custom cartridge mapper required.
 
 ## Build and run
 
-Open `gbunix-0.4.2.gbc` in CGB mode in a Game Boy emulator. The build is reproducible with Python 3 alone:
+Open `gbunix-0.4.3.gbc` in CGB mode in a Game Boy emulator. The build is reproducible with Python 3 alone:
 
 ```
 python build.py
@@ -83,7 +88,7 @@ mount
 ls /
 ```
 
-`mem` displays hardware capacity, `df` counts allocated pool blocks, and `stat` counts writable records. SRAM bank 0 holds metadata; banks 1–15 provide 240 reusable physical 512-byte blocks. Each now stores up to 504 payload bytes and eight bytes of overhead. The shared capacity is 120,960 bytes (118.125 KiB), excluding metadata and block overhead. This is aggregate capacity across ordinary files and system covers; individual ordinary files are limited to 64,512 bytes (128 blocks), keeping offsets and EOF within the 16-bit ABI. There are 48 writable records (47 after `/home`), four concurrent descriptors, 16-bit offsets, and up to 255 bytes per read/write call. Short writes report progress at either the file-size limit or storage exhaustion. `cat` streams text across blocks; use descriptor calls for binary data. ROM covers can occupy up to 4,104 bytes (nine blocks); GBH hooks, scripts and IR transfers remain limited to 255 bytes. Normal file writes remain unjournaled. All public file calls restore SRAM bank 0; native applications have no hardware memory protection.
+`mem` displays hardware capacity, `df` counts allocated pool blocks, and `stat` counts writable records. SRAM bank 0 holds metadata; banks 1–15 provide 240 reusable physical 512-byte blocks. Each now stores up to 504 payload bytes and eight bytes of overhead. The shared capacity is 120,960 bytes (118.125 KiB), excluding metadata and block overhead. This is aggregate capacity across ordinary files and system covers; individual ordinary files are limited to 64,512 bytes (128 blocks), keeping offsets and EOF within the 16-bit ABI. There are 48 writable records (47 after `/home`), four concurrent descriptors, 16-bit offsets, and up to 255 bytes per read/write call. Short writes report progress at either the file-size limit or storage exhaustion. `cat` streams text across blocks; use descriptor calls for binary data. ROM covers can occupy up to 24,584 bytes (49 blocks); GBH hooks, scripts and IR transfers remain limited to 255 bytes. Normal file writes remain unjournaled. All public file calls restore SRAM bank 0; native applications have no hardware memory protection.
 
 System directories are `/bin`, `/boot`, `/lib`, `/etc`, `/home`, `/usr`, `/dev`, `/proc`. `/dev` and `/proc` contain placeholders; `/bin` contains executable ROM entry pointers with readable text manifests; `/usr/bin` holds independently installed GBX files.
 
@@ -92,8 +97,8 @@ System directories are `/bin`, `/boot`, `/lib`, `/etc`, `/home`, `/usr`, `/dev`,
 First boot the ROM and close the emulator so its raw SRAM save is flushed. The offline tool validates the allocation map, chains, ownership and checksums, and can import a file into `/home` using a new output save:
 
 ```sh
-python save_tool.py check gbunix-0.4.2.sav
-python save_tool.py import gbunix-0.4.2.sav demo.txt demo.txt imported.sav
+python save_tool.py check gbunix-0.4.3.sav
+python save_tool.py import gbunix-0.4.3.sav demo.txt demo.txt imported.sav
 python save_tool.py check imported.sav
 ```
 
@@ -116,7 +121,7 @@ patch factory /boot/version
 patch list
 ```
 
-Before commit, `cat` returns `GB/UNIX alpha 0.4.2`. After commit it returns `custom-v`; `patch factory` always returns the ROM original. Reboot and check persistence. Restore the original:
+Before commit, `cat` returns `GB/UNIX alpha 0.4.3`. After commit it returns `custom-v`; `patch factory` always returns the ROM original. Reboot and check persistence. Restore the original:
 
 ```
 patch restore /boot/version
@@ -186,13 +191,13 @@ Protocol: 0xA7 magic, 8-bit payload length, payload, CRC-8 (poly 0x07, init 0, o
 
 ## Native apps
 
-For immediate testing copy `gbunix-0.4.2-demo.sav` beside the ROM as `gbunix-0.4.2.sav` while the emulator is closed. Back up any existing save first. Run `ls /usr/bin`, `hello`, `args hello world`, `filedemo`, `cat /home/app.txt`, `allocdemo`, `bigdemo`, or `bankdemo`. The six applications were built separately by app_sdk.py; they are not built-in kernel commands.
+For immediate testing copy `gbunix-0.4.3-demo.sav` beside the ROM as `gbunix-0.4.3.sav` while the emulator is closed. Back up any existing save first. Run `ls /usr/bin`, `hello`, `args hello world`, `filedemo`, `cat /home/app.txt`, `allocdemo`, `bigdemo`, or `bankdemo`. The six applications were built separately by app_sdk.py; they are not built-in kernel commands.
 
 Build examples: `python app_sdk.py examples apps`. Pack an independently assembled flat SM83 image linked at D000: `python app_sdk.py pack program.bin program.gbx`. Install into an initialized raw save: `python save_tool.py import old.sav program.gbx program new.sav --bin`. The output is a new file; rename it to match the ROM after closing your emulator. Use `program your arguments` to launch it, or a path like `/home/program` for a program imported without --bin. `run` continues to execute text scripts. The ABI and application format are documented in ABI.md.
 
 Native overlays: import a GBX under /home (e.g. cover), then `patch stage /bin/echo cover`, `patch commit /bin/echo`, `echo test`. `patch restore /bin/echo` restores factory behavior. Factory mode skips native execution. The first boot after an interrupted native app enters factory mode; `patch normal` explicitly allows apps again. There is no forced timeout, hardware isolation or arbitrary kernel hook support. A native program must be trusted and return normally.
 
-## Alpha 0.4.2 quick test
+## Additional quick tests
 
 Use a fresh save or the supplied demo save. The filesystem is v8; GBX/3 executables remain rejected by ABI v4. The demo save contains six independently built apps and two hook files in /home.
 
@@ -201,13 +206,13 @@ Use a fresh save or the supplied demo save. The filesystem is v8; GBX/3 executab
 - Stage `identity` instead of `upper` and commit it; `filter Hello` prints `Hello` again. `patch rollback /lib/putc.hook 1` returns to uppercase. `patch restore /lib/putc.hook` restores the factory identity function.
 - `patch safe` or boot holding Start+Select bypasses the hook and installed native apps. `patch normal` explicitly reenables them.
 
-Build the ROM and demo: `python build.py`, `python app_sdk.py examples apps`, `python c_sdk/build_apps.py`, `python make_demo_save.py`. New test: `python test_bankhooks.py`. Single-bank native executable size remains 4096 bytes; multi-bank images can use up to 24 KiB across banks 1–6. Unoccupied banks 2–6 are available as data pages through copy calls. Kernel hook code is limited to 251 bytes. Executable covers support 4,104 bytes; dense file payloads support 504 bytes per block. IR and script limits are unchanged. Full emulator and hardware validation are outstanding.
+Build the ROM and demo: `python build.py`, `python app_sdk.py examples apps`, `python c_sdk/build_apps.py`, `python make_demo_save.py`. New test: `python test_bankhooks.py`. Single-bank native executable size remains 4096 bytes; multi-bank images can use up to 24 KiB across banks 1–6. Unoccupied banks 2–6 are available as data pages through copy calls. Kernel hook code is limited to 251 bytes. Executable covers support 24,584 bytes; dense file payloads support 504 bytes per block. IR and script limits are unchanged. Full emulator and hardware validation are outstanding.
 
 ## Dense-storage quick test
 
 `df` should show 504B/block payload. For larger binary data, use `save_tool.py import` on a fresh v8 battery save. `save_tool.py check` reports file lengths and allocation integrity. `bigdemo` tests a chained native application. `patch stage /bin/echo largecover`, `patch commit /bin/echo`, then `echo test` tests a chained executable cover (expected: `Chained GBX works!`). `patch restore /bin/echo` returns to ROM behavior. The full instruction test writes 120,960 payload bytes into two files, verifies the offline map and removes both. Full emulator/physical validation is still pending.
 
-## Alpha 0.4.2 banked execution
+## Banked execution (introduced in 0.4.2)
 
 Native GBX payloads may now span banks 1–6 (up to 24,576 bytes). Each bank maps to D000–DFFF; there is no flat 24 KiB pointer space. Bank 7 remains reserved for terminal hooks. Bank 1 is the initial entry point. The loader reserves occupied code banks, rejects invalid lengths and bank counts, zeroes loaded banks and restores bank 1 after return. A multi-bank program has no primary bump heap because its first bank is fully reserved. Unoccupied banks remain available as data pages from bank 1 only. Explicit nested far calls are available at 3045; terminal hooks preserve the caller’s WRAM bank. Banked modules may use terminal and filesystem APIs with pointers valid in their own bank. No direct cross-bank pointers or arbitrary cross-bank C function linking.
 
@@ -215,4 +220,4 @@ Run `fardemo` and `cbank hello`. The latter exercises primary argv, nested C cal
 
 The experimental SDCC adapter is `python c_sdk/sdcc_build.py c_sdk/sdcc/hello.c hello.gbx`. SDCC is not installed here; the linker-output packer, startup machine code, console bridge and argument/return convention were tested using a synthetic linked machine-code image only. The full external compiler invocation remains unverified. The first profile uses `main(void)`, no initialized mutable globals, and reserves the entire 4 KiB bank. It is not a general libc replacement.
 
-Pre-1.0 policy: no required backward compatibility. The filesystem format did not need to change for this slice. Large system executable covers remain limited to 4,104 bytes; multi-bank replacement support, automatic cross-bank C linking, additional FUZIX ports and actual SDCC validation remain planned.
+Pre-1.0 policy: no required backward compatibility. The filesystem format did not need to change for this slice. System executable covers now support 24,584 bytes, including all six code banks. Automatic cross-bank C linking and actual SDCC validation remain planned.

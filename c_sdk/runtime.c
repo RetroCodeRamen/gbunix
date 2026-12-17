@@ -160,3 +160,24 @@ int fmt_number(char *dest,unsigned int cap,unsigned int pos,int console,unsigned
 
 /* Call another independently linked code bank at D000. */
 int far_call(unsigned int bank) { return kfar(bank); }
+
+/* Portable byte-string helpers for the constrained C profile. */
+int strncmp(const char *a,const char *b,unsigned int n) {
+    while(n) { if(*a!=*b) return *a-*b; if(!*a) return 0; a++; b++; n--; } return 0;
+}
+char *strncpy(char *d,const char *s,unsigned int n) {
+    char *r=d; while(n && *s) { *d++=*s++; n--; }
+    while(n) { *d++=0; n--; } return r;
+}
+char *strrchr(const char *s,int c) {
+    char *r=0; while(*s) { if(*s==c) r=(char *)s; s++; } if(!c) return (char *)s; return r;
+}
+void *memmove(char *d,const char *s,unsigned int n) {
+    char *r=d;
+    if((unsigned int)d>(unsigned int)s) { while(n) { n--; d[n]=s[n]; } }
+    else { while(n) { *d++=*s++; n--; } } return r;
+}
+int isdigit(int c) { return c>='0' && c<='9'; }
+int isalpha(int c) { return (c>='a' && c<='z') || (c>='A' && c<='Z'); }
+int toupper(int c) { if(c>='a' && c<='z') return c-32; return c; }
+int tolower(int c) { if(c>='A' && c<='Z') return c+32; return c; }

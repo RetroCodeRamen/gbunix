@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Experimental SDCC SM83 adapter. A complete SDCC build has not yet been run.
-A main(void) and fixed bridge replace the Game Boy cartridge startup. No initialized
-mutable globals or heap in this first profile. Data segment is fixed at DF00.
+A main(void) and fixed bridge replace the Game Boy cartridge startup. Initialized
+data is materialized in the GBX image; no heap. Data segment is fixed at DF00.
 """
 from pathlib import Path
 import argparse, re, shutil, subprocess, tempfile
@@ -18,17 +18,25 @@ def link_image(text,maptext):
     main=hits.pop()
     if not 0xd040<=main<0xdf00 or main not in data:raise ValueError('main must be linked in D040..DEFF')
     if entry is not None and entry!=main:raise ValueError('unexpected linker entry point')
-    if any(a<0xd040 or a>=0xdf00 for a in data):raise ValueError('initialized bytes outside code area; data init not supported')
+    if any(a<0xd040 or a>=0xdf00 for a in data):raise ValueError('unexpected direct data bytes outside code area')
     # Check ASlink area table, fail closed if the map lacks the required sections.
     areas={n:(int(a,16),int(sz,16)) for n,a,sz in re.findall(r'(?m)^\s*(_[A-Za-z][A-Za-z0-9_]*)\s+([0-9A-Fa-f]{4,8})\s+([0-9A-Fa-f]{4,8})(?:\s|$)',maptext)}
     if '_CODE' not in areas:raise ValueError('Missing _CODE area in linker map')
     for name,(addr,size) in areas.items():
         if not size:continue
-        if name in ('_INITIALIZED','_INITIALIZER','_GSINIT','_GSFINAL','_HOME','_HEADER','_BSEG','_HEAP'):
+        if name in ('_GSINIT','_GSFINAL','_HOME','_HEADER','_BSEG','_HEAP'):
             raise ValueError('unsupported startup/data area '+name)
-        if name in ('_DATA','_BSS'):
+        if name in ('_DATA','_BSS','_INITIALIZED'):
             if not 0xdf00<=addr or addr+size>0xe000:raise ValueError('data outside DF00..DFFF')
         elif not 0xd040<=addr or addr+size>0xdf00:raise ValueError('section outside code area '+name)
+    # Reject overlapping nonempty areas and mismatched initialization pairs.
+    occupied=sorted((addr,addr+size,name) for name,(addr,size) in areas.items() if size)
+    for a,b in zip(occupied,occupied[1:]):
+        if a[1]>b[0]:raise ValueError('overlapping linker areas')
+    src,n=areas.get('_INITIALIZER',(0,0)); dst,m=areas.get('_INITIALIZED',(0,0))
+    if n!=m:raise ValueError('initializer length mismatch')
+    if any(a not in data for a in range(src,src+n)):raise ValueError('missing initializer bytes')
+    if any(not any(lo<=a<hi for lo,hi,_ in occupied) for a in data):raise ValueError('HEX byte outside declared areas')
     # Stack-based __sdcccall(0): args at SP+2, 16-bit return in DE.
     image=bytearray(4096) # full reservation: no bump heap; data starts zero.
     image[:5]=bytes((0xcd,main&255,main>>8,0x7b,0xc9)) # CALL _main; LD A,E; RET
@@ -38,6 +46,7 @@ def link_image(text,maptext):
     image[0x30:0x30+13]=bytes.fromhex('cd4230da3ad05f1600c911ffff')
     image[0x3d]=0xc9
     for addr,value in data.items():image[addr-0xd000]=value
+    for i in range(n):image[dst-0xd000+i]=data[src+i]
     return pack(bytes(image))
 
 def build(source,compiler):

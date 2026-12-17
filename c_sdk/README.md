@@ -18,7 +18,7 @@ Compile any supported C source independently:
 
 ```
 python c_sdk/cc.py c_sdk/examples/chello.c hello.gbx --name hello
-python save_tool.py import gbunix-0.4.1-demo.sav hello.gbx myhello new.sav --bin
+python save_tool.py import gbunix-0.4.3-demo.sav hello.gbx myhello new.sav --bin
 ```
 
 Close the emulator before replacing its raw battery save with `new.sav` (renamed to match the ROM). Then type `myhello one two`. `argv[0]` is the compile-time name, not the invocation path; subsequent entries are split on ASCII spaces. Quoting/escaping is not implemented. `argv[argc]` is null. The shell limits command input to 37 characters.
@@ -56,4 +56,9 @@ Example: `python c_sdk/banked_cc.py apps/cbank c_sdk/banked_examples/main.c c_sd
 
 ## Experimental SDCC bridge
 
-With an installed modern SDCC containing the SM83 backend, try `python c_sdk/sdcc_build.py c_sdk/sdcc/hello.c hello.gbx`. It invokes the compiler with `-msm83 --sdcccall 0 --no-std-crt0 --code-loc 0xd040 --data-loc 0xdf00`. The packer reads the linked Intel HEX and ASlink map, rejects unsupported startup sections and adds a fixed CRT and console bridges. The small profile accepts `main(void)`, zero-initialized data only, no heap and no general standard library. `gb_puts`, `gb_putc` and `gb_getchar` are provided in `sdcc/gbunix.h`; bridge uses the SDCC version-0 stack argument / DE return convention. Code area D040–DEFF, data DF00–DFFF. A real SDCC invocation could not be tested; synthetic linker output tests prove machine-code bridge execution, not compiler integration. The adapter may require adjustments for the actual linker map/sections. See https://sdcc.sourceforge.net/doc/sdccman.pdf and https://gbdk.org/docs/api/docs_toolchain_settings.html.
+With an installed modern SDCC containing the SM83 backend, try `python c_sdk/sdcc_build.py c_sdk/sdcc/hello.c hello.gbx`. It invokes the compiler with `-msm83 --sdcccall 0 --no-std-crt0 --code-loc 0xd040 --data-loc 0xdf00`. The packer reads the linked Intel HEX and ASlink map, rejects unsupported startup sections and adds a fixed CRT and console bridges. The small profile accepts `main(void)`, zero-initialized and paired initialized data sections, no heap and no general standard library. `gb_puts`, `gb_putc` and `gb_getchar` are provided in `sdcc/gbunix.h`; bridge uses the SDCC version-0 stack argument / DE return convention. Code area D040–DEFF, data DF00–DFFF. A real SDCC invocation could not be tested; synthetic linker output tests prove machine-code bridge execution, not compiler integration. The adapter may require adjustments for the actual linker map/sections. See https://sdcc.sourceforge.net/doc/sdccman.pdf and https://gbdk.org/docs/api/docs_toolchain_settings.html.
+
+## 0.4.3 additions
+`strncmp`, `strncpy`, `strrchr`, `memmove`, `isdigit`, `isalpha`, `toupper`, `tolower` are available in the interim SDK. Character helpers are ASCII-only. `strncpy` follows its usual zero-padding and non-termination-on-truncation semantics. `memmove` handles overlapping byte buffers. New utilities: `uniq [-c|-d|-u] FILE` (text lines at most 128 bytes, no stdin, combines adjacent equal lines and normalizes trailing newline), `tail [-N] FILE` (two forward passes, default 10 lines), `strings FILE` (ASCII printable runs at least four bytes). All are native GBX binaries.
+
+The SDCC bridge supports `_INITIALIZER`/`_INITIALIZED` of equal length and disjoint code/data areas; initialized bytes are placed into the executable before load, and remaining data starts zero. Still requires `main(void)` and the limited console bridge, not the interim SDK's full libc. Try `python test_sdcc_real.py` on a host with SDCC installed. The test invokes SDCC itself and verifies runtime output, including initialized and zeroed globals. Exit 77 means skipped, not passed. Actual SDCC remains unavailable in this environment. No claim of POSIX or full C compliance.

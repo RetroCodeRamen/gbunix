@@ -5,3 +5,7 @@ char *strchr(const char *s,int c);
 void *memcpy(char *d,const char *s,unsigned int n);
 void *memset(char *d,int c,unsigned int n);
 int memcmp(const char *a,const char *b,unsigned int n);
+int strncmp(const char *a,const char *b,unsigned int n);
+char *strncpy(char *d,const char *s,unsigned int n);
+char *strrchr(const char *s,int c);
+void *memmove(char *d,const char *s,unsigned int n);

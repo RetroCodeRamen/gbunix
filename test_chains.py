@@ -31,7 +31,8 @@ def main(quick=False):
  assert read(c,1)==b'';assert abi(c,3)==(0,0)
  for cmd in ('run big','ir send big'):
   assert c.command(cmd).startswith('File >255 bytes.'),cmd
- assert c.command('patch stage /boot/version big').startswith('Cover too large.')
+ assert c.command('patch stage /boot/version big')=='Patch staged.'
+ assert c.command('patch discard /boot/version')=='Stage discarded.'
  assert c.command('patch safe')=='Factory mode: ON.';assert c.command('patch reset yes')=='All covers removed.\nUser files kept.';assert sum(c.sram[MAP:MAP+240])==17
  assert abi(c,0,path='big')==(0,0);assert seek(c,8064)==(0,0);assert read(c,100)==payload[8064:8164]
  assert abi(c,0,path='big')==(1,0);assert seek(c,1000,1)==(0,0)

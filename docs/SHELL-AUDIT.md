@@ -1,0 +1,41 @@
+# Shell resource audit: 0.6.5.4 versus 0.6.5.5
+
+Measured against immutable release tags, with the current recovery shell as an additional control. No runtime changes made by this audit. Instructions: `PYTHONPATH=. python3 tools/benchmark_shell_instructions.py`; CGB emulation: `PYTHONPATH=. ../venv/bin/python tools/benchmark_shell_frames.py` (PyBoy required). Both tools run from the repository root, require both release tags and ROMs, and write raw JSON to /tmp. Archived measured results are under [benchmarks](benchmarks/).
+
+## Findings
+
+- ROM capacity remains 262144 bytes. G-Shell adds 3792 bytes of factory executable payload and a 20-byte archive entry. No SRAM allocation for the factory shell. An installed writable override requires cartridge SRAM. Console buffer remains 640 bytes.
+- Idle recovery roles by bank 0..7: kernel, shell reservation, free, free, free, free, free, hook. Idle G-Shell: kernel, task, reserved, reserved, reserved, free, context, hook. Thus 20 KiB versus 4 KiB unreserved; the three reserved vacant task banks are not live allocations. The native shell and context are distinct from these reservations.
+- Peak observed stack depth in the instruction-level harness: 43 B versus 85 B, against a 256-byte stack reservation. This is not an exhaustive stack bound; instruction harness does not model asynchronous hardware IRQ stack pressure.
+- Command submission to next ready prompt, excluding typing. Instruction harness preloads the command and enters the matching submission handler; counts instructions, not cycles. PyBoy hooks observe submission and next input/main loop, with real Start press/release, three repetitions each. Values are inclusive LCD-frame spans (approximately 16.74 ms per frame, not precise elapsed time). No physical hardware power or latency measurements.
+- File fixture sample.txt contains four short lines. Both shells read it. Directory listing and missing-command output differ, so those workloads are not byte-identical. The new recovery shell is a control; it has one extra factory archive entry.
+
+| Command | Old instructions | G-Shell instructions | Old frames | G-Shell frames |
+|---|---:|---:|---:|---:|
+| pwd | 13790 | 32592 | 4 | 8 |
+| echo hello world | 13925 | 34420 | 4 | 8 |
+| ls /home | 19224 | 38846 | 4 | 9 |
+| cat sample.txt | 16431 | 42932 | 4 | 9 |
+| sdhello | 72080 | 121711 | 11 | 20 |
+| sdargs alpha beta | 80291 | 129510 | 12 | 21 |
+| missing | 42351 | 68189 | 8 | 13 |
+| clear | 17665 | 32419 | 4 | 8 |
+| ls /usr/bin | 254384 | 278750 | 39 | 45 |
+
+G-Shell renders three times for each tested command; recovery renders once. G-Shell performs one full-screen clear and one attribute render even for commands that do not change palettes. Likely optimization: a console line-input API that does not paint an intermediate submitted line, and dirty/invalidation tracking to redraw once at next prompt. Restore display ownership and colors after fullscreen children; do not assume every child uses text-only output. Re-run benchmarks after changes.
+
+The current allocator reserves banks 2-4 in group mode even when their task slots are vacant. Consider explicit bank ownership and allocation from free vacant banks rather than a fixed exclusive bank-5 lease, reserving context and hook banks. Allocation and launch must fail cleanly on exhaustion; never reclaim a live lease. Report free, live, reserved and leased separately in GBTop. Preserve standalone multi-bank executable and compiler workspace use through an explicit session transition or ownership redesign. Do not equate bank reservation with actual live use.
+
+## GBTop as a system task manager
+
+Observed in real PyBoy: typing gbtop in G-Shell returns "Cannot launch". Both programs are flag-3 group leaders; spawn_fg currently accepts only flag-0/1 single-bank images. Existing GBTop is 3988 bytes including its header, leaving only 116 bytes of single-bank file capacity. Current GBTop starts demo workers in nonattached mode and can only kill children it is authorized to terminate; PID 1 is protected. It is not a system-wide supervisor.
+
+Design target:
+1. Make GBTop attach as a normal task to a persistent scheduler with a shell running; separate demo mode from real task management. Enumerate actual process slots, with no automatic workers. Support a task-compatible monitor, not nested group creation.
+2. Add explicit kernel/supervisor launch requests for exact GBX paths, arguments and foreground/background policy. Ordinary launch must never bypass image validation, bank ownership, descriptor cleanup or terminal ownership. Report failure or capacity exhaustion.
+3. Init owns shell selection and restart policy outside the replaceable shell's lifetime. A confirmed Restart Shell request must reach the supervisor before the old shell is terminated. For the first implementation, a safe whole-session transition may close the monitor and its group, then launch the configured shell from a clean kernel context. Warn that this stops remaining session jobs. Preservation of unrelated jobs requires a persistent system-wide process table; do not claim that until tested.
+4. Monitor operations: launch application, terminate permitted job, restart configured shell, choose alternate shell, enter immutable recovery. Monitor itself should be launchable without a working G-Shell. Root/shell termination is a distinct supervisor action, not unrestricted proc_kill(1).
+5. Cooperative scheduler limitation: a program that never yields or returns cannot reliably be interrupted by GBTop. A system hotkey requires a separately designed interrupt-safe supervisor or preemption; hard hangs require reset and immutable recovery. No hardware memory isolation exists.
+6. Validate missing/corrupt replacement, full process table, live workspace leases, foreground ownership, descriptor cleanup, repeated restart, alternate shell, and recovery on failure. Include actual PyBoy interaction and later hardware testing.
+
+This design is a proposal; the audit does not implement a launcher, change the scheduler, or change the 0.6.5.5 release.

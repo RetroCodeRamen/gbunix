@@ -289,3 +289,7 @@ This series follows 0.6.9, not a rollback. Historical tags remain intact. This s
 ### Replaceable system environment and updates
 
 G-Shell (gsh, pronounced G Shell) must be an independently launched native application, not a kernel subsystem. A small init selects the configured shell, launches it, and falls back to immutable recovery if it cannot run. Other system services and utilities should be independently replaceable wherever the hardware and ABI permit. Writable, versioned system packages must be installable without reflashing the ROM, with staged validation, transactional activation, boot-success tracking and rollback. The future ESP32 dock can transport update packages; the OS remains responsible for validation, activation and recovery. Kernel ROM itself remains immutable unless a separately validated flashcart-specific mechanism is available.
+
+### Shell resource audit and system task manager
+
+See [SHELL-AUDIT.md](SHELL-AUDIT.md) for measured 0.6.5.4 versus 0.6.5.5 results and the GBTop supervisor proposal. During init and structural integration, address redundant console redraws, vacant task-bank reservations and system-wide monitor attachment. Provide validated launch and confirmed shell restart through init, not by permitting arbitrary root kills. Preserve recovery and distinguish cooperative task termination from hard-hang recovery.

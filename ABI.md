@@ -1,4 +1,4 @@
-# GB/UNIX Alpha 0.4.3 — experimental SM83 ABI v4
+# GB/UNIX Alpha 0.4.4 — experimental SM83 ABI v4
 
 This is an original, fixed-address jump table, not FUZIX or POSIX binary compatibility. Each entry is a three-byte JP instruction; callers use CALL to the table address. The ABI is available to trusted ROM and independently loaded GBX applications after OS initialization. All registers and flags are volatile unless a result is specified. Calls are synchronous, non-reentrant, and expect the OS memory map, SRAM enabled in bank 0, ROM bank 1 mapped at 0x4000, and a valid stack. No memory protection or pointer validation. Callers must provide valid buffers and NUL-terminated paths. The OS is not interrupt-safe. ABI version 4 is experimental and may change before stable release.
 
@@ -104,3 +104,19 @@ CALL 3045: B=target loaded code bank, HL=target mapped address. Validates active
 C SDK `far_call(bank)` targets D000 in that bank and returns 0..255 or -1 on invalid bank. `banked_cc.py` links each module independently, secondary modules must have `main(void)`. Runtime and globals are private to each bank; there is no automatic cross-bank linking or shared C data.
 
 0.4.3 increases executable cover capacity to 24,584 bytes (49 blocks, last block at most 392 bytes); all six GBX code banks can be loaded from an active cover. The independent copy, bounded validation, recovery journal and rollback semantics are unchanged. Hook covers remain limited to 255 bytes.
+
+
+## 0.4.4 terminal extension
+
+| Address | Call | Input | Result |
+|---|---|---|---|
+| 3048 | term_clear | none | A=0 |
+| 304B | term_cell | B=row, C=column, A=tile | A=0 |
+| 304E | term_refresh | none | A=0 |
+| 3051 | term_key | none | A=joypad mask |
+| 3054 | SDCC gb_clear | none | void |
+| 3057 | SDCC gb_cell | three stack words: row, column, character | DE=0 or -1 |
+| 305A | SDCC gb_refresh | none | void |
+| 305D | SDCC gb_key | none | DE=mask or -1 |
+
+Raw calls require an active native application; failure is A=255/carry set. The screen buffer at C100 has 360 cells, separate from shell scrollback. Clear fills spaces; cell accepts rows 0–17, columns 0–19, ASCII 32–126 with optional bit 7 inverse. Invalid coordinates or characters are rejected before writing. Refresh copies to the hardware map. Key waits for release, a fresh nonzero mask, then release; right=1, left=2, up=4, down=8, A=16, B=32, Select=64, Start=128. Shell banner and controls restore on native return. No scrolling or asynchronous events. SDCC wrappers use __sdcccall(0) and reject nonzero high argument bytes for cell. See c_sdk/sdcc/curses.h for source-level helpers.

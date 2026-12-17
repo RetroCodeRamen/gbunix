@@ -4,7 +4,7 @@ Models CPU flags, stack, WRAM, cartridge SRAM enable and basic LCD/joypad regist
 """
 from pathlib import Path
 P=Path(__file__).resolve().parent
-rom=(P/'gbunix-0.4.3.gbc').read_bytes()
+rom=(P/'gbunix-0.4.4.gbc').read_bytes()
 sym={name:int(addr,16) for addr,name in (l.split() for l in (P/'symbols.txt').read_text().splitlines())}
 class CPU:
  def __init__(self,sram=None):
@@ -61,6 +61,24 @@ class CPU:
   at=self.pc;o=self.fetch()
   if o in (0,0xf3):return
   if o==0x37:self.c=1;self.n=self.h=0;return
+  if o in (0xe8,0xf8):
+   imm=self.fetch();sp=self.sp;v=(sp+(imm if imm<128 else imm-256))&65535
+   self.z=self.n=0;self.h=(sp&15)+(imm&15)>15;self.c=(sp&255)+imm>255
+   if o==0xe8:self.sp=v
+   else:self.setpair(2,v)
+   return
+  if o in (0x18,0x20,0x28,0x30,0x38):
+   off=self.fetch();off=off if off<128 else off-256
+   if o==0x18 or {0x20:not self.z,0x28:self.z,0x30:not self.c,0x38:self.c}.get(o):self.pc=(self.pc+off)&65535
+   return
+  if o in (0xc0,0xc8,0xd0,0xd8):
+   if {0xc0:not self.z,0xc8:self.z,0xd0:not self.c,0xd8:self.c}[o]:self.pc=self.pop()
+   return
+  if o in (0xc4,0xcc,0xd4,0xdc):
+   a=self.word()
+   if {0xc4:not self.z,0xcc:self.z,0xd4:not self.c,0xdc:self.c}[o]:self.push(self.pc);self.pc=a
+   return
+  if o==0xf9:self.sp=self.pair(2);return
   if 0x40<=o<0x80 and o!=0x76:self.rs((o>>3)&7,self.rg(o&7));return
   if 0x80<=o<0xc0:self.alu((o>>3)&7,self.rg(o&7));return
   if o&0xc7==6:self.rs((o>>3)&7,self.fetch());return
@@ -79,6 +97,15 @@ class CPU:
    if o==0x22:self.write(a,self.r[7])
    else:self.r[7]=self.read(a)
    self.setpair(2,a+1);return
+  if o in (0x07,0x0f,0x17,0x1f):
+   v=self.r[7];old=int(self.c)
+   if o in (0x07,0x17):self.c=v>>7;w=(v<<1)|(self.c if o==0x07 else old)
+   else:self.c=v&1;w=(v>>1)|((self.c if o==0x0f else old)<<7)
+   self.r[7]=w&255;self.z=self.n=self.h=0;return
+  if o in (0x02,0x0a):
+   if o==0x02:self.write(self.pair(0),self.r[7])
+   else:self.r[7]=self.read(self.pair(0))
+   return
   if o==0x2f:self.r[7]^=255;self.n=self.h=1;return
   if o in (0xea,0xfa,0xe0,0xf0):
    a=self.word() if o in (0xea,0xfa) else 0xff00+self.fetch()
@@ -94,13 +121,29 @@ class CPU:
   if o==0xe9:self.pc=self.pair(2);return
   if o&0xcf in (0xc1,0xc5):
    i=(o>>4)&3
-   assert i!=3
-   if o&15==5:self.push(self.pair(i))
+   if i==3:
+    if o&15==5:self.push(self.r[7]*256+(int(self.z)<<7)+(int(self.n)<<6)+(int(self.h)<<5)+(int(self.c)<<4))
+    else:
+     v=self.pop();self.r[7]=v>>8;self.z=bool(v&128);self.n=bool(v&64);self.h=bool(v&32);self.c=bool(v&16)
+   elif o&15==5:self.push(self.pair(i))
    else:self.setpair(i,self.pop())
    return
   if o&0xc7==0xc6:self.alu((o>>3)&7,self.fetch());return
   if o==0xcb:
-   x=self.fetch();assert x==0x37,hex(x);a=self.r[7];self.r[7]=((a<<4)|(a>>4))&255;self.z=self.r[7]==0;self.n=self.h=self.c=0;return
+   x=self.fetch();r=x&7;v=self.rg(r);kind=x>>6;bit=(x>>3)&7
+   if kind==1:self.z=not(v&(1<<bit));self.n=0;self.h=1;return
+   if kind==2:self.rs(r,v&~(1<<bit));return
+   if kind==3:self.rs(r,v|(1<<bit));return
+   c=0
+   if bit==0:c=v>>7;w=(v<<1)|c
+   elif bit==1:c=v&1;w=(v>>1)|(c<<7)
+   elif bit==2:c=v>>7;w=(v<<1)|int(self.c)
+   elif bit==3:c=v&1;w=(v>>1)|(int(self.c)<<7)
+   elif bit==4:c=v>>7;w=v<<1
+   elif bit==5:c=v&1;w=(v>>1)|(v&128)
+   elif bit==6:w=(v<<4)|(v>>4)
+   else:c=v&1;w=v>>1
+   w&=255;self.rs(r,w);self.z=w==0;self.n=self.h=0;self.c=c;return
   raise AssertionError(f'Unknown opcode {o:02x} at {at:04x}')
  def until(self,addr,maxsteps=2000000):
   for _ in range(maxsteps):
@@ -119,7 +162,7 @@ def check():
  assert len(rom)==32768 and rom[0x147]==0x1b and rom[0x149]==4
  assert ((sum(rom[0x134:0x14e])+25)&255)==0
  assert (sum(rom[:0x14e])+sum(rom[0x150:]))&65535==int.from_bytes(rom[0x14e:0x150],'big')
- c=CPU().boot();assert 'GB/UNIX ready.' in c.text();assert c.sram[:4]==b'GBU\10';assert c.m[0x9800:0x9813]==b'GB/UNIX ALPHA 0.4.3'
+ c=CPU().boot();assert 'GB/UNIX ready.' in c.text();assert c.sram[:4]==b'GBU\10';assert c.m[0x9800:0x9813]==b'GB/UNIX ALPHA 0.4.4'
  c.press(16);assert c.m[0xc020]==ord('q');c.press(1);c.press(16);assert c.m[0xc020:0xc022]==b'qw';c.press(32);assert c.m[0xc020:0xc022]==b'q\0';c.press(64);c.press(16);assert c.m[0xc020:0xc022]==b'qW';c.press(96);assert c.m[0xc000]==0
  c.press(4);assert c.m[0xc001]==31;c.press(8);assert c.m[0xc001]==1;c.press(2);assert c.m[0xc001]==0;c.press(128);assert 'write PATH TEXT' in c.text()
  cases=[('pwd','/home'),('ls','(empty)'),('ls /','home/'),('mkdir work','Saved.'),('mkdir work','Already exists.'),('cd work','/home/work'),('write a hello','Saved.'),('cat a','hello'),('append a world','Saved.'),('cat a','helloworld'),('touch a','Saved.'),('cat a','helloworld'),('mkdir sub','Saved.'),('cd sub','/home/work/sub'),('cat ../a','helloworld'),('write b hi','Saved.'),('cat /home/work/sub/b','hi'),('cd b','Not a directory.'),('mkdir b/sub','Invalid path/name.'),('cd /','/'),('ls /home/work','a\nsub/'),('rm /home/work','Is a directory.'),('rmdir /home/work','Directory not empty.'),('rmdir /home','Directory busy.'),('rmdir /','Directory busy.'),('rm /home/work/sub/b','Removed.'),('rmdir /home/work/sub','Removed.'),('cd /home/work/./../','/home'),('touch abcdefghijkl','Invalid path/name.'),('touch missing/x','Invalid path/name.'),('cat missing','File not found.'),('write demo echo hi;echo bye','Saved.'),('run demo','hi\nbye'),('write loop run loop','Saved.'),('run loop','Nested run blocked.'),('echo Hello world','Hello world'),('stat','5/48 records used.'),('ver','GB/UNIX alpha 0.4'),('abi','ABI 4: CALL $3000'),('bogus','Unknown command.'),('clear','')]
@@ -158,7 +201,7 @@ def check():
  assert abi(3,fd=0)==(0,0);assert abi(3,fd=1)==(0,0);assert abi(3,fd=2)==(0,0);assert a.command('cat file')=='new';assert a.command('cat nope')=='File not found.'
  # ROM VFS and writable mount integration, through shell and actual ABI.
  v=CPU().boot()
- checks=[('cat /boot/version','GB/UNIX alpha 0.4.3'),('cat /bin/ls','builtin ls'),('cat /lib/abi','CALL $3000'),('ls /bin','help\nls\ncat'),('cd /bin','/bin'),('pwd','/bin'),('cd ..','/'),('mkdir /bin/new','Read-only ROM.'),('touch /boot/new','Read-only ROM.'),('write /boot/version x','Read-only ROM.'),('append /bin/ls x','Read-only ROM.'),('rm /bin/ls','Read-only ROM.'),('rmdir /lib','Read-only ROM.'),('rename /boot/version x','Read-only ROM.'),('write /etc/config yes','Saved.'),('cat /etc/config','yes'),('write /usr/bin/demo echo OK','Saved.'),('run /usr/bin/demo','OK'),('mkdir /usr/test','Saved.'),('cd /usr/test','/usr/test'),('rename /usr/test work','Renamed.'),('pwd','/usr/work'),('cd /home','/home'),('touch a','Saved.'),('rename a b','Renamed.'),('rename b .','Invalid path/name.'),('cat a','File not found.'),('cat /boot/version','GB/UNIX alpha 0.4.3'),('mount','Root: merged')]
+ checks=[('cat /boot/version','GB/UNIX alpha 0.4.4'),('cat /bin/ls','builtin ls'),('cat /lib/abi','CALL $3000'),('ls /bin','help\nls\ncat'),('cd /bin','/bin'),('pwd','/bin'),('cd ..','/'),('mkdir /bin/new','Read-only ROM.'),('touch /boot/new','Read-only ROM.'),('write /boot/version x','Read-only ROM.'),('append /bin/ls x','Read-only ROM.'),('rm /bin/ls','Read-only ROM.'),('rmdir /lib','Read-only ROM.'),('rename /boot/version x','Read-only ROM.'),('write /etc/config yes','Saved.'),('cat /etc/config','yes'),('write /usr/bin/demo echo OK','Saved.'),('run /usr/bin/demo','OK'),('mkdir /usr/test','Saved.'),('cd /usr/test','/usr/test'),('rename /usr/test work','Renamed.'),('pwd','/usr/work'),('cd /home','/home'),('touch a','Saved.'),('rename a b','Renamed.'),('rename b .','Invalid path/name.'),('cat a','File not found.'),('cat /boot/version','GB/UNIX alpha 0.4.4'),('mount','Root: merged')]
  for cmd,expected in checks:
   got=v.command(cmd);assert expected in got,(cmd,expected,got)
  assert CPU(v.sram).boot().command('cat /etc/config')=='yes'
@@ -167,7 +210,7 @@ def check():
  v.command('ls /'); output=bytes(v.m[0xc400:0xc680]);assert all(x in output for x in (b'home/',b'bin/',b'boot/',b'lib/',b'etc/',b'usr/',b'dev/',b'proc/'))
  v.command('ls /bin'); output=bytes(v.m[0xc400:0xc680]);assert b'rename' in output and b'help3' in output
  # ABI read-only semantics and 255-byte boundary. Reuse ABI helper with new CPU.
- a=CPU().boot();assert abi(0,path='/boot/version')==(0,0);assert abi(1,fd=0,count=255)==(19,0);assert a.m[buf:buf+19]==b'GB/UNIX alpha 0.4.3';assert abi(1,fd=0,count=1)==(0,0)
+ a=CPU().boot();assert abi(0,path='/boot/version')==(0,0);assert abi(1,fd=0,count=255)==(19,0);assert a.m[buf:buf+19]==b'GB/UNIX alpha 0.4.4';assert abi(1,fd=0,count=1)==(0,0)
  assert abi(2,fd=0,count=1,payload=b'X')==(255,1);assert abi(5,fd=0)==(255,1);assert abi(4,fd=0)==(0,0);assert abi(3,fd=0)==(0,0);assert abi(9,path='/boot/version')==(255,1);assert abi(9,path='/bin/new')==(255,1);assert abi(10,path='/lib/new')==(255,1)
  assert abi(9,path='big')==(0,0);payload=bytes(65+i%26 for i in range(255));assert abi(2,fd=0,count=255,payload=payload)==(255,0);assert abi(2,fd=0,count=1,payload=b'Z')==(1,0);assert abi(3,fd=0)==(0,0)
  assert abi(0,path='big')==(0,0);assert abi(1,fd=0,count=255)==(255,0);assert bytes(a.m[buf:buf+255])==payload;assert abi(1,fd=0,count=1)==(1,0);assert abi(1,fd=0,count=1)==(0,0);assert abi(3,fd=0)==(0,0)

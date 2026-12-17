@@ -46,9 +46,9 @@ def node(name,parent=ROOT,kind=2,text=''):
  i=N+len(romnodes); romnodes.append((name,parent,kind,text)); return i
 BIN=node('bin'); BOOT=node('boot'); LIB=node('lib'); ETC=node('etc'); USR=node('usr'); USRBIN=node('bin',USR); DEV=node('dev'); PROC=node('proc')
 for command in COMMANDS: node(command,BIN,1,'builtin '+command)
-node('version',BOOT,1,'GB/UNIX alpha 0.4.3')
+node('version',BOOT,1,'GB/UNIX alpha 0.4.4')
 node('kernel.info',BOOT,1,'SM83 ROM kernel; ABI 4')
-node('abi',LIB,1,'CALL $3000; 23 entry points; ABI 4')
+node('abi',LIB,1,'CALL $3000; 32 entry points; ABI 4')
 node('README',DEV,1,'Device drivers not yet mounted.')
 node('README',PROC,1,'Live process files not yet mounted.')
 # Append new ROM records only: existing ROM directory and file IDs stay stable.
@@ -240,7 +240,7 @@ resume_pc=pc; org(0x3100); build_extensions(globals()); assert pc<0x4000,hex(pc)
 # Static strings.
 for c in COMMANDS: string('cmd_'+c,c)
 for n,s in {
-'oldsave1':'Old save format.', 'oldsave2':'Use a fresh save.', 'oldsave3':'Old data unchanged.', 'banner':'GB/UNIX ALPHA 0.4.3','rule':'-------------------',
+'oldsave1':'Old save format.', 'oldsave2':'Use a fresh save.', 'oldsave3':'Old data unchanged.', 'banner':'GB/UNIX ALPHA 0.4.4','rule':'-------------------',
 'controls1':'A:TYPE B:DEL ST:RUN','controls2':'SEL:PAGE B+UD:SCROL',
 'status0':'[abc]  KEYBOARD     ','status1':'[ABC]  KEYBOARD     ','status2':'[!?#]  KEYBOARD     ',
 'keys0':'qwertyuiop'+'asdfghjkl '+'zxcvbnm.,/'+'1234567890',
@@ -248,7 +248,7 @@ for n,s in {
 'keys2':'!@#$%^&*()'+'-_=+[]{}; '+'\'":<>?\\|`~'+'0123456789',
 'welcome':'GB/UNIX ready.\nType help or help3.\nROM + SRAM VFS.\nD-pad selects keys.\nB+UP/DN scroll.\nSTART runs command.',
 'helptext':'ls cat PATH rm PATH\nwrite PATH TEXT\ntouch PATH/run PATH\necho TEXT pwd mem\nstat ver clear abi\nhelp2: directories\nSTART runs command',
-'homestr':'home','dot':'.','dotdot':'..','abitext':'ABI 4: CALL $3000\nOpen/read/write\nClose/end/truncate\nCreate/mkdir/chdir\nSee SDK document.','help2text':'cd PATH / pwd\nmkdir PATH / rmdir\nappend PATH TEXT\nls [PATH] / abi\nPaths: / . ..\nstat mem ver clear', 'notdirtext':'Not a directory.','isdirtext':'Is a directory.','existtext':'Already exists.','busytext':'Directory busy.','notemptytext':'Directory not empty.','memtext':'CGB WRAM: 32 KiB\nCart RAM: 128 KiB\n240 x 512B blocks','vertext':'GB/UNIX alpha 0.4.3\nSM83 native kernel\nUnix-inspired shell','unknown':'Unknown command.\nType help.','empty':'(empty)','removed':'Removed.','missing':'File not found.','badnametext':'Invalid path/name.\nName max 11 chars.','fulltext':'File slots full.' ,'readonlytext':'Read-only ROM.','scriptlongtext':'Script command >37B.','renamed':'Renamed.','romruntext':'ROM command record.\nUse command name.','mounttext':'ROM: /bin /boot /lib\nROM: /dev /proc\nSRAM: /home /etc\nSRAM: /usr /usr/bin\nRoot: merged','help3text':'mount: storage map\nls /bin\ncat /boot/version\nwrite /etc/config X\nFiles: chained blocks\nhelp4: patch / IR'  ,'help4text':'patch stage DST SRC\npatch commit PATH\npatch history PATH\npatch rollback P N\npatch restore PATH\npatch safe / normal\nir send/recv FILE\ndf: block usage\nhelp5: native apps','saved':'Saved.','nested':'Nested run blocked.','stattext':'/48 records used.\nNames: 11 chars max.\nData: up to 64512B.'}.items(): string(n,s)
+'homestr':'home','dot':'.','dotdot':'..','abitext':'ABI 4: CALL $3000\nOpen/read/write\nClose/end/truncate\nCreate/mkdir/chdir\nSee SDK document.','help2text':'cd PATH / pwd\nmkdir PATH / rmdir\nappend PATH TEXT\nls [PATH] / abi\nPaths: / . ..\nstat mem ver clear', 'notdirtext':'Not a directory.','isdirtext':'Is a directory.','existtext':'Already exists.','busytext':'Directory busy.','notemptytext':'Directory not empty.','memtext':'CGB WRAM: 32 KiB\nCart RAM: 128 KiB\n240 x 512B blocks','vertext':'GB/UNIX alpha 0.4.4\nSM83 native kernel\nUnix-inspired shell','unknown':'Unknown command.\nType help.','empty':'(empty)','removed':'Removed.','missing':'File not found.','badnametext':'Invalid path/name.\nName max 11 chars.','fulltext':'File slots full.' ,'readonlytext':'Read-only ROM.','scriptlongtext':'Script command >37B.','renamed':'Renamed.','romruntext':'ROM command record.\nUse command name.','mounttext':'ROM: /bin /boot /lib\nROM: /dev /proc\nSRAM: /home /etc\nSRAM: /usr /usr/bin\nRoot: merged','help3text':'mount: storage map\nls /bin\ncat /boot/version\nwrite /etc/config X\nFiles: chained blocks\nhelp4: patch / IR'  ,'help4text':'patch stage DST SRC\npatch commit PATH\npatch history PATH\npatch rollback P N\npatch restore PATH\npatch safe / normal\nir send/recv FILE\ndf: block usage\nhelp5: native apps','saved':'Saved.','nested':'Nested run blocked.','stattext':'/48 records used.\nNames: 11 chars max.\nData: up to 64512B.'}.items(): string(n,s)
 assert pc<0x2000,hex(pc)
 # Real, immutable ROM directory and file records, outside the kernel and font.
 org(0x4000); label('rom_records')
@@ -260,16 +260,16 @@ for name,parent,kind,text in romnodes:
  word('do_'+command if executable else 0); emit(parent,kind)
 assert pc<=0x5000
 # History routines in permanently mapped ROM bank 1 for this release.
-org(0x5000); from history import build_history; build_history(globals()); from chains import build_chains; build_chains(globals()); from native import build_native; build_native(globals()); from bankhooks import build_bankhooks; build_bankhooks(globals()); from covers import build_covers; build_covers(globals()); from stdin import build_stdin; build_stdin(globals()); assert pc<0x8000,hex(pc)
+org(0x5000); from history import build_history; build_history(globals()); from chains import build_chains; build_chains(globals()); from native import build_native; build_native(globals()); from bankhooks import build_bankhooks; build_bankhooks(globals()); from covers import build_covers; build_covers(globals()); from stdin import build_stdin; build_stdin(globals()); from terminal import build_terminal; build_terminal(globals()); assert pc<0x8000,hex(pc)
 # 8x8 original bitmap font, generated from compact hand-authored 5x7 glyphs.
 from font import tiles
 org(0x2000); label('font'); emit(*tiles())
 org(0x3000); label('abi_table');
-for n in ['sys_open','sys_read','sys_write','sys_close','sys_end','sys_truncate','resolve','api_putc','api_puts','sys_create','sys_mkdir','sys_chdir','viewrender','render','ir_sample','ir_led','sys_seek','sys_alloc','sys_bank_alloc','sys_bank_free','sys_bank_read','sys_bank_write','stdin_char','sys_farcall']:
+for n in ['sys_open','sys_read','sys_write','sys_close','sys_end','sys_truncate','resolve','api_putc','api_puts','sys_create','sys_mkdir','sys_chdir','viewrender','render','ir_sample','ir_led','sys_seek','sys_alloc','sys_bank_alloc','sys_bank_free','sys_bank_read','sys_bank_write','stdin_char','sys_farcall','term_clear','term_cell','term_refresh','term_key','term_clear','term_sdcc_cell','term_refresh','term_sdcc_key']:
  jp(n)
 for p,n in fix: R[p:p+2]=struct.pack('<H',labels[n])
 # Cartridge header: 32 KiB MBC5+RAM+battery, CGB compatible.
 R[0x100:0x104]=bytes([0,0xc3,0x50,0x01]); R[0x104:0x134]=bytes.fromhex('CEED6666CC0D000B03730083000C000D0008111F8889000EDCCC6EE6DDDDD999BBBB67636E0EECCCDDDC999FBBB9333E')
 R[0x134:0x143]=b'GBUNIX ALPHA'.ljust(15,b'\0'); R[0x143]=0xc0; R[0x146]=0; R[0x147]=0x1b; R[0x148]=0; R[0x149]=4; R[0x14a]=1; R[0x14b]=0x33; R[0x144:0x146]=b'00'; R[0x14c]=8
 R[0x14d]=(-sum(R[0x134:0x14d])-25)&255; total=(sum(R)-R[0x14e]-R[0x14f])&65535; R[0x14e:0x150]=struct.pack('>H',total)
-(P/'gbunix-0.4.3.gbc').write_bytes(R); (P/'symbols.txt').write_text('\n'.join(f'{v:04x} {k}' for k,v in labels.items())+'\n'); print('Built',len(R),'bytes')
+(P/'gbunix-0.4.4.gbc').write_bytes(R); (P/'symbols.txt').write_text('\n'.join(f'{v:04x} {k}' for k,v in labels.items())+'\n'); print('Built',len(R),'bytes')

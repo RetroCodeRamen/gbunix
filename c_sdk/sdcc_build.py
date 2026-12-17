@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Experimental SDCC SM83 adapter. A complete SDCC build has not yet been run.
+"""SDCC SM83 adapter for a small freestanding application profile.
 A main(void) and fixed bridge replace the Game Boy cartridge startup. Initialized
 data is materialized in the GBX image; no heap. Data segment is fixed at DF00.
 """
@@ -18,7 +18,7 @@ def link_image(text,maptext):
     main=hits.pop()
     if not 0xd040<=main<0xdf00 or main not in data:raise ValueError('main must be linked in D040..DEFF')
     if entry is not None and entry!=main:raise ValueError('unexpected linker entry point')
-    if any(a<0xd040 or a>=0xdf00 for a in data):raise ValueError('unexpected direct data bytes outside code area')
+    if any(a<0xd040 for a in data):raise ValueError('unexpected bytes in CRT area')
     # Check ASlink area table, fail closed if the map lacks the required sections.
     areas={n:(int(a,16),int(sz,16)) for n,a,sz in re.findall(r'(?m)^\s*(_[A-Za-z][A-Za-z0-9_]*)\s+([0-9A-Fa-f]{4,8})\s+([0-9A-Fa-f]{4,8})(?:\s|$)',maptext)}
     if '_CODE' not in areas:raise ValueError('Missing _CODE area in linker map')
@@ -28,6 +28,8 @@ def link_image(text,maptext):
             raise ValueError('unsupported startup/data area '+name)
         if name in ('_DATA','_BSS','_INITIALIZED'):
             if not 0xdf00<=addr or addr+size>0xe000:raise ValueError('data outside DF00..DFFF')
+        elif name=='_INITIALIZER':
+            if not 0xd040<=addr or addr+size>0xe000 or (addr<0xdf00<addr+size):raise ValueError('initializer outside image')
         elif not 0xd040<=addr or addr+size>0xdf00:raise ValueError('section outside code area '+name)
     # Reject overlapping nonempty areas and mismatched initialization pairs.
     occupied=sorted((addr,addr+size,name) for name,(addr,size) in areas.items() if size)
@@ -36,7 +38,7 @@ def link_image(text,maptext):
     src,n=areas.get('_INITIALIZER',(0,0)); dst,m=areas.get('_INITIALIZED',(0,0))
     if n!=m:raise ValueError('initializer length mismatch')
     if any(a not in data for a in range(src,src+n)):raise ValueError('missing initializer bytes')
-    if any(not any(lo<=a<hi for lo,hi,_ in occupied) for a in data):raise ValueError('HEX byte outside declared areas')
+    if any(not any(lo<=a<hi and name not in ('_DATA','_BSS','_INITIALIZED') for lo,hi,name in occupied) for a in data):raise ValueError('HEX byte outside declared code/initializer areas')
     # Stack-based __sdcccall(0): args at SP+2, 16-bit return in DE.
     image=bytearray(4096) # full reservation: no bump heap; data starts zero.
     image[:5]=bytes((0xcd,main&255,main>>8,0x7b,0xc9)) # CALL _main; LD A,E; RET
@@ -55,7 +57,7 @@ def build(source,compiler):
     source=source.resolve()
     with tempfile.TemporaryDirectory() as td:
         p=Path(td); out=p/'app.ihx'
-        subprocess.run([exe,'-msm83','--sdcccall','0','--no-std-crt0','--code-loc','0xd040','--data-loc','0xdf00','--out-fmt-ihx','-I'+str(ROOT/'sdcc'),str(source),'-o',str(out)],cwd=p,check=True)
+        subprocess.run([exe,'-msm83','--sdcccall','0','--no-std-crt0','--nostdlib','--code-loc','0xd040','--data-loc','0xdf00','--out-fmt-ihx','-I'+str(ROOT/'sdcc'),str(source),'-o',str(out)],cwd=p,check=True)
         return link_image(out.read_text(),out.with_suffix('.map').read_text())
 
 def main():

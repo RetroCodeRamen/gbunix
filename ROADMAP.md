@@ -18,7 +18,8 @@ Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-le
 | 0.4.1 | Interactive stdin, FILE streams, literal formatting, compiler density, more utilities, Intel HEX packaging | Implemented; instruction-tested |
 | 0.4.2 | Banked native and C modules, far-call ABI, experimental SDCC linker bridge | Implemented; SDCC invocation unverified |
 | 0.4.3 | Initialized-data bridge, eight libc helpers, FUZIX uniq adaptation, tail/strings, six-bank executable covers | Implemented; actual SDCC still blocked |
-| 0.4.4 | Actual SDCC validation, libc/POSIX completion, curses-style terminal API | Next |
+| 0.4.4 | Verified SDCC, curses-style terminal, PyBoy smoke test | Implemented |
+| 0.4.5 | SDCC libc/POSIX file bridges, genuine utility ports, further terminal apps | Next |
 | 0.5 | Cooperative scheduler and IPC | Planned |
 | 0.6 | Serial and IR device drivers, DEVFS, PROCFS, file/patch transport with ACK and retries, optional external storage | Planned |
 | 0.7 | Native graphical toolkit | Planned |
@@ -133,3 +134,8 @@ We control the whole project and there are no external consumers yet. Break inte
 - Three new native C utilities: `uniq` (public-domain FUZIX algorithm adaptation), `tail` and `strings` (original implementations). 26 demo executables. Eight new libc string/character helpers.
 - SDCC packer accepts validated paired `_INITIALIZER` / `_INITIALIZED` sections and materializes initialized data in the GBX payload. Synthetic linker-image execution passed; no actual SDCC binary available (DNS failure), no claim of complete toolchain validation. `test_sdcc_real.py` is the explicit acceptance gate. Conventional argc/argv for SDCC, broader libc, automatic far linking and curses remain unimplemented.
 - Next: 0.4.4 prioritize a real SDCC environment and terminal API; do not expand the interim compiler indefinitely. Then 0.5 scheduler and IPC. Compatibility review at 1.0 only; formats, APIs and architecture may change freely until then.
+
+
+## 0.4.4 outcome
+
+Real SDCC 4.6.2 freestanding compiler/linker/loader path verified, including initialized and BSS data. Four native terminal calls and four SDCC wrappers, small curses-style header and independent interactive menu. 29 executables in demo save. PyBoy 2.9.0 verified actual ROM boot, joypad, SDCC demos, menu, SRAM write/read and persistence. Full libc/POSIX, new upstream ports, multitasking and physical hardware validation remain future work.

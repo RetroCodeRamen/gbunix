@@ -4,4 +4,18 @@
 #define gb_puts ((void (*)(const char *))0xd010u)
 #define gb_putc ((void (*)(unsigned int))0xd020u)
 #define gb_getchar ((int (*)(void))0xd030u)
+/* Full-screen terminal subset; all coordinates zero based. */
+#define gb_clear ((void (*)(void))0x3054u)
+#define gb_cell ((int (*)(unsigned int,unsigned int,unsigned int))0x3057u)
+#define gb_refresh ((void (*)(void))0x305au)
+#define gb_key ((int (*)(void))0x305du)
+#define GB_RIGHT 1
+#define GB_LEFT 2
+#define GB_UP 4
+#define GB_DOWN 8
+#define GB_A 16
+#define GB_B 32
+#define GB_SELECT 64
+#define GB_START 128
+#define GB_REVERSE 128
 #endif

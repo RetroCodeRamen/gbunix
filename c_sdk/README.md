@@ -1,6 +1,6 @@
-# GB/UNIX C SDK — alpha 0.4.1
+# GB/UNIX C SDK — alpha 0.4.4
 
-This is a real experimental native-code compiler for a restricted subset of C. It uses the host C preprocessor and pycparser to parse source, then generates SM83 machine instructions and packages them as GBX/4. It does not execute C on the host, interpret C on the handheld, or select prewritten binary templates. This is not SDCC or a standards-conforming C compiler. SDCC/GBDK could not be installed or downloaded in the build environment; integration is still a development goal.
+This is a real experimental native-code compiler for a restricted subset of C. It uses the host C preprocessor and pycparser to parse source, then generates SM83 machine instructions and packages them as GBX/4. It does not execute C on the host, interpret C on the handheld, or select prewritten binary templates. This is not SDCC or a standards-conforming C compiler. A separate freestanding SDCC 4.6.2 SM83 profile is now verified; see 0.4.4 below.
 
 ## Build
 
@@ -18,7 +18,7 @@ Compile any supported C source independently:
 
 ```
 python c_sdk/cc.py c_sdk/examples/chello.c hello.gbx --name hello
-python save_tool.py import gbunix-0.4.3-demo.sav hello.gbx myhello new.sav --bin
+python save_tool.py import gbunix-0.4.4-demo.sav hello.gbx myhello new.sav --bin
 ```
 
 Close the emulator before replacing its raw battery save with `new.sav` (renamed to match the ROM). Then type `myhello one two`. `argv[0]` is the compile-time name, not the invocation path; subsequent entries are split on ASCII spaces. Quoting/escaping is not implemented. `argv[argc]` is null. The shell limits command input to 37 characters.
@@ -61,4 +61,19 @@ With an installed modern SDCC containing the SM83 backend, try `python c_sdk/sdc
 ## 0.4.3 additions
 `strncmp`, `strncpy`, `strrchr`, `memmove`, `isdigit`, `isalpha`, `toupper`, `tolower` are available in the interim SDK. Character helpers are ASCII-only. `strncpy` follows its usual zero-padding and non-termination-on-truncation semantics. `memmove` handles overlapping byte buffers. New utilities: `uniq [-c|-d|-u] FILE` (text lines at most 128 bytes, no stdin, combines adjacent equal lines and normalizes trailing newline), `tail [-N] FILE` (two forward passes, default 10 lines), `strings FILE` (ASCII printable runs at least four bytes). All are native GBX binaries.
 
-The SDCC bridge supports `_INITIALIZER`/`_INITIALIZED` of equal length and disjoint code/data areas; initialized bytes are placed into the executable before load, and remaining data starts zero. Still requires `main(void)` and the limited console bridge, not the interim SDK's full libc. Try `python test_sdcc_real.py` on a host with SDCC installed. The test invokes SDCC itself and verifies runtime output, including initialized and zeroed globals. Exit 77 means skipped, not passed. Actual SDCC remains unavailable in this environment. No claim of POSIX or full C compliance.
+The SDCC bridge supports `_INITIALIZER`/`_INITIALIZED` of equal length and disjoint code/data areas; initialized bytes are placed into the executable before load, and remaining data starts zero. Still requires `main(void)` and the limited console bridge, not the interim SDK's full libc. Try `python test_sdcc_real.py` on a host with SDCC installed. The test invokes SDCC itself and verifies runtime output, including initialized and zeroed globals. Exit 77 means skipped, not passed. Actual SDCC was unavailable for 0.4.3. No claim of POSIX or full C compliance.
+
+## 0.4.4: actual SDCC
+
+Verified with GBDK SDCC 4.6.2 #16705 Linux SM83. The adapter uses --nostdlib, --no-std-crt0 and --sdcccall 0. It now accepts real ASlink _INITIALIZER in the reserved data region, as well as code-region initializers, checking lengths, bounds, and overlap. Direct HEX writes into BSS or initialized destination storage are rejected. The image reserves all 4096 bytes; no heap in this profile.
+
+```sh
+python c_sdk/build_sdcc_apps.py --sdcc /path/to/sdcc
+python make_demo_save.py
+python test_sdcc_real.py /path/to/sdcc
+python test_terminal.py
+```
+
+The three precompiled programs are sdhello, sddata and termdemo. Build your own via sdcc_build.py source.c app.gbx --sdcc /path/to/sdcc. Requires main(void), not argc/argv; no default SDCC library, general libc, compiler helper library, filesystem bridge or automatic bank linking yet.
+
+sdcc/curses.h is a single-translation-unit subset: LINES=18, COLS=20, initscr, clear, move, addch, addstr, mvaddch, mvaddstr, refresh, getch, attron/attroff(A_REVERSE), endwin. Printable ASCII, no wrapping or scrolling; clipped writes return ERR. getch maps directions to KEY_UP/DOWN/LEFT/RIGHT, A=LF, B=Escape, Start=CR, Select=Tab; combinations prioritize first recognized key. No WINDOW objects, printw, keypad settings, echo modes or complete curses semantics. Kernel restores shell on return. Existing interim compiler and partial libc still build previous utilities; new FUZIX ports deferred.

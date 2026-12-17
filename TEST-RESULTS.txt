@@ -1,21 +1,25 @@
-GB/UNIX Alpha 0.4.3 — final build, instruction-level SM83 harness
+GB/UNIX Alpha 0.4.4 — Kitsune, Python 3.12 / pycparser 3.12 / SDCC 4.6.2 / PyBoy 2.9.0
 
-PASS test.py: 70 shell cases (41+29), header, boot, input and ABI.
-PASS test_c.py: nine independently recompiled C apps, 23 command cases, binary I/O and cleanup.
-PASS test_native.py: native loader, invalid images, filesystem/heap, command cover, reset recovery.
-PASS test_banked.py: nested far calls, 24 KiB executable, allocation guards, reset.
-PASS test_cbank.py: three C banks, file I/O from bank 3, hooks and cleanup.
-PASS test_bankhooks.py: all five data banks, hook rollback, startup recovery.
-PASS test_stdio.py: streams, binary I/O, EOF and error, keyboard input and capture.
-PASS test_format.py: format functions, exact counts, stream modes and Intel HEX.
-PASS test_history.py: 16 individual commit-write interruption snapshots.
-PASS test_covers.py: 4,104-byte cover, 17 multi-block eviction interruption snapshots, corruption and oversized guards.
-PASS test_chains.py --quick: cross-bank reads/writes, truncate, storage exhaustion, corruption.
-PASS test_dense.py: 12 size boundaries, zero-length, EOF, malformed length, cache/stack separation.
-PASS test_slice.py: covers and digital IR loopback (empty, binary, 32 and 255 byte payloads, CRC rejection).
-PASS test_save_tool.py: imported 7,680 bytes, chain integrity and cycle detection.
-PASS test_043.py: 11 new utility cases and deterministic rebuild, synthetic SDCC CRT console and EOF, initialized/BSS globals, invalid maps, full 24,584-byte six-bank executable cover (49 blocks), far call bank 6, reboot, factory restore, rollback.
-PASS test_libc043.py: eight new libc functions, overlapping memmove both directions, strncpy, ASCII classification and case, bounded comparisons/search.
-PASS demo save offline integrity during make_demo_save.py.
+PASS test.py: 70 shell cases, ROM header, keyboard, filesystem, ABI.
+PASS test_native.py: independent native loader, invalid image rejection, heap and descriptor cleanup, command cover, reset recovery.
+PASS test_banked.py: 24 KiB executable, nested far calls and allocation guards.
+PASS test_c.py: prior C compilation and 23 application cases.
+PASS test_cbank.py: three C banks, file I/O, terminal hooks and cleanup.
+PASS test_bankhooks.py: bank allocator, kernel hooks and startup recovery.
+PASS test_stdio.py: interactive stdin, FILE streams, binary I/O and EOF.
+PASS test_format.py: formatting and stream modes, Intel HEX converter.
+PASS test_history.py: 16 interrupted commit-write snapshots.
+PASS test_covers.py: 17 multi-block eviction interruption snapshots, corruption guards.
+PASS test_dense.py: file boundary and malformed length checks.
+PASS test_slice.py: IR digital loopback and patch checks.
+PASS test_save_tool.py: offline binary import and allocation checks.
+PASS test_043.py: 11 utility cases, initialized data synthetic map, maximum-size cover and rollback.
+PASS test_libc043.py: eight libc helpers.
+PASS test_sdcc_bridge.py: synthetic CRT/input/error tests.
+PASS test_chains.py --quick: chained file I/O, exhaustion, corruption and truncation.
+PASS test_sdcc_real.py: actual SDCC compile/link/pack/run, initialized and BSS globals.
+PASS test_terminal.py: real SDCC menu via curses subset, navigation, inverse text, refresh and VRAM map, raw bounds/active guard and shell restoration.
+PASS test_pyboy.py: actual CGB ROM boot, simulated joypad entry, SDCC hello/initialized, menu selection/exit, file write/read and battery persistence after reopening emulator.
+PASS make_demo_save.py: offline save integrity; 29 executables, 37 files total, 177/240 blocks referenced.
 
-Combined test command timed out before test_043.py; rerun separately completed successfully. Full 120,960-byte allocation stress was not rerun. Real SDCC not installed, external downloads failed DNS; test_sdcc_real.py is an optional actual-compiler gate, not a completed test. Full emulator and physical GBC/IR validation not performed. All executed tests used the project's limited instruction-level CPU harness, not a complete emulator.
+Initial concurrent regression batch hit OS process limits in four compiler tests; all four passed on sequential rerun. Terminal and PyBoy tests were repeated after compiling the final curses menu and rebuilding the demo save. Full 120,960-byte stress allocation not rerun; quick chain exhaustion test passed. Instruction harness has additional SM83 instructions required by actual SDCC; it remains incomplete. PyBoy smoke test is not comprehensive hardware certification. No physical GBC/IR validation; no complete SDCC libc, POSIX or curses compatibility. No new FUZIX source ports this slice.

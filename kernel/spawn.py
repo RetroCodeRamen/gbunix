@@ -1,5 +1,5 @@
 """Load a single-bank GBX executable into the vacant peer slot."""
-from processes import SLOTS,NAMES,path,USED,SLEEP,cwd
+from kernel.processes import SLOTS,NAMES,path,USED,SLEEP,cwd
 def build_spawn(g):
  globals().update(g)
  FD=0xc697; HEAD=0xc698; LEFT=0xc6a0; DEST=0xc6a2; NUM=0xc6a4

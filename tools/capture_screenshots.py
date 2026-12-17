@@ -83,8 +83,8 @@ def main():
     p.add_argument('--version',default='0.6.0')
     p.add_argument('--output',type=Path)
     a=p.parse_args()
-    rom=ROOT/f'gbunix-{a.version}.gbc'
-    save=ROOT/f'gbunix-{a.version}-demo.sav'
+    rom=ROOT/'dist'/f'gbunix-{a.version}.gbc'
+    save=ROOT/'dist'/f'gbunix-{a.version}-demo.sav'
     out=a.output or ROOT/'docs'/'screenshots'/a.version
     out.mkdir(parents=True,exist_ok=True)
     results=[]

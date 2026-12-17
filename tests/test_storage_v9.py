@@ -1,6 +1,6 @@
 """v9 metadata, v8 migration safety, full record and overlay boundaries."""
 from tests.test import CPU,sym
-from save_tool import inspect,migrate_v8,N,REC,MAP,record,import_file,migrate_v9,addr
+from tools.save_tool import inspect,migrate_v8,N,REC,MAP,record,import_file,migrate_v9,addr
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import subprocess,sys
@@ -47,7 +47,7 @@ except ValueError:pass
 else:raise AssertionError('corrupt map accepted')
 with TemporaryDirectory() as td:
  root=Path(td);src=root/'old.sav';dst=root/'new.sav';src.write_bytes(old)
- args=[sys.executable,'save_tool.py','migrate-v8',str(src),str(dst)]
+ args=[sys.executable,'-m','tools.save_tool','migrate-v8',str(src),str(dst)]
  subprocess.run(args,check=True)
  assert dst.read_bytes()==new and src.read_bytes()==snapshot
  assert subprocess.run(args,capture_output=True).returncode!=0

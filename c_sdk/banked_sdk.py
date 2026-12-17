@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Banked GBX sample: independently linked overlays, explicit far calls."""
-from app_sdk import App, pack_banked, PUTS, FAR_CALL, BANK_ALLOC, BANK_FREE
+import sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from c_sdk.app_sdk import App, pack_banked, PUTS, FAR_CALL, BANK_ALLOC, BANK_FREE
 
 def demo():
     # Primary bank, calls the second bank; it calls the third and returns.

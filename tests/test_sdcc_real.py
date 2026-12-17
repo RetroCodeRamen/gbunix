@@ -2,7 +2,7 @@
 from pathlib import Path
 import shutil, sys
 from tests.test import CPU
-from save_tool import import_file
+from tools.save_tool import import_file
 from c_sdk.sdcc_build import build
 P=Path(__file__).resolve().parent.parent
 compiler=sys.argv[1] if len(sys.argv)>1 else 'sdcc'

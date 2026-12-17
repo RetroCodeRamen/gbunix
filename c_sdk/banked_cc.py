@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Build explicitly banked C applications; each translation unit has its own main."""
+import sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from pathlib import Path
 import argparse
 from cc import compile_file
-from app_sdk import pack_banked
+from c_sdk.app_sdk import pack_banked
 
 def compile_banked(sources):
     if not 1<=len(sources)<=6:raise ValueError('Need 1..6 C sources')

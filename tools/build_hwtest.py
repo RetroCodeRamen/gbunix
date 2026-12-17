@@ -4,7 +4,7 @@ import argparse, pathlib, sys
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from c_sdk.sdcc_build import build
-from process_sdk import pack_leader
+from c_sdk.process_sdk import pack_leader
 def build_apps(compiler):
  for name in ('diagdisk','diagpeer','diagfs','diagsram','hwtest','storcheck','tracepool'):
   data=build(ROOT/'c_sdk'/'sdcc'/(name+'.c'),compiler)

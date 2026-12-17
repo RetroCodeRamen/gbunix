@@ -8,7 +8,7 @@
 
 Part of [Retro Code Ramen](https://retrocodera.men/), my little workshop for technology from timelines that never quite happened.
 
-[Download the current alpha](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.6.5.1) · [Roadmap](ROADMAP.md) · [Develop applications](c_sdk/README.md)
+[Download the current alpha](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.6.5.1) · [Roadmap](docs/ROADMAP.md) · [Develop applications](c_sdk/README.md)
 
 ## The little computer hiding inside the Game Boy
 
@@ -51,7 +51,7 @@ The scheduler is cooperative, not preemptive. Native code is trusted and has no 
   </tr>
 </table>
 
-Actual 160 × 144 LCD frames captured in PyBoy from versions 0.6.0, 0.6.5 and 0.6.7. See the [full screenshot archive](docs/screenshots/).
+Actual 160 × 144 LCD frames captured in PyBoy from versions 0.6.0, 0.6.5 and 0.6.7. See the [full screenshot archive](docs/screenshots).
 
 ## Run it
 
@@ -125,7 +125,7 @@ Some of those bytes have two jobs and would probably like a union.
 
 GBUFS v10 reserves the first SRAM bank for metadata, with 112 writable records and inline files of up to 47 bytes. At 32 KiB SRAM it exposes 48 data blocks (24,192 bytes of block payload); at 128 KiB it exposes 240 blocks (120,960 bytes). Ordinary files are capped at 65,520 bytes, subject to available capacity.
 
-The ROM header cannot conjure extra RAM out of a cartridge. Run `df` to see the detected filesystem capacity. See [SRAM geometry](docs/SRAM-GEOMETRY.md), [memory ownership](docs/MEMORY.md) and the [resource report](RESOURCE-REPORT.json).
+The ROM header cannot conjure extra RAM out of a cartridge. Run `df` to see the detected filesystem capacity. See [SRAM geometry](docs/SRAM-GEOMETRY.md), [memory ownership](docs/MEMORY.md) and the [resource report](docs/RESOURCE-REPORT.json).
 
 ## Build and write programs
 
@@ -133,7 +133,7 @@ Python 3 is enough to rebuild the ROM and sample saves using the tracked factory
 
 ```sh
 python3 build.py
-python3 make_demo_save.py
+python3 -m tools.make_demo_save
 ```
 
 For independent C applications, the verified desktop toolchain is SDCC 4.6.2 with SM83 support. The freestanding runtime supplies console and file I/O, strings, FILE streams and formatting. It is not a complete ISO C or POSIX environment.
@@ -153,7 +153,7 @@ From the repository root:
 
 ```sh
 python3 -m c_sdk.sdcc_build hello.c hello.gbx --sdcc /path/to/sdcc
-python3 save_tool.py import gbunix-0.6.5.1-demo.sav hello.gbx myhello new.sav --bin
+python3 -m tools.save_tool import dist/gbunix-0.6.5.1-demo.sav hello.gbx myhello new.sav --bin
 ```
 
 Close the emulator, install new.sav under the standard ROM's battery-save filename, then boot and run `myhello`. The program is native machine code loaded by the OS, with no kernel rebuild.
@@ -182,7 +182,8 @@ Until 1.0, the ABI, filesystem and internal layout are free to change. Historica
 
 | Location | Purpose |
 | --- | --- |
-| Root Python modules | ROM emitter and kernel components |
+| kernel/ | ROM emitter and kernel components |
+| dist/ | ROMs, sample saves and build manifests |
 | apps/ | Factory GBX binaries |
 | c_sdk/ | C compiler, runtime and application sources |
 | tests/ | Regression tests and instruction harness |
@@ -199,14 +200,14 @@ Run `hwtest` or `storcheck` on a fresh disposable save to investigate cartridge 
 
 | Reference | What it covers |
 | --- | --- |
-| [Development state](DEVELOPMENT_STATE.md) / [Roadmap](ROADMAP.md) | Current work and upcoming milestones |
+| [Development state](docs/DEVELOPMENT_STATE.md) / [Roadmap](docs/ROADMAP.md) | Current work and upcoming milestones |
 | [Structural audit](docs/STRUCTURAL-AUDIT.md) | Component boundaries and remaining coupling |
-| [ABI](ABI.md) / [C SDK](c_sdk/README.md) | System calls, executable format and application development |
+| [ABI](docs/ABI.md) / [C SDK](c_sdk/README.md) | System calls, executable format and application development |
 | [GBUFS](docs/GBUFS.md) | Filesystem format, allocation and recovery |
 | [Resource plan](docs/RESOURCE-PLAN.md) | Hardware ownership and resource budgets |
 | [Native toolchain plan](docs/NATIVE-TOOLCHAIN.md) | On-device programming goals |
 | [Hardware test](docs/HARDWARE-TEST.md) / [Storage trace](docs/STORAGE-TRACE.md) | On-device diagnostics |
-| [Test results](TEST-RESULTS.txt) | Recorded verification and limitations |
+| [Test results](docs/TEST-RESULTS.txt) | Recorded verification and limitations |
 
 ---
 

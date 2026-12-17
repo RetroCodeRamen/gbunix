@@ -1,5 +1,5 @@
 """Process inspection, foreground ownership, peer termination and pad polling."""
-from processes import SLOTS,NAMES,fds,IDLE,BG
+from kernel.processes import SLOTS,NAMES,fds,IDLE,BG
 def build_monitor(g):
  globals().update(g)
  # int proc_info(pid, field); actual table state, not estimated CPU utilization.

@@ -1,7 +1,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from tests.test import CPU
-from save_tool import import_file
+from tools.save_tool import import_file
 from c_sdk.cc import compile_file
 src=r'''#include <stdio.h>
 #include <string.h>

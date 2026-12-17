@@ -1,7 +1,7 @@
 """Exercise the actual terminal ABI and SDCC-compiled menu through native code."""
 from pathlib import Path
 from tests.test import CPU,sym
-from save_tool import import_file
+from tools.save_tool import import_file
 P=Path(__file__).resolve().parent.parent
 class InputCPU(CPU):
  def __init__(self,sram,keys):

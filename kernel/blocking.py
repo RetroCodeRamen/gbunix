@@ -1,5 +1,5 @@
 """Blocking receive, leader waitpid, timer sleep. No preemption."""
-from processes import SLOTS,NAMES,SLEEP,USED
+from kernel.processes import SLOTS,NAMES,SLEEP,USED
 def build_blocking(g):
  globals().update(g)
  def choose(prefix):

@@ -2,15 +2,15 @@
 from pathlib import Path
 import sys,json,struct,tempfile,shutil
 from tests.test import CPU,rom,sym
-from rompack import verify,pack
-from save_tool import import_file,inspect
+from kernel.rompack import verify,pack
+from tools.save_tool import import_file,inspect
 from c_sdk.sdcc_build import build
-from process_sdk import pack_leader
+from c_sdk.process_sdk import pack_leader
 from pyboy import PyBoy
 from tools.capture_screenshots import tiles,wait,type_command,shell_has
 P=Path(__file__).resolve().parent.parent
 compiler=sys.argv[1] if len(sys.argv)>1 else 'sdcc'
-manifest=json.loads((P/'ROM-MANIFEST.json').read_text())
+manifest=json.loads((P/'dist'/'ROM-MANIFEST.json').read_text())
 assert verify(rom,manifest,P/'apps')==len(manifest['files'])
 assert pack(rom[:32768],P/'apps')[0]==rom
 # Header-controlled fixture tests the full 9-bit register range, without

@@ -7,7 +7,7 @@ from pathlib import Path
 import argparse, re, shutil, subprocess, tempfile
 try: from .ihx2gbx import parse
 except ImportError: from ihx2gbx import parse
-from app_sdk import pack
+from c_sdk.app_sdk import pack
 ROOT=Path(__file__).resolve().parent
 
 def map_areas(maptext):

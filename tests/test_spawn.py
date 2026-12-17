@@ -3,9 +3,9 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 from tests.test import CPU
-from save_tool import import_file,inspect
+from tools.save_tool import import_file,inspect
 from c_sdk.sdcc_build import build
-from process_sdk import pack_leader
+from c_sdk.process_sdk import pack_leader
 P=Path(__file__).resolve().parent.parent
 compiler=sys.argv[1] if len(sys.argv)>1 else 'sdcc'
 root=r'''

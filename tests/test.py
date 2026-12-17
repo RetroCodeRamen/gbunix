@@ -4,8 +4,8 @@ Models CPU flags, stack, WRAM, cartridge SRAM enable and basic LCD/joypad regist
 """
 from pathlib import Path
 P=Path(__file__).resolve().parent.parent
-rom=(P/'gbunix-0.6.5.1.gbc').read_bytes()
-sym={name:int(addr,16) for addr,name in (l.split() for l in (P/'symbols.txt').read_text().splitlines())}
+rom=(P/'dist'/'gbunix-0.6.5.1.gbc').read_bytes()
+sym={name:int(addr,16) for addr,name in (l.split() for l in (P/'dist'/'symbols.txt').read_text().splitlines())}
 class CPU:
  def __init__(self,sram=None):
   self.m=bytearray(65536); self.rom=rom; self.m[:32768]=rom[:32768]; self.r=[0]*8; self.z=self.n=self.h=self.c=0; self.pc=0x100; self.sp=0xfffe; self.sram=sram if sram is not None else bytearray(131072); self.sram.extend(bytes(max(0,131072-len(self.sram)))); self.bank=0; self.rombank=1; self.wbank=1; self.wram=[bytearray(4096) for _ in range(8)]; self.ir_input=0; self.ir_writes=[]; self.enabled=False; self.buttons=0; self.joyselect=0x30; self.ly=0; self.vbank=0; self.vram1=bytearray(8192)

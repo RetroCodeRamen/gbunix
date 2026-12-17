@@ -222,7 +222,7 @@ Remaining: independently scheduled shell/foreground contexts, richer argument pa
 
 Use the entire useful CGB and MBC5 resource envelope, not an arbitrary 32 KiB ROM limit. Prioritize banked ROMFS and factory executables before adding large application suites. Preserve writable SRAM for user data, installed software and overlays. Account for all memory and devices without allocating resources merely to fill them.
 
-See [resource architecture and release gates](docs/RESOURCE-PLAN.md). Extend the 0.6 cycle as necessary. Each release must report actual ROM size, SRAM blocks and records, WRAM reservations and known conflicts. Preserve the tagged 0.5.5 hardware-test baseline. Hardware-dependent timing changes require validation; ESP32 networking remains deferred.
+See [resource architecture and release gates](RESOURCE-PLAN.md). Extend the 0.6 cycle as necessary. Each release must report actual ROM size, SRAM blocks and records, WRAM reservations and known conflicts. Preserve the tagged 0.5.5 hardware-test baseline. Hardware-dependent timing changes require validation; ESP32 networking remains deferred.
 
 ## 0.6.0 outcome
 
@@ -241,7 +241,7 @@ All 41 factory executables mounted through VFS and loaded from ROM into WRAM. Bl
 
 GB/UNIX must support writing, compiling, linking, saving and executing a real native SM83 program entirely on a stock Game Boy Color (GBC, not GBA) with the supported cartridge. Desktop SDCC remains supported but is not a dependency of the handheld workflow. The existing Python/pycparser compiler is host-side, not an on-device compiler.
 
-See [the native toolchain plan](docs/NATIVE-TOOLCHAIN.md) for stages, resource constraints and acceptance tests. 0.6.4 provides inline storage and journaled output publication; resource management and graphics are next. Preserve an executable/working-data model capable of multipass tools. Self-hosting and broader C conformance are post-1.0 research goals.
+See [the native toolchain plan](NATIVE-TOOLCHAIN.md) for stages, resource constraints and acceptance tests. 0.6.4 provides inline storage and journaled output publication; resource management and graphics are next. Preserve an executable/working-data model capable of multipass tools. Self-hosting and broader C conformance are post-1.0 research goals.
 
 ## 0.6.3 outcome
 
@@ -253,7 +253,7 @@ V10 supports 47-byte inline files, promotion, failed-allocation preservation, gb
 
 ### Filesystem identity
 
-The original filesystem developed for GB/UNIX is named **GBUFS** (GB/UNIX File System). See [the current filesystem format specification](docs/GBUFS.md). Keep this specification synchronized with implementation changes before each release; formal compatibility remains a 1.0 review item.
+The original filesystem developed for GB/UNIX is named **GBUFS** (GB/UNIX File System). See [the current filesystem format specification](GBUFS.md). Keep this specification synchronized with implementation changes before each release; formal compatibility remains a 1.0 review item.
 
 ## 0.6.5 outcome
 

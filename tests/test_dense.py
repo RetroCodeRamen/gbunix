@@ -2,7 +2,7 @@
 from tests.test import CPU
 from tests.test_slice import abi,block
 from tests.test_chains import seek,read,write,MAP
-from save_tool import inspect,import_file
+from tools.save_tool import inspect,import_file
 class StackCPU(CPU):
  def __init__(self,*args):super().__init__(*args);self.low=0xd000
  def push(self,v):super().push(v);self.low=min(self.low,self.sp)

@@ -4,8 +4,8 @@ from tests.test import CPU
 from tests.test_slice import abi,block
 from tests.test_chains import seek,read
 from tests.test_history import TraceCPU,refs,J,MAP
-from save_tool import import_file,inspect
-from app_sdk import pack,examples
+from tools.save_tool import import_file,inspect
+from c_sdk.app_sdk import pack,examples
 
 PATH='/bin/echo'
 def chain(c,head):

@@ -1,5 +1,5 @@
 from tests.test import CPU
-from save_tool import import_home,inspect,addr
+from tools.save_tool import import_home,inspect,addr
 from tests.test_slice import abi
 from tests.test_chains import read
 c=CPU().boot();original=bytes(c.sram);p=bytes(range(256))*30;s=import_home(original,'big.bin',p);assert bytes(c.sram)==original;assert not inspect(s)[2]

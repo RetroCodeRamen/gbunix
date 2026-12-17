@@ -30,8 +30,8 @@ def shell_has(g,text):
  return text.encode() in tiles(g)[40:180]
 with tempfile.TemporaryDirectory() as td:
  rom=Path(td)/'test.gbc'
- shutil.copyfile(P/'gbunix-0.6.5.1.gbc',rom)
- shutil.copyfile(P/'gbunix-0.6.5.1-demo.sav',str(rom)+'.ram')
+ shutil.copyfile(P/'dist'/'gbunix-0.6.5.1.gbc',rom)
+ shutil.copyfile(P/'dist'/'gbunix-0.6.5.1-demo.sav',str(rom)+'.ram')
  g=PyBoy(str(rom),window='null',cgb=True,sound_emulated=False)
  try:
   g.set_emulation_speed(0)

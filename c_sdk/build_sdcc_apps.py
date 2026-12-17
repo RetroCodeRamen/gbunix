@@ -25,13 +25,13 @@ for src,dst,argv in [('sdcc/streamtest.c','sdstream',False),('sdcc/formattest.c'
 # Each process is separately linked at D000. Group packer pads bank one.
 import sys
 sys.path.insert(0,str(ROOT.parent))
-from process_sdk import pack_group,unpack
+from c_sdk.process_sdk import pack_group,unpack
 root,peer=(unpack(build(ROOT/'sdcc'/('proc_'+name+'.c'),args.sdcc)) for name in ('root','peer'))
 group=pack_group(root,peer)
 (ROOT.parent/'apps'/'procdemo').write_bytes(group)
 print('procdemo',len(group),'bytes')
 
-from process_sdk import pack_leader
+from c_sdk.process_sdk import pack_leader
 for src,dst,argv in [('gbtop.c','gbtop',True),('gbtop_worker.c','topworker',False)]:
     data=build(ROOT/'sdcc'/src,args.sdcc,argv)
     if dst=='gbtop':data=pack_leader(data)

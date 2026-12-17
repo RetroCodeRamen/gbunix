@@ -7,7 +7,7 @@ from tests.test import CPU,sym
 import shutil
 ROOT=Path(__file__).resolve().parent.parent
 with TemporaryDirectory() as td:
- p=Path(td)/'test.gbc';shutil.copyfile(ROOT/'gbunix-0.6.5.1.gbc',p)
+ p=Path(td)/'test.gbc';shutil.copyfile(ROOT/'dist'/'gbunix-0.6.5.1.gbc',p)
  g=PyBoy(str(p),window='null',cgb=True,sound_emulated=False)
  try:
   g.set_emulation_speed(0)

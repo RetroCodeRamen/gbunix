@@ -2,13 +2,13 @@
 from pathlib import Path
 import json,struct,sys,tempfile,shutil
 from tests.test import CPU,rom,sym
-from save_tool import inspect,import_file
+from tools.save_tool import inspect,import_file
 from tests.test_slice import abi
-from app_sdk import App,PUTS
+from c_sdk.app_sdk import App,PUTS
 from pyboy import PyBoy
 from tools.capture_screenshots import tiles,wait,type_command,shell_has
 P=Path(__file__).resolve().parent.parent
-manifest=json.loads((P/'ROM-MANIFEST.json').read_text())
+manifest=json.loads((P/'dist'/'ROM-MANIFEST.json').read_text())
 def raw(c,slot,fd=0,count=0,offset=None):
  c.setpair(0,(fd<<8)|count)
  c.setpair(2,0xc700 if offset is None else offset)
@@ -81,7 +81,7 @@ for mode in ('header','zero_length','outside','index_overlap','reserved'):
 print('PASS: all factory files byte-for-byte via descriptors, every native loader entry and WRAM payload, 16-bit seeks/EOF/write rejection, user shadow and reveal, malformed archive recovery, unchanged SRAM.',flush=True)
 # No battery save at all: real CGB boot and ROM-only native commands.
 with tempfile.TemporaryDirectory() as td:
- f=Path(td)/'blank.gbc';shutil.copyfile(P/'gbunix-0.6.5.1.gbc',f)
+ f=Path(td)/'blank.gbc';shutil.copyfile(P/'dist'/'gbunix-0.6.5.1.gbc',f)
  g=PyBoy(str(f),window='null',cgb=True,sound_emulated=False)
  try:
   g.set_emulation_speed(0);wait(g,lambda:tiles(g).startswith(b'GB/UNIX 0.6.5.1'),'blank boot')

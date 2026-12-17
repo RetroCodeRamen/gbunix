@@ -1,6 +1,6 @@
 """Actual kernel on mirrored cartridge models; no out-of-range data writes."""
 from tests.test import CPU,sym
-from save_tool import inspect,capacity
+from tools.save_tool import inspect,capacity
 from tests.test_slice import abi
 class Masked(CPU):
  def __init__(self,mask,sram=None):

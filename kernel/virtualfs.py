@@ -1,5 +1,5 @@
 """Live, bounded virtual text files and null/zero character devices."""
-from processes import SLOTS,USED,IDLE,path
+from kernel.processes import SLOTS,USED,IDLE,path
 def build_virtualfs(g):
  globals().update(g)
  # Fixed scratch formerly used by row palettes, separate from task metadata.

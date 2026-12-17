@@ -4,7 +4,7 @@ import argparse, ast, re, subprocess, sys
 from pathlib import Path
 from pycparser import c_ast as C, c_parser
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from app_sdk import App
+from c_sdk.app_sdk import App
 try: from .format_lower import lower
 except ImportError: from format_lower import lower
 ROOT=Path(__file__).resolve().parent

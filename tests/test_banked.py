@@ -1,7 +1,7 @@
 from tests.test import CPU,sym
-from save_tool import import_file,inspect
-from app_sdk import pack_banked, App, PUTS, FAR_CALL, BANK_ALLOC, BANK_FREE, upper_hook
-from banked_sdk import demo
+from tools.save_tool import import_file,inspect
+from c_sdk.app_sdk import pack_banked, App, PUTS, FAR_CALL, BANK_ALLOC, BANK_FREE, upper_hook
+from c_sdk.banked_sdk import demo
 from tests.test_bankhooks import invoke
 
 def install(c,n,data):return CPU(import_file(c.sram,n,data,117)).boot()

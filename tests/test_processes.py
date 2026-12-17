@@ -2,10 +2,10 @@
 from pathlib import Path
 import sys,tempfile
 from tests.test import CPU,sym
-from save_tool import import_file,inspect
-from process_sdk import pack_group,unpack
+from tools.save_tool import import_file,inspect
+from c_sdk.process_sdk import pack_group,unpack
 from c_sdk.sdcc_build import build
-from app_sdk import App,pack
+from c_sdk.app_sdk import App,pack
 P=Path(__file__).resolve().parent.parent
 compiler=sys.argv[1] if len(sys.argv)>1 else 'sdcc'
 def group(a,b):

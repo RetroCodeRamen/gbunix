@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Fresh v10 sample data save; factory applications mount from ROM."""
 from pathlib import Path
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from tests.test import CPU
-from app_sdk import examples,upper_hook
-from save_tool import import_file,inspect
-P=Path(__file__).resolve().parent
+from c_sdk.app_sdk import examples,upper_hook
+from tools.save_tool import import_file,inspect
+P=Path(__file__).resolve().parents[1]/"dist"
 import sys
 full="--full" in sys.argv
 s=CPU().boot().sram

@@ -4,7 +4,7 @@
 
 GBUFS is the original filesystem developed for GB/UNIX on the Game Boy Color (GBC). Its on-cartridge format is designed for banked MBC5 battery-backed SRAM and limited SM83 working memory. It uses established filesystem ideas — hierarchical names, linked allocation blocks, inline data, immutable resources, overlays and replayable metadata commits — but it is not an implementation of FAT, MinixFS, ext2, NTFS or Linux ROMFS.
 
-This document describes the implemented v10 format, not a proposed future layout. GBUFS is still alpha software. File IDs, disk structures and ABI details may change before 1.0. The [ABI](../ABI.md) documents callable kernel interfaces; the [resource plan](RESOURCE-PLAN.md) and [native toolchain plan](NATIVE-TOOLCHAIN.md) describe future work.
+This document describes the implemented v10 format, not a proposed future layout. GBUFS is still alpha software. File IDs, disk structures and ABI details may change before 1.0. The [ABI](ABI.md) documents callable kernel interfaces; the [resource plan](RESOURCE-PLAN.md) and [native toolchain plan](NATIVE-TOOLCHAIN.md) describe future work.
 
 ## 1. Design goals and architecture
 
@@ -179,7 +179,7 @@ Each 20-byte index record has:
 | 16 | 2 | File length |
 | 18 | 2 | Reserved, zero |
 
-The index is followed by concatenated GBX payloads, which may cross a 16 KiB bank boundary. The image is padded with FF to a supported power-of-two ROM size. The packer places 92,756 payload bytes and an 828-byte index in 0.6.4, leaving 4,720 padding bytes. The [ROM manifest](../ROM-MANIFEST.json) records exact offsets and SHA-256 hashes.
+The index is followed by concatenated GBX payloads, which may cross a 16 KiB bank boundary. The image is padded with FF to a supported power-of-two ROM size. The packer places 92,756 payload bytes and an 828-byte index in 0.6.4, leaving 4,720 padding bytes. The [ROM manifest](../dist/ROM-MANIFEST.json) records exact offsets and SHA-256 hashes.
 
 The kernel checks the archive header and validates extents against image bounds. A fixed-bank routine selects both MBC5 ROM bank registers, performs bounded copies, restores kernel ROM bank 1 and leaves SRAM/WRAM selection unchanged. The public VFS exposes the archive as immutable files in /usr/bin. Native execution still loads GBX bytes into WRAM; this is not execute-in-place.
 
@@ -252,20 +252,20 @@ The raw descriptor entry is four bytes: state, VFS ID, offset low, offset high. 
 - /dev/null returns EOF on reads; /dev/zero returns the requested number of zero bytes on bounded reads. Both discard writes. The shell refuses an unbounded cat of /dev/zero.
 - /proc/cpuinfo, meminfo, rominfo, schedstat, ps and per-slot status files generate live text. Multi-read results are not atomic snapshots.
 
-Refer to [ABI.md](../ABI.md) for calling conventions and [the C SDK](../c_sdk/README.md) for native APIs.
+Refer to [ABI.md](ABI.md) for calling conventions and [the C SDK](../c_sdk/README.md) for native APIs.
 
 ## 11. Integrity, recovery and offline tooling
 
-The matching release includes [save_tool.py](../save_tool.py), an offline Python checker and importer. It checks directory names, parent relationships and cycles, duplicate siblings, inline checksums, chain bounds/ownership/checksums, shared or unreachable blocks, cover fingerprints and allocation flags. It rejects images with pending journals and does not automatically repair arbitrary corruption. Use the matching ROM/release because immutable directory identities and cover fingerprints are ROM-dependent.
+The matching release includes [save_tool.py](../tools/save_tool.py), an offline Python checker and importer. It checks directory names, parent relationships and cycles, duplicate siblings, inline checksums, chain bounds/ownership/checksums, shared or unreachable blocks, cover fingerprints and allocation flags. It rejects images with pending journals and does not automatically repair arbitrary corruption. Use the matching ROM/release because immutable directory identities and cover fingerprints are ROM-dependent.
 
 Examples from the repository root:
 
 ```sh
-python3 save_tool.py check gbunix-0.6.5-demo.sav
-python3 save_tool.py import gbunix-0.6.5-demo.sav hello.c hello.c new.sav
-python3 save_tool.py import gbunix-0.6.5-demo.sav hello.gbx hello new.sav --bin
-python3 save_tool.py migrate-v9 old.sav converted.sav
-python3 save_tool.py migrate-v8 old.sav converted.sav
+python3 -m tools.save_tool check dist/gbunix-0.6.5-demo.sav
+python3 -m tools.save_tool import dist/gbunix-0.6.5-demo.sav hello.c hello.c new.sav
+python3 -m tools.save_tool import dist/gbunix-0.6.5-demo.sav hello.gbx hello new.sav --bin
+python3 -m tools.save_tool migrate-v9 old.sav converted.sav
+python3 -m tools.save_tool migrate-v8 old.sav converted.sav
 ```
 
 The import and migration commands create new output files exclusively; they do not overwrite the input or an existing output. The normal importer targets /home; --bin targets /usr/bin. Migration converts intact ordinary v8/v9 volumes into v10, remapping legacy parent IDs for v8 and compacting small chains. Pending recovery, cover/history revisions and corrupt inputs are refused. Preserve the original ROM and save for recovery. Do not manually change the format byte to force compatibility.
@@ -274,7 +274,7 @@ The checker is not a standalone filesystem driver independent of the GB/UNIX rel
 
 ## 12. Validation and evolution
 
-The 0.6.4 release passed 32 automated suites, including full 240-block allocation/exhaustion, maximum file length, 112-record capacity, ROM archive and native loader tests, migration, inline promotion, journaled publication power-cut snapshots, overlay recovery and real PyBoy execution. See [TEST-RESULTS.txt](../TEST-RESULTS.txt) and [RESOURCE-REPORT.json](../RESOURCE-REPORT.json). Physical GBC validation is still pending.
+The 0.6.4 release passed 32 automated suites, including full 240-block allocation/exhaustion, maximum file length, 112-record capacity, ROM archive and native loader tests, migration, inline promotion, journaled publication power-cut snapshots, overlay recovery and real PyBoy execution. See [TEST-RESULTS.txt](TEST-RESULTS.txt) and [RESOURCE-REPORT.json](RESOURCE-REPORT.json). Physical GBC validation is still pending.
 
 | Format | Major changes |
 | --- | --- |

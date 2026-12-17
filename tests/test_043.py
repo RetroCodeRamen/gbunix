@@ -1,15 +1,15 @@
 from pathlib import Path
 from tests.test import CPU
-from save_tool import import_file,inspect
+from tools.save_tool import import_file,inspect
 from tests.test_banked import longcmd
 from tests.test_covers import chain
 from tests.test_history import refs
-from app_sdk import pack_banked,App,FAR_CALL,PUTS
+from c_sdk.app_sdk import pack_banked,App,FAR_CALL,PUTS
 from c_sdk.cc import compile_file
 from c_sdk.sdcc_build import link_image
 from tests.test_sdcc_bridge import rec
 P=Path(__file__).resolve().parent.parent
-s=(P/'gbunix-0.6.5.1-demo.sav').read_bytes()
+s=(P/'dist'/'gbunix-0.6.5.1-demo.sav').read_bytes()
 for name in ('uniq','tail','strings'):
  assert compile_file(P/'c_sdk'/'ports'/(name+'.c'))==(P/'apps'/name).read_bytes()
 c=CPU(bytearray(s)).boot()

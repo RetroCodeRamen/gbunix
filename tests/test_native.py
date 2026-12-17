@@ -1,7 +1,7 @@
 from tests.test import CPU,sym
 from tests.test_slice import abi,block
-from save_tool import import_file,inspect
-from app_sdk import examples,pack
+from tools.save_tool import import_file,inspect
+from c_sdk.app_sdk import examples,pack
 from pathlib import Path
 
 def main():

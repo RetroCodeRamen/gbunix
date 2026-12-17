@@ -1,6 +1,6 @@
 from pathlib import Path
 from tests.test import CPU,sym
-from save_tool import import_file
+from tools.save_tool import import_file
 from c_sdk.sdcc_build import link_image
 
 def rec(kind,a,p=b''):

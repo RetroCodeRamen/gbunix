@@ -3,7 +3,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from tests.test import CPU
-from save_tool import import_file,inspect
+from tools.save_tool import import_file,inspect
 from c_sdk.cc import compile_file
 P=Path(__file__).resolve().parent.parent
 names=['chello','cfile','cblock','wc','cmp','head','grep','true','false']

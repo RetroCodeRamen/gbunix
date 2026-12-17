@@ -57,7 +57,7 @@ def main(quick=False):
    assert write(c,b'!')==(255,1);assert seek(c,blocks*504-1)==(0,0);assert read(c,2)==bytes([blocks-1]);assert seek(c,blocks*504)==(0,0);assert read(c,1)==b''
    assert abi(c,3)==(0,0)
   assert sum(c.sram[MAP:MAP+240])==240 and c.bank==0
-  from save_tool import inspect
+  from tools.save_tool import inspect
   f,_,errors=inspect(c.sram);assert not errors and sum(len(x[2]) for x in f.values())==120960
   for name in ('max','other'):assert c.command('rm '+name)=='Removed.'
   assert sum(c.sram[MAP:MAP+240])==0

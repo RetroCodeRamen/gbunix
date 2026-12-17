@@ -3,11 +3,11 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from pyboy import PyBoy
 from tools.capture_screenshots import tiles,wait,type_command,tap,shell_has
-from save_tool import inspect,capacity
+from tools.save_tool import inspect,capacity
 import shutil
 ROOT=Path(__file__).resolve().parent.parent
 with TemporaryDirectory() as td:
- p=Path(td)/'small.gbc';shutil.copyfile(ROOT/'gbunix-0.6.5.1-32k.gbc',p)
+ p=Path(td)/'small.gbc';shutil.copyfile(ROOT/'dist'/'gbunix-0.6.5.1-32k.gbc',p)
  g=PyBoy(str(p),window='null',cgb=True,sound_emulated=False)
  try:
   g.set_emulation_speed(0)

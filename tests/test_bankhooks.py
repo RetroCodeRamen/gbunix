@@ -1,7 +1,7 @@
 """Run the generated ROM machine code with bank-aware WRAM and reset simulation."""
 from tests.test import CPU,sym
-from save_tool import import_file,inspect
-from app_sdk import examples,pack
+from tools.save_tool import import_file,inspect
+from c_sdk.app_sdk import examples,pack
 
 def invoke(c,addr,b=0,cc=0,hl=0,de=0):
  c.setpair(0,b*256+cc);c.setpair(1,de);c.setpair(2,hl);c.push(0xff80);c.pc=addr;c.until(0xff80);return c.r[7],c.c
@@ -25,7 +25,7 @@ def main():
  c=CPU(c.sram).boot();assert c.m[0xcb70]==0
  c=CPU(import_file(c.sram,'bankdemo',examples()['bankdemo'],117)).boot();assert c.command('bankdemo')=='Bank OK';assert c.m[0xcb70]==0 and c.wbank==1
  # Hook runs in bank 7; public puts routes through it, normal shell bypasses it.
- from app_sdk import upper_hook
+ from c_sdk.app_sdk import upper_hook
  c=CPU(import_file(c.sram,'upper',upper_hook())).boot();assert c.command('filter Hello!')=='Hello!'
  assert c.command('patch stage /lib/putc.hook upper')=='Patch staged.';assert c.command('filter Hello!')=='Hello!';assert c.command('patch commit /lib/putc.hook')=='Patch active.'
  assert c.command('filter Hello!')=='HELLO!';assert c.command('echo Hello!')=='Hello!';assert c.wbank==1 and c.sram[4]==0

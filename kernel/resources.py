@@ -1,5 +1,5 @@
 """WRAM ownership and bounded task workspace leasing."""
-from processes import SLOTS
+from kernel.processes import SLOTS
 OWNER=0xcb7d
 def build_resources(g):
  globals().update(g)

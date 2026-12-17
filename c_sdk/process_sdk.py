@@ -1,5 +1,8 @@
 """Pack two independently linked task images into a cooperative GBX group."""
-from app_sdk import pack_banked
+import sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from c_sdk.app_sdk import pack_banked
 from pathlib import Path
 import argparse
 def pack_group(root,peer):

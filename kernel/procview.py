@@ -1,5 +1,5 @@
 """Group process metadata. Read actual saved launch paths, including exited slots."""
-from processes import SLOTS,NAMES,path,USED
+from kernel.processes import SLOTS,NAMES,path,USED
 def build_procview(g):
  globals().update(g)
  label('sd_namechar');get(0xc680);emit(0xb7);jz('sd_fail')

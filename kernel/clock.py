@@ -1,7 +1,7 @@
 """64 Hz hardware timer sampling of the active cooperative task.
 Counts are active wall-clock ticks, including synchronous I/O, modulo 32768.
 """
-from processes import SLOTS,NAMES,SLEEP,IDLE
+from kernel.processes import SLOTS,NAMES,SLEEP,IDLE
 def build_clock(g):
  globals().update(g)
  label('clock_start');emit(0xf3);zero();ldhput(7);ldhput(0x0f);ld(192);ldhput(6);ldhput(5);ld(4);ldhput(0xff);ldhput(7);ret()

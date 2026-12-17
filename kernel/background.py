@@ -1,6 +1,6 @@
 """Persistent shell context and background jobs, slots 2..4.
 PID1 is the ROM shell, or its attached single-bank foreground application."""
-from processes import SLOTS,NAMES,path,cwd,BG,FG
+from kernel.processes import SLOTS,NAMES,path,cwd,BG,FG
 def build_background(g):
  globals().update(g)
  # Called with A=PID, preserves no registers. In legacy groups ACTIVE stays set.

@@ -3,9 +3,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import sys,shutil
 from tests.test import CPU
-from save_tool import import_file,inspect
+from tools.save_tool import import_file,inspect
 from c_sdk.sdcc_build import build
-from process_sdk import pack_leader
+from c_sdk.process_sdk import pack_leader
 from tests.test_bankhooks import invoke
 from pyboy import PyBoy
 from tools.capture_screenshots import wait,tiles,type_command,shell_has
@@ -102,7 +102,7 @@ with TemporaryDirectory() as td:
  assert c.command('pages').startswith('Banks: KS.....H\nB5 owner: 0')
  assert not inspect(c.sram)[2]
  print('PASS: native SDCC five-bank allocation, 255-byte copies and bounds, live bank roles and stack sample, exclusive task lease, cross-task rejection, kill/exit/foreground return/bgstop cleanup and zeroed reuse.',flush=True)
- rom=p/'workspace.gbc';shutil.copyfile('gbunix-0.6.5.1.gbc',rom);Path(str(rom)+'.ram').write_bytes(s)
+ rom=p/'workspace.gbc';shutil.copyfile('dist/gbunix-0.6.5.1.gbc',rom);Path(str(rom)+'.ram').write_bytes(s)
  g=PyBoy(str(rom),window='null',cgb=True,sound_emulated=False)
  try:
   g.set_emulation_speed(0);wait(g,lambda:tiles(g).startswith(b'GB/UNIX 0.6.5.1'),'boot')

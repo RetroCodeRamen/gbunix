@@ -1,6 +1,6 @@
 # GB/UNIX Alpha 0.6.7 — experimental SM83 ABI v4
 
-The current on-cartridge filesystem is **GBUFS**. See [the GBUFS v10 specification](docs/GBUFS.md) for the authoritative current binary layout; older sections below retain historical ABI notes.
+The current on-cartridge filesystem is **GBUFS**. See [the GBUFS v10 specification](GBUFS.md) for the authoritative current binary layout; older sections below retain historical ABI notes.
 
 This is an original, fixed-address jump table, not FUZIX or POSIX binary compatibility. Each entry is a three-byte JP instruction; callers use CALL to the table address. The ABI is available to trusted ROM and independently loaded GBX applications after OS initialization. All registers and flags are volatile unless a result is specified. Calls are synchronous, non-reentrant, and expect the OS memory map, SRAM enabled in bank 0, ROM bank 1 mapped at 0x4000, and a valid stack. No memory protection or pointer validation. Callers must provide valid buffers and NUL-terminated paths. The OS is not interrupt-safe. ABI version 4 is experimental and may change before stable release.
 
@@ -290,7 +290,7 @@ New SDCC call(0) entries (DE result, -1 error):
 | 30CF | int bank_read(unsigned int bank,unsigned int offset,void *buf,unsigned int count) | Count or -1 |
 | 30D2 | int bank_write(unsigned int bank,unsigned int offset,const void *buf,unsigned int count) | Count or -1 |
 
-mem_info fields 0–7 identify bank roles (0 free, 1 kernel, 2 code, 3 workspace, 4 context, 5 hook, 6 task, 7 shell, 8 vacant reserved task). Field 8 gives bank-5 workspace owner PID (1 standalone, 0 no workspace). Field 9 samples stack pointer minus CF00 (0–255 or -1 if outside reserved region). Sampling includes the call frame and does not measure peak usage. Existing stack-switch check remains; no new general overflow guard. See [memory ownership](docs/MEMORY.md). GBUFS v10 unchanged.
+mem_info fields 0–7 identify bank roles (0 free, 1 kernel, 2 code, 3 workspace, 4 context, 5 hook, 6 task, 7 shell, 8 vacant reserved task). Field 8 gives bank-5 workspace owner PID (1 standalone, 0 no workspace). Field 9 samples stack pointer minus CF00 (0–255 or -1 if outside reserved region). Sampling includes the call frame and does not measure peak usage. Existing stack-switch check remains; no new general overflow guard. See [memory ownership](MEMORY.md). GBUFS v10 unchanged.
 
 ## 0.6.6: integrated self-test
 

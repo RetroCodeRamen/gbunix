@@ -3,8 +3,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import sys
 from tests.test import CPU,rom
-from font import tiles
-from save_tool import import_file,inspect
+from kernel.font import tiles
+from tools.save_tool import import_file,inspect
 from c_sdk.sdcc_build import build
 compiler=sys.argv[1] if len(sys.argv)>1 else 'sdcc'
 src=r"""

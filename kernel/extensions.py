@@ -32,6 +32,6 @@ def build_extensions(g):
  for sub in ('send','recv'):
   get(SOURCE); emit(0x6f); get(0xcb10); emit(0x67); de('ir_'+sub+'_cmd'); call('strcmp'); jz('ir_'+sub)
  get(SOURCE); emit(0x6f); get(0xcb10); emit(0x67); de('ir_pulse_cmd'); call('strcmp'); jz('ir_testpulse'); call('ir_sample'); emit(0xb7); jz('ir_idle'); printstr('ir_seen'); ret(); label('ir_idle'); printstr('ir_dark'); ret(); label('ir_testpulse'); ld(1); call('ir_led'); printstr('ir_sent'); ret()
- from infrared import build_ir_transfer
+ from kernel.infrared import build_ir_transfer
  build_ir_transfer(g)
  for n,t in {'p_stage':'stage','p_commit':'commit','p_factory':'factory','p_restore':'restore','p_discard':'discard','p_status':'status','p_list':'list','p_history':'history','p_rollback':'rollback','p_safe':'safe','p_normal':'normal','p_verify':'verify','p_gc':'gc','p_reset':'reset','p_show':'show','patchusage':'patch stage/commit\nhistory/rollback/show\nfactory/restore\ndiscard/status/list\nsafe/normal/verify/gc\nreset yes (safe)','staged':'Patch staged.','activated':'Patch active.','restored':'Factory restored.','discarded':'Stage discarded.','statusactive':'Active: cover\n','statusbase':'Active: ROM\n','statusstaged':'Staged: yes','statusclean':'Staged: no','patchnone_text':'No patches.','ir_send_cmd':'send','ir_recv_cmd':'recv','ir_pulse_cmd':'pulse','ir_seen':'IR light detected.','ir_dark':'IR idle.','ir_sent':'IR pulse sent.'}.items(): string(n,t)

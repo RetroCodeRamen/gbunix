@@ -6,7 +6,7 @@ from tests.test import CPU,sym
 from tests.test_slice import abi,BUF
 from tests.test_chains import seek,read,write,MAP
 from tests.test_history import TraceCPU
-from save_tool import inspect,record,N,REC,import_file
+from tools.save_tool import inspect,record,N,REC,import_file
 from c_sdk.sdcc_build import build
 
 def publish(c,src,dst):

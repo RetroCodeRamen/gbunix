@@ -10,7 +10,7 @@ Requires Python 3, pycparser (tested 3.0), and `cpp` (GCC preprocessor on Linux,
 python -m pip install -r c_sdk/requirements.txt
 python build.py
 python c_sdk/build_apps.py
-python make_demo_save.py
+python -m tools.make_demo_save
 python -m tests.test_c
 ```
 
@@ -18,7 +18,7 @@ Compile any supported C source independently:
 
 ```
 python c_sdk/cc.py c_sdk/examples/chello.c hello.gbx --name hello
-python save_tool.py import gbunix-0.4.4-demo.sav hello.gbx myhello new.sav --bin
+python -m tools.save_tool import dist/gbunix-0.4.4-demo.sav hello.gbx myhello new.sav --bin
 ```
 
 Close the emulator before replacing its raw battery save with `new.sav` (renamed to match the ROM). Then type `myhello one two`. `argv[0]` is the compile-time name, not the invocation path; subsequent entries are split on ASCII spaces. Quoting/escaping is not implemented. `argv[argc]` is null. The shell limits command input to 37 characters.
@@ -69,7 +69,7 @@ Verified with GBDK SDCC 4.6.2 #16705 Linux SM83. The adapter uses --nostdlib, --
 
 ```sh
 python c_sdk/build_sdcc_apps.py --sdcc /path/to/sdcc
-python make_demo_save.py
+python -m tools.make_demo_save
 python -m tests.test_sdcc_real /path/to/sdcc
 python -m tests.test_terminal
 ```
@@ -87,7 +87,7 @@ Headers under sdcc/ now include unistd.h, fcntl.h, stdio.h, string.h and ctype.h
 ```sh
 python c_sdk/sdcc_build.py source.c app.gbx --argv --sdcc /path/to/sdcc
 python c_sdk/build_sdcc_apps.py --sdcc /path/to/sdcc
-python make_demo_save.py
+python -m tools.make_demo_save
 python -m tests.test_sdcc_fs /path/to/sdcc
 ```
 
@@ -105,8 +105,8 @@ New programs: sdstream, sdfmt, edit, sduniq. The existing FUZIX-derived uniq now
 
 ```sh
 python c_sdk/build_sdcc_apps.py --sdcc /path/to/gbdk/bin/sdcc
-python make_demo_save.py
-python make_demo_save.py --full
+python -m tools.make_demo_save
+python -m tools.make_demo_save --full
 python -m tests.test_sdcc_runtime /path/to/gbdk/bin/sdcc
 ```
 
@@ -117,7 +117,7 @@ Include sdcc/process.h for getpid(), yield(), send(pid, byte), recv(), peer_stat
 ```sh
 python c_sdk/sdcc_build.py c_sdk/sdcc/proc_root.c root.gbx --sdcc /path/to/sdcc
 python c_sdk/sdcc_build.py c_sdk/sdcc/proc_peer.c peer.gbx --sdcc /path/to/sdcc
-python process_sdk.py root.gbx peer.gbx group.gbx
+python -m c_sdk.process_sdk root.gbx peer.gbx group.gbx
 ```
 
 Install group.gbx as a native app using save_tool.py. process_sdk validates single-bank inputs and packs two entry points. The default procdemo is built the same way by build_sdcc_apps.py. Test with test_processes.py using actual SDCC. Full details in ABI.md.

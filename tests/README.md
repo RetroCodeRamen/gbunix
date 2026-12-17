@@ -4,7 +4,7 @@ Run from the repository root with Python 3:
 
 ```sh
 python3 build.py
-python3 make_demo_save.py
+python3 -m tools.make_demo_save
 python3 -m tests.test
 python3 -m tests.test_terminal
 python3 -m tests.test_pyboy

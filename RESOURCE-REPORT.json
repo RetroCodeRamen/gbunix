@@ -1,17 +1,23 @@
 {
-  "version": "0.6.0",
+  "version": "0.6.1",
   "rom": {
-    "bytes": 32768,
-    "banks": 2,
+    "bytes": 131072,
+    "banks": 8,
     "mapper": "MBC5",
-    "sha256": "c5d1718a2e92aa8fca4d53b3d43716eeb9f72de983c700a7e34582fc60c9aea7",
+    "sha256": "4495558ebe88a8bfc06d263e8b8526d86c85db400b7649045a4009d6f475d90c",
     "directory_nodes": 64,
-    "directory_capacity": 64
+    "directory_capacity": 64,
+    "archive": {
+      "format": "RFS1",
+      "index_bytes": 828,
+      "payload_bytes": 92756,
+      "padding_bytes": 4720
+    }
   },
   "factory_app_source": {
     "count": 41,
     "bytes": 92756,
-    "location": "SRAM-installed GBX; banked ROMFS pending"
+    "location": "ROM archive plus SRAM-installed executable copies; VFS mounting pending"
   },
   "sram": {
     "bytes": 131072,
@@ -65,6 +71,6 @@
   "limitations": [
     "Reservation inventory, not measured stack/heap usage",
     "Physical hardware not verified",
-    "No banked ROMFS or double-speed mode yet"
+    "Banked archive not yet mounted in VFS; no double-speed mode"
   ]
 }

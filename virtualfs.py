@@ -91,7 +91,7 @@ def build_virtualfs(g):
  'vmem_text':'WRAM: 32 KiB\nSRAM: 128 KiB\nBlocks: 00240\nUsed: ',
  'vfree_text':'\nFree: ',
  'vrecords_text':'\nRecords: 00048\nR used: ',
- 'vrom_text':f'ROM: {len(R)//1024:05d} KiB\nBanks: {len(R)//16384:05d}\nMapper: MBC5\nRAM banks: 00016\n',
+ 'vrom_text':f'ROM: {ROM_SIZE//1024:05d} KiB\nBanks: {ROM_SIZE//16384:05d}\nMapper: MBC5\nRAM banks: 00016\n',
  'vsched_text':'Timer: 64 Hz\nGroup: ',
  'von':'active  \n','voff':'inactive\n','vidle':'Idle ticks: ',
  'vps_text':'PID S NAME\n','vpid_text':'PID: ','vstate_text':'\nState: ','vname_text':'\nName: ','vticks_text':'\nTicks: ','vturns_text':'\nTurns: ',

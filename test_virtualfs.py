@@ -2,7 +2,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import sys
-from test import CPU
+from test import CPU,rom
 from font import tiles
 from save_tool import import_file,inspect
 from c_sdk.sdcc_build import build
@@ -40,8 +40,8 @@ c=CPU(import_file(c.sram,'vfstest',app,53)).boot()
 before=bytes(c.sram)
 assert c.command('vfstest')=='Virtual FS OK',c.text()
 assert bytes(c.sram)==before
-assert 'ROM: 00032 KiB' in c.command('cat /proc/rominfo')
-assert 'Banks: 00002' in c.text()
+assert f'ROM: {len(rom)//1024:05d} KiB' in c.command('cat /proc/rominfo')
+assert f'Banks: {len(rom)//16384:05d}' in c.text()
 files,blocks,errors=inspect(c.sram);assert not errors
 assert 'Used: %05d'%len(blocks) in c.command('cat /proc/meminfo')
 assert 'Free: %05d'%(240-len(blocks)) in c.text()

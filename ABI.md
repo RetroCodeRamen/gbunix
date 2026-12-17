@@ -1,4 +1,4 @@
-# GB/UNIX Alpha 0.6.0 — experimental SM83 ABI v4
+# GB/UNIX Alpha 0.6.1 — experimental SM83 ABI v4
 
 This is an original, fixed-address jump table, not FUZIX or POSIX binary compatibility. Each entry is a three-byte JP instruction; callers use CALL to the table address. The ABI is available to trusted ROM and independently loaded GBX applications after OS initialization. All registers and flags are volatile unless a result is specified. Calls are synchronous, non-reentrant, and expect the OS memory map, SRAM enabled in bank 0, ROM bank 1 mapped at 0x4000, and a valid stack. No memory protection or pointer validation. Callers must provide valid buffers and NUL-terminated paths. The OS is not interrupt-safe. ABI version 4 is experimental and may change before stable release.
 
@@ -238,3 +238,11 @@ jobs shows allocated child slots, state and basename; kill PID terminates an act
 ## 0.6.0: live virtual files and character devices
 
 64 ABI entries. SDCC call(0) address 30BD is gb_raw_canwrite(const char *path): 1 writable user file or null/zero, 0 existing read-only node/directory, -1 unresolved path. The C open implementation uses this permission probe. DEVFS and PROCFS are special VFS IDs appended after existing immutable nodes. Virtual nodes cannot be patched. Null reads EOF, zero returns requested bounded count of zero bytes, both discard writes and accept truncate as a no-op. Seek/end use the zero-length representation. Proc files are generated into the shared cache on each read and stay below 255 bytes. Fixed-width fields, but no atomic multi-read snapshot. No uptime clock outside scheduler groups. C6D2–C6D9 reserved VFS scratch. Font at 2C00 contains 1024 single-bitplane bytes, expanded at boot. No scheduler changes or ROM banking yet.
+
+## 0.6.1: bounded MBC5 ROM banking
+
+65 ABI entries. SDCC call(0) 30C0: int gb_rom_read(unsigned int bank, unsigned int offset, void *buffer, unsigned int count). Returns transferred count 0–255 or -1 for invalid ranges. Offset 0–16383 within the selected bank, bank 0 through the ROM header's bank count minus one, including 9-bit bank numbers. Crosses at most one 16 KiB boundary and rejects beyond-ROM reads before transferring any bytes. Destination must lie wholly in the currently selected D000–DFFF WRAM bank. Trusted callers must provide a safe buffer; this is not memory protection.
+
+Kernel ROM bank 1 is the entry/exit invariant. The reader resides in fixed bank 0, validates before mapping, masks interrupts during copying, writes MBC5 low and high bank registers, restores bank 1 and the scheduler's normal interrupt policy. It never switches SRAM or WRAM and never calls bank-1 code while another ROM bank is mapped. Calls are synchronous and non-reentrant; not callable from an ISR. Scratch C6DA–C6E0 is reserved. Timer ticks may be delayed while masked. Caller must not directly manipulate the mapper.
+
+RFS1 archive starts at physical offset 0x8000: magic RFS1, little-endian u16 record count and u16 record size (20). Each record is 12-byte NUL-padded ASCII name, u32 physical ROM offset, u16 length, u16 reserved zero. Payload bytes are concatenated without bank padding; whole image padded with FF to a supported power-of-two size. ROM-MANIFEST.json records the deterministic index and hashes. 41 GBX images are present in ROM, but not yet VFS nodes. Existing SRAM-installed apps remain in saves. No direct execution from switchable ROM yet.

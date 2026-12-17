@@ -1,4 +1,4 @@
-# GB/UNIX C SDK — alpha 0.6.0
+# GB/UNIX C SDK — alpha 0.6.1
 
 This is a real experimental native-code compiler for a restricted subset of C. It uses the host C preprocessor and pycparser to parse source, then generates SM83 machine instructions and packages them as GBX/4. It does not execute C on the host, interpret C on the handheld, or select prewritten binary templates. This is not SDCC or a standards-conforming C compiler. A separate freestanding SDCC 4.6.2 SM83 profile is now verified; see 0.4.4 below.
 
@@ -155,3 +155,7 @@ Build an ordinary single-bank SDCC executable, import it into the save, and star
 ## 0.6.0: virtual file descriptors
 
 Use ordinary open/read/write/close with /dev/null and /dev/zero (bound reads). Both discard writes and consume no SRAM. /proc/cpuinfo, meminfo, rominfo, schedstat, ps and numeric PID status files are generated read-only text. Multi-read results are not atomic. gb_raw_canwrite(path) reports the kernel writable-node policy. Run test_virtualfs.py with SDCC.
+
+## 0.6.1: cartridge ROM reader
+
+gb_rom_read(bank, offset, buffer, count) in gbunix.h reads up to 255 bytes from ROM, including across a bank boundary. The destination must be within the current 4 KiB WRAM bank. Return count or -1. Both 9-bit MBC5 registers are handled by the kernel; do not map ROM directly. The fixed-bank copy restores bank 1 and leaves SRAM/WRAM mappings unchanged. The RFS1 archive is packed in ROM but not yet mounted. Run test_rombank.py with SDCC and PyBoy.

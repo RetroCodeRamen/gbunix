@@ -23,7 +23,7 @@ References: [Pan Docs](https://gbdev.io/pandocs/), [MBC5](https://gbdev.io/pando
 
 The existing kernel and timer service assume bank 1 remains mapped at 4000–7FFF. Never switch away from executing code in that window. Use fixed-bank copy/switch trampolines; keep the interrupt path accessible or narrowly mask interrupts and restore the bank before enabling them. Track both MBC5 ROM bank registers and independent SRAM selection. Preserve WRAM selection and process contexts.
 
-Initial planning target: 256 KiB (16 banks), for the current 32 KiB kernel, 92,756 bytes of native GBX binaries (41 files measured in the working tree), index and growth overhead. Choose a supported image size based on final content; 8 MiB is a ceiling, not a required image size.
+Initial planning target was 256 KiB. The actual 0.6.1 packer fits the 32 KiB kernel, 92,756-byte GBX collection and 828-byte index into 128 KiB (8 banks), with 4,720 bytes of padding. Choose a supported image size based on final content; 8 MiB is a ceiling, not a required image size.
 
 Acceptance: deterministic packing and header/checksums; exact boundary and cross-bank reads; both ROM bank registers (synthetic high-bank fixture above 255); bank restoration on errors, independence of ROM/SRAM/WRAM; interrupt and scheduler safety; instruction and PyBoy tests.
 
@@ -51,4 +51,4 @@ Expose actual ROM capacity, SRAM blocks/records, WRAM reservations and available
 - Refresh real README screenshots each minor milestone, publish matching tagged source and verified assets.
 - Keep networking outside standalone 1.0 dependencies.
 
-0.6.0 supplies initial PROCFS/DEVFS and the measured baseline. Banked ROMFS and storage redesign remain subsequent priorities.
+0.6.0 supplies PROCFS/DEVFS and the baseline; 0.6.1 supplies the bank reader and packed archive. VFS mounting and storage redesign remain subsequent priorities.

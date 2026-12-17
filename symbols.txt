@@ -1136,3 +1136,13 @@
 29d8 zero_msg
 2c00 font
 3000 abi_table
+3a60 sd_rom_read
+3aad rom_dst_ok
+3ac1 rom_limit_loop
+3acb rom_limit_ready
+3b07 rom_range_ok
+3b2a rom_copy
+3b40 rom_inc_done
+3b49 rom_restore
+3b5a rom_read_done
+3b61 rom_map

@@ -1,12 +1,14 @@
 {
-  "version": "0.6.1",
+  "version": "0.6.2",
   "rom": {
     "bytes": 131072,
     "banks": 8,
     "mapper": "MBC5",
-    "sha256": "4495558ebe88a8bfc06d263e8b8526d86c85db400b7649045a4009d6f475d90c",
-    "directory_nodes": 64,
-    "directory_capacity": 64,
+    "sha256": "67e4647d9fedb32c747b98a494fb01e9b723f0c5392c5cfd0a8e1e771ecdfe8f",
+    "legacy_directory_nodes": 64,
+    "legacy_directory_capacity": 64,
+    "factory_directory_nodes": 41,
+    "total_rom_vfs_nodes": 105,
     "archive": {
       "format": "RFS1",
       "index_bytes": 828,
@@ -17,7 +19,7 @@
   "factory_app_source": {
     "count": 41,
     "bytes": 92756,
-    "location": "ROM archive plus SRAM-installed executable copies; VFS mounting pending"
+    "location": "Mounted immutable /usr/bin ROMFS; no demo duplicates"
   },
   "sram": {
     "bytes": 131072,
@@ -30,22 +32,24 @@
   },
   "saves": {
     "demo": {
-      "files": 43,
-      "executable_entries": 35,
-      "blocks_used": 195,
-      "blocks_free": 45,
-      "free_block_payload_bytes": 22680,
-      "records_used": 44,
-      "records_free": 4
+      "files": 8,
+      "factory_executable_entries": 41,
+      "sram_executable_entries": 0,
+      "blocks_used": 9,
+      "blocks_free": 231,
+      "free_block_payload_bytes": 116424,
+      "records_used": 9,
+      "records_free": 39
     },
     "full": {
-      "files": 47,
-      "executable_entries": 41,
-      "blocks_used": 216,
-      "blocks_free": 24,
-      "free_block_payload_bytes": 12096,
-      "records_used": 48,
-      "records_free": 0
+      "files": 8,
+      "factory_executable_entries": 41,
+      "sram_executable_entries": 0,
+      "blocks_used": 9,
+      "blocks_free": 231,
+      "free_block_payload_bytes": 116424,
+      "records_used": 9,
+      "records_free": 39
     }
   },
   "wram": {
@@ -71,6 +75,14 @@
   "limitations": [
     "Reservation inventory, not measured stack/heap usage",
     "Physical hardware not verified",
-    "Banked archive not yet mounted in VFS; no double-speed mode"
-  ]
+    "No versioned covers for banked files; no double-speed mode"
+  ],
+  "blank_save": {
+    "factory_executable_entries": 41,
+    "blocks_used": 0,
+    "blocks_free": 240,
+    "free_block_payload_bytes": 120960,
+    "records_used": 1,
+    "records_free": 47
+  }
 }

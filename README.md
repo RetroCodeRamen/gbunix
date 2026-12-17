@@ -32,7 +32,7 @@ It is not Linux, a direct FUZIX kernel port, or a Unix-certified system. It does
 
 The ambition is a small, self-contained computer with a proper application ecosystem. The hardware is just considerably less enthusiastic about that ambition than I am.
 
-## Status: Alpha 0.6.1
+## Status: Alpha 0.6.2
 
 | Piece | What it does today |
 | --- | --- |
@@ -48,7 +48,7 @@ The ambition is a small, self-contained computer with a proper application ecosy
 | Recovery | Immutable factory boot and reset-based detection of interrupted startup or native execution. |
 | Infrared | Experimental single-file transfer, up to 255 bytes. Digital loopback works; actual optical hardware remains untested. |
 
-The current demo save contains **35 native executable entries** in the default demo and **41** in the full collection, including GBTop and its separately installed worker. The utilities aren't shell commands pretending to be separate programs. They live in the filesystem and the kernel loads them.
+All **41 native factory executables** are now available directly from cartridge ROM under /usr/bin, including GBTop and its worker. No prepopulated save is required. The utilities aren't shell commands pretending to be separate programs. They live in the filesystem and the kernel loads them.
 
 Cooperative multitasking has arrived: up to four separately linked tasks can yield, exchange messages, and exit independently. No preemption or memory protection, though. The hardware and I have agreed to trust one another, which is a generous arrangement on its part.
 
@@ -97,21 +97,23 @@ Every byte has a job. Some of those bytes have two jobs and would probably like 
 
 The filesystem uses 512-byte physical blocks with 504 bytes of payload. The application loader maps executable code into switchable WRAM, and the unused application banks can hold data. One bank remains reserved for kernel hooks.
 
-The current ROM packs the entire 41-executable factory collection into banks 2–7 using a deterministic RFS1 archive. The first two banks hold the kernel and legacy directory. The archive is readable through the new bounded ROM banking ABI; VFS mounting and removal of duplicate SRAM executables are the next slice. The [resource architecture plan](docs/RESOURCE-PLAN.md) prioritizes banked ROMFS, factory executables, efficient writable storage and explicit hardware ownership in the 0.6 cycle. The two-bank limit is not a design goal. A suitably equipped MBC5 cartridge is required for the full SRAM capacity; the ROM header cannot conjure extra RAM out of a cartridge that doesn't have it.
+The current ROM packs the entire 41-executable factory collection into banks 2–7 using a deterministic RFS1 archive. The first two banks hold the kernel and legacy directory. The archive is mounted through ordinary VFS descriptors and the native loader; demo saves no longer contain factory executable duplicates. The [resource architecture plan](docs/RESOURCE-PLAN.md) prioritizes banked ROMFS, factory executables, efficient writable storage and explicit hardware ownership in the 0.6 cycle. The two-bank limit is not a design goal. A suitably equipped MBC5 cartridge is required for the full SRAM capacity; the ROM header cannot conjure extra RAM out of a cartridge that doesn't have it.
 
-### Banked factory archive (0.6.1)
+### Banked factory filesystem (0.6.2)
 
 The ROM is sized to the smallest supported power-of-two cartridge capacity that fits the actual contents: 128 KiB, not the initially estimated 256 KiB. The archive starts at physical ROM offset 32768 (bank 2). Its 41 executable payloads occupy 92,756 bytes; the index is 828 bytes and padding 4,720 bytes. See [ROM-MANIFEST.json](ROM-MANIFEST.json) for exact offsets, lengths and SHA-256 hashes.
 
-The fixed-bank reader selects both MBC5 ROM registers and restores kernel bank 1 before returning, without changing SRAM or WRAM selection. Calls can cross a 16 KiB boundary. It masks interrupts only during the bounded copy; timer interrupts may be delayed. Tests exercise all archive bytes in the instruction harness and both an actual eight-bank release ROM and a synthetic 512-bank fixture in PyBoy. No physical cartridge test yet. Factory applications are still installed in the matching saves until VFS mounting is completed in 0.6.2; this release does not reclaim their SRAM blocks.
+The fixed-bank reader selects both MBC5 ROM registers and restores kernel bank 1 before returning, without changing SRAM or WRAM selection. Calls can cross a 16 KiB boundary. It masks interrupts only during the bounded copy; timer interrupts may be delayed. Tests exercise all archive bytes in the instruction harness and both an actual eight-bank release ROM and a synthetic 512-bank fixture in PyBoy. No physical cartridge test yet. All 41 factory programs are loaded from ROM into WRAM. A fresh save has zero allocated blocks and 47 free records (the home directory occupies one). Demo and full saves are identical sample-data images: eight files, nine blocks, 231 free blocks (116,424 payload bytes), 39 free records.
+
+Factory executables are immutable. The offline importer can deliberately install a writable same-name replacement in /usr/bin; it takes precedence, and deleting it reveals the factory file. Existing v8 saves are not silently deduplicated. Legacy versioned overlays remain supported; archive-specific versioned patching is deferred. Factory recovery mode still blocks all native execution.
 
 ## Give it a go
 
-Grab the ROM and matching demo save from [**Alpha 0.6.1**](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.6.1), or browse [all the releases](https://github.com/RetroCodeRamen/gbunix/releases).
+Grab the ROM (a blank save is sufficient) and optional matching demo save from [**Alpha 0.6.2**](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.6.2), or browse [all the releases](https://github.com/RetroCodeRamen/gbunix/releases).
 
 1. Close your Game Boy emulator.
-2. Rename a copy of `gbunix-0.6.1-demo.sav` to `gbunix-0.6.1.sav`.
-3. Put it beside `gbunix-0.6.1.gbc` (or in your emulator's configured battery-save directory).
+2. Rename a copy of `gbunix-0.6.2-demo.sav` to `gbunix-0.6.2.sav`.
+3. Put it beside `gbunix-0.6.2.gbc` (or in your emulator's configured battery-save directory).
 4. Boot the ROM in Game Boy Color mode.
 
 Back up any existing battery saves first. This is alpha software, and the filesystem layout is allowed to change between releases. Don't reuse old save states.
@@ -206,7 +208,7 @@ Save that as `hello.c`, then compile and install it separately:
 
 ```sh
 python3 c_sdk/cc.py hello.c hello.gbx --name hello
-python3 save_tool.py import gbunix-0.6.1-demo.sav hello.gbx myhello new.sav --bin
+python3 save_tool.py import gbunix-0.6.2-demo.sav hello.gbx myhello new.sav --bin
 ```
 
 Copy the new save to the emulator's battery-save location with the emulator closed, boot the ROM, and run `myhello`. No kernel rebuild involved.
@@ -215,7 +217,7 @@ The in-tree C compiler is a restricted native-code compiler, not full ISO C. The
 
 ### A more ordinary C environment
 
-The SDCC profile now accepts main(argc, argv) and familiar open/read/write/close calls. The old wc and cmp adaptations also build with SDCC as sdwc and sdcmp, and sum is a newly adapted public-domain FUZIX utility. The copy program sdcp refuses existing destinations. The default 35-entry demo leaves 45 storage blocks (22,680 payload bytes). A separate full save includes all 41 entries and leaves 24 blocks (12,096 payload bytes), but has very few free directory records. Use the default demo or a fresh save for editing files. Compact SDCC images store code and initialized data only; the kernel zeroes the rest of the bank at load time.
+The SDCC profile now accepts main(argc, argv) and familiar open/read/write/close calls. The old wc and cmp adaptations also build with SDCC as sdwc and sdcmp, and sum is a newly adapted public-domain FUZIX utility. The copy program sdcp refuses existing destinations. The sample saves leave 231 free blocks (116,424 payload bytes) and 39 free directory records. Fresh saves have all 240 blocks free and all factory applications available. Compact SDCC images store code and initialized data only; the kernel zeroes the rest of the bank at load time.
 
 Compile a program that uses argc and argv:
 
@@ -298,7 +300,7 @@ cat /proc/2/status
 
 These read-only proc files are generated from kernel state on each read. Multi-read results are not atomic snapshots. Four process slot directories exist even when unused; unused slots have state "-" and zero counters. CPU information describes normal-speed CGB operation. /dev/null returns EOF; /dev/zero returns zero bytes indefinitely on bounded reads. Both discard writes without using SRAM. The shell refuses unbounded cat of zero. Virtual nodes do not support overlays.
 
-Font storage is now 1 KiB ROM rather than 4 KiB, with identical 4 KiB VRAM output. See the measured [resource report](RESOURCE-REPORT.json), generated by tools/resource_report.py. ROM-bank reading and archive packing are implemented; mounting the archive as the factory ROM filesystem remains the next target.
+Font storage is now 1 KiB ROM rather than 4 KiB, with identical 4 KiB VRAM output. See the measured [resource report](RESOURCE-REPORT.json), generated by tools/resource_report.py. Banked ROMFS is mounted; writable directory and metadata redesign is next.
 
 ### Hardware smoke test
 
@@ -322,6 +324,7 @@ python3 test_blocking.py /path/to/sdcc
 python3 test_background.py /path/to/sdcc
 python3 test_virtualfs.py /path/to/sdcc
 python3 test_rombank.py /path/to/sdcc
+python3 test_romfs.py
 ```
 
 See [TEST-RESULTS.txt](TEST-RESULTS.txt) for the complete recorded results and limitations. The current tests execute emitted SM83 instructions in the project's own instruction-level harness. PyBoy 2.9.0 now passes a full-emulator smoke test: actual ROM boot, joypad entry, SDCC demos, menu navigation and file persistence after reboot. Install it with `python3 -m pip install pyboy==2.9.0` and run `python3 test_pyboy.py`. Physical cartridge and optical IR validation remain outstanding.

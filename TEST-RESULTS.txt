@@ -1,6 +1,6 @@
-GB/UNIX Alpha 0.6.1 — SDCC 4.6.2 / PyBoy 2.9.0
+GB/UNIX Alpha 0.6.2 — SDCC 4.6.2 / PyBoy 2.9.0
 
-All 29 regression suites passed on the final build.
+All 30 regression suites passed on the final build.
 
 --- test.py ---
 PASS: 29 new VFS shell checks, root/bin scrollback, ROM write protection via ABI, writable mounts, 255-byte reads/writes and EOF, highest extent isolation, longer scripts and overflow guard.
@@ -56,8 +56,8 @@ PASS: 8 libc helpers; bounded copy, overlap in both directions, character bounda
 PASS: independent GBX binaries, VFS PATH and explicit paths, arguments, file syscalls, heap bounds, chained and max-size native load, malformed image rejection, exit status and descriptor cleanup, executable ROM cover and factory restore, reset-during-app recovery, offline integrity.
 
 --- test_processes.py ---
-/tmp/tmpv6l4l_o6/root.c:11: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
-/tmp/tmpv6l4l_o6/peer.c:11: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
+/tmp/tmpwuo10dre/root.c:11: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
+/tmp/tmpwuo10dre/peer.c:11: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
 PASS: actual SDCC task groups, round-robin yields, private code/data/stack/descriptors and CWD, full/empty mailbox semantics, root/peer exit ordering, nested explicit exit, invalid outside calls, repeat launch, reset recovery.
 
 --- test_pyboy.py ---
@@ -77,6 +77,13 @@ PASS: PyBoy release cartridge, actual SDCC reader, cross-bank bytes, timer progr
 pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency "Pillow".
 pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency "Pillow". Screenshots disabled
 PASS: PyBoy high cartridge, actual SDCC reader, cross-bank bytes, timer progress during reads, idle wake and kernel restoration.
+
+--- test_romfs.py ---
+UserWarning: Using SDL2 binaries from pysdl2-dll 2.32.10
+PASS: all 41 factory files byte-for-byte via descriptors, every native loader entry and WRAM payload, 16-bit seeks/EOF/write rejection, user shadow and reveal, malformed archive recovery, unchanged SRAM.
+pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency "Pillow".
+pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency "Pillow". Screenshots disabled
+PASS: actual PyBoy blank cartridge boot, ROM-only SDCC and cooperative group, zero allocated blocks before first user write.
 
 --- test_save_tool.py ---
 PASS: offline import, 7,680-byte actual ROM ABI read, unchanged input, chain integrity/cycle detection.
@@ -131,6 +138,6 @@ PASS: SDCC native menu navigation, inverse text, refresh, key input, shell resto
 --- test_virtualfs.py ---
 PASS: compact font equivalence, live CPU/ROM/memory/process files, chunked native reads/EOF/seek, device permission probes, 600-byte zero/null I/O, shell safeguards, live status and unchanged SRAM.
 
-ROM: 128 KiB, eight MBC5 banks, 41 GBX payloads (92756 bytes), 828-byte RFS1 index, 4720 padding bytes. Both saves passed offline integrity checks.
-The initial ROM-reader placement overlapped existing fixed-bank extensions; corrected to the measured end of extension code and added build-time overlap detection. Full regression rerun. Complete packed archive read byte-for-byte; high bank register exercised with synthetic 8 MiB fixture, not shipped as release ROM.
-Limitations: archive is not mounted in VFS yet; applications remain duplicated in SRAM. Physical hardware validation and full storage stress pending. Timer interrupts may be delayed during bounded reads. Screenshot gallery remains 0.6.0.
+ROM 128 KiB, eight banks, all 41 factory executable files mounted in /usr/bin. All payload bytes read through descriptors and all loader entries verified against original WRAM images. PyBoy blank-save boot and ROM-only applications passed.
+Demo/full: eight sample files, nine blocks, 231 free blocks (116424 payload bytes), 39 free records. Blank save: zero blocks and 47 free records. User shadows and malformed header/extent rejection tested.
+Limitations: no versioned patching of new banked archive files; legacy overlays remain supported. No in-place execution, no hardware validation, and full allocator stress remains pending (quick chain checks passed). Screenshot gallery remains 0.6.0.

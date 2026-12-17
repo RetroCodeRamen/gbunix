@@ -30,8 +30,8 @@ Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-le
 | 0.6 | Local devices, virtual filesystems and cartridge/system resource management | In progress |
 | 0.6.0 | Live PROCFS/DEVFS, ps and resource baseline | Implemented |
 | 0.6.1 | MBC5 ROM banking, fixed-bank reader and packed factory archive | Implemented |
-| 0.6.2 | Mount ROM-backed factory applications and resources, remove SRAM duplicates | Next |
-| 0.6.3 | Writable storage and scalable directory metadata | Planned |
+| 0.6.2 | Mount ROM-backed factory applications and resources, remove SRAM duplicates | Implemented |
+| 0.6.3 | Writable storage and scalable directory metadata | Next |
 | 0.6.x | Memory/device ownership, resource reporting, measured optimization | Planned |
 | 0.7 | Native graphical toolkit using both VRAM banks, palette/tile/sprite allocation | Planned |
 | 0.8 | Public SDK, desktop cross-compiler/runtime | Planned |
@@ -224,3 +224,7 @@ Live proc files, null/zero devices, native descriptor support, measured resource
 ## 0.6.1 outcome
 
 128 KiB image, eight banks, all 41 GBX executables packed deterministically, bounded 9-bit bank reader, overlap guard, exact byte comparison and real PyBoy tests with release and 512-bank fixture. Existing saves retain duplicate apps. Next: make the archive a real VFS filesystem and restore writable capacity. Physical validation pending.
+
+## 0.6.2 outcome
+
+All 41 factory executables mounted through VFS and loaded from ROM into WRAM. Blank saves work; demo/full use nine blocks and leave 39 writable records. Existing v8 saves preserved; writable shadows take precedence. Legacy overlays remain intact; archive-specific versioned patching deferred. Next: writable metadata and directory capacity, full stress validation.

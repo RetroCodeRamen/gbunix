@@ -1,4 +1,4 @@
-# GB/UNIX Alpha 0.6.1 — experimental SM83 ABI v4
+# GB/UNIX Alpha 0.6.2 — experimental SM83 ABI v4
 
 This is an original, fixed-address jump table, not FUZIX or POSIX binary compatibility. Each entry is a three-byte JP instruction; callers use CALL to the table address. The ABI is available to trusted ROM and independently loaded GBX applications after OS initialization. All registers and flags are volatile unless a result is specified. Calls are synchronous, non-reentrant, and expect the OS memory map, SRAM enabled in bank 0, ROM bank 1 mapped at 0x4000, and a valid stack. No memory protection or pointer validation. Callers must provide valid buffers and NUL-terminated paths. The OS is not interrupt-safe. ABI version 4 is experimental and may change before stable release.
 
@@ -246,3 +246,12 @@ jobs shows allocated child slots, state and basename; kill PID terminates an act
 Kernel ROM bank 1 is the entry/exit invariant. The reader resides in fixed bank 0, validates before mapping, masks interrupts during copying, writes MBC5 low and high bank registers, restores bank 1 and the scheduler's normal interrupt policy. It never switches SRAM or WRAM and never calls bank-1 code while another ROM bank is mapped. Calls are synchronous and non-reentrant; not callable from an ISR. Scratch C6DA–C6E0 is reserved. Timer ticks may be delayed while masked. Caller must not directly manipulate the mapper.
 
 RFS1 archive starts at physical offset 0x8000: magic RFS1, little-endian u16 record count and u16 record size (20). Each record is 12-byte NUL-padded ASCII name, u32 physical ROM offset, u16 length, u16 reserved zero. Payload bytes are concatenated without bank padding; whole image padded with FF to a supported power-of-two size. ROM-MANIFEST.json records the deterministic index and hashes. 41 GBX images are present in ROM, but not yet VFS nodes. Existing SRAM-installed apps remain in saves. No direct execution from switchable ROM yet.
+
+
+## 0.6.2: mounted factory ROMFS
+
+ABI remains 65 entries. Factory IDs 112–152 are appended after the 64 legacy ROM/VFS records. Existing IDs and the v8 SRAM layout are unchanged. CAB4–CAF3 holds a synthesized directory record; C6E1 flags the boot-validated archive header. Records are fetched via the fixed-bank ROM reader, checking header magic/count/record size, names, reserved bytes, lengths and extent bounds. This is bounds validation, not runtime cryptographic authentication.
+
+Open/read/seek/end/close work with 16-bit offsets and immutable archive extents; write/create/truncate reject factory nodes. Loader and spawn use the same descriptors and copy code into WRAM, not XIP. Internal ROM reads may target kernel buffers; the public gb_rom_read still restricts destinations to current application WRAM. The 4-byte descriptor is unchanged. Factory files are outside legacy SRAM cover/history metadata.
+
+Writable same-name /usr/bin entries precede factory entries; ls merges names and deletion reveals the immutable original. Existing saves are not automatically deduplicated. Factory recovery disables native execution. No scheduler, save format or timing changes.

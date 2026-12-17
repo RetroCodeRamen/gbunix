@@ -51,4 +51,4 @@ Expose actual ROM capacity, SRAM blocks/records, WRAM reservations and available
 - Refresh real README screenshots each minor milestone, publish matching tagged source and verified assets.
 - Keep networking outside standalone 1.0 dependencies.
 
-0.6.0 supplies PROCFS/DEVFS and the baseline; 0.6.1 supplies the bank reader and packed archive. VFS mounting and storage redesign remain subsequent priorities.
+0.6.0 supplies PROCFS/DEVFS and the baseline; 0.6.1 supplies the bank reader and packed archive. 0.6.2 mounts factory ROMFS and reclaims duplicate SRAM storage. Writable metadata redesign is next. Versioned covers for archive files are deferred; writable shadows are supported.

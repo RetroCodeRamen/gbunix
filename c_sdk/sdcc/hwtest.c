@@ -3,16 +3,19 @@
 #include "process.h"
 #include "memory.h"
 #include "unistd.h"
-static unsigned char b[32],results[12],fail,skip,pass;
-static const char *const names[]={"ROM banks","Factory VFS","PROC access","DEV null/zero","FD limits","WRAM lease","Task/IPC","Timer sleep","GBUFS data","SRAM banks","LCD palettes","Joypad"};
+static unsigned char b[32],results[13],fail,skip,pass,fs_code,ram_code,pool_code;
+static const char *const names[]={"ROM banks","Factory VFS","PROC access","DEV null/zero","FD limits","WRAM lease","Task/IPC","Timer sleep","GBUFS data","SRAM banks","Full pool","LCD palettes","Joypad"};
 static void text(unsigned char y,unsigned char x,const char *s){while(*s&&x<20)gb_cell(y,x++,*s++);}
+static void hex(unsigned char y,unsigned char x,unsigned char v){
+ static const char digits[]="0123456789ABCDEF";
+ gb_cell(y,x,digits[v>>4]);gb_cell(y,x+1,digits[v&15]);
+}
 static void show(void){
  unsigned char i;
  gb_clear();gb_rowcolor(0,1);text(0,0,"GB/UNIX HW TEST");
- for(i=0;i<12;i++){text(i+2,0,names[i]);text(i+2,15,results[i]==1?"PASS":results[i]==2?"FAIL":results[i]==3?"SKIP":"....");gb_rowcolor(i+2,results[i]==1?3:results[i]==2?5:results[i]==3?4:0);}
- text(14,0,"PASS ");gb_cell(14,5,'0'+(pass>=10));gb_cell(14,6,'0'+(pass>=10?pass-10:pass));
- text(14,8,"FAIL ");gb_cell(14,13,'0'+(fail>=10));gb_cell(14,14,'0'+(fail>=10?fail-10:fail));
- text(15,0,"SKIP ");gb_cell(15,5,'0'+(skip>=10));gb_cell(15,6,'0'+(skip>=10?skip-10:skip));
+ for(i=0;i<13;i++){text(i+2,0,names[i]);text(i+2,15,results[i]==1?"PASS":results[i]==2?"FAIL":results[i]==3?"SKIP":"....");gb_rowcolor(i+2,results[i]==1?3:results[i]==2?5:results[i]==3?4:0);}
+ text(15,0,"PASS ");gb_cell(15,5,'0'+(pass>=10));gb_cell(15,6,'0'+(pass>=10?pass-10:pass));
+ text(15,8,"FAIL ");gb_cell(15,13,'0'+(fail>=10));gb_cell(15,14,'0'+(fail>=10?fail-10:fail));
  text(16,0,"A:LCD OK B:LCD BAD");text(17,0,"START: skip / exit");gb_refresh();
 }
 static void result(unsigned char i,int v){results[i]=v; if(v==1)pass++;else if(v==2)fail++;else skip++;show();}
@@ -76,16 +79,18 @@ int main(void){
  else{if(p>1)proc_kill(p);if(q>1)proc_kill(q);if(r>1)proc_kill(r);}
  result(6,ok?1:2);
  t=proc_info(0,PROC_TICKS);ok=sleep_ticks(8)==0&&proc_info(0,PROC_TICKS)!=t;result(7,ok?1:2);
- text(16,0,"Testing GBUFS...    ");text(17,0,"Do not power off    ");gb_refresh();p=spawn("/usr/bin/diagdisk");
- if(p<0){result(8,2);result(9,2);}
- else {t=waitpid(p);result(8,t<0?2:((t&1)?2:1));result(9,t<0?2:(t&4)?3:((t&2)?2:1));}
+ text(16,0,"Testing GBUFS...    ");text(17,0,"Do not power off    ");gb_refresh();
+ p=spawn("/usr/bin/diagfs");t=p<0?-1:waitpid(p);fs_code=t<0?255:t;result(8,t==0?1:2);
+ p=spawn("/usr/bin/diagsram");t=p<0?-1:waitpid(p);ram_code=t<0?255:t;result(9,t==0?1:2);
+ if(ram_code||fs_code){pool_code=0xfd;result(10,3);}
+ else {text(16,0,"Testing full pool...");gb_refresh();p=spawn("/usr/bin/diagdisk");t=p<0?-1:waitpid(p);pool_code=t<0?255:t;result(10,t==0?1:t==0xfe?3:2);}
  /* visual verification is explicitly manual */
  for(k=0;k<8;k++){gb_cell(1,k*2,'0'+k);gb_cellcolor(1,k*2,k);gb_cell(1,k*2+1,'#');gb_cellcolor(1,k*2+1,k);}gb_refresh();
  do{k=poll_key();}while(!(k&(GB_A|GB_B|GB_START)));
- result(10,k&GB_A?1:k&GB_B?2:3);
+ result(11,k&GB_A?1:k&GB_B?2:3);
  text(16,0,"Press all 8 buttons ");text(17,0,"Press START last    ");gb_refresh();
  /* START is a normal input bit; collect all eight rising edges, or START ends early. */
  t=0;do{k=poll_key();t|=k;if(k){for(r=0;r<8;r++)gb_cell(1,r*2,(t&(1<<r))?'*':'-');gb_refresh();}}while(!(k&GB_START)&&t!=255);
- result(11,t==255?1:3);text(16,0,fail?"TESTS FAILED        ":skip?"DONE; SOME SKIPPED  ":"ALL TESTS PASSED    ");text(17,0,"B: return to shell  ");gb_refresh();
+ result(12,t==255?1:3);text(16,0,fail?"TESTS FAILED        ":skip?"DONE; SOME SKIPPED  ":"ALL TESTS PASSED    ");text(17,0,"B: return to shell  ");text(1,0,"F:   R:   P:   S: ");hex(1,2,fs_code);hex(1,7,ram_code);hex(1,12,pool_code);hex(1,17,skip);gb_refresh();
  do{k=poll_key();}while(!(k&GB_B));return fail?1:0;
 }

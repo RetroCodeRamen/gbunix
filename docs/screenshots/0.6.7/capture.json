@@ -1,0 +1,12 @@
+{
+  "version": "0.6.7",
+  "rom_sha256": "48100cf4c11f8385944c5da881fd58571badb0fc9db10a4024be20fcb909fb23",
+  "initial_save": "absent",
+  "method": "PyBoy real LCD frame; normal ROM shell launches hwtest",
+  "screenshots": [
+    {
+      "file": "hwtest.png",
+      "sha256": "459e8eba9e31927400821dab5811acc7d76f3970a55fe1b5a4a5c25851fd6475"
+    }
+  ]
+}

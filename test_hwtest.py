@@ -7,7 +7,7 @@ from tools.capture_screenshots import tiles,wait,tap,type_command,capture,shell_
 from save_tool import inspect
 ROOT=Path(__file__).resolve().parent
 with TemporaryDirectory() as td:
- p=Path(td)/'normal.gbc';shutil.copyfile(ROOT/'gbunix-0.6.6.gbc',p)
+ p=Path(td)/'normal.gbc';shutil.copyfile(ROOT/'gbunix-0.6.7.gbc',p)
  g=PyBoy(str(p),window='null',cgb=True,sound_emulated=False)
  try:
   g.set_emulation_speed(0)
@@ -18,21 +18,22 @@ with TemporaryDirectory() as td:
    wait(g,lambda:row(0).startswith(b'GB/UNIX HW TEST'),'dashboard',frames=1800)
    for i in range(300):
     g.tick(600,False)
-    if row(11)[15:19] in (b'PASS',b'FAIL',b'SKIP'):break
+    if row(12)[15:19] in (b'PASS',b'FAIL',b'SKIP'):break
    else:raise AssertionError('disk test timed out')
    report()
-   assert all(row(i)[15:19]==b'PASS' for i in range(2,11))
-   assert row(11)[15:19]==(b'PASS' if full else b'SKIP')
+   assert all(row(i)[15:19]==b'PASS' for i in range(2,12))
+   assert row(12)[15:19]==(b'PASS' if full else b'SKIP')
    tap(g,'a')
    wait(g,lambda:row(16).startswith(b'Press all'),'joypad step')
    for k in ['right','left','up','down','a','b','select','start']:tap(g,k)
    wait(g,lambda:row(16).startswith(b'ALL TESTS PASSED' if full else b'DONE; SOME SKIPPED'),'final')
-   assert row(14).startswith(b'PASS 12 FAIL 00' if full else b'PASS 11 FAIL 00')
+   assert row(15).startswith(b'PASS 13 FAIL 00' if full else b'PASS 12 FAIL 00')
+   assert row(1).startswith(b'F:00 R:00 P:00' if full else b'F:00 R:00 P:FE'),row(1)
    if full:
-    out=ROOT/'docs/screenshots/0.6.6';out.mkdir(parents=True,exist_ok=True)
+    out=ROOT/'docs/screenshots/0.6.7';out.mkdir(parents=True,exist_ok=True)
     capture(g,out,'hwtest',lambda:row(16).startswith(b'ALL TESTS PASSED'))
-   tap(g,'b');wait(g,lambda:row(0).startswith(b'GB/UNIX ALPHA 0.6.6'),'return to shell')
-  wait(g,lambda:row(0).startswith(b'GB/UNIX ALPHA 0.6.6'),'normal boot',frames=1800)
+   tap(g,'b');wait(g,lambda:row(0).startswith(b'GB/UNIX ALPHA 0.6.7'),'return to shell')
+  wait(g,lambda:row(0).startswith(b'GB/UNIX ALPHA 0.6.7'),'normal boot',frames=1800)
   run_test(True)
   # The exact same ROM and save can run a normal app and run diagnostics again.
   g.tick(30,False);type_command(g,'sdhello');wait(g,lambda:shell_has(g,'Hello from SDCC!'),'normal native application')
@@ -41,4 +42,4 @@ with TemporaryDirectory() as td:
  s=Path(str(p)+'.ram').read_bytes()
  files,blocks,errors=inspect(s);assert not errors,errors
  assert len(blocks)==2
-print('PASS: normal ROM boots without a supplied save, shell-launched hwtest passes 10 automatic and 2 simulated interactive checks, returns to shell, normal app works, repeat reports occupied pool honestly and leaves valid GBUFS.')
+print('PASS: normal ROM boots without a supplied save, shell-launched hwtest passes 11 automatic and 2 simulated interactive checks, returns to shell, normal app works, repeat reports occupied pool honestly and leaves valid GBUFS.')

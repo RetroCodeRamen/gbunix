@@ -1,56 +1,15 @@
-GB/UNIX 0.6.6 integrated self-test validation
-31 suites passed on the integrated candidate; the final build changes only the palette renderer timing.
-The final image passed test_hwtest.py, test_pyboy.py and test_romfs.py, including the formerly failing palette restoration.
-No claim that all 34 suites were rerun after the final timing fix.
+GB/UNIX 0.6.7 targeted storage diagnostic validation
+Physical 0.6.6 GBUFS/SRAM failure reported by user; root cause unresolved.
+Final 0.6.7 image passed native mapper alias fault injection and complete integrated self-test in PyBoy. Full regression suite not rerun for this diagnostic build.
 
---- test.py ---
-PASS: 29 new VFS shell checks, root/bin scrollback, ROM write protection via ABI, writable mounts, 255-byte reads/writes and EOF, highest extent isolation, longer scripts and overflow guard.
-PASS: ROM header/checksums, boot, VRAM banner, keyboard and joypad command entry; 41 shell cases; nested directories, script execution, persistence, full storage and scrollback, fixed-address ABI descriptor allocation/read/write/EOF/overflow/truncate/close/errors.
+--- test_sram_probe.log ---
+RAM bank mask 0f: 00, bytes restored
+RAM bank mask 07: 48, bytes restored
+RAM bank mask 03: 4c, bytes restored
+RAM bank mask 00: 4f, bytes restored
+PASS: direct mapper probe detects 16/8/4/1-bank alias fixtures, restores all sampled bytes and bank zero.
 
---- test_043.py ---
-'q\nExit: 0x71'
-PASS: synthetic SDCC-style linker output, actual CRT and stack argument bridge execution, status return, malformed entry/data/initialization checks. SDCC itself not run.
-PASS: 11 demo utility cases; deterministic C builds
-PASS: initialized data, BSS, invalid section rejection (synthetic SDCC link)
-PASS: 24,584-byte cover, 49 blocks, far call to bank 6, reboot, factory restore and rollback
-
---- test_background.py ---
-PASS: persistent background shell contexts, independent launch CWDs and file offsets, suppressed output, blocking workers, attached foreground app, exit/kill, mutation guard, reset recovery, stop and filesystem integrity.
-
---- test_banked.py ---
-PASS: nested far calls, bank 1 re-entry, terminal hooks from overlays, 24 KiB image, code-bank protection, malformed images, allocation cleanup, reset recovery.
-
---- test_bankhooks.py ---
-PASS: five zeroed data banks, page isolation and boundaries, exhaustion/free/reuse, fixed ABI calls, hook activation and rollback, native output, factory bypass, reset during hook and boot.
-
---- test_blocking.py ---
-PASS: blocking receive, message 255, waitpid, timed sleep, idle tick accounting, wake on send/exit, kill sleeping/blocked tasks, PID reuse, deadlock abort and shell recovery.
-
---- test_c.py ---
-PASS: 9 independently compiled C GBX apps; 23 command cases; deterministic recompilation, arguments, file I/O and multi-block counts, binary roundtrip, heap allocation, status, cleanup, reboot, independent user C function, recursion rejection.
-
---- test_cbank.py ---
-PASS: independently compiled 3-bank C application, deterministic output, argv in primary, nested far call status, invalid bank rejection, filesystem read in bank 3, hooks from C banks, cleanup and overlay signature validation.
-
---- test_chains.py ---
-PASS: 8,286-byte binary chain, crossing banks, seek/overwrite/append, reboot, short-loader guards, recovery preserves chains, truncate with concurrent descriptors, partial writes/EOF, corruption rejection, legacy save refusal. Full 120,960-byte allocation across 240 blocks passed.
-
---- test_covers.py ---
-PASS: 4,104-byte native cover, full 4 KiB execution with tail message, source independence, ABI cross-block reads/seek/EOF, write protection, 2-block rollback, oversized/hook/IR guards, corrupt tail/link fallback, factory reset, 17 multi-block eviction power-cut snapshots.
-
---- test_dense.py ---
-PASS: 12 length boundaries, zero-length transfers, exact EOF, partial pool/file-cap writes, malformed 16-bit block length, offline integrity, stack/cache separation on boundary calls.
-
---- test_format.py ---
-PASS: literal printf/sprintf/snprintf, signed/unsigned/hex formatting, truncation and zero-size buffer, exact return counts, unsupported formats rejected; stream access modes and clearerr; Intel HEX adapter round-trip and malformed image rejection.
-
---- test_four.py ---
-PASS: four dynamic SDCC tasks, per-task argv/FDs/stack/data/mailboxes, full-slot rejection, selective kill, PID reuse, ISR register preservation and tick rollover.
-
---- test_history.py ---
-PASS: retained history, rollback swap/factory/reboot, safe boot chord and ABI, invalid revision rejection, bounded history eviction and GC, corrupt-journal safe mode and explicit reset; 16 individual commit SRAM-write power-cut snapshots replayed.
-
---- test_hwtest.py ---
+--- test_hwtest.log ---
 UserWarning: Using SDL2 binaries from pysdl2-dll 2.32.10
 pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency "Pillow".
 pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency "Pillow". Screenshots disabled
@@ -66,13 +25,13 @@ Task/IPC       PASS
 Timer sleep    PASS
 GBUFS data     PASS
 SRAM banks     PASS
+Full pool      PASS
 LCD palettes   ....
 Joypad         ....
-PASS 10 FAIL 00
-SKIP 00
+PASS 11 FAIL 00
 A:LCD OK B:LCD BAD
 START: skip / exit
-hwtest.png: 160x144, 5 RGB colors, 1875 bytes
+hwtest.png: 160x144, 5 RGB colors, 1953 bytes
 GB/UNIX HW TEST
 0#1#2#3#4#5#6#7#
 ROM banks      PASS
@@ -84,115 +43,11 @@ WRAM lease     PASS
 Task/IPC       PASS
 Timer sleep    PASS
 GBUFS data     PASS
-SRAM banks     SKIP
+SRAM banks     PASS
+Full pool      SKIP
 LCD palettes   ....
 Joypad         ....
-PASS 09 FAIL 00
-SKIP 01
+PASS 10 FAIL 00
 A:LCD OK B:LCD BAD
 START: skip / exit
-PASS: normal ROM boots without a supplied save, shell-launched hwtest passes 10 automatic and 2 simulated interactive checks, returns to shell, normal app works, repeat reports occupied pool honestly and leaves valid GBUFS.
-
---- test_inline_publish.py ---
-PASS: inline 0..47-byte storage, promotion, concurrent offsets, full-pool preservation, checksum rejection, four publish combinations, 236 individual SRAM-write power-cut snapshots, invalid journal refusal and native SDCC publish ABI.
-
---- test_libc043.py ---
-PASS: 8 libc helpers; bounded copy, overlap in both directions, character boundaries, null search
-
---- test_native.py ---
-PASS: independent GBX binaries, VFS PATH and explicit paths, arguments, file syscalls, heap bounds, chained and max-size native load, malformed image rejection, exit status and descriptor cleanup, executable ROM cover and factory restore, reset-during-app recovery, offline integrity.
-
---- test_processes.py ---
-/tmp/tmp9witfec4/root.c:11: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
-/tmp/tmp9witfec4/peer.c:11: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
-PASS: actual SDCC task groups, round-robin yields, private code/data/stack/descriptors and CWD, full/empty mailbox semantics, root/peer exit ordering, nested explicit exit, invalid outside calls, repeat launch, reset recovery.
-
---- test_pyboy.py ---
-UserWarning: Using SDL2 binaries from pysdl2-dll 2.32.10
-pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency "Pillow".
-pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency "Pillow". Screenshots disabled
-pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency "Pillow".
-pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency "Pillow". Screenshots disabled
-PASS: PyBoy CGB boot, joypad shell, SDCC hello/data/wc/copy/cmp, full-screen menu, cooperative scheduler and IPC, four-task GBTop, timed sleep, measured idle ticks, active share view, per-cell CGB bars, CPU sort, process details, selective kill and custom app, persistent shell jobs and GBTop attachment, linked streams and formatting, editor, SRAM file write/read and persisted reboot.
-
---- test_resources.py ---
-UserWarning: Using SDL2 binaries from pysdl2-dll 2.32.10
-/tmp/tmp3ynx8gmd/wstest.c:9: warning 85: in function main unreferenced local variable : 'b'
-PASS: native SDCC five-bank allocation, 255-byte copies and bounds, live bank roles and stack sample, exclusive task lease, cross-task rejection, kill/exit/foreground return/bgstop cleanup and zeroed reuse.
-pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency "Pillow".
-pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency "Pillow". Screenshots disabled
-PASS: PyBoy real CGB mapping, native bank lease contention, shell inspection and release.
-
---- test_rombank.py ---
-UserWarning: Using SDL2 binaries from pysdl2-dll 2.32.10
-PASS: complete ROM payload via kernel reader, archive byte identity, bounds, exact and crossed bank edges, 9-bit MBC5 and independent SRAM/WRAM selection.
-pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency "Pillow".
-pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency "Pillow". Screenshots disabled
-PASS: PyBoy release cartridge, actual SDCC reader, cross-bank bytes, timer progress during reads, idle wake and kernel restoration.
-pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency "Pillow".
-pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency "Pillow". Screenshots disabled
-PASS: PyBoy high cartridge, actual SDCC reader, cross-bank bytes, timer progress during reads, idle wake and kernel restoration.
-
---- test_romfs.py ---
-UserWarning: Using SDL2 binaries from pysdl2-dll 2.32.10
-PASS: all factory files byte-for-byte via descriptors, every native loader entry and WRAM payload, 16-bit seeks/EOF/write rejection, user shadow and reveal, malformed archive recovery, unchanged SRAM.
-pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency "Pillow".
-pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency "Pillow". Screenshots disabled
-PASS: actual PyBoy blank cartridge boot, ROM-only SDCC and cooperative group, zero allocated blocks before first user write.
-
---- test_save_tool.py ---
-PASS: offline import, 7,680-byte actual ROM ABI read, unchanged input, chain integrity/cycle detection.
-
---- test_sdcc_bridge.py ---
-'q\nExit: 0x71'
-PASS: synthetic SDCC-style linker output, actual CRT and stack argument bridge execution, status return, malformed entry/data/initialization checks. SDCC itself not run.
-
---- test_sdcc_fs.py ---
-sdargs
-sdargs one   two
-/usr/bin/sdargs hello
-sdwc a
-sdwc big
-sdwc empty
-sdwc missing
-sdcp binary copy
-sdcmp binary copy
-sdcmp binary other
-sdcp binary copy
-sdcp binary ./binary
-sdcp binary /boot/version
-sum binary
-sum empty
-sum missing
-PASS: 16 SDCC utility cases, exact binary copy and reboot
-PASS: independent SDCC 600-byte binary read/write, seek, EOF, bounds, access modes, append, truncate, ROM protection and descriptor exhaustion
-PASS: upstream sum adaptation reads interactive stdin until EOF.
-
---- test_sdcc_real.py ---
-PASS: actual SDCC compilation, linking, packaging, native execution, initialized and zero data.
-
---- test_sdcc_runtime.py ---
-PASS: compact GBX flags and no-heap guard; actual linked streams and variadic formatting; migrated uniq; editor creation, reopening, cancellation, deletion, save and persistence; binary/oversize/ROM refusal.
-
---- test_slice.py ---
-PASS: staged/persistent/binary covers, immutable factory reads, explicit activation, corrupted stage rejection, corrupted active fallback, slot reclamation, interrupted pointer alias, binary descriptor EOF, bank 15 / block 240, exhaustion.
-PASS: digital IR loopback for empty, binary, 32-byte and 255-byte payloads, bounded LED pulses, CRC corruption rejection, no overwrite, receiver shutdown and RP diagnostic. Analog/physical timing unverified.
-
---- test_spawn.py ---
-PASS: dynamic child argv, malformed/short/extra image rejection, repeated spawn, mailbox/descriptor inspection, permission checks, natural exit and kill, palette validation, per-cell permissions, actual launch names and restoration.
-
---- test_stdio.py ---
-'Enter text:\nqW\nYou typed: qW'
-'B+START ends input\nq\nw\nSaved.'
-independent stream image 3326
-PASS: C stream binary roundtrip, EOF and error flags, append, basename/dirname, real joypad line edit/case/backspace/submit, EOF reset, two-line capture and filesystem integrity.
-
---- test_storage_v9.py ---
-Migrated user files into /tmp/tmpzulhhj7p/new.sav; original unchanged
-PASS: v9 full directory and overlays coexist, slot reuse, v8 boot refusal byte-for-byte, explicit lossless ordinary-file migration, nested paths, ROM-parent relocation, recovery/overlay/corruption refusal, exclusive output and cycle detection.
-
---- test_terminal.py ---
-PASS: SDCC native menu navigation, inverse text, refresh, key input, shell restoration, bounds and active-app guard.
-
---- test_virtualfs.py ---
-PASS: compact font equivalence, live CPU/ROM/memory/process files, chunked native reads/EOF/seek, device permission probes, 600-byte zero/null I/O, shell safeguards, live status and unchanged SRAM.
+PASS: normal ROM boots without a supplied save, shell-launched hwtest passes 11 automatic and 2 simulated interactive checks, returns to shell, normal app works, repeat reports occupied pool honestly and leaves valid GBUFS.

@@ -1,4 +1,4 @@
-# GB/UNIX C SDK — alpha 0.6.6
+# GB/UNIX C SDK — alpha 0.6.7
 
 This is a real experimental native-code compiler for a restricted subset of C. It uses the host C preprocessor and pycparser to parse source, then generates SM83 machine instructions and packages them as GBX/4. It does not execute C on the host, interpret C on the handheld, or select prewritten binary templates. This is not SDCC or a standards-conforming C compiler. A separate freestanding SDCC 4.6.2 SM83 profile is now verified; see 0.4.4 below.
 
@@ -179,3 +179,7 @@ Include memory.h for mem_info, bank_alloc, bank_free, bank_read and bank_write. 
 ## 0.6.6: integrated self-test
 
 ABI remains 71 entries, GBUFS v10 unchanged. The normal ROM includes hwtest, diagdisk and diagpeer; see docs/HARDWARE-TEST.md.
+
+## 0.6.7: storage diagnostics
+
+ABI and GBUFS v10 unchanged. Independent inline, raw SRAM mapping and full-pool diagnostics; see docs/HARDWARE-TEST.md.

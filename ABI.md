@@ -1,4 +1,4 @@
-# GB/UNIX Alpha 0.6.6 — experimental SM83 ABI v4
+# GB/UNIX Alpha 0.6.7 — experimental SM83 ABI v4
 
 The current on-cartridge filesystem is **GBUFS**. See [the GBUFS v10 specification](docs/GBUFS.md) for the authoritative current binary layout; older sections below retain historical ABI notes.
 
@@ -295,3 +295,7 @@ mem_info fields 0–7 identify bank roles (0 free, 1 kernel, 2 code, 3 workspace
 ## 0.6.6: integrated self-test
 
 ABI remains 71 entries, GBUFS v10 unchanged. The normal ROM includes hwtest, diagdisk and diagpeer; see docs/HARDWARE-TEST.md.
+
+## 0.6.7: storage diagnostics
+
+ABI and GBUFS v10 unchanged. Independent inline, raw SRAM mapping and full-pool diagnostics; see docs/HARDWARE-TEST.md.

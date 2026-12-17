@@ -35,7 +35,8 @@ Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-le
 | 0.6.4 | Inline small-file allocation and journaled compiler output publication | Implemented |
 | 0.6.5 | WRAM ownership, task workspace leases, live inventory and native C memory API | Implemented |
 | 0.6.6 | Integrated on-device self-test in the normal ROM | Implemented |
-| 0.6.7 | Device ownership, local I/O contracts and graphics preparation | Next |
+| 0.6.7 | Independent GBUFS/SRAM probes and failure codes after physical storage failure | Implemented; physical retest pending |
+| 0.6.8 | Device ownership, local I/O contracts and graphics preparation | Deferred until storage diagnosis |
 | 0.7 | Native graphical toolkit using both VRAM banks, palette/tile/sprite allocation | Planned |
 | 0.8 | Public SDK, desktop toolchain, native SM83 assembler, linker and GBX packaging | Planned |
 | 0.9 | On-device editor and native C-subset compiler targeting SM83 | Planned |

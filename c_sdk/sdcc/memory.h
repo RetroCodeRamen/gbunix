@@ -17,4 +17,7 @@
 #define MEM_RESERVED 8
 #define MEM_BANK5_OWNER 8
 #define MEM_STACK_MARGIN 9
+#define MEM_BANK2_OWNER 10
+#define MEM_BANK3_OWNER 11
+#define MEM_BANK4_OWNER 12
 #endif

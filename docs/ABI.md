@@ -355,3 +355,11 @@ G-Shell uses the line API, performs one prompt render per command, restores colo
 ## 0.6.5.7: console session
 
 82 entries; gb_console_session(unsigned int enable) at 30F3, accepts 0/1 and returns 0/-1. Active group root with terminal ownership only. Resets output/history metadata; gb_console_reset clears output only. Child stdin excluded. Five fixed-WRAM bytes C9DF–C9E3, 1254 bytes in reserved context bank 6 D700–DBE5. No GBX or GBUFS format change. See [CONSOLE-SESSION.md](CONSOLE-SESSION.md).
+
+## 0.6.5.8: dynamic group workspace (allocator slice)
+
+GBX header 4 and the 82-entry jump table are unchanged. Existing bank_alloc/free/read/write APIs now lend unused executable banks 2–4 in addition to bank 5, in priority order 5, 4, 3, 2. Multiple leases per PID are permitted, subject to actual occupancy. Cross-PID copy/free is rejected. Each lease is cleared on allocation; exit, cooperative kill and teardown reclaim all pages owned by the exiting PID. Spawn skips leased slots even if their process state is vacant; it does not evict, relocate or overwrite a lease. A pending foreground status remains separately protected from PID reuse. Exhaustion returns -1 before opening a new executable.
+
+mem_info fields 10–12 query workspace owner for banks 2–4; field 8 retains bank-5 owner. Roles 0–7 retain their meanings; vacant loanable slots now report FREE rather than RESERVED. Role 8 denotes a reserved, exited root slot. An executable bank's owner remains its PID. Group context (bank 6), terminal hooks (bank 7), stack and console history are unchanged. Standalone allocation behavior is unchanged. Three additional fixed WRAM bytes at C9E4–C9E6; bank-5 owner stays at CB7D. See MEMORY.md.
+
+This is the allocator portion of 0.6.5.8. Process-supervisor and nested GBTop launch are not implemented in this slice. No arbitrary preemption or hardware protection.

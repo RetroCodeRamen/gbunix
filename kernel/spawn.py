@@ -12,7 +12,7 @@ def build_spawn(g):
  label('spawn_arg_copy');emit(0x2a,0x12,0x13,0xb7);jz('spawn_select');emit(0x05);jnz('spawn_arg_copy');jp('sd_fail')
  label('spawn_select');get(GROUP_ACTIVE);emit(0xb7);jz('sd_fail');
  for i,n in enumerate(NAMES[1:],1):
-  get(FG_PENDING);emit(0xe6,1<<i);jnz('spawn_skip_'+n);get(SLOTS[i][0]);emit(0xb7);jz('spawn_slot_'+n);label('spawn_skip_'+n)
+  get(FG_PENDING);emit(0xe6,1<<i);jnz('spawn_skip_'+n);get(SLOTS[i][0]);emit(0xb7);jnz('spawn_skip_'+n);ld(i+1);emit(0x47);call('workspace_owner_ptr');emit(0x7e,0xb7);jz('spawn_slot_'+n);label('spawn_skip_'+n)
  jp('sd_fail')
  for i,n in enumerate(NAMES[1:],1):
   label('spawn_slot_'+n);ld(i+1);put(0xc6a7);jp('spawn_path')

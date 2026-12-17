@@ -33,7 +33,7 @@ def build_processes(g):
   jp(none)
  label('proc_run');get(BG);emit(0xb7);jnz('bg_foreground');get(0xcc87);cp(2);jz('proc_group');cp(3);jz('proc_group');hl(0xcc40);jp(0xd000)
  label('proc_group');savesp(PARENTSP);get(CWD);put(PARENTCWD);call('proc_init');jp('proc_group_start')
- label('proc_init');zero();put(WORKSPACE_OWNER);put(0xc6a5);put(0xc6eb)
+ label('proc_init');zero();call('workspace_reset');put(0xc6a5);put(0xc6eb)
  for a in range(SLEEP,USED+1):put(a)
  for a in range(PARENT_PID,FG_PENDING+1):put(a)
  for state,sp,ex,mail,full,ctr,tick in SLOTS:
@@ -97,7 +97,7 @@ def build_processes(g):
  for i,n in enumerate(NAMES):
   state,sp,ex,mail,full,ctr,tick=SLOTS[i]
   label('finish_'+n);get(TEMP);put(ex);zero();put(state);put(full);ld(i+1);call('workspace_release');call('lifecycle_exit');call('wake_waiters');nextslot(i,'switch_','schedule_idle')
- label('proc_done');call('clock_stop');zero();put(GROUP);put(PID);put(WORKSPACE_OWNER);put(TERMINAL_PID);put(FG_PENDING);get(PARENTCWD);put(CWD);loadsp(PARENTSP);ld(1);ldhput(0x70);get(SLOTS[0][2]);ret()
+ label('proc_done');call('clock_stop');zero();put(GROUP);put(PID);call('workspace_reset');put(TERMINAL_PID);put(FG_PENDING);get(PARENTCWD);put(CWD);loadsp(PARENTSP);ld(1);ldhput(0x70);get(SLOTS[0][2]);ret()
  label('proc_send');put(TEMP);get(GROUP);emit(0xb7);jz('proc_fail');get(PID);emit(0xb8);jz('proc_fail');emit(0x78)
  for i,n in enumerate(NAMES):cp(i+1);jz('send_'+n)
  jp('proc_fail')

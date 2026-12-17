@@ -1,10 +1,10 @@
 {
-  "version": "0.6.5.7",
+  "version": "0.6.5.8",
   "rom": {
     "bytes": 262144,
     "banks": 16,
     "mapper": "MBC5",
-    "sha256": "5b7904370b8e64d3ac5295847f40e4e24dd4c70e68e2296281387e53e5bfb09e",
+    "sha256": "6e266ff618eb19a67aaf8bd3e424d1865c8d6dd731038c2f9df73580847b3b73",
     "legacy_directory_nodes": 64,
     "legacy_directory_capacity": 64,
     "factory_directory_nodes": 49,
@@ -12,15 +12,15 @@
     "archive": {
       "format": "RFS1",
       "index_bytes": 988,
-      "payload_bytes": 108161,
-      "padding_bytes": 119203,
+      "payload_bytes": 108229,
+      "padding_bytes": 119135,
       "font_offset": 147456,
       "font_bytes": 1024
     }
   },
   "factory_app_source": {
     "count": 49,
-    "bytes": 108161,
+    "bytes": 108229,
     "location": "Mounted immutable /usr/bin ROMFS; no demo duplicates"
   },
   "sram": {
@@ -69,8 +69,8 @@
     "group_reservations": {
       "0": "fixed kernel and active stack",
       "1": "root / foreground",
-      "2-4": "child tasks",
-      "5": "exclusive leased workspace in group",
+      "2-4": "child executable if live; otherwise loanable workspace",
+      "5": "loanable workspace in group",
       "6": "context snapshots",
       "7": "hook reservation"
     },
@@ -83,7 +83,10 @@
     "command_history_slots": 32,
     "command_history_slot_bytes": 38,
     "launch_arg_context_bytes": 152,
-    "group_workspace_bytes": 4096,
+    "group_workspace_max_bytes": 16384,
+    "group_workspace_min_at_four_tasks_bytes": 4096,
+    "workspace_owner_fixed_wram_bytes": 4,
+    "additional_workspace_owner_bytes": 3,
     "standalone_workspace_max_bytes": 20480,
     "stack_reserved_bytes": 256
   },

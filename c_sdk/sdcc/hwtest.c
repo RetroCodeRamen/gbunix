@@ -58,7 +58,8 @@ static int lease(void){
  int p=bank_alloc(),ok=1;unsigned char i;
  if(p!=5)return 0;
  for(i=0;i<32;i++)b[i]=i^0xa5;
- if(bank_write(p,4064,b,32)!=32||bank_alloc()!=-1)ok=0;
+ if(bank_write(p,4064,b,32)!=32||bank_alloc()!=4||bank_alloc()!=3||bank_alloc()!=2||bank_alloc()!=-1)ok=0;
+ if(bank_free(2)||bank_free(3)||bank_free(4))ok=0;
  for(i=0;i<32;i++)b[i]=0;
  if(bank_read(p,4064,b,32)!=32||mem_info(8)!=1)ok=0;
  for(i=0;i<32;i++)if(b[i]!=(i^0xa5))ok=0;

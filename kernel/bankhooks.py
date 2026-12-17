@@ -16,7 +16,7 @@ def build_bankhooks(g):
  label('bank_find'); get(BANK); emit(0x47); call('bank_bit'); emit(0x47); get(MASK); emit(0xa0); jz('bank_found'); get(BANK); emit(0x3c); put(BANK); cp(7); jc('bank_find'); jp('syserr')
  label('bank_found'); get(MASK); emit(0xb0); put(MASK); get(BANK); ldhput(0x70); hl(0xd000); bc(4096); label('bank_clear'); zero(); emit(0x22,0x0b,0x78,0xb1); jnz('bank_clear'); resetbank(); get(BANK); emit(0xb7); ret()
  label('sys_bank_free'); emit(0x78); put(BANK); call('bank_require'); jc('syserr'); get(GROUP_ACTIVE); emit(0xb7); jnz('workspace_free'); get(BANK); emit(0x47); call('bank_bit'); emit(0x2f,0x47); get(MASK); emit(0xa0); put(MASK); zero(); ret()
- label('workspace_free'); zero(); put(WORKSPACE_OWNER); ret()
+
  # B bank, HL offset, DE pointer in app arena, C count.
  label('sys_bank_read'); zero(); jp('bank_copy_setup'); label('sys_bank_write'); ld(1)
  label('bank_copy_setup'); put(DIR); store16(OFFSET); emit(0x7b); put(BUF); emit(0x7a); put(BUF+1); emit(0x78); put(BANK); emit(0x79); put(CNT); call('bank_require'); jc('syserr')

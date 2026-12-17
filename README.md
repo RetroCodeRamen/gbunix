@@ -8,7 +8,7 @@
 
 Part of [Retro Code Ramen](https://retrocodera.men/), my little workshop for technology from timelines that never quite happened.
 
-[Download the current alpha](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.6.5.7) · [Roadmap](docs/ROADMAP.md) · [Develop applications](c_sdk/README.md)
+[Download the current alpha](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.6.5.8) · [Roadmap](docs/ROADMAP.md) · [Develop applications](c_sdk/README.md)
 
 ## The little computer hiding inside the Game Boy
 
@@ -24,7 +24,7 @@ PocketDesk gets the teal taskbar. This one gets the dollar-sign prompt. For now,
 
 ## What works today
 
-**Alpha 0.6.5.7** adds session scrollback and 32-command history to G-Shell. B+Up/Down scrolls, Select+Up/Down recalls, clear preserves history. Init still boots the configured shell; B enters recovery, Start+Select factory mode. See [console session](docs/CONSOLE-SESSION.md) and [init](docs/INIT.md). Scripting and pipes are planned before graphics; real GBC validation is required before 0.7.
+**Alpha 0.6.5.8** adds dynamic group workspace: up to four 4 KiB pages, safe launch exhaustion and automatic lease cleanup. [Memory ownership](docs/MEMORY.md). The prior release added session scrollback and 32-command history to G-Shell. B+Up/Down scrolls, Select+Up/Down recalls, clear preserves history. Init still boots the configured shell; B enters recovery, Start+Select factory mode. See [console session](docs/CONSOLE-SESSION.md) and [init](docs/INIT.md). Scripting and pipes are planned before graphics; real GBC validation is required before 0.7.
 
 | Component | Current capabilities |
 | --- | --- |
@@ -59,12 +59,12 @@ GB/UNIX targets the **Game Boy Color**, in CGB mode, with a non-rumble MBC5 cart
 
 | Download | When to use it |
 | --- | --- |
-| [Standard ROM](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.6.5.7/gbunix-0.6.5.7.gbc) | Default 128 KiB SRAM header; detects supported smaller mappings at boot. |
-| [32 KiB ROM](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.6.5.7/gbunix-0.6.5.7-32k.gbc) | Flashcarts that require a 32 KiB save header. |
-| [G-Shell GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.6.5.7/gsh-0.6.5.7.gbx) | Standalone shell package; requires the 0.6.5.7 session API or compatible kernel. |
-| [Demo save](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.6.5.7/gbunix-0.6.5.7-demo.sav) | Optional sample files, for full 128 KiB geometry only. |
+| [Standard ROM](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.6.5.8/gbunix-0.6.5.8.gbc) | Default 128 KiB SRAM header; detects supported smaller mappings at boot. |
+| [32 KiB ROM](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.6.5.8/gbunix-0.6.5.8-32k.gbc) | Flashcarts that require a 32 KiB save header. |
+| [G-Shell GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.6.5.8/gsh-0.6.5.8.gbx) | Standalone shell package; requires the 0.6.5.7 session API or compatible kernel. |
+| [Demo save](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.6.5.8/gbunix-0.6.5.8-demo.sav) | Optional sample files, for full 128 KiB geometry only. |
 
-All factory programs are already in the ROM. A fresh save is enough to get started. To use the demo save in an emulator, close it and place a copy beside the standard ROM, renamed to match its battery-save naming convention (often gbunix-0.6.5.7.sav).
+All factory programs are already in the ROM. A fresh save is enough to get started. To use the demo save in an emulator, close it and place a copy beside the standard ROM, renamed to match its battery-save naming convention (often gbunix-0.6.5.8.sav).
 
 Back up existing saves. Use a fresh save for a different SRAM geometry and do not reuse old emulator save states. A mismatched signed filesystem is refused rather than silently reformatted.
 
@@ -75,7 +75,7 @@ G-Shell launches automatically. From the ROM recovery prompt, type `gsh` (or `/u
 The factory G-Shell is a flag-3 leader. An alternative can be built using the SDCC SDK and packed with `pack_leader`, then imported as `gsh` under `/usr/bin` using the save tool. Remove the writable shadow from recovery to reveal the immutable factory copy. With a backed-up, compatible save and the standalone release GBX:
 
 ```sh
-python3 -m tools.save_tool import old.sav gsh-0.6.5.7.gbx gsh new.sav --bin
+python3 -m tools.save_tool import old.sav gsh-0.6.5.8.gbx gsh new.sav --bin
 ```
 
 The import creates a new save and refuses to overwrite an existing output. The package needs the 0.6.5.7 console session ABI; installing it on an older kernel is unsupported.
@@ -170,7 +170,7 @@ From the repository root:
 
 ```sh
 python3 -m c_sdk.sdcc_build hello.c hello.gbx --sdcc /path/to/sdcc
-python3 -m tools.save_tool import dist/gbunix-0.6.5.7-demo.sav hello.gbx myhello new.sav --bin
+python3 -m tools.save_tool import dist/gbunix-0.6.5.8-demo.sav hello.gbx myhello new.sav --bin
 ```
 
 Close the emulator, install new.sav under the standard ROM's battery-save filename, then boot and run `myhello`. The program is native machine code loaded by the OS, with no kernel rebuild.

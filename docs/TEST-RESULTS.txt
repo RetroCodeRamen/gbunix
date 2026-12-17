@@ -45,3 +45,85 @@ PASS: PyBoy CGB boot, joypad shell, SDCC hello/data/wc/copy/cmp, full-screen men
 
 --- test_sram32 ---
 PASS: 32 KiB header, all 48 blocks, raw and filesystem trace, 32 KiB save and persisted reboot
+
+
+=== 0.6.5.8 dynamic workspace ===
+18 targeted modules returned exit status 0 on Kitsune (instruction harness and PyBoy).
+
+--- test_resources ---
+PASS: native SDCC five-bank allocation, 255-byte copies and bounds, live bank roles and stack sample, dynamic task leases, cross-task rejection, kill/exit/foreground return/bgstop cleanup and zeroed reuse.
+PASS: PyBoy real CGB mapping, native dynamic bank lease contention, shell inspection and release.
+Exit status: 0
+
+--- test_state ---
+PASS: shared fixed WRAM ranges, boot ownership flags and terminal access matrix.
+Exit status: 0
+
+--- test_lifecycle ---
+PASS: native parent/child/grandchild, bounded copied arguments, foreground handoff, status, invalid launch, descriptor cleanup, forced exit, full slots and shell recovery.
+Exit status: 0
+
+--- test_spawn ---
+PASS: dynamic child argv, malformed/short/extra image rejection, repeated spawn, mailbox/descriptor inspection, permission checks, natural exit and kill, palette validation, per-cell permissions, actual launch names and restoration.
+Exit status: 0
+
+--- test_processes ---
+PASS: actual SDCC task groups, round-robin yields, private code/data/stack/descriptors and CWD, full/empty mailbox semantics, root/peer exit ordering, nested explicit exit, invalid outside calls, repeat launch, reset recovery.
+Exit status: 0
+
+--- test_background ---
+PASS: persistent background shell contexts, independent launch CWDs and file offsets, suppressed output, blocking workers, attached foreground app, exit/kill, mutation guard, reset recovery, stop and filesystem integrity.
+Exit status: 0
+
+--- test_blocking ---
+PASS: blocking receive, message 255, waitpid, timed sleep, idle tick accounting, wake on send/exit, kill sleeping/blocked tasks, PID reuse, deadlock abort and shell recovery.
+Exit status: 0
+
+--- test_gsh ---
+PASS: independent interactive shell, argv, status, cwd, directory/file builtins, background, EOF, recovery, replaceable executable.
+Exit status: 0
+
+--- test_gsh_pyboy ---
+PASS: PyBoy CGB boot, on-screen keyboard, G-Shell, native child args, recovery.
+Exit status: 0
+
+--- test_console_session ---
+PASS: 100-line ring, wrap/eviction, viewport bounds, exact-width output, 32-entry history, restored draft, context-bank isolation, child/stream history exclusion.
+Exit status: 0
+
+--- test_console_session_pyboy ---
+PASS: PyBoy persistent terminal, scroll chords, history recall, draft, edit and submit, circular eviction, clear preserves history, recovery.
+Exit status: 0
+
+--- test_init ---
+PASS: automatic G-Shell, no init slot, config path and CRLF, alternate shell, default override, malformed config/image, missing shell, exit status, reset and manual safe recovery, capability contract.
+Exit status: 0
+
+--- test_init_pyboy ---
+PASS: PyBoy 128 KiB auto boot, ready power cycle, persistent config, missing shell fallback, manual recovery and relaunch.
+PASS: PyBoy -32k auto boot, ready power cycle, persistent config, missing shell fallback, manual recovery and relaunch.
+Exit status: 0
+
+--- test_virtualfs ---
+PASS: compact font equivalence, live CPU/ROM/memory/process files, chunked native reads/EOF/seek, device permission probes, 600-byte zero/null I/O, shell safeguards, live status and unchanged SRAM.
+Exit status: 0
+
+--- test_bankhooks ---
+PASS: five zeroed data banks, page isolation and boundaries, exhaustion/free/reuse, fixed ABI calls, hook activation and rollback, native output, factory bypass, reset during hook and boot.
+Exit status: 0
+
+--- test_banked ---
+PASS: nested far calls, bank 1 re-entry, terminal hooks from overlays, 24 KiB image, code-bank protection, malformed images, allocation cleanup, reset recovery.
+Exit status: 0
+
+--- test ---
+PASS: 29 new VFS shell checks, root/bin scrollback, ROM write protection via ABI, writable mounts, 255-byte reads/writes and EOF, highest extent isolation, longer scripts and overflow guard.
+PASS: ROM header/checksums, boot, VRAM banner, keyboard and joypad command entry; 41 shell cases; nested directories, script execution, persistence, full storage and scrollback, fixed-address ABI descriptor allocation/read/write/EOF/overflow/truncate/close/errors.
+Exit status: 0
+
+--- test_pyboy ---
+PASS: PyBoy CGB boot, joypad shell, SDCC hello/data/wc/copy/cmp, full-screen menu, cooperative scheduler and IPC, four-task GBTop, timed sleep, measured idle ticks, active share view, per-cell CGB bars, CPU sort, process details, selective kill and custom app, persistent shell jobs and GBTop attachment, linked streams and formatting, editor, SRAM file write/read and persisted reboot.
+Exit status: 0
+
+Independent clean-directory rebuild: all native apps, both ROM profiles, both demo/full saves, ROM manifest and symbols byte-identical.
+Integrated hwtest: updated WRAM lease row passed in actual PyBoy; complete hardware diagnostic and screenshot not run for this slice (Pillow unavailable for screenshot). Physical validation pending.

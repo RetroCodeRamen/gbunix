@@ -8,7 +8,8 @@ CURRENT_PID = 0xc681
 BACKGROUND_ACTIVE = 0xc6d0
 FOREGROUND_ATTACHED = 0xc6d1
 NATIVE_ACTIVE = 0xcb69
-WORKSPACE_OWNER = 0xcb7d
+WORKSPACE_OWNER = 0xcb7d  # bank 5
+WORKSPACE_EXTRA = 0xc9e4  # banks 2, 3, 4
 PARENT_PID = 0xc9a8
 TERMINAL_PID = 0xc9ac
 SPAWN_MODE = 0xc9ad
@@ -47,6 +48,7 @@ REGIONS = (
     ("process lifecycle", PARENT_PID, LAUNCH_ARGS + 38),
     ("init status", INIT_CAPS, INIT_READY + 1),
     ("console session", CONSOLE_HEAD, HIST_NAV + 1),
+    ("additional workspace owners", WORKSPACE_EXTRA, WORKSPACE_EXTRA + 3),
     ("active stack", 0xcf00, 0xd000),
 )
 

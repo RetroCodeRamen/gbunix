@@ -23,3 +23,6 @@ Run `python -m tests.test_init /path/to/sdcc` for the instruction-level boot sup
 ## Console session (0.6.5.7)
 
 Run python -m tests.test_console_session and python -m tests.test_console_session_pyboy (PyBoy). The former checks ring and history boundaries, context memory and child exclusion; the latter uses real joypad chords, draft recall and suffix editing, output wrap and clear. Physical testing remains a gate before graphics.
+
+## Dynamic workspace (0.6.5.8)
+Run python -m tests.test_resources /path/to/sdcc for compiled allocation/exhaustion, live-data preservation across failed spawn, ownership, multiple leases, and cleanup tests in the instruction harness and PyBoy. Run tests.test_hwtest for the integrated cartridge self-test.

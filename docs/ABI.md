@@ -319,3 +319,19 @@ A flag-3 single-bank leader (or a native task already in a group) can launch an 
 On success terminal ownership transfers to the new PID immediately; the caller should waitpid on that PID. This works recursively within the four-slot scheduler. An exited foreground slot is reserved until its parent collects the status. Wait checks the parent link, not just a PID number. Legacy exited status remains readable until slot reuse. Return, explicit exit and permitted kill restore ownership to the parent or recovery context, release the workspace, clear descriptor/mailbox state, and wake a blocked waiter. Kill returns status 143; PID 1 can kill other tasks and a nested parent can kill its own child. Orphans are reparented to the live root or detached if none exists. Persistent ROM shell jobs retain their detached semantics.
 
 Drawing, palette, key and line-input services use the foreground PID. The line-input buffer is reset on handoff and restoration; display contents are shared rather than snapshotted. Dynamic background output is suppressed; legacy prelinked pairs retain shared text output when no foreground child owns the terminal. The scheduler is still cooperative; blocking joypad input does not run other tasks. Trusted native code has no hardware memory protection. Legacy spawn(path) remains root-only and passes empty argument text. GBUFS format and GBX ABI header remain unchanged. Independent G-Shell and boot-time selection are not yet implemented.
+
+## 0.6.5.5: independent G-Shell and shared console services
+
+78 jump-table entries; GBUFS format 10 and GBX ABI header unchanged. New SDCC call(0) entries:
+
+| Address | Function | Result |
+|---|---|---|
+| 30DB | int chdir(const char *path) | 0 / -1 |
+| 30DE | int mkdir(const char *path) | 0 / -1 |
+| 30E1 | int gb_console_pwd(void) | 0 / -1 |
+| 30E4 | int gb_console_list(const char *path) | 0 / -1 |
+| 30E7 | int gb_console_reset(void) | 0 / -1 |
+
+Directory changes use the current process CWD. mkdir uses normal VFS policy. The three console calls require terminal ownership. pwd and list write to the kernel console buffer without invoking recovery command parsing; reset clears output, cursor and viewport. The shared input renderer is used by both recovery and native stdin. G-Shell itself is a separate SDCC-compiled flag-3 executable, with no calls to private ROM dispatch or direct kernel memory addresses. The factory path is /usr/bin/gsh (the current writable-overlay mount), and an SRAM file of the same name shadows it. The existing /bin directory remains reserved for ROM recovery records. Shell selection and boot init follow in 0.6.5.6.
+
+Limitations: one 37-byte input line; arguments split on whitespace, no shell expansions or pipes. Background launch uses the legacy no-argument spawn and progresses at cooperative scheduling points, not while stdin blocks. G-Shell reaps finished background jobs before launching another process to avoid stale PID reuse; live jobs are killed when the shell exits. Foreground launch accepts only single-bank flag-0/1 child images, not nested process-group leaders. Cat renders at most 608 bytes per invocation. Scrollback is per command until 0.6.5.7.

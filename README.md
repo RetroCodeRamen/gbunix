@@ -8,7 +8,7 @@
 
 Part of [Retro Code Ramen](https://retrocodera.men/), my little workshop for technology from timelines that never quite happened.
 
-[Download the current alpha](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.6.5.4) · [Roadmap](docs/ROADMAP.md) · [Develop applications](c_sdk/README.md)
+[Download the current alpha](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.6.5.5) · [Roadmap](docs/ROADMAP.md) · [Develop applications](c_sdk/README.md)
 
 ## The little computer hiding inside the Game Boy
 
@@ -24,12 +24,12 @@ PocketDesk gets the teal taskbar. This one gets the dollar-sign prompt. For now,
 
 ## What works today
 
-**Alpha 0.6.5.4** gives native applications a foreground child lifecycle: launch an independent GBX with arguments, wait for its exit status and take the terminal back. Continuing the structural series developed from 0.6.9, this is the groundwork for G-Shell as an ordinary executable. The four-part version number marks a refactoring series, not a rollback. The goal is to untangle the kernel, shell, terminal and hardware services before building the graphical environment.
+**Alpha 0.6.5.5** introduces G-Shell (pronounced G Shell), an independently compiled native executable with its own command parser, directory and file builtins, native foreground launch, argument passing and exit status. Type `gsh` in the immutable ROM recovery shell to start it. The factory copy lives at `/usr/bin/gsh`; a writable executable at the same path shadows it without reflashing. The next slice adds init and automatic shell selection. The four-part version number marks the structural refactoring series developed after 0.6.9, not a rollback.
 
 | Component | Current capabilities |
 | --- | --- |
-| Kernel and applications | Native system calls, GBX executable loader, banked code and data; 48 factory executables in ROM under /usr/bin. |
-| Shell | ROM-resident command interpreter, PATH lookup, simple scripts, on-screen keyboard and 32-line per-command output buffer. |
+| Kernel and applications | Native system calls, GBX executable loader, banked code and data; 49 factory executables in ROM under /usr/bin. |
+| Shell | Independent G-Shell native executable; immutable ROM recovery interpreter; PATH lookup, joypad keyboard and 32-line per-command output buffer. |
 | Processes | Up to four cooperative task contexts, background jobs, timed sleep, blocking receive, parent/child relationships, foreground execution with arguments, exit status, terminal ownership handoff and byte-mailbox IPC. |
 | Storage | [GBUFS](docs/GBUFS.md), a hierarchical filesystem combining immutable ROM resources and writable SRAM; binary files, inline data, chained blocks and journaled file publication. |
 | Recovery | Writable overlays for supported system resources, revision history, rollback and immutable factory recovery. |
@@ -38,7 +38,7 @@ PocketDesk gets the teal taskbar. This one gets the dollar-sign prompt. For now,
 | Utilities | Native text editor, GBTop process monitor, file utilities and selected FUZIX adaptations. |
 | Devices | Live /proc resource and process views, null/zero devices, experimental 255-byte infrared file transfer (digital loopback tested). |
 
-The scheduler is cooperative, not preemptive. Native code is trusted and has no hardware memory protection. The shell is not yet independently executable.
+The scheduler is cooperative, not preemptive. Native code is trusted and has no hardware memory protection. G-Shell is independently executable; boot still enters the ROM recovery shell. The scheduler does not progress background tasks during blocking keyboard input.
 
 <table>
   <tr>
@@ -59,13 +59,26 @@ GB/UNIX targets the **Game Boy Color**, in CGB mode, with a non-rumble MBC5 cart
 
 | Download | When to use it |
 | --- | --- |
-| [Standard ROM](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.6.5.4/gbunix-0.6.5.4.gbc) | Default 128 KiB SRAM header; detects supported smaller mappings at boot. |
-| [32 KiB ROM](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.6.5.4/gbunix-0.6.5.4-32k.gbc) | Flashcarts that require a 32 KiB save header. |
-| [Demo save](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.6.5.4/gbunix-0.6.5.4-demo.sav) | Optional sample files, for full 128 KiB geometry only. |
+| [Standard ROM](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.6.5.5/gbunix-0.6.5.5.gbc) | Default 128 KiB SRAM header; detects supported smaller mappings at boot. |
+| [32 KiB ROM](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.6.5.5/gbunix-0.6.5.5-32k.gbc) | Flashcarts that require a 32 KiB save header. |
+| [G-Shell GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.6.5.5/gsh-0.6.5.5.gbx) | Standalone shell package; requires the new console ABI in 0.6.5.5 or compatible kernel. |
+| [Demo save](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.6.5.5/gbunix-0.6.5.5-demo.sav) | Optional sample files, for full 128 KiB geometry only. |
 
-All factory programs are already in the ROM. A fresh save is enough to get started. To use the demo save in an emulator, close it and place a copy beside the standard ROM, renamed to match its battery-save naming convention (often gbunix-0.6.5.4.sav).
+All factory programs are already in the ROM. A fresh save is enough to get started. To use the demo save in an emulator, close it and place a copy beside the standard ROM, renamed to match its battery-save naming convention (often gbunix-0.6.5.5.sav).
 
 Back up existing saves. Use a fresh save for a different SRAM geometry and do not reuse old emulator save states. A mismatched signed filesystem is refused rather than silently reformatted.
+
+### G-Shell
+
+Type `gsh` (or `/usr/bin/gsh`) and press Start. Use `help`, `pwd`, `cd`, `ls`, `mkdir`, `cat`, `echo`, `clear`, `status`, `jobs`, `wait PID`, and `exit`. Bare native commands resolve under `/usr/bin`; explicit paths also work. Use `command &` for an argument-free background job. B + Start exits on EOF. The 37-byte line limit, whitespace-only argument splitting, bounded cat output, and per-command scroll buffer are current alpha restrictions. The shell has no pipes, redirection, quoting or general environment variables yet.
+
+The factory G-Shell is a flag-3 leader. An alternative can be built using the SDCC SDK and packed with `pack_leader`, then imported as `gsh` under `/usr/bin` using the save tool. Remove the writable shadow from recovery to reveal the immutable factory copy. With a backed-up, compatible save and the standalone release GBX:
+
+```sh
+python3 -m tools.save_tool import old.sav gsh-0.6.5.5.gbx gsh new.sav --bin
+```
+
+The import creates a new save and refuses to overwrite an existing output. The package needs the 0.6.5.5 console ABI; installing it on an older kernel is unsupported.
 
 ### First commands
 
@@ -153,7 +166,7 @@ From the repository root:
 
 ```sh
 python3 -m c_sdk.sdcc_build hello.c hello.gbx --sdcc /path/to/sdcc
-python3 -m tools.save_tool import dist/gbunix-0.6.5.4-demo.sav hello.gbx myhello new.sav --bin
+python3 -m tools.save_tool import dist/gbunix-0.6.5.5-demo.sav hello.gbx myhello new.sav --bin
 ```
 
 Close the emulator, install new.sav under the standard ROM's battery-save filename, then boot and run `myhello`. The program is native machine code loaded by the OS, with no kernel rebuild.

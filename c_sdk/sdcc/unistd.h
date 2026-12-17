@@ -16,6 +16,8 @@
 #define gb_raw_canwrite ((int (*)(const char *))0x30bdu)
 #define gb_publish ((int (*)(const char *,const char *))0x30c3u)
 #define gb_raw_resolve ((int (*)(const char *))0x3078u)
+#define chdir ((int (*)(const char *))0x30dbu)
+#define mkdir ((int (*)(const char *))0x30deu)
 int open(const char *,int);
 int close(int);
 int read(int,void *,unsigned int);

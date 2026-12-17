@@ -193,3 +193,7 @@ Use process.h, compile the child with the argv profile if it needs arguments, an
     int status = waitpid(pid);
 
 The calling task regains terminal services when the child exits. Arguments are bounded to 37 bytes, split on spaces by the SDCC startup. PROC_PARENT exposes the parent PID. See docs/ABI.md for ownership, slot reservation and persistent background semantics.
+
+## Independent G-Shell (0.6.5.5)
+
+The native shell source is `sdcc/gsh.c`. It is linked in one application bank and marked as a flag-3 process leader, just like other native launchers. Build with `build_sdcc_apps.py --sdcc /path/to/sdcc`; the resulting `apps/gsh` is itself a GBX package. It uses public SDCC calls only: chdir/mkdir from unistd.h, gb_console_pwd/list/reset from gbunix.h, and spawn_fg/waitpid from process.h. New calls occupy 30DB–30E7. See docs/ABI.md for return values and limits. The factory /usr/bin/gsh is shadowable by a writable file at the same path. The ROM recovery command interpreter is independent of this binary. Boot selection comes in the next slice.

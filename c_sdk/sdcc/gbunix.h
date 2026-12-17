@@ -21,4 +21,8 @@
 #define gb_rowcolor ((int (*)(unsigned int,unsigned int))0x30abu)
 #define gb_cellcolor ((int (*)(unsigned int,unsigned int,unsigned int))0x30b7u)
 #define gb_rom_read ((int (*)(unsigned int,unsigned int,void *,unsigned int))0x30c0u)
+/* Text console services; foreground terminal owner only. */
+#define gb_console_pwd ((int (*)(void))0x30e1u)
+#define gb_console_list ((int (*)(const char *))0x30e4u)
+#define gb_console_reset ((int (*)(void))0x30e7u)
 #endif

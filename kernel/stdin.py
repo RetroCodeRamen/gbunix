@@ -23,5 +23,5 @@ def build_stdin(g):
  label('stdin_finish'); zero(); put(LEN); put(CMD); call('stdin_release'); call('stdin_draw'); ret()
  label('stdin_release'); call('stdin_frame'); call('joy'); emit(0xb7); jnz('stdin_release'); ret()
  label('stdin_frame'); label('stdin_wait_visible'); ldhget(0x44); cp(144); jnc('stdin_wait_visible'); label('stdin_wait_blank'); ldhget(0x44); cp(144); jc('stdin_wait_blank'); ret()
- label('stdin_draw'); call('console_tail'); call('drawui'); ld(62); put(SCREEN+180); copy('stdin_submit_control',SCREEN+320); copy('stdin_control',SCREEN+340); call('render'); ret()
+ label('stdin_draw'); call('console_tail'); call('console_draw_input'); ld(62); put(SCREEN+180); copy('stdin_submit_control',SCREEN+320); copy('stdin_control',SCREEN+340); call('render'); ret()
  string('stdin_submit_control','A:TYPE B:DEL ST:OK'); string('stdin_control','SEL:PAGE B+ST:EOF')

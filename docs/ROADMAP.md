@@ -42,6 +42,7 @@ Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-le
 | 0.6.5.2 | Shared kernel state and selected WRAM reservations | Implemented |
 | 0.6.5.3 | Terminal service boundary | Implemented |
 | 0.6.5.4 | Native foreground child lifecycle | Implemented |
+| 0.6.5.5 | Independent G-Shell GBX, replaceable via writable overlay | Implemented |
 | 0.7 | Graphics, windowing and graphical desktop | Planned |
 | 0.8 | Serial, programmable IR, hardware control and GB Dock | Planned |
 | 0.9 | Native assembler, linker, C-subset compiler and IDE | Planned |
@@ -275,8 +276,8 @@ This series follows 0.6.9, not a rollback. Historical tags remain intact. This s
 - 0.6.5.2: centralize shared ownership state, validate selected WRAM reservations and test terminal ownership (implemented).
 - 0.6.5.3: terminal service boundary, retain 32 lines (implemented).
 - 0.6.5.4: native process execution and lifecycle (implemented).
-- 0.6.5.5: independent G-Shell executable.
-- 0.6.5.6: init and configurable default shell; immutable recovery.
+- 0.6.5.5: independent G-Shell executable (implemented; manual launch, writable override).
+- 0.6.5.6: simple init, configurable default shell, initial device capability discovery with bounded timeout, keyboard-ready terminal layout, optional service startup, immutable recovery. Init should relinquish its application slot before launching the shell. Physical dock support follows in 0.8; kernel device events handle hotplug without shell restart.
 - 0.6.5.7: session scrollback, command history and editing.
 - 0.6.5.8: structural integration and validation.
 - 0.7: native graphics, primitives, events, windowing, C SDK, optional desktop shell, file manager, launcher, editor.

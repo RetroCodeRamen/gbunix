@@ -25,3 +25,8 @@ def build_terminal(g):
  emit(0x2a,0x57,0x7e,0xb7); jnz('term_sdcc_fail'); emit(0x7a); call('term_cell'); jc('term_sdcc_fail'); de(0); ret()
  label('term_sdcc_key'); call('term_key'); jc('term_sdcc_fail'); emit(0x5f,0x16,0); ret()
  label('term_sdcc_fail'); de(0xffff); ret()
+
+ # Public console services; directory rendering does not invoke shell dispatch.
+ label('sd_console_pwd'); call('terminal_owner'); jc('sd_fail'); call('console_pwd'); de(0); ret()
+ label('sd_console_list'); call('terminal_owner'); jc('sd_fail'); hl(2); emit(0x39,0x2a,0x66,0x6f); call('console_list'); jp('sd_result')
+ label('sd_console_reset'); call('terminal_owner'); jc('sd_fail'); call('clearout'); de(0); ret()

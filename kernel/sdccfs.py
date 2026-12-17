@@ -2,7 +2,7 @@
 def build_sdccfs(g):
  globals().update(g)
  # DE result, 0..255 or -1. All native registers volatile.
- for name,target in [('sd_open','sys_open'),('sd_create','sys_create'),('sd_resolve','resolve')]:
+ for name,target in [('sd_open','sys_open'),('sd_create','sys_create'),('sd_resolve','resolve'),('sd_chdir','sys_chdir'),('sd_mkdir','sys_mkdir')]:
   label(name); hl(2); emit(0x39,0x2a,0x66,0x6f); call(target); jp('sd_result')
  def fd():
   hl(2); emit(0x39,0x2a,0x47,0x2a,0xb7); jnz('sd_fail')

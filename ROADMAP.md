@@ -22,11 +22,12 @@ Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-le
 | 0.4.5 | SDCC argv, file descriptor bridges, two migrated FUZIX adaptations and new sum port | Implemented |
 | 0.4.6 | Compact SDCC images, linked libc, FILE/formatting, editor, SDCC uniq | Implemented |
 | 0.5 | Cooperative scheduler and IPC | Next |
-| 0.6 | Serial and IR device drivers, DEVFS, PROCFS, file/patch transport with ACK and retries, optional external storage | Planned |
+| 0.6 | Local device/VFS interfaces, DEVFS, PROCFS, hardware-independent I/O, serial/IR primitives where useful | Planned |
 | 0.7 | Native graphical toolkit | Planned |
 | 0.8 | Public SDK, desktop cross-compiler/runtime | Planned |
 | 0.9 | On-device programming | Planned |
-| 1.0 | Stable operating environment | Planned |
+| 1.0 | Stable standalone operating environment | Planned |
+| Later / hardware expansion | ESP32 link-port adapter, socket offload, network applications and external peripherals | Deferred until hardware is available |
 
 ## 0.2.2 acceptance criteria — writable system covers
 
@@ -59,7 +60,7 @@ The standard build uses a 32 KiB ROM and declares 128 KiB battery-backed SRAM wi
 
 - 240 reusable 512-byte blocks span SRAM banks 1–15, shared by regular files and staged/active covers. Bank 0 preserves metadata and old migration extents. One-block/255-byte payload and 24-record limits remain. Next extend metadata capacity, chain blocks with 16-bit offsets and lengths, and reclaim old extents after migration support is stable. Add integrity checking/rebuilding of allocation metadata.
 - Full replacement covers work through the VFS and ABI; immutable ROM view, explicit staging/activation, factory restore, and checksum fallback work. Prior active non-factory revisions are released; no historical rollback yet. Add revision retention, strong checksums, redundant commit records, recovery boot chord, and fault-injection tests in 0.2.3.
-- IR transport v0 uses bounded pulse-pair frames with length and CRC-8. Digital loopback passes, physical range and timing remain untested. For 0.6: expose `/dev/ir`, introduce packet version/type/sequence, acknowledgements and retry, chunked transfers for larger files, discovery and explicit patch import/export. Never auto-activate incoming files. Consider normal/double-speed compensation and real-hardware timing calibration.
+- IR transport v0 uses bounded pulse-pair frames with length and CRC-8. Digital loopback passes, physical range and timing remain untested. For the device layer, expose `/dev/ir` where useful. Reliable packet framing, acknowledgements, retries, larger transfers, discovery and patch import/export may be deferred until the transport hardware is ready. Never auto-activate incoming files. Consider normal/double-speed compensation and real-hardware timing calibration.
 - No arbitrary ROM overlay execution yet. Loader will need a mapped ROM path, executable WRAM reservation and 9-bit bank-aware access.
 
 ## 0.2.3 delivered / deferred
@@ -148,3 +149,7 @@ Eight actual SDCC programs, 34 native apps overall. Conventional argument startu
 ## 0.4.6 outcome
 
 Compact SDCC GBX payloads, dynamic code/data layout, separately compiled indexed libc archive, unbuffered FILE streams and bounded variadic printf/snprintf. Native 200-byte text editor and migrated FUZIX-derived uniq. Default and complete saves separate to leave directory capacity. No new upstream source port, ROM-resident application loader, general allocator or full POSIX added in this slice. Prioritize process state, stack architecture and cooperative scheduler before expanding applications further.
+
+## Networking and external hardware policy
+
+Networking is optional and is not a prerequisite for 1.0. GB/UNIX must remain fully useful offline on a stock Game Boy Color with its supported cartridge. Prioritize process management, IPC, local filesystem/device interfaces, terminal and graphics, and the SDK. Generic descriptor ownership, blocking/wakeup semantics and a byte-stream device abstraction should accommodate future transports without implementing network protocols now. The planned ESP32 link-port accessory will own Wi-Fi, TCP/IP, DNS, DHCP, TLS and socket buffers. GB/UNIX will eventually expose a small socket-like API over a framed, flow-controlled synchronous serial protocol, with disconnect/error handling and a mock transport for tests. Do not commit to packet formats, timing, pinout or a native TCP/IP stack before the accessory is prototyped. A native stack is only worth revisiting for a raw-packet network adapter or an explicit educational goal. Existing IR functionality remains; expanded transport is optional and hardware-gated. No release tag or executable change is needed for this roadmap decision.

@@ -3,7 +3,7 @@
 from test import CPU, sym
 from test_slice import abi, block
 J=0x1d00; H=0x1d10; P=0x1f00; MAP=0x1c10
-PATH='/boot/version'; FACTORY='GB/UNIX alpha 0.6.9'
+PATH='/boot/version'; FACTORY='GB/UNIX 0.6.5.1'
 def stage(c,value,path=PATH):
  assert c.command('write new '+value)=='Saved.'
  assert c.command('patch stage '+path+' new')=='Patch staged.'
@@ -32,7 +32,7 @@ def main():
  assert c.command('patch rollback '+PATH+' 1')=='No saved revision.'
  c=CPU(c.sram).boot();assert c.command('cat '+PATH)=='four'
  d=CPU(bytearray(c.sram));d.buttons=0xc0;d.boot();assert d.command('cat '+PATH)==FACTORY
- assert abi(d,0,path=PATH)==(0,0);assert abi(d,1,count=255)==(19,0);assert d.m[0xc900:0xc913]==FACTORY.encode();assert abi(d,3)==(0,0)
+ assert abi(d,0,path=PATH)==(0,0);assert abi(d,1,count=255)==(len(FACTORY),0);assert d.m[0xc900:0xc900+len(FACTORY)]==FACTORY.encode();assert abi(d,3)==(0,0)
  assert d.command('patch normal')=='Covers enabled.';assert d.command('cat '+PATH)=='four'
  assert d.command('patch safe')=='Factory mode: ON.';assert d.command('cat '+PATH)==FACTORY
  assert d.command('patch normal')=='Covers enabled.'

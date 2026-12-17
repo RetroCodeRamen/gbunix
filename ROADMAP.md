@@ -38,13 +38,13 @@ Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-le
 | 0.6.7 | Independent GBUFS/SRAM probes and failure codes after physical storage failure | Implemented; physical retest pending |
 | 0.6.8 | Detailed on-device storage failure trace | Implemented; hardware result pending |
 | 0.6.9 | Adaptive SRAM geometry and capacity-bounded GBUFS | Implemented; physical retest pending |
-| 0.6.10 | Device ownership, local I/O contracts and graphics preparation | Deferred until physical retest |
-| 0.7 | Native graphical toolkit using both VRAM banks, palette/tile/sprite allocation | Planned |
-| 0.8 | Public SDK, desktop toolchain, native SM83 assembler, linker and GBX packaging | Planned |
-| 0.9 | On-device editor and native C-subset compiler targeting SM83 | Planned |
-| 1.0 | Stable standalone operating and native development environment | Planned |
+| 0.6.5.1 | Structural audit: source module separation (after 0.6.9) | Implemented |
+| 0.7 | Graphics, windowing and graphical desktop | Planned |
+| 0.8 | Serial, programmable IR, hardware control and GB Dock | Planned |
+| 0.9 | Native assembler, linker, C-subset compiler and IDE | Planned |
+| 1.0 | Stable standalone OS, native development and validated optional dock | Planned |
 | Post-1.0 | Expand native C coverage; attempt compiler self-hosting | Research goal |
-| Later / hardware expansion | ESP32 link-port adapter, socket offload, network applications and external peripherals | Deferred until hardware is available |
+| Later / hardware expansion | Custom cartridge | Deferred |
 
 ## 0.2.2 acceptance criteria — writable system covers
 
@@ -262,3 +262,18 @@ Standalone five-bank allocator exposed to SDCC, exclusive group bank-5 lease, cl
 ### Pre-1.0 development policy clarification
 
 All alpha test volumes are disposable. We can wipe and rebuild test storage, replace formats, ABIs and internal designs freely until 1.0; do not constrain new architecture to preserve disposable alpha test data. The integrated hwtest app runs against the regular kernel and may use disposable scratch files. No separate test image is required. Review compatibility at 1.0.
+
+
+## Current roadmap override — 0.6.5.x structural series
+
+This series follows 0.6.9, not a rollback. Historical tags remain intact. This section supersedes older forward-looking plans.
+
+- 0.6.5.1: separate boot, shell UI, console core, command dispatch and SRAM geometry emitters.
+- 0.6.5.2: audit shared state, memory ownership, console interfaces and process execution.
+- 0.6.5.3: session-wide scrollback (target 128 lines), command history (32 commands initially), line editing and history navigation, subject to WRAM budget.
+- 0.6.5.4 onward: independent default gsh executable, boot selection, foreground process lifecycle and alternate shells; retain immutable recovery shell.
+- 0.7: native graphics, primitives, events, windowing, C SDK, optional desktop shell, file manager, launcher, editor.
+- 0.8: link-port driver, programmable IR sensor/LED, reliable GBC-to-GBC IR transfers, GB Dock firmware/protocol, I2C keyboard/mouse, storage, networking and physical integration. Dock hotplug must hide the on-screen keyboard only when a physical keyboard is available, reclaim the display, map buttons to secondary functions, support Up/Down command history and independent scrolling, restore handheld input on disconnect. Verify electrical levels and synchronous serial timing.
+- 0.9: native assembler/linker, GBX packaging, C-subset compiler and integrated editor; works without dock.
+- 1.0: standalone operation AND working optional GB Dock are release gates, with physical validation and compatibility review.
+- Later: flashcart firmware research and custom cartridge.

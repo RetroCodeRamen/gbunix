@@ -1,10 +1,10 @@
 {
-  "version": "0.6.9",
+  "version": "0.6.5.1",
   "rom": {
     "bytes": 262144,
     "banks": 16,
     "mapper": "MBC5",
-    "sha256": "4fc4d38a2e58de005f02cf29d8b2f23bcff9dc8d048e2dce571c83d13e006188",
+    "sha256": "028cd41ed03002c6ceb2bf7e194d5249cdf440e40cae31638c2ed1d829101bc5",
     "legacy_directory_nodes": 64,
     "legacy_directory_capacity": 64,
     "factory_directory_nodes": 48,
@@ -33,34 +33,7 @@
     "directory_bytes": 7168,
     "max_file_bytes": 65520,
     "save_format": 10,
-    "inline_file_bytes": 47,
-    "supported_geometries": [
-      {
-        "bytes": 8192,
-        "banks": 1,
-        "blocks": 0,
-        "block_payload_bytes": 0
-      },
-      {
-        "bytes": 32768,
-        "banks": 4,
-        "blocks": 48,
-        "block_payload_bytes": 24192
-      },
-      {
-        "bytes": 65536,
-        "banks": 8,
-        "blocks": 112,
-        "block_payload_bytes": 56448
-      },
-      {
-        "bytes": 131072,
-        "banks": 16,
-        "blocks": 240,
-        "block_payload_bytes": 120960
-      }
-    ],
-    "geometry_detection": "Two-address boot probe; cached capacity; 32 KiB header caps at four banks"
+    "inline_file_bytes": 47
   },
   "saves": {
     "demo": {

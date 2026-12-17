@@ -1,0 +1,16 @@
+# Structural audit — 0.6.5.1
+
+Baseline: 0.6.9 (00e6f19). Four-part numbering denotes a structural series, not a rollback.
+
+| Module | Responsibility |
+|---|---|
+| kernel_boot.py | Boot, display initialization, SRAM validation, recovery |
+| shell_ui.py | ROM shell main loop, input and command entry |
+| console_core.py | Keyboard layout, rendering, output buffer and scrollback |
+| shell_dispatch.py | Command parsing and selected built-ins |
+| sram_geometry.py | Probe/restore and capacity bounds |
+| build.py | Assembly emitter, memory map, filesystem, remaining commands and composition |
+
+Before renumbering, both ROMs, symbols and manifest matched 0.6.9 byte-for-byte. Emission order and shared labels are unchanged. Source separation is not runtime separation: the ROM shell still shares the kernel context; console still has a 32-line per-command buffer. No replaceable native shell or new graphics API yet. Modules share the existing emitter context.
+
+Next audit: inventory cross-module calls and WRAM; separate console and shell interfaces, budget 128 lines and 32 commands; implement native foreground spawn/wait/exit and boot shell selection with immutable recovery; then graphics and generic input. No flashcart changes.

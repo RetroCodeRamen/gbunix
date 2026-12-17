@@ -10,8 +10,8 @@ Stock Game Boy Color (GBC), SM83 CPU at normal speed (~4.19 MHz), 32 KiB WRAM, 1
 |---|---|
 | 0.6.x | More directory capacity, streaming files, robust recovery, bank ownership and bounded working memory |
 | 0.7 | Native editor/terminal improvements and graphics APIs |
-| 0.8 | Public SDK, native SM83 assembler, symbols/labels, relocations, linker and GBX writer |
-| 0.9 | Native C-subset compiler, diagnostics, on-device source editing and build workflow |
+| 0.8 | Hardware control and optional GB Dock |
+| 0.9 | Native assembler, linker, GBX writer, C-subset compiler and on-device build workflow |
 | 1.0 | Verified standalone edit/compile/link/save/run workflow and stable documented toolchain ABI |
 | Post-1.0 | More complete C, optimization, multi-module/banked code and compiler self-hosting research |
 

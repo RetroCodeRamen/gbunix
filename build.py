@@ -49,7 +49,7 @@ def node(name,parent=ROOT,kind=2,text=''):
  i=N+len(romnodes); romnodes.append((name,parent,kind,text)); return i
 BIN=node('bin'); BOOT=node('boot'); LIB=node('lib'); ETC=node('etc'); USR=node('usr'); USRBIN=node('bin',USR); DEV=node('dev'); PROC=node('proc')
 for command in COMMANDS: node(command,BIN,1,'builtin '+command)
-node('version',BOOT,1,'GB/UNIX alpha 0.6.9')
+node('version',BOOT,1,'GB/UNIX 0.6.5.1')
 node('kernel.info',BOOT,1,'SM83 ROM kernel; ABI 4')
 node('abi',LIB,1,'CALL $3000; 71 entry points; ABI 4')
 node('README',DEV,1,'Character devices: null, zero.')
@@ -82,73 +82,16 @@ JOURNAL=0xbd00; HISTORY=0xbd10; SAFE=0xcb19; HISTSEL=0xcb1a; HSTATE=0xcb20; HVIC
 # 240 allocatable 512-byte blocks in SRAM banks 1..15. Bank 0 stays metadata.
 CAPEND=0xcb7e; CAPBANKS=0xcb7f; MAP=0xbc10; PATCH=0xbf00; CACHE=0xcd00; DLENHI=0xcb51; DLEN=0xcb00; SLOT=0xcb01; DID=0xcb02; DBASE=0xcb03; DOFF=0xcb04; OLD_SLOT=0xcb05; PATCHID=0xcb06; SOURCE=0xcb07; PMODE=0xcb08; PNEW=0xcb09; POLD=0xcb0a; CHECK=0xcb0b; SAVELEN=0xcb0c; MIGIDX=0xcb0d; IRMODE=0xcb0e; BASECHK=0xcb0f
 
-# Boot: disable interrupts, wait for VBlank before switching LCD off.
-label('boot'); emit(0xf3); op16(0x31,0xd000); ldhget(0x40); emit(0xe6,0x80); jz('lcd_off'); label('boot_wait'); ldhget(0x44); cp(144); jc('boot_wait'); zero(); ldhput(0x40)
-label('lcd_off'); zero(); ldhput(0x0f); ldhput(0xff); ldhput(0x42); ldhput(0x43); ldhput(0x4f); ldhput(0x70); ld(0xe4); ldhput(0x47)
-# Color palette: warm cream, mint, forest, near black. DMG ignores CGB registers.
-ld(0x80); ldhput(0x68)
-call("color_init")
-# Clear VRAM maps and load 4096-byte tile font.
-hl(0x8000); de('font'); bc(1024); label('fontloop'); emit(0x1a,0x13,0x22,0x22,0x0b,0x78,0xb1); jnz('fontloop')
-de('font'); bc(1024); label('fontinverse'); emit(0x1a,0x13,0x2f,0x22,0x22,0x0b,0x78,0xb1); jnz('fontinverse')
-hl(0x9800); bc(2048); label('mapclear'); zero(); emit(0x22,0x0b,0x78,0xb1); jnz('mapclear')
-# CGB attribute map must start with palette 0 and no tile attributes.
-ld(1); ldhput(0x4f); hl(0x9800); bc(2048); label('attrclear'); zero(); emit(0x22,0x0b,0x78,0xb1); jnz('attrclear'); zero(); ldhput(0x4f)
-hl(0xc000); bc(0x300); label('wclear'); zero(); emit(0x22,0x0b,0x78,0xb1); jnz('wclear')
-# Enable cartridge SRAM; initialize only on missing signature.
-ld(0x0a); put(0x0000); ld(1); put(0x2000); zero(); put(0x3000); put(0x4000)
-call('sram_detect'); jc('oldsave'); get(0xa000); cp(0x47); jnz('initfs'); get(0xa001); cp(0x42); jnz('initfs'); get(0xa002); cp(0x55); jnz('initfs'); get(0xa003); cp(10); jnz('oldsave'); call('capacity_marker'); emit(0x47); get(0xa006); emit(0xb8); jnz('oldsave'); jp('fsready')
-label('initfs'); hl(0xa000); bc(8192); label('fsclear'); zero(); emit(0x22,0x0b,0x78,0xb1); jnz('fsclear'); copy('homestr',REC+4*STRIDE); ld(ROOT); put(REC+4*STRIDE+62); ld(2); put(REC+4*STRIDE+63)
-for i,v in enumerate([0x47,0x42,0x55,10]): ld(v); put(0xa000+i)
-call('capacity_marker'); put(0xa006)
-label('fsready'); call('boot_begin'); call('history_boot'); call('publish_replay'); call('app_boot'); call('factory_init'); call('boot_guard'); ld(4); put(CWD); hl(SCREEN); bc(360); label('screenclear'); ld(32); emit(0x22,0x0b,0x78,0xb1); jnz('screenclear')
-copy('banner',SCREEN); copy('rule',SCREEN+20); copy('controls1',SCREEN+320); copy('controls2',SCREEN+340); call('clearout'); printstr('welcome'); get(SAFE); emit(0xb7); jz('bootnormalmsg'); printstr('safebanner'); label('bootnormalmsg'); call('drawui'); call('render'); ld(0x91); ldhput(0x40)
-call('boot_success')
-# Incompatible signed saves are never silently reformatted.
-jp('main'); label('oldsave'); hl(SCREEN); bc(360); label('oldscreen'); ld(32); emit(0x22,0x0b,0x78,0xb1); jnz('oldscreen'); copy('banner',SCREEN); copy('oldsave1',SCREEN+40); copy('oldsave2',SCREEN+60); copy('oldsave3',SCREEN+80); call('render'); ld(0x91); ldhput(0x40); label('oldsavehalt'); jp('oldsavehalt')
-# Wait once per frame; use rising button edges.
-label('main'); call('bg_tick'); label('wait_visible'); ldhget(0x44); cp(144); jnc('wait_visible'); label('wait_blank'); ldhget(0x44); cp(144); jc('wait_blank'); call('joy'); put(KEYS); emit(0x47); get(PREV); emit(0x2f,0xa0,0x4f,0x78); put(PREV); emit(0x79,0xb7); jz('main'); emit(0x47)
-# B+Select clears command (check current held keys, when a new key is pressed).
-get(KEYS); emit(0xe6,0x60); cp(0x60); jnz('notclear'); zero(); put(LEN); put(CMD); jp('refresh')
-label('notclear'); get(KEYS); emit(0xe6,0x24); cp(0x24); jz('scrollup'); get(KEYS); emit(0xe6,0x28); cp(0x28); jz('scrolldown'); emit(0x78,0xe6,0x80); jnz('key_start'); emit(0x78,0xe6,0x40); jnz('key_select'); emit(0x78,0xe6,0x20); jnz('key_b'); emit(0x78,0xe6,0x10); jnz('key_a'); emit(0x78,0xe6,0x01); jnz('key_right'); emit(0x78,0xe6,0x02); jnz('key_left'); emit(0x78,0xe6,0x04); jnz('key_up'); emit(0x78,0xe6,0x08); jnz('key_down'); jp('main')
-label('scrollup'); get(VIEW); emit(0xb7); jz('main'); emit(0x3d); put(VIEW); jp('refresh'); label('scrolldown'); get(VIEW); cp(25); jnc('main'); emit(0xc6,7,0x47); get(ROW); emit(0xb8); jc('main'); get(VIEW); emit(0x3c); put(VIEW); jp('refresh'); label('key_right'); get(CUR); emit(0x3c); cp(40); jnz('savecur'); zero(); jp('savecur')
-label('key_left'); get(CUR); emit(0xb7); jnz('leftdec'); ld(40); label('leftdec'); emit(0x3d); jp('savecur')
-label('key_up'); get(CUR); cp(10); jnc('upsub'); emit(0xc6,40); label('upsub'); emit(0xd6,10); jp('savecur')
-label('key_down'); get(CUR); emit(0xc6,10); cp(40); jc('savecur'); emit(0xd6,40); label('savecur'); put(CUR); jp('refresh')
-label('key_select'); get(MODE); emit(0x3c); cp(3); jnz('savemode'); zero(); label('savemode'); put(MODE); jp('refresh')
-label('key_b'); get(LEN); emit(0xb7); jz('main'); emit(0x3d); put(LEN); emit(0x5f,0x16,0); hl(CMD); emit(0x19); zero(); emit(0x77); jp('refresh')
-label('key_a'); get(LEN); cp(37); jnc('main'); call('keyboard'); get(CUR); emit(0x5f,0x16,0,0x19,0x7e,0x47); get(LEN); emit(0x5f,0x16,0); hl(CMD); emit(0x19,0x78,0x22); zero(); emit(0x77); get(LEN); emit(0x3c); put(LEN); jp('refresh')
-label('key_start'); call('execute'); zero(); put(LEN); put(CMD); label('refresh'); call('drawui'); call('render'); jp('main')
+from kernel_boot import build_kernel_boot; build_kernel_boot(globals())
+from shell_ui import build_shell_ui; build_shell_ui(globals())
 # Read joypad: four low bits directions, four high bits buttons.
 label('joy'); ld(0x20); ldhput(0); ldhget(0); ldhget(0); ldhget(0); emit(0x2f,0xe6,0x0f,0x47); ld(0x10); ldhput(0); ldhget(0); ldhget(0); ldhget(0); emit(0x2f,0xe6,0x0f,0xcb,0x37,0xb0,0x47); ld(0x30); ldhput(0); emit(0x78); ret()
 # Copy null-terminated string, including terminator (for data, not screen).
 label('copyz'); label('copyloop'); emit(0x2a,0x12,0x13,0xb7); jnz('copyloop'); ret()
-# Screen string: copyz writes trailing zero (blank tile).
-label('keyboard'); get(MODE); emit(0xb7); jz('kb0'); cp(1); jz('kb1'); hl('keys2'); ret(); label('kb0'); hl('keys0'); ret(); label('kb1'); hl('keys1'); ret()
-label('drawui'); call('viewrender'); hl(SCREEN+180); emit(0x06,40); label('promptclear'); ld(32); emit(0x22,0x05); jnz('promptclear'); ld(36); put(SCREEN+180); hl(CMD); de(SCREEN+182); call('copyz'); get(LEN); emit(0x5f,0x16,0); hl(SCREEN+182); emit(0x19,0x36,95)
-# status line mode
-copy('status0',SCREEN+220); get(MODE); emit(0xb7); jz('drawkeys'); cp(1); jz('statusupper'); copy('status2',SCREEN+220); jp('drawkeys'); label('statusupper'); copy('status1',SCREEN+220)
-label('drawkeys'); call('keyboard'); de(SCREEN+240); emit(0x06,0); label('drawkeyloop'); emit(0x2a); cp(32); jnz('keyvisible'); ld(95); label('keyvisible'); emit(0x4f); get(CUR); emit(0xb8,0x79); jnz('drawnormal'); emit(0xc6,128); label('drawnormal'); emit(0x12,0x13); ld(32); emit(0x12,0x13,0x04,0x78); cp(40); jnz('drawkeyloop'); ret()
-# Copy 20 columns x 18 rows into 32-column hardware map, wait while PPU mode 3.
-label('render'); hl(SCREEN); de(0x9800); emit(0x06,18); label('renderrow'); emit(0x0e,20); label('rendercol'); label('vrwait'); ldhget(0x41); emit(0xe6,3); cp(2); jnc('vrwait'); emit(0x2a,0x12,0x13,0x0d); jnz('rendercol'); emit(0x7b,0xc6,12,0x5f,0x7a,0xce,0,0x57,0x05); jnz('renderrow'); ret()
-# 32-line output buffer, 7 visible lines. New command resets viewport.
-label('clearout'); zero(); put(OUT); put(ROW); put(VIEW); hl(SCROLL); bc(640); label('outclearloop'); ld(32); emit(0x22,0x0b,0x78,0xb1); jnz('outclearloop'); ret()
-# A=row, HL=scroll row address; B preserved.
-label('rowaddr'); hl(SCROLL); emit(0xb7); jz('rowdone'); de(20); label('rowloop'); emit(0x19,0x3d); jnz('rowloop'); label('rowdone'); ret()
-label('viewrender'); get(VIEW); call('rowaddr'); de(SCREEN+40); emit(0x06,140); label('viewcopy'); emit(0x2a,0x12,0x13,0x05); jnz('viewcopy'); ret()
-label('puts'); emit(0x2a,0xb7); jz('putsdone'); emit(0xe5); call('putc'); emit(0xe1); jp('puts'); label('putsdone'); ret()
-label('putc'); cp(10); jz('newline'); emit(0x47); get(ROW); cp(32); jnc('putdone'); call('rowaddr'); get(OUT); emit(0x5f,0x16,0,0x19,0x70); get(OUT); emit(0x3c); cp(20); jz('nextrow'); put(OUT); label('putdone'); ret()
-label('newline'); get(OUT); emit(0xb7); jz('putdone'); label('nextrow'); zero(); put(OUT); get(ROW); cp(32); jnc('putdone'); emit(0x3c); put(ROW); ret()
+from console_core import build_console_core; build_console_core(globals())
 # String comparison HL vs DE, Z on equality.
 label('strcmp'); emit(0x1a,0xbe); jnz('strcmpdone'); emit(0xb7); jz('strcmpdone'); emit(0x23,0x13); jp('strcmp'); label('strcmpdone'); ret()
-# Parse command in-place. ARG points to argument text (possibly empty).
-label('execute'); call('clearout'); call('dispatch'); jp('viewrender'); label('dispatch'); hl(CMD); label('split'); emit(0x7e,0xb7); jz('savearg'); cp(32); jz('splitspace'); emit(0x23); jp('split'); label('splitspace'); emit(0x36,0,0x23); label('skipspaces'); emit(0x7e); cp(32); jnz('savearg'); emit(0x23); jp('skipspaces'); label('savearg'); emit(0x7d); put(ARG); emit(0x7c); put(ARG+1)
-jp('vfs_dispatch')
-label('getarg'); get(ARG); emit(0x6f); get(ARG+1); emit(0x67); ret()
-label('getcontent'); get(CONTENT); emit(0x6f); get(CONTENT+1); emit(0x67); ret()
-for c,s in [('help','helptext'),('mem','memtext'),('ver','vertext'),('abi','abitext'),('help2','help2text'),('mount','mounttext'),('help3','help3text'),('help4','help4text')]: label('do_'+c); printstr(s); ret()
-label('do_clear'); call('clearout'); ret()
-label('do_echo'); call('getarg'); call('puts'); ret()
+from shell_dispatch import build_shell_dispatch; build_shell_dispatch(globals())
 # Record: name[12], legacy/ROM inline text[50], parent index, type (1 file,2 dir).
 # Root is virtual index 255. Empty record iff first name byte is zero.
 # A=index -> HL=record. B/C preserved; DE clobbered.
@@ -261,7 +204,7 @@ resume_pc=pc; org(0x3100); build_extensions(globals()); assert pc<0x4000,hex(pc)
 # Static strings.
 for c in COMMANDS: string('cmd_'+c,c)
 for n,s in {
-'oldsave1':'Save/RAM mismatch.', 'oldsave2':'Use a fresh save.', 'oldsave3':'Old data unchanged.', 'banner':'GB/UNIX ALPHA 0.6.9','rule':'-------------------',
+'oldsave1':'Save/RAM mismatch.', 'oldsave2':'Use a fresh save.', 'oldsave3':'Old data unchanged.', 'banner':'GB/UNIX 0.6.5.1','rule':'-------------------',
 'controls1':'A:TYPE B:DEL ST:RUN','controls2':'SEL:PAGE B+UD:SCROL',
 'status0':'[abc]  KEYBOARD     ','status1':'[ABC]  KEYBOARD     ','status2':'[!?#]  KEYBOARD     ',
 'keys0':'qwertyuiop'+'asdfghjkl '+'zxcvbnm.,/'+'1234567890',
@@ -269,35 +212,8 @@ for n,s in {
 'keys2':'!@#$%^&*()'+'-_=+[]{}; '+'\'":<>?\\|`~'+'0123456789',
 'welcome':'GB/UNIX ready.\nType help or help3.\nROM + SRAM VFS.\nD-pad selects keys.\nB+UP/DN scroll.\nSTART runs command.',
 'helptext':'ls cat PATH rm PATH\nwrite PATH TEXT\ntouch PATH/run PATH\necho TEXT pwd mem\nstat ver clear abi\nhelp2: directories\nSTART runs command',
-'homestr':'home','dot':'.','dotdot':'..','abitext':'ABI 4: CALL $3000\nOpen/read/write\nClose/end/truncate\nCreate/mkdir/chdir\nSee SDK document.','help2text':'cd PATH / pwd\nmkdir PATH / rmdir\nappend PATH TEXT\nls [PATH] / abi\nPaths: / . ..\nstat mem ver clear', 'notdirtext':'Not a directory.','isdirtext':'Is a directory.','existtext':'Already exists.','busytext':'Directory busy.','notemptytext':'Directory not empty.','memtext':'CGB WRAM: 32 KiB\ncat /proc/meminfo\nfor cartridge RAM','vertext':'GB/UNIX alpha 0.6.9\nSM83 native kernel\nUnix-inspired shell','unknown':'Unknown command.\nType help.','empty':'(empty)','removed':'Removed.','missing':'File not found.','badnametext':'Invalid path/name.\nName max 11 chars.','fulltext':'File slots full.' ,'readonlytext':'Read-only ROM.','scriptlongtext':'Script command >37B.','renamed':'Renamed.','romruntext':'ROM command record.\nUse command name.','mounttext':'ROM: /bin /boot /lib\nROM: /dev /proc\nSRAM: /home /etc\nSRAM: /usr /usr/bin\nRoot: merged','help3text':'mount: storage map\nls /dev /proc\ncat /proc/meminfo\nps: process table\nFiles: chained blocks\nhelp4: patch / IR'  ,'help4text':'patch stage DST SRC\npatch commit PATH\npatch history PATH\npatch rollback P N\npatch restore PATH\npatch safe / normal\nir send/recv FILE\ndf: block usage\nhelp5: native apps','saved':'Saved.','nested':'Nested run blocked.','stattext':'/112 records used.\nNames: 11 chars max.\nData: up to 65520B.'}.items(): string(n,s)
-# Boot-only SRAM geometry detection. Tags and originals in fixed WRAM; interrupts off.
-# Both endpoints must agree; no writes to filesystem metadata until probe restores them.
-label('sram_detect'); hl(0xa00f); call('sram_probe'); jc('sram_bad'); put(CAPBANKS)
-hl(0xbfff); call('sram_probe'); jc('sram_bad'); emit(0x47); get(CAPBANKS); emit(0xb8); jnz('sram_bad')
-# Header caps the usable capacity because flashcart save export may honor it.
-get(0x0149); cp(3); jnz('sram_header_full'); get(CAPBANKS); cp(5); jc('sram_header_full'); ld(4); put(CAPBANKS)
-label('sram_header_full'); get(CAPBANKS); emit(0x3d,0xcb,0x37,0x3c); put(CAPEND); zero(); ret()
-label('sram_bad'); emit(0x37); ret()
-label('capacity_marker'); get(CAPEND); cp(241); jnz('capacity_small'); zero(); label('capacity_small'); ret()
-label('capcheck'); emit(0xe5); hl(CAPEND); emit(0xbe,0xe1); ret()
-label('sd_capacity'); get(CAPEND); emit(0x3d,0x5f,0x16,0); ret()
-# HL = mapped probe address, A = count 1/4/8/16; carry if unsupported.
-label('sram_probe'); de(0xc700); emit(0x06,0)
-label('sram_save'); emit(0x78); put(0x4000); emit(0x7e,0x12,0x13,0x04,0xcb,0x60); jz('sram_save')
-emit(0x06,0); label('sram_tag'); emit(0x78); put(0x4000); emit(0xc6,0x50,0x77,0x04,0xcb,0x60); jz('sram_tag')
-zero(); put(0x4000); emit(0x7e,0x47); ld(0x5f); emit(0x90,0x4f)
-# C = bank mask; B = index; D = base tag of last mirrored group.
-cp(0); jz('sram_mask_ok'); cp(3); jz('sram_mask_ok'); cp(7); jz('sram_mask_ok'); cp(15); jnz('sram_invalid')
-label('sram_mask_ok'); ld(0x5f); emit(0x91,0x57,0x06,0)
-label('sram_verify'); emit(0x78); put(0x4000); emit(0xa1,0x82,0xbe); jnz('sram_invalid'); emit(0x04,0xcb,0x60); jz('sram_verify'); jp('sram_restore')
-label('sram_invalid'); emit(0x0e,0xff)
-label('sram_restore'); de(0xc700); emit(0x06,0)
-label('sram_restore_loop'); emit(0x78); put(0x4000); emit(0x1a,0x77,0x13,0x04,0xcb,0x60); jz('sram_restore_loop')
-de(0xc700); emit(0x06,0)
-label('sram_restore_check'); emit(0x78); put(0x4000); emit(0x1a,0xbe); jz('sram_restore_next'); emit(0x0e,0xff)
-label('sram_restore_next'); emit(0x13,0x04,0xcb,0x60); jz('sram_restore_check')
-zero(); put(0x4000); emit(0x79,0x3c); jz('sram_bad'); emit(0xb7); ret()
-
+'homestr':'home','dot':'.','dotdot':'..','abitext':'ABI 4: CALL $3000\nOpen/read/write\nClose/end/truncate\nCreate/mkdir/chdir\nSee SDK document.','help2text':'cd PATH / pwd\nmkdir PATH / rmdir\nappend PATH TEXT\nls [PATH] / abi\nPaths: / . ..\nstat mem ver clear', 'notdirtext':'Not a directory.','isdirtext':'Is a directory.','existtext':'Already exists.','busytext':'Directory busy.','notemptytext':'Directory not empty.','memtext':'CGB WRAM: 32 KiB\ncat /proc/meminfo\nfor cartridge RAM','vertext':'GB/UNIX 0.6.5.1\nSM83 native kernel\nUnix-inspired shell','unknown':'Unknown command.\nType help.','empty':'(empty)','removed':'Removed.','missing':'File not found.','badnametext':'Invalid path/name.\nName max 11 chars.','fulltext':'File slots full.' ,'readonlytext':'Read-only ROM.','scriptlongtext':'Script command >37B.','renamed':'Renamed.','romruntext':'ROM command record.\nUse command name.','mounttext':'ROM: /bin /boot /lib\nROM: /dev /proc\nSRAM: /home /etc\nSRAM: /usr /usr/bin\nRoot: merged','help3text':'mount: storage map\nls /dev /proc\ncat /proc/meminfo\nps: process table\nFiles: chained blocks\nhelp4: patch / IR'  ,'help4text':'patch stage DST SRC\npatch commit PATH\npatch history PATH\npatch rollback P N\npatch restore PATH\npatch safe / normal\nir send/recv FILE\ndf: block usage\nhelp5: native apps','saved':'Saved.','nested':'Nested run blocked.','stattext':'/112 records used.\nNames: 11 chars max.\nData: up to 65520B.'}.items(): string(n,s)
+from sram_geometry import build_sram_geometry; build_sram_geometry(globals())
 assert pc<0x2000,hex(pc)
 # Real, immutable ROM directory and file records, outside the kernel and font.
 org(0x4000); label('rom_records')
@@ -329,11 +245,11 @@ assert len(R)==ROM_SIZE
 R[0x100:0x104]=bytes([0,0xc3,0x50,0x01]); R[0x104:0x134]=bytes.fromhex('CEED6666CC0D000B03730083000C000D0008111F8889000EDCCC6EE6DDDDD999BBBB67636E0EECCCDDDC999FBBB9333E')
 R[0x134:0x143]=b'GBUNIX ALPHA'.ljust(15,b'\0'); R[0x143]=0xc0; R[0x146]=0; R[0x147]=0x1b; R[0x148]=(len(R)//32768).bit_length()-1; R[0x149]=4; R[0x14a]=1; R[0x14b]=0x33; R[0x144:0x146]=b'00'; R[0x14c]=8
 R[0x14d]=(-sum(R[0x134:0x14d])-25)&255; total=(sum(R)-R[0x14e]-R[0x14f])&65535; R[0x14e:0x150]=struct.pack('>H',total)
-(P/'gbunix-0.6.9.gbc').write_bytes(R); (P/'symbols.txt').write_text('\n'.join(f'{v:04x} {k}' for k,v in labels.items())+'\n'); print('Built',len(R),'bytes')
+(P/'gbunix-0.6.5.1.gbc').write_bytes(R); (P/'symbols.txt').write_text('\n'.join(f'{v:04x} {k}' for k,v in labels.items())+'\n'); print('Built',len(R),'bytes')
 
 # Optional explicit 32 KiB save-header profile. Identical kernel and factory archive.
 small=bytearray(R);small[0x149]=3
 small[0x14d]=(-sum(small[0x134:0x14d])-25)&255
 small[0x14e:0x150]=bytes(2)
 small[0x14e:0x150]=struct.pack('>H',sum(small)&65535)
-(P/'gbunix-0.6.9-32k.gbc').write_bytes(small)
+(P/'gbunix-0.6.5.1-32k.gbc').write_bytes(small)

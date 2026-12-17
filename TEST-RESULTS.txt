@@ -166,3 +166,17 @@ PASS: v9 full directory and overlays coexist, slot reuse, v8 boot refusal byte-f
 
 --- test_virtualfs.py.log ---
 PASS: compact font equivalence, live CPU/ROM/memory/process files, chunked native reads/EOF/seek, device permission probes, 600-byte zero/null I/O, shell safeguards, live status and unchanged SRAM.
+
+=== 0.6.5.1 structural audit (based on 0.6.9) ===
+Pre-renumber refactor: both ROM variants, symbols and manifest byte-identical to tracked 0.6.9.
+Renumbered 256 KiB ROM and 32 KiB-header variant built; demo/full saves and resource report regenerated.
+PASS test.py (shell, VFS, persistence, ABI, boot/checksums).
+PASS test_terminal.py (native full-screen terminal, bounds, ownership, restoration).
+PASS test_history.py (history, rollback, recovery, 16 power-cut snapshots).
+PASS test_slice.py (covers, allocation, digital IR loopback).
+PASS test_sram_capacity.py (1/4/8/16 distinct banks and capacity mismatch).
+PASS test_sram_probe.py (alias detection and probe byte restoration).
+PASS test_sram32.py (PyBoy, 48 blocks, 32 KiB save and reboot).
+PASS test_pyboy.py (CGB shell, SDCC applications, scheduling, IPC, GBTop, editor, persistence).
+Pillow not installed in test venv; screenshot capture disabled, not required for this structural subrelease.
+No full regression suite or physical GBC/optical testing claimed.

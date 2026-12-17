@@ -32,7 +32,7 @@ It is not Linux, a direct FUZIX kernel port, or a Unix-certified system. It does
 
 The ambition is a small, self-contained computer with a proper application ecosystem. The hardware is just considerably less enthusiastic about that ambition than I am.
 
-## Status: Alpha 0.6.9
+## Status: Alpha 0.6.5.1 — structural audit (based on 0.6.9)
 
 | Piece | What it does today |
 | --- | --- |
@@ -133,11 +133,11 @@ Actual 160×144 PyBoy captures from the 0.6.5 release. GBUFS v10 is unchanged.
 
 ## Give it a go
 
-Grab the ROM (a blank save is sufficient) and optional matching demo save from [**Alpha 0.6.9**](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.6.9), or browse [all the releases](https://github.com/RetroCodeRamen/gbunix/releases).
+Grab the ROM (a blank save is sufficient) and optional matching demo save from [**Alpha 0.6.5.1**](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.6.5.1), or browse [all the releases](https://github.com/RetroCodeRamen/gbunix/releases).
 
 1. Close your Game Boy emulator.
-2. Rename a copy of `gbunix-0.6.9-demo.sav` to `gbunix-0.6.9.sav`.
-3. Put it beside `gbunix-0.6.9.gbc` (or in your emulator's configured battery-save directory).
+2. Rename a copy of `gbunix-0.6.5.1-demo.sav` to `gbunix-0.6.5.1.sav`.
+3. Put it beside `gbunix-0.6.5.1.gbc` (or in your emulator's configured battery-save directory).
 4. Boot the ROM in Game Boy Color mode.
 
 Back up any existing battery saves first. This is alpha software, and the filesystem layout is allowed to change between releases. Don't reuse old save states.
@@ -232,7 +232,7 @@ Save that as `hello.c`, then compile and install it separately:
 
 ```sh
 python3 c_sdk/cc.py hello.c hello.gbx --name hello
-python3 save_tool.py import gbunix-0.6.9-demo.sav hello.gbx myhello new.sav --bin
+python3 save_tool.py import gbunix-0.6.5.1-demo.sav hello.gbx myhello new.sav --bin
 ```
 
 Copy the new save to the emulator's battery-save location with the emulator closed, boot the ROM, and run `myhello`. No kernel rebuild involved.
@@ -330,7 +330,7 @@ Font storage is now 1 KiB ROM rather than 4 KiB, with identical 4 KiB VRAM outpu
 
 0.6.5 has booted on a physical Game Boy Color. Full 0.6.6 self-test validation is pending. Use a compatible MBC5 cartridge/flashcart supporting 128 KiB battery SRAM and a matching, backed-up demo save. Run `procdemo`, then `gbtop`. Confirm four task rows, advancing timer/turn counts, selection colors, termination of one worker while the others continue, and return to the shell with B. Run the editor and verify a saved test file after power cycling. Keep important saves backed up: alpha ABI and filesystem changes remain unrestricted until 1.0. Do not treat emulator tests as physical hardware certification.
 
-Next: the 0.6 device/VFS milestone, including live process-file views and further foreground/background resource isolation. See ROADMAP.md.
+Next: the structural audit series. See ROADMAP.md and docs/STRUCTURAL-AUDIT.md.
 
 ### Testing
 
@@ -365,15 +365,16 @@ I want this thing to feel less like a ROM that happens to have a shell and more 
 | 0.4.x | Mature C toolchain, more Unix/FUZIX utility ports, curses-style terminal API |
 | 0.5.x | Cooperative process groups, then dynamic task creation, blocking IPC and scheduler refinements |
 | 0.6 | Local device interfaces, filesystem integration and hardware-independent I/O |
-| 0.7 | Native graphical application toolkit |
-| 0.8 | SDK, desktop development tools and native assembler/linker |
-| 0.9 | Native on-device C-subset compiler and programming environment |
+| 0.6.5.x | Structural audit and component separation (after 0.6.9) |
+| 0.7 | Native graphics and optional desktop shell |
+| 0.8 | Hardware control, serial, programmable IR and GB Dock |
+| 0.9 | Native assembler, linker, C-subset compiler and programming environment |
 | 1.0 | Stable offline OS and native development environment; compatibility review |
-| Later | Optional ESP32 link-port networking and external hardware |
+| Later | Custom cartridge and expanded hardware |
 
 **Native development goal:** by 1.0, write a C-subset program on the Game Boy Color itself, compile and link real SM83 code, save it and run it without a PC, ESP32 or network. Self-hosting is a longer-term goal. See the [native toolchain plan](docs/NATIVE-TOOLCHAIN.md).
 
-Networking can wait until I've built the ESP32 link-port accessory. The plan is to let that little coprocessor do the TCP/IP, Wi-Fi and TLS work, while the Game Boy gets a small socket-like interface. A perfectly useful offline computer is the goal for 1.0; the network adapter is an expansion, not a prerequisite.
+GB Dock support is a 1.0 release requirement; standalone operation must not depend on the dock. The plan is to let that little coprocessor do the TCP/IP, Wi-Fi and TLS work, while the Game Boy gets a small socket-like interface. A perfectly useful offline computer is the goal for 1.0; the network adapter is an expansion, not a prerequisite.
 
 Until 1.0, the ABI, filesystem, memory layout and tools are deliberately free to change. I would rather get the architecture right than preserve an early mistake in amber. The historical Git tags keep each alpha's code, ROM and save together.
 

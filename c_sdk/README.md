@@ -197,3 +197,7 @@ The calling task regains terminal services when the child exits. Arguments are b
 ## Independent G-Shell (0.6.5.5)
 
 The native shell source is `sdcc/gsh.c`. It is linked in one application bank and marked as a flag-3 process leader, just like other native launchers. Build with `build_sdcc_apps.py --sdcc /path/to/sdcc`; the resulting `apps/gsh` is itself a GBX package. It uses public SDCC calls only: chdir/mkdir from unistd.h, gb_console_pwd/list/reset from gbunix.h, and spawn_fg/waitpid from process.h. New calls occupy 30DB–30E7. See docs/ABI.md for return values and limits. The factory /usr/bin/gsh is shadowable by a writable file at the same path. The ROM recovery command interpreter is independent of this binary. Boot selection comes in the next slice.
+
+## G-Shell optimization (0.6.5.5.1)
+
+gb_console_readline(buf,title,restore_colors) at 30EA accepts a 38-byte destination and a title up to 20 cells. It returns 0–37 or -1 on EOF/error, without echoing to the console output buffer or redrawing the submitted line. Unlike getchar, it returns a whole NUL-terminated line. The foreground spawn call returns SPAWN_NOTFOUND (-2) for an unresolved path; use <0 for errors. See docs/ABI.md. Rebuild G-Shell with this kernel; do not install the new GBX on an older ABI.

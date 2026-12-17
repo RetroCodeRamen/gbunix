@@ -51,7 +51,8 @@ child=r'''
 #include "process.h"
 #include "gbunix.h"
 int main(int argc,char **argv){
- int fd;
+ int fd;char line[38];
+ if(gb_console_readline(line,"blocked",0)!=-1)return 4;
  if(argc!=1||strcmp(argv[0],"/usr/bin/child")||argv[1])return 1;
  if(getpid()!=2||gb_cellcolor(0,0,2)!=-1||proc_namechar(2,0)!=47||gb_rowcolor(0,2)!=-1||proc_kill(2)!=-1||spawn("/usr/bin/child")!=-1)return 2;
  fd=open("sample",O_RDONLY);if(fd!=3)return 3;

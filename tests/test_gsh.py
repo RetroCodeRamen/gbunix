@@ -62,4 +62,26 @@ with tempfile.TemporaryDirectory() as td:
     assert c.command('gsh')=='Replacement shell'
     assert c.command('echo recovery')=='recovery'
     assert not inspect(c.sram)[2]
+# A foreground app may paint every cell and change the CGB attributes.
+with tempfile.TemporaryDirectory() as td:
+    f=Path(td)/'paint.c';f.write_text("""
+#include "gbunix.h"
+int main(void){
+ unsigned int y,x;
+ gb_clear();
+ for(y=0;y<18;++y){gb_rowcolor(y,3);for(x=0;x<20;++x)gb_cell(y,x,'X');}
+ gb_refresh();gb_puts("Paint done");return 0;
+}
+""")
+    s=import_file(CPU().boot().sram,'paint',build(f,compiler),117)
+    class PaintCPU(ShellCPU):
+        def step(self):
+            if self.pc==sym['stdin_poll'] and not self.keys and self.lines==['exit']:
+                assert self.text()=='Paint done'
+                assert self.m[0xc100:0xc100+20]==b'G-Shell  /usr/bin   '
+                assert b'X' not in self.m[0xc100+320:0xc100+360]
+                assert not any(self.vram1[0x1800:0x1a40])
+            super().step()
+    c=PaintCPU(s,['paint','exit']).boot()
+    assert c.command('gsh')=='G-Shell closed.'
 print('PASS: independent interactive shell, argv, status, cwd, directory/file builtins, background, EOF, recovery, replaceable executable.')

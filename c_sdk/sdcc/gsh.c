@@ -8,20 +8,16 @@ static char line[38],path[38];
 static int status;
 static unsigned char exiting;
 static unsigned char jobs[5];
-static void title(void){
-    const char *s="G-Shell  /usr/bin";
-    unsigned char i;
-    for(i=0;i<20;++i)gb_cell(0,i,*s?*s++:' ');
-    for(i=0;i<20;++i)gb_cell(1,i,'-');
-}
+static unsigned char restore_colors=1;
+static char catbuf[33];
 static int error(const char *s){puts(s);return 2;}
 static int find(const char *cmd){
     const char *q=cmd;char *d=path;
     while(*q && *q!='/')++q;
-    if(*q){while((*d++=*cmd++));return gb_raw_resolve(path)>=0;}
+    if(*q){while((*d++=*cmd++));return 1;}
     if(strlen(cmd)>11)return 0;
     q="/usr/bin/";while(*q)*d++=*q++;while((*d++=*cmd++));
-    return gb_raw_resolve(path)>=0;
+    return 1;
 }
 static int execute(char *cmd){
     char *arg,*end;int p,i,rc,bg=0;
@@ -46,11 +42,12 @@ static int execute(char *cmd){
         if(!strcmp(cmd,"ls"))return gb_console_list(*arg?arg:".")?error("ls failed"):0;
         if(!strcmp(cmd,"mkdir"))return *arg&&!mkdir(arg)?0:error("mkdir failed");
         if(!strcmp(cmd,"cat")){
-            char buf[32];int fd,n=0,j;unsigned int left=608;
+            int fd,n=0,j;unsigned int left=608;
             if(!*arg)return error("cat FILE");
             fd=open(arg,O_RDONLY);if(fd<0)return error("open failed");
-            while(left && (n=read(fd,buf,sizeof(buf)))>0){
-                for(j=0;j<n;++j)putchar(buf[j]>=32 && buf[j]<127 || buf[j]==10?buf[j]:'.');
+            while(left && (n=read(fd,catbuf,32))>0){
+                for(j=0;j<n;++j)if((catbuf[j]<32 || catbuf[j]>=127) && catbuf[j]!=10)catbuf[j]='.';
+                catbuf[n]=0;gb_puts(catbuf);
                 left-=n;
             }
             close(fd);putchar(10);if(!left)puts("Output limit");return n<0?error("read failed"):0;
@@ -74,20 +71,19 @@ static int execute(char *cmd){
     }
     if(bg){
         if(*arg)return error("BG args unsupported");
-        p=spawn(path);if(p<0)return error("Cannot launch");
+        p=spawn(path);if(p<0)return error(gb_raw_resolve(path)<0?"Command not found":"Cannot launch");
         jobs[p]=1;print_uint(p);puts(" started");yield();return 0;
     }
-    p=spawn_fg(path,arg);if(p<0)return error("Cannot launch");
+    p=spawn_fg(path,arg);if(p<0)return error(p==SPAWN_NOTFOUND?"Command not found":"Cannot launch");
+    restore_colors=1;
     jobs[p]=0;rc=waitpid(p);return rc<0?error("wait failed"):rc;
 }
 int main(void){
-    unsigned char n;int c;
+    unsigned char n;
     gb_console_reset();puts("G-Shell ready.");puts("help / exit");
     for(;;){
-        gb_clear();title();gb_refresh();n=0;
-        while((c=gb_getchar())>=0 && c!=10)if(n<37)line[n++]=c;
-        if(c<0)break;
-        line[n]=0;
+        if(gb_console_readline(line,"G-Shell  /usr/bin",restore_colors)<0)break;
+        restore_colors=0;
         gb_console_reset();
         status=execute(line);
         if(exiting)break;

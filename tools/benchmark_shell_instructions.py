@@ -6,7 +6,7 @@ from tools.save_tool import import_file
 P=Path.cwd()
 def setversion(v):
     t.rom=(P/'dist'/f'gbunix-{v}.gbc').read_bytes()
-    raw=subprocess.check_output(['git','show',f'v{v}:dist/symbols.txt'],text=True)
+    raw=(P/'dist/symbols.txt').read_text() if '--worktree' in sys.argv and v==sys.argv[1] else subprocess.check_output(['git','show',f'v{v}:dist/symbols.txt'],text=True)
     t.sym={name:int(addr,16) for addr,name in (l.split() for l in raw.splitlines())}
 class Bench(t.CPU):
     def __init__(self,*a):
@@ -34,7 +34,8 @@ class Bench(t.CPU):
         return {'instructions':self.steps,'stack_bytes':0xd000-self.minsp,'bank_switches':self.switches}
 cmds=['pwd','echo hello world','ls /home','cat sample.txt','sdhello','sdargs alpha beta','missing','clear','ls /usr/bin']
 out={}
-for v,native,label in [('0.6.5.4',False,'old_rom'),('0.6.5.5',False,'new_recovery'),('0.6.5.5',True,'gsh')]:
+extra=[(sys.argv[1],True,"optimized")] if len(sys.argv)>1 else []
+for v,native,label in [('0.6.5.4',False,'old_rom'),('0.6.5.5',False,'new_recovery'),('0.6.5.5',True,'gsh')]+extra:
     setversion(v)
     c=Bench().boot();s=import_file(c.sram,'sample.txt',b'alpha beta\ngamma delta\nalpha again\nlast line\n')
     c=Bench(s).boot()

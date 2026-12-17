@@ -335,3 +335,15 @@ Drawing, palette, key and line-input services use the foreground PID. The line-i
 Directory changes use the current process CWD. mkdir uses normal VFS policy. The three console calls require terminal ownership. pwd and list write to the kernel console buffer without invoking recovery command parsing; reset clears output, cursor and viewport. The shared input renderer is used by both recovery and native stdin. G-Shell itself is a separate SDCC-compiled flag-3 executable, with no calls to private ROM dispatch or direct kernel memory addresses. The factory path is /usr/bin/gsh (the current writable-overlay mount), and an SRAM file of the same name shadows it. The existing /bin directory remains reserved for ROM recovery records. Shell selection and boot init follow in 0.6.5.6.
 
 Limitations: one 37-byte input line; arguments split on whitespace, no shell expansions or pipes. Background launch uses the legacy no-argument spawn and progresses at cooperative scheduling points, not while stdin blocks. G-Shell reaps finished background jobs before launching another process to avoid stale PID reuse; live jobs are killed when the shell exits. Foreground launch accepts only single-bank flag-0/1 child images, not nested process-group leaders. Cat renders at most 608 bytes per invocation. Scrollback is per command until 0.6.5.7.
+
+## 0.6.5.5.1: native line input and foreground error distinction
+
+79 jump-table entries. New SDCC call(0) at 30EA:
+
+    int gb_console_readline(char *buf, const char *title, unsigned int restore_colors);
+
+Caller must own the terminal and supply a valid 38-byte buffer and a title pointer (NUL terminated or 20 readable bytes). The title is truncated/padded to 20 cells; the next row is a separator. restore_colors must be 0 or 1; 1 clears and renders the palette attributes after a fullscreen child. 0 leaves attributes alone. The shared joypad editor produces 0–37 bytes plus NUL; return is length, or -1 for EOF/invalid argument/no terminal ownership. The line API does not echo submitted text to the output buffer or perform an intermediate redraw, and consumes the whole line without leaving bytes in the standard input stream. EOF remains set until reset or the next line request. libc getchar/fgets retain their previous echo/stream semantics. C953 is the transient raw-line flag, reset by stdin_reset; no new process context or disk allocation.
+
+Foreground spawn at 30D8 now returns SPAWN_NOTFOUND (-2) for an unresolved path when a slot is available; -1 for all other failures. Successful PID is positive. Legacy background spawn still returns -1 for failures. Callers should check <0 instead of assuming exactly -1. This pre-1.0 ABI refinement avoids resolving an executable twice; validation and resource/terminal ownership checks remain intact.
+
+G-Shell uses the line API, performs one prompt render per command, restores colors after successful foreground children, and uses a 33-byte application-local cat buffer. The shell stays independently linked and replaceable. It requires this updated kernel ABI. No GBUFS format change, dynamic task-bank allocation, persistent history or init in this slice.

@@ -39,3 +39,21 @@ Design target:
 6. Validate missing/corrupt replacement, full process table, live workspace leases, foreground ownership, descriptor cleanup, repeated restart, alternate shell, and recovery on failure. Include actual PyBoy interaction and later hardware testing.
 
 This design is a proposal; the audit does not implement a launcher, change the scheduler, or change the 0.6.5.5 release.
+
+## Follow-up: 0.6.5.5.1 optimization results
+
+Reproduce the three-way comparison with `PYTHONPATH=. python3 tools/benchmark_shell_instructions.py 0.6.5.5.1` and `PYTHONPATH=. ../venv/bin/python tools/benchmark_shell_frames.py 0.6.5.5.1`. For an untagged build at that version, append `--worktree` to use current symbols. Raw results are archived under benchmarks/shell-0.6.5.5.1-*.json.
+
+| Command | Original ROM instructions | Initial G-Shell instructions | Optimized instructions | LCD frames old / initial / optimized |
+|---|---:|---:|---:|---:|
+| pwd | 13790 | 32592 | 11360 | 4 / 8 / 4 |
+| echo hello world | 13925 | 34420 | 11949 | 4 / 8 / 4 |
+| ls /home | 19224 | 38846 | 17143 | 4 / 9 / 5 |
+| cat sample.txt | 16431 | 42932 | 19842 | 4 / 9 / 5 |
+| sdhello | 72080 | 121711 | 78966 | 11 / 20 / 13 |
+| sdargs alpha beta | 80291 | 129510 | 88162 | 12 / 21 / 14 |
+| missing | 42351 | 68189 | 46562 | 8 / 13 / 9 |
+| clear | 17665 | 32419 | 11004 | 4 / 8 / 4 |
+| ls /usr/bin | 254384 | 278750 | 256803 | 39 / 45 / 41 |
+
+All optimized commands render once rather than three times. No full-screen clear; palette restore occurs after successful foreground child launches. The shell reads a whole line via one new public syscall; the shared editor retains stream compatibility. Duplicate foreground path lookup removed with distinct missing-path result. Cat uses a small static buffer and chunk output. G-Shell GBX shrank from 3792 to 3682 bytes. Peak measured stack depth fell from 85 to 52 bytes (not exhaustive and excludes asynchronous IRQ pressure). The optimized shell matches ROM latency for pwd/echo/clear; tested native launches remain 17–18% slower. ROM capacity, save format, process bank reservations and application slot count unchanged. Physical timing, memory allocator redesign, persistent scrollback and GBTop supervision still pending. The original recovery and native shell differ in output for ls /usr/bin and missing commands, so those are not perfectly identical workloads.

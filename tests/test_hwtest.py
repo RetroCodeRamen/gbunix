@@ -7,7 +7,7 @@ from tools.capture_screenshots import tiles,wait,tap,type_command,capture,shell_
 from tools.save_tool import inspect
 ROOT=Path(__file__).resolve().parent.parent
 with TemporaryDirectory() as td:
- p=Path(td)/'normal.gbc';shutil.copyfile(ROOT/'dist'/'gbunix-0.6.5.5.gbc',p)
+ p=Path(td)/'normal.gbc';shutil.copyfile(ROOT/'dist'/'gbunix-0.6.5.5.1.gbc',p)
  g=PyBoy(str(p),window='null',cgb=True,sound_emulated=False)
  try:
   g.set_emulation_speed(0)
@@ -30,10 +30,10 @@ with TemporaryDirectory() as td:
    assert row(15).startswith(b'PASS 13 FAIL 00' if full else b'PASS 12 FAIL 00')
    assert row(1).startswith(b'F:00 R:00 P:00' if full else b'F:00 R:00 P:FE'),row(1)
    if full:
-    out=ROOT/'docs/screenshots/0.6.5.5';out.mkdir(parents=True,exist_ok=True)
+    out=ROOT/'docs/screenshots/0.6.5.5.1';out.mkdir(parents=True,exist_ok=True)
     capture(g,out,'hwtest',lambda:row(16).startswith(b'ALL TESTS PASSED'))
-   tap(g,'b');wait(g,lambda:row(0).startswith(b'GB/UNIX 0.6.5.5'),'return to shell')
-  wait(g,lambda:row(0).startswith(b'GB/UNIX 0.6.5.5'),'normal boot',frames=1800)
+   tap(g,'b');wait(g,lambda:row(0).startswith(b'GB/UNIX 0.6.5.5.1'),'return to shell')
+  wait(g,lambda:row(0).startswith(b'GB/UNIX 0.6.5.5.1'),'normal boot',frames=1800)
   run_test(True)
   # The exact same ROM and save can run a normal app and run diagnostics again.
   g.tick(30,False);type_command(g,'sdhello');wait(g,lambda:shell_has(g,'Hello from SDCC!'),'normal native application')

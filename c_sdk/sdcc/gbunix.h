@@ -25,4 +25,6 @@
 #define gb_console_pwd ((int (*)(void))0x30e1u)
 #define gb_console_list ((int (*)(const char *))0x30e4u)
 #define gb_console_reset ((int (*)(void))0x30e7u)
+/* buf must hold 38 bytes; title max 20 cells; -1 on EOF/error. */
+#define gb_console_readline ((int (*)(char *,const char *,unsigned int))0x30eau)
 #endif

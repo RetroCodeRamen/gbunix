@@ -19,7 +19,7 @@ def build_spawn(g):
  label('spawn_path');hl(0xc6a8);emit(0x06,38);label('spawn_name_zero');zero();emit(0x22,0x05);jnz('spawn_name_zero')
  hl(2);emit(0x39,0x2a,0x66,0x6f);de(0xc6a8);emit(0x06,38)
  label('spawn_name');emit(0x2a,0x12,0x13,0xb7);jz('spawn_open');emit(0x05);jnz('spawn_name');jp('sd_fail')
- label('spawn_open');hl(0xc6a8);call('sys_open');jc('sd_fail');put(FD)
+ label('spawn_open');hl(0xc6a8);call('resolve');jc('spawn_notfound');call('openindex');jc('sd_fail');put(FD)
  emit(0x47);hl(HEAD);emit(0x0e,8);call('sys_read');jc('spawn_bad');cp(8);jnz('spawn_bad')
  for i,v in enumerate(b'GBX\x04'):
   get(HEAD+i);cp(v);jnz('spawn_bad')
@@ -52,3 +52,6 @@ def build_spawn(g):
   get(USED);emit(0xf6,1<<i);put(USED)
   get(0xc6a5);emit(0xf6,1<<i);put(0xc6a5);ld(1);put(state);de(i+1);emit(0xfb);ret()
  label('spawn_bad');get(CURRENT_PID);ldhput(0x70);get(FD);emit(0x47);call('sys_close');jp('sd_fail')
+
+ # Foreground launch distinguishes an unresolved path without a second lookup.
+ label('spawn_notfound');get(SPAWN_MODE);emit(0xb7);jz('sd_fail');de(0xfffe);ret()

@@ -102,7 +102,7 @@ with tempfile.TemporaryDirectory() as td:
   file=root/(tag+'.gbc');file.write_bytes(image);Path(str(file)+'.ram').write_bytes(s)
   g=PyBoy(str(file),window='null',cgb=True,sound_emulated=False)
   try:
-   g.set_emulation_speed(0);wait(g,lambda:tiles(g).startswith(b'GB/UNIX 0.6.5.5'),'boot '+tag)
+   g.set_emulation_speed(0);wait(g,lambda:tiles(g).startswith(b'GB/UNIX 0.6.5.5.1'),'boot '+tag)
    g.tick(30,False);type_command(g,'romtest')
    wait(g,lambda:shell_has(g,'ROM banks OK'),'native bank read '+tag,frames=1800)
    assert g.memory[0xff07]&4==0 and g.memory[0xc680]==0

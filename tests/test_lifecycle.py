@@ -17,7 +17,7 @@ int main(void){
  int fd,p,i;char ch;
  if(getpid()!=1||proc_info(1,PROC_PARENT)!=0)return 1;
  fd=open("sample",O_RDONLY);if(fd!=3)return 2;
- if(spawn_fg("missing","")!=-1||spawn_fg("invalid","")!=-1||gb_rowcolor(0,1))return 3;
+ if(spawn_fg("missing","")!=SPAWN_NOTFOUND||spawn_fg("invalid","")!=-1||gb_rowcolor(0,1))return 3;
  if(spawn_fg("/usr/bin/child","12345678901234567890123456789012345678")!=-1)return 4;
  for(i=0;i<2;i++){
   arg[0]='a';p=spawn_fg("/usr/bin/child",arg);
@@ -45,7 +45,7 @@ int main(int argc,char **argv){
  if(argc!=3||strcmp(argv[0],"/usr/bin/child")||strcmp(argv[1],"alpha")||strcmp(argv[2],"beta")||argv[3])return 12;
  if(proc_info(getpid(),PROC_PARENT)!=1||gb_rowcolor(0,2)||waitpid(1)!=-1)return 13;
  fd=open("sample",O_RDONLY);if(fd!=3)return 14;
- if(spawn_fg("missing","nested")!=-1||gb_rowcolor(0,2))return 15;
+ if(spawn_fg("missing","nested")!=SPAWN_NOTFOUND||gb_rowcolor(0,2))return 15;
  p=spawn_fg("/usr/bin/grand","nested");
  if(p!=3||gb_rowcolor(0,2)!=-1||waitpid(p)!=23||gb_rowcolor(0,2))return 16;
  if(proc_info(getpid(),PROC_FDS)!=1)return 17;

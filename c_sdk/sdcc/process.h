@@ -20,6 +20,8 @@
 #define PROC_PERSISTENT 6
 #define PROC_PARENT 7
 #define PROC_MAX 4
+/* Foreground launch: -2 unresolved path, -1 other failure, positive PID. */
+#define SPAWN_NOTFOUND (-2)
 #define spawn_fg ((int (*)(const char *,const char *))0x30d8u)
 #define spawn ((int (*)(const char *))0x30a8u)
 #define recv_wait ((int (*)(void))0x30aeu)

@@ -1,14 +1,15 @@
 """Reproduce the 0.6.5.4/0.6.5.5 shell audit from repository root; requires both release tags and ROMs."""
 from pathlib import Path
-import tempfile,shutil,subprocess,statistics,json
+import tempfile,shutil,subprocess,statistics,json,sys
 from pyboy import PyBoy
 from tools.save_tool import import_file
 from tests.test import CPU
 P=Path.cwd()
 s=import_file(CPU().boot().sram,'sample.txt',b'alpha beta\ngamma delta\nalpha again\nlast line\n')
 out={}
-for v,native,label in [('0.6.5.4',False,'old_rom'),('0.6.5.5',False,'new_recovery'),('0.6.5.5',True,'gsh')]:
- raw=subprocess.check_output(['git','show',f'v{v}:dist/symbols.txt'],text=True)
+extra=[(sys.argv[1],True,"optimized")] if len(sys.argv)>1 else []
+for v,native,label in [('0.6.5.4',False,'old_rom'),('0.6.5.5',False,'new_recovery'),('0.6.5.5',True,'gsh')]+extra:
+ raw=(P/'dist/symbols.txt').read_text() if '--worktree' in sys.argv and v==sys.argv[1] else subprocess.check_output(['git','show',f'v{v}:dist/symbols.txt'],text=True)
  sy={n:int(a,16) for a,n in (l.split() for l in raw.splitlines())}
  with tempfile.TemporaryDirectory() as td:
   f=Path(td)/'bench.gbc';shutil.copyfile(P/'dist'/f'gbunix-{v}.gbc',f);Path(str(f)+'.ram').write_bytes(s)

@@ -397,3 +397,7 @@ Until 1.0, the ABI, filesystem, memory layout and tools are deliberately free to
 Built because the computer that could have been is sometimes more interesting than the one that actually was.
 
 **[Retro Code Ramen](https://retrocodera.men/)** 🍜
+
+### Physical hardware diagnostics
+
+A separate [hardware self-test ROM](docs/HARDWARE-TEST.md) automatically tests ROM/VFS, virtual devices, workspace ownership, cooperative processes, timer sleep, all 240 GBUFS blocks, and interactive LCD/joypad checks. **The test ROM resets its own save on every boot** and requires no supplied save file.

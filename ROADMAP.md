@@ -254,3 +254,7 @@ The original filesystem developed for GB/UNIX is named **GBUFS** (GB/UNIX File S
 ## 0.6.5 outcome
 
 Standalone five-bank allocator exposed to SDCC, exclusive group bank-5 lease, cleanup on exit/kill/root return/bgstop, live pages and meminfo, GBTop kernel bank accounting, bounded stack position query. No change to GBUFS v10 or scheduler fundamentals. Hardware protection and peak stack instrumentation remain unimplemented. Next: device ownership and graphics transfer contracts.
+
+### Pre-1.0 development policy clarification
+
+All alpha test volumes are disposable. We can wipe and rebuild test storage, replace formats, ABIs and internal designs freely until 1.0; do not constrain new architecture to preserve disposable alpha test data. The dedicated destructive hardware test ROM resets its own volume automatically. Normal release and diagnostic builds remain separately named so their results are unambiguous. Review compatibility at 1.0.

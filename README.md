@@ -229,11 +229,14 @@ I want this thing to feel less like a ROM that happens to have a shell and more 
 | --- | --- |
 | 0.4.x | Mature C toolchain, more Unix/FUZIX utility ports, curses-style terminal API |
 | 0.5 | Cooperative multitasking and interprocess communication |
-| 0.6 | Device drivers, serial/IR communications and reliable file transfers |
+| 0.6 | Local device interfaces, filesystem integration and hardware-independent I/O |
 | 0.7 | Native graphical application toolkit |
 | 0.8 | Complete SDK and desktop development tools |
 | 0.9 | Programming on the handheld itself |
-| 1.0 | Stable operating environment and compatibility review |
+| 1.0 | Stable standalone operating environment and compatibility review |
+| Later | Optional ESP32 link-port networking and external hardware |
+
+Networking can wait until I've built the ESP32 link-port accessory. The plan is to let that little coprocessor do the TCP/IP, Wi-Fi and TLS work, while the Game Boy gets a small socket-like interface. A perfectly useful offline computer is the goal for 1.0; the network adapter is an expansion, not a prerequisite.
 
 Until 1.0, the ABI, filesystem, memory layout and tools are deliberately free to change. I would rather get the architecture right than preserve an early mistake in amber. The historical Git tags keep each alpha's code, ROM and save together.
 

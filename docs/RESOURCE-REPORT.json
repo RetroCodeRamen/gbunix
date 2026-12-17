@@ -1,10 +1,10 @@
 {
-  "version": "0.6.5.5.1",
+  "version": "0.6.5.6",
   "rom": {
     "bytes": 262144,
     "banks": 16,
     "mapper": "MBC5",
-    "sha256": "9d7908900799d55b6ea1a33830f1985254dec266a2f20814203cb58c267f54a5",
+    "sha256": "32843fc32ae4e743ca389b72bb438a87fb2421915cfc1d7c562ecf6caa8beaf4",
     "legacy_directory_nodes": 64,
     "legacy_directory_capacity": 64,
     "factory_directory_nodes": 49,
@@ -74,6 +74,8 @@
     },
     "maximum_group_tasks": 4,
     "lifecycle_fixed_wram_bytes": 46,
+    "init_fixed_wram_bytes": 7,
+    "init_task_slots": 0,
     "launch_arg_context_bytes": 152,
     "group_workspace_bytes": 4096,
     "standalone_workspace_max_bytes": 20480,

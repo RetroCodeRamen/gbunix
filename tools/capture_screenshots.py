@@ -28,14 +28,29 @@ def wait(g,predicate,description,frames=1800):
             return
     raise AssertionError(description+': '+repr(tiles(g)))
 
+def boot_recovery(g):
+    """Intentionally bypass automatic init in current-ROM recovery tests."""
+    g.button_press('b')
+    wait(g,lambda:g.memory[0xc9da] in (3,4,5,6,7,8) and tiles(g).startswith(b'GB/UNIX'),'ROM recovery boot')
+    g.tick(10,False)
+    g.button_release('b')
+    g.tick(10,False)
+
 def tap(g,name):
     g.button(name,8)
     g.tick(20,False)
 
 def type_command(g,text):
     assert g.memory[0xc000]==0
+    pages=(KEYS,KEYS.upper(), "!@#$%^&*()-_=+[]{}; " + "'\":<>?\\|`~" + "0123456789")
+    assert len(text)<=37 and all(len(p)==40 for p in pages)
     for ch in text:
-        target=KEYS.index(ch)
+        for _ in range(3):
+            page=pages[g.memory[0xc002]]
+            if ch in page:break
+            tap(g,'select')
+        else:raise AssertionError('character not available: '+ch)
+        target=page.index(ch)
         for _ in range(40):
             cur=g.memory[0xc001]
             if cur==target:
@@ -45,6 +60,7 @@ def type_command(g,text):
             raise AssertionError('cursor never reached '+ch)
         tap(g,'a')
     assert bytes(g.memory[0xc020:0xc020+len(text)])==text.encode()
+    while g.memory[0xc002]!=0:tap(g,'select')
     tap(g,'start')
 
 def shell_has(g,text):

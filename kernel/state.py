@@ -14,6 +14,13 @@ TERMINAL_PID = 0xc9ac
 SPAWN_MODE = 0xc9ad
 FG_PENDING = 0xc9ae
 LAUNCH_ARGS = 0xc9b0
+INIT_CAPS = 0xc9d8
+INIT_LAYOUT = 0xc9d9
+INIT_REASON = 0xc9da
+INIT_EXIT = 0xc9db
+INIT_FD = 0xc9dc
+INIT_LEN = 0xc9dd
+INIT_READY = 0xc9de
 SCREEN = 0xc100
 SCROLL = 0xc400
 COLS = 20
@@ -31,6 +38,7 @@ REGIONS = (
     ("native active", NATIVE_ACTIVE, NATIVE_ACTIVE + 1),
     ("workspace owner", WORKSPACE_OWNER, WORKSPACE_OWNER + 1),
     ("process lifecycle", PARENT_PID, LAUNCH_ARGS + 38),
+    ("init status", INIT_CAPS, INIT_READY + 1),
     ("active stack", 0xcf00, 0xd000),
 )
 

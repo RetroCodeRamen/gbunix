@@ -15,3 +15,7 @@ SDCC-dependent suites require a compatible compiler (some take its path as an ar
 Tests are executable modules, not a pytest-discovery suite: several have top-level
 assertions or share helpers. Keep new tests here and run them from the root.
 Historical results are in TEST-RESULTS.txt.
+
+## Init and automatic shell startup (0.6.5.6)
+
+Run `python -m tests.test_init /path/to/sdcc` for the instruction-level boot supervisor tests and `python -m tests.test_init_pyboy` with PyBoy installed for real joypad, battery-save and both cartridge profile boot tests. `tests.test_gsh_pyboy` exercises the automatic G-Shell path. Recovery-specific tests hold B at boot; the CPU harness boot() intentionally does the same. For normal startup, step the CPU directly to stdin_poll (or main for expected recovery).

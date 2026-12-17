@@ -201,3 +201,7 @@ The native shell source is `sdcc/gsh.c`. It is linked in one application bank an
 ## G-Shell optimization (0.6.5.5.1)
 
 gb_console_readline(buf,title,restore_colors) at 30EA accepts a 38-byte destination and a title up to 20 cells. It returns 0–37 or -1 on EOF/error, without echoing to the console output buffer or redrawing the submitted line. Unlike getchar, it returns a whole NUL-terminated line. The foreground spawn call returns SPAWN_NOTFOUND (-2) for an unresolved path; use <0 for errors. See docs/ABI.md. Rebuild G-Shell with this kernel; do not install the new GBX on an older ABI.
+
+## Init status and alternate shells (0.6.5.6)
+
+gb_init_info(field) and gb_init_ready() are declared in gbunix.h. Init launches an installed GBX via /etc/init.conf without a resident task. A graphical shell can acknowledge readiness after its first usable display; interactive stdin acknowledges automatically. See docs/INIT.md for fields, configuration and recovery. Dock capability provider not connected yet.

@@ -27,4 +27,27 @@
 #define gb_console_reset ((int (*)(void))0x30e7u)
 /* buf must hold 38 bytes; title max 20 cells; -1 on EOF/error. */
 #define gb_console_readline ((int (*)(char *,const char *,unsigned int))0x30eau)
+/* Boot supervisor status (read-only, no task slot). */
+#define gb_init_info ((int (*)(unsigned int))0x30edu)
+#define INIT_CAPS 0
+#define INIT_LAYOUT 1
+#define INIT_REASON 2
+#define INIT_EXIT 3
+#define INIT_READY 4
+#define gb_init_ready ((int (*)(void))0x30f0u)
+#define INIT_DOCK_READY 1
+#define INIT_KEYBOARD_READY 2
+#define INIT_MOUSE_READY 4
+#define INIT_STORAGE_READY 8
+#define INIT_NETWORK_READY 16
+#define INIT_HANDHELD 0
+#define INIT_EXTERNAL 1
+#define INIT_LAUNCHING 1
+#define INIT_RUNNING 2
+#define INIT_MANUAL_RECOVERY 3
+#define INIT_CONFIG_RECOVERY 4
+#define INIT_BAD_CONFIG 5
+#define INIT_SHELL_FAILED 6
+#define INIT_SHELL_RETURNED 7
+#define INIT_SAFE_RECOVERY 8
 #endif

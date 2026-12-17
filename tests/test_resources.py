@@ -1,4 +1,5 @@
 """Native SDCC and real emulator tests of WRAM ownership and leases."""
+from tools.capture_screenshots import boot_recovery
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import sys,shutil
@@ -102,10 +103,10 @@ with TemporaryDirectory() as td:
  assert c.command('pages').startswith('Banks: KS.....H\nB5 owner: 0')
  assert not inspect(c.sram)[2]
  print('PASS: native SDCC five-bank allocation, 255-byte copies and bounds, live bank roles and stack sample, exclusive task lease, cross-task rejection, kill/exit/foreground return/bgstop cleanup and zeroed reuse.',flush=True)
- rom=p/'workspace.gbc';shutil.copyfile('dist/gbunix-0.6.5.5.1.gbc',rom);Path(str(rom)+'.ram').write_bytes(s)
+ rom=p/'workspace.gbc';shutil.copyfile('dist/gbunix-0.6.5.6.gbc',rom);Path(str(rom)+'.ram').write_bytes(s)
  g=PyBoy(str(rom),window='null',cgb=True,sound_emulated=False)
  try:
-  g.set_emulation_speed(0);wait(g,lambda:tiles(g).startswith(b'GB/UNIX 0.6.5.5.1'),'boot')
+  g.set_emulation_speed(0);boot_recovery(g);wait(g,lambda:tiles(g).startswith(b'GB/UNIX 0.6.5.6'),'boot')
   for cmd,expected in [('wstest','Workspace OK'),('wsroot','Group lease OK'),('bg /usr/bin/wsworker','Started PID 2'),('pages','B5 owner: 2'),('wsattach','Worker owns bank'),('kill 2','Job terminated.'),('wsattach','Root owns bank'),('bgstop','Background stopped.'),('pages','Banks: KS.....H')]:
    g.tick(30,False);type_command(g,cmd);wait(g,lambda:shell_has(g,expected),cmd)
   assert g.memory[0xcb7d]==0

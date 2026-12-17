@@ -347,3 +347,7 @@ Caller must own the terminal and supply a valid 38-byte buffer and a title point
 Foreground spawn at 30D8 now returns SPAWN_NOTFOUND (-2) for an unresolved path when a slot is available; -1 for all other failures. Successful PID is positive. Legacy background spawn still returns -1 for failures. Callers should check <0 instead of assuming exactly -1. This pre-1.0 ABI refinement avoids resolving an executable twice; validation and resource/terminal ownership checks remain intact.
 
 G-Shell uses the line API, performs one prompt render per command, restores colors after successful foreground children, and uses a 33-byte application-local cat buffer. The shell stays independently linked and replaceable. It requires this updated kernel ABI. No GBUFS format change, dynamic task-bank allocation, persistent history or init in this slice.
+
+## 0.6.5.6: boot supervisor
+
+81 jump-table entries; new SDCC call(0) status APIs at 30ED (gb_init_info(field), 0–255 or -1) and 30F0 (gb_init_ready(), 0/-1). Fields 0–4: capabilities, layout, reason, last exit, ready. Constants in gbunix.h. The selected root can acknowledge startup; the interactive stdin line renderer does so after drawing. This clears the existing SRAM pending marker. Before acknowledgement, reset triggers factory recovery. No post-ready watchdog or package rollback. Seven fixed-WRAM bytes C9D8–C9DE reserved. GBX header and GBUFS format unchanged. See [INIT.md](INIT.md).

@@ -8,7 +8,7 @@ def build_stdin(g):
  label('stdin_char'); call('terminal_owner');jc('stdin_eof'); get(EOF); emit(0xb7); jnz('stdin_eof'); get(POS); emit(0x47); get(END); emit(0xb8); jnz('stdin_take'); call('stdin_line'); get(EOF); emit(0xb7); jnz('stdin_eof')
  label('stdin_take'); get(POS); emit(0x5f,0x16,0,0x3c); put(POS); hl(BUF); emit(0x19,0x7e,0xb7); ret()
  label('stdin_eof'); ld(255); emit(0x37); ret()
- label('stdin_line'); zero(); put(LEN); put(CMD); put(POS); put(END); call('stdin_draw'); call('stdin_release')
+ label('stdin_line'); zero(); put(LEN); put(CMD); put(POS); put(END); call('stdin_draw'); call('init_mark_ready'); call('stdin_release')
  label('stdin_poll'); call('stdin_frame'); call('joy'); emit(0xb7); jz('stdin_poll'); emit(0x47,0xe6,0xa0); cp(0xa0); jz('stdin_cancel'); emit(0x78,0xe6,0x80); jnz('stdin_submit'); emit(0x78,0xe6,0x40); jnz('stdin_mode'); emit(0x78,0xe6,0x20); jnz('stdin_back'); emit(0x78,0xe6,0x10); jnz('stdin_add'); emit(0x78,0xe6,1); jnz('stdin_right'); emit(0x78,0xe6,2); jnz('stdin_left'); emit(0x78,0xe6,4); jnz('stdin_up'); emit(0x78,0xe6,8); jnz('stdin_down'); jp('stdin_again')
  label('stdin_right'); get(CUR); emit(0x3c); cp(40); jnz('stdin_cur'); zero(); jp('stdin_cur')
  label('stdin_left'); get(CUR); emit(0xb7); jnz('stdin_left_dec'); ld(40); label('stdin_left_dec'); emit(0x3d); jp('stdin_cur')

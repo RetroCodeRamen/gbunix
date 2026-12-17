@@ -32,7 +32,7 @@ It is not Linux, a direct FUZIX kernel port, or a Unix-certified system. It does
 
 The ambition is a small, self-contained computer with a proper application ecosystem. The hardware is just considerably less enthusiastic about that ambition than I am.
 
-## Status: Alpha 0.5.2
+## Status: Alpha 0.5.3
 
 | Piece | What it does today |
 | --- | --- |
@@ -41,7 +41,7 @@ The ambition is a small, self-contained computer with a proper application ecosy
 | Filesystem | Hierarchical ROM and writable SRAM files, binary I/O, chained storage blocks, 16-bit file offsets. |
 | Applications | Independently built GBX executables in `/usr/bin`. Up to six 4 KiB executable banks with explicit far calls. |
 | C environment | Verified SDCC 4.6.2, compact GBX images, linked libc, descriptor I/O, FILE streams and variadic formatting; separate experimental C compiler remains available. |
-| Processes | Four-task foreground groups, dynamic single-bank child loading, process inspection and termination, explicit yields and byte mailboxes. |
+| Processes | Four-task foreground groups, dynamic single-bank child loading, process inspection and termination, explicit yields, blocking receive, child wait, timed sleep and byte mailboxes. |
 | Full-screen terminal | 20×18 cells, eight CGB hardware palettes, positioned text, inverse highlighting, refresh and joypad input; a small curses-style header. |
 | Unix utilities | `wc`, `cmp`, `uniq`, `head`, `tail`, `grep`, `strings` and friends. Some are FUZIX adaptations; others are original, smaller implementations. |
 | System updates | Writable overlays can replace ROM resources and commands. Staging, revision history, rollback and factory restoration are implemented. |
@@ -93,11 +93,11 @@ The current ROM uses only two ROM banks. A suitably equipped MBC5 cartridge is r
 
 ## Give it a go
 
-Grab the ROM and matching demo save from [**Alpha 0.5.2**](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.5.2), or browse [all the releases](https://github.com/RetroCodeRamen/gbunix/releases).
+Grab the ROM and matching demo save from [**Alpha 0.5.3**](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.5.3), or browse [all the releases](https://github.com/RetroCodeRamen/gbunix/releases).
 
 1. Close your Game Boy emulator.
-2. Rename a copy of `gbunix-0.5.2-demo.sav` to `gbunix-0.5.2.sav`.
-3. Put it beside `gbunix-0.5.2.gbc` (or in your emulator's configured battery-save directory).
+2. Rename a copy of `gbunix-0.5.3-demo.sav` to `gbunix-0.5.3.sav`.
+3. Put it beside `gbunix-0.5.3.gbc` (or in your emulator's configured battery-save directory).
 4. Boot the ROM in Game Boy Color mode.
 
 Back up any existing battery saves first. This is alpha software, and the filesystem layout is allowed to change between releases. Don't reuse old save states.
@@ -192,7 +192,7 @@ Save that as `hello.c`, then compile and install it separately:
 
 ```sh
 python3 c_sdk/cc.py hello.c hello.gbx --name hello
-python3 save_tool.py import gbunix-0.5.2-demo.sav hello.gbx myhello new.sav --bin
+python3 save_tool.py import gbunix-0.5.3-demo.sav hello.gbx myhello new.sav --bin
 ```
 
 Copy the new save to the emulator's battery-save location with the emulator closed, boot the ROM, and run `myhello`. No kernel rebuild involved.
@@ -201,7 +201,7 @@ The in-tree C compiler is a restricted native-code compiler, not full ISO C. The
 
 ### A more ordinary C environment
 
-The SDCC profile now accepts main(argc, argv) and familiar open/read/write/close calls. The old wc and cmp adaptations also build with SDCC as sdwc and sdcmp, and sum is a newly adapted public-domain FUZIX utility. The copy program sdcp refuses existing destinations. The default 35-entry demo leaves 47 storage blocks (23,688 payload bytes). A separate full save includes all 41 entries and leaves 26 blocks (13,104 payload bytes), but has very few free directory records. Use the default demo or a fresh save for editing files. Compact SDCC images store code and initialized data only; the kernel zeroes the rest of the bank at load time.
+The SDCC profile now accepts main(argc, argv) and familiar open/read/write/close calls. The old wc and cmp adaptations also build with SDCC as sdwc and sdcmp, and sum is a newly adapted public-domain FUZIX utility. The copy program sdcp refuses existing destinations. The default 35-entry demo leaves 46 storage blocks (23,184 payload bytes). A separate full save includes all 41 entries and leaves 25 blocks (12,600 payload bytes), but has very few free directory records. Use the default demo or a fresh save for editing files. Compact SDCC images store code and initialized data only; the kernel zeroes the rest of the bank at load time.
 
 Compile a program that uses argc and argv:
 
@@ -244,19 +244,21 @@ P1: peer exit 7
 
 The first sends 42, the second sends 43 back, and both explicitly yield. The kernel preserves their stacks, register state (apart from the syscall result), descriptor offsets and working directories. Each has its own 4 KiB code/data bank. The group ends when both have exited. I rather enjoy the idea of two little processes politely negotiating whose turn it is to run on a Game Boy.
 
-The scheduler supports prepackaged pairs and a group leader that can dynamically load up to three ordinary single-bank children from the filesystem. No fork, exec, background shell jobs, preemption or blocking IPC yet. The group leader may use the full-screen terminal and frame-paced joypad polling; line input, heap/banked allocation and far calls remain disabled in groups. Native programs remain trusted.
+The scheduler supports prepackaged pairs and a group leader that can dynamically load up to three ordinary single-bank children from the filesystem. Blocking receive, child waiting and timer-driven sleep now work. No fork, exec, background shell jobs or preemption yet. The group leader may use the full-screen terminal and frame-paced joypad polling; line input, heap/banked allocation and far calls remain disabled in groups. Native programs remain trusted.
 
 ### GBTop: a little color in the process table
 
-Run `gbtop` for a live process monitor with three independently loaded cooperative worker processes, or `gbtop /usr/bin/sdhello` to watch another single-bank executable. Up/down selects a process; Select requests child termination, A confirms or consumes an IPC message, B closes the monitor (terminating its live children). Start switches between hardware-timer ticks and scheduler dispatches. The title, storage and selected rows use actual CGB background palettes, with a red confirmation row.
+Run `gbtop` for a live process monitor with three independently loaded cooperative worker processes, or `gbtop /usr/bin/sdhello` to watch another single-bank executable. Up/down selects a process; Select requests child termination, A confirms or consumes an IPC message, B closes the monitor (terminating its live children). Start cycles through hardware-timer ticks, scheduler dispatches and sampled active-time percentages. The title, storage and selected rows use actual CGB background palettes, with a red confirmation row.
 
-GBTop 0.2 shows all four process slots in the default demo. A 64 Hz Game Boy timer interrupt accounts elapsed time while each task is active, including synchronous kernel calls and frame waits. The counter wraps after 32768 ticks (about 8.5 minutes); dispatch counts saturate at 32767. These are not idle-adjusted CPU utilization percentages. The workers perform bounded synthetic work, keep independent descriptors open and send mailbox heartbeats. An application that never yields or returns can still monopolize the CPU.
+GBTop 0.3 shows all four process slots in the default demo. A 64 Hz timer interrupt accounts elapsed active time, including synchronous kernel work and frame waits. Tasks can now sleep, block on a mailbox or wait for a child to exit. When no task is runnable but at least one is sleeping, the CPU halts until the timer wakes one. The monitor measures idle ticks separately and displays each process's share of the sampled interval, alongside the idle percentage. These are sampled active/idle time shares, not instruction-level profiling. Counters wrap after 32768 ticks (512 seconds); dispatch counts saturate at 32767.
+
+The workers perform bounded synthetic work, keep independent descriptors open, send mailbox heartbeats and sleep between bursts. The kernel detects a group with no runnable tasks or pending timer wakeups and aborts it with exit status 125 rather than spinning forever. An application that never yields, blocks or returns can still monopolize the CPU.
 
 ### Hardware smoke test
 
 This release still needs physical Game Boy Color validation. Use a compatible MBC5 cartridge/flashcart supporting 128 KiB battery SRAM and a matching, backed-up demo save. Run `procdemo`, then `gbtop`. Confirm four task rows, advancing timer/turn counts, selection colors, termination of one worker while the others continue, and return to the shell with B. Run the editor and verify a saved test file after power cycling. Keep important saves backed up: alpha ABI and filesystem changes remain unrestricted until 1.0. Do not treat emulator tests as physical hardware certification.
 
-The next goal is a system-wide monitor, with blocking/waiting states, idle-aware timing, additional presentation options and process inspection independent of a foreground group.
+The next goal is system-wide process inspection independent of a foreground group, richer process display and an eventual background job model.
 
 ### Testing
 
@@ -270,6 +272,7 @@ python3 test_sdcc_runtime.py /path/to/sdcc
 python3 test_processes.py /path/to/sdcc
 python3 test_spawn.py /path/to/sdcc
 python3 test_four.py /path/to/sdcc
+python3 test_blocking.py /path/to/sdcc
 ```
 
 See [TEST-RESULTS.txt](TEST-RESULTS.txt) for the complete recorded results and limitations. The current tests execute emitted SM83 instructions in the project's own instruction-level harness. PyBoy 2.9.0 now passes a full-emulator smoke test: actual ROM boot, joypad entry, SDCC demos, menu navigation and file persistence after reboot. Install it with `python3 -m pip install pyboy==2.9.0` and run `python3 test_pyboy.py`. Physical cartridge and optical IR validation remain outstanding.

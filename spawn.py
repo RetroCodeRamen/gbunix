@@ -1,5 +1,5 @@
 """Load a single-bank GBX executable into the vacant peer slot."""
-from processes import SLOTS,NAMES,path
+from processes import SLOTS,NAMES,path,USED,SLEEP
 def build_spawn(g):
  globals().update(g)
  FD=0xc697; HEAD=0xc698; LEFT=0xc6a0; DEST=0xc6a2; NUM=0xc6a4
@@ -38,6 +38,7 @@ def build_spawn(g):
   label('spawn_ready_'+n);ld(6);ldhput(0x70);hl(0xc6a8);de(path(i));emit(0x06,38)
   label('spawn_path_'+n);emit(0x2a,0x12,0x13,0x05);jnz('spawn_path_'+n)
   ld(1);ldhput(0x70);emit(0xf3);zero()
-  for a in (exit,full,ctr,ctr+1,tick,tick+1):put(a)
+  for a in (exit,full,ctr,ctr+1,tick,tick+1,SLEEP+i):put(a)
+  get(USED);emit(0xf6,1<<i);put(USED)
   get(0xc6a5);emit(0xf6,1<<i);put(0xc6a5);ld(1);put(state);de(i+1);emit(0xfb);ret()
  label('spawn_bad');ld(1);ldhput(0x70);get(FD);emit(0x47);call('sys_close');jp('sd_fail')

@@ -1,4 +1,4 @@
-# GB/UNIX Alpha 0.5.2 — experimental SM83 ABI v4
+# GB/UNIX Alpha 0.5.3 — experimental SM83 ABI v4
 
 This is an original, fixed-address jump table, not FUZIX or POSIX binary compatibility. Each entry is a three-byte JP instruction; callers use CALL to the table address. The ABI is available to trusted ROM and independently loaded GBX applications after OS initialization. All registers and flags are volatile unless a result is specified. Calls are synchronous, non-reentrant, and expect the OS memory map, SRAM enabled in bank 0, ROM bank 1 mapped at 0x4000, and a valid stack. No memory protection or pointer validation. Callers must provide valid buffers and NUL-terminated paths. The OS is not interrupt-safe. ABI version 4 is experimental and may change before stable release.
 
@@ -195,3 +195,19 @@ WRAM 1–4 contain task code/data, bank 5 remains unused by the scheduler, bank 
 The timer interrupt is enabled only during a group, at vector 0050, with TAC=4 and TIMA/TMA=192 at normal speed (4096 Hz timer input, 64 Hz overflow). It preserves AF and HL and does not switch banks or enter filesystem code. It samples the current PID, counting active elapsed ticks including synchronous kernel work and waits. Counters wrap modulo 32768 (512 seconds). proc_info(pid,5) returns the atomic 15-bit tick count. Context copies disable interrupts; time attribution around transitions is approximate, and pending timer ticks may be delayed or lost during critical sections. This is not a preemptive scheduler or idle-adjusted utilization metric. Timer and interrupt enable are cleared on group completion.
 
 Round-robin yields select the next live task, skipping vacant/exited slots, wrapping after PID 4. A lone task's yield returns immediately. No blocking, general wait, signals, background jobs or global PID namespace. GBTop 0.2 uses the existing 58 ABI entries; no new fixed jump-table addresses in this slice.
+
+## 0.5.3: blocking and idle accounting
+
+Three SDCC call(0) entries extend the ABI (61 total):
+
+| Address | Call | Result |
+|---|---|---|
+| 30AE | recv_wait() | mailbox byte 0–255, or -1 outside a group / context failure |
+| 30B1 | waitpid(pid) | child exit byte, or -1 on invalid request |
+| 30B4 | sleep_ticks(ticks) | 0 after wake, or -1 on invalid request |
+
+recv_wait consumes an available mailbox immediately, otherwise suspends the task until send wakes it. send remains nonblocking and fails if a mailbox is full. waitpid is leader-only for previously allocated child slots 2–4; it returns an exited child's stored status without consuming it. An active child wakes the leader on return/exit/kill. No POSIX wait flags or status encoding. sleep_ticks accepts 1–255 ticks (64 Hz), is group-only, and returns after the timer wakes the task and the cooperative scheduler dispatches it. No preemption guarantee; a non-yielding task can delay wakeup. The timer handler does not execute task code or change banks.
+
+Internal state 0 is vacant/exited, 1 new, 2 saved runnable, 3 waiting for receive, 4–7 waiting for PID 1–4, 8 timed sleep. proc_info(pid, PROC_STATE) returns the public states 0–6: exited, new, running, saved runnable, blocked receive, child wait, sleeping. The new countdowns live at C9A0–C9A3, idle ticks C9A4–C9A5, allocated-slot bit mask C9A6. These are reserved kernel scratch during groups. The ISR decrements each sleeping task's countdown and makes it runnable at zero. The scheduler skips blocked/sleeping tasks. If none runnable and any sleeper exists, PID=0 marks an idle HALT until the next timer interrupt; no external interrupt wake sources are enabled. If all live tasks are blocked with no possible timer wake, the group aborts with root status 125, clears task states/mailboxes and returns to the shell. This is deliberate deadlock recovery, not per-task cancellation.
+
+proc_info(0, PROC_TICKS) returns the group's idle counter; other fields for PID 0 are rejected. Active ticks for each task and idle ticks wrap modulo 32768. GBTop uses successive deltas across all four slots plus idle, calculates integer percentages of the measured interval, and shows idle separately. Values are quantized, rounded down and include active synchronous I/O and display waits. They are not hardware instruction counts or preemptive CPU utilization. The active stack and interrupt restrictions from 0.5.2 remain.

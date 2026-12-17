@@ -1,4 +1,4 @@
-# GB/UNIX C SDK — alpha 0.5.2
+# GB/UNIX C SDK — alpha 0.5.3
 
 This is a real experimental native-code compiler for a restricted subset of C. It uses the host C preprocessor and pycparser to parse source, then generates SM83 machine instructions and packages them as GBX/4. It does not execute C on the host, interpret C on the handheld, or select prewritten binary templates. This is not SDCC or a standards-conforming C compiler. A separate freestanding SDCC 4.6.2 SM83 profile is now verified; see 0.4.4 below.
 
@@ -135,3 +135,9 @@ Run `gbtop` or `gbtop /usr/bin/sdhello`. The separately installed topworker demo
 process.h defines PROC_MAX=4 and PROC_TICKS=5. A flag-3 group leader can call spawn(path) three times to load independent single-bank children into PID 2, 3 and 4. When a child exits or is killed, that slot can be reused. Each new task receives its own launch path in argv[0], private code/data and saved stack, and an empty descriptor table. send(pid,byte) and proc_info(pid,field) work across all four slots. The leader can terminate a selected child; use PROC_EXIT for its exit status. peer_status() retains the legacy PID 1/2 convention. No dynamic arguments other than argv[0], no preemption, no wait/blocking calls or protected memory.
 
 PROC_TICKS is sampled by the hardware timer at 64 Hz and wraps at 32768. Subtract successive samples modulo 32768 for elapsed ticks. Counts include synchronous I/O and frame waits, and are not CPU utilization. Interrupts are masked during stack swaps; keep stack locals small (ISR requires an additional six bytes). GBTop 0.2 uses the real counter and defaults to four tasks; Start switches to dispatch counts. Run test_four.py with actual SDCC and test_pyboy.py for timer and four-task regression.
+
+## 0.5.3: blocking IPC and timer sleep
+
+The process.h header now provides recv_wait(), waitpid(pid), sleep_ticks(ticks), and the existing proc_info(0, PROC_TICKS) reports idle time. recv_wait returns an unsigned byte as int, including 255, and blocks when no byte is pending. waitpid accepts an allocated child PID 2–4 from the leader and returns the stored exit byte (including 143 for killed child); repeated reads before slot reuse are allowed. sleep_ticks(1..255) suspends the caller until its 64 Hz countdown expires, then returns on dispatch. All calls fail outside a group. Invalid arguments return -1. A completely deadlocked group returns to the shell with status 125. send is still nonblocking and mailbox capacity is one byte. No background jobs or preemptive wakeups.
+
+GBTop 0.3 cycles through timer ticks, dispatches and sampled active-time percentages with Start. B/W/L indicate blocked receive, child wait and timed sleep. The idle percentage uses actual HALT timer ticks. See ABI.md for counter wrap and sampling limitations. The procdemo now exercises blocking receive and child wait while retaining the same shell output. Run test_blocking.py with actual SDCC and test_pyboy.py to test the timer and monitor.

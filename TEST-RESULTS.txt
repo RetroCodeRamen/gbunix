@@ -1,6 +1,6 @@
-GB/UNIX Alpha 0.5.2 — SDCC 4.6.2 / PyBoy 2.9.0
+GB/UNIX Alpha 0.5.3 — SDCC 4.6.2 / PyBoy 2.9.0
 
-All 25 listed suites passed.
+All 26 listed suites passed on the final build.
 
 --- test.py ---
 PASS: 29 new VFS shell checks, root/bin scrollback, ROM write protection via ABI, writable mounts, 255-byte reads/writes and EOF, highest extent isolation, longer scripts and overflow guard.
@@ -18,6 +18,9 @@ PASS: nested far calls, bank 1 re-entry, terminal hooks from overlays, 24 KiB im
 
 --- test_bankhooks.py ---
 PASS: five zeroed data banks, page isolation and boundaries, exhaustion/free/reuse, fixed ABI calls, hook activation and rollback, native output, factory bypass, reset during hook and boot.
+
+--- test_blocking.py ---
+PASS: blocking receive, message 255, waitpid, timed sleep, idle tick accounting, wake on send/exit, kill sleeping/blocked tasks, PID reuse, deadlock abort and shell recovery.
 
 --- test_c.py ---
 PASS: 9 independently compiled C GBX apps; 23 command cases; deterministic recompilation, arguments, file I/O and multi-block counts, binary roundtrip, heap allocation, status, cleanup, reboot, independent user C function, recursion rejection.
@@ -50,8 +53,8 @@ PASS: 8 libc helpers; bounded copy, overlap in both directions, character bounda
 PASS: independent GBX binaries, VFS PATH and explicit paths, arguments, file syscalls, heap bounds, chained and max-size native load, malformed image rejection, exit status and descriptor cleanup, executable ROM cover and factory restore, reset-during-app recovery, offline integrity.
 
 --- test_processes.py ---
-/tmp/tmpvagt2u30/root.c:11: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
-/tmp/tmpvagt2u30/peer.c:11: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
+/tmp/tmpxxifpjpc/root.c:11: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
+/tmp/tmpxxifpjpc/peer.c:11: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
 PASS: actual SDCC task groups, round-robin yields, private code/data/stack/descriptors and CWD, full/empty mailbox semantics, root/peer exit ordering, nested explicit exit, invalid outside calls, repeat launch, reset recovery.
 
 --- test_pyboy.py ---
@@ -60,7 +63,7 @@ pyboy.api.screen               WARNING  Cannot generate screen image. Missing de
 pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency "Pillow". Screenshots disabled
 pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency "Pillow".
 pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency "Pillow". Screenshots disabled
-PASS: PyBoy CGB boot, joypad shell, SDCC hello/data/wc/copy/cmp, full-screen menu, cooperative scheduler and IPC, four-task GBTop, measured 64 Hz timer, selective kill and custom app, linked streams and formatting, editor, SRAM file write/read and persisted reboot.
+PASS: PyBoy CGB boot, joypad shell, SDCC hello/data/wc/copy/cmp, full-screen menu, cooperative scheduler and IPC, four-task GBTop, timed sleep, measured idle ticks, active share view, selective kill and custom app, linked streams and formatting, editor, SRAM file write/read and persisted reboot.
 
 --- test_save_tool.py ---
 PASS: offline import, 7,680-byte actual ROM ABI read, unchanged input, chain integrity/cycle detection.
@@ -112,6 +115,6 @@ PASS: C stream binary roundtrip, EOF and error flags, append, basename/dirname, 
 --- test_terminal.py ---
 PASS: SDCC native menu navigation, inverse text, refresh, key input, shell restoration, bounds and active-app guard.
 
-Default save: 35 executable entries, 43 files, 193/240 blocks. Complete save: 41 executable entries, 47 files, 214/240 blocks. Offline integrity checks passed.
-PyBoy verifies four live task counters, aggregate 64 Hz timer rate, selective termination of PID3 while others progress, dispatch toggle, color map, custom app and timer shutdown on return. Instruction harness tests explicit ISR execution but does not emulate hardware interrupt timing.
-No physical hardware testing, idle-adjusted CPU usage, blocked/waiting state, global process enumeration or preemption. Timer counts active wall time including waits and wraps at 32768 ticks. Interrupt timing around switches approximate. Full storage allocation stress not rerun; quick chain tests passed. Networking deferred.
+Default save: 35 executable entries, 43 files, 194/240 blocks. Complete save: 41 executable entries, 47 files, 215/240 blocks. Offline integrity checks passed.
+New tests cover blocking receive, waitpid, timer sleep, idle HALT accounting, deadlock recovery, PID reuse and resource cleanup. The initial waiting-state inspection returned an erroneous carry flag; corrected and rerun. PyBoy verifies real 64 Hz timer and idle progression, active share view, selective kill, existing applications and persistent storage.
+Limits: four cooperative foreground tasks; nonblocking one-byte send, no preemption or background jobs. Active percentages include synchronous kernel work, not instruction-level CPU profiling. Physical hardware and full storage stress remain untested; quick chain tests passed. Screenshot gallery retained at 0.5.2 until next minor milestone. Networking deferred.

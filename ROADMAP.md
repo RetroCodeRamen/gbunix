@@ -24,7 +24,8 @@ Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-le
 | 0.5.0 | Two-task cooperative scheduler, saved contexts and byte-mailbox IPC | Implemented |
 | 0.5.1 | GBTop, dynamic single child, process inspection, termination, CGB terminal palettes | Implemented |
 | 0.5.2 | Four task slots, 64 Hz active-time accounting, four-row GBTop | Implemented |
-| 0.5.3 | Blocking IPC/wait, idle-aware accounting, richer monitor controls | Next |
+| 0.5.3 | Blocking receive/wait, timer sleep, idle accounting and GBTop active-time view | Implemented |
+| 0.5.4 | Global process inspection, process display improvements and background-job architecture | Next |
 | 0.6 | Local device/VFS interfaces, DEVFS, PROCFS, hardware-independent I/O, serial/IR primitives where useful | Planned |
 | 0.7 | Native graphical toolkit | Planned |
 | 0.8 | Public SDK, desktop cross-compiler/runtime | Planned |
@@ -181,3 +182,8 @@ Starting with the 0.5.2 gallery, actual emulator screenshots are a release deliv
 - Include the screenshot changes in the release source commit **before** creating the tag and matching source archive. Do not move or rewrite historical release tags.
 
 The baseline gallery was captured after 0.5.2 was published; it is a documentation-only follow-up. Its manifest identifies the original released ROM and save. The reusable capture tool is `tools/capture_screenshots.py`; run with the release's version and adapt the UI scenarios as needed.
+
+
+## 0.5.3 outcome
+
+Blocking receive and leader waitpid now park the task instead of polling. Timer-driven sleep wakes tasks after 1–255 ticks; the idle scheduler halts when no task is runnable but a sleeping task can wake. Entirely deadlocked groups abort to the shell with status 125. GBTop 0.3 uses actual idle and active tick deltas for a percentage view, retains ticks/dispatch modes, and shows blocked, waiting and sleeping states. Four foreground tasks remain the limit. Send still uses a nonblocking one-byte mailbox; no buffered pipes, preemption, background shell or system-wide process namespace. Physical validation remains pending. The 0.5.2 screenshot gallery is intentionally retained until the next minor milestone.

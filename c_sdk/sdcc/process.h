@@ -18,4 +18,7 @@
 #define PROC_TICKS 5
 #define PROC_MAX 4
 #define spawn ((int (*)(const char *))0x30a8u)
+#define recv_wait ((int (*)(void))0x30aeu)
+#define waitpid ((int (*)(int))0x30b1u)
+#define sleep_ticks ((int (*)(int))0x30b4u)
 #endif

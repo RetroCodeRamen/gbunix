@@ -1,19 +1,23 @@
 """Process inspection, foreground ownership, peer termination and pad polling."""
-from processes import SLOTS,NAMES,fds
+from processes import SLOTS,NAMES,fds,IDLE
 def build_monitor(g):
  globals().update(g)
  # int proc_info(pid, field); actual table state, not estimated CPU utilization.
  label('sd_info'); hl(2); emit(0x39,0x2a,0x47,0x2a,0xb7); jnz('sd_fail')
  emit(0x2a,0x4f,0x7e,0xb7); jnz('sd_fail')
- get(0xc680); emit(0xb7); jz('sd_fail'); emit(0x78)
+ get(0xc680); emit(0xb7); jz('sd_fail'); emit(0x78);emit(0xb7);jz('info_idle')
  for i,n in enumerate(NAMES):cp(i+1);jz('info_'+n)
  jp('sd_fail')
+ label('info_idle');emit(0x79);cp(5);jnz('sd_fail');emit(0xf3);get(IDLE);emit(0x5f);get(IDLE+1);emit(0x57);zero();emit(0xfb);ret()
  for i,n in enumerate(NAMES):
   pid=i+1;state,sp,exit,mail,full,ctr,tick=SLOTS[i];fd=fds(i)
   pre='info_'+n
   label(pre); emit(0x79); cp(0); jz(pre+'_state'); cp(1); jz(pre+'_count'); cp(2); jz(pre+'_fds'); cp(3); jz(pre+'_mail'); cp(4); jz(pre+'_exit'); cp(5);jz(pre+'_ticks');jp('sd_fail')
   label(pre+'_ticks');emit(0xf3);get(tick);emit(0x5f);get(tick+1);emit(0x57);zero();emit(0xfb);ret()
-  label(pre+'_state'); get(state); emit(0xb7); jz('sd_result'); get(0xc681); cp(pid); jz(pre+'_running'); get(state); cp(1); jz('sd_result'); ld(3); jp('sd_result')
+  label(pre+'_state'); get(state); emit(0xb7); jz('sd_result'); get(0xc681); cp(pid); jz(pre+'_running'); get(state); cp(1); jz('sd_result'); cp(2);jz(pre+'_saved');cp(3);jz(pre+'_recv');cp(8);jz(pre+'_sleep');ld(5);emit(0xb7);jp('sd_result')
+  label(pre+'_saved');ld(3);jp('sd_result')
+  label(pre+'_recv');ld(4);jp('sd_result')
+  label(pre+'_sleep');ld(6);jp('sd_result')
   label(pre+'_running'); ld(2); jp('sd_result')
   label(pre+'_count'); get(ctr); emit(0x5f); get(ctr+1); emit(0x57); zero(); ret()
   label(pre+'_mail'); get(full); emit(0xb7); jp('sd_result')
@@ -32,7 +36,7 @@ def build_monitor(g):
  jp('sd_fail')
  for i,n in enumerate(NAMES[1:],1):
   state,sp,exit,mail,full,ctr,tick=SLOTS[i]
-  label('kill_'+n);get(state);emit(0xb7);jz('sd_fail');zero();put(state);put(full);ld(143);put(exit)
+  label('kill_'+n);get(state);emit(0xb7);jz('sd_fail');zero();put(state);put(full);ld(143);put(exit);ld(i+1);call('wake_waiters')
   ld(6);ldhput(0x70);hl(fds(i));emit(0x06,16)
   label('kill_fds_'+n);zero();emit(0x22,0x05);jnz('kill_fds_'+n)
   ld(1);ldhput(0x70);zero();jp('sd_result')

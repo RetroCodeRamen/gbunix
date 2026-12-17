@@ -6,6 +6,7 @@ SLOTS=[
  (0xc6e2,0xc6e3,0xc6e5,0xc6e6,0xc6e7,0xc6e8,0xc6fa),
  (0xc6ec,0xc6ed,0xc6ef,0xc6f0,0xc6f1,0xc6f2,0xc6fc)]
 NAMES=['one','two','three','four']
+SLEEP=0xc9a0; IDLE=0xc9a4; USED=0xc9a6
 def stk(i):return 0xd000+256*i
 def fds(i):return 0xd500+16*i
 def cwd(i):return 0xd540+i
@@ -26,15 +27,16 @@ def build_processes(g):
   jp(prefix+NAMES[-1])
  def nextslot(i,prefix,none):
   for j in range(1,4):
-   k=(i+j)%4;get(SLOTS[k][0]);emit(0xb7);jnz(prefix+NAMES[k])
+   k=(i+j)%4;get(SLOTS[k][0]);emit(0x3d);cp(2);jc(prefix+NAMES[k])
   jp(none)
  label('proc_run');get(0xcc87);cp(2);jz('proc_group');cp(3);jz('proc_group');hl(0xcc40);jp(0xd000)
  label('proc_group');savesp(PARENTSP);get(CWD);put(PARENTCWD)
  zero();put(0xc6a5);put(0xc6eb)
+ for a in range(SLEEP,USED+1):put(a)
  for state,sp,ex,mail,full,ctr,tick in SLOTS:
   for a in (state,ex,full,ctr,ctr+1,tick,tick+1):put(a)
- ld(1);put(GROUP);put(PID);put(SLOTS[0][0]);put(SLOTS[0][5])
- get(0xcc87);cp(3);jz('proc_start_clock');ld(1);put(SLOTS[1][0])
+ ld(1);put(GROUP);put(PID);put(SLOTS[0][0]);put(SLOTS[0][5]);put(USED)
+ get(0xcc87);cp(3);jz('proc_start_clock');ld(1);put(SLOTS[1][0]);ld(3);put(USED)
  label('proc_start_clock');call('clock_start')
  label('proc_first');loadsp(PARENTSP);get(PID);ldhput(0x70);hl('proc_finish');emit(0xe5);hl(0xcc40);emit(0xfb);jp(0xd000)
  label('proc_pid');get(GROUP);emit(0xb7);jz('proc_fail');get(PID);emit(0xb7);ret()
@@ -48,13 +50,29 @@ def build_processes(g):
  choose('save_')
  for i,n in enumerate(NAMES):
   state,sp,ex,mail,full,ctr,tick=SLOTS[i]
-  label('save_'+n);savesp(sp);ld(2);put(state);bank6()
+  label('save_'+n);savesp(sp);get(state);cp(3);jnc('save_state_'+n);ld(2);put(state);label('save_state_'+n);bank6()
   copyloop('save_stack_'+n,0xcf00,stk(i),0);copyloop('save_fds_'+n,FDS,fds(i),16)
-  get(CWD);put(cwd(i));jp('switch_selected')
- label('switch_selected');get(0xc6a6)
- for i,n in enumerate(NAMES[:-1]):cp(i+1);jz('switch_'+n)
- jp('switch_four')
- label('yield_overflow');emit(0xe1,0xd1,0xc1,0xfb);jp('proc_fail')
+  get(CWD);put(cwd(i));jp('schedule_after')
+ label('schedule_after');choose('schedule_')
+ for i,n in enumerate(NAMES):
+  label('schedule_'+n);nextslot(i,'switch_','schedule_idle')
+ # No runnable peer: either sleep until hardware wakes one, finish normally,
+ # or terminate an entirely deadlocked group with root status 125.
+ label('schedule_idle');emit(0xf3)
+ for i,n in enumerate(NAMES):
+  get(SLOTS[i][0]);emit(0x3d);cp(2);jc('switch_'+n)
+ for state,*_ in SLOTS:
+  get(state);cp(8);jz('idle_halt')
+ for state,*_ in SLOTS:
+  get(state);emit(0xb7);jnz('group_deadlock')
+ jp('proc_done')
+ label('idle_halt');zero();put(PID);emit(0xfb,0x76,0xf3);jp('schedule_idle')
+ label('group_deadlock');ld(125);put(SLOTS[0][2]);zero()
+ for state,sp,ex,mail,full,ctr,tick in SLOTS:put(state);put(full)
+ jp('proc_done')
+ label('yield_overflow');choose('overflow_')
+ for i,n in enumerate(NAMES):
+  label('overflow_'+n);ld(2);put(SLOTS[i][0]);emit(0xe1,0xd1,0xc1,0xfb);jp('proc_fail')
  for i,n in enumerate(NAMES):
   state,sp,ex,mail,full,ctr,tick=SLOTS[i]
   label('switch_'+n);emit(0xf3);get(ctr+1);cp(127);jnz('dispatch_'+n+'_inc');get(ctr);cp(255);jz('dispatch_'+n+'_done')
@@ -74,14 +92,14 @@ def build_processes(g):
  label('proc_finish');emit(0xf3);put(TEMP);call('patchclose');choose('finish_')
  for i,n in enumerate(NAMES):
   state,sp,ex,mail,full,ctr,tick=SLOTS[i]
-  label('finish_'+n);get(TEMP);put(ex);zero();put(state);put(full);nextslot(i,'switch_','proc_done')
+  label('finish_'+n);get(TEMP);put(ex);zero();put(state);put(full);ld(i+1);call('wake_waiters');nextslot(i,'switch_','schedule_idle')
  label('proc_done');call('clock_stop');zero();put(GROUP);put(PID);get(PARENTCWD);put(CWD);loadsp(PARENTSP);ld(1);ldhput(0x70);get(SLOTS[0][2]);ret()
  label('proc_send');put(TEMP);get(GROUP);emit(0xb7);jz('proc_fail');get(PID);emit(0xb8);jz('proc_fail');emit(0x78)
  for i,n in enumerate(NAMES):cp(i+1);jz('send_'+n)
  jp('proc_fail')
  for i,n in enumerate(NAMES):
   state,sp,ex,mail,full,ctr,tick=SLOTS[i]
-  label('send_'+n);get(state);emit(0xb7);jz('proc_fail');get(full);emit(0xb7);jnz('proc_fail');get(TEMP);put(mail);ld(1);put(full);jp('proc_ok')
+  label('send_'+n);get(state);emit(0xb7);jz('proc_fail');get(full);emit(0xb7);jnz('proc_fail');get(TEMP);put(mail);ld(1);put(full);get(state);cp(3);jnz('proc_ok');ld(2);put(state);jp('proc_ok')
  label('proc_recv');get(GROUP);emit(0xb7);jz('proc_fail');choose('recv_')
  for i,n in enumerate(NAMES):
   state,sp,ex,mail,full,ctr,tick=SLOTS[i]

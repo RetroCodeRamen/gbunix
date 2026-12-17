@@ -37,7 +37,7 @@ def build_monitor(g):
  jp('sd_fail')
  for i,n in enumerate(NAMES[1:],1):
   state,sp,exit,mail,full,ctr,tick=SLOTS[i]
-  label('kill_'+n);get(state);emit(0xb7);jz('sd_fail');zero();put(state);put(full);ld(143);put(exit);ld(i+1);call('wake_waiters')
+  label('kill_'+n);get(state);emit(0xb7);jz('sd_fail');zero();put(state);put(full);ld(143);put(exit);ld(i+1);call('workspace_release');call('wake_waiters')
   ld(6);ldhput(0x70);hl(fds(i));emit(0x06,16)
   label('kill_fds_'+n);zero();emit(0x22,0x05);jnz('kill_fds_'+n)
   ld(1);ldhput(0x70);zero();jp('sd_result')

@@ -1,6 +1,6 @@
 # GBUFS — GB/UNIX File System
 
-**Format version:** 10 (0x0A), introduced in GB/UNIX Alpha 0.6.4.
+**Format version:** 10 (0x0A), introduced in GB/UNIX Alpha 0.6.4; unchanged in 0.6.5.
 
 GBUFS is the original filesystem developed for GB/UNIX on the Game Boy Color (GBC). Its on-cartridge format is designed for banked MBC5 battery-backed SRAM and limited SM83 working memory. It uses established filesystem ideas — hierarchical names, linked allocation blocks, inline data, immutable resources, overlays and replayable metadata commits — but it is not an implementation of FAT, MinixFS, ext2, NTFS or Linux ROMFS.
 
@@ -261,9 +261,9 @@ The matching release includes [save_tool.py](../save_tool.py), an offline Python
 Examples from the repository root:
 
 ```sh
-python3 save_tool.py check gbunix-0.6.4-demo.sav
-python3 save_tool.py import gbunix-0.6.4-demo.sav hello.c hello.c new.sav
-python3 save_tool.py import gbunix-0.6.4-demo.sav hello.gbx hello new.sav --bin
+python3 save_tool.py check gbunix-0.6.5-demo.sav
+python3 save_tool.py import gbunix-0.6.5-demo.sav hello.c hello.c new.sav
+python3 save_tool.py import gbunix-0.6.5-demo.sav hello.gbx hello new.sav --bin
 python3 save_tool.py migrate-v9 old.sav converted.sav
 python3 save_tool.py migrate-v8 old.sav converted.sav
 ```

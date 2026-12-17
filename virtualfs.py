@@ -11,8 +11,8 @@ def build_virtualfs(g):
   # Coherent read across timer rollover, without changing interrupt policy.
   get(addr+1);emit(0x47);get(addr);emit(0x6f);get(addr+1);emit(0xb8);jz('vword_'+hex(addr)[2:]);get(addr);emit(0x6f);get(addr+1)
   label('vword_'+hex(addr)[2:]);emit(0x67)
- label('virtual_data');zero();put(SLOT);put(DLENHI);hl(CACHE);emit(0x7d);put(VOUT);emit(0x7c);put(VOUT+1)
- get(DID)
+ label('vinit');zero();put(SLOT);put(DLENHI);hl(CACHE);emit(0x7d);put(VOUT);emit(0x7c);put(VOUT+1);ret()
+ label('virtual_data');call('vinit');get(DID)
  for ident,n in [(DEVNULL,'vfinish'),(DEVZERO,'vfinish'),(CPUINFO,'vcpu'),(MEMINFO,'vmem'),(SCHEDINFO,'vsched'),(PSINFO,'vps'),(ROMINFO,'vrom')]:cp(ident);jz(n)
  for i,ident in enumerate(STATUS_IDS):cp(ident);jz('vstatus_'+str(i+1))
  jp('vfinish')
@@ -22,7 +22,9 @@ def build_virtualfs(g):
  label('vmem_count');emit(0x2a,0xb7);jz('vmem_next');emit(0x0c)
  label('vmem_next');emit(0x05);jnz('vmem_count');emit(0x79);put(VBLOCK);emit(0x6f,0x26,0);call('vnumber');append('vfree_text');get(VBLOCK);emit(0x47);ld(240);emit(0x90,0x6f,0x26,0);call('vnumber');append('vrecords_text');hl(REC);de(64);emit(0x06,N,0x0e,0)
  label('vrecord_count');emit(0x7e,0xb7);jz('vrecord_next');emit(0x0c)
- label('vrecord_next');emit(0x19,0x05);jnz('vrecord_count');emit(0x69,0x26,0);call('vnumber');char(10);jp('vfinish')
+ label('vrecord_next');emit(0x19,0x05);jnz('vrecord_count');emit(0x69,0x26,0);call('vnumber');char(10);label('vbank_report');append('vbanks_text');zero();put(VNUM)
+ label('vbank_loop');get(VNUM);call('resource_role');emit(0x5f,0x16,0);hl('vbank_chars');emit(0x19,0x7e);call('vchar');get(VNUM);emit(0x3c);put(VNUM);cp(8);jc('vbank_loop')
+ append('vowner_text');call('resource_owner');emit(0xc6,48);call('vchar');char(10);jp('vfinish')
  label('vsched');append('vsched_text');get(0xc680);emit(0xb7);jz('vsched_off');append('von');append('vidle');wordval(IDLE);call('vnumber');char(10);jp('vfinish')
  label('vsched_off');append('voff');append('vidle');hl(0);call('vnumber');char(10);jp('vfinish')
  label('vps');append('vps_text')
@@ -91,6 +93,7 @@ def build_virtualfs(g):
  'vmem_text':'WRAM: 32 KiB\nSRAM: 128 KiB\nBlocks: 00240\nUsed: ',
  'vfree_text':'\nFree: ',
  'vrecords_text':'\nRecords: 00112\nR used: ',
+ 'vbanks_text':'Banks: ','vbank_chars':'.KCDXHTSR','vowner_text':'\nB5 owner: ',
  'vrom_text':f'ROM: {ROM_SIZE//1024:05d} KiB\nBanks: {ROM_SIZE//16384:05d}\nMapper: MBC5\nRAM banks: 00016\n',
  'vsched_text':'Timer: 64 Hz\nGroup: ',
  'von':'active  \n','voff':'inactive\n','vidle':'Idle ticks: ',

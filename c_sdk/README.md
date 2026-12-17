@@ -1,4 +1,4 @@
-# GB/UNIX C SDK — alpha 0.6.4
+# GB/UNIX C SDK — alpha 0.6.5
 
 This is a real experimental native-code compiler for a restricted subset of C. It uses the host C preprocessor and pycparser to parse source, then generates SM83 machine instructions and packages them as GBX/4. It does not execute C on the host, interpret C on the handheld, or select prewritten binary templates. This is not SDCC or a standards-conforming C compiler. A separate freestanding SDCC 4.6.2 SM83 profile is now verified; see 0.4.4 below.
 
@@ -171,3 +171,7 @@ All 41 factory GBX files are immutable /usr/bin entries. Open/read/seek/close wo
 ## 0.6.4: inline storage and publication
 
 New files up to 47 bytes use no data blocks. gb_publish(temp,target) in unistd.h replaces an existing writable ordinary file using the journal. Distinct files, all descriptors closed, no active group; returns 0 or -1. Validate compiler output before publication. For first build, explicitly create an empty target or use shell rename. Use v10 saves; migrate-v8 and migrate-v9 produce a new checked save. Run test_inline_publish.py with SDCC.
+
+## 0.6.5: banked workspaces
+
+Include memory.h for mem_info, bank_alloc, bank_free, bank_read and bank_write. A standalone single-bank app can allocate up to five banks; a cooperative group has one exclusive bank-5 lease. Allocated banks are zeroed and automatically released at the relevant lifecycle boundary. Read/write buffers must be static/app-arena D000–DFFF, not stack locals; counts at most 255 and offset+count <=4096. Check return values. See ../docs/MEMORY.md for roles and examples. Run test_resources.py with SDCC/PyBoy.

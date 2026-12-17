@@ -18,7 +18,7 @@ def build_background(g):
  label('bg_name');emit(0xe5);ld(6);ldhput(0x70);hl(path(0));emit(0x06,38)
  label('bg_name_zero');zero();emit(0x22,0x05);jnz('bg_name_zero');emit(0xe1);de(path(0));call('copyz');ld(1);ldhput(0x70);ret()
  label('bg_foreground');ld(1);put(FG);hl(CMD);call('bg_name');hl(0xcc40);jp(0xd000)
- label('bg_after');get(BG);emit(0xb7);jz('bg_clear_marker');zero();put(FG);hl('bg_shell');call('bg_name');jp('bg_pending')
+ label('bg_after');get(BG);emit(0xb7);jz('bg_clear_marker');ld(1);call('workspace_release');zero();put(FG);hl('bg_shell');call('bg_name');jp('bg_pending')
  label('bg_clear_marker');zero();put(0xa004);ret()
  label('bg_pending');zero();put(0x4000)
  for state,*_ in SLOTS[1:]:
@@ -45,7 +45,7 @@ def build_background(g):
  label('bg_restricted');printstr('bg_stop_first');ret()
  label('bg_none');printstr('bg_none_msg');ret()
  label('do_kill');get(BG);emit(0xb7);jz('bg_none');call('getarg');emit(0x2a,0xd6,48,0x5f,0x16,0,0x7e,0xb7);jnz('bg_error');emit(0xd5);call('sd_kill');emit(0xe1,0x7a,0xb7);jnz('bg_error');call('bg_pending');printstr('bg_killed');ret()
- label('do_bgstop');get(BG);emit(0xb7);jz('bg_none');call('clock_stop');zero();put(BG);put(FG);put(0xc680);put(0xc681);put(0xc9a6);put(0xcb69);put(0xa004)
+ label('do_bgstop');get(BG);emit(0xb7);jz('bg_none');call('clock_stop');zero();put(BG);put(FG);put(0xc680);put(0xc681);put(0xc9a6);put(0xcb69);put(0xcb7d);put(0xa004)
  for state,sp,ex,mail,full,ctr,tick in SLOTS:put(state);put(full)
  call('patchclose');printstr('bg_stopped');ret()
  for n,s in [('bg_shell','shell'),('bg_empty',''),('bg_started','Started PID '),('bg_bad','Job request failed.'),('bg_heading','PID S NAME\\n'),('bg_none_msg','No background mode.'),('bg_killed','Job terminated.'),('bg_stopped','Background stopped.'),('bg_stop_first','Run bgstop first.')]:string(n,s.replace(chr(92)+'n',chr(10)))

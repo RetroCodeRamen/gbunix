@@ -7,6 +7,7 @@ Native 160×144 PNG captures of actual Game Boy Color emulation. The README gall
 | 0.5.2 | [Six screenshots and capture manifest](0.5.2/) |
 | 0.5.4 | [GBTop 0.4 screenshot and capture manifest](0.5.4/) |
 | 0.6.0 | [Ten screenshots and capture manifest](0.6.0/) |
+| 0.6.5 | [WRAM inventory and GBTop 0.6](0.6.5/) |
 
 ## Capture procedure
 

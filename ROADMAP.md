@@ -33,7 +33,8 @@ Design target: Game Boy Color, native SM83 kernel, Unix/FUZIX-inspired source-le
 | 0.6.2 | Mount ROM-backed factory applications and resources, remove SRAM duplicates | Implemented |
 | 0.6.3 | Writable directory expansion, v9 migration and full allocation validation | Implemented |
 | 0.6.4 | Inline small-file allocation and journaled compiler output publication | Implemented |
-| 0.6.x | Memory/device ownership, resource reporting, measured optimization | Next |
+| 0.6.5 | WRAM ownership, task workspace leases, live inventory and native C memory API | Implemented |
+| 0.6.6 | Device ownership, local I/O contracts and graphics preparation | Next |
 | 0.7 | Native graphical toolkit using both VRAM banks, palette/tile/sprite allocation | Planned |
 | 0.8 | Public SDK, desktop toolchain, native SM83 assembler, linker and GBX packaging | Planned |
 | 0.9 | On-device editor and native C-subset compiler targeting SM83 | Planned |
@@ -249,3 +250,7 @@ V10 supports 47-byte inline files, promotion, failed-allocation preservation, gb
 ### Filesystem identity
 
 The original filesystem developed for GB/UNIX is named **GBUFS** (GB/UNIX File System). See [the current filesystem format specification](docs/GBUFS.md). Keep this specification synchronized with implementation changes before each release; formal compatibility remains a 1.0 review item.
+
+## 0.6.5 outcome
+
+Standalone five-bank allocator exposed to SDCC, exclusive group bank-5 lease, cleanup on exit/kill/root return/bgstop, live pages and meminfo, GBTop kernel bank accounting, bounded stack position query. No change to GBUFS v10 or scheduler fundamentals. Hardware protection and peak stack instrumentation remain unimplemented. Next: device ownership and graphics transfer contracts.

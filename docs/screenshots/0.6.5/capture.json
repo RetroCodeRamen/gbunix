@@ -1,0 +1,18 @@
+{
+  "version": "0.6.5",
+  "rom_sha256": "98859adb2de1c34108fe0a664802473e556ed36e8c2ddd8ac4130a82ac914e87",
+  "demo_save_sha256": "7b1e5c67433c69310b4b8b04e4b18263f8b0018a4d69205422712675e41c66a9",
+  "screenshots": [
+    {
+      "file": "pages.png",
+      "sha256": "817ad4b6e8ad922dafe5734532ba7d0cada41ee1f7bd0de7d0f8ef369f44ea2f",
+      "colors": 2
+    },
+    {
+      "file": "gbtop.png",
+      "sha256": "8f05a20eeaae8c30252fde658ba5d486e89f73334c0084cb07abb2017498a56a",
+      "colors": 9
+    }
+  ],
+  "method": "PyBoy 2.9.0 real LCD frames; joypad commands"
+}

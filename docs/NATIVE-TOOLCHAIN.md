@@ -37,4 +37,4 @@ Illustrative target workflow (not implemented yet):
     cc hello.c -o hello
     run hello
 
-The 0.6.3 v9 layout expands directory capacity and passes full allocator stress. 0.6.4 adds 47-byte inline files and gb_publish(temp,target) for journaled replacement of existing writable outputs. Verify full writes and valid GBX before publication. Next: resource ownership and graphics. Alpha formats and APIs may change before the 1.0 compatibility review. Preserve user data and existing release tags.
+The 0.6.3 v9 layout expands directory capacity and passes full allocator stress. 0.6.4 adds 47-byte inline files and gb_publish(temp,target) for journaled replacement of existing writable outputs. Verify full writes and valid GBX before publication. 0.6.5 exposes up to 20 KiB standalone workspace through SDCC memory.h, or one exclusive 4 KiB lease in a group. Compiler workspaces should favor standalone mode and bounded streaming. Next: device ownership and graphics. Alpha formats and APIs may change before the 1.0 compatibility review. Preserve user data and existing release tags.

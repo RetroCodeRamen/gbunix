@@ -1,5 +1,6 @@
 #include "gbunix.h"
 #include "process.h"
+#include "memory.h"
 /* Native 20x18 tile monitor. All statistics are measured by kernel. */
 static unsigned char count=1,mode=2,sort=0,selected=2,confirm=0,detail=0;
 static unsigned char order[4]={1,2,3,4};
@@ -77,11 +78,11 @@ int main(int argc,char **argv){
         sample();gb_clear();
         gb_rowcolor(0,1);gb_rowcolor(5,2);
         for(i=14;i<18;++i)gb_rowcolor(i,1);
-        text(0,0,"GBTOP 0.5   SM83");
+        text(0,0,"GBTOP 0.6   SM83");
         text(1,0,"CPU");num(1,4,100-share[0],3);gb_cell(1,7,37);bar(1,9,100-share[0]);
         used=percent(storage_used(),240);text(2,0,"SRM");num(2,4,used,3);gb_cell(2,7,37);bar(2,9,used);
-        live=0;for(i=1;i<=count;++i)if(proc_info(i,PROC_STATE)!=0)++live;
-        text(3,0,"RAM");num(3,4,live+3,1);text(3,5,"/8");bar(3,9,percent(live+3,8));
+        live=0;for(i=0;i<8;++i)if(mem_info(i)!=MEM_FREE)++live;
+        text(3,0,"RAM");num(3,4,live,1);text(3,5,"/8");bar(3,9,percent(live,8));
         text(4,0,sort?"Sort: CPU":"Sort: PID");
         text(5,0,mode==2?"PID S   %   F M NAME":(mode?"PID S TURNS F M NAME":"PID S TICKS F M NAME"));
         for(i=0;i<count;++i)row(order[i],6+i);

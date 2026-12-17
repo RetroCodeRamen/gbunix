@@ -32,7 +32,7 @@ It is not Linux, a direct FUZIX kernel port, or a Unix-certified system. It does
 
 The ambition is a small, self-contained computer with a proper application ecosystem. The hardware is just considerably less enthusiastic about that ambition than I am.
 
-## Status: Alpha 0.6.4
+## Status: Alpha 0.6.5
 
 | Piece | What it does today |
 | --- | --- |
@@ -121,13 +121,23 @@ gb_publish(temp,target) journal-replaces an existing writable ordinary file with
 
 **Save format:** v10. Older signed saves are refused unchanged. Convert intact v8 or v9 ordinary saves using save_tool.py migrate-v8 or migrate-v9, supplying an input and a new output path. Example: python3 save_tool.py migrate-v9 old.sav converted.sav. The original remains untouched. Pending recovery, patch revisions and corruption are refused. Keep the original ROM/save for recovery. Pre-1.0 compatibility is not promised.
 
+### WRAM ownership (0.6.5)
+
+The kernel reports actual bank roles through `pages`, `cat /proc/meminfo`, and the new SDCC memory.h API. A standalone single-bank app can allocate five 4 KiB workspaces (20 KiB), minus any banks occupied by its own code. Cooperative tasks can exclusively lease bank 5 (4 KiB); banks 1–4 are task slots, bank 6 snapshots, bank 7 hooks. Vacant task slots remain reserved, not allocatable. Leases survive yields/sleeps and are released on task exit, kill, attached foreground return or bgstop. Reallocated pages are zeroed. All bank copies restore the caller mapping. This is software ownership for trusted code, not hardware memory protection.
+
+GBTop 0.6 counts assigned/reserved banks from the kernel, including vacant reserved task slots, rather than estimating from live processes. The count is not measured byte usage. mem_info(MEM_STACK_MARGIN) samples the current stack position relative to CF00; it is not a peak stack watermark or an overflow guard. See [memory ownership](docs/MEMORY.md).
+
+<table><tr><td align="center"><img src="docs/screenshots/0.6.5/pages.png" alt="Live WRAM roles" width="320"><br><b>Live bank inventory</b></td><td align="center"><img src="docs/screenshots/0.6.5/gbtop.png" alt="GBTop 0.6" width="320"><br><b>GBTop 0.6</b></td></tr></table>
+
+Actual 160×144 PyBoy captures from the 0.6.5 release. GBUFS v10 is unchanged.
+
 ## Give it a go
 
-Grab the ROM (a blank save is sufficient) and optional matching demo save from [**Alpha 0.6.4**](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.6.4), or browse [all the releases](https://github.com/RetroCodeRamen/gbunix/releases).
+Grab the ROM (a blank save is sufficient) and optional matching demo save from [**Alpha 0.6.5**](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.6.5), or browse [all the releases](https://github.com/RetroCodeRamen/gbunix/releases).
 
 1. Close your Game Boy emulator.
-2. Rename a copy of `gbunix-0.6.4-demo.sav` to `gbunix-0.6.4.sav`.
-3. Put it beside `gbunix-0.6.4.gbc` (or in your emulator's configured battery-save directory).
+2. Rename a copy of `gbunix-0.6.5-demo.sav` to `gbunix-0.6.5.sav`.
+3. Put it beside `gbunix-0.6.5.gbc` (or in your emulator's configured battery-save directory).
 4. Boot the ROM in Game Boy Color mode.
 
 Back up any existing battery saves first. This is alpha software, and the filesystem layout is allowed to change between releases. Don't reuse old save states.
@@ -222,7 +232,7 @@ Save that as `hello.c`, then compile and install it separately:
 
 ```sh
 python3 c_sdk/cc.py hello.c hello.gbx --name hello
-python3 save_tool.py import gbunix-0.6.4-demo.sav hello.gbx myhello new.sav --bin
+python3 save_tool.py import gbunix-0.6.5-demo.sav hello.gbx myhello new.sav --bin
 ```
 
 Copy the new save to the emulator's battery-save location with the emulator closed, boot the ROM, and run `myhello`. No kernel rebuild involved.
@@ -280,7 +290,7 @@ The scheduler supports prepackaged pairs and a group leader that can dynamically
 
 Run `gbtop` for a live process monitor with three independently loaded cooperative worker processes, or `gbtop /usr/bin/sdhello` to watch another single-bank executable. Up/down selects a process; Select requests child termination, A confirms or consumes an IPC message, B closes the monitor (terminating demo children in standalone mode, leaving existing jobs alive in attached mode). Start cycles through sampled active-time percentages (the default), hardware-timer ticks and scheduler dispatches. Left toggles PID/CPU sorting; Right toggles details for the selected PID. Selection follows the PID when rows move. The title and selected rows use actual CGB background palettes. Individual tile palettes provide CPU, SRAM and reserved WRAM-bank utilization bars, colored process-state indicators and a red confirmation row. Names come from kernel-maintained launch paths, rather than hardcoded task labels.
 
-[See the actual GBTop 0.4 screen](docs/screenshots/0.5.4/gbtop.png). GBTop 0.5 shows all four process slots in the default demo. A 64 Hz timer interrupt accounts elapsed active time, including synchronous kernel work and frame waits. Tasks can now sleep, block on a mailbox or wait for a child to exit. When no task is runnable but at least one is sleeping, the CPU halts until the timer wakes one. The monitor measures idle ticks separately and displays each process's share of the sampled interval, alongside the idle percentage. These are sampled active/idle time shares, not instruction-level profiling. Counters wrap after 32768 ticks (512 seconds); dispatch counts saturate at 32767.
+[See the actual GBTop 0.4 screen](docs/screenshots/0.5.4/gbtop.png). GBTop 0.6 shows all four process slots in the default demo. A 64 Hz timer interrupt accounts elapsed active time, including synchronous kernel work and frame waits. Tasks can now sleep, block on a mailbox or wait for a child to exit. When no task is runnable but at least one is sleeping, the CPU halts until the timer wakes one. The monitor measures idle ticks separately and displays each process's share of the sampled interval, alongside the idle percentage. These are sampled active/idle time shares, not instruction-level profiling. Counters wrap after 32768 ticks (512 seconds); dispatch counts saturate at 32767.
 
 The workers perform bounded synthetic work, keep independent descriptors open, send mailbox heartbeats and sleep between bursts. The kernel detects a group with no runnable tasks or pending timer wakeups and aborts it with exit status 125 rather than spinning forever. An application that never yields, blocks or returns can still monopolize the CPU.
 
@@ -341,6 +351,7 @@ python3 test_rombank.py /path/to/sdcc
 python3 test_romfs.py
 python3 test_storage_v9.py
 python3 test_inline_publish.py /path/to/sdcc
+python3 test_resources.py /path/to/sdcc
 ```
 
 See [TEST-RESULTS.txt](TEST-RESULTS.txt) for the complete recorded results and limitations. The current tests execute emitted SM83 instructions in the project's own instruction-level harness. PyBoy 2.9.0 now passes a full-emulator smoke test: actual ROM boot, joypad entry, SDCC demos, menu navigation and file persistence after reboot. Install it with `python3 -m pip install pyboy==2.9.0` and run `python3 test_pyboy.py`. Physical cartridge and optical IR validation remain outstanding.

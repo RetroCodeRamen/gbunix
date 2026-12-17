@@ -1,4 +1,4 @@
-# GB/UNIX Alpha 0.6.4 — experimental SM83 ABI v4
+# GB/UNIX Alpha 0.6.5 — experimental SM83 ABI v4
 
 The current on-cartridge filesystem is **GBUFS**. See [the GBUFS v10 specification](docs/GBUFS.md) for the authoritative current binary layout; older sections below retain historical ABI notes.
 
@@ -274,3 +274,20 @@ Signed older saves halt without being reformatted. The offline migrate-v8 comman
 SDCC call(0) 30C3: int gb_publish(const char *temp,const char *target). 0 success, -1 rejection. Distinct existing writable ordinary files only, all descriptors closed, no process group. Validates storage integrity, not GBX semantics. Target keeps name/parent; source removed, prior target chain reclaimed. Cannot create a missing target.
 
 Journal BE00..BE05: source ID, target ID, old head, new head, additive checksum of first four bytes, marker (0 empty, A5 committed). Marker written last. Replay copies source +12..61 to target, clears source first name byte, frees old chain, clears marker. Source data fields remain intact for replay. Invalid journal forces factory/write-blocked mode; patch reset refuses pending publication. Existing overlay journal separate. Tested 236 individual SRAM-write cut snapshots. General ordinary-file crash atomicity remains unimplemented.
+
+
+## 0.6.5: bank ownership and native workspace API
+
+71 jump-table entries. Existing raw bank APIs at 3036/3039/303C/303F now support an exclusive group lease on bank 5, in addition to the previous standalone allocator. Caller must be active and mapped to its own PID bank (or bank 1 standalone). Standalone code banks are unavailable for allocation. Group banks 1–4 are reserved task slots, bank 6 context snapshots, bank 7 hooks. CB7D is the group lease owner PID (0 free). Allocation clears 4096 bytes; copies are bounded to 255 bytes using fixed C800 bounce storage and restore the caller mapping. Exit, kill, root return and group teardown release leases. No preemption or hardware protection.
+
+New SDCC call(0) entries (DE result, -1 error):
+
+| Address | Signature | Result |
+| --- | --- | --- |
+| 30C6 | int mem_info(unsigned int field) | Bank role, bank-5 owner, or stack sample |
+| 30C9 | int bank_alloc(void) | Allocated bank ID or -1 |
+| 30CC | int bank_free(unsigned int bank) | 0 or -1 |
+| 30CF | int bank_read(unsigned int bank,unsigned int offset,void *buf,unsigned int count) | Count or -1 |
+| 30D2 | int bank_write(unsigned int bank,unsigned int offset,const void *buf,unsigned int count) | Count or -1 |
+
+mem_info fields 0–7 identify bank roles (0 free, 1 kernel, 2 code, 3 workspace, 4 context, 5 hook, 6 task, 7 shell, 8 vacant reserved task). Field 8 gives bank-5 workspace owner PID (1 standalone, 0 no workspace). Field 9 samples stack pointer minus CF00 (0–255 or -1 if outside reserved region). Sampling includes the call frame and does not measure peak usage. Existing stack-switch check remains; no new general overflow guard. See [memory ownership](docs/MEMORY.md). GBUFS v10 unchanged.

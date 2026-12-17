@@ -51,7 +51,7 @@ Expose actual ROM capacity, SRAM blocks/records, WRAM reservations and available
 - Refresh real README screenshots each minor milestone, publish matching tagged source and verified assets.
 - Keep networking outside standalone 1.0 dependencies.
 
-0.6.0 supplies PROCFS/DEVFS and the baseline; 0.6.1 supplies the bank reader and packed archive. 0.6.2 mounts factory ROMFS and reclaims duplicate SRAM storage. 0.6.3 expands writable directory capacity and validates the entire allocation pool. 0.6.4 adds inline payload and journaled publication. Resource ownership and compiler workspaces are next; dynamic metadata remains future work. Versioned covers for archive files are deferred; writable shadows are supported.
+0.6.0 supplies PROCFS/DEVFS and the baseline; 0.6.1 supplies the bank reader and packed archive. 0.6.2 mounts factory ROMFS and reclaims duplicate SRAM storage. 0.6.3 expands writable directory capacity and validates the entire allocation pool. 0.6.4 adds inline payload and journaled publication. 0.6.5 adds explicit bank roles and group bank-5 workspace leases; device ownership and graphics preparation are next. Dynamic metadata remains future work. Versioned covers for archive files are deferred; writable shadows are supported.
 
 
 ## Native toolchain dependencies
@@ -59,3 +59,5 @@ Expose actual ROM capacity, SRAM blocks/records, WRAM reservations and available
 The filesystem must accommodate source, output and temporary files, bounded streaming I/O, explicit out-of-space errors and safe publication of executables. Memory ownership must permit banked compiler passes and symbol/code workspaces with explicit lifetimes, without corrupting tasks or interrupt state. Measure peak storage and WRAM usage against actual compiler workloads. Do not assume immutable ROM is writable or directly executable by the current loader. See [native toolchain](NATIVE-TOOLCHAIN.md).
 
 The writable volume and its ROM/VFS integration are collectively named **GBUFS**. The current implementation is documented in [the GBUFS filesystem specification](GBUFS.md).
+
+See [WRAM ownership and workspace API](MEMORY.md) for the current bank policy and stack-sample limitations.

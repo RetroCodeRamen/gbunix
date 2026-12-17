@@ -1,10 +1,10 @@
 {
-  "version": "0.6.4",
+  "version": "0.6.5",
   "rom": {
     "bytes": 131072,
     "banks": 8,
     "mapper": "MBC5",
-    "sha256": "f33986cc3939682a96d1c22ec77105491c8a27c19f02c6c62501acb7b1cf8c13",
+    "sha256": "98859adb2de1c34108fe0a664802473e556ed36e8c2ddd8ac4130a82ac914e87",
     "legacy_directory_nodes": 64,
     "legacy_directory_capacity": 64,
     "factory_directory_nodes": 41,
@@ -12,13 +12,13 @@
     "archive": {
       "format": "RFS1",
       "index_bytes": 828,
-      "payload_bytes": 92756,
-      "padding_bytes": 4720
+      "payload_bytes": 92708,
+      "padding_bytes": 4768
     }
   },
   "factory_app_source": {
     "count": 41,
-    "bytes": 92756,
+    "bytes": 92708,
     "location": "Mounted immutable /usr/bin ROMFS; no demo duplicates"
   },
   "sram": {
@@ -68,11 +68,14 @@
       "0": "fixed kernel and active stack",
       "1": "root / foreground",
       "2-4": "child tasks",
-      "5": "unassigned in group",
+      "5": "exclusive leased workspace in group",
       "6": "context snapshots",
       "7": "hook reservation"
     },
-    "maximum_group_tasks": 4
+    "maximum_group_tasks": 4,
+    "group_workspace_bytes": 4096,
+    "standalone_workspace_max_bytes": 20480,
+    "stack_reserved_bytes": 256
   },
   "video": {
     "vram_bytes": 16384,

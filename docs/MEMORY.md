@@ -1,0 +1,66 @@
+# WRAM ownership and workspaces — Alpha 0.6.5
+
+GB/UNIX targets the Game Boy Color's 32 KiB WRAM, not a flat 32 KiB heap. The fixed C000–CFFF window contains the kernel, scratch buffers and active stack. D000–DFFF maps one of seven switchable banks via SVBK (FF70). Native code is trusted and must not manipulate mapper or interrupt registers directly.
+
+## Allocation policy
+
+| Bank | Standalone native application | Cooperative group |
+| --- | --- | --- |
+| 0 | Fixed kernel and active stack | Fixed kernel and active stack |
+| 1 | Primary image/heap (shell reservation when idle) | PID 1, or persistent shell / attached foreground app |
+| 2–4 | Extra code or allocatable data | PIDs 2–4; vacant task slots reserved |
+| 5 | Extra code or allocatable data | Exclusive workspace lease |
+| 6 | Extra code or allocatable data | Task context snapshots |
+| 7 | Terminal hook reservation | Terminal hook reservation |
+
+Standalone programs retain the existing five-page allocator, minus extra code banks; compact SDCC images reserve the primary arena, so do not assume a primary bump heap. Group allocation returns bank 5 or fails if leased. The owner PID lives in CB7D. Allocation clears the entire page. A task can read/write/free only its own lease, and must be mapped to its own code bank. Leases persist across yield/sleep/block and are released on exit, kill, group teardown, attached root return or bgstop. Root return does not release a worker's lease. Free does not erase bytes immediately; the next allocation clears them. No scheduling occurs inside a bank-copy API; the timer interrupt does not access banked WRAM. Bank 1 is restored for standalone copies, current PID bank for group copies. No task can claim a vacant task slot as scratch.
+
+## C interface
+
+Include [memory.h](../c_sdk/sdcc/memory.h). All functions use SDCC call(0). Allocation returns a bank number or -1, free returns 0 or -1, read/write return the byte count or -1. Use a static buffer within the current D000–DFFF arena, not a stack local in fixed WRAM. Offset is 0–4095, count 0–255, offset+count <=4096, buffer+count <=E000. Calls never cross pages automatically.
+
+```c
+#include "memory.h"
+static unsigned char buf[32];
+int example(void) {
+    int page = bank_alloc();
+    if (page < 0) return 1;
+    buf[0] = 42;
+    if (bank_write(page, 0, buf, 1) != 1) {
+        bank_free(page);
+        return 2;
+    }
+    buf[0] = 0;
+    if (bank_read(page, 0, buf, 1) != 1 || buf[0] != 42) {
+        bank_free(page);
+        return 3;
+    }
+    return bank_free(page) != 0;
+}
+```
+
+## Live accounting
+
+`pages` displays eight role characters in bank order and bank-5 workspace owner. The same fields appear at the end of /proc/meminfo (scroll the shell to see them). Example idle map KS.....H. With persistent shell, one worker, two reserved vacant task slots and a worker-owned lease: KSTRRDXH.
+
+| Character | mem_info(bank) | Meaning |
+| --- | ---: | --- |
+| . | 0 | Free for allocation in current mode (a shell must launch an app first) |
+| K | 1 | Fixed kernel |
+| C | 2 | Native code/data arena |
+| D | 3 | Leased workspace |
+| X | 4 | Context snapshot reservation |
+| H | 5 | Hook reservation |
+| T | 6 | Live cooperative task |
+| S | 7 | Shell reservation |
+| R | 8 | Vacant reserved task slot |
+
+mem_info(8) returns the bank-5 workspace owner (0 none, 1 standalone, 1–4 in group); code occupying bank 5 is not a workspace owner. mem_info(9) returns current stack pointer minus CF00, or -1 outside CF00–CFFF. The sample includes the query call frame, is not a peak watermark, and does not guarantee headroom for future calls or the timer ISR. Keep stack use bounded and allow interrupt headroom. Existing scheduler stack checks remain.
+
+GBTop 0.6 displays the number of nonfree banks, including reserved slots, over eight. This measures assigned/reserved banks, not byte-level allocation. CPU accounting remains sampled ticks. SRAM bar counts GBUFS allocated data blocks, not inline data or metadata occupancy.
+
+## Current limits and tests
+
+Software ownership is not hardware isolation. Native code can bypass it by directly accessing hardware, which violates the ABI. No preemption, automatic relocation, compaction, general banked heap, peak stack watermark or device ownership arbitration added in this release. Compiler passes can use up to 20 KiB standalone workspace plus bounded source/output streams through GBUFS; group mode offers only one shared-in-time 4 KiB lease.
+
+[test_resources.py](../test_resources.py) compiles actual SDCC programs and checks five-page allocation/exhaustion, bounds, zero-on-reuse, group contention, blocking and exit, kill/PID reuse, foreground attachment and bgstop, role/stack queries and actual PyBoy mapping. Physical GBC validation pending. GBUFS v10 unchanged.

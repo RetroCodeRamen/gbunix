@@ -1,11 +1,90 @@
-GB/UNIX 0.6.8 targeted storage trace validation
-Final image: PyBoy blank-save full-pool trace and two report pages passed; injected 8-bank mirror reported exact expected/actual bytes. No complete regression rerun. Physical root cause unresolved.
+GB/UNIX 0.6.9 adaptive SRAM validation
+Physical Pro Max reported four-bank aliasing in 0.6.8; physical retest of this release pending.
+All 17 targeted suites passed, including actual 32 KiB header and 128 KiB images in PyBoy. Complete regression suite not rerun. No throughput measurement.
 
+--- base.log ---
+PASS: 29 new VFS shell checks, root/bin scrollback, ROM write protection via ABI, writable mounts, 255-byte reads/writes and EOF, highest extent isolation, longer scripts and overflow guard.
+PASS: ROM header/checksums, boot, VRAM banner, keyboard and joypad command entry; 41 shell cases; nested directories, script execution, persistence, full storage and scrollback, fixed-address ABI descriptor allocation/read/write/EOF/overflow/truncate/close/errors.
+
+--- capacity.log ---
+PASS: 1 distinct banks, 0 allocations then ENOSPC, no out-of-range selects, reboot inline data retained
+PASS: 4 distinct banks, 48 allocations then ENOSPC, no out-of-range selects, reboot inline data retained
+PASS: 8 distinct banks, 112 allocations then ENOSPC, no out-of-range selects, reboot inline data retained
+PASS: 16 distinct banks, 240 allocations then ENOSPC, no out-of-range selects, reboot inline data retained
+PASS: capacity mismatch refuses mount
+
+--- hwtest.log ---
+UserWarning: Using SDL2 binaries from pysdl2-dll 2.32.10
+pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency "Pillow".
+pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency "Pillow". Screenshots disabled
+GB/UNIX HW TEST
+0#1#2#3#4#5#6#7#
+ROM banks      PASS
+Factory VFS    PASS
+PROC access    PASS
+DEV null/zero  PASS
+FD limits      PASS
+WRAM lease     PASS
+Task/IPC       PASS
+Timer sleep    PASS
+GBUFS data     PASS
+SRAM banks     PASS
+Full pool      PASS
+LCD palettes   ....
+Joypad         ....
+PASS 11 FAIL 00
+A:LCD OK B:LCD BAD
+START: skip / exit
+hwtest.png: 160x144, 5 RGB colors, 1953 bytes
+GB/UNIX HW TEST
+0#1#2#3#4#5#6#7#
+ROM banks      PASS
+Factory VFS    PASS
+PROC access    PASS
+DEV null/zero  PASS
+FD limits      PASS
+WRAM lease     PASS
+Task/IPC       PASS
+Timer sleep    PASS
+GBUFS data     PASS
+SRAM banks     PASS
+Full pool      SKIP
+LCD palettes   ....
+Joypad         ....
+PASS 10 FAIL 00
+A:LCD OK B:LCD BAD
+START: skip / exit
+PASS: normal ROM boots without a supplied save, shell-launched hwtest passes 11 automatic and 2 simulated interactive checks, returns to shell, normal app works, repeat reports occupied pool honestly and leaves valid GBUFS.
+
+--- probe.log ---
+RAM bank mask 0f: 00, bytes restored
+RAM bank mask 07: 48, bytes restored
+RAM bank mask 03: 4c, bytes restored
+RAM bank mask 00: 4f, bytes restored
+PASS: direct mapper probe detects 16/8/4/1-bank alias fixtures, restores all sampled bytes and bank zero.
+
+--- pyboy.log ---
+UserWarning: Using SDL2 binaries from pysdl2-dll 2.32.10
+pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency "Pillow".
+pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency "Pillow". Screenshots disabled
+pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency "Pillow".
+pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency "Pillow". Screenshots disabled
+PASS: PyBoy CGB boot, joypad shell, SDCC hello/data/wc/copy/cmp, full-screen menu, cooperative scheduler and IPC, four-task GBTop, timed sleep, measured idle ticks, active share view, per-cell CGB bars, CPU sort, process details, selective kill and custom app, persistent shell jobs and GBTop attachment, linked streams and formatting, editor, SRAM file write/read and persisted reboot.
+
+--- sram32.log ---
+UserWarning: Using SDL2 binaries from pysdl2-dll 2.32.10
+pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency "Pillow".
+pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency "Pillow". Screenshots disabled
+pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency "Pillow".
+pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency "Pillow". Screenshots disabled
+PASS: 32 KiB header, all 48 blocks, raw and filesystem trace, 32 KiB save and persisted reboot
+
+--- storcheck.log ---
 UserWarning: Using SDL2 binaries from pysdl2-dll 2.32.10
 pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency "Pillow".
 pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency "Pillow". Screenshots disabled
 GB/UNIX SRAM TRACE
-BANKS 0-7 / 8-F
+BANKS: 10 hex
 A00F expected 50-5F
 5051525354555657
 58595A5B5C5D5E5F
@@ -22,7 +101,7 @@ RESTORE: PASS
 Raw tags; photo 1/2
 A/RIGHT: next page
 B: exit
-storcheck-sram.png: 160x144, 5 RGB colors, 1885 bytes
+storcheck-sram.png: 160x144, 5 RGB colors, 1892 bytes
 GB/UNIX FS TRACE
 Inline:  PASS
 Pool:    PASS
@@ -44,3 +123,46 @@ B: exit
 storcheck-fs.png: 160x144, 4 RGB colors, 1559 bytes
 PASS: real PyBoy normal ROM raw bank tags and full-pool trace, both pages and shell return
 PASS: mirrored mapper gives exact bank 00/address A00F/expected 50/actual 58; sampled bytes restored
+
+--- test_chains.py.log ---
+PASS: 8,286-byte binary chain, crossing banks, seek/overwrite/append, reboot, short-loader guards, recovery preserves chains, truncate with concurrent descriptors, partial writes/EOF, corruption rejection, legacy save refusal. Full 120,960-byte allocation across 240 blocks passed.
+
+--- test_covers.py.log ---
+PASS: 4,104-byte native cover, full 4 KiB execution with tail message, source independence, ABI cross-block reads/seek/EOF, write protection, 2-block rollback, oversized/hook/IR guards, corrupt tail/link fallback, factory reset, 17 multi-block eviction power-cut snapshots.
+
+--- test_history.py.log ---
+PASS: retained history, rollback swap/factory/reboot, safe boot chord and ABI, invalid revision rejection, bounded history eviction and GC, corrupt-journal safe mode and explicit reset; 16 individual commit SRAM-write power-cut snapshots replayed.
+
+--- test_inline_publish.py.log ---
+PASS: inline 0..47-byte storage, promotion, concurrent offsets, full-pool preservation, checksum rejection, four publish combinations, 236 individual SRAM-write power-cut snapshots, invalid journal refusal and native SDCC publish ABI.
+
+--- test_rombank.py.log ---
+UserWarning: Using SDL2 binaries from pysdl2-dll 2.32.10
+PASS: complete ROM payload via kernel reader, archive byte identity, bounds, exact and crossed bank edges, 9-bit MBC5 and independent SRAM/WRAM selection.
+pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency "Pillow".
+pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency "Pillow". Screenshots disabled
+PASS: PyBoy release cartridge, actual SDCC reader, cross-bank bytes, timer progress during reads, idle wake and kernel restoration.
+pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency "Pillow".
+pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency "Pillow". Screenshots disabled
+PASS: PyBoy high cartridge, actual SDCC reader, cross-bank bytes, timer progress during reads, idle wake and kernel restoration.
+
+--- test_romfs.py.log ---
+UserWarning: Using SDL2 binaries from pysdl2-dll 2.32.10
+PASS: all factory files byte-for-byte via descriptors, every native loader entry and WRAM payload, 16-bit seeks/EOF/write rejection, user shadow and reveal, malformed archive recovery, unchanged SRAM.
+pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency "Pillow".
+pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency "Pillow". Screenshots disabled
+PASS: actual PyBoy blank cartridge boot, ROM-only SDCC and cooperative group, zero allocated blocks before first user write.
+
+--- test_save_tool.py.log ---
+PASS: offline import, 7,680-byte actual ROM ABI read, unchanged input, chain integrity/cycle detection.
+
+--- test_slice.py.log ---
+PASS: staged/persistent/binary covers, immutable factory reads, explicit activation, corrupted stage rejection, corrupted active fallback, slot reclamation, interrupted pointer alias, binary descriptor EOF, bank 15 / block 240, exhaustion.
+PASS: digital IR loopback for empty, binary, 32-byte and 255-byte payloads, bounded LED pulses, CRC corruption rejection, no overwrite, receiver shutdown and RP diagnostic. Analog/physical timing unverified.
+
+--- test_storage_v9.py.log ---
+Migrated user files into /tmp/tmpmah3brj2/new.sav; original unchanged
+PASS: v9 full directory and overlays coexist, slot reuse, v8 boot refusal byte-for-byte, explicit lossless ordinary-file migration, nested paths, ROM-parent relocation, recovery/overlay/corruption refusal, exclusive output and cycle detection.
+
+--- test_virtualfs.py.log ---
+PASS: compact font equivalence, live CPU/ROM/memory/process files, chunked native reads/EOF/seek, device permission probes, 600-byte zero/null I/O, shell safeguards, live status and unchanged SRAM.

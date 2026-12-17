@@ -8,6 +8,7 @@
 #define peer_status ((int (*)(void))0x3099u)
 #define proc_info ((int (*)(int,int))0x309cu)
 #define proc_kill ((int (*)(int))0x309fu)
+#define storage_capacity ((int (*)(void))0x30d5u)
 #define storage_used ((int (*)(void))0x30a2u)
 #define poll_key ((int (*)(void))0x30a5u)
 #define PROC_STATE 0

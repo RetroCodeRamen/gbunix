@@ -17,10 +17,10 @@ def build_virtualfs(g):
  for i,ident in enumerate(STATUS_IDS):cp(ident);jz('vstatus_'+str(i+1))
  jp('vfinish')
  label('vcpu');append('vcpu_text');jp('vfinish')
- label('vrom');append('vrom_text');jp('vfinish')
- label('vmem');append('vmem_text');zero();put(0x4000);hl(MAP);emit(0x06,240,0x0e,0)
+ label('vrom');append('vrom_text');get(CAPBANKS);emit(0x6f,0x26,0);call('vnumber');char(10);jp('vfinish')
+ label('vmem');append('vmem_text');get(CAPBANKS);emit(0x6f,0x26,0,0x29,0x29,0x29);call('vnumber');append('vmem_blocks');get(CAPEND);emit(0x3d,0x6f,0x26,0);call('vnumber');append('vmem_used');zero();put(0x4000);hl(MAP);get(CAPEND);emit(0x3d,0x47,0x0e,0);jz('vmem_counted')
  label('vmem_count');emit(0x2a,0xb7);jz('vmem_next');emit(0x0c)
- label('vmem_next');emit(0x05);jnz('vmem_count');emit(0x79);put(VBLOCK);emit(0x6f,0x26,0);call('vnumber');append('vfree_text');get(VBLOCK);emit(0x47);ld(240);emit(0x90,0x6f,0x26,0);call('vnumber');append('vrecords_text');hl(REC);de(64);emit(0x06,N,0x0e,0)
+ label('vmem_next');emit(0x05);jnz('vmem_count');label('vmem_counted');emit(0x79);put(VBLOCK);emit(0x6f,0x26,0);call('vnumber');append('vfree_text');get(VBLOCK);emit(0x47);get(CAPEND);emit(0x3d,0x90,0x6f,0x26,0);call('vnumber');append('vrecords_text');hl(REC);de(64);emit(0x06,N,0x0e,0)
  label('vrecord_count');emit(0x7e,0xb7);jz('vrecord_next');emit(0x0c)
  label('vrecord_next');emit(0x19,0x05);jnz('vrecord_count');emit(0x69,0x26,0);call('vnumber');char(10);label('vbank_report');append('vbanks_text');zero();put(VNUM)
  label('vbank_loop');get(VNUM);call('resource_role');emit(0x5f,0x16,0);hl('vbank_chars');emit(0x19,0x7e);call('vchar');get(VNUM);emit(0x3c);put(VNUM);cp(8);jc('vbank_loop')
@@ -90,11 +90,11 @@ def build_virtualfs(g):
  label('device_trunc_ok');zero();ret()
  for n,s in {
  'vcpu_text':'CPU: SM83\nModel: CGB\nClock: 4194304 Hz\n',
- 'vmem_text':'WRAM: 32 KiB\nSRAM: 128 KiB\nBlocks: 00240\nUsed: ',
+ 'vmem_text':'WRAM: 32 KiB\nSRAM: ', 'vmem_blocks':' KiB\nBlocks: ', 'vmem_used':'\nUsed: ',
  'vfree_text':'\nFree: ',
  'vrecords_text':'\nRecords: 00112\nR used: ',
  'vbanks_text':'Banks: ','vbank_chars':'.KCDXHTSR','vowner_text':'\nB5 owner: ',
- 'vrom_text':f'ROM: {ROM_SIZE//1024:05d} KiB\nBanks: {ROM_SIZE//16384:05d}\nMapper: MBC5\nRAM banks: 00016\n',
+ 'vrom_text':f'ROM: {ROM_SIZE//1024:05d} KiB\nBanks: {ROM_SIZE//16384:05d}\nMapper: MBC5\nRAM banks: ',
  'vsched_text':'Timer: 64 Hz\nGroup: ',
  'von':'active  \n','voff':'inactive\n','vidle':'Idle ticks: ',
  'vps_text':'PID S NAME\n','vpid_text':'PID: ','vstate_text':'\nState: ','vname_text':'\nName: ','vticks_text':'\nTicks: ','vturns_text':'\nTurns: ',

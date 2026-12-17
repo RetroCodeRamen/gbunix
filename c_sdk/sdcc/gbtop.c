@@ -80,7 +80,7 @@ int main(int argc,char **argv){
         for(i=14;i<18;++i)gb_rowcolor(i,1);
         text(0,0,"GBTOP 0.6   SM83");
         text(1,0,"CPU");num(1,4,100-share[0],3);gb_cell(1,7,37);bar(1,9,100-share[0]);
-        used=percent(storage_used(),240);text(2,0,"SRM");num(2,4,used,3);gb_cell(2,7,37);bar(2,9,used);
+        used=storage_capacity()?percent(storage_used(),storage_capacity()):0;text(2,0,"SRM");num(2,4,used,3);gb_cell(2,7,37);bar(2,9,used);
         live=0;for(i=0;i<8;++i)if(mem_info(i)!=MEM_FREE)++live;
         text(3,0,"RAM");num(3,4,live,1);text(3,5,"/8");bar(3,9,percent(live,8));
         text(4,0,sort?"Sort: CPU":"Sort: PID");

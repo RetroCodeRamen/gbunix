@@ -32,7 +32,7 @@ It is not Linux, a direct FUZIX kernel port, or a Unix-certified system. It does
 
 The ambition is a small, self-contained computer with a proper application ecosystem. The hardware is just considerably less enthusiastic about that ambition than I am.
 
-## Status: Alpha 0.6.8
+## Status: Alpha 0.6.9
 
 | Piece | What it does today |
 | --- | --- |
@@ -90,7 +90,7 @@ Previous captures remain in [the screenshot archive](docs/screenshots/). The com
 | Cartridge ROM | 256 KiB (16 banks) in the current build |
 | Mapper | MBC5 + battery-backed SRAM, non-rumble |
 | Working RAM | 32 KiB total, including kernel and banked application memory |
-| Cartridge SRAM | 128 KiB, of which 120,960 bytes of block payload, plus inline file data |
+| Cartridge SRAM | 8/32/64/128 KiB detected at boot; up to 120,960 bytes of block payload, plus inline file data |
 | Native executable capacity | Up to 24 KiB across six banks, not a flat address space |
 
 Every byte has a job. Some of those bytes have two jobs and would probably like a union.
@@ -101,7 +101,7 @@ The current ROM packs the entire 48-executable factory collection starting in ba
 
 ### Banked factory filesystem (0.6.2)
 
-The ROM is sized to the smallest supported power-of-two cartridge capacity that fits the actual contents: 256 KiB in 0.6.6. The archive starts at physical ROM offset 32768 (bank 2). Its 48 executable payloads occupy 103,785 bytes; the index is 968 bytes and padding 124,623 bytes. See [ROM-MANIFEST.json](ROM-MANIFEST.json) for exact offsets, lengths and SHA-256 hashes.
+The ROM is sized to the smallest supported power-of-two cartridge capacity that fits the actual contents: 256 KiB in 0.6.9. The archive starts at physical ROM offset 32768 (bank 2). Its 48 executable payloads occupy 104,452 bytes; the index is 968 bytes and padding 123,956 bytes. See [ROM-MANIFEST.json](ROM-MANIFEST.json) for exact offsets, lengths and SHA-256 hashes.
 
 The fixed-bank reader selects both MBC5 ROM registers and restores kernel bank 1 before returning, without changing SRAM or WRAM selection. Calls can cross a 16 KiB boundary. It masks interrupts only during the bounded copy; timer interrupts may be delayed. Tests exercise all archive bytes in the instruction harness and both the actual release ROM and a synthetic 512-bank fixture in PyBoy. 0.6.5 boot was confirmed on a real GBC with a Game Boy Pro Max; full self-test on physical hardware is pending. All 48 factory programs are loaded from ROM into WRAM. A fresh save has zero allocated blocks and 111 free records (the home directory occupies one). Demo and full saves are identical sample-data images: eight files, seven inline files, two blocks, 238 free blocks (119,952 block payload bytes), 103 free records.
 
@@ -133,11 +133,11 @@ Actual 160×144 PyBoy captures from the 0.6.5 release. GBUFS v10 is unchanged.
 
 ## Give it a go
 
-Grab the ROM (a blank save is sufficient) and optional matching demo save from [**Alpha 0.6.8**](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.6.8), or browse [all the releases](https://github.com/RetroCodeRamen/gbunix/releases).
+Grab the ROM (a blank save is sufficient) and optional matching demo save from [**Alpha 0.6.9**](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.6.9), or browse [all the releases](https://github.com/RetroCodeRamen/gbunix/releases).
 
 1. Close your Game Boy emulator.
-2. Rename a copy of `gbunix-0.6.8-demo.sav` to `gbunix-0.6.8.sav`.
-3. Put it beside `gbunix-0.6.8.gbc` (or in your emulator's configured battery-save directory).
+2. Rename a copy of `gbunix-0.6.9-demo.sav` to `gbunix-0.6.9.sav`.
+3. Put it beside `gbunix-0.6.9.gbc` (or in your emulator's configured battery-save directory).
 4. Boot the ROM in Game Boy Color mode.
 
 Back up any existing battery saves first. This is alpha software, and the filesystem layout is allowed to change between releases. Don't reuse old save states.
@@ -232,7 +232,7 @@ Save that as `hello.c`, then compile and install it separately:
 
 ```sh
 python3 c_sdk/cc.py hello.c hello.gbx --name hello
-python3 save_tool.py import gbunix-0.6.8-demo.sav hello.gbx myhello new.sav --bin
+python3 save_tool.py import gbunix-0.6.9-demo.sav hello.gbx myhello new.sav --bin
 ```
 
 Copy the new save to the emulator's battery-save location with the emulator closed, boot the ROM, and run `myhello`. No kernel rebuild involved.
@@ -400,8 +400,12 @@ Built because the computer that could have been is sometimes more interesting th
 
 ### Physical hardware diagnostics
 
-Run **`hwtest`** from the normal shell to test the exact currently running ROM and kernel. [Self-test documentation](docs/HARDWARE-TEST.md). Includes ROM/VFS, virtual devices, workspace ownership, cooperative processes, timer sleep, GBUFS and interactive LCD/joypad checks. No separate ROM or supplied save required. The storage checks are independent: inline GBUFS, raw SRAM bank mapping, and full-pool allocation. On a fresh empty block pool it writes/verifies all 240 blocks; otherwise reports SKIP for the full-pool test. Failure codes identify the failing phase or bank. It creates test scratch files and never resets storage at boot.
+Run **`hwtest`** from the normal shell to test the exact currently running ROM and kernel. [Self-test documentation](docs/HARDWARE-TEST.md). Includes ROM/VFS, virtual devices, workspace ownership, cooperative processes, timer sleep, GBUFS and interactive LCD/joypad checks. No separate ROM or supplied save required. The storage checks are independent: inline GBUFS, raw SRAM bank mapping, and full-pool allocation. On a fresh empty block pool it writes/verifies all detected blocks; otherwise reports SKIP for the full-pool test. Failure codes identify the failing phase or bank. It creates test scratch files and never resets storage at boot.
 
 ![Self-test results on the actual 0.6.7 ROM](docs/screenshots/0.6.7/hwtest.png)
 
 **Storage failure investigation:** run `storcheck` from the normal shell on a fresh disposable save. Photograph both report pages (A or Right switches pages). See [storage trace guide](docs/STORAGE-TRACE.md).
+
+## Adaptive cartridge SRAM (0.6.9)
+
+The kernel detects distinct SRAM banks once at boot, verifies and restores probe bytes, and bounds GBUFS to the supported geometry. On the reported Pro Max mapping, four banks yield 48 data blocks (24,192 payload bytes). The default ROM still declares 128 KiB; an optional **32 KiB header profile** uses the identical kernel and archive. Use a fresh disposable save; the geometry is recorded in the volume. Run df, hwtest or storcheck. See [SRAM geometry](docs/SRAM-GEOMETRY.md).

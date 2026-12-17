@@ -3,19 +3,24 @@
 import argparse
 from pathlib import Path
 SIZE=131072; MAP=0x1c10; REC=16; N=112; PATCH=0x1f00; HIST=0x1d10; J=0x1d00
-ROM=Path(__file__).with_name('gbunix-0.6.8.gbc').read_bytes()
+ROM=Path(__file__).with_name('gbunix-0.6.9.gbc').read_bytes()
 ROMRECS=[ROM[i:i+64] for i in range(0x4000,0x5000,64) if ROM[i]]
 def addr(i):return (1+(i-1)//16)*8192+((i-1)%16)*512
 def record(s,i):return s[REC+i*64:REC+(i+1)*64]
+def capacity(s):
+ if len(s) not in (8192,32768,65536,131072) or s[:4]!=b'GBU\x0a':raise ValueError('Not a supported initialized v10 save')
+ cap=s[6]-1 if s[6] else 240
+ if cap not in (0,48,112,240) or (cap//16+1)*8192>len(s):raise ValueError('Save capacity marker exceeds image size')
+ return cap
 def inspect(s):
- if len(s)!=SIZE or s[:4]!=b'GBU\x0a':raise ValueError('Not an initialized raw 128 KiB v10 save')
+ cap=capacity(s)
  if s[J+8] or s[0x1e05]:raise ValueError('Pending/faulted journal: boot ROM recovery first')
  claimed={};files={};errors=[]
  def claim(i,owner,cover=0):
   data=bytearray();seen=set()
   if not i:errors.append(f'{owner}: missing block');return bytes(data)
   while i:
-   if not 1<=i<=240 or i in seen:errors.append(f'{owner}: invalid/cyclic block {i}');break
+   if not 1<=i<=cap or i in seen:errors.append(f'{owner}: invalid/cyclic block {i}');break
    if i in claimed:errors.append(f'{owner}: shared block {i} with {claimed[i]}');break
    seen.add(i);claimed[i]=owner;p=addr(i);lo,typ,chk,_,hi=s[p:p+5];n=lo+256*hi;nxt=s[p+509];chunk=s[p+5:p+5+n]
    if n>504:errors.append(f'{owner}: invalid length {n}');break
@@ -57,8 +62,9 @@ def inspect(s):
    if not i:continue
    if r[63]!=1:errors.append(f'ROM {k+N}: cover on directory')
    claim(i,f'cover {k+N}/{j}',k+N)
-   if 1<=i<=240 and s[addr(i)+3]!=(sum(r[12:62].split(b'\0')[0])&255):errors.append(f'cover {k+N}/{j}: base mismatch')
+   if 1<=i<=cap and s[addr(i)+3]!=(sum(r[12:62].split(b'\0')[0])&255):errors.append(f'cover {k+N}/{j}: base mismatch')
  for i,v in enumerate(s[MAP:MAP+240],1):
+  if i>cap and v:errors.append(f'block {i}: outside detected capacity')
   if v not in (0,1):errors.append(f'block {i}: bad allocation flag {v}')
   if v and i not in claimed:errors.append(f'block {i}: allocated but unreachable')
  return files,claimed,errors
@@ -71,7 +77,7 @@ def import_file(s,name,data,parent=4):
  if not 1<=len(n)<=11 or any(x<=32 or x>=127 or x==47 for x in n) or name in ('.','..'):raise ValueError('Use 1–11 ASCII filename characters, no spaces or slashes')
  if any(record(s,i)[0] and record(s,i)[62]==parent and record(s,i)[:12].split(b'\0')[0]==n for i in range(N)):raise ValueError('Destination already exists')
  slot=next((i for i in range(N) if not record(s,i)[0]),None)
- free=[i for i in range(1,241) if not s[MAP+i-1]];need=0 if len(data)<=47 else (len(data)+503)//504
+ free=[i for i in range(1,capacity(s)+1) if not s[MAP+i-1]];need=0 if len(data)<=47 else (len(data)+503)//504
  if len(data)>65520:raise ValueError('File exceeds 65,520 bytes')
  if slot is None or len(free)<need:raise ValueError('Insufficient free records or blocks')
  s=bytearray(s);ids=free[:need]
@@ -134,7 +140,7 @@ def main():
  try:
   s=args.save.read_bytes()
   if args.cmd=='check':
-   files,blocks,errors=inspect(s);print(f'{len(files)} files; {len(blocks)}/240 referenced blocks')
+   files,blocks,errors=inspect(s);print(f'{len(files)} files; {len(blocks)}/{capacity(s)} referenced blocks')
    for _,(name,parent,data) in files.items():print(f'{name:11} {len(data):6} B parent={parent}')
    for e in errors:print('ERROR:',e)
    return int(bool(errors))

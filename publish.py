@@ -19,7 +19,7 @@ def build_publish(g):
  label('publish_replay');get(J+5);emit(0xb7);jz('pub_done');cp(0xa5);jnz('pub_fault');call('pub_checksum');emit(0x47);get(J+4);emit(0xb8);jnz('pub_fault')
  get(J);cp(N);jnc('pub_fault');emit(0x47);get(J+1);cp(N);jnc('pub_fault');emit(0xb8);jz('pub_fault')
  get(J);call('type');cp(1);jnz('pub_fault');get(J+1);call('type');cp(1);jnz('pub_fault')
- get(J+2);cp(241);jnc('pub_fault');get(J+3);cp(241);jnc('pub_fault');emit(0x47);get(J);call('record');de(12);emit(0x19,0x7e,0xb8);jnz('pub_fault')
+ get(J+2);call("capcheck");jnc('pub_fault');get(J+3);call("capcheck");jnc('pub_fault');emit(0x47);get(J);call('record');de(12);emit(0x19,0x7e,0xb8);jnz('pub_fault')
  get(J+2);emit(0xb7);jz('pub_copy');emit(0xb8);jz('pub_fault')
  # Source record remains intact even after clearing its first name byte.
  label('pub_copy');get(J+1);call('record');de(12);emit(0x19,0xe5);get(J);call('record');de(12);emit(0x19,0xd1,0x06,50)

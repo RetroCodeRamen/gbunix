@@ -10,9 +10,9 @@ static int ck(unsigned char op,int want,int got){
  phase=op;expected=want;actual=got;return 0;
 }
 static int full_test(void){
- int fd,i,j;unsigned int bl,base=0,limit;
- for(part=0;part<2;part++){
-  limit=part?110:130;offset=0;block=base+1;
+ int fd,i,j;unsigned int bl,base=0,limit,cap=storage_capacity(),first=cap>130?130:cap;
+ for(part=0;part<(cap>130?2:1);part++){
+  limit=part?cap-first:first;offset=0;block=base+1;
   fd=gb_raw_create(paths[part]);if(fd<0){ck(1,0,fd);return 0;}
   for(bl=0;bl<limit;bl++){
    block=base+bl+1;
@@ -25,10 +25,10 @@ static int full_test(void){
   if(!ck(15,0,gb_raw_close(fd)))return 0;
   base+=limit;
  }
- if(!ck(13,240,storage_used()))return 0;
+ if(!ck(13,cap,storage_used()))return 0;
  base=0;
- for(part=0;part<2;part++){
-  limit=part?110:130;offset=0;block=base+1;
+ for(part=0;part<(cap>130?2:1);part++){
+  limit=part?cap-first:first;offset=0;block=base+1;
   fd=gb_raw_open(paths[part]);if(fd<0){ck(1,0,fd);return 0;}
   for(bl=0;bl<limit;bl++){
    block=base+bl+1;
@@ -47,11 +47,11 @@ static int full_test(void){
  offset=0;if(!ck(3,47,gb_raw_write(fd,b,47)))goto bad;
  offset=47;if(!ck(17,-1,gb_raw_write(fd,b,1)))goto bad;
  if(!ck(8,0,gb_raw_close(fd)))return 0;
- for(part=0;part<2;part++){
+ for(part=0;part<(cap>130?2:1);part++){
   fd=gb_raw_open(paths[part]);if(fd<0){ck(1,0,fd);return 0;}
   if(!ck(16,0,gb_raw_truncate(fd)))goto bad;
   if(!ck(15,0,gb_raw_close(fd)))return 0;
-  if(!ck(13,part?2:111,storage_used()))return 0;
+  if(!ck(13,part?2:cap-first+1,storage_used()))return 0;
  }
  return 1;
  bad:gb_raw_close(fd);return 0;

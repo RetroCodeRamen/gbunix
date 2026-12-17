@@ -34,3 +34,7 @@ Rebuild with python3 tools/build_hwtest.py --sdcc /path/to/sdcc, then python3 bu
 ## Detailed storage trace in 0.6.8
 
 Run `storcheck` if GBUFS or SRAM fails. This is a native app in the normal ROM; see [storage trace guide](STORAGE-TRACE.md).
+
+## 0.6.9 adaptive capacity
+
+Both diagnostics now test the negotiated geometry rather than treating unavailable banks as faults. storcheck shows the bank count in hex and -- for unavailable banks. The pool test fills every available block, leaving one empty chain for capacities up to 130 blocks or two for the full geometry. A zero-block geometry skips the full pool test. Run on fresh storage; see [SRAM geometry](SRAM-GEOMETRY.md).

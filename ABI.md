@@ -299,3 +299,7 @@ ABI remains 71 entries, GBUFS v10 unchanged. The normal ROM includes hwtest, dia
 ## 0.6.7: storage diagnostics
 
 ABI and GBUFS v10 unchanged. Independent inline, raw SRAM mapping and full-pool diagnostics; see docs/HARDWARE-TEST.md.
+
+### 0.6.9 capacity query
+
+30D5: SDCC call(0) storage_capacity(void), returns in DE the number of usable 512-byte GBUFS data blocks (0, 48, 112, or 240). storage_used() counts only within that geometry. All existing entry addresses unchanged.

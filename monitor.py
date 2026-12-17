@@ -42,9 +42,9 @@ def build_monitor(g):
   label('kill_fds_'+n);zero();emit(0x22,0x05);jnz('kill_fds_'+n)
   ld(1);ldhput(0x70);zero();jp('sd_result')
  # Count actual allocation-map entries, with SRAM bank zero restored.
- label('sd_storage'); get(0xcb69); emit(0xb7); jz('sd_fail'); zero(); put(0x4000); hl(MAP); emit(0x06,240,0x0e,0)
+ label('sd_storage'); get(0xcb69); emit(0xb7); jz('sd_fail'); zero(); put(0x4000); hl(MAP); get(CAPEND); emit(0x3d,0x47,0x0e,0); jz("storage_empty")
  label('storage_count'); emit(0x2a,0xb7); jz('storage_next'); emit(0x0c)
- label('storage_next'); emit(0x05); jnz('storage_count'); emit(0x79,0xb7); jp('sd_result')
+ label('storage_next'); emit(0x05); jnz('storage_count'); label('storage_empty'); emit(0x79,0xb7); jp('sd_result')
  # At most one frame wait; never waits for a button. Rising edges only.
  label('sd_poll'); get(0xcb69); emit(0xb7); jz('sd_fail'); get(0xc680); emit(0xb7); jz('poll_owner'); get(0xc681); cp(1); jnz('sd_fail')
  label('poll_owner'); call('stdin_frame'); call('joy'); emit(0x47); get(0xc696); emit(0x2f,0xa0,0x4f,0x78); put(0xc696); emit(0x79,0xb7); jp('sd_result')

@@ -5,7 +5,7 @@
 #define SEL (*(volatile unsigned char *)0x4000u)
 #define LO (*(volatile unsigned char *)0xa00fu)
 #define HI (*(volatile unsigned char *)0xbfffu)
-static unsigned char orig[32],seen[32],b[48];
+static unsigned char orig[32],seen[32],b[48],banks;
 static unsigned char rb,rawerr,restoreerr,phase,part,block,fsstatus;
 static unsigned int addr,expected,actual,offset;
 static const char *const paths[]={"/home/trace.a","/home/trace.b"};
@@ -21,10 +21,10 @@ static void show(unsigned char page){
  unsigned char i,j;
  gb_clear();gb_rowcolor(0,1);text(0,0,page?"GB/UNIX FS TRACE":"GB/UNIX SRAM TRACE");
  if(!page){
-  text(1,0,"BANKS 0-7 / 8-F");
+  text(1,0,"BANKS:");hex(1,7,banks,2);text(1,10,"hex");
   for(j=0;j<2;j++){
    text(2+j*4,0,j?"BFFF expected A0-AF":"A00F expected 50-5F");
-   for(i=0;i<8;i++){hex(3+j*4,2*i,seen[j*16+i],2);hex(4+j*4,2*i,seen[j*16+8+i],2);}
+   for(i=0;i<8;i++){if(i<banks)hex(3+j*4,2*i,seen[j*16+i],2);else text(3+j*4,2*i,"--");if(i+8<banks)hex(4+j*4,2*i,seen[j*16+8+i],2);else text(4+j*4,2*i,"--");}
   }
   text(10,0,rawerr?"RAW FAIL":"RAW PASS");gb_rowcolor(10,rawerr?5:3);
   text(11,0,"BANK:");hex(11,6,rb,2);text(11,10,"ADDR:");hex(11,15,addr,4);
@@ -48,14 +48,14 @@ static void show(unsigned char page){
 }
 static void raw(void){
  unsigned char i,v,e;
- for(i=0;i<16;i++){SEL=i;orig[i]=LO;orig[16+i]=HI;}
- for(i=0;i<16;i++){SEL=i;LO=0x50+i;HI=0xa0+i;}
- for(i=0;i<16;i++){
+ for(i=0;i<banks;i++){SEL=i;orig[i]=LO;orig[16+i]=HI;}
+ for(i=0;i<banks;i++){SEL=i;LO=0x50+i;HI=0xa0+i;}
+ for(i=0;i<banks;i++){
   SEL=i;seen[i]=LO;seen[16+i]=HI;
   for(v=0;v<2;v++){e=(v?0xa0:0x50)+i;if(!rawerr&&seen[16*v+i]!=e){rawerr=1;rb=i;addr=v?0xbfff:0xa00f;expected=e;actual=seen[16*v+i];}}
  }
- for(i=0;i<16;i++){SEL=i;LO=orig[i];HI=orig[16+i];}
- for(i=0;i<16;i++){SEL=i;if(LO!=orig[i]||HI!=orig[16+i])restoreerr=1;}
+ for(i=0;i<banks;i++){SEL=i;LO=orig[i];HI=orig[16+i];}
+ for(i=0;i<banks;i++){SEL=i;if(LO!=orig[i]||HI!=orig[16+i])restoreerr=1;}
  SEL=0;
 }
 /* Separate raw failure record retained while filesystem runs. */
@@ -94,11 +94,11 @@ int main(void){
  unsigned char page=0;int key;
  if(proc_info(0,PROC_PERSISTENT)==1){gb_puts("Run bgstop first.");return 1;}
  gb_clear();text(0,0,"GB/UNIX STORAGE");text(2,0,"Testing raw SRAM...");gb_refresh();
- raw();rawaddr=addr;rawexp=expected;rawgot=actual;
+ banks=1+(storage_capacity()>>4);raw();rawaddr=addr;rawexp=expected;rawgot=actual;
  phase=0;part=0;block=0;offset=0;expected=actual=0;
  fsstatus=inline_test()?1:2;
  if(fsstatus==1){
-  if(rawerr||restoreerr||storage_used()!=0||gb_raw_resolve(paths[0])>=0||gb_raw_resolve(paths[1])>=0)fsstatus=5;
+  if(rawerr||restoreerr||!storage_capacity()||storage_used()!=0||gb_raw_resolve(paths[0])>=0||gb_raw_resolve(paths[1])>=0)fsstatus=5;
   else{gb_clear();text(0,0,"GB/UNIX STORAGE");text(2,0,"Testing full pool");text(3,0,"Do not power off");gb_refresh();fsstatus=full_test()?3:4;}
  }
  /* Successful/skipped stages must not display stale success offsets. */

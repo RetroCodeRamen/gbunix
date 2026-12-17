@@ -19,3 +19,7 @@ OP reports the first failed operation; FILE is 00 for trace.a (or trace.i for in
 The native helper tracepool is launched by storcheck, communicating via a nine-byte IPC record, not intended to be run directly. No general syscall ring buffer, crash capture, persistent log or remote export yet. Physical failure root cause remains unresolved.
 
 Build with python3 tools/build_hwtest.py --sdcc /path/to/sdcc then python3 build.py. test_storcheck.py validates both report pages on the final normal ROM in PyBoy and checks exact mismatch detail with mirrored SRAM in the instruction harness.
+
+## 0.6.9 adaptive capacity
+
+Both diagnostics now test the negotiated geometry rather than treating unavailable banks as faults. storcheck shows the bank count in hex and -- for unavailable banks. The pool test fills every available block, leaving one empty chain for capacities up to 130 blocks or two for the full geometry. A zero-block geometry skips the full pool test. Run on fresh storage; see [SRAM geometry](SRAM-GEOMETRY.md).

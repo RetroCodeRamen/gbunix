@@ -285,3 +285,7 @@ The 0.6.4 release passed 32 automated suites, including full 240-block allocatio
 Current limits include fixed record counts, short ASCII names, 16-bit file offsets, no sparse files, no general crash-atomic file writes, no secure erase or cryptographic integrity, and no enforced multi-user permissions or memory isolation. The journal protects specified commits, not the entire volume against all failure modes. Future work may include scalable directory metadata, broader transaction semantics, richer host-side tooling and compiler workspace support. Those are goals, not implemented features.
 
 GBUFS is an alpha format. The 1.0 compatibility review will establish the supported on-disk and API contracts; this specification must evolve with the code.
+
+## Adaptive geometry (0.6.9)
+
+Byte 6 of the v10 metadata header is now a capacity marker: 00 means the full 240-block geometry; 01, 31 and 71 hex mean 0, 48 and 112 data blocks respectively (exclusive upper block ID). The fixed metadata layout remains 8 KiB. Valid block IDs are 1 through the detected capacity; all higher map entries must be zero. The kernel refuses mismatched geometry before recovery or mount. Offline inspect/import accepts exact-sized or padded raw images with a valid marker and enforces the bound. See [SRAM geometry](SRAM-GEOMETRY.md).

@@ -1,0 +1,37 @@
+{
+  "version": "0.5.2",
+  "rom_sha256": "10f8bc4a2a6bb6aa4da5840ebf5cbdb1c9abd0c11eb34446035c9a507b2579a7",
+  "demo_save_sha256": "ccc1bc49c52ec9c87a7566c21d6e520f348c95e76fe132e33d2e5e7d945865fa",
+  "screenshots": [
+    {
+      "file": "shell-ipc.png",
+      "sha256": "adaad2aeea2161240c78bb5be6c5b7c17b12faa60ee077e6955481b227ca536f",
+      "colors": 2
+    },
+    {
+      "file": "filesystem.png",
+      "sha256": "c95d34c8f5e611b7933f30ffcd0aa420aa3a6a82cf58960d82ec22295b9822fb",
+      "colors": 2
+    },
+    {
+      "file": "gbtop.png",
+      "sha256": "fb12810ea9e07c39dbfd085f9c890894595858e8b7d55b56c53e71cac703d4e3",
+      "colors": 8
+    },
+    {
+      "file": "gbtop-kill.png",
+      "sha256": "106b7ff1b5845a3ca5e0125dfe89c96834bece0b84d4abd6de64787554b1c98f",
+      "colors": 9
+    },
+    {
+      "file": "editor.png",
+      "sha256": "bae85665a5de8c2e650f6c724a854a24699036f5189932501dde4f4752688add",
+      "colors": 2
+    },
+    {
+      "file": "terminal-menu.png",
+      "sha256": "d91d6fbf7fb4b29b3cb3f7f2027cc2e31925829e9c36d176c8fbe6df5aa85d95",
+      "colors": 2
+    }
+  ]
+}

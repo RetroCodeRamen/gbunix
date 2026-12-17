@@ -52,6 +52,27 @@ The current demo save contains **35 native executable entries** in the default d
 
 Cooperative multitasking has arrived: up to four separately linked tasks can yield, exchange messages, and exit independently. No preemption or memory protection, though. The hardware and I have agreed to trust one another, which is a generous arrangement on its part.
 
+## Screenshots — Alpha 0.5.2
+
+A few actual moments from the little machine. These are rendered Game Boy Color frames captured from the released ROM in PyBoy, at the original 160×144 resolution. No concept art, no desktop rendering pretending to be a Game Boy.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/0.5.2/gbtop.png" alt="GBTop showing four live processes and hardware timer ticks in color" width="320"><br><b>Four processes in 160×144 pixels</b></td>
+    <td align="center"><img src="docs/screenshots/0.5.2/gbtop-kill.png" alt="GBTop showing the red process termination confirmation" width="320"><br><b>One of those processes is in trouble</b></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/0.5.2/shell-ipc.png" alt="GB/UNIX shell showing two native processes exchanging IPC messages" width="320"><br><b>Two programs having a conversation</b></td>
+    <td align="center"><img src="docs/screenshots/0.5.2/filesystem.png" alt="Shell listing the root filesystem directories with its on-screen keyboard" width="320"><br><b>A surprisingly familiar filesystem</b></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/0.5.2/editor.png" alt="Native GB/UNIX text editor with an open document" width="320"><br><b>Writing documents the hard way</b></td>
+    <td align="center"><img src="docs/screenshots/0.5.2/terminal-menu.png" alt="Native full-screen terminal menu with an inverse-highlighted selection" width="320"><br><b>A little curses-style interface</b></td>
+  </tr>
+</table>
+
+The gallery is refreshed at each minor milestone (0.6, 0.7, 0.8, and so on). Earlier captures stay in [the screenshot archive](docs/screenshots/) so the visual history of the project doesn't disappear.
+
 ## The machine
 
 | Resource | Budget |

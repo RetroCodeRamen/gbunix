@@ -38,14 +38,14 @@ result=c.command('gsh')
 for cmd,out in zip(lines,c.typed[1:]):print(cmd,repr(out))
 assert not c.lines and not c.keys
 assert c.typed[0]=='G-Shell ready.\nhelp / exit',c.typed[0]
-assert c.typed[1]=='/home'
-assert c.typed[4]=='/home/work',c.typed[4]
+assert c.typed[1].endswith('/home')
+assert c.typed[4].endswith('/home/work'),c.typed[4]
 assert 'alpha' in c.typed[5] and 'beta' in c.typed[5],c.typed[5]
-assert c.typed[7]=='1' and c.typed[9]=='0',c.typed
+assert c.typed[7].endswith('\n1') and c.typed[9].endswith('\n0'),c.typed
 assert 'work/' in c.typed[10]
-assert c.typed[11]=='hello there'
+assert c.typed[11].endswith('hello there')
 assert 'Command not found' in c.typed[12]
-assert c.typed[13]=='2'
+assert c.typed[13].endswith('\n2')
 assert '2 started' in c.typed[14] and '2 done' in c.typed[15],c.typed
 assert result=='G-Shell closed.',result
 assert c.command('pwd')=='/home' and not inspect(c.sram)[2]
@@ -77,7 +77,7 @@ int main(void){
     class PaintCPU(ShellCPU):
         def step(self):
             if self.pc==sym['stdin_poll'] and not self.keys and self.lines==['exit']:
-                assert self.text()=='Paint done'
+                assert self.text().endswith('Paint done')
                 assert self.m[0xc100:0xc100+20]==b'G-Shell  /usr/bin   '
                 assert b'X' not in self.m[0xc100+320:0xc100+360]
                 assert not any(self.vram1[0x1800:0x1a40])

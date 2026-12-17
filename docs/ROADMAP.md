@@ -281,8 +281,10 @@ This series follows 0.6.9, not a rollback. Historical tags remain intact. This s
 - 0.6.5.5: independent G-Shell executable (implemented; manual launch, writable override).
 - 0.6.5.5.1: G-Shell optimization (implemented; benchmarked against ROM recovery).
 - 0.6.5.6: init, configurable shell, boot-ready marker, immutable recovery and capability/layout contract (implemented). No resident slot. Actual dock handshake, external input and optional service startup follow with drivers in 0.8. See INIT.md.
-- 0.6.5.7: session scrollback, command history and editing.
-- 0.6.5.8: structural integration and validation.
+- 0.6.5.7: 32-row session scrollback, 32-command history and draft recall/editing (implemented). See CONSOLE-SESSION.md.
+- 0.6.5.8: dynamic WRAM allocation, supervision, GBTop task manager, structural integration.
+- 0.6.5.9: G-Shell scripts, native byte-stream pipes and file redirection. See [SHELL-SCRIPTING.md](SHELL-SCRIPTING.md).
+- Before 0.7: real GBC/flashcart validation is mandatory; resolve failures before graphics.
 - 0.7: native graphics, primitives, events, windowing, C SDK, optional desktop shell, file manager, launcher, editor.
 - 0.8: link-port driver, programmable IR sensor/LED, reliable GBC-to-GBC IR transfers, GB Dock firmware/protocol, I2C keyboard/mouse, storage, networking and physical integration. Dock hotplug must hide the on-screen keyboard only when a physical keyboard is available, reclaim the display, map buttons to secondary functions, support Up/Down command history and independent scrolling, restore handheld input on disconnect. Verify electrical levels and synchronous serial timing.
 - 0.9: native assembler/linker, GBX packaging, C-subset compiler and integrated editor; works without dock.

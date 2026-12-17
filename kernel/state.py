@@ -21,6 +21,13 @@ INIT_EXIT = 0xc9db
 INIT_FD = 0xc9dc
 INIT_LEN = 0xc9dd
 INIT_READY = 0xc9de
+CONSOLE_HEAD = 0xc9df
+CONSOLE_SESSION = 0xc9e0
+HIST_NEXT = 0xc9e1
+HIST_COUNT = 0xc9e2
+HIST_NAV = 0xc9e3
+HIST_BASE = 0xd700
+HIST_DRAFT = HIST_BASE + 32*38
 SCREEN = 0xc100
 SCROLL = 0xc400
 COLS = 20
@@ -39,6 +46,7 @@ REGIONS = (
     ("workspace owner", WORKSPACE_OWNER, WORKSPACE_OWNER + 1),
     ("process lifecycle", PARENT_PID, LAUNCH_ARGS + 38),
     ("init status", INIT_CAPS, INIT_READY + 1),
+    ("console session", CONSOLE_HEAD, HIST_NAV + 1),
     ("active stack", 0xcf00, 0xd000),
 )
 

@@ -50,4 +50,6 @@
 #define INIT_SHELL_FAILED 6
 #define INIT_SHELL_RETURNED 7
 #define INIT_SAFE_RECOVERY 8
+/* Enable root console session, ring output and 32-entry history. */
+#define gb_console_session ((int (*)(unsigned int))0x30f3u)
 #endif

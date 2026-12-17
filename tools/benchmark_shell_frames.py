@@ -40,7 +40,9 @@ for v,native,label in [('0.6.5.4',False,'old_rom'),('0.6.5.5',False,'new_recover
    raise RuntimeError((label,st,bytes(g.memory[0xc100:0xc100+360])))
   hook('main',ready);hook('key_start',start);hook('render',render);hook('color_render',color);hook('term_clear',clear)
   try:
+   if 'init_start' in sy:g.button_press('b')
    wait(lambda:st['ready']>0)
+   if 'init_start' in sy:g.button_release('b')
    for _ in range(10):tick()
    if native:
     hook('stdin_poll',ready);hook('stdin_submit',start)

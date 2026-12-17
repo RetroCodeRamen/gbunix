@@ -1,0 +1,342 @@
+{
+  "old_rom": {
+    "boot": {
+      "instructions": 64740,
+      "stack_bytes": 8,
+      "bank_switches": 0
+    },
+    "launch": null,
+    "roles": [
+      1,
+      7,
+      0,
+      0,
+      0,
+      0,
+      0,
+      5
+    ],
+    "commands": {
+      "pwd": {
+        "instructions": 13790,
+        "min_sp": "0xcff2",
+        "stack_bytes": 14,
+        "bank_switches": 0,
+        "output": "/home"
+      },
+      "echo hello world": {
+        "instructions": 13925,
+        "min_sp": "0xcff4",
+        "stack_bytes": 12,
+        "bank_switches": 0,
+        "output": "hello world"
+      },
+      "ls /home": {
+        "instructions": 19224,
+        "min_sp": "0xcff4",
+        "stack_bytes": 12,
+        "bank_switches": 0,
+        "output": "sample.txt"
+      },
+      "cat sample.txt": {
+        "instructions": 16431,
+        "min_sp": "0xcff2",
+        "stack_bytes": 14,
+        "bank_switches": 0,
+        "output": "alpha beta\ngamma delta\nalpha again\nlast line"
+      },
+      "sdhello": {
+        "instructions": 72080,
+        "min_sp": "0xcfec",
+        "stack_bytes": 20,
+        "bank_switches": 0,
+        "output": "Hello from SDCC!"
+      },
+      "sdargs alpha beta": {
+        "instructions": 80291,
+        "min_sp": "0xcfd5",
+        "stack_bytes": 43,
+        "bank_switches": 0,
+        "output": "3\nsdargs\nalpha\nbeta"
+      },
+      "missing": {
+        "instructions": 42351,
+        "min_sp": "0xcff0",
+        "stack_bytes": 16,
+        "bank_switches": 0,
+        "output": "Unknown command.\nType help."
+      },
+      "clear": {
+        "instructions": 17665,
+        "min_sp": "0xcff6",
+        "stack_bytes": 10,
+        "bank_switches": 0,
+        "output": ""
+      },
+      "ls /usr/bin": {
+        "instructions": 254384,
+        "min_sp": "0xcff0",
+        "stack_bytes": 16,
+        "bank_switches": 0,
+        "output": "allocdemo\nargs\nbankdemo\nbasename\nbigdemo\ncapture\ncbank"
+      }
+    }
+  },
+  "new_recovery": {
+    "boot": {
+      "instructions": 64740,
+      "stack_bytes": 8,
+      "bank_switches": 0
+    },
+    "launch": null,
+    "roles": [
+      1,
+      7,
+      0,
+      0,
+      0,
+      0,
+      0,
+      5
+    ],
+    "commands": {
+      "pwd": {
+        "instructions": 13790,
+        "min_sp": "0xcff2",
+        "stack_bytes": 14,
+        "bank_switches": 0,
+        "output": "/home"
+      },
+      "echo hello world": {
+        "instructions": 13925,
+        "min_sp": "0xcff4",
+        "stack_bytes": 12,
+        "bank_switches": 0,
+        "output": "hello world"
+      },
+      "ls /home": {
+        "instructions": 19228,
+        "min_sp": "0xcff2",
+        "stack_bytes": 14,
+        "bank_switches": 0,
+        "output": "sample.txt"
+      },
+      "cat sample.txt": {
+        "instructions": 16431,
+        "min_sp": "0xcff2",
+        "stack_bytes": 14,
+        "bank_switches": 0,
+        "output": "alpha beta\ngamma delta\nalpha again\nlast line"
+      },
+      "sdhello": {
+        "instructions": 72508,
+        "min_sp": "0xcfec",
+        "stack_bytes": 20,
+        "bank_switches": 0,
+        "output": "Hello from SDCC!"
+      },
+      "sdargs alpha beta": {
+        "instructions": 80719,
+        "min_sp": "0xcfd5",
+        "stack_bytes": 43,
+        "bank_switches": 0,
+        "output": "3\nsdargs\nalpha\nbeta"
+      },
+      "missing": {
+        "instructions": 42779,
+        "min_sp": "0xcff0",
+        "stack_bytes": 16,
+        "bank_switches": 0,
+        "output": "Unknown command.\nType help."
+      },
+      "clear": {
+        "instructions": 17665,
+        "min_sp": "0xcff6",
+        "stack_bytes": 10,
+        "bank_switches": 0,
+        "output": ""
+      },
+      "ls /usr/bin": {
+        "instructions": 258564,
+        "min_sp": "0xcfee",
+        "stack_bytes": 18,
+        "bank_switches": 0,
+        "output": "allocdemo\nargs\nbankdemo\nbasename\nbigdemo\ncapture\ncbank"
+      }
+    }
+  },
+  "gsh": {
+    "boot": {
+      "instructions": 64740,
+      "stack_bytes": 8,
+      "bank_switches": 0
+    },
+    "launch": {
+      "instructions": 132656,
+      "stack_bytes": 31,
+      "bank_switches": 2
+    },
+    "roles": [
+      1,
+      6,
+      8,
+      8,
+      8,
+      0,
+      4,
+      5
+    ],
+    "commands": {
+      "pwd": {
+        "instructions": 32592,
+        "min_sp": "0xcfbd",
+        "stack_bytes": 67,
+        "bank_switches": 0,
+        "output": "/home"
+      },
+      "echo hello world": {
+        "instructions": 34420,
+        "min_sp": "0xcfbb",
+        "stack_bytes": 69,
+        "bank_switches": 0,
+        "output": "hello world"
+      },
+      "ls /home": {
+        "instructions": 38846,
+        "min_sp": "0xcfbd",
+        "stack_bytes": 67,
+        "bank_switches": 0,
+        "output": "sample.txt"
+      },
+      "cat sample.txt": {
+        "instructions": 42932,
+        "min_sp": "0xcfab",
+        "stack_bytes": 85,
+        "bank_switches": 0,
+        "output": "alpha beta\ngamma delta\nalpha again\nlast line"
+      },
+      "sdhello": {
+        "instructions": 121711,
+        "min_sp": "0xcfae",
+        "stack_bytes": 82,
+        "bank_switches": 7,
+        "output": "Hello from SDCC!"
+      },
+      "sdargs alpha beta": {
+        "instructions": 129510,
+        "min_sp": "0xcfae",
+        "stack_bytes": 82,
+        "bank_switches": 7,
+        "output": "3\n/usr/bin/sdargs\nalpha\nbeta"
+      },
+      "missing": {
+        "instructions": 68189,
+        "min_sp": "0xcfae",
+        "stack_bytes": 82,
+        "bank_switches": 0,
+        "output": "Command not found"
+      },
+      "clear": {
+        "instructions": 32419,
+        "min_sp": "0xcfc1",
+        "stack_bytes": 63,
+        "bank_switches": 0,
+        "output": ""
+      },
+      "ls /usr/bin": {
+        "instructions": 278750,
+        "min_sp": "0xcfb9",
+        "stack_bytes": 71,
+        "bank_switches": 0,
+        "output": "hello\nhwtest\nprocdemo\nreadline\nsdargs\nsdcmp\nsdcp"
+      }
+    }
+  },
+  "optimized": {
+    "boot": {
+      "instructions": 70625,
+      "stack_bytes": 10,
+      "bank_switches": 0
+    },
+    "launch": {
+      "instructions": 122865,
+      "stack_bytes": 30,
+      "bank_switches": 2
+    },
+    "roles": [
+      1,
+      6,
+      8,
+      8,
+      8,
+      0,
+      4,
+      5
+    ],
+    "commands": {
+      "pwd": {
+        "instructions": 8328,
+        "min_sp": "0xcfdc",
+        "stack_bytes": 36,
+        "bank_switches": 2,
+        "output": "G-Shell ready.\nhelp / exit\n> pwd\n/home"
+      },
+      "echo hello world": {
+        "instructions": 10123,
+        "min_sp": "0xcfda",
+        "stack_bytes": 38,
+        "bank_switches": 2,
+        "output": "G-Shell ready.\nhelp / exit\n> pwd\n/home\n> echo hello world\nhello world"
+      },
+      "ls /home": {
+        "instructions": 14620,
+        "min_sp": "0xcfdc",
+        "stack_bytes": 36,
+        "bank_switches": 2,
+        "output": "> pwd\n/home\n> echo hello world\nhello world\n> ls /home\nsample.txt"
+      },
+      "cat sample.txt": {
+        "instructions": 18061,
+        "min_sp": "0xcfcc",
+        "stack_bytes": 52,
+        "bank_switches": 2,
+        "output": "sample.txt\n> cat sample.txt\nalpha beta\ngamma delta\nalpha again\nlast line"
+      },
+      "sdhello": {
+        "instructions": 76447,
+        "min_sp": "0xcfd8",
+        "stack_bytes": 40,
+        "bank_switches": 9,
+        "output": "alpha beta\ngamma delta\nalpha again\nlast line\n> sdhello\nHello from SDCC!"
+      },
+      "sdargs alpha beta": {
+        "instructions": 86497,
+        "min_sp": "0xcfd1",
+        "stack_bytes": 47,
+        "bank_switches": 9,
+        "output": "Hello from SDCC!\n> sdargs alpha beta\n3\n/usr/bin/sdargs\nalpha\nbeta"
+      },
+      "missing": {
+        "instructions": 44063,
+        "min_sp": "0xcfd6",
+        "stack_bytes": 42,
+        "bank_switches": 2,
+        "output": "3\n/usr/bin/sdargs\nalpha\nbeta\n> missing\nCommand not found"
+      },
+      "clear": {
+        "instructions": 11968,
+        "min_sp": "0xcfe2",
+        "stack_bytes": 30,
+        "bank_switches": 2,
+        "output": ""
+      },
+      "ls /usr/bin": {
+        "instructions": 253451,
+        "min_sp": "0xcfda",
+        "stack_bytes": 38,
+        "bank_switches": 2,
+        "output": "tail\ntermdemo\ntopworker\ntracepool\ntrue\nuniq\nwc"
+      }
+    }
+  }
+}

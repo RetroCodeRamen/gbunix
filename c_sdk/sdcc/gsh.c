@@ -34,7 +34,7 @@ static int execute(char *cmd){
     if(!bg){
         if(!strcmp(cmd,"help")){puts("cd pwd ls mkdir cat");puts("echo clear status");puts("jobs wait exit");puts("PATH=/usr/bin");puts("cmd & (no args)");return 0;}
         if(!strcmp(cmd,"echo")){puts(arg);return 0;}
-        if(!strcmp(cmd,"clear"))return 0;
+        if(!strcmp(cmd,"clear")){gb_console_reset();return 0;}
         if(!strcmp(cmd,"exit") && !*arg){exiting=1;return 0;}
         if(!strcmp(cmd,"status")){print_uint(status);putchar(10);return status;}
         if(!strcmp(cmd,"cd"))return chdir(*arg?arg:"/home")?error("cd failed"):0;
@@ -80,11 +80,11 @@ static int execute(char *cmd){
 }
 int main(void){
     unsigned char n;
-    gb_console_reset();puts("G-Shell ready.");puts("help / exit");
+    gb_console_session(1);puts("G-Shell ready.");puts("help / exit");
     for(;;){
         if(gb_console_readline(line,"G-Shell  /usr/bin",restore_colors)<0)break;
         restore_colors=0;
-        gb_console_reset();
+        if(*line){gb_puts("> ");puts(line);}
         status=execute(line);
         if(exiting)break;
         yield();

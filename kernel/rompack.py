@@ -1,9 +1,10 @@
-"""Deterministic ROM archive, not yet mounted in the VFS.
+"""Deterministic mounted ROM archive and bank-aligned boot font.
 Bank 2 starts RFS1, count:u16, record size:u16, followed by fixed 20-byte
 records (name[12], absolute offset:u32, length:u16, reserved:u16).
 """
 from pathlib import Path
 import struct,hashlib,json
+from kernel.font import tiles
 
 def plan(directory):
     apps=[]
@@ -22,11 +23,13 @@ def plan(directory):
         records.append(struct.pack('<12sIHH',name.encode(),pos,len(b),0))
         manifest.append({'name':name,'offset':pos,'bank':pos//16384,'bank_offset':pos%16384,'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()})
         payload.extend(b);pos+=len(b)
+    font_offset=(pos+16383)&~16383
+    font=tiles()[0:2048:2]
     size=32768
-    while size<pos:size*=2
+    while size<font_offset+len(font):size*=2
     assert size<=8*1024*1024
-    archive=b'RFS1'+struct.pack('<HH',len(apps),20)+b''.join(records)+payload
-    return size,archive,{'format':'RFS1','index_offset':32768,'index_bytes':8+20*len(apps),'rom_bytes':size,'payload_bytes':len(payload),'padding_bytes':size-pos,'files':manifest}
+    archive=b'RFS1'+struct.pack('<HH',len(apps),20)+b''.join(records)+payload+b'\xff'*(font_offset-pos)+font
+    return size,archive,{'format':'RFS1','index_offset':32768,'index_bytes':8+20*len(apps),'rom_bytes':size,'payload_bytes':len(payload),'padding_bytes':size-pos-len(font),'font_offset':font_offset,'font_bytes':len(font),'files':manifest}
 
 def pack(kernel,directory):
     assert len(kernel)==32768

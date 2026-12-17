@@ -1,10 +1,10 @@
 {
-  "version": "0.6.5.6",
+  "version": "0.6.5.7",
   "rom": {
     "bytes": 262144,
     "banks": 16,
     "mapper": "MBC5",
-    "sha256": "32843fc32ae4e743ca389b72bb438a87fb2421915cfc1d7c562ecf6caa8beaf4",
+    "sha256": "5b7904370b8e64d3ac5295847f40e4e24dd4c70e68e2296281387e53e5bfb09e",
     "legacy_directory_nodes": 64,
     "legacy_directory_capacity": 64,
     "factory_directory_nodes": 49,
@@ -12,13 +12,15 @@
     "archive": {
       "format": "RFS1",
       "index_bytes": 988,
-      "payload_bytes": 108129,
-      "padding_bytes": 120259
+      "payload_bytes": 108161,
+      "padding_bytes": 119203,
+      "font_offset": 147456,
+      "font_bytes": 1024
     }
   },
   "factory_app_source": {
     "count": 49,
-    "bytes": 108129,
+    "bytes": 108161,
     "location": "Mounted immutable /usr/bin ROMFS; no demo duplicates"
   },
   "sram": {
@@ -76,6 +78,10 @@
     "lifecycle_fixed_wram_bytes": 46,
     "init_fixed_wram_bytes": 7,
     "init_task_slots": 0,
+    "console_session_fixed_bytes": 5,
+    "command_history_context_bytes": 1254,
+    "command_history_slots": 32,
+    "command_history_slot_bytes": 38,
     "launch_arg_context_bytes": 152,
     "group_workspace_bytes": 4096,
     "standalone_workspace_max_bytes": 20480,

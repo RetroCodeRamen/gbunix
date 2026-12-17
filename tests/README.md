@@ -19,3 +19,7 @@ Historical results are in TEST-RESULTS.txt.
 ## Init and automatic shell startup (0.6.5.6)
 
 Run `python -m tests.test_init /path/to/sdcc` for the instruction-level boot supervisor tests and `python -m tests.test_init_pyboy` with PyBoy installed for real joypad, battery-save and both cartridge profile boot tests. `tests.test_gsh_pyboy` exercises the automatic G-Shell path. Recovery-specific tests hold B at boot; the CPU harness boot() intentionally does the same. For normal startup, step the CPU directly to stdin_poll (or main for expected recovery).
+
+## Console session (0.6.5.7)
+
+Run python -m tests.test_console_session and python -m tests.test_console_session_pyboy (PyBoy). The former checks ring and history boundaries, context memory and child exclusion; the latter uses real joypad chords, draft recall and suffix editing, output wrap and clear. Physical testing remains a gate before graphics.

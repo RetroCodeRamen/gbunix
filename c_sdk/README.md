@@ -205,3 +205,7 @@ gb_console_readline(buf,title,restore_colors) at 30EA accepts a 38-byte destinat
 ## Init status and alternate shells (0.6.5.6)
 
 gb_init_info(field) and gb_init_ready() are declared in gbunix.h. Init launches an installed GBX via /etc/init.conf without a resident task. A graphical shell can acknowledge readiness after its first usable display; interactive stdin acknowledges automatically. See docs/INIT.md for fields, configuration and recovery. Dock capability provider not connected yet.
+
+## Console session (0.6.5.7)
+
+gb_console_session(1) enables session scrollback and 32-command root readline history. gb_console_reset clears output alone. History is volatile. See docs/CONSOLE-SESSION.md.

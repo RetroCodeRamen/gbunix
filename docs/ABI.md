@@ -351,3 +351,7 @@ G-Shell uses the line API, performs one prompt render per command, restores colo
 ## 0.6.5.6: boot supervisor
 
 81 jump-table entries; new SDCC call(0) status APIs at 30ED (gb_init_info(field), 0–255 or -1) and 30F0 (gb_init_ready(), 0/-1). Fields 0–4: capabilities, layout, reason, last exit, ready. Constants in gbunix.h. The selected root can acknowledge startup; the interactive stdin line renderer does so after drawing. This clears the existing SRAM pending marker. Before acknowledgement, reset triggers factory recovery. No post-ready watchdog or package rollback. Seven fixed-WRAM bytes C9D8–C9DE reserved. GBX header and GBUFS format unchanged. See [INIT.md](INIT.md).
+
+## 0.6.5.7: console session
+
+82 entries; gb_console_session(unsigned int enable) at 30F3, accepts 0/1 and returns 0/-1. Active group root with terminal ownership only. Resets output/history metadata; gb_console_reset clears output only. Child stdin excluded. Five fixed-WRAM bytes C9DF–C9E3, 1254 bytes in reserved context bank 6 D700–DBE5. No GBX or GBUFS format change. See [CONSOLE-SESSION.md](CONSOLE-SESSION.md).

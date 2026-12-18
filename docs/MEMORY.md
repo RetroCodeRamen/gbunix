@@ -57,7 +57,7 @@ int example(void) {
 
 mem_info(8) returns the bank-5 workspace owner (0 none, 1 standalone, 1–4 in group); code occupying bank 5 is not a workspace owner. mem_info(10), mem_info(11), and mem_info(12) return workspace owners for banks 2, 3, and 4 respectively; standalone returns 1 if leased. mem_info(9) returns current stack pointer minus CF00, or -1 outside CF00–CFFF. The sample includes the query call frame, is not a peak watermark, and does not guarantee headroom for future calls or the timer ISR. Keep stack use bounded and allow interrupt headroom. Existing scheduler stack checks remain.
 
-GBTop 0.6 displays the number of nonfree banks, including reserved slots, over eight. This measures assigned/reserved banks, not byte-level allocation. CPU accounting remains sampled ticks. SRAM bar counts GBUFS allocated data blocks, not inline data or metadata occupancy.
+GBTop 0.6.5.8.1 shows free and workspace KiB and the eight-bank map: PID for task/workspace, R reserved, - free. Page reservations, not byte-level heap use. No extra fixed WRAM.
 
 ## Current limits and tests
 

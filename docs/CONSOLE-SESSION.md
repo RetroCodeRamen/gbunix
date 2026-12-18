@@ -20,3 +20,5 @@ SDCC call(0), gb_console_session(unsigned int enable) at 30F3 accepts 0/1 and re
 ## Tests
 
 Instruction tests cover 100 rows, wrapping, eviction, viewport, 40 commands, history bounds and draft, context isolation and child/stream exclusion. PyBoy drives actual history and scroll chords, suffix editing, clear and recovery. Physical validation is mandatory before graphics.
+
+0.6.5.8.1: GBTop foreground return and palette restoration are regression-tested. No session layout changes.

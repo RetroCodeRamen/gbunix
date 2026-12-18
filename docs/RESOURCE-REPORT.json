@@ -1,10 +1,10 @@
 {
-  "version": "0.6.5.8",
+  "version": "0.6.5.8.1",
   "rom": {
     "bytes": 262144,
     "banks": 16,
     "mapper": "MBC5",
-    "sha256": "6e266ff618eb19a67aaf8bd3e424d1865c8d6dd731038c2f9df73580847b3b73",
+    "sha256": "c6279f61eb0fe428c14ebcf78af6e5da7b471c7ac4ecc3dc193c9d7501b9bc99",
     "legacy_directory_nodes": 64,
     "legacy_directory_capacity": 64,
     "factory_directory_nodes": 49,
@@ -12,15 +12,15 @@
     "archive": {
       "format": "RFS1",
       "index_bytes": 988,
-      "payload_bytes": 108229,
-      "padding_bytes": 119135,
+      "payload_bytes": 107944,
+      "padding_bytes": 119420,
       "font_offset": 147456,
       "font_bytes": 1024
     }
   },
   "factory_app_source": {
     "count": 49,
-    "bytes": 108229,
+    "bytes": 107944,
     "location": "Mounted immutable /usr/bin ROMFS; no demo duplicates"
   },
   "sram": {

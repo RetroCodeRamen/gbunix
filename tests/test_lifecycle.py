@@ -17,6 +17,7 @@ int main(void){
  int fd,p,i;char ch;
  if(getpid()!=1||proc_info(1,PROC_PARENT)!=0)return 1;
  fd=open("sample",O_RDONLY);if(fd!=3)return 2;
+ if(spawn("/usr/bin/grand")!=-1)return 19;
  if(spawn_fg("missing","")!=SPAWN_NOTFOUND||spawn_fg("invalid","")!=-1||gb_rowcolor(0,1))return 3;
  if(spawn_fg("/usr/bin/child","12345678901234567890123456789012345678")!=-1)return 4;
  for(i=0;i<2;i++){
@@ -69,7 +70,7 @@ with tempfile.TemporaryDirectory() as td:
  def app(src,argv=False,leader=False):
   f=Path(td)/'app.c';f.write_text(src);b=build(f,compiler,argv);return pack_leader(b) if leader else b
  s=CPU().boot().sram
- for name,b,par in [('leader',app(root,leader=True),117),('child',app(child,True),117),('grand',app(grand,True),117),('idle',app(idle),117),('sample',b'ABC',4),('invalid',b'NO FILE!',4)]:
+ for name,b,par in [('leader',app(root,leader=True),117),('child',app(child,True),117),('grand',app(grand,True,True),117),('idle',app(idle),117),('sample',b'ABC',4),('invalid',b'NO FILE!',4)]:
   s=import_file(s,name,b,par)
 c=CPU(s).boot()
 got=c.command('leader');assert got=='Child resumed\nChild resumed\nParent resumed OK',got

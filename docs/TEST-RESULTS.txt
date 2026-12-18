@@ -127,3 +127,8 @@ Exit status: 0
 
 Independent clean-directory rebuild: all native apps, both ROM profiles, both demo/full saves, ROM manifest and symbols byte-identical.
 Integrated hwtest: updated WRAM lease row passed in actual PyBoy; complete hardware diagnostic and screenshot not run for this slice (Pillow unavailable for screenshot). Physical validation pending.
+
+--- 0.6.5.8.1 ---
+PASS: test_gbtop_pyboy, test_lifecycle, test_pyboy, test, test_spawn, test_resources, test_gsh, test_init, test_init_pyboy, test_console_session, test_console_session_pyboy, test_background, test_processes, test_blocking, test_state, test_history, test_terminal, test_romfs, test_hwtest, test_gsh_pyboy.
+Integrated hwtest initially interrupted during NumPy import; isolated retry with OPENBLAS_NUM_THREADS=1 passed 13 checks (11 automatic, 2 simulated interactive), then 12 passes/1 skip with occupied pool. Real 160x144 PNGs captured without Pillow using raw frame buffer. Physical validation pending.
+Independent clean-directory rebuild: native apps, both ROM profiles, both saves, ROM manifest and symbols byte-identical.

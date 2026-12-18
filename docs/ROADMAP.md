@@ -283,7 +283,9 @@ This series follows 0.6.9, not a rollback. Historical tags remain intact. This s
 - 0.6.5.6: init, configurable shell, boot-ready marker, immutable recovery and capability/layout contract (implemented). No resident slot. Actual dock handshake, external input and optional service startup follow with drivers in 0.8. See INIT.md.
 - 0.6.5.7: 32-row session scrollback, 32-command history and draft recall/editing (implemented). See CONSOLE-SESSION.md.
 - 0.6.5.8: dynamic WRAM allocation, multiple page leases, owner queries, spawn exhaustion and cleanup (implemented).
-- 0.6.5.8.1+: supervision, GBTop task manager inside G-Shell, supervised shell transitions and structural integration (next).
+- 0.6.5.8.1: native GBTop inside G-Shell, live process and WRAM monitoring (implemented).
+- 0.6.5.8.2: expanded process management and executable launching (next).
+- 0.6.5.8.3: supervised shell transitions, replacement and recovery.
 - 0.6.5.9: G-Shell scripts, native byte-stream pipes and file redirection. See [SHELL-SCRIPTING.md](SHELL-SCRIPTING.md).
 - Before 0.7: real GBC/flashcart validation is mandatory; resolve failures before graphics.
 - 0.7: native graphics, primitives, events, windowing, C SDK, optional desktop shell, file manager, launcher, editor.

@@ -45,3 +45,5 @@ Fields 0–4: capabilities, layout (0 handheld / 1 external), reason, last shell
 ## Verification
 
 Instruction tests cover default and alternate boot, writable replacement, strict config and GBX validation, readiness, status, pre-ready reset, manual/factory recovery, task slots and layout selection. PyBoy tests drive actual joypad input and save persistence. Recovery-specific tests hold B at boot.
+
+0.6.5.8.1: GBTop can now run inside G-Shell. Init still supervises boot/return only; runtime shell replacement and preservation of jobs across shell exit remain future work.

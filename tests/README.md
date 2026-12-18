@@ -26,3 +26,6 @@ Run python -m tests.test_console_session and python -m tests.test_console_sessio
 
 ## Dynamic workspace (0.6.5.8)
 Run python -m tests.test_resources /path/to/sdcc for compiled allocation/exhaustion, live-data preservation across failed spawn, ownership, multiple leases, and cleanup tests in the instruction harness and PyBoy. Run tests.test_hwtest for the integrated cartridge self-test.
+
+## 0.6.5.8.1
+Run tests.test_gbtop_pyboy, tests.test_pyboy and tests.test_lifecycle /path/to/sdcc. GBTop screenshot uses the existing raw-frame PNG encoder.

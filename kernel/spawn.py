@@ -23,7 +23,7 @@ def build_spawn(g):
  emit(0x47);hl(HEAD);emit(0x0e,8);call('sys_read');jc('spawn_bad');cp(8);jnz('spawn_bad')
  for i,v in enumerate(b'GBX\x04'):
   get(HEAD+i);cp(v);jnz('spawn_bad')
- get(HEAD+6);emit(0xb7);jnz('spawn_bad');get(HEAD+7);cp(2);jnc('spawn_bad')
+ get(HEAD+6);emit(0xb7);jnz('spawn_bad');get(HEAD+7);cp(2);jc('spawn_flags_ok');cp(3);jnz('spawn_bad');get(SPAWN_MODE);emit(0xb7);jz('spawn_bad');label('spawn_flags_ok')
  get(HEAD+5);cp(16);jc('spawn_len');jnz('spawn_bad');get(HEAD+4);emit(0xb7);jnz('spawn_bad')
  label('spawn_len');get(HEAD+4);put(LEFT);emit(0x47);get(HEAD+5);put(LEFT+1);emit(0xb0);jz('spawn_bad')
  get(0xc6a7);ldhput(0x70);hl(0xd000);bc(4096)

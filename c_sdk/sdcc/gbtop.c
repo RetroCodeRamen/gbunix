@@ -1,11 +1,10 @@
 #include "gbunix.h"
 #include "process.h"
 #include "memory.h"
-/* Native 20x18 tile monitor. All statistics are measured by kernel. */
-static unsigned char count=1,mode=2,sort=0,selected=2,confirm=0,detail=0;
-static unsigned char order[4]={1,2,3,4};
+/* Native monitor: foreground child or standalone group leader. No demo tasks. */
 static unsigned int previous[5],share[5],delta[5];
-static unsigned char sampled,attached;
+static unsigned char live[5],sampled,mode=2,selected=1,sort,confirm,self;
+static unsigned char order[4]={1,2,3,4};
 static char names[5][12];
 static void text(unsigned char y,unsigned char x,const char *s){
     while(*s && x<20)gb_cell(y,x++,(unsigned char)*s++);
@@ -18,30 +17,11 @@ static void num(unsigned char y,unsigned char x,unsigned int n,unsigned char wid
         if(i>=5-width)gb_cell(y,x++,'0'+d);
     }
 }
-static void bar(unsigned char y,unsigned char x,unsigned int pct){
-    unsigned char i;
-    for(i=0;i<10;i++){
-        gb_cellcolor(y,x+i,pct>=5+10*i?3:6);
-    }
-}
 static unsigned int percent(unsigned int n,unsigned int total){
     unsigned int rem=0,result=0;unsigned char i;
-    if(!total)return 0;
+    if(!total || n>total)return 0;
     for(i=0;i<100;++i){rem+=n;if(rem>=total){rem-=total;++result;}}
     return result;
-}
-static void sample(void){
-    unsigned int n,total=0;
-    unsigned char i,j,k;
-    for(i=0;i<=count;++i){
-        n=proc_info(i,PROC_TICKS);delta[i]=sampled?((n-previous[i])&32767u):0;
-        previous[i]=n;total+=delta[i];
-    }
-    if(total && total<=32767u)for(i=0;i<=count;++i)share[i]=percent(delta[i],total);
-    sampled=1;
-    for(i=0;i<count;++i)order[i]=i+1;
-    if(sort)for(i=0;i<count;++i)for(j=i+1;j<count;++j)
-        if(share[order[j]]>share[order[i]]){k=order[i];order[i]=order[j];order[j]=k;}
 }
 static void getname(unsigned char pid){
     unsigned char i,j=0;int c;
@@ -51,64 +31,87 @@ static void getname(unsigned char pid){
     }
     names[pid][j]=0;
 }
+static void sample(void){
+    unsigned int n,total=0;
+    unsigned char i,j,k,active;
+    for(i=0;i<=PROC_MAX;++i){
+        active=i==0 || proc_info(i,PROC_STATE)>0;
+        n=proc_info(i,PROC_TICKS);
+        delta[i]=sampled && active && live[i]?((n-previous[i])&32767u):0;
+        previous[i]=n;live[i]=active;total+=delta[i];
+        if(i){if(active)getname(i);else names[i][0]=0;}
+    }
+    for(i=0;i<=PROC_MAX;++i)share[i]=total<=32767u?percent(delta[i],total):0;
+    sampled=1;
+    for(i=0;i<PROC_MAX;++i)order[i]=i+1;
+    if(sort)for(i=0;i<PROC_MAX;++i)for(j=i+1;j<PROC_MAX;++j)
+        if(share[order[j]]>share[order[i]]){k=order[i];order[i]=order[j];order[j]=k;}
+}
 static void row(unsigned char pid,unsigned char y){
     int st=proc_info(pid,PROC_STATE);
-    unsigned int val=mode==2?share[pid]:proc_info(pid,mode?PROC_DISPATCHES:PROC_TICKS);
     static const char state[]="XNRSBWL";
     if(pid==selected)gb_rowcolor(y,2);
     gb_cell(y,0,pid==selected?'>':' ');gb_cell(y,1,'0'+pid);
-    gb_cell(y,3,st>=0&&st<=6?state[st]:'?');
-    gb_cellcolor(y,3,st==0?6:(st>=4?4:3));
-    if(mode==2){num(y,6,val,3);gb_cell(y,9,37);}else num(y,5,val,5);
-    num(y,11,proc_info(pid,PROC_FDS),1);num(y,13,proc_info(pid,PROC_MAIL),1);
-    text(y,15,names[pid]);
+    if(st<=0){text(y,3,"-  --  free");return;}
+    gb_cell(y,3,'0'+proc_info(pid,PROC_PARENT));
+    gb_cell(y,5,st<=6?state[st]:'?');
+    if(mode==2){num(y,7,share[pid],3);gb_cell(y,10,37);}
+    else num(y,6,proc_info(pid,mode?PROC_DISPATCHES:PROC_TICKS),5);
+    text(y,12,names[pid]);
+}
+static unsigned char owner(unsigned char bank){
+    int role=mem_info(bank);
+    if(role==MEM_TASK || role==MEM_SHELL)return bank;
+    if(role==MEM_WORKSPACE)return mem_info(bank==5?MEM_BANK5_OWNER:bank+8);
+    return 0;
+}
+static unsigned char can_kill(unsigned char pid){
+    return pid>1 && pid!=self && proc_info(pid,PROC_STATE)>0 &&
+        (self==1 || proc_info(pid,PROC_PARENT)==self);
 }
 int main(int argc,char **argv){
-    int key,st,i,j,used,live;
-    if(argc>2){gb_puts("gbtop [PATH]");return 2;}
-    attached=proc_info(0,PROC_PERSISTENT)==1;
-    if(attached)count=PROC_MAX;
-    else for(i=2;i<=(argc==2?2:PROC_MAX);++i){
-        if(spawn(argc==2?argv[1]:"/usr/bin/topworker")!=i)break;
-        count=i;
-    }
-    if(count==1){gb_puts("Cannot spawn task.");return 2;}
-    for(i=1;i<=count;++i)getname(i);
+    int key,i,j,free,leases,st;
+    (void)argv;
+    if(argc>1){gb_puts("gbtop: no arguments");return 2;}
+    selected=self=getpid();
+    if(selected<1 || selected>PROC_MAX)return 2;
     for(;;){
         sample();gb_clear();
         gb_rowcolor(0,1);gb_rowcolor(5,2);
-        for(i=14;i<18;++i)gb_rowcolor(i,1);
-        text(0,0,"GBTOP 0.6   SM83");
-        text(1,0,"CPU");num(1,4,100-share[0],3);gb_cell(1,7,37);bar(1,9,100-share[0]);
-        used=storage_capacity()?percent(storage_used(),storage_capacity()):0;text(2,0,"SRM");num(2,4,used,3);gb_cell(2,7,37);bar(2,9,used);
-        live=0;for(i=0;i<8;++i)if(mem_info(i)!=MEM_FREE)++live;
-        text(3,0,"RAM");num(3,4,live,1);text(3,5,"/8");bar(3,9,percent(live,8));
-        text(4,0,sort?"Sort: CPU":"Sort: PID");
-        text(5,0,mode==2?"PID S   %   F M NAME":(mode?"PID S TURNS F M NAME":"PID S TICKS F M NAME"));
-        for(i=0;i<count;++i)row(order[i],6+i);
-        text(10,0,"Idle");num(10,5,share[0],3);text(10,8,"% B/W/L wait");
+        text(0,0,"GBTOP  LIVE TASKS");
+        text(1,0,"Idle");num(1,5,share[0],3);gb_cell(1,8,37);
+        text(1,11,sort?"CPU sort":"PID sort");
+        free=0;leases=0;
+        for(i=0;i<8;++i){st=mem_info(i);if(st==MEM_FREE)++free;if(st==MEM_WORKSPACE)++leases;}
+        text(2,0,"Free KB:");num(2,8,free*4,2);text(2,11,"WS:");num(2,14,leases*4,2);
+        text(3,0,"Banks 01234567");
+        text(4,0,"Owner ");
+        for(i=0;i<8;++i){j=owner(i);gb_cell(4,6+i,j?'0'+j:(mem_info(i)==MEM_FREE?'-':'R'));}
+        text(5,0,mode==2?" ID P S   % NAME":(mode?" ID P S TURN NAME":" ID P S TICK NAME"));
+        for(i=0;i<PROC_MAX;++i)row(order[i],6+i);
         st=proc_info(selected,PROC_STATE);
-        if(confirm && st){gb_rowcolor(11,5);text(11,0,"Kill worker? A:yes");}
-        else if(st==0){gb_rowcolor(11,6);text(11,0,"Worker exit:");num(11,13,proc_info(selected,PROC_EXIT),3);}
-        else text(11,0,"X exit F fd M mail");
-        if(detail){
-            text(12,0,names[selected]);text(13,0,"Ticks:");num(13,6,proc_info(selected,PROC_TICKS),5);
-            text(13,12,"FD:");num(13,15,proc_info(selected,PROC_FDS),1);
-        }else text(12,0,"START tick/turn/%");
-        text(14,0,"UP/DOWN select");
-        text(15,0,"LEFT/RIGHT sort/info");
-        text(16,0,"SELECT kill A yes");
-        text(17,0,"B exit monitor");
+        if(st>0){
+            text(10,0,names[selected]);text(11,0,"Ticks:");num(11,7,proc_info(selected,PROC_TICKS),5);
+            text(12,0,"Turns:");num(12,7,proc_info(selected,PROC_DISPATCHES),5);
+        }else if(proc_namechar(selected,0)>0){
+            text(10,0,"Exited status:");num(10,15,proc_info(selected,PROC_EXIT),3);
+        }else text(10,0,"No active task");
+        if(confirm && !can_kill(selected))confirm=0;
+        if(confirm){gb_rowcolor(13,5);text(13,0,"Kill PID? A confirms");}
+        else text(13,0,"P parent R reserved");
+        text(14,0,can_kill(selected)?"SELECT kill / A yes":"N/R/S/B/W/L states");
+        text(15,0,"UP/DOWN select");
+        text(16,0,"LEFT sort START mode");
+        text(17,0,"B return");
         gb_refresh();key=poll_key();
-        if(key&GB_B){if(!attached)for(i=2;i<=count;++i)if(proc_info(i,PROC_STATE)!=0)proc_kill(i);break;}
-        for(j=0;j<count && order[j]!=selected;++j){}
-        if(key&GB_UP){selected=order[j?j-1:count-1];confirm=0;}
-        if(key&GB_DOWN){selected=order[j+1<count?j+1:0];confirm=0;}
+        if(key&GB_B)break;
+        for(j=0;j<PROC_MAX && order[j]!=selected;++j){}
+        if(key&GB_UP){selected=order[j?j-1:PROC_MAX-1];confirm=0;}
+        if(key&GB_DOWN){selected=order[j+1<PROC_MAX?j+1:0];confirm=0;}
         if(key&GB_LEFT){sort=!sort;confirm=0;}
-        if(key&GB_RIGHT)detail=!detail;
         if(key&GB_START){if(++mode==3)mode=0;}
-        if(key&GB_SELECT){if(selected>1&&proc_info(selected,PROC_STATE)!=0)confirm=!confirm;}
-        if(key&GB_A){if(confirm){proc_kill(selected);confirm=0;}else recv();}
+        if((key&GB_SELECT) && can_kill(selected))confirm=!confirm;
+        if((key&GB_A) && confirm){if(can_kill(selected))proc_kill(selected);confirm=0;}
         if(sleep_ticks(12)<0)return 2;
     }
     gb_puts("Monitor closed.");return 0;

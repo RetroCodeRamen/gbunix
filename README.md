@@ -8,7 +8,7 @@
 
 Part of [Retro Code Ramen](https://retrocodera.men/), my little workshop for technology from timelines that never quite happened.
 
-[Download the current alpha](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.6.5.8) · [Roadmap](docs/ROADMAP.md) · [Develop applications](c_sdk/README.md)
+[Download the current alpha](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.6.5.8.1) · [Roadmap](docs/ROADMAP.md) · [Develop applications](c_sdk/README.md)
 
 ## The little computer hiding inside the Game Boy
 
@@ -24,7 +24,7 @@ PocketDesk gets the teal taskbar. This one gets the dollar-sign prompt. For now,
 
 ## What works today
 
-**Alpha 0.6.5.8** adds dynamic group workspace: up to four 4 KiB pages, safe launch exhaustion and automatic lease cleanup. [Memory ownership](docs/MEMORY.md). The prior release added session scrollback and 32-command history to G-Shell. B+Up/Down scrolls, Select+Up/Down recalls, clear preserves history. Init still boots the configured shell; B enters recovery, Start+Select factory mode. See [console session](docs/CONSOLE-SESSION.md) and [init](docs/INIT.md). Scripting and pipes are planned before graphics; real GBC validation is required before 0.7.
+**Alpha 0.6.5.8.1** brings native GBTop into G-Shell without synthetic workers. It displays real PID, parent, state, ticks, dispatches, sampled CPU share and WRAM ownership. Authorized peer termination remains available; nested GBTop cannot kill its shell or sibling jobs. [Process supervision](docs/PROCESS-SUPERVISION.md). Dynamic workspace and console history remain intact. Physical validation is mandatory before graphics.
 
 | Component | Current capabilities |
 | --- | --- |
@@ -43,7 +43,7 @@ The scheduler is cooperative, not preemptive. Native code is trusted and has no 
 <table>
   <tr>
     <td align="center"><img src="docs/screenshots/0.6.0/filesystem.png" alt="GB/UNIX filesystem" width="320"><br>Filesystem</td>
-    <td align="center"><img src="docs/screenshots/0.6.5/gbtop.png" alt="GBTop process monitor" width="320"><br>GBTop process monitor</td>
+    <td align="center"><img src="docs/screenshots/0.6.5.8.1/gbtop.png" alt="GBTop process monitor" width="320"><br>GBTop process monitor</td>
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/0.6.0/editor.png" alt="Native text editor" width="320"><br>Native editor</td>
@@ -59,12 +59,13 @@ GB/UNIX targets the **Game Boy Color**, in CGB mode, with a non-rumble MBC5 cart
 
 | Download | When to use it |
 | --- | --- |
-| [Standard ROM](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.6.5.8/gbunix-0.6.5.8.gbc) | Default 128 KiB SRAM header; detects supported smaller mappings at boot. |
-| [32 KiB ROM](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.6.5.8/gbunix-0.6.5.8-32k.gbc) | Flashcarts that require a 32 KiB save header. |
-| [G-Shell GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.6.5.8/gsh-0.6.5.8.gbx) | Standalone shell package; requires the 0.6.5.7 session API or compatible kernel. |
-| [Demo save](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.6.5.8/gbunix-0.6.5.8-demo.sav) | Optional sample files, for full 128 KiB geometry only. |
+| [Standard ROM](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.6.5.8.1/gbunix-0.6.5.8.1.gbc) | Default 128 KiB SRAM header; detects supported smaller mappings at boot. |
+| [32 KiB ROM](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.6.5.8.1/gbunix-0.6.5.8.1-32k.gbc) | Flashcarts that require a 32 KiB save header. |
+| [G-Shell GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.6.5.8.1/gsh-0.6.5.8.1.gbx) | Standalone shell package; requires the 0.6.5.7 session API or compatible kernel. |
+| [GBTop GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.6.5.8.1/gbtop-0.6.5.8.1.gbx) | Native live monitor. |
+| [Demo save](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.6.5.8.1/gbunix-0.6.5.8.1-demo.sav) | Optional sample files, for full 128 KiB geometry only. |
 
-All factory programs are already in the ROM. A fresh save is enough to get started. To use the demo save in an emulator, close it and place a copy beside the standard ROM, renamed to match its battery-save naming convention (often gbunix-0.6.5.8.sav).
+All factory programs are already in the ROM. A fresh save is enough to get started. To use the demo save in an emulator, close it and place a copy beside the standard ROM, renamed to match its battery-save naming convention (often gbunix-0.6.5.8.1.sav).
 
 Back up existing saves. Use a fresh save for a different SRAM geometry and do not reuse old emulator save states. A mismatched signed filesystem is refused rather than silently reformatted.
 
@@ -75,7 +76,7 @@ G-Shell launches automatically. From the ROM recovery prompt, type `gsh` (or `/u
 The factory G-Shell is a flag-3 leader. An alternative can be built using the SDCC SDK and packed with `pack_leader`, then imported as `gsh` under `/usr/bin` using the save tool. Remove the writable shadow from recovery to reveal the immutable factory copy. With a backed-up, compatible save and the standalone release GBX:
 
 ```sh
-python3 -m tools.save_tool import old.sav gsh-0.6.5.8.gbx gsh new.sav --bin
+python3 -m tools.save_tool import old.sav gsh-0.6.5.8.1.gbx gsh new.sav --bin
 ```
 
 The import creates a new save and refuses to overwrite an existing output. The package needs the 0.6.5.7 console session ABI; installing it on an older kernel is unsupported.
@@ -99,16 +100,15 @@ edit notes.txt
 
 With the demo save, try `wc sample.txt`, `uniq -c repeat.txt` or `sdcp sample.txt copy.txt`. For interactive text input, try `capture notes`, enter a few lines, and finish with B + Start.
 
-Start a couple of background workers:
+From G-Shell, start a background worker:
 
 ```sh
-bg /usr/bin/topworker
-bg /usr/bin/topworker
+topworker &
 jobs
 gbtop
 ```
 
-Press B to leave GBTop; the workers continue running. Use `kill 2` or `bgstop` at the shell. Background tasks are cooperative and do not own the console.
+Press B to leave GBTop; the worker continues until G-Shell exits. In ROM recovery, use bg /usr/bin/topworker, gbtop, kill 2 or bgstop. PID 1 GBTop can select a peer and press Select then A to terminate it. Nested GBTop cannot kill sibling jobs.
 
 There is something wonderfully unnecessary about running a process monitor on a Game Boy. That's rather the point.
 
@@ -170,7 +170,7 @@ From the repository root:
 
 ```sh
 python3 -m c_sdk.sdcc_build hello.c hello.gbx --sdcc /path/to/sdcc
-python3 -m tools.save_tool import dist/gbunix-0.6.5.8-demo.sav hello.gbx myhello new.sav --bin
+python3 -m tools.save_tool import dist/gbunix-0.6.5.8.1-demo.sav hello.gbx myhello new.sav --bin
 ```
 
 Close the emulator, install new.sav under the standard ROM's battery-save filename, then boot and run `myhello`. The program is native machine code loaded by the OS, with no kernel rebuild.

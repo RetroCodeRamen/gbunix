@@ -3,7 +3,7 @@ from tools.capture_screenshots import boot_recovery
 from pathlib import Path
 import sys,json,struct,tempfile,shutil
 from tests.test import CPU,rom,sym
-from kernel.rompack import verify,pack
+from kernel.rompack import verify,pack,SERVICE_OFFSET,SERVICE_CAPACITY
 from tools.save_tool import import_file,inspect
 from c_sdk.sdcc_build import build
 from c_sdk.process_sdk import pack_leader
@@ -13,7 +13,7 @@ P=Path(__file__).resolve().parent.parent
 compiler=sys.argv[1] if len(sys.argv)>1 else 'sdcc'
 manifest=json.loads((P/'dist'/'ROM-MANIFEST.json').read_text())
 assert verify(rom,manifest,P/'apps')==len(manifest['files'])
-assert pack(rom[:32768],P/'apps')[0]==rom
+assert pack(rom[:32768],P/'apps',rom[SERVICE_OFFSET:SERVICE_OFFSET+SERVICE_CAPACITY])[0]==rom
 # Header-controlled fixture tests the full 9-bit register range, without
 # inflating the actual release. Write distinct patterns near bank edges.
 fixture=bytearray(rom).ljust(8*1024*1024,b'\xff')
@@ -103,7 +103,7 @@ with tempfile.TemporaryDirectory() as td:
   file=root/(tag+'.gbc');file.write_bytes(image);Path(str(file)+'.ram').write_bytes(s)
   g=PyBoy(str(file),window='null',cgb=True,sound_emulated=False)
   try:
-   g.set_emulation_speed(0);boot_recovery(g);wait(g,lambda:tiles(g).startswith(b'GB/UNIX 0.6.5.8.2.2'),'boot '+tag)
+   g.set_emulation_speed(0);boot_recovery(g);wait(g,lambda:tiles(g).startswith(b'GB/UNIX 0.6.5.8.2.3'),'boot '+tag)
    g.tick(30,False);type_command(g,'romtest')
    wait(g,lambda:shell_has(g,'ROM banks OK'),'native bank read '+tag,frames=1800)
    assert g.memory[0xff07]&4==0 and g.memory[0xc680]==0

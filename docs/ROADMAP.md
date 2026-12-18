@@ -5,9 +5,9 @@ This structural series follows 0.6.9; historical tags are immutable. See [roadma
 | Release | Scope | Status |
 |---|---|---|
 | 0.6.5.8.2.1 | Measured scheduler/loader/console optimization | Published |
-| 0.6.5.8.2.2 | Editor correctness and documentation | Maintenance |
-| 0.6.5.8.2.3 | Banked kernel service architecture and actual relocation | Next |
-| 0.6.5.8.2.4 | Stack guards and restore validation | Planned |
+| 0.6.5.8.2.2 | Editor correctness and documentation | Published |
+| 0.6.5.8.2.3 | Banked kernel service architecture and actual relocation | Published |
+| 0.6.5.8.2.4 | Stack guards and restore validation | Next |
 | 0.6.5.8.2.5 | Scheduler robustness and process identity | Planned |
 | 0.6.5.8.2.6 | Durable file replacement and fault injection | Planned |
 | 0.6.5.8.3 | Init-supervised G-Shell replacement/recovery | After stabilization |

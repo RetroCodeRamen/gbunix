@@ -6,6 +6,10 @@ from pathlib import Path
 import struct,hashlib,json
 from kernel.font import tiles
 
+SERVICE_BANK=15
+SERVICE_OFFSET=SERVICE_BANK*16384
+SERVICE_CAPACITY=16384
+
 def plan(directory):
     apps=[]
     for p in sorted(Path(directory).iterdir()):
@@ -25,16 +29,20 @@ def plan(directory):
         payload.extend(b);pos+=len(b)
     font_offset=(pos+16383)&~16383
     font=tiles()[0:2048:2]
+    assert font_offset+len(font)<=SERVICE_OFFSET, "ROM archive overlaps reserved kernel service bank"
     size=32768
-    while size<font_offset+len(font):size*=2
+    while size<SERVICE_OFFSET+SERVICE_CAPACITY:size*=2
     assert size<=8*1024*1024
     archive=b'RFS1'+struct.pack('<HH',len(apps),20)+b''.join(records)+payload+b'\xff'*(font_offset-pos)+font
-    return size,archive,{'format':'RFS1','index_offset':32768,'index_bytes':8+20*len(apps),'rom_bytes':size,'payload_bytes':len(payload),'padding_bytes':size-pos-len(font),'font_offset':font_offset,'font_bytes':len(font),'files':manifest}
+    return size,archive,{'format':'RFS1','index_offset':32768,'index_bytes':8+20*len(apps),'rom_bytes':size,'payload_bytes':len(payload),'padding_bytes':size-pos-len(font)-SERVICE_CAPACITY,'service_bank':SERVICE_BANK,'service_offset':SERVICE_OFFSET,'service_capacity':SERVICE_CAPACITY,'font_offset':font_offset,'font_bytes':len(font),'files':manifest}
 
-def pack(kernel,directory):
+def pack(kernel,directory,services=b''):
     assert len(kernel)==32768
     size,archive,manifest=plan(directory)
-    return (bytearray(kernel)+archive).ljust(size,b'\xff'),manifest
+    assert len(services)<=SERVICE_CAPACITY
+    rom=(bytearray(kernel)+archive).ljust(size,b'\xff')
+    rom[SERVICE_OFFSET:SERVICE_OFFSET+len(services)]=services
+    return rom,manifest
 
 def verify(rom,manifest,directory):
     size,archive,expected=plan(directory)

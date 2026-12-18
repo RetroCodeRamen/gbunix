@@ -2,7 +2,6 @@
 from kernel.state import GROUP_ACTIVE, CURRENT_PID, NATIVE_ACTIVE, TERMINAL_PID
 def build_terminal(g):
  globals().update(g)
- label('terminal_owner'); get(GROUP_ACTIVE); emit(0xb7); jz('terminal_native'); emit(0xc5);get(TERMINAL_PID);emit(0x47);get(CURRENT_PID);emit(0xb8,0xc1);jnz('syserr');emit(0xb7);jz('syserr'); label('terminal_native'); get(NATIVE_ACTIVE); emit(0xb7); jz('syserr'); zero(); ret()
  # Native app only: shell owns the screen otherwise. No direct VRAM writes except render.
  label('term_clear'); call('terminal_owner'); jc('syserr'); hl(SCREEN); bc(360)
  label('term_clear_loop'); ld(32); emit(0x22,0x0b,0x78,0xb1); jnz('term_clear_loop'); call('color_clear'); zero(); ret()
@@ -29,3 +28,7 @@ def build_terminal(g):
  label('sd_console_pwd'); call('terminal_owner'); jc('sd_fail'); call('console_pwd'); de(0); ret()
  label('sd_console_list'); call('terminal_owner'); jc('sd_fail'); hl(2); emit(0x39,0x2a,0x66,0x6f); call('console_list'); jp('sd_result')
  label('sd_console_reset'); call('terminal_owner'); jc('sd_fail'); call('clearout'); de(0); ret()
+
+def build_terminal_owner(g):
+ globals().update(g)
+ label('terminal_owner'); get(GROUP_ACTIVE); emit(0xb7); jz('terminal_native'); emit(0xc5);get(TERMINAL_PID);emit(0x47);get(CURRENT_PID);emit(0xb8,0xc1);jnz('syserr');emit(0xb7);jz('syserr'); label('terminal_native'); get(NATIVE_ACTIVE); emit(0xb7); jz('syserr'); zero(); ret()

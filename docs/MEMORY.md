@@ -80,3 +80,7 @@ C9E7–C9EE holds four little-endian 15-bit generation counters. C9EF holds the 
 ## Stabilization 0.6.5.8.2.2
 
 No additional fixed WRAM allocation. The editor GBX grows from 3,446 to 3,686 bytes and remains in one app bank. Observed instruction-harness peak stack use for the tested save/cancel/create paths is 66 bytes (previously 65); this is not a worst-case bound or hardware guard. Resident ROM free space remains 433 fixed + 383 mapped bytes.
+
+## Stabilization 0.6.5.8.2.3
+
+Bank 0 fixed code/data has 361 bytes free, bank 1 has 826 bytes free (1,187 resident bytes total). Bank 15 reserves 16,384 cartridge ROM bytes for bounded leaf services, with 498 emitted and 15,886 free. The existing 256-byte stack and WRAM map are unchanged. Fixed timer interrupt code remains reachable regardless of ROM mapping. Banked calls use one extra 16-bit return frame, plus transient AF saves; process-name inspection saves and restores the caller's actual SVBK. Observed peak stack on the maintenance workloads is unchanged, including 57 bytes for GBTop. This is not an interrupt-inclusive worst-case proof. See [service architecture](KERNEL-SERVICES.md).

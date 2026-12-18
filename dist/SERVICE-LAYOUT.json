@@ -1,0 +1,29 @@
+{
+  "bank": 15,
+  "offset": 245760,
+  "emitted_bytes": 498,
+  "free_bytes": 15886,
+  "symbols": {
+    "service_color_init": 16384,
+    "color_init_loop": 16393,
+    "service_color_clear": 16403,
+    "color_clear_loop": 16408,
+    "service_sd_rowcolor": 16415,
+    "color_fill": 16459,
+    "color_rowaddr": 16468,
+    "service_sd_cellcolor": 16482,
+    "cellcolor_odd": 16561,
+    "service_color_render": 16576,
+    "color_row": 16588,
+    "color_col": 16590,
+    "color_high": 16602,
+    "color_write": 16607,
+    "color_wait": 16608,
+    "color_data": 16640,
+    "service_sd_namechar": 16704,
+    "name_one": 16758,
+    "name_two": 16789,
+    "name_three": 16820,
+    "name_four": 16851
+  }
+}

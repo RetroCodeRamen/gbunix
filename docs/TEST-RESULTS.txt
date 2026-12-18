@@ -149,3 +149,12 @@ test_sdcc_runtime expected old editor message. Both passed on serial rerun
 after updating the obsolete message fixture.
 PyBoy hwtest: 11 automatic + 2 simulated interactive checks passed.
 Physical GBC validation remains pending.
+
+=== 0.6.5.8.2.3 banked kernel services ===
+55 regression modules passed (53 existing plus test_services and test_services_pyboy).
+Serial suite first batch: 18 passes; second batch: 8 passes before command lifetime expired during test_inline_publish; resumed with that module through the end, 29 passes. No failed assertions. Both previously troublesome SDCC filesystem/runtime modules passed with the configured compiler.
+Forced IRQ checks: 8,528 interrupts during mapped service instructions; real PyBoy: 21 banked renders and 28 IRQs during mapped service execution.
+Integrated PyBoy hwtest: 11 automatic + 2 simulated interactive passes, 12 passes/1 expected skip with occupied pool.
+Independent build from source (all apps/hook regenerated) reproduced both ROM profiles, saves, layouts, manifest and symbols. Initial rebuild needed tests source for the demo-save generator; adding it reproduced the saves.
+ABI/catalog verifier: all 82 jump slots and 49 factory entries match compiled bytes.
+Maintenance instruction and frame benchmarks: see KERNEL-SERVICES.md and benchmark JSON. Physical GBC validation pending.

@@ -2,7 +2,7 @@
 
 Current: [User manual](USER-MANUAL.md), [architecture](ARCHITECTURE.md), [ABI and executable specification](ABI.md), [developer SDK](../c_sdk/README.md), [memory map](MEMORY.md), [filesystem](GBUFS.md), [SRAM geometry](SRAM-GEOMETRY.md), [program catalog](PROGRAM-CATALOG.md), [known issues](KNOWN-ISSUES.md), [roadmap](ROADMAP.md), [development state](DEVELOPMENT_STATE.md).
 
-Validation: [tests](../tests/README.md), [hardware diagnostics](HARDWARE-TEST.md), [stabilization report](STABILIZATION-0.6.5.8.2.2.md), [resource inventory](RESOURCE-REPORT.json).
+Validation: [tests](../tests/README.md), [hardware diagnostics](HARDWARE-TEST.md), [banked services and slice 2 report](KERNEL-SERVICES.md), [slice 1 stabilization report](STABILIZATION-0.6.5.8.2.2.md), [resource inventory](RESOURCE-REPORT.json).
 
 Subsystems: [init](INIT.md), [console](CONSOLE-SESSION.md), [process supervision](PROCESS-SUPERVISION.md), [storage trace](STORAGE-TRACE.md).
 

@@ -4,7 +4,10 @@
   "index_bytes": 988,
   "rom_bytes": 262144,
   "payload_bytes": 108385,
-  "padding_bytes": 118979,
+  "padding_bytes": 102595,
+  "service_bank": 15,
+  "service_offset": 245760,
+  "service_capacity": 16384,
   "font_offset": 147456,
   "font_bytes": 1024,
   "files": [

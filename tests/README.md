@@ -40,3 +40,7 @@ Run python -m tests.test_maintenance for direct ABI query/state/permission matri
 ## Maintenance 0.6.5.8.2.2
 
 Run tests.test_editor and tests.test_editor_pyboy for writable record boundaries, save/cancel and capacity failures. Run tools.benchmark_editor alongside the maintenance benchmarks for editor-specific instruction and observed stack comparisons.
+
+## Maintenance 0.6.5.8.2.3
+
+Run `python -m tests.test_services` and `python -m tests.test_services_pyboy`: fixed thunk and both MBC5 registers, SDCC arguments and error paths, WRAM/SRAM restoration, symbolic bank-boundary validation, and timer interrupts during mapped services. Run the full executable-module regression suite serially with the SDCC path where required, plus both maintenance benchmarks against 0.6.5.8.2.2. Run `python -m tools.verify_reference` for the current ABI table and factory catalog. See [banked-service design](../docs/KERNEL-SERVICES.md).

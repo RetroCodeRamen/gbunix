@@ -1,0 +1,86 @@
+"""Banked leaf services: real mapper state, stack ABI and forced IRQ boundaries."""
+import json
+from pathlib import Path
+from tests.test import CPU,rom,sym
+from kernel.services import ENTRIES,validate_references
+from kernel.rompack import SERVICE_BANK,SERVICE_OFFSET,SERVICE_CAPACITY
+from kernel.state import GROUP_ACTIVE,CURRENT_PID,NATIVE_ACTIVE,TERMINAL_PID
+from kernel.processes import USED,SLOTS,path
+ROOT=Path(__file__).resolve().parents[1]
+layout=json.loads((ROOT/'dist/SERVICE-LAYOUT.json').read_text())
+assert layout['bank']==SERVICE_BANK and layout['offset']==SERVICE_OFFSET
+assert layout['emitted_bytes']+layout['free_bytes']==SERVICE_CAPACITY
+assert sym['clock_irq']<0x4000
+assert int.from_bytes(rom[0x51:0x53],'little')==sym['clock_irq']
+assert all(sym[x]<0x4000 for x in ENTRIES)
+assert all(0x4000<=layout['symbols']['service_'+x]<0x8000 for x in ENTRIES)
+assert all(b==255 for b in rom[SERVICE_OFFSET+layout['emitted_bytes']:SERVICE_OFFSET+SERVICE_CAPACITY])
+# Build validator rejects direct resident-to-service and unsafe service-to-resident/nested edges.
+for pos,target in [(0x1000,'body'),(SERVICE_OFFSET+1,'mapped'),(SERVICE_OFFSET+1,'nested'),(SERVICE_OFFSET+1,'fixed')]:
+    try:
+        validate_references([(pos,target)],{'body':SERVICE_OFFSET,'mapped':0x5000,'nested':0x150,'fixed':0x180},SERVICE_OFFSET,SERVICE_OFFSET+10,0x200,0x250)
+    except AssertionError: pass
+    else: raise AssertionError((pos,target))
+
+class InterruptCPU(CPU):
+    def __init__(self):
+        self.inject=False
+        self.irq_count=0
+        self.maps=[]
+        super().__init__()
+    def write(self,a,v):
+        if self.inject and 0x2000<=a<0x4000:self.maps.append((a,v))
+        super().write(a,v)
+    def step(self):
+        super().step()
+        if self.inject and self.rombank==SERVICE_BANK:
+            pc,sp=self.pc,self.sp
+            regs=tuple(self.r);flags=(self.z,self.n,self.h,self.c)
+            maps=(self.rombank,self.wbank,self.bank)
+            self.push(pc);self.pc=0x50
+            for _ in range(1000):
+                if self.pc==pc and self.sp==sp:break
+                super().step()
+            else:raise AssertionError('IRQ failed to return')
+            assert tuple(self.r)==regs and (self.z,self.n,self.h,self.c)==flags
+            assert (self.rombank,self.wbank,self.bank)==maps
+            self.irq_count+=1
+c=InterruptCPU().boot()
+c.inject=True
+for a,v in ((GROUP_ACTIVE,1),(CURRENT_PID,1),(NATIVE_ACTIVE,1),(TERMINAL_PID,1),(USED,5)):
+    c.m[a]=v
+c.wbank=4;c.bank=13
+before=bytes(c.sram)
+def invoke(name,*args):
+    sp=c.sp;start=len(c.maps);irq=c.irq_count
+    for arg in reversed(args):c.push(arg)
+    c.runfunc(name);c.sp+=2*len(args)
+    assert c.sp==sp and (c.rombank,c.wbank,c.bank)==(1,4,13)
+    assert c.maps[start:]==[(0x2000,SERVICE_BANK),(0x3000,0),(0x2000,1),(0x3000,0)]
+    assert c.irq_count>irq
+    return c.pair(1)
+invoke('color_init')
+assert not any(c.m[0xca00:0xcab4])
+assert invoke('sd_rowcolor',3,6)==0
+assert c.m[0xca00+30:0xca00+40]==bytes([0x66])*10
+assert invoke('sd_cellcolor',3,1,2)==0
+assert c.m[0xca00+30]==0x26
+for args in [(18,0,0),(0,20,0),(0,0,8),(256,0,0),(0,256,0),(0,0,256)]:
+    assert invoke('sd_cellcolor',*args)==65535
+for args in [(18,0),(0,8),(256,0),(0,256)]:assert invoke('sd_rowcolor',*args)==65535
+c.m[TERMINAL_PID]=2
+assert invoke('sd_rowcolor',0,1)==65535
+c.m[TERMINAL_PID]=1
+invoke('color_render')
+assert c.vbank==0 and c.vram1[0x1800+3*32:0x1800+3*32+2]==bytes([6,2])
+invoke('color_clear')
+assert not any(c.m[0xca00:0xcab4])
+ptr=path(2)-0xd000;c.wram[6][ptr:ptr+5]=b'hello'
+assert invoke('sd_namechar',3,1)==ord('e')
+for args in [(2,0),(0,0),(5,0),(256,0),(3,38),(3,256)]:
+    assert invoke('sd_namechar',*args)==65535
+c.m[GROUP_ACTIVE]=0
+assert invoke('sd_namechar',3,0)==65535
+assert bytes(c.sram)==before
+assert c.irq_count>100
+print('PASS: six real service entry points; both mapper register writes; stack arguments/results; bounds/ownership; independent SRAM/WRAM; forced timer IRQ after every mapped instruction:',c.irq_count)

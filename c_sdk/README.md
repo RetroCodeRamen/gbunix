@@ -1,4 +1,4 @@
-# GB/UNIX native developer SDK — 0.6.5.8.2.2
+# GB/UNIX native developer SDK — 0.6.5.8.2.3
 
 The SDK builds SM83 machine code for the Game Boy Color, not host executables or interpreted scripts. See the [ABI](../docs/ABI.md), [architecture](../docs/ARCHITECTURE.md), [memory map](../docs/MEMORY.md) and [historical SDK notes](SDK-HISTORY.md).
 
@@ -30,7 +30,7 @@ Save as hello.c and run:
 
 ```sh
 python c_sdk/sdcc_build.py hello.c hello.gbx --sdcc /path/to/sdcc
-python -m tools.save_tool import dist/gbunix-0.6.5.8.2.2-demo.sav hello.gbx myhello new.sav --bin
+python -m tools.save_tool import dist/gbunix-0.6.5.8.2.3-demo.sav hello.gbx myhello new.sav --bin
 python -m tools.save_tool check new.sav
 ```
 

@@ -11,5 +11,9 @@ def build_sdccfs(g):
  for name,target in [('sd_read','sys_read'),('sd_write','sys_write')]:
   label(name); fd(); emit(0x2a,0x5f,0x2a,0x57,0x2a,0x4f,0x7e,0xb7); jnz('sd_fail'); emit(0x62,0x6b); call(target); jp('sd_result')
  label('sd_seek'); fd(); emit(0x2a,0x66,0x6f); call('sys_seek')
+ jp('sd_result')
+
+def build_sdcc_result(g):
+ globals().update(g)
  label('sd_result'); jc('sd_fail'); emit(0x5f,0x16,0); ret()
  label('sd_fail'); de(0xffff); ret()

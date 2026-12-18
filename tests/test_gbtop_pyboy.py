@@ -6,7 +6,7 @@ from tools.capture_screenshots import tiles,wait,tap,type_command,shell_has,capt
 ROOT=Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory() as td:
     f=Path(td)/'gbtop.gbc'
-    shutil.copyfile(ROOT/'dist/gbunix-0.6.5.8.2.2.gbc',f)
+    shutil.copyfile(ROOT/'dist/gbunix-0.6.5.8.2.3.gbc',f)
     g=PyBoy(str(f),window='null',cgb=True,sound_emulated=False)
     try:
         g.set_emulation_speed(0)
@@ -58,7 +58,7 @@ with tempfile.TemporaryDirectory() as td:
         press('up');press('up');wait(g,lambda:row(6).startswith(b'>1'),'select shell')
         press('select');assert b'Kill PID?' not in row(13)
         press('down');wait(g,lambda:row(7).startswith(b'>2'),'select surviving sibling')
-        out=ROOT/'docs/screenshots/0.6.5.8.2.2';out.mkdir(parents=True,exist_ok=True)
+        out=ROOT/'docs/screenshots/0.6.5.8.2.3';out.mkdir(parents=True,exist_ok=True)
         capture(g,out,'gbtop',lambda:row(7).startswith(b'>2'))
         close()
         command('wait 3');wait(g,lambda:row(0).startswith(b'G-Shell') and tiles(g)[180]==62,'reap killed job')

@@ -9,7 +9,7 @@ sys.path.insert(0,str(ROOT))
 from tools.save_tool import inspect,record,N,ROMRECS
 def main():
  p=argparse.ArgumentParser(description=__doc__)
- p.add_argument('--version',default='0.6.5.8.2.3')
+ p.add_argument('--version',default='0.6.5.8.2.4')
  args=p.parse_args()
  rom=(ROOT/'dist'/f'gbunix-{args.version}.gbc').read_bytes()
  assert len(rom)==(32768<<rom[0x148]) and rom[0x147]==0x1b and rom[0x149]==4
@@ -21,6 +21,9 @@ def main():
  report['rom']['archive']={k:manifest[k] for k in ('format','index_bytes','payload_bytes','padding_bytes','font_offset','font_bytes')}
  report['rom']['banked_service_layout']=json.loads((ROOT/'dist'/'SERVICE-LAYOUT.json').read_text())
  report['wram']['banked_services_fixed_bytes']=0
+ report['wram'].update(stack_check_fixed_bytes=5,stack_guard_bytes=4,
+                     timer_frame_bytes=6,stack_non_irq_budget_bytes=246,
+                     stack_integrity_bytes_inside_each_context=2)
  for variant in ('demo','full'):
   s=(ROOT/'dist'/f'gbunix-{args.version}-{variant}.sav').read_bytes()
   files,blocks,errors=inspect(s);assert not errors,errors

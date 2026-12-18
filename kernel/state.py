@@ -3,6 +3,10 @@
 Only cross-component fields audited in 0.6.5.3 are defined here.
 Addresses are CPU addresses in fixed WRAM unless otherwise noted.
 """
+STACK_PROBE = 0xcb80  # two-byte SP capture without a push
+STACK_LOW = 0xcb82
+STACK_FAULT = 0xcb83
+STACK_PARENT = 0xcb84
 GROUP_ACTIVE = 0xc680
 CURRENT_PID = 0xc681
 BACKGROUND_ACTIVE = 0xc6d0
@@ -52,7 +56,9 @@ REGIONS = (
     ("console session", CONSOLE_HEAD, HIST_NAV + 1),
     ("additional workspace owners", WORKSPACE_EXTRA, WORKSPACE_EXTRA + 3),
     ("process generations", PROC_GENERATION, PROC_UNREAPED + 1),
-    ("active stack", 0xcf00, 0xd000),
+    ("stack checks", STACK_PROBE, STACK_PARENT + 1),
+    ("stack guard", 0xcf00, 0xcf04),
+    ("active stack", 0xcf04, 0xd000),
 )
 
 def validate():

@@ -1,4 +1,4 @@
-# GB/UNIX native developer SDK — 0.6.5.8.2.3
+# GB/UNIX native developer SDK — 0.6.5.8.2.4
 
 The SDK builds SM83 machine code for the Game Boy Color, not host executables or interpreted scripts. See the [ABI](../docs/ABI.md), [architecture](../docs/ARCHITECTURE.md), [memory map](../docs/MEMORY.md) and [historical SDK notes](SDK-HISTORY.md).
 
@@ -30,7 +30,7 @@ Save as hello.c and run:
 
 ```sh
 python c_sdk/sdcc_build.py hello.c hello.gbx --sdcc /path/to/sdcc
-python -m tools.save_tool import dist/gbunix-0.6.5.8.2.3-demo.sav hello.gbx myhello new.sav --bin
+python -m tools.save_tool import dist/gbunix-0.6.5.8.2.4-demo.sav hello.gbx myhello new.sav --bin
 python -m tools.save_tool check new.sav
 ```
 
@@ -39,6 +39,8 @@ Back up existing SRAM and close the emulator before installing a save. Boot with
 ## Executable profiles and resource rules
 
 GBX ABI 4: ordinary native flag 0, compact SDCC flag 1, prelinked pair flag 2, cooperative group leader flag 3. SDCC uses --sdcccall 0 and a compact image in D000–DFFF, with no general heap. Keep large buffers static, and reserve headroom in the 256-byte active stack for kernel calls and interrupts. For leaders use process_sdk.pack_leader; see ABI and tests for examples. No MMU or isolation from kernel memory.
+
+Use memory.h with mem_info(MEM_STACK_PEAK) for estimated global depth in bytes and mem_info(MEM_STACK_HEADROOM) for the current margin after guard and IRQ allowance. Budget for all nested calls and additional pushes. See [stack contract and measurement](../docs/STACK-SAFETY.md).
 
 The experimental Python C compiler is separate from SDCC. It uses pycparser and emits native SM83 instructions; its integer model is 16-bit modular arithmetic with unsigned relational comparisons, static locals, restricted syntax and no recursion. Use equality to -1 for errors. Its open(path,0/1) means open existing/create or open, not POSIX flags. See SDK-HISTORY.md for exact subset limitations and examples; prefer SDCC for new ordinary C applications.
 

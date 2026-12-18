@@ -44,3 +44,7 @@ Run tests.test_editor and tests.test_editor_pyboy for writable record boundaries
 ## Maintenance 0.6.5.8.2.3
 
 Run `python -m tests.test_services` and `python -m tests.test_services_pyboy`: fixed thunk and both MBC5 registers, SDCC arguments and error paths, WRAM/SRAM restoration, symbolic bank-boundary validation, and timer interrupts during mapped services. Run the full executable-module regression suite serially with the SDCC path where required, plus both maintenance benchmarks against 0.6.5.8.2.2. Run `python -m tools.verify_reference` for the current ABI table and factory catalog. See [banked-service design](../docs/KERNEL-SERVICES.md).
+
+## Stack safety
+
+Run python -m tests.test_stack and python -m tests.test_stack_pyboy. The paired native workload alternates 96 and 3 pushed words across nested yield/sleep calls. Fault cases cover damaged pointer, return address, saved frame and guard bytes, recovery file reads and the IRQ threshold. Use python -m tools.stack_audit /path/to/sdcc to inventory explicit compiler stack adjustments. See [audit](../docs/STACK-SAFETY.md).

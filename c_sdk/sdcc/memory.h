@@ -20,4 +20,6 @@
 #define MEM_BANK2_OWNER 10
 #define MEM_BANK3_OWNER 11
 #define MEM_BANK4_OWNER 12
+#define MEM_STACK_PEAK 14
+#define MEM_STACK_HEADROOM 15
 #endif

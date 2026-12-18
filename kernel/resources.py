@@ -33,7 +33,7 @@ def build_resource_abi(g):
  # SDCC memory query: role 0..7, owner 8 (bank5), stack margin 9.
  label('sd_meminfo');hl(2);emit(0x39,0x2a,0x47,0x7e,0xb7);jnz('sd_fail');emit(0x78);cp(8);jc('mem_role');jz('mem_owner');cp(9);jnz('mem_extra_owner')
  hl(0);emit(0x39);de(0xcf00);call('cmp16');jc('sd_fail');emit(0x7c);cp(0xd0);jnc('sd_fail');emit(0x5d,0x16,0);ret()
- label('mem_extra_owner');emit(0x78);cp(13);jnc('sd_fail');emit(0xd6,8,0x47);jp('workspace_query')
+ label('mem_extra_owner');emit(0x78);cp(13);jnc('stack_query');emit(0xd6,8,0x47);jp('workspace_query')
  label('mem_owner');call('resource_owner');jp('sd_result')
  label('resource_owner');get(GROUP_ACTIVE);emit(0xb7);jz('mem_owner_single');get(OWNER);emit(0xb7);ret()
  label('mem_owner_single');ld(5);call('resource_role');cp(3);jz('mem_owner_yes');zero();ret()

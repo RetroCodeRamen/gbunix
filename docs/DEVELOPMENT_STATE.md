@@ -1,6 +1,8 @@
 # GB/UNIX development state
 
-0.6.5.8.2.3: bounded banked kernel services, fixed timer ISR, six actual service entries, deterministic bank 15 allocation; see [banked service architecture](KERNEL-SERVICES.md). Next: stack and memory integrity, not shell supervision.
+0.6.5.8.2.4 adds [stack integrity checks and reporting](STACK-SAFETY.md). Scheduler and process identity review follows.
+
+0.6.5.8.2.3: bounded banked kernel services, fixed timer ISR, six actual service entries, deterministic bank 15 allocation; see [banked service architecture](KERNEL-SERVICES.md).
 
 0.6.5.8.2.2: editor correctness maintenance; see [stabilization report](STABILIZATION-0.6.5.8.2.2.md).
 

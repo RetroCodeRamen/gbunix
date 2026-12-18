@@ -1,10 +1,10 @@
 {
-  "version": "0.6.5.8.2.3",
+  "version": "0.6.5.8.2.4",
   "rom": {
     "bytes": 262144,
     "banks": 16,
     "mapper": "MBC5",
-    "sha256": "1258433d21c2e350de4ef4fa74262f68f3b874981b723cc05575096b0d7d6bb2",
+    "sha256": "d864bff416e78aa7e68f225e42adbc25a2b3e93a95214b3a1f7bb0f2c0e3d3bd",
     "legacy_directory_nodes": 64,
     "legacy_directory_capacity": 64,
     "factory_directory_nodes": 49,
@@ -12,18 +12,18 @@
     "resident_layout": {
       "fixed": {
         "capacity_bytes": 16048,
-        "emitted_bytes": 15687,
-        "free_bytes": 361,
+        "emitted_bytes": 15857,
+        "free_bytes": 191,
         "gaps": [
           {
-            "start": "0x1ff2",
+            "start": "0x1ff8",
             "end_exclusive": "0x2000",
-            "bytes": 14
+            "bytes": 8
           },
           {
-            "start": "0x2ad5",
+            "start": "0x2b79",
             "end_exclusive": "0x2c00",
-            "bytes": 299
+            "bytes": 135
           },
           {
             "start": "0x2fe5",
@@ -44,13 +44,13 @@
       },
       "mapped": {
         "capacity_bytes": 16384,
-        "emitted_bytes": 15558,
-        "free_bytes": 826,
+        "emitted_bytes": 15957,
+        "free_bytes": 427,
         "gaps": [
           {
-            "start": "0x7cc6",
+            "start": "0x7e55",
             "end_exclusive": "0x8000",
-            "bytes": 826
+            "bytes": 427
           }
         ]
       }
@@ -165,7 +165,12 @@
     "additional_workspace_owner_bytes": 3,
     "standalone_workspace_max_bytes": 20480,
     "stack_reserved_bytes": 256,
-    "banked_services_fixed_bytes": 0
+    "banked_services_fixed_bytes": 0,
+    "stack_check_fixed_bytes": 5,
+    "stack_guard_bytes": 4,
+    "timer_frame_bytes": 6,
+    "stack_non_irq_budget_bytes": 246,
+    "stack_integrity_bytes_inside_each_context": 2
   },
   "video": {
     "vram_bytes": 16384,

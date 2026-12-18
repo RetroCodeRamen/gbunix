@@ -1,4 +1,4 @@
-# Factory program catalog — v0.6.5.8.2.3
+# Factory program catalog — v0.6.5.8.2.4
 
 All 49 GBX files are mounted read-only under /usr/bin; writable shadows take precedence. Sizes include the 8-byte GBX header. The catalog is derived from the actual tracked binaries; no separate installation is needed. Multi-bank images and prelinked pairs require standalone recovery (stop background mode first). Single-bank flag 3 can attach as foreground in an existing group; ordinary background spawn accepts flags 0/1 only. Internal diagnostic helpers are not standalone user commands. See [manual](USER-MANUAL.md) and [ABI](ABI.md).
 

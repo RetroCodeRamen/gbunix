@@ -10,7 +10,7 @@ def build_clock(g):
 
 def build_clock_irq(g):
  globals().update(g)
- label('clock_irq');emit(0xf5,0xe5);get(GROUP_ACTIVE);emit(0xb7);jz('clock_return');# Decrement sleeping slots independently of the running PID.
+ label('clock_irq');emit(0xf5,0xe5);jp('stack_irq_check');label('stack_irq_ok');get(GROUP_ACTIVE);emit(0xb7);jz('clock_return');# Decrement sleeping slots independently of the running PID.
  for i,(state,*_) in enumerate(SLOTS):
   get(state);cp(8);jnz('clock_awake_'+str(i));hl(SLEEP+i);emit(0x35);jnz('clock_awake_'+str(i));ld(2);put(state)
   label('clock_awake_'+str(i))

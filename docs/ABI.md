@@ -1,6 +1,6 @@
 # GB/UNIX native ABI — current reference
 
-**Release v0.6.5.8.2.3 · GBX ABI 4 · 82 fixed jump-table entries · GBUFS 10**
+**Release v0.6.5.8.2.4 · GBX ABI 4 · 82 fixed jump-table entries · GBUFS 10**
 
 This is the original GB/UNIX ABI, not Unix/FUZIX binary compatibility. Prior alpha contracts are preserved in [ABI history](ABI-HISTORY.md). The current source, headers and tagged binary are authoritative; compatibility before 1.0 is not guaranteed.
 
@@ -126,7 +126,7 @@ The complete address map below uses current source labels. All numeric addresses
 - gb_raw_canwrite distinguishes writable files/devices, read-only nodes and unresolved paths. Prefer it over hard-coded record ID tests. gb_publish requires distinct existing writable ordinary files, all descriptors closed, no active group; consumes temp, replaces target content but preserves target name/parent. Does not validate GBX or create a missing target.
 - gb_rom_read: bank 0 through declared ROM count minus one (9-bit MBC5), offset 0–16383, count 0–255. Crosses at most one bank; rejects beyond-ROM before copying. Buffer wholly within current D000–DFFF arena. Restores ROM bank 1.
 - Bank copy: offset 0–4095, count 0–255, offset+count <=4096, buffer in current D000–DFFF arena. No automatic crossing. Standalone leases banks 2–6 excluding code; group leases 5,4,3,2 if vacant and unleased. Multiple leases, owner-only access, zeroed on allocation and reclaimed at exit. See [memory](MEMORY.md).
-- mem_info fields 0–7 give bank roles: 0 free, 1 kernel, 2 code, 3 workspace, 4 context, 5 hook, 6 task, 7 shell, 8 reserved. Fields 8/10/11/12 give owners of banks 5/2/3/4 (0 none); 9 gives current stack margin SP−CF00 or -1, not a watermark. Physical availability differs from launch eligibility.
+- mem_info fields 0–7 give bank roles: 0 free, 1 kernel, 2 code, 3 workspace, 4 context, 5 hook, 6 task, 7 shell, 8 reserved. Fields 8/10/11/12 give owners of banks 5/2/3/4 (0 none); 9 gives current stack margin SP−CF00 or -1, not a watermark. Field 13 is invalid. Field 14 reports estimated global peak depth since boot in bytes. Field 15 returns max(0, SP−CF0A) within CF00–CFFF, otherwise -1. Both measurements include the query frame where applicable. See [stack contract](STACK-SAFETY.md). Physical availability differs from launch eligibility.
 - Raw far_call requires standalone active app, declared code bank 1–6 and entry D000–DFFF. Mapping restored. No far calls in group mode.
 
 ## Processes and scheduling
@@ -148,7 +148,7 @@ Four cooperative task slots; PID equals executable bank 1–4. PID 0 is idle acc
 
 PID 0 accepts fields 5 and 6 only. proc_namechar(pid,index) reads saved launch spelling up to 37 bytes, NUL-terminated, not necessarily canonical.
 
-Timer IRQ vector 0050 counts 64 Hz samples including synchronous I/O and waits; does not switch tasks or banks. Context copies mask interrupts and preserve only live stack bytes; 256-byte reservation retained. Sleep 1–255 ticks, wake does not guarantee immediate dispatch. send nonblocking, one byte per mailbox (255 valid). recv fails when empty; recv_wait suspends. Scheduler HALTs if only sleepers remain; all-blocked deadlock aborts group with root status 125. peer_status is legacy root/PID2.
+Timer IRQ vector 0050 counts 64 Hz samples including synchronous I/O and waits; does not switch tasks or banks. Context copies mask interrupts and preserve live stack bytes with a two-byte integrity header per slot. The 256-byte reservation includes a four-byte guard. A timer fault stops execution after restoring kernel mappings. Sleep 1–255 ticks, wake does not guarantee immediate dispatch. send nonblocking, one byte per mailbox (255 valid). recv fails when empty; recv_wait suspends. Scheduler HALTs if only sleepers remain; all-blocked deadlock aborts group with root status 125. peer_status is legacy root/PID2.
 
 Foreground child inherits caller CWD, empty descriptors and terminal ownership. Parent-only waitpid returns exit byte, repeatable until reuse. Pending foreground wait protects slot; another parent cannot reuse an unreaped exited record. Same-parent legacy reuse remains possible; reap first. Orphans reparent to live PID 1 or 0 and lose reservations. Kill sets 143 and reclaims descriptors, mailbox and leases. PID 1/self protected; root can kill peers, direct parents their children, terminal-owning direct root child can kill direct sibling background jobs with no pending foreground wait. Clients recheck generation at confirmation. Persistent recovery guards root wait/recv_wait/explicit exit.
 

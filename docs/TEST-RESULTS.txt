@@ -158,3 +158,10 @@ Integrated PyBoy hwtest: 11 automatic + 2 simulated interactive passes, 12 passe
 Independent build from source (all apps/hook regenerated) reproduced both ROM profiles, saves, layouts, manifest and symbols. Initial rebuild needed tests source for the demo-save generator; adding it reproduced the saves.
 ABI/catalog verifier: all 82 jump slots and 49 factory entries match compiled bytes.
 Maintenance instruction and frame benchmarks: see KERNEL-SERVICES.md and benchmark JSON. Physical GBC validation pending.
+
+=== 0.6.5.8.2.4 stack and memory integrity ===
+57/57 modules passed including all previous 55. Full chain tests enabled.
+Nested native sleep and yield reached 218 bytes in the harness. PyBoy sampled 222 bytes with 36 timer interrupts and 75 restores. Safe prompt and preserved file verified.
+8,528 forced mapped IRQs. PyBoy observed 41 interrupts during 21 mapped renders.
+PyBoy hwtest passed 11 automatic and two simulated interactive checks. Occupied pool skipped as expected.
+Independent source rebuild reproduced all 49 apps, hook, two ROMs, two saves, layouts, manifest and symbols. Verified 82 ABI entries and 49 binary catalog records. Measurements in STACK-SAFETY.md. Physical tests pending.

@@ -4,6 +4,6 @@ GB/UNIX is a native SM83 OS for CGB. Reset/interrupt handlers and fixed services
 
 Init selects independent G-Shell GBX or immutable recovery. GBX/4 images execute at D000 in switchable WRAM; 82 slots at 3000–30F3 dispatch system calls. Four cooperative tasks use separate executable banks, descriptor snapshots, mailboxes, generation IDs and terminal ownership. Yield/block/sleep/input waits schedule peers; the 64 Hz timer accounts active ticks but does not preempt arbitrary code.
 
-WRAM bank 0 contains resident state and 256-byte active stack; bank 6 contains group context snapshots; bank 7 is reserved for the legacy hook. Eligible remaining banks are loanable workspaces. No MMU or enforced native isolation. See MEMORY.md, ABI.md and PROCESS-SUPERVISION.md.
+WRAM bank 0 contains resident state and a 256-byte [guarded shared stack](STACK-SAFETY.md); bank 6 contains group context snapshots; bank 7 is reserved for the legacy hook. Eligible remaining banks are loanable workspaces. No MMU or enforced native isolation. See MEMORY.md, ABI.md and PROCESS-SUPERVISION.md.
 
 GBUFS v10 merges writable SRAM records, ROM resources and generated devices. Metadata is in SRAM bank 0; blocks are in detected remaining banks. Journaled publication/overlays are distinct from ordinary writes. See GBUFS.md. Physical validation remains mandatory before graphics.

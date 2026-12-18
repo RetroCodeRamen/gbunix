@@ -1,5 +1,7 @@
 # WRAM ownership and workspaces — Alpha 0.6.5.8
 
+See [stack safety](STACK-SAFETY.md) for the current fixed WRAM map. CB80–CB84 holds the SP probe, lowest sample, fault code and parent SP mirror. CF00–CF03 holds the guard. Bank 6 reserves bytes 0 and 1 of each 256-byte snapshot for integrity data. Current free resident ROM is 191 fixed plus 427 mapped bytes. Earlier release measurements below are historical.
+
 GB/UNIX targets the Game Boy Color's 32 KiB WRAM, not a flat 32 KiB heap. The fixed C000–CFFF window contains the kernel, scratch buffers and active stack. D000–DFFF maps one of seven switchable banks via SVBK (FF70). Native code is trusted and must not manipulate mapper or interrupt registers directly.
 
 ## Allocation policy
@@ -55,13 +57,13 @@ int example(void) {
 | S | 7 | Shell reservation |
 | R | 8 | Reserved root slot (when exited) |
 
-mem_info(8) returns the bank-5 workspace owner (0 none, 1 standalone, 1–4 in group); code occupying bank 5 is not a workspace owner. mem_info(10), mem_info(11), and mem_info(12) return workspace owners for banks 2, 3, and 4 respectively; standalone returns 1 if leased. mem_info(9) returns current stack pointer minus CF00, or -1 outside CF00–CFFF. The sample includes the query call frame, is not a peak watermark, and does not guarantee headroom for future calls or the timer ISR. Keep stack use bounded and allow interrupt headroom. Existing scheduler stack checks remain.
+mem_info(8) returns the bank-5 workspace owner (0 none, 1 standalone, 1–4 in group); code occupying bank 5 is not a workspace owner. mem_info(10), mem_info(11), and mem_info(12) return workspace owners for banks 2, 3, and 4 respectively; standalone returns 1 if leased. mem_info(9) returns current stack pointer minus CF00, or -1 outside CF00–CFFF. The sample includes the query call frame, is not a peak watermark, and does not guarantee headroom for future calls or the timer ISR. Keep stack use bounded and allow interrupt headroom. Fields 14 and 15 report estimated peak depth and interrupt-adjusted headroom. Field 13 stays invalid.
 
 GBTop 0.6.5.8.1 shows free and workspace KiB and the eight-bank map: PID for task/workspace, R reserved, - free. Page reservations, not byte-level heap use. No extra fixed WRAM.
 
 ## Current limits and tests
 
-Software ownership is not hardware isolation. Native code can bypass it by directly accessing hardware, which violates the ABI. No preemption, automatic relocation, compaction, general banked heap, peak stack watermark or device ownership arbitration added in this release. Compiler passes can use up to 20 KiB standalone workspace plus bounded source/output streams through GBUFS; group mode offers up to 16 KiB workspace when only the root is running, or 4 KiB when all four executable slots are occupied. Every additional live child reduces the workspace ceiling by 4 KiB.
+Software ownership is not hardware isolation. Native code can bypass it by directly accessing hardware, which violates the ABI. No preemption, automatic relocation, compaction, general banked heap or device ownership arbitration added in this release. Compiler passes can use up to 20 KiB standalone workspace plus bounded source/output streams through GBUFS; group mode offers up to 16 KiB workspace when only the root is running, or 4 KiB when all four executable slots are occupied. Every additional live child reduces the workspace ceiling by 4 KiB.
 
 [test_resources.py](../tests/test_resources.py) compiles actual SDCC programs and checks five-page allocation/exhaustion, bounds, zero-on-reuse, multiple leases, launch exhaustion without overwriting live memory, blocking and exit, kill/PID reuse, foreground attachment and bgstop, role/stack queries and actual PyBoy mapping. Physical GBC validation pending. GBUFS v10 unchanged.
 

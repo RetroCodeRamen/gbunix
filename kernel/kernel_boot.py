@@ -2,7 +2,7 @@
 def build_kernel_boot(g):
  globals().update(g)
  # Boot: disable interrupts, wait for VBlank before switching LCD off.
- label('boot'); emit(0xf3); op16(0x31,0xd000); ldhget(0x40); emit(0xe6,0x80); jz('lcd_off'); label('boot_wait'); ldhget(0x44); cp(144); jc('boot_wait'); zero(); ldhput(0x40)
+ label('boot'); emit(0xf3); op16(0x31,0xd000); jp('stack_paint'); label('boot_stack_ready'); ldhget(0x40); emit(0xe6,0x80); jz('lcd_off'); label('boot_wait'); ldhget(0x44); cp(144); jc('boot_wait'); zero(); ldhput(0x40)
  label('lcd_off'); zero(); ldhput(0x0f); ldhput(0xff); ldhput(0x42); ldhput(0x43); ldhput(0x4f); ldhput(0x70); ld(0xe4); ldhput(0x47)
  # Color palette: warm cream, mint, forest, near black. DMG ignores CGB registers.
  ld(0x80); ldhput(0x68)

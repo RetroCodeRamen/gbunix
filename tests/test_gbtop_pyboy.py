@@ -6,7 +6,7 @@ from tools.capture_screenshots import tiles,wait,tap,type_command,shell_has,capt
 ROOT=Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory() as td:
     f=Path(td)/'gbtop.gbc'
-    shutil.copyfile(ROOT/'dist/gbunix-0.6.5.8.2.4.gbc',f)
+    shutil.copyfile(ROOT/'dist/gbunix-0.6.5.8.2.5.gbc',f)
     g=PyBoy(str(f),window='null',cgb=True,sound_emulated=False)
     try:
         g.set_emulation_speed(0)
@@ -52,13 +52,20 @@ with tempfile.TemporaryDirectory() as td:
         launch('/usr/bin/true',b'Launch/wait failed')
         press('up');wait(g,lambda:row(8).startswith(b'>3'),'select sibling')
         press('select');wait(g,lambda:b'Kill PID?' in row(13),'confirm sibling')
+        # Simulate replacement after confirmation, before dispatching A.
+        generation=g.memory[0xc9eb]
+        g.memory[0xc9eb]=generation+1
+        wait(g,lambda:b'Target changed' in row(13),'stale confirmation')
+        press('a');assert g.memory[0xc6e2]!=0 and row(0).startswith(b'GBTOP')
+        g.memory[0xc9eb]=generation
+        press('select');wait(g,lambda:b'Kill PID?' in row(13),'fresh confirmation')
         press('a');wait(g,lambda:b'free' in row(8) and b'143' in row(10),'sibling terminated')
         assert g.memory[0xc686]!=0 and g.memory[0xc6e2]==0
         launch('/usr/bin/true',b'Launch/wait failed') # exited sibling belongs to G-Shell until reaped
         press('up');press('up');wait(g,lambda:row(6).startswith(b'>1'),'select shell')
         press('select');assert b'Kill PID?' not in row(13)
         press('down');wait(g,lambda:row(7).startswith(b'>2'),'select surviving sibling')
-        out=ROOT/'docs/screenshots/0.6.5.8.2.4';out.mkdir(parents=True,exist_ok=True)
+        out=ROOT/'docs/screenshots/0.6.5.8.2.5';out.mkdir(parents=True,exist_ok=True)
         capture(g,out,'gbtop',lambda:row(7).startswith(b'>2'))
         close()
         command('wait 3');wait(g,lambda:row(0).startswith(b'G-Shell') and tiles(g)[180]==62,'reap killed job')

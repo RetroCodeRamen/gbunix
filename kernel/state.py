@@ -7,6 +7,7 @@ STACK_PROBE = 0xcb80  # two-byte SP capture without a push
 STACK_LOW = 0xcb82
 STACK_FAULT = 0xcb83
 STACK_PARENT = 0xcb84
+BREAK_HOLD = 0xcb85  # consecutive native timer samples with all four buttons
 GROUP_ACTIVE = 0xc680
 CURRENT_PID = 0xc681
 BACKGROUND_ACTIVE = 0xc6d0
@@ -57,6 +58,7 @@ REGIONS = (
     ("additional workspace owners", WORKSPACE_EXTRA, WORKSPACE_EXTRA + 3),
     ("process generations", PROC_GENERATION, PROC_UNREAPED + 1),
     ("stack checks", STACK_PROBE, STACK_PARENT + 1),
+    ("emergency chord", BREAK_HOLD, BREAK_HOLD + 1),
     ("stack guard", 0xcf00, 0xcf04),
     ("active stack", 0xcf04, 0xd000),
 )

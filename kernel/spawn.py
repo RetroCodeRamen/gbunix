@@ -47,9 +47,11 @@ def build_spawn(g):
   get(BACKGROUND_ACTIVE);emit(0xb7);jz('spawn_parent_'+n);get(FOREGROUND_ATTACHED);emit(0xb7);jnz('spawn_parent_'+n);get(CURRENT_PID);cp(1);jnz('spawn_parent_'+n);zero();put(PARENT_PID+i)
   label('spawn_parent_'+n);get(SPAWN_MODE);emit(0xb7);jz('spawn_no_fg_'+n);ld(i+1);put(TERMINAL_PID);get(FG_PENDING);emit(0xf6,1<<i);put(FG_PENDING);call('stdin_reset')
   label('spawn_no_fg_'+n);emit(0xf3);zero()
-  for a in (exit,full,ctr,ctr+1,tick,tick+1,SLEEP+i):put(a)
+  for a in (exit,sp+1,mail,full,ctr,ctr+1,tick,tick+1,SLEEP+i):put(a)
   get(USED);emit(0xf6,1<<i);put(USED)
+  get(PARENT_PID+i);emit(0xb7);jz('spawn_unowned_'+n)
   get(PROC_UNREAPED);emit(0xf6,1<<i);put(PROC_UNREAPED)
+  label('spawn_unowned_'+n)
   ld(i+1);call('launch_generation')
   get(0xc6a5);emit(0xf6,1<<i);put(0xc6a5);ld(1);put(state);de(i+1);emit(0xfb);ret()
  label('spawn_bad');get(CURRENT_PID);ldhput(0x70);get(FD);emit(0x47);call('sys_close');jp('sd_fail')
@@ -60,9 +62,14 @@ def build_spawn(g):
 
 def build_spawn_identity(g):
  globals().update(g)
- # A PID: check whether another live parent still owns an unreaped exit.
- label('spawn_slot_available');emit(0x47,0x3d,0x4f);ld(1);label('slot_mask');emit(0x87,0x0d);jnz('slot_mask');emit(0x4f);get(PROC_UNREAPED);emit(0xa1);jz('slot_available')
- emit(0x78,0x3d,0x5f,0x16,0);hl(PARENT_PID);emit(0x19,0x7e,0xb7);jz('slot_available');emit(0x47);get(CURRENT_PID);emit(0xb8);jz('slot_available');emit(0x37);ret()
+ # Exits are reserved even against their original parent. Parentless
+ # recovery jobs have no waiter. Retire exhausted identities until reset.
+ label('spawn_slot_available');emit(0x47);call('generation_ptr')
+ emit(0x2a);cp(255);jnz('slot_owner');emit(0x7e);cp(127);jz('slot_busy')
+ label('slot_owner');emit(0x78,0x3d,0x5f,0x16,0);hl(PARENT_PID);emit(0x19,0x7e,0xb7);jz('slot_available')
+ emit(0x78,0x3d,0x4f);ld(1);label('slot_mask');emit(0x87,0x0d);jnz('slot_mask')
+ emit(0x4f);get(PROC_UNREAPED);emit(0xa1);jz('slot_available')
+ label('slot_busy');emit(0x37);ret()
  label('slot_available');zero();ret()
- # A PID: 1..32767, wraps to 1.
- label('launch_generation');emit(0x3d,0x87,0x5f,0x16,0);hl(PROC_GENERATION);emit(0x19,0x34);jnz('gen_done');emit(0x23,0x34,0x7e,0xe6,127,0x77);jnz('gen_done');emit(0x2b,0x34);label('gen_done');ret()
+ label('generation_ptr');emit(0x3d,0x87,0x5f,0x16,0);hl(PROC_GENERATION);emit(0x19);ret()
+ label('launch_generation');call('generation_ptr');emit(0x34);jnz('gen_done');emit(0x23,0x34);label('gen_done');ret()

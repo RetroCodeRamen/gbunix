@@ -148,7 +148,7 @@ int main(void){
         if(key&GB_START){if(++mode==3)mode=0;}
         if((key&GB_SELECT) && can_kill(selected)){confirm=confirm==1?0:1;confirmed=generation[selected];}
         if((key&GB_A) && !(key&(GB_UP|GB_DOWN|GB_LEFT|GB_SELECT))){
-            if(confirm){if(confirm==1&&can_kill(selected)&&confirmed==proc_info(selected,PROC_GENERATION))proc_kill(selected);confirm=0;}
+            if(confirm){if(confirm==1 && proc_kill_gen(selected,confirmed)<0){confirm=2;continue;}confirm=0;}
             else launch();
         }
         if(sleep_ticks(12)<0)return 2;

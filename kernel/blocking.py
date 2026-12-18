@@ -27,13 +27,13 @@ def build_blocking(g):
  for i,n in enumerate(NAMES[1:],1):
   label('wait_'+n);get(USED);emit(0xe6,1<<i);jz('sd_fail');get(PARENT_PID+i);emit(0x47);get(CURRENT_PID);emit(0xb8);jnz('sd_fail')
   label('wait_check_'+n);get(SLOTS[i][0]);emit(0xb7);jz('wait_exit_'+n)
-  get(CURRENT_PID)
-  for j,m in enumerate(NAMES):
-   cp(j+1);jz('wait_block_'+n+'_'+m)
-  jp('sd_fail')
-  for j,m in enumerate(NAMES):
-   label('wait_block_'+n+'_'+m);ld(i+4);put(SLOTS[j][0]);call('yield_save');jc('sd_fail');jp('wait_check_'+n)
+  ld(i+4);call('wait_suspend');jp('wait_check_'+n)
   label('wait_exit_'+n);get(FG_PENDING);emit(0xe6,255^(1<<i));put(FG_PENDING);get(PROC_UNREAPED);emit(0xe6,255^(1<<i));put(PROC_UNREAPED);get(SLOTS[i][2]);emit(0xb7);jp('sd_result')
+ # Save the wait edge before switching. No polling loop can consume a
+ # different instance because the parent owns the slot until collection.
+ label('wait_suspend');emit(0x4f);choose('wait_suspend_')
+ for i,n in enumerate(NAMES):
+  label('wait_suspend_'+n);emit(0x79);put(SLOTS[i][0]);jp('yield_save')
  label('sd_sleep');get(GROUP_ACTIVE);emit(0xb7);jz('sd_fail');hl(2);emit(0x39,0x2a,0x47,0x7e,0xb7);jnz('sd_fail');emit(0x78,0xb7);jz('sd_fail')
  choose('sleep_')
  for i,n in enumerate(NAMES):

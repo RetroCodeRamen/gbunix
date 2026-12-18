@@ -1,5 +1,5 @@
 """SM83 native process loader, VFS command dispatch and per-process arena."""
-from kernel.state import GROUP_ACTIVE, BACKGROUND_ACTIVE, FOREGROUND_ATTACHED, NATIVE_ACTIVE, WORKSPACE_OWNER, PARENT_PID, TERMINAL_PID, FG_PENDING, CONSOLE_SESSION
+from kernel.state import PROC_GENERATION, GROUP_ACTIVE, BACKGROUND_ACTIVE, FOREGROUND_ATTACHED, NATIVE_ACTIVE, WORKSPACE_OWNER, PARENT_PID, TERMINAL_PID, FG_PENDING, CONSOLE_SESSION
 def build_native(g):
  globals().update(g)
  AID=0xcb60; AFD=0xcb61; REMN=0xcb62; DEST=0xcb64; HEAP=0xcb66; REQ=0xcb68; ACTIVE=NATIVE_ACTIVE; STATUS=0xcb6a; HDR=0xcc80; ARGS=0xcc40; PENDING=0xa004; LOADBANK=0xcb6b; CODEMASK=0xcb6c; FARRET=0xcb6d
@@ -18,7 +18,10 @@ def build_native(g):
  get(AFD); emit(0x47); hl(HDR); emit(0x0e,8); call('sys_read'); jc('app_bad_close'); cp(8); jnz('app_bad_close')
  for i,v in enumerate(b'GBX\x04'):get(HDR+i); cp(v); jnz('app_bad_close')
  # Header byte 6 is number of additional code banks (0..5); byte 7: 0 normal, 1 compact single bank, 2 cooperative two-task group.
- get(HDR+7); cp(4); jnc('app_bad_close'); emit(0xb7); jz('app_flag_ok'); cp(2); jz('app_group_flag'); get(HDR+6); emit(0xb7); jnz('app_bad_close'); jp('app_flag_ok'); label('app_group_flag'); get(HDR+6); cp(1); jnz('app_bad_close'); label('app_flag_ok'); get(BACKGROUND_ACTIVE);emit(0xb7);jz('app_bg_ok');get(HDR+6);emit(0xb7);jnz('app_bad_close');label('app_bg_ok'); get(HDR+6); cp(6); jnc('app_bad_close')
+ get(HDR+7); cp(4); jnc('app_bad_close'); emit(0xb7); jz('app_flag_ok'); cp(2); jz('app_group_flag'); get(HDR+6); emit(0xb7); jnz('app_bad_close'); jp('app_flag_ok'); label('app_group_flag'); get(HDR+6); cp(1); jnz('app_bad_close'); label('app_flag_ok'); get(BACKGROUND_ACTIVE);emit(0xb7);jz('app_bg_ok');get(HDR+6);emit(0xb7);jnz('app_bad_close')
+ # PID 1 advances on both attachment and return.
+ get(PROC_GENERATION+1);cp(127);jnz('app_bg_ok');get(PROC_GENERATION);cp(254);jnc('app_bad_close')
+ label('app_bg_ok'); get(HDR+6); cp(6); jnc('app_bad_close')
  get(HDR+5); cp(0x60); jc('app_size_ok'); jnz('app_bad_close'); get(HDR+4); emit(0xb7); jnz('app_bad_close')
  label('app_size_ok'); get(HDR+4); emit(0x47); get(HDR+5); emit(0xb0); jz('app_bad_close')
  # Compute extra banks as (length - 1) >> 12, validate against the header.
@@ -27,7 +30,7 @@ def build_native(g):
  label('app_readloop'); get(REMN+1); emit(0xb7); jnz('app_fullchunk'); get(REMN); emit(0xb7); jz('app_eof'); cp(128); jc('app_chunk'); label('app_fullchunk'); ld(128); label('app_chunk'); put(REQ); load16(DEST); get(AFD); emit(0x47); get(REQ); emit(0x4f); call('sys_read'); jc('app_bad_close'); emit(0x47); get(REQ); emit(0xb8); jnz('app_bad_close'); load16(DEST); get(REQ); emit(0x5f,0x16,0,0x19); store16(DEST); get(REQ); emit(0x47); get(REMN); emit(0x90); put(REMN); get(REMN+1); emit(0xde,0); put(REMN+1); emit(0x47); get(REMN); emit(0xb0); jz('app_readloop'); get(DEST+1); cp(0xe0); jnz('app_readloop'); get(LOADBANK); emit(0x3c); put(LOADBANK); call('app_clearbank'); hl(0xd000); store16(DEST); jp('app_readloop')
  # Clear selected code bank before loading, including the unused final tail.
  label('app_clearbank'); get(LOADBANK); ldhput(0x70); jp('clear_mapped_bank')
- label('app_eof'); get(AFD); emit(0x47); hl(HDR); emit(0x0e,1); call('sys_read'); jc('app_bad_close'); emit(0xb7); jnz('app_bad_close'); get(AFD); emit(0x47); call('sys_close'); ld(1); ldhput(0x70); load16(DEST); get(HDR+6); emit(0x47); get(HDR+7); emit(0xb0); jz('app_heap_set'); hl(0xe000); label('app_heap_set'); store16(HEAP); get(HDR+6); emit(0x5f,0x16,0); hl('app_code_masks'); emit(0x19,0x7e); put(CODEMASK); call('bank_reset'); call('stdin_reset'); ld(1); put(ACTIVE); ld(0xa5); put(PENDING); call('init_loaded'); call('proc_run'); label('native_return'); put(STATUS); call('stack_guard')
+ label('app_eof'); get(AFD); emit(0x47); hl(HDR); emit(0x0e,1); call('sys_read'); jc('app_bad_close'); emit(0xb7); jnz('app_bad_close'); get(AFD); emit(0x47); call('sys_close'); ld(1); ldhput(0x70); load16(DEST); get(HDR+6); emit(0x47); get(HDR+7); emit(0xb0); jz('app_heap_set'); hl(0xe000); label('app_heap_set'); store16(HEAP); get(HDR+6); emit(0x5f,0x16,0); hl('app_code_masks'); emit(0x19,0x7e); put(CODEMASK); call('bank_reset'); call('stdin_reset'); ld(1); put(ACTIVE); ld(0xa5); put(PENDING); call('init_loaded'); call('proc_run'); label('native_return'); put(STATUS);call('stack_guard');get(BACKGROUND_ACTIVE);emit(0xb7);jnz('return_checked_clock');call('clock_stop');label('return_checked_clock')
  # Native code is trusted and must preserve stack and mapping. Close all its handles.
  ld(1); ldhput(0x70); zero(); put(ACTIVE); put(CODEMASK); put(CONSOLE_SESSION); call('bg_after'); call('bank_reset'); call('patchclose'); call('color_clear'); call('color_render'); copy('banner',SCREEN); copy('rule',SCREEN+20); copy('controls1',SCREEN+320); copy('controls2',SCREEN+340); get(STATUS); emit(0xb7); jz('app_return'); printstr('app_exit_msg'); get(STATUS); emit(0xcb,0x37,0xe6,15); call('app_hex'); get(STATUS); emit(0xe6,15); call('app_hex'); label('app_return'); ret()
  label('app_hex'); cp(10); jc('app_digit'); emit(0xc6,7); label('app_digit'); emit(0xc6,48); jp('putc')

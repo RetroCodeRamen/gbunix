@@ -1,4 +1,4 @@
-# GB/UNIX native developer SDK — 0.6.5.8.2.4
+# GB/UNIX native developer SDK — 0.6.5.8.2.5
 
 The SDK builds SM83 machine code for the Game Boy Color, not host executables or interpreted scripts. See the [ABI](../docs/ABI.md), [architecture](../docs/ARCHITECTURE.md), [memory map](../docs/MEMORY.md) and [historical SDK notes](SDK-HISTORY.md).
 
@@ -30,7 +30,7 @@ Save as hello.c and run:
 
 ```sh
 python c_sdk/sdcc_build.py hello.c hello.gbx --sdcc /path/to/sdcc
-python -m tools.save_tool import dist/gbunix-0.6.5.8.2.4-demo.sav hello.gbx myhello new.sav --bin
+python -m tools.save_tool import dist/gbunix-0.6.5.8.2.5-demo.sav hello.gbx myhello new.sav --bin
 python -m tools.save_tool check new.sav
 ```
 
@@ -53,7 +53,7 @@ File IDs are opaque. Use gb_raw_canwrite() rather than record-number assumptions
 ## Other native services
 
 - stdio.h: partial streams and formatting, not a complete hosted C environment.
-- process.h: cooperative spawn, foreground spawn, waitpid, yield, sleep and byte mailboxes; four slots, no interrupt-driven preemption. Return or yield regularly. PID reuse and ownership rules are in ABI.md.
+- process.h: cooperative spawn, foreground spawn, waitpid, yield, sleep and byte mailboxes; four slots, no interrupt-driven preemption. Bound each work unit and yield between units. Collect children with waitpid before reusing slots. Keep PROC_GENERATION with each retained PID and use proc_kill_gen(pid,generation) for delayed termination. The checked entry requires v0.6.5.8.2.5 or a kernel providing 30F6. See [process contracts](../docs/SCHEDULER.md).
 - memory.h: allocate/read/write/free banked workspace; up to four pages for a group when executable slots permit. Transfer buffers must be in the app arena, counts <=255, and offsets bounded to a 4096-byte bank.
 - gbunix.h: console, key, init, color, ROM-reader and session calls. Do not manipulate bank registers directly. G-Shell is a native flag-3 program, not a kernel component.
 

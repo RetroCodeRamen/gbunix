@@ -8,6 +8,8 @@
 #define peer_status ((int (*)(void))0x3099u)
 #define proc_info ((int (*)(int,int))0x309cu)
 #define proc_kill ((int (*)(int))0x309fu)
+/* Reject stale handles. Generations never repeat within a session. */
+#define proc_kill_gen ((int (*)(int,int))0x30f6u)
 #define storage_capacity ((int (*)(void))0x30d5u)
 #define storage_used ((int (*)(void))0x30a2u)
 #define poll_key ((int (*)(void))0x30a5u)
@@ -27,6 +29,7 @@
 #define spawn_fg ((int (*)(const char *,const char *))0x30d8u)
 #define spawn ((int (*)(const char *))0x30a8u)
 #define recv_wait ((int (*)(void))0x30aeu)
+/* Collect each child before reusing its slot, including killed children. */
 #define waitpid ((int (*)(int))0x30b1u)
 #define sleep_ticks ((int (*)(int))0x30b4u)
 #define proc_namechar ((int (*)(int,int))0x30bau)

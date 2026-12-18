@@ -40,6 +40,7 @@ int main(void){
       if(proc_kill(2)||peer_status()!=143||proc_kill(2)!=-1)return 13;
    }
    if(proc_info(2,PROC_FDS)!=0||proc_info(2,PROC_MAIL)!=0)return 14;
+   if(waitpid(2)!=(n?143:9))return 21;
  }
  if(close(fd)||proc_info(1,PROC_FDS)!=0)return 15;
  puts("Spawn + inspect OK");return 0;

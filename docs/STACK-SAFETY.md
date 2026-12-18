@@ -33,3 +33,7 @@ The existing reservation is adequate for the measured factory paths. Keep it for
 The extra validation and frame fold cost 0.66% in IPC and 1.10% on the first steady monitor sample. IPC bank-6 stack traffic rises from 124 to 136 bytes including integrity headers. Median frame counts for all nine commands, recovery IPC (18), GBTop first draw (22) and refresh intervals (19/19/20/19/19) match. Boot takes 91 frames versus 90. The harness models interrupts on HALT. PyBoy runs the CGB timer. See [instructions](benchmarks/maintenance-0.6.5.8.2.4-instructions.json), [frames](benchmarks/maintenance-0.6.5.8.2.4-frames.json) and [editor](benchmarks/maintenance-0.6.5.8.2.4-editor.json).
 
 Fixed ROM free falls from 361 to 191 bytes and resident bank 1 from 826 to 427. Largest free intervals are 135 and 427 bytes respectively. Bank 15 retains 15,886 bytes. Both ROMs remain 256 KiB. All factory binaries are unchanged. GBTop is 3,888 bytes, G-Shell 3,730 and edit 3,686. Physical GBC validation remains pending.
+
+## Scheduler follow-up (0.6.5.8.2.5)
+
+The stack layout and six-byte ISR reservation remain unchanged. Fault code 3 indicates a deliberate native emergency break, and 4 indicates rejected scheduler metadata. Both discard the session via a fresh stack. The fatal IRQ stack fault (2) still halts without modifying SRAM. See [scheduler recovery](SCHEDULER.md).

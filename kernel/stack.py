@@ -62,7 +62,7 @@ def build_stack_resident(g):
  get(STACK_FAULT);cp(2);jz('stack_fatal')
  # At cooperative boundaries no kernel transaction is in progress. Abandon
  # the whole group, including all saved handles, and restart the ROM prompt.
- call('proc_init');zero()
+ call('group_clear');zero()
  for a in (GROUP_ACTIVE,CURRENT_PID,BACKGROUND_ACTIVE,FOREGROUND_ATTACHED,
            NATIVE_ACTIVE,0xcb6c,CONSOLE_SESSION,USED,TERMINAL_PID,
            SLOTS[0][0],SCRIPT,LEN,CMD):
@@ -72,7 +72,12 @@ def build_stack_resident(g):
  call('bank_reset');call('stdin_reset');call('patchclose')
  ld(4);put(CWD);copy('banner',SCREEN);copy('rule',SCREEN+20)
  copy('controls1',SCREEN+320);copy('controls2',SCREEN+340)
- call('clearout');printstr('stack_msg');jp('refresh')
+ call('clearout');get(STACK_FAULT);cp(3);jz('break_message');cp(4);jz('scheduler_message')
+ printstr('stack_msg');jp('refresh')
+ label('break_message');ld(0xf0);put(PREV);printstr('break_msg');jp('refresh')
+ label('scheduler_message');printstr('scheduler_msg');jp('refresh')
+ string('break_msg','User break\\nSafe mode')
+ string('scheduler_msg','Scheduler fault\\nSafe mode')
  label('stack_fatal');copy('stack_irq_msg',SCREEN);call('render')
  label('stack_halt');emit(0x76);jp('stack_halt')
  string('stack_msg','Stack fault\nSafe mode')

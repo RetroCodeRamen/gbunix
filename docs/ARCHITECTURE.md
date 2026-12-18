@@ -2,7 +2,7 @@
 
 GB/UNIX is a native SM83 OS for CGB. Reset/interrupt handlers and fixed services occupy ROM bank 0; additional resident services and legacy records occupy bank 1. The immutable RFS1 archive starts in bank 2. The fixed ROM reader restores kernel mapping after banked reads. Bank 15 contains bounded kernel leaf services entered and left via fixed ROM thunks; the timer interrupt handler is also fixed. Resident bank 1 is restored before the caller resumes. See [banked kernel services](KERNEL-SERVICES.md).
 
-Init selects independent G-Shell GBX or immutable recovery. GBX/4 images execute at D000 in switchable WRAM; 82 slots at 3000–30F3 dispatch system calls. Four cooperative tasks use separate executable banks, descriptor snapshots, mailboxes, generation IDs and terminal ownership. Yield/block/sleep/input waits schedule peers; the 64 Hz timer accounts active ticks but does not preempt arbitrary code.
+Init selects independent G-Shell GBX or immutable recovery. GBX/4 images execute at D000 in switchable WRAM; 83 slots at 3000–30F6 dispatch system calls. Four cooperative tasks use separate executable banks, descriptor snapshots, mailboxes, generation IDs and terminal ownership. Yield/block/sleep/input waits schedule peers; the 64 Hz timer accounts active ticks and supports a [manual session break](SCHEDULER.md) at sampled native PCs. Scheduling remains cooperative.
 
 WRAM bank 0 contains resident state and a 256-byte [guarded shared stack](STACK-SAFETY.md); bank 6 contains group context snapshots; bank 7 is reserved for the legacy hook. Eligible remaining banks are loanable workspaces. No MMU or enforced native isolation. See MEMORY.md, ABI.md and PROCESS-SUPERVISION.md.
 

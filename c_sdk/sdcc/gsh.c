@@ -7,7 +7,11 @@
 static char line[38],path[38];
 static int status;
 static unsigned char exiting;
-static unsigned char jobs[5];
+static int jobs[5];
+static int tracked(int p){
+    if(jobs[p] && jobs[p]!=proc_info(p,PROC_GENERATION))jobs[p]=0;
+    return jobs[p];
+}
 static unsigned char restore_colors=1;
 static char catbuf[33];
 static int error(const char *s){puts(s);return 2;}
@@ -53,26 +57,26 @@ static int execute(char *cmd){
             close(fd);putchar(10);if(!left)puts("Output limit");return n<0?error("read failed"):0;
         }
         if(!strcmp(cmd,"jobs")){
-            for(i=2;i<=PROC_MAX;++i)if(jobs[i]){
+            for(i=2;i<=PROC_MAX;++i)if(tracked(i)){
                 print_uint(i);puts(proc_info(i,PROC_STATE)?" running":" done");
             }
             return 0;
         }
         if(!strcmp(cmd,"wait")){
             if(arg[0]<'2'||arg[0]>'4'||arg[1])return error("wait PID (2-4)");
-            p=arg[0]-'0';if(!jobs[p])return error("No such job");
+            p=arg[0]-'0';if(!tracked(p))return error("No such job");
             rc=waitpid(p);jobs[p]=0;return rc<0?error("wait failed"):rc;
         }
     }
     if(!find(cmd))return error("Command not found");
-    /* A legacy background slot may be reused once exited. Reap first. */
-    for(i=2;i<=PROC_MAX;++i)if(jobs[i]&&!proc_info(i,PROC_STATE)){
+    /* Report completed jobs and release their slots before launching. */
+    for(i=2;i<=PROC_MAX;++i)if(tracked(i)&&!proc_info(i,PROC_STATE)){
         rc=waitpid(i);jobs[i]=0;print_uint(i);print(" exit ");print_uint(rc);putchar(10);
     }
     if(bg){
         if(*arg)return error("BG args unsupported");
         p=spawn(path);if(p<0)return error(gb_raw_resolve(path)<0?"Command not found":"Cannot launch");
-        jobs[p]=1;print_uint(p);puts(" started");yield();return 0;
+        jobs[p]=proc_info(p,PROC_GENERATION);print_uint(p);puts(" started");yield();return 0;
     }
     p=spawn_fg(path,arg);if(p<0)return error(p==SPAWN_NOTFOUND?"Command not found":"Cannot launch");
     restore_colors=1;
@@ -89,6 +93,6 @@ int main(void){
         if(exiting)break;
         yield();
     }
-    for(n=2;n<=PROC_MAX;++n)if(jobs[n]&&proc_info(n,PROC_STATE)){proc_kill(n);waitpid(n);}
+    for(n=2;n<=PROC_MAX;++n)if(tracked(n)){proc_kill_gen(n,jobs[n]);waitpid(n);}
     gb_console_reset();puts("G-Shell closed.");return 0;
 }

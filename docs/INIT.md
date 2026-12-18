@@ -27,7 +27,7 @@ Remove /etc/init.conf to restore the default. Install alternate executables sepa
 - Hold Start + Select at power-on for factory mode: native apps and active ROM covers are blocked. After repair, patch normal permits native launch unless journal validation failed.
 - Invalid config, failed load, or shell return enters ROM recovery once. Factory mode also bypasses active covers.
 - The first rendered interactive input prompt acknowledges readiness and clears the existing SRAM pending marker. Noninteractive or graphical shells may call gb_init_ready(). Power cycling after readiness starts normally. Reset before acknowledgement triggers existing factory recovery.
-- This is a boot-success marker, not a runtime watchdog. A hang after readiness requires reset and manual recovery. Persistent job supervision, GBTop restart requests and automatic package rollback are future work.
+- This is a boot-success marker, not a runtime watchdog. For a native loop after readiness try [A+B+Select+Start](SCHEDULER.md). If that fails, reset into recovery. Persistent job supervision, GBTop restart requests and automatic package rollback are future work.
 
 ## Device discovery contract
 

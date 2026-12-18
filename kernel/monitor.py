@@ -39,16 +39,17 @@ def build_monitor(g):
  # A=target PID; shared live validation for permission query and kill.
  label('kill_check');cp(2);jc('kill_denied');cp(5);jnc('kill_denied');emit(0x47,0x0e,0);call('info_ptr');emit(0x7e,0xb7);jz('kill_denied');emit(0x78);jp('kill_policy')
  # Shared query and enforcement: root/parent, or foreground child of root targeting a sibling background job.
- label('sd_kill'); hl(2);emit(0x39,0x2a,0x47,0x7e,0xb7);jnz('sd_fail')
- get(GROUP_ACTIVE);emit(0xb7);jz('sd_fail');emit(0x78,0xc5);call('kill_check');emit(0xc1);jc('sd_fail');emit(0x78)
- for i,n in enumerate(NAMES[1:],1):cp(i+1);jz('kill_'+n)
- jp('sd_fail')
- for i,n in enumerate(NAMES[1:],1):
-  state,sp,exit,mail,full,ctr,tick=SLOTS[i]
-  label('kill_'+n);zero();put(state);put(full);ld(143);put(exit);ld(i+1);call('workspace_release');call('lifecycle_exit');call('wake_waiters')
-  ld(6);ldhput(0x70);hl(fds(i));emit(0x06,16)
-  label('kill_fds_'+n);zero();emit(0x22,0x05);jnz('kill_fds_'+n)
-  get(CURRENT_PID);ldhput(0x70);zero();jp('sd_result')
+ # Compare both generation bytes without a scheduling point.
+ label('sd_kill_gen');hl(2);emit(0x39,0x2a,0x47,0x2a,0xb7);jnz('sd_fail')
+ emit(0x78,0x3d);cp(4);jnc('sd_fail')
+ emit(0x3c,0xe5);call('generation_ptr');emit(0xd1,0x1a,0xbe);jnz('sd_fail')
+ emit(0x13,0x23,0x1a,0xbe);jnz('sd_fail');jp('kill_validate')
+ label('sd_kill');hl(2);emit(0x39,0x2a,0x47,0x7e,0xb7);jnz('sd_fail')
+ label('kill_validate');get(GROUP_ACTIVE);emit(0xb7);jz('sd_fail')
+ emit(0x78,0xc5);call('kill_check');emit(0xc1);jc('sd_fail')
+ emit(0xf3);ld(143);call('stop_child');de(0);emit(0xfb);ret()
+ # B target, A status. Shared with attached deadlock recovery.
+ label('stop_child');emit(0xf5,0x0e,4);call('info_ptr');emit(0xf1,0x77,0x78);jp('lifecycle_exit')
  # Count actual allocation-map entries, with SRAM bank zero restored.
  label('sd_storage'); get(NATIVE_ACTIVE); emit(0xb7); jz('sd_fail'); zero(); put(0x4000); hl(MAP); get(CAPEND); emit(0x3d,0x47,0x0e,0); jz("storage_empty")
  label('storage_count'); emit(0x2a,0xb7); jz('storage_next'); emit(0x0c)
@@ -69,4 +70,4 @@ def build_monitor_policy(g):
  get(CURRENT_PID);emit(0x3d,0x5f,0x16,0);hl(PARENT_PID);emit(0x19,0x7e);cp(1);jnz('kill_denied')
  label('kill_allowed');zero();ret()
  label('kill_denied');emit(0x37);ret()
- label('info_generation');emit(0x78,0x3d,0x87,0x5f,0x16,0);hl(PROC_GENERATION);emit(0x19,0x2a,0x5f,0x56);ret()
+ label('info_generation');emit(0x78);call('generation_ptr');emit(0x2a,0x5f,0x56);ret()

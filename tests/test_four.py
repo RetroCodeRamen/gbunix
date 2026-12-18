@@ -26,6 +26,7 @@ int main(void){
  if(proc_kill(3)||proc_info(3,PROC_EXIT)!=143||proc_info(3,PROC_FDS)!=0)return 8;
  if(yield()||proc_info(2,PROC_EXIT)!=42||proc_info(4,PROC_EXIT)!=44)return 9;
  if(read(fd,&ch,1)!=1||ch!='B'||close(fd))return 10;
+ if(waitpid(2)!=42||waitpid(3)!=143||waitpid(4)!=44)return 13;
  if(spawn("/usr/bin/childb")!=2||send(2,42)||yield()||yield())return 11;
  if(proc_info(2,PROC_EXIT)!=42)return 12;
  puts("Four tasks OK");return 0;

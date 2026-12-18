@@ -1,10 +1,10 @@
 {
-  "version": "0.6.5.8.2.4",
+  "version": "0.6.5.8.2.5",
   "rom": {
     "bytes": 262144,
     "banks": 16,
     "mapper": "MBC5",
-    "sha256": "d864bff416e78aa7e68f225e42adbc25a2b3e93a95214b3a1f7bb0f2c0e3d3bd",
+    "sha256": "650108fdae58147fff94cd8dddbd32d20e8f2c33d16bc2268c5781443db6a60d",
     "legacy_directory_nodes": 64,
     "legacy_directory_capacity": 64,
     "factory_directory_nodes": 49,
@@ -12,18 +12,18 @@
     "resident_layout": {
       "fixed": {
         "capacity_bytes": 16048,
-        "emitted_bytes": 15857,
-        "free_bytes": 191,
+        "emitted_bytes": 15925,
+        "free_bytes": 123,
         "gaps": [
           {
-            "start": "0x1ff8",
+            "start": "0x1ffc",
             "end_exclusive": "0x2000",
-            "bytes": 8
+            "bytes": 4
           },
           {
-            "start": "0x2b79",
+            "start": "0x2bfb",
             "end_exclusive": "0x2c00",
-            "bytes": 135
+            "bytes": 5
           },
           {
             "start": "0x2fe5",
@@ -31,26 +31,26 @@
             "bytes": 27
           },
           {
-            "start": "0x30f6",
+            "start": "0x30f9",
             "end_exclusive": "0x3100",
-            "bytes": 10
+            "bytes": 7
           },
           {
-            "start": "0x3ff5",
+            "start": "0x3fb0",
             "end_exclusive": "0x4000",
-            "bytes": 11
+            "bytes": 80
           }
         ]
       },
       "mapped": {
         "capacity_bytes": 16384,
-        "emitted_bytes": 15957,
-        "free_bytes": 427,
+        "emitted_bytes": 16204,
+        "free_bytes": 180,
         "gaps": [
           {
-            "start": "0x7e55",
+            "start": "0x7f4c",
             "end_exclusive": "0x8000",
-            "bytes": 427
+            "bytes": 180
           }
         ]
       }
@@ -58,8 +58,8 @@
     "archive": {
       "format": "RFS1",
       "index_bytes": 988,
-      "payload_bytes": 108385,
-      "padding_bytes": 102595,
+      "payload_bytes": 108502,
+      "padding_bytes": 102478,
       "font_offset": 147456,
       "font_bytes": 1024
     },
@@ -95,7 +95,7 @@
   },
   "factory_app_source": {
     "count": 49,
-    "bytes": 108385,
+    "bytes": 108502,
     "location": "Mounted immutable /usr/bin ROMFS; no demo duplicates"
   },
   "sram": {
@@ -166,6 +166,7 @@
     "standalone_workspace_max_bytes": 20480,
     "stack_reserved_bytes": 256,
     "banked_services_fixed_bytes": 0,
+    "emergency_chord_bytes": 1,
     "stack_check_fixed_bytes": 5,
     "stack_guard_bytes": 4,
     "timer_frame_bytes": 6,

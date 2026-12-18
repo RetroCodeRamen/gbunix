@@ -1,6 +1,6 @@
 # GB/UNIX User Manual
 
-**Edition 1 · Alpha v0.6.5.8.2.4 · Game Boy Color**
+**Edition 1 · Alpha v0.6.5.8.2.5 · Game Boy Color**
 
 GB/UNIX is an original native, Unix-inspired operating system for the Game Boy Color, not Linux or a desktop simulator. This manual describes the released software. Keep backups: this is experimental alpha software.
 
@@ -21,7 +21,7 @@ GB/UNIX is an original native, Unix-inspired operating system for the Game Boy C
 
 ## 1. Getting started
 
-Download from the [release page](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.6.5.8.2.4). Choose the standard .gbc file for normal 128 KiB-header operation, or -32k.gbc for flashcarts requiring a 32 KiB save header. Both contain the same OS and 49 factory GBX programs. The 256 KiB ROM requires CGB mode and compatible MBC5 ROM and battery-save mapping.
+Download from the [release page](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.6.5.8.2.5). Choose the standard .gbc file for normal 128 KiB-header operation, or -32k.gbc for flashcarts requiring a 32 KiB save header. Both contain the same OS and 49 factory GBX programs. The 256 KiB ROM requires CGB mode and compatible MBC5 ROM and battery-save mapping.
 
 **Emulator:** select Game Boy Color mode and load the ROM with a fresh battery save. The optional demo and full saves are 128 KiB raw battery images, not emulator save states; use only with full geometry. Close the emulator before replacing a save. Match its battery filename (often ROM basename + .sav; some use .ram). Never reuse emulator snapshots with a different ROM.
 
@@ -138,6 +138,8 @@ sdcp refuses an existing destination. Utilities are bounded subsets of Unix comm
 
 ## 6. Jobs and GBTop
 
+**Emergency break** — If a native program spins, hold A+B+Select+Start together for about a second, then release when “User break” appears. GB/UNIX discards the whole session and returns to the safe ROM prompt. Unsaved work is lost. The timer needs 64 eligible native samples, so this may take longer during system calls. If the prompt never returns, reset while holding B. Back up your save before further changes.
+
 G-Shell occupies one of four cooperative task slots. Each child occupies one 4 KiB executable bank; workspace leases also reduce available slots. Background tasks must yield, sleep or block to let others run.
 
 ```text
@@ -146,7 +148,7 @@ jobs
 gbtop
 ```
 
-![GBTop on the current release](screenshots/0.6.5.8.2.4/gbtop.png)
+![GBTop on the current release](screenshots/0.6.5.8.2.5/gbtop.png)
 
 GBTop displays real PIDs, parents, states, names, sampled CPU share/ticks/dispatches, memory roles and selected path or exit status. A worker continues running while G-Shell waits for input.
 
@@ -161,7 +163,7 @@ GBTop displays real PIDs, parents, states, names, sampled CPU share/ticks/dispat
 
 At the launch prompt enter an exact path and optional arguments, e.g. /usr/bin/sdargs alpha beta. Start submits; empty input or B+Start cancels. Only compatible single-bank programs fit. GBTop waits for the launched child and displays its result. PID 1 and GBTop itself are protected. A stale confirmation is dismissed safely. Killing a permitted sibling sets status 143; return to G-Shell and enter wait PID (e.g. wait 2) to collect it. Unreaped exits may prevent PID reuse even when a bank is free.
 
-Jobs lists known background PIDs; wait PID waits for a child and collects its result. Non-yielding code cannot be forcibly interrupted. Exiting G-Shell ends its jobs. In recovery use bg /usr/bin/topworker, jobs, kill 2, bgstop (ends the group). See [process supervision](PROCESS-SUPERVISION.md).
+Jobs lists known background PIDs; wait PID waits for a child and collects its result. G-Shell reports completed jobs and collects their status before a new external launch. Exiting G-Shell ends its jobs. In recovery use bg /usr/bin/topworker, jobs, kill 2, bgstop (ends the group). See [process supervision](PROCESS-SUPERVISION.md).
 
 ## 7. Installing applications
 
@@ -306,7 +308,9 @@ Other installed names are developer examples or internal diagnostic helpers; not
 | Wrong save size / geometry mismatch | Preserve original save, initialize a disposable save with matching geometry. |
 | Stack fault / Safe mode | The kernel abandoned active tasks. Unsaved work is lost. Back up the save, use the ROM prompt to inspect files and avoid relaunching the failing program. Use patch normal only after identifying the cause. |
 | Stack fault! RESET | Timer detected an unsafe stack. The CPU stopped. Reset, hold B for recovery and preserve the save before further writes. An interrupted write may be incomplete. |
-| Worker appears stuck | A task may be blocked or another program may not yield. GBTop cannot preempt a hard hang. |
+| Scheduler fault | GB/UNIX rejected inconsistent task state and returned to safe mode. Preserve the save and record the last program and actions. |
+| Status 125 | Every live task was blocked. Check child waits and mailbox senders. |
+| Worker appears stuck | A task may be blocked or another program may not yield. Try the emergency break in section 6. GBTop needs the worker to cooperate. |
 | No input response | Wait for the current operation; if truly hung, reset after backing up whenever possible, then hold B or factory chord. |
 | Storage diagnostic FAIL | Photograph both trace pages and final hex status; retain ROM version, cart model, save geometry and reproduction steps. |
 

@@ -1,6 +1,6 @@
 # WRAM ownership and workspaces — Alpha 0.6.5.8
 
-See [stack safety](STACK-SAFETY.md) for the current fixed WRAM map. CB80–CB84 holds the SP probe, lowest sample, fault code and parent SP mirror. CF00–CF03 holds the guard. Bank 6 reserves bytes 0 and 1 of each 256-byte snapshot for integrity data. Current free resident ROM is 191 fixed plus 427 mapped bytes. Earlier release measurements below are historical.
+See [stack safety](STACK-SAFETY.md) for the current fixed WRAM map. CB80–CB84 holds the SP probe, lowest sample, fault code and parent SP mirror. CF00–CF03 holds the guard. Bank 6 reserves bytes 0 and 1 of each 256-byte snapshot for integrity data. CB85 holds the emergency chord counter. Current free resident ROM is 123 fixed plus 180 mapped bytes. The [scheduler](SCHEDULER.md) reserves uncollected exit identities independently of the physical workspace pool. Earlier release measurements below are historical.
 
 GB/UNIX targets the Game Boy Color's 32 KiB WRAM, not a flat 32 KiB heap. The fixed C000–CFFF window contains the kernel, scratch buffers and active stack. D000–DFFF maps one of seven switchable banks via SVBK (FF70). Native code is trusted and must not manipulate mapper or interrupt registers directly.
 

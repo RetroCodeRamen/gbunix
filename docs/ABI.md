@@ -1,12 +1,12 @@
 # GB/UNIX native ABI — current reference
 
-**Release v0.6.5.8.2.4 · GBX ABI 4 · 82 fixed jump-table entries · GBUFS 10**
+**Release v0.6.5.8.2.5 · GBX ABI 4 · 83 fixed jump-table entries · GBUFS 10**
 
 This is the original GB/UNIX ABI, not Unix/FUZIX binary compatibility. Prior alpha contracts are preserved in [ABI history](ABI-HISTORY.md). The current source, headers and tagged binary are authoritative; compatibility before 1.0 is not guaranteed.
 
 ## Calling conventions
 
-Native code executes on SM83 at normal CGB speed. CALL a fixed three-byte JP slot at 3000–30F3. Raw assembly arguments are register-based; carry signals errors unless noted. File/byte operations usually return A=FF with carry set on failure, and A with carry clear on success (FF can be valid). Registers and flags are volatile unless documented. SDCC uses --sdcccall 0: stack arguments are 16-bit words, first at SP+2, result in DE, -1 denotes error unless specified. The compiler runtime supplies the bridge at D010/D020/D030 for gb_puts/gb_putc/gb_getchar. See [SDK](../c_sdk/README.md) for the public C headers.
+Native code executes on SM83 at normal CGB speed. CALL a fixed three-byte JP slot at 3000–30F6. Raw assembly arguments are register-based; carry signals errors unless noted. File/byte operations usually return A=FF with carry set on failure, and A with carry clear on success (FF can be valid). Registers and flags are volatile unless documented. SDCC uses --sdcccall 0: stack arguments are 16-bit words, first at SP+2, result in DE, -1 denotes error unless specified. The compiler runtime supplies the bridge at D010/D020/D030 for gb_puts/gb_putc/gb_getchar. See [SDK](../c_sdk/README.md) for the public C headers.
 
 Kernel calls expect SRAM enabled and mapped to bank zero, ROM bank 1 mapped at 4000–7FFF, a valid stack, and correct WRAM arena. Do not directly manipulate mapper or interrupt state, invoke OS calls from interrupts, or rely on pointer validation. No hardware isolation. Calls are synchronous; some block and explicitly schedule other tasks. Keep fixed stack within CF00–CFFF, including call frames and IRQ headroom. Internal bank-15 services add one return address (two bytes) and transient register saves; the fixed public ABI and calling convention are unchanged. Large buffers should be static in D000–DFFF.
 
@@ -119,6 +119,7 @@ The complete address map below uses current source labels. All numeric addresses
 | 30ED | sd_init_info | gb_init_info(field) | value / -1 |
 | 30F0 | sd_init_ready | gb_init_ready() | 0 / -1 |
 | 30F3 | sd_console_session | gb_console_session(enable) | 0 / -1 |
+| 30F6 | sd_kill_gen | proc_kill_gen(pid,generation) | 0 / -1 |
 
 ## File and memory contracts
 
@@ -143,14 +144,18 @@ Four cooperative task slots; PID equals executable bank 1–4. PID 0 is idle acc
 | 5 PROC_TICKS | 15-bit elapsed ticks, wraps mod 32768 |
 | 6 PROC_PERSISTENT | PID 0 only: persistent recovery mode 0/1 |
 | 7 PROC_PARENT | Parent PID or 0 |
-| 8 PROC_GENERATION | Session-local launch generation; 0 unused, 1–32767 wrap to 1 |
+| 8 PROC_GENERATION | Session-local launch generation; 0 unused, 1–32767 without reuse |
 | 9 PROC_CAN_KILL | Caller-relative live kill permission 0/1 |
 
 PID 0 accepts fields 5 and 6 only. proc_namechar(pid,index) reads saved launch spelling up to 37 bytes, NUL-terminated, not necessarily canonical.
 
-Timer IRQ vector 0050 counts 64 Hz samples including synchronous I/O and waits; does not switch tasks or banks. Context copies mask interrupts and preserve live stack bytes with a two-byte integrity header per slot. The 256-byte reservation includes a four-byte guard. A timer fault stops execution after restoring kernel mappings. Sleep 1–255 ticks, wake does not guarantee immediate dispatch. send nonblocking, one byte per mailbox (255 valid). recv fails when empty; recv_wait suspends. Scheduler HALTs if only sleepers remain; all-blocked deadlock aborts group with root status 125. peer_status is legacy root/PID2.
+Timer vector 0050 accounts active time at 64 Hz, including synchronous I/O and waits. The ordinary ISR preserves all mappings and never dispatches. Standalone apps also run with the timer enabled. A deliberate A+B+Select+Start hold during native execution can abandon the session through the fixed reset path. See [eligibility and exclusions](SCHEDULER.md). Context copies mask interrupts and preserve live stack bytes with a two-byte integrity header per slot. The 256-byte reservation includes a four-byte guard. A timer fault stops execution after restoring kernel mappings. Sleep 1–255 ticks, wake does not guarantee immediate dispatch. send nonblocking, one byte per mailbox (255 valid). recv fails when empty; recv_wait suspends. Scheduler HALTs if only sleepers remain; an all-blocked group returns status 125. An attached recovery leader instead resumes its wait with 125 after cancellation of the blocked child tree. A runnable or sleeping peer prevents this group-wide deadlock test. peer_status is legacy root/PID2.
 
-Foreground child inherits caller CWD, empty descriptors and terminal ownership. Parent-only waitpid returns exit byte, repeatable until reuse. Pending foreground wait protects slot; another parent cannot reuse an unreaped exited record. Same-parent legacy reuse remains possible; reap first. Orphans reparent to live PID 1 or 0 and lose reservations. Kill sets 143 and reclaims descriptors, mailbox and leases. PID 1/self protected; root can kill peers, direct parents their children, terminal-owning direct root child can kill direct sibling background jobs with no pending foreground wait. Clients recheck generation at confirmation. Persistent recovery guards root wait/recv_wait/explicit exit.
+A foreground child inherits its caller's CWD and starts with empty descriptors and terminal ownership. Every parent-owned launch reserves its PID through exit until the parent calls waitpid. Repeated waits can read the same result until reuse. PROC_EXIT and peer_status only inspect. An uncollected record can coexist with a workspace in its former code bank. When a parent leaves, the kernel cancels dynamic descendants, discards their reservations and restores the terminal to the surviving caller. Prelinked peers and parentless recovery bg jobs have separate lifetimes.
+
+Use proc_kill_gen for retained identities. It checks both bytes of the non-repeating session generation, live state and permissions in one synchronous operation. proc_kill still targets the current slot occupant. PID 1 and self are protected. Root may terminate peers, parents their children, and a terminal-owning direct child of root may terminate a direct sibling with no pending foreground wait. Status 143 indicates termination. All exits reclaim descriptor snapshots, mailbox, sleep state and leases. Persistent root cannot use recv_wait or explicit proc_exit.
+
+A child slot retires at generation 32767 once collected. A persistent PID 1 reserves two increments per attachment (entry and return). Use bgstop and start a new group when exhausted. Discard all handles between sessions. Both G-Shell and GBTop shipped here require the new 30F6 entry. See [scheduler contract](SCHEDULER.md).
 
 ## Terminal and console
 

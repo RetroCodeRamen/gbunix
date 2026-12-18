@@ -1,6 +1,8 @@
 # GB/UNIX development state
 
-0.6.5.8.2.4 adds [stack integrity checks and reporting](STACK-SAFETY.md). Scheduler and process identity review follows.
+0.6.5.8.2.5 adds [scheduler recovery and process identity](SCHEDULER.md), a checked termination call at 30F6, and manual recovery from native loops. GBX 4 and GBUFS 10 remain in use. Resident ROM has 123 fixed and 180 mapped bytes free. Next is 0.6.5.8.2.6 for atomic file replacement and write-boundary fault injection.
+
+0.6.5.8.2.4 added [stack integrity checks and reporting](STACK-SAFETY.md).
 
 0.6.5.8.2.3: bounded banked kernel services, fixed timer ISR, six actual service entries, deterministic bank 15 allocation; see [banked service architecture](KERNEL-SERVICES.md).
 

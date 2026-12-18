@@ -1,4 +1,4 @@
-# Factory program catalog — v0.6.5.8.2.4
+# Factory program catalog — v0.6.5.8.2.5
 
 All 49 GBX files are mounted read-only under /usr/bin; writable shadows take precedence. Sizes include the 8-byte GBX header. The catalog is derived from the actual tracked binaries; no separate installation is needed. Multi-bank images and prelinked pairs require standalone recovery (stop background mode first). Single-bank flag 3 can attach as foreground in an existing group; ordinary background spawn accepts flags 0/1 only. Internal diagnostic helpers are not standalone user commands. See [manual](USER-MANUAL.md) and [ABI](ABI.md).
 
@@ -25,9 +25,9 @@ All 49 GBX files are mounted read-only under /usr/bin; writable shadows take pre
 | fardemo | Far-call demonstration | 8,217 | 3 | Normal |
 | filedemo | Native file example | 82 | 1 | Normal |
 | fmtdemo | Formatting example | 3,132 | 1 | Normal |
-| gbtop | Task manager and launcher | 3,888 | 1 | Group leader |
+| gbtop | Task manager and launcher | 3,872 | 1 | Group leader |
 | grep | Literal text search | 2,663 | 1 | Normal |
-| gsh | Independent G-Shell | 3,730 | 1 | Group leader |
+| gsh | Independent G-Shell | 3,863 | 1 | Group leader |
 | head | First N lines | 3,243 | 1 | Normal |
 | hello | Native hello world | 32 | 1 | Normal |
 | hwtest | Integrated hardware self-test | 3,931 | 1 | Group leader |

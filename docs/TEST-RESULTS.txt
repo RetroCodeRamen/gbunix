@@ -165,3 +165,31 @@ Nested native sleep and yield reached 218 bytes in the harness. PyBoy sampled 22
 8,528 forced mapped IRQs. PyBoy observed 41 interrupts during 21 mapped renders.
 PyBoy hwtest passed 11 automatic and two simulated interactive checks. Occupied pool skipped as expected.
 Independent source rebuild reproduced all 49 apps, hook, two ROMs, two saves, layouts, manifest and symbols. Verified 82 ABI entries and 49 binary catalog records. Measurements in STACK-SAFETY.md. Physical tests pending.
+
+=== 0.6.5.8.2.5 scheduler robustness and process identity ===
+Baseline tag 48f80e2: all 57 regression modules passed. Final candidate:
+all 59 regression modules passed with SDCC 4.6.2, including both new
+scheduler regression modules, SDCC filesystem/runtime and actual PyBoy
+integration. Native tests cover exit ownership (dynamic and prelinked),
+32 PID reuse cycles, simulated generation exhaustion, blocked ancestors,
+orphaned descendants, killed foreground jobs, full resources, attached
+deadlock, detach, 43 forced sleep/kill timer interleavings and corruption
+of scheduler identity/state. PyBoy checked stale GBTop confirmations,
+standalone and nested non-yielding code and emergency chord cancellation
+and renewed hold; recovery after 60/59 frames preserved committed files.
+Integrated hwtest: 11 automatic and 2 simulated interactive checks passed,
+with 12 passes/1 expected skip when the pool was occupied.
+Instruction harness: nested sleep/yield peak 218 bytes; 11926 snapshot
+bytes saved and restored each. PyBoy sampled 222 bytes with 37 stack timer
+IRQ checks and 75 restores. Forced mapped-service interrupts: 8528;
+PyBoy saw 41 IRQs during 21 mapped renders. No extra timer stack pushes.
+Clean source-only rebuild: all 49 factory applications and terminal hook,
+both ROMs, both saves, manifest, layouts, symbols and resource report
+matched byte-for-byte. Verified 83 compiled ABI slots and 49 catalog
+entries. ROM SHA256:
+650108fdae58147fff94cd8dddbd32d20e8f2c33d16bc2268c5781443db6a60d
+32 KiB profile ROM SHA256:
+9d3c7d57aca9c21a4b0619d80fc792b0924410f63d67edb397c42b0b1e20e9ff
+All measured maintenance emulator frame workloads unchanged; instruction
+counts increased up to 1.82 percent. See SCHEDULER.md and benchmark JSON.
+Physical GBC and flashcart validation remains pending.

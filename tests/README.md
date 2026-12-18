@@ -48,3 +48,7 @@ Run `python -m tests.test_services` and `python -m tests.test_services_pyboy`: f
 ## Stack safety
 
 Run python -m tests.test_stack and python -m tests.test_stack_pyboy. The paired native workload alternates 96 and 3 pushed words across nested yield/sleep calls. Fault cases cover damaged pointer, return address, saved frame and guard bytes, recovery file reads and the IRQ threshold. Use python -m tools.stack_audit /path/to/sdcc to inventory explicit compiler stack adjustments. See [audit](../docs/STACK-SAFETY.md).
+
+## Scheduler robustness and process identity (v0.6.5.8.2.5)
+
+Run `python -m tests.test_scheduler /path/to/sdcc` for independently compiled native task trees, identity retention/reuse, rollover simulation, descriptor and mailbox cleanup, workspace release, blocked waits, recovery-shell attachments, forced timer interleavings, scheduler metadata faults and IRQ exclusion. Run `python -m tests.test_scheduler_pyboy` for real CGB timer and joypad emergency-break behavior in standalone and G-Shell-launched infinite loops. `tests.test_gbtop_pyboy` additionally tests stale generation confirmation. The current test suite contains 59 executable modules.

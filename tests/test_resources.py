@@ -63,7 +63,7 @@ int main(void){
  if(bank_alloc()!=3||mem_info(MEM_BANK3_OWNER)!=1||bank_alloc()!=-1||spawn("/usr/bin/wsworker")!=-1)return 4;
  buf[0]=42;if(bank_write(3,0,buf,1)!=1||spawn("/usr/bin/wsworker")!=-1||bank_read(3,0,buf,1)!=1||buf[0]!=42)return 5;
  if(bank_free(3)||spawn("/usr/bin/wsworker")!=3||waitpid(3)!=9)return 6;
- if(proc_kill(2)||mem_info(5)!=MEM_FREE||mem_info(MEM_BANK5_OWNER)||mem_info(MEM_BANK4_OWNER))return 7;
+ if(proc_kill(2)||waitpid(2)!=143||mem_info(5)!=MEM_FREE||mem_info(MEM_BANK5_OWNER)||mem_info(MEM_BANK4_OWNER))return 7;
  if(bank_alloc()!=5||bank_alloc()!=4||bank_alloc()!=3||bank_alloc()!=2||bank_alloc()!=-1||spawn("/usr/bin/wsworker")!=-1)return 8;
  if(bank_read(4,4090,buf,6)!=6)return 9;
  for(i=0;i<6;++i)if(buf[i])return 10;
@@ -108,10 +108,10 @@ with TemporaryDirectory() as td:
  assert c.command('pages').startswith('Banks: KS.....H\nB5 owner: 0')
  assert not inspect(c.sram)[2]
  print('PASS: native SDCC five-bank allocation, 255-byte copies and bounds, live bank roles and stack sample, dynamic task leases, cross-task rejection, kill/exit/foreground return/bgstop cleanup and zeroed reuse.',flush=True)
- rom=p/'workspace.gbc';shutil.copyfile('dist/gbunix-0.6.5.8.2.4.gbc',rom);Path(str(rom)+'.ram').write_bytes(s)
+ rom=p/'workspace.gbc';shutil.copyfile('dist/gbunix-0.6.5.8.2.5.gbc',rom);Path(str(rom)+'.ram').write_bytes(s)
  g=PyBoy(str(rom),window='null',cgb=True,sound_emulated=False)
  try:
-  g.set_emulation_speed(0);boot_recovery(g);wait(g,lambda:tiles(g).startswith(b'GB/UNIX 0.6.5.8.2.4'),'boot')
+  g.set_emulation_speed(0);boot_recovery(g);wait(g,lambda:tiles(g).startswith(b'GB/UNIX 0.6.5.8.2.5'),'boot')
   for cmd,expected in [('wstest','Workspace OK'),('wsroot','Group lease OK'),('bg /usr/bin/wsworker','Started PID 2'),('pages','B5 owner: 2'),('wsattach','Worker owns bank'),('kill 2','Job terminated.'),('wsattach','Root owns bank'),('bgstop','Background stopped.'),('pages','Banks: KS.....H')]:
    g.tick(30,False);type_command(g,cmd);wait(g,lambda:shell_has(g,expected),cmd)
   assert g.memory[0xcb7d]==0

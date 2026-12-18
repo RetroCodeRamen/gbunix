@@ -1,5 +1,7 @@
 # GB/UNIX development state
 
+0.6.5.8.2.1: optimization and review maintenance release. Active stack-only copies, shared unrolled bank clearing, table-driven process queries, constant-time terminal coordinates, generation-cached GBTop names and exact bounded percentage arithmetic. Input waits yield to runnable background tasks. Stale confirmation safely dismissed, G-Shell cat read bounded. Resident ROM free 816 bytes versus 204, no additional fixed WRAM. All 51 test modules passed (one version-length fixture corrected and rerun). Next 0.6.5.8.3 remains supervised shell replacement/recovery. See [CODE-REVIEW-0.6.5.8.2.1.md](CODE-REVIEW-0.6.5.8.2.1.md).
+
 0.6.5.8.2: GBTop launches validated foreground executables with arguments, displays their exit status and saved paths, and can kill permitted direct sibling background jobs. Generation-aware samples and kill confirmation; unreaped exits protected from another parent reusing the slot. Nine added fixed WRAM bytes. Next: 0.6.5.8.3 supervised shell replacement/recovery; then 0.6.5.9 scripting and byte streams. See PROCESS-SUPERVISION.md.
 
 Previous 0.6.5.8.1: native GBTop joins G-Shell as a foreground child; live process/parent/state, sampled CPU and WRAM ownership, exit status and authorized peer termination. No synthetic workers or added fixed WRAM. See [PROCESS-SUPERVISION.md](PROCESS-SUPERVISION.md).

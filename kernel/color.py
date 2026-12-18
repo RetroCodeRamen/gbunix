@@ -14,9 +14,7 @@ def build_color(g):
  emit(0x78);call('color_rowaddr');emit(0x79,0xcb,0x37,0xb1,0x06,10)
  label('color_fill');emit(0x22,0x05);jnz('color_fill');zero();jp('sd_result')
  # A=row, HL points to packed row; preserve BC.
- label('color_rowaddr');hl(ROWS);de(10);emit(0xb7);jz('color_addr_done')
- label('color_addr_loop');emit(0x19,0x3d);jnz('color_addr_loop')
- label('color_addr_done');ret()
+ label('color_rowaddr');emit(0x6f,0x26,0,0x54,0x5d,0x29,0x29,0x19,0x29);de(ROWS);emit(0x19);ret()
  label('sd_cellcolor');call('terminal_owner');jc('sd_fail');hl(2);emit(0x39,0x2a);cp(18);jnc('sd_fail');emit(0x47,0x2a,0xb7);jnz('sd_fail')
  emit(0x2a);cp(20);jnc('sd_fail');emit(0x4f,0x2a,0xb7);jnz('sd_fail')
  emit(0x2a);cp(8);jnc('sd_fail');put(0xc9a7);emit(0x7e,0xb7);jnz('sd_fail')

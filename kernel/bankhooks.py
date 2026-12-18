@@ -14,7 +14,10 @@ def build_bankhooks(g):
  label('bank_require'); get(GROUP_ACTIVE); emit(0xb7); jnz('workspace_require'); ldhget(0x70); emit(0xe6,7); cp(1); jnz('syserr'); get(ACTIVE); emit(0xb7); jz('syserr'); emit(0x78); cp(2); jc('syserr'); cp(7); jnc('syserr'); call('bank_bit'); emit(0x47); get(CODEMASK); emit(0xa0); jnz('syserr'); get(MASK); emit(0xa0); jz('syserr'); zero(); ret()
  label('sys_bank_alloc'); get(GROUP_ACTIVE); emit(0xb7); jnz('workspace_alloc'); ldhget(0x70); emit(0xe6,7); cp(1); jnz('syserr'); get(ACTIVE); emit(0xb7); jz('syserr'); ld(2); put(BANK)
  label('bank_find'); get(BANK); emit(0x47); call('bank_bit'); emit(0x47); get(MASK); emit(0xa0); jz('bank_found'); get(BANK); emit(0x3c); put(BANK); cp(7); jc('bank_find'); jp('syserr')
- label('bank_found'); get(MASK); emit(0xb0); put(MASK); get(BANK); ldhput(0x70); hl(0xd000); bc(4096); label('bank_clear'); zero(); emit(0x22,0x0b,0x78,0xb1); jnz('bank_clear'); resetbank(); get(BANK); emit(0xb7); ret()
+ label('bank_found'); get(MASK); emit(0xb0); put(MASK); get(BANK); ldhput(0x70); label('bank_clear'); call('clear_mapped_bank'); resetbank(); get(BANK); emit(0xb7); ret()
+ # 16 stores per iteration, 256 iterations; clears all 4096 bytes.
+ label('clear_mapped_bank');hl(0xd000);zero();emit(0x06,0)
+ label('clear_mapped_loop');emit(*([0x22]*16),0x05);jnz('clear_mapped_loop');ret()
  label('sys_bank_free'); emit(0x78); put(BANK); call('bank_require'); jc('syserr'); get(GROUP_ACTIVE); emit(0xb7); jnz('workspace_free'); get(BANK); emit(0x47); call('bank_bit'); emit(0x2f,0x47); get(MASK); emit(0xa0); put(MASK); zero(); ret()
 
  # B bank, HL offset, DE pointer in app arena, C count.

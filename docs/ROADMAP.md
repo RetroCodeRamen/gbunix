@@ -285,6 +285,7 @@ This series follows 0.6.9, not a rollback. Historical tags remain intact. This s
 - 0.6.5.8: dynamic WRAM allocation, multiple page leases, owner queries, spawn exhaustion and cleanup (implemented).
 - 0.6.5.8.1: native GBTop inside G-Shell, live process and WRAM monitoring (implemented).
 - 0.6.5.8.2: expanded process management, generation identity, protected exit status and executable launching (implemented).
+- 0.6.5.8.2.1: maintenance review, resident ROM headroom, active stack copies, faster launch/monitor, background progress during input (implemented).
 - 0.6.5.8.3: supervised shell transitions, replacement and recovery (next).
 - 0.6.5.9: G-Shell scripts, native byte-stream pipes and file redirection. See [SHELL-SCRIPTING.md](SHELL-SCRIPTING.md).
 - Before 0.7: real GBC/flashcart validation is mandatory; resolve failures before graphics.

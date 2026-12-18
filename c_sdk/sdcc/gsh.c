@@ -45,7 +45,7 @@ static int execute(char *cmd){
             int fd,n=0,j;unsigned int left=608;
             if(!*arg)return error("cat FILE");
             fd=open(arg,O_RDONLY);if(fd<0)return error("open failed");
-            while(left && (n=read(fd,catbuf,32))>0){
+            while(left && (n=read(fd,catbuf,left<32?left:32))>0){
                 for(j=0;j<n;++j)if((catbuf[j]<32 || catbuf[j]>=127) && catbuf[j]!=10)catbuf[j]='.';
                 catbuf[n]=0;gb_puts(catbuf);
                 left-=n;

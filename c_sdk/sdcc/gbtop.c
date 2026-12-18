@@ -2,7 +2,8 @@
 #include "process.h"
 #include "memory.h"
 /* Native monitor: foreground child or standalone group leader. No demo tasks. */
-static unsigned int previous[5],share[5],delta[5],generation[5],confirmed;
+static unsigned int previous[5],delta[5],generation[5],confirmed;
+static unsigned char share[5];
 static unsigned char live[5],sampled,mode=2,selected=1,sort,confirm,self;
 static int result=-3;
 static char input[38];
@@ -19,10 +20,19 @@ static void num(unsigned char y,unsigned char x,unsigned int n,unsigned char wid
         if(i>=5-width)gb_cell(y,x++,'0'+d);
     }
 }
-static unsigned int percent(unsigned int n,unsigned int total){
-    unsigned int rem=0,result=0;unsigned char i;
+/* Exact floor(100*n/total), no 32-bit multiply or divide. Seven binary
+ * steps; each intermediate remainder is below 2*total <= 65534. */
+static unsigned char percent(unsigned int n,unsigned int total){
+    unsigned int rem=0;unsigned char result=0,mask;
     if(!total || n>total)return 0;
-    for(i=0;i<100;++i){rem+=n;if(rem>=total){rem-=total;++result;}}
+    for(mask=64;mask;mask>>=1){
+        rem+=rem;result+=result;
+        if(rem>=total){rem-=total;++result;}
+        if(mask&100){
+            rem+=n;
+            if(rem>=total){rem-=total;++result;}
+        }
+    }
     return result;
 }
 static void getname(unsigned char pid){
@@ -37,11 +47,15 @@ static void sample(void){
     unsigned int n,total=0,gen;
     unsigned char i,j,k,active;
     for(i=0;i<=PROC_MAX;++i){
-        active=i==0 || proc_info(i,PROC_STATE)>0;
-        n=proc_info(i,PROC_TICKS);gen=i?proc_info(i,PROC_GENERATION):0;
+        active=i?proc_info(i,PROC_STATE):1;
+        n=active?proc_info(i,PROC_TICKS):0;gen=i?proc_info(i,PROC_GENERATION):0;
         delta[i]=sampled && active && live[i] && gen==generation[i]?((n-previous[i])&32767u):0;
-        previous[i]=n;generation[i]=gen;live[i]=active;total+=delta[i];
-        if(i){if(active)getname(i);else names[i][0]=0;}
+        if(i){
+            if(!active)names[i][0]=0;
+            else if(!sampled || !live[i] || gen!=generation[i])getname(i);
+        }
+        previous[i]=n;generation[i]=gen;live[i]=active;
+        if(total<=32767u)total=delta[i]>32767u-total?32768u:total+delta[i];
     }
     for(i=0;i<=PROC_MAX;++i)share[i]=total<=32767u?percent(delta[i],total):0;
     sampled=1;
@@ -50,7 +64,7 @@ static void sample(void){
         if(share[order[j]]>share[order[i]]){k=order[i];order[i]=order[j];order[j]=k;}
 }
 static void row(unsigned char pid,unsigned char y){
-    int st=proc_info(pid,PROC_STATE);
+    unsigned char st=live[pid];
     static const char state[]="XNRSBWL";
     if(pid==selected)gb_rowcolor(y,2);
     gb_cell(y,0,pid==selected?'>':' ');gb_cell(y,1,'0'+pid);
@@ -114,8 +128,9 @@ int main(void){
         }else if(proc_namechar(selected,0)>0){
             text(10,0,"Exited status:");num(10,15,proc_info(selected,PROC_EXIT),3);
         }else text(10,0,"No active task");
-        if(confirm && (!can_kill(selected)||confirmed!=generation[selected]))confirm=0;
-        if(confirm){gb_rowcolor(13,5);text(13,0,"Kill PID? A confirms");}
+        if(confirm==1 && (!can_kill(selected)||confirmed!=generation[selected]))confirm=2;
+        if(confirm==2)text(13,0,"Target changed");
+        else if(confirm){gb_rowcolor(13,5);text(13,0,"Kill PID? A confirms");}
         else if(result>=0){text(13,0,"Run exit:");num(13,10,result,3);}
         else if(result==-2)text(13,0,"Path not found");
         else if(result==-1)text(13,0,"Launch/wait failed");
@@ -131,9 +146,9 @@ int main(void){
         if(key&GB_DOWN){selected=order[j+1<PROC_MAX?j+1:0];confirm=0;}
         if(key&GB_LEFT){sort=!sort;confirm=0;}
         if(key&GB_START){if(++mode==3)mode=0;}
-        if((key&GB_SELECT) && can_kill(selected)){confirm=!confirm;confirmed=generation[selected];}
-        if(key&GB_A){
-            if(confirm){if(can_kill(selected)&&confirmed==proc_info(selected,PROC_GENERATION))proc_kill(selected);confirm=0;}
+        if((key&GB_SELECT) && can_kill(selected)){confirm=confirm==1?0:1;confirmed=generation[selected];}
+        if((key&GB_A) && !(key&(GB_UP|GB_DOWN|GB_LEFT|GB_SELECT))){
+            if(confirm){if(confirm==1&&can_kill(selected)&&confirmed==proc_info(selected,PROC_GENERATION))proc_kill(selected);confirm=0;}
             else launch();
         }
         if(sleep_ticks(12)<0)return 2;

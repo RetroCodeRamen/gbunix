@@ -65,7 +65,7 @@ def build_dynamic_resources(g):
   ld(bank);emit(0x47);call('workspace_owner_ptr');emit(0x7e,0xb7);jz('workspace_claim')
   if bank!=5:label('lease_next_'+str(bank))
  jp('syserr')
- label('workspace_claim');get(CURRENT_PID);emit(0x77,0x78);put(0xcb71);ldhput(0x70);hl(0xd000);bc(4096);jp('bank_clear')
+ label('workspace_claim');get(CURRENT_PID);emit(0x77,0x78);put(0xcb71);ldhput(0x70);jp('bank_clear')
  label('workspace_require');emit(0x78);cp(2);jc('syserr');cp(6);jnc('syserr');call('workspace_context');jc('syserr');call('workspace_owner_ptr');emit(0x7e,0xb9);jnz('syserr');zero();ret()
  label('workspace_free');get(0xcb71);emit(0x47);call('workspace_owner_ptr');zero();emit(0x77);ret()
  label('workspace_release');emit(0xf5,0x47)

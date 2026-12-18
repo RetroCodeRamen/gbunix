@@ -375,3 +375,7 @@ Existing proc_info (0x309C) fields 8 (PROC_GENERATION) and 9 (PROC_CAN_KILL) ret
 The existing proc_kill now rejects self and PID 1. Root and direct parents retain peer/child authority. A current terminal-owning direct child of PID 1 may additionally terminate a live direct sibling of PID 1 that has no pending foreground wait. Other callers are denied. Query and enforcement use the same policy. This is cooperative control of trusted native code, not hardware isolation. Kill still returns exit status 143 and releases descriptors, mailbox and workspace. No arbitrary interruption of non-yielding tasks.
 
 The unreaped mask protects an exited task owned by a different nonzero parent from new launches; waitpid clears its bit and still supports repeated waits until reuse. Existing same-parent legacy reuse is retained; pending foreground statuses remain protected independently. Orphans have their ownership reservation cleared. Free physical WRAM can still be leased even if a PID's exit record is protected. A different parent may receive -1 for launch exhaustion until the owner reaps. Kernel launch validation and terminal restoration are unchanged.
+
+## Maintenance 0.6.5.8.2.1
+
+Retains all 82 jump-table entries and field meanings. Stack snapshots copy saved SP through CFFF, not the unused prefix. Blocking line input and key-release/key-wait loops yield when waiting. No asynchronous preemption or new public ABI.

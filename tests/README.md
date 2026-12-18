@@ -32,3 +32,7 @@ Run tests.test_gbtop_pyboy, tests.test_pyboy and tests.test_lifecycle /path/to/s
 
 ## 0.6.5.8.2
 Run tests.test_supervision /path/to/sdcc and tests.test_gbtop_pyboy for generation, kernel permissions, retained sibling status, launch failure, cancellation, and successful native execution with arguments.
+
+## Maintenance 0.6.5.8.2.1
+
+Run python -m tests.test_maintenance for direct ABI query/state/permission matrix, exact mapped-bank clear and deep/shallow stack canaries. tests.test_gbtop_pyboy verifies background progress at idle prompt and typed draft preservation. Raw frame PNG captures work without Pillow.

@@ -1,0 +1,46 @@
+{
+  "fixed": {
+    "capacity_bytes": 16048,
+    "emitted_bytes": 15615,
+    "free_bytes": 433,
+    "gaps": [
+      {
+        "start": "0x1f2b",
+        "end_exclusive": "0x2000",
+        "bytes": 213
+      },
+      {
+        "start": "0x2bd7",
+        "end_exclusive": "0x2c00",
+        "bytes": 41
+      },
+      {
+        "start": "0x2f6d",
+        "end_exclusive": "0x3000",
+        "bytes": 147
+      },
+      {
+        "start": "0x30f6",
+        "end_exclusive": "0x3100",
+        "bytes": 10
+      },
+      {
+        "start": "0x3fea",
+        "end_exclusive": "0x4000",
+        "bytes": 22
+      }
+    ]
+  },
+  "mapped": {
+    "capacity_bytes": 16384,
+    "emitted_bytes": 16001,
+    "free_bytes": 383,
+    "gaps": [
+      {
+        "start": "0x7e81",
+        "end_exclusive": "0x8000",
+        "bytes": 383
+      }
+    ]
+  }
+}

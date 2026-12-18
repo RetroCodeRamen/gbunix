@@ -137,3 +137,7 @@ Independent clean-directory rebuild: native apps, both ROM profiles, both saves,
 PASS: test_supervision, test_gbtop_pyboy, test, test_spawn, test_resources, test_gsh, test_init, test_init_pyboy, test_console_session, test_console_session_pyboy, test_background, test_processes, test_blocking, test_state, test_history, test_terminal, test_romfs, test_lifecycle, test_pyboy, test_gsh_pyboy, test_hwtest.
 Integrated PyBoy diagnostic: 13 passes (11 automatic, 2 simulated interactive); repeat 12 passes/1 skip with occupied pool. Raw 160x144 screenshots captured. Physical validation pending.
 Independent clean-directory rebuild: native applications, both ROM profiles, demo/full saves, manifest and symbols byte-identical.
+
+--- 0.6.5.8.2.1 maintenance ---
+PASS: all 50 existing test modules and new test_maintenance (51 total). Initial test.py version-length fixture corrected and rerun. PyBoy idle/draft background progress, deep stack canaries, exact bank clear and process field matrix passed. See CODE-REVIEW-0.6.5.8.2.1.md and benchmark JSON. Physical validation pending.
+Side-by-side baseline/candidate CGB frame benchmark passed: native launches 13->11 and 14->12 frames; recovery IPC 23->18; GBTop first draw 26->22; steady interval median 22->19; ordinary commands unchanged; idle worker dispatches 0->7 and draft dispatches 0->8 per 180 frames. Baseline tag bytes verified. Independent clean-directory rebuild: apps, ROMs, saves, manifest, symbols and layout byte-identical.

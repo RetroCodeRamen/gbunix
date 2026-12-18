@@ -22,6 +22,11 @@ def build_processes(g):
   hl(0);emit(0x39,0x7d);put(a);emit(0x7c);put(a+1)
  def copyloop(name,src,dst,count):
   hl(src);de(dst);emit(0x06,count);label(name);emit(0x2a,0x12,0x13,0x05);jnz(name)
+ def stackcopy(name,sp,src,dst):
+  # SP is in CF00-CFFF. Only [saved SP, D000) is live.
+  # No CALL/PUSH: restoring may overwrite the current stack.
+  get(sp);emit(0x6f,0x5f,0x26,src>>8,0x16,dst>>8,0x2f,0x3c,0x47)
+  label(name);emit(0x2a,0x12,0x13,0x05);jnz(name)
  def bank6():ld(6);ldhput(0x70)
  def choose(prefix):
   get(PID)
@@ -48,15 +53,14 @@ def build_processes(g):
  label('proc_yield');get(GROUP);emit(0xb7);jz('proc_fail');choose('yield_')
  for i,n in enumerate(NAMES):
   label('yield_'+n);nextslot(i,'yield_to_','proc_ok')
- # Select next PID before saving; store in scratch. No timer ISR during context copy.
- for i,n in enumerate(NAMES):
-  label('yield_to_'+n);ld(i+1);put(0xc6a6);jp('yield_save')
+ # No runnable peer means no switch; otherwise recompute after saving.
+ for n in NAMES:label('yield_to_'+n)
  label('yield_save');emit(0xf3,0xc5,0xd5,0xe5);hl(0);emit(0x39,0x7c);cp(0xcf);jc('yield_overflow')
  choose('save_')
  for i,n in enumerate(NAMES):
   state,sp,ex,mail,full,ctr,tick=SLOTS[i]
   label('save_'+n);savesp(sp);get(state);cp(3);jnc('save_state_'+n);ld(2);put(state);label('save_state_'+n);bank6()
-  copyloop('save_stack_'+n,0xcf00,stk(i),0);copyloop('save_fds_'+n,FDS,fds(i),16)
+  stackcopy('save_stack_'+n,sp,0xcf00,stk(i));copyloop('save_fds_'+n,FDS,fds(i),16)
   get(CWD);put(cwd(i));jp('schedule_after')
  label('schedule_after');choose('schedule_')
  for i,n in enumerate(NAMES):
@@ -83,7 +87,7 @@ def build_processes(g):
   label('switch_'+n);emit(0xf3);get(ctr+1);cp(127);jnz('dispatch_'+n+'_inc');get(ctr);cp(255);jz('dispatch_'+n+'_done')
   label('dispatch_'+n+'_inc');hl(ctr);emit(0x34);jnz('dispatch_'+n+'_done');emit(0x23,0x34)
   label('dispatch_'+n+'_done');ld(i+1);put(PID);call('bg_active');get(state);cp(1);jz('new_'+n)
-  bank6();copyloop('restore_stack_'+n,stk(i),0xcf00,0);copyloop('restore_fds_'+n,fds(i),FDS,16);get(cwd(i));put(CWD)
+  bank6();stackcopy('restore_stack_'+n,sp,stk(i),0xcf00);copyloop('restore_fds_'+n,fds(i),FDS,16);get(cwd(i));put(CWD)
   loadsp(sp);ld(i+1);ldhput(0x70);jp('proc_resume')
   label('new_'+n);zero();put(0xc6eb)
   # Dynamic children have a separate saved path; prelinked PID2 keeps original arguments.

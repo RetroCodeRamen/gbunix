@@ -63,3 +63,7 @@ All optimized commands render once rather than three times. No full-screen clear
 Same frame/instruction benchmark, now with session output and history. Each command still draws once. Row address arithmetic is constant-time; avoids full clear each command. LCD frame times for pwd/echo/ls-home/cat/sdhello/sdargs/missing/clear: 4/4/5/5/13/14/9/4, unchanged from optimized 0.6.5.5.1; ls /usr/bin 40–41 frames. Workloads differ because command echo and previous output are retained. Peak observed instruction-harness stack depth remains 52 bytes; physical timing not measured. Raw data: benchmarks/shell-0.6.5.7-*.json. The new G-Shell GBX is 3714 bytes. WRAM history uses 1254 bytes of already reserved context bank 6 plus 5 fixed bytes. No extra bank or SRAM allocation.
 
 0.6.5.8.1: G-Shell GBX remains 3714 bytes. The loader accepts foreground flag-3 images; no new shell parser or fixed WRAM. Latency was not rebenchmarked.
+
+## Maintenance 0.6.5.8.2.1
+
+See CODE-REVIEW-0.6.5.8.2.1.md and benchmarks/maintenance-0.6.5.8.2.1-instructions.json for identical native command workloads. Launch and IPC costs fall substantially; built-ins nearly unchanged. Idle input no longer starves cooperative background tasks.

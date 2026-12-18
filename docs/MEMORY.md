@@ -72,3 +72,7 @@ Fixed WRAM C9A8–C9D5 (46 bytes) holds four parent links, terminal owner, launc
 ## 0.6.5.8.2: identity and exit retention
 
 C9E7–C9EE holds four little-endian 15-bit generation counters. C9EF holds the unreaped-exit ownership bitmask. Nine extra fixed WRAM bytes; no extra task bank, workspace page or context storage. A protected exit may prevent PID reuse even when its bank is physically free/loanable. The bank ownership display reports physical roles, not launch eligibility. GBTop is 3765 bytes including its 8-byte header; G-Shell stays 3714 bytes. Resident ROM code was consolidated to fit the existing fixed/mapped kernel banks; no ROM expansion.
+
+## Maintenance 0.6.5.8.2.1
+
+256-byte task stack reservation and context slots unchanged; transfers copy only bytes at or above saved SP. GBTop 3888 B, G-Shell 3730 B. Exact layout in dist/KERNEL-LAYOUT.json: 433 free bytes in fixed code/data region 0150–3FFF, 383 in mapped 4000–7FFF. Fixed gaps fragmented. No added WRAM reservation.

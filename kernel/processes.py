@@ -57,7 +57,7 @@ def build_processes(g):
  label('context_copy');emit(0x2a,0x12,0x13,0x05);jnz('context_copy');ret()
  label('proc_run');get(BG);emit(0xb7);jnz('bg_foreground');get(0xcc87);cp(2);jz('proc_group');cp(3);jz('proc_group');call('clock_start');hl(0xcc40);emit(0xfb);jp(0xd000)
  label('proc_group');savesp(PARENTSP);get(PARENTSP);put(STACK_PARENT);get(CWD);put(PARENTCWD);call('proc_init');jp('proc_group_start')
- label('reset_slots');call('workspace_reset');put(0xc6a5);put(0xc6eb);put(BREAK_HOLD)
+ label('reset_slots');call('stream_reset');call('workspace_reset');put(0xc6a5);put(0xc6eb);put(BREAK_HOLD)
  for first,last in ((SLEEP,USED),(PARENT_PID,FG_PENDING),(PROC_GENERATION,PROC_UNREAPED)):
   hl(first);emit(0x06,last-first+1);call('patchcloseloop')
  for state,sp,ex,mail,full,ctr,tick in SLOTS:
@@ -137,7 +137,7 @@ def build_processes(g):
  label('dispatch_inc');emit(0x34);jnz('dispatch_done');emit(0x23,0x34)
  label('dispatch_done');ret()
  label('proc_resume');emit(0xe1,0xd1,0xc1);zero();emit(0xfb);ret()
- label('proc_new');call('stack_parent');emit(0xf9);call('patchclose');call('bg_childcwd');jp('proc_first')
+ label('proc_new');call('stack_parent');emit(0xf9);call('patchclose');call('stream_install');call('bg_childcwd');jp('proc_first')
  label('proc_exit');put(TEMP);get(GROUP);emit(0xb7);jz('proc_fail');preflight(GUARD+IRQ+2);call('bg_root_guard');jc('proc_fail');get(TEMP)
  label('proc_finish');emit(0xf3);put(TEMP);preflight(GUARD+IRQ,True)
  label('finish_checked');call('check_mapping');call('check_slots');call('stack_guard');call('stack_parent');emit(0xf9);call('patchclose');choose('finish_')
@@ -183,7 +183,12 @@ def build_slot_checks(g,start):
  label('check_slots' if start==0 else 'check_more')
  for i in range(start,start+2):
   state,sp,*_=SLOTS[i]
-  get(state);cp(9);jnc('scheduler_fault');cp(4);jz('scheduler_fault')
+  get(state);cp(9);jc('ordinary_state_'+str(i));jz('scheduler_fault');cp(12);jnc('scheduler_fault')
+  from kernel.streams import RD,WR,READ_WAIT,WRITE_WAIT
+  for code,endpoint in ((READ_WAIT,RD),(WRITE_WAIT,WR)):
+   skip='pipe_check_'+str(code)+'_'+str(i)
+   cp(code);jnz(skip);get(endpoint);cp(i+1);jnz('scheduler_fault');ld(code);label(skip)
+  label('ordinary_state_'+str(i));cp(4);jz('scheduler_fault')
   if i:cp(i+4);jz('scheduler_fault')
   cp(1);jnz('check_delay_'+str(i))
   get(sp+1);emit(0xb7);jnz('scheduler_fault')  # A=0 also requires no countdown

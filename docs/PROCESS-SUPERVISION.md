@@ -1,4 +1,4 @@
-# Native process management (0.6.5.8.3)
+# Native process management (0.6.5.9)
 
 Type gbtop in G-Shell. The monitor occupies one existing executable bank as a foreground child. It does not create synthetic workers; launch topworker & in G-Shell for a real workload. B returns to the shell without killing unrelated tasks.
 
@@ -11,7 +11,7 @@ A without a kill confirmation opens the existing 37-byte line editor. Enter an e
 SELECT toggles confirmation for a kernel-authorized live target; A confirms. PID 1 and self are always protected. Root and direct parents retain prior authority. A direct child of PID 1 that owns the terminal may terminate sibling background jobs of PID 1 (no pending foreground wait). Background workers cannot kill siblings, and nonroot callers cannot kill parents. The kernel checks permission, live state and the retained launch generation together using proc_kill_gen. Exit 143 is retained for the owning parent. If no other slot is available, return to G-Shell and wait PID to collect it before relaunching; uncollected children reserve their identity against every launcher, including their own parent. Dynamic descendants of a dying parent are cancelled and their reservations released. A slot that reaches generation 32767 retires until the next session.
 
 ## Resources and limits
-GBTop is 4,016 bytes and G-Shell is 3,959 bytes, including their 8-byte headers. Each occupies one 4 KiB bank. The nine identity bytes at C9E7–C9EF and the four process slots remain unchanged. CB85 holds the additional emergency-break counter. Checked termination remains at 30F6. The 84th entry at 30F9 supports atomic replacement. Identities are scoped to one group session. Native software is trusted and has no hardware isolation. See [scheduler engineering report](SCHEDULER.md).
+GBTop is 4,016 bytes and G-Shell is 2,931 bytes, including their 8-byte headers. Each occupies one 4 KiB bank. The nine identity bytes at C9E7–C9EF and the four process slots remain unchanged. CB85 holds the additional emergency-break counter. Checked termination remains at 30F6. The 84th entry at 30F9 supports atomic replacement. Identities are scoped to one group session. Native software is trusted and has no hardware isolation. See [scheduler engineering report](SCHEDULER.md).
 
 The 85th slot at 30FC requests an [init handoff](INIT.md). When G-Shell waits for its foreground GBTop child, select PID 1 and press Select to arm restart. Select again cancels. A confirms. PID 1 remains protected from kill. The kernel rechecks session, readiness, terminal, parent, foreground and wait ownership at commit. This action ends every task, including GBTop, before loading a new shell. Two bytes at CB86–CB87 track the request and unattended launches. See [measurements](SHELL-HANDOFF.md).
 

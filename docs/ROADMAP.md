@@ -12,8 +12,8 @@ This structural series follows 0.6.9; historical tags are immutable. See [roadma
 | 0.6.5.8.2.6 | [Durable file replacement and fault injection](DURABILITY.md) | Published |
 | 0.6.5.8.2.7 | [Resident ROM optimization](ROM-OPTIMIZATION.md) | Published |
 | 0.6.5.8.3 | [Supervised G-Shell replacement and recovery](SHELL-HANDOFF.md) | Published |
-| 0.6.5.9 | G-Shell scripting, byte-stream pipes, redirection | Next |
-| Before 0.7 | Physical GBC/flashcart validation and remediation | Required |
+| 0.6.5.9 | [G-Shell scripting, byte-stream pipes, redirection](STREAMS.md) | Published |
+| Before 0.7 | Physical GBC/flashcart validation and remediation | Next, required |
 | 0.7 | Native graphics, shared UI libraries | Planned |
 | 0.8 | GB Dock and external peripherals | Planned |
 | 0.9 | Standalone assembler, linker, C development | Planned |

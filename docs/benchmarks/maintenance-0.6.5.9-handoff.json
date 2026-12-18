@@ -1,0 +1,63 @@
+{
+  "sm83": {
+    "restart": {
+      "instructions": 116386,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 10,
+      "peak_stack_bytes": 35
+    },
+    "restart /usr/bin/gsh": {
+      "instructions": 109627,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 10,
+      "peak_stack_bytes": 35
+    },
+    "restart /missing": {
+      "instructions": 26809,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 5,
+      "peak_stack_bytes": 35
+    }
+  },
+  "frames_128k": {
+    "restart": [
+      19,
+      19,
+      19,
+      19,
+      19
+    ],
+    "restart /usr/bin/gsh": [
+      18,
+      18,
+      18,
+      18,
+      18
+    ],
+    "restart /missing": [
+      7
+    ]
+  },
+  "frames_32k": {
+    "restart": [
+      19,
+      19,
+      19,
+      19,
+      19
+    ],
+    "restart /usr/bin/gsh": [
+      18,
+      18,
+      18,
+      18,
+      18
+    ],
+    "restart /missing": [
+      7
+    ]
+  }
+}

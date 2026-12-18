@@ -99,6 +99,6 @@ def build_virtualfs(g):
  'vsched_text':'Timer: 64 Hz\nGroup: ',
  'von':'active  \n','voff':'inactive\n','vidle':'Idle ticks: ',
  'vps_text':'PID S NAME\n','vpid_text':'PID: ','vstate_text':'\nState: ','vname_text':'\nName: ','vticks_text':'\nTicks: ','vturns_text':'\nTurns: ',
- 'vstates':'XNSBWWWWL','vunused':'-','vshell':'shell','vnative':'native',
+ 'vstates':'XNSBWWWWL?BB','vunused':'-','vshell':'shell','vnative':'native',
  'zero_msg':'Infinite device.\nUse bounded read.'
  }.items():string(n,s)

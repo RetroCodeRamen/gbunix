@@ -32,11 +32,16 @@ static int execute(char *cmd){
     if(end>cmd && end[-1]=='&'){
         *--end=0;while(end>cmd && end[-1]==' ')*--end=0;bg=1;
     }
+    /* Keep the complete expression intact for the independent command runner. */
+    for(arg=cmd;*arg;++arg)if(*arg=='|'||*arg=='<'||*arg=='>'){
+        if(bg)return error("Foreground only");
+        arg=cmd;cmd=(char *)"sh";goto external;
+    }
     arg=cmd;while(*arg && *arg!=' ')++arg;
     if(*arg)*arg++=0;
     while(*arg==' ')++arg;
     if(!bg){
-        if(!strcmp(cmd,"help")){puts("cd pwd ls mkdir cat");puts("echo clear status");puts("jobs wait exit");puts("restart [/path]");puts("PATH=/usr/bin");puts("cmd & (no args)");return 0;}
+        if(!strcmp(cmd,"help")){puts("cd pwd ls mkdir cat");puts("echo clear status");puts("jobs wait exit");puts("restart [/path]");puts("sh FILE | < > >>");puts("PATH=/usr/bin");puts("cmd & (no args)");return 0;}
         if(!strcmp(cmd,"echo")){puts(arg);return 0;}
         if(!strcmp(cmd,"clear")){gb_console_reset();return 0;}
         if(!strcmp(cmd,"exit") && !*arg){exiting=1;return 0;}
@@ -52,13 +57,13 @@ static int execute(char *cmd){
         if(!strcmp(cmd,"cat")){
             int fd,n=0,j;unsigned int left=608;
             if(!*arg)return error("cat FILE");
-            fd=open(arg,O_RDONLY);if(fd<0)return error("open failed");
-            while(left && (n=read(fd,catbuf,left<32?left:32))>0){
+            fd=gb_raw_open(arg);if(fd<0)return error("open failed");
+            while(left && (n=gb_raw_read(fd,catbuf,left<32?left:32))>0){
                 for(j=0;j<n;++j)if((catbuf[j]<32 || catbuf[j]>=127) && catbuf[j]!=10)catbuf[j]='.';
                 catbuf[n]=0;gb_puts(catbuf);
                 left-=n;
             }
-            close(fd);putchar(10);if(!left)puts("Output limit");return n<0?error("read failed"):0;
+            gb_raw_close(fd);putchar(10);if(!left)puts("Output limit");return n<0?error("read failed"):0;
         }
         if(!strcmp(cmd,"jobs")){
             for(i=2;i<=PROC_MAX;++i)if(tracked(i)){
@@ -72,6 +77,7 @@ static int execute(char *cmd){
             rc=waitpid(p);jobs[p]=0;return rc<0?error("wait failed"):rc;
         }
     }
+external:
     if(!find(cmd))return error("Command not found");
     /* Report completed jobs and release their slots before launching. */
     for(i=2;i<=PROC_MAX;++i)if(tracked(i)&&!proc_info(i,PROC_STATE)){

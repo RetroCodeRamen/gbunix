@@ -31,9 +31,9 @@ def build_lifecycle(g):
 
  # A PID -> Z if vacant. Never index past the resident slot table.
  label('slot_state');emit(0x3d);cp(4);jnc('scheduler_fault')
- emit(0x3c,0x47,0x0e,0);call('info_ptr');emit(0x7e);cp(9);jnc('scheduler_fault');emit(0xb7);ret()
+ emit(0x3c,0x47,0x0e,0);call('info_ptr');emit(0x7e);cp(9);jz('scheduler_fault');cp(12);jnc('scheduler_fault');emit(0xb7);ret()
 
- label('release_slot');call('workspace_release');emit(0xf5)
+ label('release_slot');call('stream_release');call('workspace_release');emit(0xf5)
  for i,(state,sp,ex,mail,full,ctr,tick) in enumerate(SLOTS):
   if i<3:cp(i+1);jnz('release_next_'+str(i))
   zero()

@@ -5,7 +5,7 @@ def build_native(g):
  AID=0xcb60; AFD=0xcb61; REMN=0xcb62; DEST=0xcb64; HEAP=0xcb66; REQ=0xcb68; ACTIVE=NATIVE_ACTIVE; STATUS=0xcb6a; HDR=0xcc80; ARGS=0xcc40; PENDING=0xa004; LOADBANK=0xcb6b; CODEMASK=0xcb6c; FARRET=0xcb6d
  def load16(a):get(a);emit(0x6f);get(a+1);emit(0x67)
  def store16(a):emit(0x7d);put(a);emit(0x7c);put(a+1)
- label('app_boot'); zero(); put(GROUP_ACTIVE); put(BACKGROUND_ACTIVE); put(FOREGROUND_ATTACHED); call('workspace_reset'); put(TERMINAL_PID); put(FG_PENDING); put(ACTIVE); put(CODEMASK); put(CONSOLE_SESSION); get(PENDING); cp(0xa5); jnz('app_boot_done'); ld(1); put(SAFE); zero(); put(PENDING); label('app_boot_done'); ret()
+ label('app_boot'); call('stream_reset'); zero(); put(GROUP_ACTIVE); put(BACKGROUND_ACTIVE); put(FOREGROUND_ATTACHED); call('workspace_reset'); put(TERMINAL_PID); put(FG_PENDING); put(ACTIVE); put(CODEMASK); put(CONSOLE_SESSION); get(PENDING); cp(0xa5); jnz('app_boot_done'); ld(1); put(SAFE); zero(); put(PENDING); label('app_boot_done'); ret()
  # Bare names use /bin then /usr/bin; explicit path names use the resolver.
  label('vfs_dispatch'); hl(CMD); emit(0x7e,0xb7); jz('do_help'); label('app_scan'); emit(0x2a,0xb7); jz('app_bare'); cp(47); jnz('app_scan'); hl(CMD); call('resolve'); jc('app_unknown'); jp('app_found')
  label('app_bare'); hl(CMD); call('strlen'); cp(12); jnc('app_unknown'); hl(CMD); de(NAME); call('copyz'); ld(BIN); put(PARENT); call('lookup'); cp(ROOT); jnz('app_found'); ld(USRBIN); put(PARENT); call('lookup'); cp(ROOT); jz('app_unknown')

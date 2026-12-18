@@ -1,0 +1,52 @@
+{
+  "echo ok | wc": {
+    "instructions": 231487,
+    "snapshot_written": 80,
+    "snapshot_read": 80,
+    "wram_map_writes": 32,
+    "peak_stack_bytes": 53,
+    "frames": 35,
+    "writer_full": 0,
+    "reader_empty": 0
+  },
+  "cat rows | grep two": {
+    "instructions": 303234,
+    "snapshot_written": 142,
+    "snapshot_read": 142,
+    "wram_map_writes": 38,
+    "peak_stack_bytes": 53,
+    "frames": 44,
+    "writer_full": 1,
+    "reader_empty": 1
+  },
+  "wc <rows": {
+    "instructions": 470790,
+    "snapshot_written": 80,
+    "snapshot_read": 80,
+    "wram_map_writes": 24,
+    "peak_stack_bytes": 53,
+    "frames": 62,
+    "writer_full": 0,
+    "reader_empty": 0
+  },
+  "cat raw|cat >copy": {
+    "instructions": 1392207,
+    "snapshot_written": 266,
+    "snapshot_read": 266,
+    "wram_map_writes": 50,
+    "peak_stack_bytes": 53,
+    "frames": 168,
+    "writer_full": 3,
+    "reader_empty": 3
+  },
+  "sh go": {
+    "instructions": 403135,
+    "snapshot_written": 172,
+    "snapshot_read": 172,
+    "wram_map_writes": 46,
+    "peak_stack_bytes": 58,
+    "frames": 59,
+    "writer_full": 0,
+    "reader_empty": 0
+  }
+}

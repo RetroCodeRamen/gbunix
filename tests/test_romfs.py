@@ -42,7 +42,7 @@ for f in manifest['files']:
  assert abi(c,9,path='/usr/bin/'+name)==(255,1)
  # Stop at the actual application entry; interactive programs need not run to completion.
  d=CPU(bytearray(baseline)).boot()
- cmd=name.encode()+b'\0';d.m[0xc020:0xc020+len(cmd)]=cmd
+ cmd=('/usr/bin/'+name).encode()+b'\0';d.m[0xc020:0xc020+len(cmd)]=cmd
  d.push(0xff80);d.pc=sym['execute'];d.until(0xd000,maxsteps=4000000)
  assert d.m[0xcb69]==1 and d.sram[4]==0xa5
  payload=data[8:]
@@ -82,10 +82,10 @@ for mode in ('header','zero_length','outside','index_overlap','reserved'):
 print('PASS: all factory files byte-for-byte via descriptors, every native loader entry and WRAM payload, 16-bit seeks/EOF/write rejection, user shadow and reveal, malformed archive recovery, unchanged SRAM.',flush=True)
 # No battery save at all: real CGB boot and ROM-only native commands.
 with tempfile.TemporaryDirectory() as td:
- f=Path(td)/'blank.gbc';shutil.copyfile(P/'dist'/'gbunix-0.6.5.8.3.gbc',f)
+ f=Path(td)/'blank.gbc';shutil.copyfile(P/'dist'/'gbunix-0.6.5.9.gbc',f)
  g=PyBoy(str(f),window='null',cgb=True,sound_emulated=False)
  try:
-  g.set_emulation_speed(0);boot_recovery(g);wait(g,lambda:tiles(g).startswith(b'GB/UNIX 0.6.5.8.3'),'blank boot')
+  g.set_emulation_speed(0);boot_recovery(g);wait(g,lambda:tiles(g).startswith(b'GB/UNIX 0.6.5.9'),'blank boot')
   g.tick(30,False);type_command(g,'sdhello');wait(g,lambda:shell_has(g,'Hello from SDCC!'),'ROM SDCC executable')
   g.tick(30,False);type_command(g,'procdemo');wait(g,lambda:shell_has(g,'P1: peer exit 7'),'ROM cooperative group')
   g.tick(30,False);type_command(g,'df');wait(g,lambda:shell_has(g,'0/240'),'zero SRAM data allocation')

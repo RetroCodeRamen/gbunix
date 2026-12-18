@@ -1,0 +1,136 @@
+{
+  "0.6.5.8.3": {
+    "0": {
+      "instructions": 161558,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 3,
+      "peak_stack_bytes": 67,
+      "sram_writes": 42,
+      "save_frames": [
+        6,
+        6,
+        6
+      ]
+    },
+    "5": {
+      "instructions": 171259,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 3,
+      "peak_stack_bytes": 67,
+      "sram_writes": 52,
+      "save_frames": [
+        5,
+        5,
+        5
+      ]
+    },
+    "47": {
+      "instructions": 187782,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 3,
+      "peak_stack_bytes": 67,
+      "sram_writes": 142,
+      "save_frames": [
+        6,
+        6,
+        6
+      ]
+    },
+    "100": {
+      "instructions": 209170,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 3,
+      "peak_stack_bytes": 67,
+      "sram_writes": 248,
+      "save_frames": [
+        6,
+        6,
+        6
+      ]
+    },
+    "199": {
+      "instructions": 248325,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 3,
+      "peak_stack_bytes": 67,
+      "sram_writes": 446,
+      "save_frames": [
+        7,
+        7,
+        7
+      ]
+    }
+  },
+  "0.6.5.9": {
+    "0": {
+      "instructions": 161554,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 3,
+      "peak_stack_bytes": 67,
+      "sram_writes": 42,
+      "save_frames": [
+        6,
+        6,
+        6
+      ]
+    },
+    "5": {
+      "instructions": 171255,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 3,
+      "peak_stack_bytes": 67,
+      "sram_writes": 52,
+      "save_frames": [
+        5,
+        5,
+        5
+      ]
+    },
+    "47": {
+      "instructions": 187778,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 3,
+      "peak_stack_bytes": 67,
+      "sram_writes": 142,
+      "save_frames": [
+        6,
+        6,
+        6
+      ]
+    },
+    "100": {
+      "instructions": 209166,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 3,
+      "peak_stack_bytes": 67,
+      "sram_writes": 248,
+      "save_frames": [
+        6,
+        6,
+        6
+      ]
+    },
+    "199": {
+      "instructions": 248321,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 3,
+      "peak_stack_bytes": 67,
+      "sram_writes": 446,
+      "save_frames": [
+        7,
+        7,
+        7
+      ]
+    }
+  }
+}

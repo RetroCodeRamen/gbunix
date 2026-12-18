@@ -38,8 +38,8 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[1],"-u")) mode=3;
         else return 2;
     }
-    if(argc!=arg+1) { puts("uniq [-cdu] FILE"); return 2; }
-    fd=open(argv[arg],O_RDONLY); if(fd==-1) return 2;
+    if(argc>3)return 2;
+    if(argc==arg) fd=0; else fd=open(argv[arg],O_RDONLY); if(fd==-1) return 2;
     r=line(fd,prev); if(r==-1) { close(fd); return 2; }
     if(!r) { close(fd); return 0; }
     while(1) {

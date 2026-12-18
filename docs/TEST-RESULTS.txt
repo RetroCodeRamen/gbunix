@@ -246,3 +246,10 @@ Verified 85 compiled public jumps and 49 cataloged apps. A clean build
 from sources reproduced 49 programs, the hook, ROMs, saves, symbols,
 layouts, manifest and resource report byte for byte. Physical validation
 remains pending. See SHELL-HANDOFF.md for matched performance data.
+
+0.6.5.9
+66/66 modules. Both PyBoy headers copied bytes 00–FF, six waits each.
+13/13 integrated diagnostics including two simulated interactive checks.
+89 compiled jump slots and 55 factory programs verified. Source-only
+rebuild matched all programs, hook, ROMs, saves and generated metadata.
+See STREAM-RESULTS.md for measurements. Physical GBC testing pending.

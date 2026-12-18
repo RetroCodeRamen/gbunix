@@ -7,8 +7,9 @@ def build_spawn(g):
  # Legacy spawn is root-only; foreground spawn is available to the terminal owner.
  # Resolve/open and copy arguments before changing the caller bank.
  label('sd_spawn');zero();put(SPAWN_MODE);put(LAUNCH_ARGS);get(CURRENT_PID);cp(1);jnz('sd_fail');jp('spawn_select')
+ label('sd_spawn_writer');call('terminal_owner');jc('sd_fail');zero();put(SPAWN_MODE);jp('spawn_args')
  label('sd_spawn_fg');call('terminal_owner');jc('sd_fail');ld(1);put(SPAWN_MODE)
- hl(4);emit(0x39,0x2a,0x66,0x6f);de(LAUNCH_ARGS);emit(0x06,38)
+ label('spawn_args');hl(4);emit(0x39,0x2a,0x66,0x6f);de(LAUNCH_ARGS);emit(0x06,38)
  label('spawn_arg_copy');emit(0x2a,0x12,0x13,0xb7);jz('spawn_select');emit(0x05);jnz('spawn_arg_copy');jp('sd_fail')
  label('spawn_select');get(GROUP_ACTIVE);emit(0xb7);jz('sd_fail');
  for i,n in enumerate(NAMES[1:],1):

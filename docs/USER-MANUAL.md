@@ -1,6 +1,6 @@
 # GB/UNIX User Manual
 
-**Edition 1 · Alpha v0.6.5.8.3 · Game Boy Color**
+**Edition 1 · Alpha v0.6.5.9 · Game Boy Color**
 
 GB/UNIX is an original native, Unix-inspired operating system for the Game Boy Color, not Linux or a desktop simulator. This manual describes the released software. Keep backups: this is experimental alpha software.
 
@@ -21,7 +21,7 @@ GB/UNIX is an original native, Unix-inspired operating system for the Game Boy C
 
 ## 1. Getting started
 
-Download from the [release page](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.6.5.8.3). Choose the standard .gbc file for normal 128 KiB-header operation, or -32k.gbc for flashcarts requiring a 32 KiB save header. Both contain the same OS and 49 factory GBX programs. The 256 KiB ROM requires CGB mode and compatible MBC5 ROM and battery-save mapping.
+Download from the [release page](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.6.5.9). Choose the standard .gbc file for normal 128 KiB-header operation, or -32k.gbc for flashcarts requiring a 32 KiB save header. Both contain the same OS and 49 factory GBX programs. The 256 KiB ROM requires CGB mode and compatible MBC5 ROM and battery-save mapping.
 
 **Emulator:** select Game Boy Color mode and load the ROM with a fresh battery save. The optional demo and full saves are 128 KiB raw battery images, not emulator save states; use only with full geometry. Close the emulator before replacing a save. Match its battery filename (often ROM basename + .sav; some use .ram). Never reuse emulator snapshots with a different ROM.
 
@@ -61,7 +61,7 @@ sdargs alpha beta
 status
 ```
 
-G-Shell is independently compiled native software. Built-ins execute directly; other bare commands resolve under /usr/bin. Explicit executable paths work. ROM recovery built-ins are not directly executed by G-Shell. Status reports the previous command's numeric result, generally 0 for success. There is no wildcard expansion, quoting, variables, pipe or redirection syntax. Native argv splits on spaces; background launch accepts no arguments.
+G-Shell is independently compiled native software. Built-ins execute directly; other bare commands resolve under /usr/bin. Explicit executable paths work. ROM recovery built-ins are not directly executed by G-Shell. Status reports the previous command's numeric result, generally 0 for success. A foreground pipeline accepts two native commands and file redirects. Wildcards, quoting and variables are unsupported. Native argv splits on spaces; background launch accepts no arguments.
 
 ## 4. Files and directories
 
@@ -136,7 +136,17 @@ cmp sample.txt same.txt
 strings words.bin
 ```
 
-sdcp refuses an existing destination. Utilities are bounded subsets of Unix commands. There is no pipe syntax yet. Native stdio supports interactive input and explicit file operations, not shell redirection.
+sdcp refuses an existing destination. Utilities are bounded subsets of Unix commands. Use text filters for pipelines. Full-screen programs can draw directly on the console.
+
+### Scripts and pipes
+
+Try `echo hello | wc` and expect `1 1 6`. On the demo save, run `sh demo.sh` to filter sample.txt and count the original file. To make your own script, use the editor to save one command per line, then run `sh FILE`. Start a comment line with #. The runner stops at the first failure. Use `status` at the prompt to see the result.
+
+    sort repeat.txt | uniq > unique.txt
+    wc < unique.txt
+    echo done >> log.txt
+
+Use > to create or replace a file and >> to append. Back up important files first. These writes can leave partial results. The two stages together use all available process slots with the shell and runner. Finish background jobs before starting a pipe. Keep lines to 37 bytes. See [language and limits](STREAMS.md).
 
 ## 6. Jobs and GBTop
 
@@ -150,7 +160,7 @@ jobs
 gbtop
 ```
 
-![GBTop on v0.6.5.8.3](screenshots/0.6.5.8.3/gbtop.png)
+![GBTop on v0.6.5.9](screenshots/0.6.5.9/gbtop.png)
 
 GBTop displays real PIDs, parents, states, names, sampled CPU share/ticks/dispatches, memory roles and selected path or exit status. A worker continues running while G-Shell waits for input.
 
@@ -246,6 +256,7 @@ Notation: PATH and FILE are arguments, [ ] means optional (do not type brackets)
 | status | Previous exit status |
 | jobs | Known jobs |
 | wait PID | Collect child status |
+| sh FILE | Run a line-oriented script in a separate process |
 | restart [ABSOLUTE_PATH] | End session and reload configuration or try one shell once |
 | exit | End shell session |
 | COMMAND & | Start argument-free native background job |
@@ -323,7 +334,7 @@ When reporting an issue, include exact ROM filename, hardware/emulator version, 
 
 ## 12. Limits and further reading
 
-Current alpha: 37-character command input, 32 output rows and 32 root-history entries, cooperative four-slot process model, 4 KiB single-bank children, 256-byte active stack reservation, finite GBUFS records and blocks. No preemptive task termination, hardware memory isolation, runtime shell restart, G-Shell scripts/pipes/redirection, external keyboard/dock driver, window manager, network stack or native on-device compiler. Optical IR is experimental, not validated physical transfer. Ordinary writes are not fully crash-atomic. Backup before updates; cross-alpha compatibility is not guaranteed.
+Current alpha: 37-character command input, 32 output rows and 32 root-history entries, cooperative four-slot process model, 4 KiB single-bank children, 256-byte active stack reservation, finite GBUFS records and blocks. No preemptive task termination, hardware memory isolation, external keyboard/dock driver, window manager, network stack or native on-device compiler. Optical IR is experimental, not validated physical transfer. Ordinary writes are not fully crash-atomic. Backup before updates; cross-alpha compatibility is not guaranteed.
 
 - [Documentation index](README.md) — current references, historical notes, and plans.
 - [Architecture](ARCHITECTURE.md) — how the OS works.

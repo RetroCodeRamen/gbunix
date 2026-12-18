@@ -9,7 +9,7 @@ from c_sdk.cc import compile_file
 from c_sdk.sdcc_build import link_image
 from tests.test_sdcc_bridge import rec
 P=Path(__file__).resolve().parent.parent
-s=(P/'dist'/'gbunix-0.6.5.8.3-demo.sav').read_bytes()
+s=(P/'dist'/'gbunix-0.6.5.9-demo.sav').read_bytes()
 for name in ('uniq','tail','strings'):
  assert compile_file(P/'c_sdk'/'ports'/(name+'.c'))==(P/'apps'/name).read_bytes()
 c=CPU(bytearray(s)).boot()

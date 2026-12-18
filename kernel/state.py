@@ -3,6 +3,9 @@
 Only cross-component fields audited in 0.6.5.3 are defined here.
 Addresses are CPU addresses in fixed WRAM unless otherwise noted.
 """
+STREAM_BASE = 0xcb88
+STREAM_CACHE = 0xcba0
+PIPE_BUFFER = 0xcbc0
 INIT_SWITCH = 0xcb86  # request consumed after native_return
 INIT_CHAIN = 0xcb87   # unattended launches since last root input
 STACK_PROBE = 0xcb80  # two-byte SP capture without a push
@@ -62,6 +65,9 @@ REGIONS = (
     ("stack checks", STACK_PROBE, STACK_PARENT + 1),
     ("emergency chord", BREAK_HOLD, BREAK_HOLD + 1),
     ("init handoff", INIT_SWITCH, INIT_CHAIN + 1),
+    ("stream routes", STREAM_BASE, STREAM_BASE+19),
+    ("stream input cache", STREAM_CACHE, STREAM_CACHE+32),
+    ("pipe ring", PIPE_BUFFER, PIPE_BUFFER+64),
     ("stack guard", 0xcf00, 0xcf04),
     ("active stack", 0xcf04, 0xd000),
 )

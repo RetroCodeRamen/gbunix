@@ -12,7 +12,9 @@ SERVICE_CAPACITY=16384
 
 def plan(directory):
     apps=[]
-    for p in sorted(Path(directory).iterdir()):
+    # Append new programs after the historical 49 to keep factory IDs stable.
+    extra={'cat','echo','ls','pwd','sh','sort'}
+    for p in sorted(Path(directory).iterdir(),key=lambda f:(f.name in extra,f.name)):
         if not p.is_file():continue
         b=p.read_bytes()
         if b[:3]!=b'GBX':continue

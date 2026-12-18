@@ -18,7 +18,7 @@ def build_monitor(g):
  for i,(state,sp,ex,mail,full,ctr,tick) in enumerate(SLOTS):
   for ptr in (state,ctr,fds(i),full,ex,tick,0,PARENT_PID+i):word(ptr)
  label('info_state');emit(0x7e,0xb7);jz('sd_result');get(CURRENT_PID);emit(0xb8);jz('info_running')
- emit(0x7e);cp(1);jz('sd_result');cp(2);jz('info_saved');cp(3);jz('info_recv');cp(8);jz('info_sleep');ld(5);emit(0xb7);jp('sd_result')
+ emit(0x7e);cp(1);jz('sd_result');cp(2);jz('info_saved');cp(3);jz('info_recv');cp(10);jnc('info_recv');cp(8);jz('info_sleep');ld(5);emit(0xb7);jp('sd_result')
  label('info_running');ld(2);jp('sd_result')
  label('info_saved');ld(3);jp('sd_result')
  label('info_recv');ld(4);jp('sd_result')

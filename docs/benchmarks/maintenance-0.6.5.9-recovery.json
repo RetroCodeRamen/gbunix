@@ -1,0 +1,114 @@
+{
+  "0.6.5.8.3": {
+    "help4": {
+      "instructions": 16622,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 16,
+      "rom_mapper_writes": 4,
+      "output": "patch stage DST SRC\npatch commit PATH\npatch history PATH\npatch rollback P N\npatch restore PATH\npatch safe / normal\nir send/recv FILE"
+    },
+    "ls /bin": {
+      "instructions": 24739,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 16,
+      "rom_mapper_writes": 0,
+      "output": "help\nls\ncat\nwrite\ntouch\nrm\necho"
+    },
+    "cat /boot/kernel.info": {
+      "instructions": 17861,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 16,
+      "rom_mapper_writes": 0,
+      "output": "SM83 ROM kernel; ABI\n 4"
+    },
+    "patch status /boot/kernel.info": {
+      "instructions": 18222,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 16,
+      "rom_mapper_writes": 8,
+      "output": "Active: ROM\nStaged: no"
+    },
+    "mkdir temp": {
+      "instructions": 14551,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 16,
+      "rom_mapper_writes": 4,
+      "output": "Saved."
+    },
+    "echo hello": {
+      "instructions": 8745,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 14,
+      "rom_mapper_writes": 0,
+      "output": "hello"
+    }
+  },
+  "0.6.5.9": {
+    "help4": {
+      "instructions": 16622,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 16,
+      "rom_mapper_writes": 4,
+      "output": "patch stage DST SRC\npatch commit PATH\npatch history PATH\npatch rollback P N\npatch restore PATH\npatch safe / normal\nir send/recv FILE"
+    },
+    "ls /bin": {
+      "instructions": 24811,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 16,
+      "rom_mapper_writes": 0,
+      "output": "help\nls\ncat\nwrite\ntouch\nrm\necho"
+    },
+    "cat /boot/kernel.info": {
+      "instructions": 17861,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 16,
+      "rom_mapper_writes": 0,
+      "output": "SM83 ROM kernel; ABI\n 4"
+    },
+    "patch status /boot/kernel.info": {
+      "instructions": 18222,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 16,
+      "rom_mapper_writes": 8,
+      "output": "Active: ROM\nStaged: no"
+    },
+    "mkdir temp": {
+      "instructions": 14551,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 16,
+      "rom_mapper_writes": 4,
+      "output": "Saved."
+    },
+    "echo hello": {
+      "instructions": 8745,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 14,
+      "rom_mapper_writes": 0,
+      "output": "hello"
+    }
+  }
+}

@@ -62,3 +62,7 @@ Slice 5 contained 62 executable modules. Run tests.test_replace for every save a
 ## Supervised handoff in 0.6.5.8.3
 
 Run python -m tests.test_handoff /path/to/sdcc to compile alternate native leaders and permission probes. It tests full-group cancellation, repeated reload, pre-ready reset, invalid images, session scope, path bounds and unattended loop recovery. tests.test_gbtop_pyboy exercises cancellation and a real restart from the monitor. Run python -m tools.benchmark_handoff for both cartridge headers and instruction counts. See the [engineering report](../docs/SHELL-HANDOFF.md).
+
+## Scripts and streams in 0.6.5.9
+
+Run python -m tests.test_streams /path/to/sdcc for byte fidelity, blocking, lifecycle and parser tests. Run python -m tests.test_streams_pyboy to type commands on the joypad keyboard under both SRAM headers and inspect the saved bytes. Run python -m tools.benchmark_streams to measure instructions, context traffic, pipe waits and PyBoy frames. See [results](../docs/STREAM-RESULTS.md).

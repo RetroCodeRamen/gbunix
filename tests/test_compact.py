@@ -11,17 +11,17 @@ layout=json.loads((P/'dist/KERNEL-LAYOUT.json').read_text())
 service=json.loads((P/'dist/SERVICE-LAYOUT.json').read_text())
 assert layout['mapped']['legacy_directory_bytes']<2048
 assert len(ROMRECS)==64 and sym['rom_records']==0x4000
-# Repacking two updated apps changes subsequent physical offsets.
+# Repacking updated apps changes subsequent physical offsets.
 # Preserve all factory IDs and compare every other GBX byte for byte.
 import struct
 def factory(image):
-    assert image[0x8000:0x8008]==b'RFS1'+struct.pack('<HH',49,20)
+    assert image[0x8000:0x8008]==b'RFS1'+struct.pack('<HH',55 if image is rom else 49,20)
     for i in range(49):
         name,offset,size,_=struct.unpack_from('<12sIHH',image,0x8008+i*20)
         yield name.rstrip(b'\0'),image[offset:offset+size]
 for (name,data),(original,payload) in zip(factory(rom),factory(old)):
     assert name==original
-    if name not in (b'gbtop',b'gsh'):assert data==payload
+    if name not in (b'gbtop',b'gsh',b'grep',b'head',b'wc',b'uniq',b'sdwc',b'sduniq'):assert data==payload
 assert rom[0x24000:SERVICE_OFFSET]==old[0x24000:SERVICE_OFFSET]
 c=CPU().boot()
 def invoke(name,ident):
@@ -39,7 +39,7 @@ for i,rec in enumerate(ROMRECS):
     assert handler==(sym['do_'+name] if any(prior[60:62]) else 0)
     data=rec[12:60].split(b'\0')[0]
     if name=='version':
-        assert data==b'GB/UNIX 0.6.5.8.3'
+        assert data==b'GB/UNIX 0.6.5.9'
     else:
         assert rec[12:60]==prior[12:60]
     ident=N+i
@@ -55,7 +55,7 @@ for i,rec in enumerate(ROMRECS):
     assert invoke('legacy_text',ident)==ptr+2
     invoke('basecheck',ident)
     assert c.r[7]==sum(data)&255
-for ident in [0,N-1,*range(N+64,N+64+49)]:
+for ident in [0,N-1,*range(N+64,N+64+55)]:
     c.setpair(0,0x59cc)
     invoke('record',ident)
     assert c.pair(1)==62 and c.pair(0)==0x59cc

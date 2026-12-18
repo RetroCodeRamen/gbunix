@@ -15,8 +15,8 @@ int match(const char *s,const char *p) {
 }
 int main(int argc,char **argv) {
     char line[129]; char ch; int fd,got; unsigned int len=0; int found=0;
-    if(argc!=3) { puts("grep TEXT FILE"); return 2; }
-    fd=open(argv[2],O_RDONLY); if(fd==-1) return 2;
+    if(argc!=2 && argc!=3) { puts("grep TEXT FILE"); return 2; }
+    if(argc==2) fd=0; else fd=open(argv[2],O_RDONLY); if(fd==-1) return 2;
     while(1) {
         got=read(fd,&ch,1);
         if(got==-1) { close(fd); return 2; }

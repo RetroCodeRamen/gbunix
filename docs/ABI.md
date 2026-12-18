@@ -1,12 +1,12 @@
 # GB/UNIX native ABI — current reference
 
-**Release v0.6.5.8.3 · GBX ABI 4 · 85 fixed jump-table entries · GBUFS 10**
+**Release v0.6.5.9 · GBX ABI 4 · 89 fixed jump-table entries · GBUFS 10**
 
 This is the original GB/UNIX ABI, not Unix/FUZIX binary compatibility. Prior alpha contracts are preserved in [ABI history](ABI-HISTORY.md). The current source, headers and tagged binary are authoritative; compatibility before 1.0 is not guaranteed.
 
 ## Calling conventions
 
-Native code executes on SM83 at normal CGB speed. CALL a fixed three-byte JP slot at 3000–30FC. Raw assembly arguments are register-based; carry signals errors unless noted. File/byte operations usually return A=FF with carry set on failure, and A with carry clear on success (FF can be valid). Registers and flags are volatile unless documented. SDCC uses --sdcccall 0: stack arguments are 16-bit words, first at SP+2, result in DE, -1 denotes error unless specified. The compiler runtime supplies the bridge at D010/D020/D030 for gb_puts/gb_putc/gb_getchar. See [SDK](../c_sdk/README.md) for the public C headers.
+Native code executes on SM83 at normal CGB speed. CALL a fixed three-byte JP slot at 3000–3108. Raw assembly arguments are register-based; carry signals errors unless noted. File/byte operations usually return A=FF with carry set on failure, and A with carry clear on success (FF can be valid). Registers and flags are volatile unless documented. SDCC uses --sdcccall 0: stack arguments are 16-bit words, first at SP+2, result in DE, -1 denotes error unless specified. The compiler runtime supplies the bridge at D010/D020/D030 for gb_puts/gb_putc/gb_getchar. See [SDK](../c_sdk/README.md) for the public C headers.
 
 Kernel calls expect SRAM enabled and mapped to bank zero, ROM bank 1 mapped at 4000–7FFF, a valid stack, and correct WRAM arena. Do not directly manipulate mapper or interrupt state, invoke OS calls from interrupts, or rely on pointer validation. No hardware isolation. Calls are synchronous; some block and explicitly schedule other tasks. Keep fixed stack within CF00–CFFF, including call frames and IRQ headroom. Internal bank-15 services add one return address (two bytes) and transient register saves; the fixed public ABI and calling convention are unchanged. Large buffers should be static in D000–DFFF.
 
@@ -122,6 +122,10 @@ The complete address map below uses current source labels. All numeric addresses
 | 30F6 | sd_kill_gen | proc_kill_gen(pid,generation) | 0 / -1 |
 | 30F9 | sd_replace | gb_replace_if(path,data,len,expected,expected_len) | 0 / -1 / -2 / -3 |
 | 30FC | sd_init_switch | gb_init_switch(action,path) | query 0, failure -1, accepted handoff never returns |
+| 30FF | sd_spawn_writer | spawn_writer(path,args) | non-terminal writer PID or -1 |
+| 3102 | sd_bind | stream_bind(writer,foreground,input,output) | 0 or -1 |
+| 3105 | sd_dirnext | dir_next(dir,start,entry) | ID, -1 end or -2 invalid directory |
+| 3108 | sd_output_fd | stream_output_fd() | borrowed raw file output slot 3, otherwise -1 |
 
 ## Init control
 
@@ -129,7 +133,7 @@ gb_init_switch takes a 16-bit action and a 16-bit path pointer. Action 0 queries
 
 ## File and memory contracts
 
-- VFS IDs: writable 0–111, legacy ROM/virtual 112–175, factory archive 176–224, root 255. IDs are not durable handles. Four raw descriptors 0–3 per task; C runtime reserves streams 0/1/2 and maps raw descriptors to 3–6. Raw reads/writes at most 255 bytes; C runtime chunks larger requests. Partial writes and EOF are meaningful; no implicit NUL. Seek unsigned 16-bit absolute at or below EOF. No sparse files. Create opens existing or creates; truncate is separate. ROM is read-only; invalid journal blocks mutation. [GBUFS](GBUFS.md) describes layout and limits.
+- VFS IDs: writable 0–111, legacy ROM/virtual 112–175, factory archive 176–229, root 255. IDs are not durable handles. Four raw descriptors 0–3 per task; C runtime reserves streams 0/1/2 and maps raw descriptors to 3–6. Raw reads/writes at most 255 bytes; C runtime chunks larger requests. Partial writes and EOF are meaningful; no implicit NUL. Seek unsigned 16-bit absolute at or below EOF. No sparse files. Create opens existing or creates; truncate is separate. ROM is read-only; invalid journal blocks mutation. [GBUFS](GBUFS.md) describes layout and limits.
 - gb_replace_if accepts five 16-bit arguments under SDCC call 0. Path and buffers must remain valid in caller-accessible WRAM. The new length is 0–224. Expected length FFFF requires a missing file, FFFE allows either state, and 0–224 requires identical existing bytes. Return 0 on success, -2 for block exhaustion, -3 for comparison conflict and -1 for other errors. The gb_replace macro selects FFFE. No yield occurs. Existing descriptors retain record IDs and byte offsets. See [recovery and limits](DURABILITY.md).
 - gb_raw_canwrite distinguishes writable files/devices, read-only nodes and unresolved paths. Prefer it over hard-coded record ID tests. gb_publish requires distinct existing writable ordinary files, all descriptors closed, no active group; consumes temp, replaces target content but preserves target name/parent. Does not validate GBX or create a missing target.
 - gb_rom_read: bank 0 through declared ROM count minus one (9-bit MBC5), offset 0–16383, count 0–255. Crosses at most one bank; rejects beyond-ROM before copying. Buffer wholly within current D000–DFFF arena. Restores ROM bank 1.
@@ -175,3 +179,11 @@ gb_console_pwd/list emit text; gb_console_reset clears output only. gb_console_r
 gb_init_info fields 0 capabilities, 1 layout, 2 reason, 3 last exit, 4 ready. gb_init_ready acknowledges init-selected root, idempotent; first input prompt acknowledges automatically. Dock probe always returns 0; no runtime watchdog. See [init](INIT.md) for values.
 
 GBH/1 terminal hook: legacy /lib/putc.hook cover, GBH + byte 1 + native code, max 255 bytes including header, executes in WRAM bank 7. A input/output character, RET; trusted, bounded, must not call kernel or switch banks. Factory mode bypasses. No cryptographic authentication. See [historical hook notes](ABI-HISTORY.md).
+
+## Stream binding in 0.6.5.9
+
+Include c_sdk/sdcc/streams.h. Values use SDCC call 0. Only one binding may be active per group. A terminal owner can call spawn_writer(path,args) to launch a producer without transferring terminal control. Launch the final stage with spawn_fg. Do not yield between these operations and stream_bind.
+
+Call stream_bind(writer,foreground,input,output) with writer zero for a single-stage redirect. Both PIDs must refer to distinct unstarted direct children when writer is nonzero. Only foreground may hold the terminal. For input and output pass an open raw descriptor or -1. The kernel duplicates descriptor state into slots 2 and 3 of the respective children before native entry. A file output owner can borrow slot 3 through stream_output_fd() for checked block writes. Never close the borrowed slot. An error in redirected character I/O terminates the stage with status 1. A write after reader closure terminates the writer with status 141. Read returns EOF after the final byte drains.
+
+dir_next(dir,start,entry) requires 13 writable bytes. The iterator copies a visible name, appends / for a directory, and returns the ID. Start at zero and pass the last ID plus one to advance. For parent traversal set dir to -1 and start to a record ID or 255 for the current directory. This mode copies a component and returns its parent. See [streams](STREAMS.md).

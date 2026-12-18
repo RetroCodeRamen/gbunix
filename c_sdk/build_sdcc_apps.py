@@ -32,9 +32,9 @@ group=pack_group(root,peer)
 print('procdemo',len(group),'bytes')
 
 from c_sdk.process_sdk import pack_leader
-for src,dst,argv in [('gsh.c','gsh',False),('gbtop.c','gbtop',False),('gbtop_worker.c','topworker',False)]:
+for src,dst,argv in [('sort.c','sort',False),('sh.c','sh',False),('ls.c','ls',False),('pwd.c','pwd',False),('cat.c','cat',False),('echo.c','echo',False),('gsh.c','gsh',False),('gbtop.c','gbtop',False),('gbtop_worker.c','topworker',False)]:
     data=build(ROOT/'sdcc'/src,args.sdcc,argv)
-    if dst in ('gbtop','gsh'):data=pack_leader(data)
+    if dst in ('gbtop','gsh','sh'):data=pack_leader(data)
     (ROOT.parent/'apps'/dst).write_bytes(data)
     print(dst,len(data),'bytes')
 

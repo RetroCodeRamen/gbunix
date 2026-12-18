@@ -1,7 +1,7 @@
 /* GB/UNIX adaptation of the public-domain FUZIX wc (David L. Messer,
  * heavily modified by Andy Tanenbaum; released to public domain 1986-02-10).
  * https://github.com/EtchedPixels/FUZIX/blob/master/Applications/util/wc.c
- * Adapted for file-only input, unsigned 16-bit counts (one file <=64512 B),
+ * Adapted for file or stream input, unsigned 16-bit counts (one file <=64512 B),
  * buffered reading, whitespace-delimited words and correct EOF word count.
  */
 #include <unistd.h>
@@ -17,8 +17,8 @@ int main(int argc,char **argv) {
 #endif
     int fd; int got; unsigned int i; int inword=0;
     unsigned int lines=0,words=0,bytes=0;
-    if (argc!=2) { puts("wc FILE"); return 2; }
-    fd=open(argv[1],O_RDONLY);
+    if (argc!=1 && argc!=2) { puts("wc FILE"); return 2; }
+    if(argc==1) fd=0; else fd=open(argv[1],O_RDONLY);
     if(fd==-1) { puts("Cannot open file"); return 2; }
     while(1) {
         got=read(fd,buf,128);

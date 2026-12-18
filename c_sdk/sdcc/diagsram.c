@@ -1,7 +1,7 @@
 #include "process.h"
 /* Direct mapper probe, save/restore two bytes per bank. No kernel calls while mapped. */
 #define SEL (*(volatile unsigned char *)0x4000u)
-#define LO (*(volatile unsigned char *)0xa00fu)
+#define LO (*(volatile unsigned char *)0xbdffu)
 #define HI (*(volatile unsigned char *)0xbfffu)
 static unsigned char lo[16],hi[16];
 int main(void){

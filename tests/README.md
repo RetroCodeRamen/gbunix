@@ -51,4 +51,8 @@ Run python -m tests.test_stack and python -m tests.test_stack_pyboy. The paired 
 
 ## Scheduler robustness and process identity (v0.6.5.8.2.5)
 
-Run `python -m tests.test_scheduler /path/to/sdcc` for independently compiled native task trees, identity retention/reuse, rollover simulation, descriptor and mailbox cleanup, workspace release, blocked waits, recovery-shell attachments, forced timer interleavings, scheduler metadata faults and IRQ exclusion. Run `python -m tests.test_scheduler_pyboy` for real CGB timer and joypad emergency-break behavior in standalone and G-Shell-launched infinite loops. `tests.test_gbtop_pyboy` additionally tests stale generation confirmation. The current test suite contains 59 executable modules.
+Run `python -m tests.test_scheduler /path/to/sdcc` for independently compiled native task trees, identity retention/reuse, rollover simulation, descriptor and mailbox cleanup, workspace release, blocked waits, recovery-shell attachments, forced timer interleavings, scheduler metadata faults and IRQ exclusion. Run `python -m tests.test_scheduler_pyboy` for real CGB timer and joypad emergency-break behavior in standalone and G-Shell-launched infinite loops. `tests.test_gbtop_pyboy` additionally tests stale generation confirmation. The scheduler release contained 59 executable modules.
+
+## Slice 5
+
+The suite now contains 62 executable modules. Run tests.test_replace for every save and replay boundary in nine transaction scenarios. Run tests.test_durability for journal corruption, probe boundaries and all supported SRAM geometries. Run tests.test_replace_pyboy for real CGB boots from interrupted writes under both headers. The editor tests include exact conflict checking, high record IDs, input synchronization, promotion, maximum text and capacity failures. tests.test_services injects IRQs through the new banked path. See [measurements and assumptions](../docs/DURABILITY.md).

@@ -1,6 +1,6 @@
 # GBUFS — GB/UNIX File System
 
-**Format version:** 10 (0x0A), introduced in GB/UNIX Alpha 0.6.4; unchanged in 0.6.5.8.2.5.
+**Format version:** 10 (0x0A), introduced in GB/UNIX Alpha 0.6.4; 0.6.5.8.2.6 adds a bounded redo operation in reserved space.
 
 GBUFS is the original filesystem developed for GB/UNIX on the Game Boy Color (GBC). Its on-cartridge format is designed for banked MBC5 battery-backed SRAM and limited SM83 working memory. It uses established filesystem ideas — hierarchical names, linked allocation blocks, inline data, immutable resources, overlays and replayable metadata commits — but it is not an implementation of FAT, MinixFS, ext2, NTFS or Linux ROMFS.
 
@@ -61,7 +61,8 @@ The raw save image is 131,072 bytes, with no emulator-specific header or trailer
 | 1D10–1DCF | BD10–BDCF | 192 | Three history pointers per legacy ROM/VFS ID |
 | 1DD0–1DFF | BDD0–BDFF | 48 | Reserved |
 | 1E00–1E05 | BE00–BE05 | 6 | File publication journal |
-| 1E06–1EFF | BE06–BEFF | 250 | Reserved |
+| 1E06–1EF8 | BE06–BEF8 | 243 | Replacement journal body (marker A6 at BE05) |
+| 1EF9–1EFF | BEF9–BEFF | 7 | Reserved |
 | 1F00–1F7F | BF00–BF7F | 128 | Active and staged cover pointers |
 | 1F80–1FFF | BF80–BFFF | 128 | Reserved |
 | 2000–1FFFF | A000–BFFF, banks 1–15 | 122,880 | 240 physical data blocks |
@@ -120,7 +121,7 @@ A zero head byte in an allocated ordinary record indicates inline data. The leng
 
 New files start inline. Reads, seeks and writes use ordinary file offsets, not a special application interface. A write extending past 47 bytes promotes the file into the normal block pool. The kernel allocates and initializes the first block before publishing its head; if allocation fails, the existing inline bytes and file offset are preserved.
 
-An already block-backed file retains its first block on truncate. There is no automatic chain-to-inline demotion in the live kernel. The offline migration tool can compact small chains. Inline updates and promotion are not general power-loss-atomic transactions.
+An already block-backed file retains its first block on truncate. The separate replacement syscall demotes short results to inline. The offline migration tool can compact small chains. Inline updates and promotion are not general power-loss-atomic transactions.
 
 ## 6. Block-backed files
 
@@ -234,11 +235,15 @@ At image offset 0x1E00:
 | 2 | Previous destination head (0 inline) |
 | 3 | New source head (0 inline) |
 | 4 | Sum of bytes 0–3 modulo 256 |
-| 5 | Marker: 00 empty, A5 committed/replayable |
+| 5 | Marker: 00 empty, A5 publication, A6 bounded replacement |
 
-The marker is the logical commit point. Replay copies the source record's bytes +12..61 into the destination, preserving the destination name and parent; clears the source's first name byte while leaving its data fields intact; frees the previous destination chain; clears the marker. The source data fields remain available until replay completes. A malformed journal triggers factory/write-blocked mode. Overlay reset refuses to proceed while a publication marker is pending.
+The marker is the logical commit point. Replay validates the full source again, then copies the source record's bytes +12..61 into the destination, preserving the destination name and parent; clears the source's first name byte while leaving its data fields intact; frees the previous destination chain; clears the marker. The source data fields remain available until replay completes. A malformed journal triggers factory/write-blocked mode. Overlay reset refuses to proceed while a publication marker is pending.
 
 The 0.6.4 tests exercise 236 individual SRAM-write cut snapshots across all inline/chain source and destination combinations. These are emulator/instruction-harness tests, not a guarantee about real battery failure or arbitrary SRAM corruption. Publication does not create a missing target. It is not a transaction system for general writes, renames, unlinks, directory creation or promotion.
+
+### Bounded replacement (0.6.5.8.2.6)
+
+The [replacement protocol](DURABILITY.md) uses BE05=A6 and BE06–BEF8 for a complete new payload up to 224 bytes. No version bump is required for clean saves. A pending A6 transaction requires the matching recovery code. Older kernels fail closed on that marker. Reboot the matching ROM before importing a save or downgrading. Recovery checks the journal, redoes the data and directory updates, releases the superseded tail and clears BE05 last. Boot and raw diagnostics use BDFF and BFFF, both reserved in metadata and at byte 511 in their respective data blocks.
 
 ## 10. Kernel file interface and virtual files
 

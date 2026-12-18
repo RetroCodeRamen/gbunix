@@ -1,6 +1,6 @@
 # GB/UNIX User Manual
 
-**Edition 1 · Alpha v0.6.5.8.2.5 · Game Boy Color**
+**Edition 1 · Alpha v0.6.5.8.2.6 · Game Boy Color**
 
 GB/UNIX is an original native, Unix-inspired operating system for the Game Boy Color, not Linux or a desktop simulator. This manual describes the released software. Keep backups: this is experimental alpha software.
 
@@ -21,7 +21,7 @@ GB/UNIX is an original native, Unix-inspired operating system for the Game Boy C
 
 ## 1. Getting started
 
-Download from the [release page](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.6.5.8.2.5). Choose the standard .gbc file for normal 128 KiB-header operation, or -32k.gbc for flashcarts requiring a 32 KiB save header. Both contain the same OS and 49 factory GBX programs. The 256 KiB ROM requires CGB mode and compatible MBC5 ROM and battery-save mapping.
+Download from the [release page](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.6.5.8.2.6). Choose the standard .gbc file for normal 128 KiB-header operation, or -32k.gbc for flashcarts requiring a 32 KiB save header. Both contain the same OS and 49 factory GBX programs. The 256 KiB ROM requires CGB mode and compatible MBC5 ROM and battery-save mapping.
 
 **Emulator:** select Game Boy Color mode and load the ROM with a fresh battery save. The optional demo and full saves are 128 KiB raw battery images, not emulator save states; use only with full geometry. Close the emulator before replacing a save. Match its battery filename (often ROM basename + .sav; some use .ram). Never reuse emulator snapshots with a different ROM.
 
@@ -120,7 +120,9 @@ The native editor (edit FILE) handles up to 200 bytes of printable ASCII and LF 
 | Start | Save and exit |
 | B + Start | Cancel without saving |
 
-The editor accepts regular writable text files across all 112 records, rejects directories, immutable resources and virtual devices, and changes nothing until Start. If a small or new file requires a block and the pool is full, save fails before truncation. Ordinary saves are not atomic; back up important files.
+The editor accepts writable text across all 112 record IDs and rejects directories, immutable resources and virtual devices. Start saves through the [replacement journal](DURABILITY.md). After an interruption, boot this release again to finish recovery. A new file may need a free record. Expanding past 47 bytes may require a free data block. An existing block can be reused even on a full volume.
+
+If another program changes the file while you edit it, the editor reports File changed, preserves the current file and exits. Your unsaved buffer is lost. Reopen the file before trying again. The comparison checks the bytes, so an identical replacement is treated as unchanged. Save failed and No free blocks also exit without saving. Keep backups, especially before changing ROMs.
 
 Capture lines using capture notes until B+Start (truncates existing file). With the optional demo save, try:
 
@@ -148,7 +150,7 @@ jobs
 gbtop
 ```
 
-![GBTop on the current release](screenshots/0.6.5.8.2.5/gbtop.png)
+![GBTop on the current release](screenshots/0.6.5.8.2.6/gbtop.png)
 
 GBTop displays real PIDs, parents, states, names, sampled CPU share/ticks/dispatches, memory roles and selected path or exit status. A worker continues running while G-Shell waits for input.
 

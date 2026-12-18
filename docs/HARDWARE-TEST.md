@@ -5,7 +5,7 @@ Boot the normal ROM, type hwtest. No separate ROM or supplied save required. 11 
 0.6.7 separates the storage diagnostics:
 
 - GBUFS data: independent 47-byte inline create, truncate, write, seek, read, EOF, close and allocation count checks.
-- SRAM banks: direct MBC5 mapper probe, bypassing GBUFS. Saves/restores two sample bytes per bank (A00F and BFFF), writes distinguishable patterns to all sixteen banks before reading back, restores bank zero. No kernel calls or scheduler yields while a nonzero SRAM bank is selected. This detects bank aliasing but is not an exhaustive raw memory test.
+- SRAM banks: direct MBC5 mapper probe, bypassing GBUFS. Saves/restores two sample bytes per bank (BDFF and BFFF), writes distinguishable patterns to all sixteen banks before reading back, restores bank zero. No kernel calls or scheduler yields while a nonzero SRAM bank is selected. This detects bank aliasing but is not an exhaustive raw memory test.
 - Full pool: only runs if both preceding checks pass and no blocks/scratch chains are allocated. Tests inline promotion, 240 block writes/reads, data patterns, EOF/seek, exhaustion and reclamation. Leaves two allocated empty scratch chains. On occupied storage, reports SKIP; use a fresh disposable save for a full run.
 
 The app uses /home/hwtest.i, /home/hwtest.a, /home/hwtest.b and /home/hwtest.x; their contents may be overwritten. At the palette screen press A to confirm, B to mark failed, START to skip. Then press all eight buttons, START last. The final screen shows F:xx R:xx P:xx S:xx. Photograph or transcribe these hexadecimal values. B returns to the shell.

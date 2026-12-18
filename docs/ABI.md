@@ -1,12 +1,12 @@
 # GB/UNIX native ABI — current reference
 
-**Release v0.6.5.8.2.5 · GBX ABI 4 · 83 fixed jump-table entries · GBUFS 10**
+**Release v0.6.5.8.2.6 · GBX ABI 4 · 84 fixed jump-table entries · GBUFS 10**
 
 This is the original GB/UNIX ABI, not Unix/FUZIX binary compatibility. Prior alpha contracts are preserved in [ABI history](ABI-HISTORY.md). The current source, headers and tagged binary are authoritative; compatibility before 1.0 is not guaranteed.
 
 ## Calling conventions
 
-Native code executes on SM83 at normal CGB speed. CALL a fixed three-byte JP slot at 3000–30F6. Raw assembly arguments are register-based; carry signals errors unless noted. File/byte operations usually return A=FF with carry set on failure, and A with carry clear on success (FF can be valid). Registers and flags are volatile unless documented. SDCC uses --sdcccall 0: stack arguments are 16-bit words, first at SP+2, result in DE, -1 denotes error unless specified. The compiler runtime supplies the bridge at D010/D020/D030 for gb_puts/gb_putc/gb_getchar. See [SDK](../c_sdk/README.md) for the public C headers.
+Native code executes on SM83 at normal CGB speed. CALL a fixed three-byte JP slot at 3000–30F9. Raw assembly arguments are register-based; carry signals errors unless noted. File/byte operations usually return A=FF with carry set on failure, and A with carry clear on success (FF can be valid). Registers and flags are volatile unless documented. SDCC uses --sdcccall 0: stack arguments are 16-bit words, first at SP+2, result in DE, -1 denotes error unless specified. The compiler runtime supplies the bridge at D010/D020/D030 for gb_puts/gb_putc/gb_getchar. See [SDK](../c_sdk/README.md) for the public C headers.
 
 Kernel calls expect SRAM enabled and mapped to bank zero, ROM bank 1 mapped at 4000–7FFF, a valid stack, and correct WRAM arena. Do not directly manipulate mapper or interrupt state, invoke OS calls from interrupts, or rely on pointer validation. No hardware isolation. Calls are synchronous; some block and explicitly schedule other tasks. Keep fixed stack within CF00–CFFF, including call frames and IRQ headroom. Internal bank-15 services add one return address (two bytes) and transient register saves; the fixed public ABI and calling convention are unchanged. Large buffers should be static in D000–DFFF.
 
@@ -120,10 +120,12 @@ The complete address map below uses current source labels. All numeric addresses
 | 30F0 | sd_init_ready | gb_init_ready() | 0 / -1 |
 | 30F3 | sd_console_session | gb_console_session(enable) | 0 / -1 |
 | 30F6 | sd_kill_gen | proc_kill_gen(pid,generation) | 0 / -1 |
+| 30F9 | sd_replace | gb_replace_if(path,data,len,expected,expected_len) | 0 / -1 / -2 / -3 |
 
 ## File and memory contracts
 
 - VFS IDs: writable 0–111, legacy ROM/virtual 112–175, factory archive 176–224, root 255. IDs are not durable handles. Four raw descriptors 0–3 per task; C runtime reserves streams 0/1/2 and maps raw descriptors to 3–6. Raw reads/writes at most 255 bytes; C runtime chunks larger requests. Partial writes and EOF are meaningful; no implicit NUL. Seek unsigned 16-bit absolute at or below EOF. No sparse files. Create opens existing or creates; truncate is separate. ROM is read-only; invalid journal blocks mutation. [GBUFS](GBUFS.md) describes layout and limits.
+- gb_replace_if accepts five 16-bit arguments under SDCC call 0. Path and buffers must remain valid in caller-accessible WRAM. The new length is 0–224. Expected length FFFF requires a missing file, FFFE allows either state, and 0–224 requires identical existing bytes. Return 0 on success, -2 for block exhaustion, -3 for comparison conflict and -1 for other errors. The gb_replace macro selects FFFE. No yield occurs. Existing descriptors retain record IDs and byte offsets. See [recovery and limits](DURABILITY.md).
 - gb_raw_canwrite distinguishes writable files/devices, read-only nodes and unresolved paths. Prefer it over hard-coded record ID tests. gb_publish requires distinct existing writable ordinary files, all descriptors closed, no active group; consumes temp, replaces target content but preserves target name/parent. Does not validate GBX or create a missing target.
 - gb_rom_read: bank 0 through declared ROM count minus one (9-bit MBC5), offset 0–16383, count 0–255. Crosses at most one bank; rejects beyond-ROM before copying. Buffer wholly within current D000–DFFF arena. Restores ROM bank 1.
 - Bank copy: offset 0–4095, count 0–255, offset+count <=4096, buffer in current D000–DFFF arena. No automatic crossing. Standalone leases banks 2–6 excluding code; group leases 5,4,3,2 if vacant and unleased. Multiple leases, owner-only access, zeroed on allocation and reclaimed at exit. See [memory](MEMORY.md).

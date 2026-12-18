@@ -6,9 +6,9 @@ Wait for GB/UNIX SRAM TRACE. Photograph the complete screen; press A or Right to
 
 ## Page 1: SRAM mapping
 
-The two sample addresses A00F and BFFF are tested in each of sixteen MBC5 RAM banks. All distinct tags are written before any readback: expected 50–5F at A00F, A0–AF at BFFF. Each pair of rows shows banks 0–7 then 8–F, two hex digits per bank. The original sampled bytes are saved and restored. The first mismatch reports selected BANK, mapped ADDR, EXP and GOT; RESTORE separately reports restoration verification. If no mismatch, the failure detail fields are zero. A pass at two addresses is not an exhaustive raw SRAM test.
+The two sample addresses BDFF and BFFF are tested in each of sixteen MBC5 RAM banks. All distinct tags are written before any readback: expected 50–5F at BDFF, A0–AF at BFFF. Each pair of rows shows banks 0–7 then 8–F, two hex digits per bank. The original sampled bytes are saved and restored. The first mismatch reports selected BANK, mapped ADDR, EXP and GOT; RESTORE separately reports restoration verification. If no mismatch, the failure detail fields are zero. A pass at two addresses is not an exhaustive raw SRAM test.
 
-Example: BANK 00 ADDR A00F EXP 50 GOT 58 indicates bank zero returned bank eight's tag, consistent with aliasing. It does not identify physical chip capacity with certainty.
+Example: BANK 00 ADDR BDFF EXP 50 GOT 58 indicates bank zero returned bank eight's tag, consistent with aliasing. It does not identify physical chip capacity with certainty.
 
 ## Page 2: GBUFS trace
 

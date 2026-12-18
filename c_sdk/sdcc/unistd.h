@@ -15,6 +15,13 @@
 #define gb_raw_truncate ((int (*)(int))0x3075u)
 #define gb_raw_canwrite ((int (*)(const char *))0x30bdu)
 #define gb_publish ((int (*)(const char *,const char *))0x30c3u)
+/* Synchronous journaled save. Expected length 0xffff requires absence,
+ * 0xfffe allows either state, 0..224 compares all existing bytes. */
+#define GB_REPLACE_MAX 224u
+#define GB_ABSENT 0xffffu
+#define GB_ANY 0xfffeu
+#define gb_replace_if ((int (*)(const char *,const void *,unsigned int,const void *,unsigned int))0x30f9u)
+#define gb_replace(path,data,len) gb_replace_if((path),(data),(len),0,GB_ANY)
 #define gb_raw_resolve ((int (*)(const char *))0x3078u)
 #define chdir ((int (*)(const char *))0x30dbu)
 #define mkdir ((int (*)(const char *))0x30deu)

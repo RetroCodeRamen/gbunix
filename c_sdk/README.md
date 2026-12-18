@@ -1,4 +1,4 @@
-# GB/UNIX native developer SDK — 0.6.5.8.2.5
+# GB/UNIX native developer SDK — 0.6.5.8.2.6
 
 The SDK builds SM83 machine code for the Game Boy Color, not host executables or interpreted scripts. See the [ABI](../docs/ABI.md), [architecture](../docs/ARCHITECTURE.md), [memory map](../docs/MEMORY.md) and [historical SDK notes](SDK-HISTORY.md).
 
@@ -30,7 +30,7 @@ Save as hello.c and run:
 
 ```sh
 python c_sdk/sdcc_build.py hello.c hello.gbx --sdcc /path/to/sdcc
-python -m tools.save_tool import dist/gbunix-0.6.5.8.2.5-demo.sav hello.gbx myhello new.sav --bin
+python -m tools.save_tool import dist/gbunix-0.6.5.8.2.6-demo.sav hello.gbx myhello new.sav --bin
 python -m tools.save_tool check new.sav
 ```
 
@@ -48,12 +48,14 @@ The experimental Python C compiler is separate from SDCC. It uses pycparser and 
 
 SDCC unistd.h provides open/read/write/close/seek/truncate and the raw kernel calls. Raw descriptors are 0–3; libc disk descriptors are 3–6. Test negative returns before using counts; handle short I/O and always close handles. File offsets are bounded and seeks cannot extend EOF. Filename components are at most 11 bytes; ordinary files at most 65,520 bytes. GBUFS v10 has 112 writable records and 47-byte inline files. Query storage_capacity() and storage_used(); actual block capacity depends on cartridge detection.
 
+Use gb_replace(path, data, len) for a complete 0–224 byte write or creation. To detect changes, call gb_replace_if(path, data, len, original, original_len) with the original bytes or GB_ABSENT for a new file. The editor uses this API. Both calls require the 30F9 kernel slot. Check [return values and guarantees](../docs/DURABILITY.md) before reporting success.
+
 File IDs are opaque. Use gb_raw_canwrite() rather than record-number assumptions; writable character devices are not regular files. /dev/null and /dev/zero discard writes; zero reads never reach EOF. Bound device reads. /proc and the 49 factory GBX resources are read-only; writable same-name entries can shadow factory apps. gb_publish(temp,target) journals replacement of an existing writable file, with all descriptors closed and no active process group. Ordinary truncate/write is not atomic.
 
 ## Other native services
 
 - stdio.h: partial streams and formatting, not a complete hosted C environment.
-- process.h: cooperative spawn, foreground spawn, waitpid, yield, sleep and byte mailboxes; four slots, no interrupt-driven preemption. Bound each work unit and yield between units. Collect children with waitpid before reusing slots. Keep PROC_GENERATION with each retained PID and use proc_kill_gen(pid,generation) for delayed termination. The checked entry requires v0.6.5.8.2.5 or a kernel providing 30F6. See [process contracts](../docs/SCHEDULER.md).
+- process.h: cooperative spawn, foreground spawn, waitpid, yield, sleep and byte mailboxes; four slots, no interrupt-driven preemption. Bound each work unit and yield between units. Collect children with waitpid before reusing slots. Keep PROC_GENERATION with each retained PID and use proc_kill_gen(pid,generation) for delayed termination. The checked entry requires v0.6.5.8.2.6 or a kernel providing 30F6. See [process contracts](../docs/SCHEDULER.md).
 - memory.h: allocate/read/write/free banked workspace; up to four pages for a group when executable slots permit. Transfer buffers must be in the app arena, counts <=255, and offsets bounded to a 4096-byte bank.
 - gbunix.h: console, key, init, color, ROM-reader and session calls. Do not manipulate bank registers directly. G-Shell is a native flag-3 program, not a kernel component.
 

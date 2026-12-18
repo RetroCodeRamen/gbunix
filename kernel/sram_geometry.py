@@ -2,8 +2,9 @@
 def build_sram_geometry(g):
  globals().update(g)
  # Boot-only SRAM geometry detection. Tags and originals in fixed WRAM; interrupts off.
- # Both endpoints must agree; no writes to filesystem metadata until probe restores them.
- label('sram_detect'); hl(0xa00f); call('sram_probe'); jc('sram_bad'); put(CAPBANKS)
+ # BDFF and BFFF are reserved in metadata and byte 511 in data blocks.
+ # Both probes must agree; no writes to filesystem metadata until probe restores them.
+ label('sram_detect'); hl(0xbdff); call('sram_probe'); jc('sram_bad'); put(CAPBANKS)
  hl(0xbfff); call('sram_probe'); jc('sram_bad'); emit(0x47); get(CAPBANKS); emit(0xb8); jnz('sram_bad')
  # Header caps the usable capacity because flashcart save export may honor it.
  get(0x0149); cp(3); jnz('sram_header_full'); get(CAPBANKS); cp(5); jc('sram_header_full'); ld(4); put(CAPBANKS)

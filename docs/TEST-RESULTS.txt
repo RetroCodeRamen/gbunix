@@ -193,3 +193,25 @@ entries. ROM SHA256:
 All measured maintenance emulator frame workloads unchanged; instruction
 counts increased up to 1.82 percent. See SCHEDULER.md and benchmark JSON.
 Physical GBC and flashcart validation remains pending.
+
+=== 0.6.5.8.2.6 filesystem durability ===
+All 59 baseline modules passed on the previous tagged source. All 62 final
+modules passed with SDCC 4.6.2, including test_replace, test_durability
+and test_replace_pyboy. Three workers ran in isolated test processes.
+The first editor PyBoy run sent an input before the editor accepted keys.
+A trace confirmed the unchanged input buffer. Poll-synchronized input and
+the visible-insertion assertion passed on the full rerun, including 47->48.
+Nine cases: 1787 save cuts and 899 recovery cuts using compiled SM83 replay,
+36 selected full harness boots and eight PyBoy boots under both ROM headers.
+Malformed records: 13 damaged A6 transactions and 4 damaged A5 sources
+failed closed. Legacy publication passed all 236 cut snapshots. All 64
+geometry-probe writes verified on a 240-block full pool. Covered four
+SRAM geometries, same-checksum edit conflicts and full-pool replacement.
+Service IRQ tests: 8528 existing + 12167 new forced interrupts. Real
+PyBoy observed 41 IRQs in 21 mapped renders. Adversarial stack remained
+218 harness / 222 PyBoy bytes, 37 timer checks and 75 restores.
+Hardware diagnostic: 11 automatic and two simulated interactive passes.
+Occupied pool reported its expected skip. Physical GBC tests remain pending.
+Verified 84 compiled jump slots and 49 catalog entries. Independent build
+regenerated every app and hook, both ROMs and both saves, layouts, manifest,
+symbols and resource report byte-for-byte. See DURABILITY.md and benchmarks.

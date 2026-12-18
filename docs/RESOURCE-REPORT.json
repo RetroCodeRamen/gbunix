@@ -1,10 +1,10 @@
 {
-  "version": "0.6.5.8.2.5",
+  "version": "0.6.5.8.2.6",
   "rom": {
     "bytes": 262144,
     "banks": 16,
     "mapper": "MBC5",
-    "sha256": "650108fdae58147fff94cd8dddbd32d20e8f2c33d16bc2268c5781443db6a60d",
+    "sha256": "63e263f49a8d019fec3975b0ee803a8c385e39b53d5be4bc197ad53d5ef4b527",
     "legacy_directory_nodes": 64,
     "legacy_directory_capacity": 64,
     "factory_directory_nodes": 49,
@@ -12,8 +12,8 @@
     "resident_layout": {
       "fixed": {
         "capacity_bytes": 16048,
-        "emitted_bytes": 15925,
-        "free_bytes": 123,
+        "emitted_bytes": 15949,
+        "free_bytes": 99,
         "gaps": [
           {
             "start": "0x1ffc",
@@ -26,31 +26,31 @@
             "bytes": 5
           },
           {
-            "start": "0x2fe5",
+            "start": "0x2ff7",
             "end_exclusive": "0x3000",
-            "bytes": 27
+            "bytes": 9
           },
           {
-            "start": "0x30f9",
+            "start": "0x30fc",
             "end_exclusive": "0x3100",
-            "bytes": 7
+            "bytes": 4
           },
           {
-            "start": "0x3fb0",
+            "start": "0x3fb3",
             "end_exclusive": "0x4000",
-            "bytes": 80
+            "bytes": 77
           }
         ]
       },
       "mapped": {
         "capacity_bytes": 16384,
-        "emitted_bytes": 16204,
-        "free_bytes": 180,
+        "emitted_bytes": 16326,
+        "free_bytes": 58,
         "gaps": [
           {
-            "start": "0x7f4c",
+            "start": "0x7fc6",
             "end_exclusive": "0x8000",
-            "bytes": 180
+            "bytes": 58
           }
         ]
       }
@@ -58,16 +58,16 @@
     "archive": {
       "format": "RFS1",
       "index_bytes": 988,
-      "payload_bytes": 108502,
-      "padding_bytes": 102478,
+      "payload_bytes": 108656,
+      "padding_bytes": 102324,
       "font_offset": 147456,
       "font_bytes": 1024
     },
     "banked_service_layout": {
       "bank": 15,
       "offset": 245760,
-      "emitted_bytes": 498,
-      "free_bytes": 15886,
+      "emitted_bytes": 1120,
+      "free_bytes": 15264,
       "symbols": {
         "service_color_init": 16384,
         "color_init_loop": 16393,
@@ -89,13 +89,44 @@
         "name_one": 16758,
         "name_two": 16789,
         "name_three": 16820,
-        "name_four": 16851
+        "name_four": 16851,
+        "service_txn_apply": 16882,
+        "txn_expect": 16915,
+        "txn_exact": 16951,
+        "txn_cmp": 16996,
+        "txn_capacity": 17007,
+        "txn_find": 17039,
+        "txn_scan": 17044,
+        "txn_found": 17060,
+        "txn_inline_plan": 17065,
+        "txn_plan": 17071,
+        "txn_putname": 17099,
+        "txn_pad": 17107,
+        "txn_redo": 17145,
+        "txn_parent_ram": 17209,
+        "txn_parent_ok": 17236,
+        "txn_check_small": 17288,
+        "txn_data": 17296,
+        "txn_directory": 17339,
+        "txn_parent": 17385,
+        "txn_record": 17403,
+        "txn_copy": 17417,
+        "txn_copy_next": 17420,
+        "txn_check": 17428,
+        "txn_sum": 17440,
+        "txn_name": 17450,
+        "txn_char": 17457,
+        "txn_invalid": 17479,
+        "txn_fault": 17481,
+        "txn_bad": 17489,
+        "txn_full": 17494,
+        "txn_conflict": 17499
       }
     }
   },
   "factory_app_source": {
     "count": 49,
-    "bytes": 108502,
+    "bytes": 108656,
     "location": "Mounted immutable /usr/bin ROMFS; no demo duplicates"
   },
   "sram": {
@@ -110,7 +141,9 @@
     "directory_bytes": 7168,
     "max_file_bytes": 65520,
     "save_format": 10,
-    "inline_file_bytes": 47
+    "inline_file_bytes": 47,
+    "replacement_limit": 224,
+    "replacement_journal_body_bytes": 243
   },
   "saves": {
     "demo": {
@@ -185,7 +218,7 @@
     "0.6.5 boot confirmed on physical GBC by user; full hardware functionality pending",
     "No versioned covers for banked files; no double-speed mode",
     "Inline files add payload beyond the block pool; record capacity fixed",
-    "Only publication and overlay commits journaled"
+    "Only bounded replacement, publication and overlay commits journaled"
   ],
   "blank_save": {
     "factory_executable_entries": 49,

@@ -84,3 +84,20 @@ assert invoke('sd_namechar',3,0)==65535
 assert bytes(c.sram)==before
 assert c.irq_count>100
 print('PASS: six real service entry points; both mapper register writes; stack arguments/results; bounds/ownership; independent SRAM/WRAM; forced timer IRQ after every mapped instruction:',c.irq_count)
+# A seventh mapped service runs under a live group, with SRAM bank 0
+# selected on entry. Force an IRQ after each instruction including the
+# fixed SRAM leaf when a data bank is temporarily visible.
+from tests.test_replace import replace
+from tools.save_tool import inspect
+c.bank=0
+c.m[GROUP_ACTIVE]=1
+start=c.irq_count
+c.maps=[]
+assert replace(c,'saved',bytes(range(224)),False)==0
+assert c.wbank==4 and c.maps==[(0x2000,SERVICE_BANK),(0x3000,0),(0x2000,1),(0x3000,0)]
+assert replace(c,'saved',b'conflict',b'wrong')==65533
+assert replace(c,'saved',b'inline',bytes(range(224)))==0
+assert c.wbank==4 and c.irq_count>start
+files,blocks,errors=inspect(c.sram)
+assert not blocks and not errors and next(d for n,_,d in files.values() if n=='saved')==b'inline'
+print('PASS: banked replacement, conflict and reclamation, forced IRQs:',c.irq_count-start)

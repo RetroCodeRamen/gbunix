@@ -1,0 +1,70 @@
+{
+  "0.6.5.8.2.5": {
+    "save": {
+      "instructions": 170458,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 3,
+      "peak_stack_bytes": 66,
+      "output": "Saved."
+    },
+    "cancel": {
+      "instructions": 168818,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 3,
+      "peak_stack_bytes": 66,
+      "output": "Cancelled."
+    },
+    "create": {
+      "instructions": 165887,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 3,
+      "peak_stack_bytes": 66,
+      "output": "Saved."
+    },
+    "reject": {
+      "instructions": 105971,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 3,
+      "peak_stack_bytes": 44,
+      "output": "Not writable text\nExit: 0x02"
+    }
+  },
+  "0.6.5.8.2.6": {
+    "save": {
+      "instructions": 172081,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 3,
+      "peak_stack_bytes": 67,
+      "output": "Saved."
+    },
+    "cancel": {
+      "instructions": 170813,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 3,
+      "peak_stack_bytes": 67,
+      "output": "Cancelled."
+    },
+    "create": {
+      "instructions": 162015,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 3,
+      "peak_stack_bytes": 67,
+      "output": "Saved."
+    },
+    "reject": {
+      "instructions": 107936,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 3,
+      "peak_stack_bytes": 45,
+      "output": "Not writable text\nExit: 0x02"
+    }
+  }
+}

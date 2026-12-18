@@ -1,4 +1,4 @@
-# Factory program catalog — v0.6.5.8.2.5
+# Factory program catalog — v0.6.5.8.2.6
 
 All 49 GBX files are mounted read-only under /usr/bin; writable shadows take precedence. Sizes include the 8-byte GBX header. The catalog is derived from the actual tracked binaries; no separate installation is needed. Multi-bank images and prelinked pairs require standalone recovery (stop background mode first). Single-bank flag 3 can attach as foreground in an existing group; ordinary background spawn accepts flags 0/1 only. Internal diagnostic helpers are not standalone user commands. See [manual](USER-MANUAL.md) and [ABI](ABI.md).
 
@@ -18,9 +18,9 @@ All 49 GBX files are mounted read-only under /usr/bin; writable shadows take pre
 | diagdisk | Internal diagnostic orchestration | 1,779 | 1 | Compact |
 | diagfs | Internal filesystem diagnostic | 371 | 1 | Compact |
 | diagpeer | Internal IPC diagnostic peer | 123 | 1 | Compact |
-| diagsram | Internal mapper diagnostic | 430 | 1 | Compact |
+| diagsram | Internal mapper diagnostic | 431 | 1 | Compact |
 | dirname | Path directory component | 1,198 | 1 | Normal |
-| edit | Text editor | 3,686 | 1 | Compact |
+| edit | Text editor | 3,838 | 1 | Compact |
 | false | Return failure | 543 | 1 | Normal |
 | fardemo | Far-call demonstration | 8,217 | 3 | Normal |
 | filedemo | Native file example | 82 | 1 | Normal |
@@ -42,7 +42,7 @@ All 49 GBX files are mounted read-only under /usr/bin; writable shadows take pre
 | sdstream | SDCC streams example | 3,020 | 1 | Compact |
 | sduniq | SDCC adjacent-line utility | 2,416 | 1 | Compact |
 | sdwc | SDCC word count | 2,180 | 1 | Compact |
-| storcheck | Storage trace | 3,403 | 1 | Group leader |
+| storcheck | Storage trace | 3,404 | 1 | Group leader |
 | streamdemo | C streams example | 3,775 | 1 | Normal |
 | strings | Printable text runs | 2,466 | 1 | Normal |
 | sum | Rotating checksum | 3,080 | 1 | Compact |

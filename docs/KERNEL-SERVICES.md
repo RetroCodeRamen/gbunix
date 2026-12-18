@@ -2,6 +2,10 @@
 
 This slice expands the native kernel without changing GBUFS 10, GBX ABI 4, the 82 fixed public jump slots, the 49 factory executables or the 256 KiB cartridge profile.
 
+## Slice 5 extension
+
+Version 0.6.5.8.2.6 adds a seventh fixed thunk, txn_apply. Its bounded bank-15 routine validates arguments and the redo record, prepares or reapplies at most 224 payload bytes and updates the writable record. Resolution, chain validation and reclamation stay resident. The only additional allowed fixed leaves are checkcache and txn_saveblock. The latter uses fixed blockaddr and saveblock to update a checked SRAM block and returns with SRAM bank zero selected. This filesystem path requires bank zero on entry. It never calls a scheduler, maps another ROM bank or switches WRAM. Timer injection covers the temporary data-bank selection. The original six services and their mapping contract below describe the earlier release. See [durability](DURABILITY.md).
+
 ## Mapping and ownership
 
 At every public ABI entry, resident ROM bank 1 owns 4000–7FFF. MBC5 ROM registers are write-only; the kernel maintains an ownership invariant rather than attempting to read back an unknown mapping. Bank 0 always remains fixed. Bank 15 (physical 3C000–3FFFF) is reserved for executable leaf services, after the RFS1 archive and boot font. The packer refuses an archive/font overlap and the emitter refuses overlapping or overflowing code ranges. Remaining unused banks are not implicitly executable services.

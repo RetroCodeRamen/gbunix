@@ -53,3 +53,20 @@ assert bytes(run(full,'new',[16]*48+[128],'No free blocks'))==bytes(full)
 t=run(full,'small',[128],'Saved.')
 assert contents(t,'small')==b'x'*47
 print('PASS: immutable/virtual/directory rejection, create, cancel, record and block exhaustion, size and text bounds',flush=True)
+
+# Simulate an intervening writer after the editor has loaded its copy.
+# Different bytes with the same length and sum defeat a checksum-only guard.
+class Changed(EditorCPU):
+    def step(self):
+        if self.pc==sym['term_poll'] and self.keys==[128]:
+            self.sram[:]=import_file(blank,'race',b'ba')
+        super().step()
+for initial in (blank,import_file(blank,'race',b'ab')):
+    c=Changed(initial,[16,128]).boot()
+    assert 'File changed' in c.command('edit race'),c.text()
+    assert contents(c.sram,'race')==b'ba' and not inspect(c.sram)[2]
+print('PASS: no stale save over concurrent creation or equal-checksum edits')
+# Exercise both 200-byte buffers at the application-bank limit.
+limit=import_file(blank,'limit',b'x'*200)
+assert contents(run(limit,'limit',[1,32,16,128],'Saved.'),'limit')==b'a'+b'x'*199
+print('PASS: editor at maximum text length')

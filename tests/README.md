@@ -1,5 +1,7 @@
 # Regression tests
 
+Run python3 -m tests.test_compact against the tracked 0.6.5.8.2.6 ROM and the current build. It exercises all 64 stable directory IDs, actual old-kernel cover activation and current boot, malformed records and console output equivalence. tests.test_services also forces timer interrupts during message output and eviction.
+
 Run from the repository root with Python 3:
 
 ```sh

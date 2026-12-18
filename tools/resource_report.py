@@ -9,7 +9,7 @@ sys.path.insert(0,str(ROOT))
 from tools.save_tool import inspect,record,N,ROMRECS
 def main():
  p=argparse.ArgumentParser(description=__doc__)
- p.add_argument('--version',default='0.6.5.8.2.6')
+ p.add_argument('--version',default='0.6.5.8.2.7')
  args=p.parse_args()
  rom=(ROOT/'dist'/f'gbunix-{args.version}.gbc').read_bytes()
  assert len(rom)==(32768<<rom[0x148]) and rom[0x147]==0x1b and rom[0x149]==4

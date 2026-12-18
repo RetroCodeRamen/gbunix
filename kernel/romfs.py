@@ -27,7 +27,7 @@ def build_romfs(g):
  load16(RB);emit(0x19);de(ROM_SIZE//16384);call('cmp16');jnc('factory_rec_bad')
  ld(USRBIN);put(RR+62);ld(1);put(RR+63);jp('factory_rec_done')
  label('factory_rec_bad');zero();put(RR);put(RR+63)
- label('factory_rec_done');hl(RR);emit(0xc1);ret()
+ label('factory_rec_done');hl(RR);emit(0xc1);de(62);ret()
  # Compute physical location from little-endian absolute offset.
  label('factory_location');get(RR+12);put(OFF);get(RR+13);emit(0xe6,63);put(OFF+1)
  get(RR+14);emit(0x6f,0x26,0,0x29,0x29);get(RR+13);emit(0x07,0x07,0xe6,3,0xb5,0x6f);store16(RB);ret()
@@ -69,7 +69,7 @@ def build_romfs_helpers(g):
  # IDX belongs to the directory listing; EXTEND holds the factory ID.
  label('factory_shadow');zero();put(IDX)
  label('factory_shadow_loop');get(IDX);call('record');emit(0x7e,0xb7);jz('factory_shadow_next')
- emit(0xe5);de(62);emit(0x19,0x7e);cp(USRBIN);emit(0xe1);jnz('factory_shadow_next')
+ emit(0xe5);emit(0x19,0x7e);cp(USRBIN);emit(0xe1);jnz('factory_shadow_next')
  de(NAME);call('strcmp');jz('factory_shadow_found')
  label('factory_shadow_next');get(IDX);emit(0x3c);put(IDX);cp(N);jc('factory_shadow_loop');get(EXTEND);ret()
  label('factory_shadow_found');get(IDX);ret()

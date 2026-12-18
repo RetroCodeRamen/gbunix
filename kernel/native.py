@@ -11,7 +11,7 @@ def build_native(g):
  label('app_bare'); hl(CMD); call('strlen'); cp(12); jnc('app_unknown'); hl(CMD); de(NAME); call('copyz'); ld(BIN); put(PARENT); call('lookup'); cp(ROOT); jnz('app_found'); ld(USRBIN); put(PARENT); call('lookup'); cp(ROOT); jz('app_unknown')
  label('app_found'); put(AID); call('type'); cp(1); jnz('app_unknown'); get(AID); cp(N); jc('app_load'); cp(FSTART); jnc('app_load'); # ROM commands may have executable covers; otherwise dispatch immutable implementation.
  call('data'); get(DLENHI); emit(0xb7); jnz('app_magic'); get(DLEN); cp(4); jc('app_builtin'); label('app_magic');  emit(0x2a); cp(71); jnz('app_builtin'); emit(0x2a); cp(66); jnz('app_builtin'); emit(0x7e); cp(88); jz('app_load')
- label('app_builtin'); get(AID); call('record'); de(60); emit(0x19,0x2a,0x66,0x6f,0x7c,0xb5); jz('app_unknown'); emit(0xe9)
+ label('app_builtin'); get(AID); call('legacy_body'); emit(0x2a,0x66,0x6f,0x7c,0xb5); jz('app_unknown'); emit(0xe9)
  label('app_unknown'); printstr('unknown'); ret()
  # Header: GBX, ABI byte 4, payload length LE, extra-bank count and image flags.
  label('app_load'); get(SAFE); emit(0xb7); jnz('app_disabled'); get(JFAULT); emit(0xb7); jnz('app_disabled'); get(ACTIVE); emit(0xb7); jnz('app_disabled'); call('getarg'); de(ARGS); call('copyz'); get(AID); call('openindex'); jc('app_invalid'); put(AFD)

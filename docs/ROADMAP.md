@@ -10,6 +10,7 @@ This structural series follows 0.6.9; historical tags are immutable. See [roadma
 | 0.6.5.8.2.4 | Stack guards and restore validation | Published |
 | 0.6.5.8.2.5 | [Scheduler robustness and process identity](SCHEDULER.md) | Published |
 | 0.6.5.8.2.6 | [Durable file replacement and fault injection](DURABILITY.md) | Published |
+| 0.6.5.8.2.7 | [Resident ROM optimization](ROM-OPTIMIZATION.md) | Published |
 | 0.6.5.8.3 | Init-supervised G-Shell replacement/recovery | Next |
 | 0.6.5.9 | G-Shell scripting, byte-stream pipes, redirection | Planned |
 | Before 0.7 | Physical GBC/flashcart validation and remediation | Required |

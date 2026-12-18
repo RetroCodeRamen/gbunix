@@ -101,3 +101,22 @@ assert c.wbank==4 and c.irq_count>start
 files,blocks,errors=inspect(c.sram)
 assert not blocks and not errors and next(d for n,_,d in files.values() if n=='saved')==b'inline'
 print('PASS: banked replacement, conflict and reclamation, forced IRQs:',c.irq_count-start)
+
+# Force a timer interrupt at every mapped instruction, including ring
+# eviction in the fixed console code and both invalid-index return paths.
+from kernel.messages import MESSAGES
+from kernel.state import CONSOLE_SESSION, SCROLL
+c.bank=13
+start=c.irq_count
+c.m[CONSOLE_SESSION]=1
+c.runfunc('clearout')
+for _ in range(6):
+    c.r[7]=MESSAGES.index('help4text')
+    invoke('message')
+out=bytes(c.m[SCROLL:SCROLL+640])
+assert out.strip()
+for i in (len(MESSAGES),255):
+    c.r[7]=i
+    invoke('message')
+    assert c.m[SCROLL:SCROLL+640]==out
+print('PASS: banked console output, ring eviction and index bounds, forced IRQs:',c.irq_count-start)

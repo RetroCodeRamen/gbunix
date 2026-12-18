@@ -215,3 +215,13 @@ Occupied pool reported its expected skip. Physical GBC tests remain pending.
 Verified 84 compiled jump slots and 49 catalog entries. Independent build
 regenerated every app and hook, both ROMs and both saves, layouts, manifest,
 symbols and resource report byte-for-byte. See DURABILITY.md and benchmarks.
+
+=== 0.6.5.8.2.7 resident ROM optimization ===
+62/62 baseline modules and 63/63 candidate modules passed on Kitsune.
+All 64 immutable IDs, 70 messages, actual prior-ROM cover activation,
+reboot, handler dispatch references, invalid index and pointer rejection.
+Forced timer interruptions during bank-15 mapping 8528 + 12167 + 44678.
+PyBoy observed 40 IRQs across 21 mapped renders. Stack peaks 218/222.
+11 automatic and two simulated interactive diagnostics passed in PyBoy.
+Both save-header profiles passed replacement interruption and reboot tests.
+Compiled jumps 84/84. Factory executables 49/49. See ROM-OPTIMIZATION.md.

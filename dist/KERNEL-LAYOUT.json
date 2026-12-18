@@ -1,23 +1,13 @@
 {
   "fixed": {
     "capacity_bytes": 16048,
-    "emitted_bytes": 15949,
-    "free_bytes": 99,
+    "emitted_bytes": 14055,
+    "free_bytes": 1993,
     "gaps": [
       {
-        "start": "0x1ffc",
-        "end_exclusive": "0x2000",
-        "bytes": 4
-      },
-      {
-        "start": "0x2bfb",
-        "end_exclusive": "0x2c00",
-        "bytes": 5
-      },
-      {
-        "start": "0x2ff7",
+        "start": "0x2a0f",
         "end_exclusive": "0x3000",
-        "bytes": 9
+        "bytes": 1521
       },
       {
         "start": "0x30fc",
@@ -25,22 +15,23 @@
         "bytes": 4
       },
       {
-        "start": "0x3fb3",
+        "start": "0x3e2c",
         "end_exclusive": "0x4000",
-        "bytes": 77
+        "bytes": 468
       }
     ]
   },
   "mapped": {
     "capacity_bytes": 16384,
-    "emitted_bytes": 16326,
-    "free_bytes": 58,
+    "emitted_bytes": 13376,
+    "free_bytes": 3008,
     "gaps": [
       {
-        "start": "0x7fc6",
+        "start": "0x7440",
         "end_exclusive": "0x8000",
-        "bytes": 58
+        "bytes": 3008
       }
-    ]
+    ],
+    "legacy_directory_bytes": 1730
   }
 }

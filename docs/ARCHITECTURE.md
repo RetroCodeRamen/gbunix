@@ -1,6 +1,6 @@
 # Native architecture
 
-GB/UNIX is a native SM83 OS for CGB. Reset/interrupt handlers and fixed services occupy ROM bank 0; additional resident services and legacy records occupy bank 1. The immutable RFS1 archive starts in bank 2. The fixed ROM reader restores kernel mapping after banked reads. Bank 15 contains bounded kernel leaf services entered and left via fixed ROM thunks; the timer interrupt handler is also fixed. Resident bank 1 is restored before the caller resumes. See [banked kernel services](KERNEL-SERVICES.md).
+GB/UNIX is a native SM83 OS for CGB. Reset/interrupt handlers and fixed services occupy ROM bank 0; additional resident services and the [compact immutable directory](ROM-OPTIMIZATION.md) occupy bank 1. The immutable RFS1 archive starts in bank 2. The fixed ROM reader restores kernel mapping after banked reads. Bank 15 contains bounded kernel leaf services entered and left via fixed ROM thunks; the timer interrupt handler is also fixed. Resident bank 1 is restored before the caller resumes. See [banked kernel services](KERNEL-SERVICES.md).
 
 Init selects independent G-Shell GBX or immutable recovery. GBX/4 images execute at D000 in switchable WRAM; 84 slots at 3000–30F9 dispatch system calls. Four cooperative tasks use separate executable banks, descriptor snapshots, mailboxes, generation IDs and terminal ownership. Yield/block/sleep/input waits schedule peers; the 64 Hz timer accounts active ticks and supports a [manual session break](SCHEDULER.md) at sampled native PCs. Scheduling remains cooperative.
 

@@ -3,7 +3,7 @@ from kernel.state import BACKGROUND_ACTIVE
 def build_extensions(g):
  globals().update(g)
  # A = immutable ROM id; calculate additive fingerprint of base text.
- label('basecheck'); call('record'); de(12); emit(0x19,0x0e,0); label('basecheckloop'); emit(0x2a,0xb7); jz('basecheckdone'); emit(0x81,0x4f); jp('basecheckloop'); label('basecheckdone'); emit(0x79); ret()
+ label('basecheck'); call('legacy_text'); emit(0x0e,0); label('basecheckloop'); emit(0x2a,0xb7); jz('basecheckdone'); emit(0x81,0x4f); jp('basecheckloop'); label('basecheckdone'); emit(0x79); ret()
  # validate loaded cover against expected owner, original ROM text, and payload.
  # patch command subcommand parser; shift ARG to target path.
  label('do_patch'); get(BACKGROUND_ACTIVE);emit(0xb7);jnz('bg_restricted'); call('getarg'); emit(0x7d); put(SOURCE); emit(0x7c); put(0xcb10)

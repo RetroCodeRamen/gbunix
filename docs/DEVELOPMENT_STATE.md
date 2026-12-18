@@ -1,6 +1,8 @@
 # GB/UNIX development state
 
-0.6.5.8.2.6 adds [atomic replacement and reset tests](DURABILITY.md), syscall 30F9 and safe SRAM probe locations. GBUFS 10 uses the reserved journal extension. GBX remains at 4. Resident headroom is 99 fixed and 58 mapped bytes. Bank 15 has 15,264 free bytes. Next is 0.6.5.8.3 for supervised G-Shell replacement and recovery.
+0.6.5.8.2.7 [compacts the immutable directory and relocates 70 messages](ROM-OPTIMIZATION.md). Resident free space is 1,993 fixed and 3,008 mapped bytes, with 12,856 free in bank 15. Next is supervised G-Shell recovery.
+
+0.6.5.8.2.6 added [atomic replacement and reset tests](DURABILITY.md), syscall 30F9 and safe SRAM probe locations. GBUFS 10 uses the reserved journal extension. GBX remains at 4. Resident headroom is 99 fixed and 58 mapped bytes. Bank 15 has 15,264 free bytes. Next is 0.6.5.8.3 for supervised G-Shell replacement and recovery.
 
 0.6.5.8.2.5 added [scheduler recovery and process identity](SCHEDULER.md), a checked termination call at 30F6, and manual recovery from native loops. GBX 4 and GBUFS 10 remain in use. Resident ROM has 123 fixed and 180 mapped bytes free.
 

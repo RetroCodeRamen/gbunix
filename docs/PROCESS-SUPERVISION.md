@@ -1,4 +1,4 @@
-# Native process management (0.6.5.8.2.6)
+# Native process management (0.6.5.8.2.7)
 
 Type gbtop in G-Shell. The monitor occupies one existing executable bank as a foreground child. It does not create synthetic workers; launch topworker & in G-Shell for a real workload. B returns to the shell without killing unrelated tasks.
 

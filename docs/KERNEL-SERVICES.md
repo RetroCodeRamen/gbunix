@@ -2,6 +2,10 @@
 
 This slice expands the native kernel without changing GBUFS 10, GBX ABI 4, the 82 fixed public jump slots, the 49 factory executables or the 256 KiB cartridge profile.
 
+## Console extension in 0.6.5.8.2.7
+
+An eighth fixed thunk, message, selects one of 70 NUL-terminated strings in bank 15. A is range checked before the index doubles. The only new permitted fixed target is puts. Its putc, rowaddr and console_evict paths remain entirely in fixed ROM. Input, hooks, scheduling, ROMFS and display refresh are outside this path. The service tail-jumps to puts so RET reaches the fixed restoration path. Invalid indices return without printing. Each call costs four ROM mapper writes and one additional return address. Boot, error recovery for stack and scheduling faults, and IR timing remain resident. See [results](ROM-OPTIMIZATION.md).
+
 ## Slice 5 extension
 
 Version 0.6.5.8.2.6 adds a seventh fixed thunk, txn_apply. Its bounded bank-15 routine validates arguments and the redo record, prepares or reapplies at most 224 payload bytes and updates the writable record. Resolution, chain validation and reclamation stay resident. The only additional allowed fixed leaves are checkcache and txn_saveblock. The latter uses fixed blockaddr and saveblock to update a checked SRAM block and returns with SRAM bank zero selected. This filesystem path requires bank zero on entry. It never calls a scheduler, maps another ROM bank or switches WRAM. Timer injection covers the temporary data-bank selection. The original six services and their mapping contract below describe the earlier release. See [durability](DURABILITY.md).
@@ -17,7 +21,7 @@ The timer vector jumps to clock_irq in fixed ROM. It touches only fixed WRAM and
 ## Service coding contract
 
 - Enter only from bank-1 resident or fixed code with bank 1 mapped. Never enter from an already mapped service, ROM reader, native interrupt or mapper critical section.
-- Service code may call or jump within its own bank, or reference the explicitly audited fixed leaf helpers terminal_owner, sd_result and sd_fail. Their transitive error path remains fixed. No nested mapper call, yield, blocking/input wait that dispatches tasks, native callbacks, ROMFS, scheduler or switchable resident data/code.
+- Service code may call or jump within its own bank, or reference the explicitly audited fixed leaf helpers terminal_owner, sd_result, sd_fail, checkcache, txn_saveblock and puts. Their transitive error path remains fixed. No nested mapper call, yield, blocking/input wait that dispatches tasks, native callbacks, ROMFS, scheduler or switchable resident data/code.
 - The service remains synchronous with a bounded workload; color_render waits for permitted VRAM access as before. Raw numeric control transfers and direct mapper writes are forbidden in service code; the label-fixup validation is not a general machine-code verifier.
 - The assembler validates symbolic references in both directions: private banked targets may be referenced by their own bank or the generated fixed thunks only. Banked code may not reference arbitrary resident targets, including another thunk. The system remains trusted native code, not an MMU or runtime reentrancy sandbox.
 - Distinguish physical ROM offsets from CPU addresses. dist/symbols.txt lists the resident addresses used by the ABI and harness. dist/SERVICE-LAYOUT.json lists bank number, physical offset, exact emission/free bytes and CPU addresses of private symbols. The full ROM checksum covers both resident and service contents.

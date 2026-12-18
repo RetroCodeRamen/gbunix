@@ -5,8 +5,24 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 SIZE=131072; MAP=0x1c10; REC=16; N=112; PATCH=0x1f00; HIST=0x1d10; J=0x1d00
-ROM=(Path(__file__).resolve().parents[1]/'dist'/'gbunix-0.6.5.8.2.6.gbc').read_bytes()
-ROMRECS=[ROM[i:i+64] for i in range(0x4000,0x5000,64) if ROM[i]]
+ROM=(Path(__file__).resolve().parents[1]/'dist'/'gbunix-0.6.5.8.2.7.gbc').read_bytes()
+def decode_rom_records(rom):
+ # Rebuild the historical record view for cover checks without changing SRAM.
+ records=[]
+ empty=0x4400
+ if rom[empty:empty+3]!=bytes(3):raise ValueError('Invalid empty ROM body')
+ cursor=empty+3
+ for i in range(0x4000,empty,16):
+  entry=rom[i:i+16]
+  ptr=int.from_bytes(entry[12:14],'little')
+  if ptr not in (empty,cursor) or not entry[0] or entry[11] or entry[15] not in (1,2):
+   raise ValueError('Invalid ROM directory entry')
+  end=rom.find(b'\0',ptr+2,min(ptr+50,0x8000))
+  if end<0:raise ValueError('Unterminated ROM data')
+  if ptr!=empty:cursor=end+1
+  records.append(entry[:12]+rom[ptr+2:end].ljust(48,b'\0')+rom[ptr:ptr+2]+entry[14:])
+ return records
+ROMRECS=decode_rom_records(ROM)
 def addr(i):return (1+(i-1)//16)*8192+((i-1)%16)*512
 def record(s,i):return s[REC+i*64:REC+(i+1)*64]
 def capacity(s):

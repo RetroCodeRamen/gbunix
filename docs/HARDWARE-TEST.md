@@ -1,4 +1,8 @@
-# Integrated GB/UNIX self-test (0.6.7)
+# Integrated GB/UNIX self-test
+
+See also the [v0.6.5.9.1 save-based qualification kit](HARDWARE-QUALIFICATION.md). Run the full-pool tests on a separate blank save.
+
+## Background from 0.6.7
 
 Boot the normal ROM, type hwtest. No separate ROM or supplied save required. 11 automatic and two interactive checks. 0.6.6 reported GBUFS data and SRAM banks as FAIL on a physical GBC using a Game Boy Pro Max flashcart. Both previously used the same full-pool worker result; cause is not established.
 

@@ -1,0 +1,220 @@
+{
+  "0.6.5.9": {
+    "sdhello": {
+      "instructions": 47531,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 3,
+      "peak_stack_bytes": 22,
+      "output": "Hello from SDCC!"
+    },
+    "procdemo": {
+      "instructions": 116231,
+      "snapshot_written": 68,
+      "snapshot_read": 68,
+      "wram_map_writes": 23,
+      "peak_stack_bytes": 28,
+      "output": "P1: start\nP2: start\nP1: reply 43\nP2: exit\nP1: peer exit 7"
+    },
+    "gsh pwd": {
+      "instructions": 8588,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 2,
+      "peak_stack_bytes": 39
+    },
+    "gsh echo hello world": {
+      "instructions": 10693,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 2,
+      "peak_stack_bytes": 41
+    },
+    "gsh ls /home": {
+      "instructions": 14837,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 2,
+      "peak_stack_bytes": 39
+    },
+    "gsh cat sample.txt": {
+      "instructions": 18260,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 2,
+      "peak_stack_bytes": 39
+    },
+    "gsh sdhello": {
+      "instructions": 55536,
+      "snapshot_written": 37,
+      "snapshot_read": 37,
+      "wram_map_writes": 13,
+      "peak_stack_bytes": 43
+    },
+    "gsh sdargs alpha beta": {
+      "instructions": 65910,
+      "snapshot_written": 37,
+      "snapshot_read": 37,
+      "wram_map_writes": 13,
+      "peak_stack_bytes": 47
+    },
+    "gsh missing": {
+      "instructions": 47159,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 2,
+      "peak_stack_bytes": 45
+    },
+    "gsh clear": {
+      "instructions": 12211,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 2,
+      "peak_stack_bytes": 35
+    },
+    "gsh ls /usr/bin": {
+      "instructions": 281876,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 2,
+      "peak_stack_bytes": 41
+    },
+    "gbtop first draw": {
+      "instructions": 142311,
+      "snapshot_written": 37,
+      "snapshot_read": 0,
+      "wram_map_writes": 115,
+      "peak_stack_bytes": 57
+    },
+    "gbtop steady sample 1": {
+      "instructions": 54079,
+      "snapshot_written": 30,
+      "snapshot_read": 30,
+      "wram_map_writes": 33,
+      "peak_stack_bytes": 57
+    },
+    "gbtop steady sample 2": {
+      "instructions": 54079,
+      "snapshot_written": 30,
+      "snapshot_read": 30,
+      "wram_map_writes": 33,
+      "peak_stack_bytes": 57
+    },
+    "gbtop steady sample 3": {
+      "instructions": 59707,
+      "snapshot_written": 59,
+      "snapshot_read": 59,
+      "wram_map_writes": 36,
+      "peak_stack_bytes": 57
+    }
+  },
+  "0.6.5.9.1": {
+    "sdhello": {
+      "instructions": 29560,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 3,
+      "peak_stack_bytes": 22,
+      "output": "Hello from SDCC!"
+    },
+    "procdemo": {
+      "instructions": 99173,
+      "snapshot_written": 68,
+      "snapshot_read": 68,
+      "wram_map_writes": 23,
+      "peak_stack_bytes": 28,
+      "output": "P1: start\nP2: start\nP1: reply 43\nP2: exit\nP1: peer exit 7"
+    },
+    "gsh pwd": {
+      "instructions": 8588,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 2,
+      "peak_stack_bytes": 39
+    },
+    "gsh echo hello world": {
+      "instructions": 10693,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 2,
+      "peak_stack_bytes": 41
+    },
+    "gsh ls /home": {
+      "instructions": 14649,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 2,
+      "peak_stack_bytes": 41
+    },
+    "gsh cat sample.txt": {
+      "instructions": 18249,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 2,
+      "peak_stack_bytes": 39
+    },
+    "gsh sdhello": {
+      "instructions": 36280,
+      "snapshot_written": 37,
+      "snapshot_read": 37,
+      "wram_map_writes": 13,
+      "peak_stack_bytes": 45
+    },
+    "gsh sdargs alpha beta": {
+      "instructions": 46694,
+      "snapshot_written": 37,
+      "snapshot_read": 37,
+      "wram_map_writes": 13,
+      "peak_stack_bytes": 47
+    },
+    "gsh missing": {
+      "instructions": 16881,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 2,
+      "peak_stack_bytes": 45
+    },
+    "gsh clear": {
+      "instructions": 12211,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 2,
+      "peak_stack_bytes": 35
+    },
+    "gsh ls /usr/bin": {
+      "instructions": 111010,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 2,
+      "peak_stack_bytes": 43
+    },
+    "gbtop first draw": {
+      "instructions": 126472,
+      "snapshot_written": 37,
+      "snapshot_read": 0,
+      "wram_map_writes": 115,
+      "peak_stack_bytes": 57
+    },
+    "gbtop steady sample 1": {
+      "instructions": 54079,
+      "snapshot_written": 30,
+      "snapshot_read": 30,
+      "wram_map_writes": 33,
+      "peak_stack_bytes": 57
+    },
+    "gbtop steady sample 2": {
+      "instructions": 54079,
+      "snapshot_written": 30,
+      "snapshot_read": 30,
+      "wram_map_writes": 33,
+      "peak_stack_bytes": 57
+    },
+    "gbtop steady sample 3": {
+      "instructions": 59707,
+      "snapshot_written": 59,
+      "snapshot_read": 59,
+      "wram_map_writes": 36,
+      "peak_stack_bytes": 57
+    }
+  }
+}

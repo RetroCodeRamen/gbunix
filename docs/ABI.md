@@ -1,6 +1,6 @@
 # GB/UNIX native ABI — current reference
 
-**Release v0.6.5.9 · GBX ABI 4 · 89 fixed jump-table entries · GBUFS 10**
+**Release v0.6.5.9.1 · GBX ABI 4 · 89 fixed jump-table entries · GBUFS 10**
 
 This is the original GB/UNIX ABI, not Unix/FUZIX binary compatibility. Prior alpha contracts are preserved in [ABI history](ABI-HISTORY.md). The current source, headers and tagged binary are authoritative; compatibility before 1.0 is not guaranteed.
 

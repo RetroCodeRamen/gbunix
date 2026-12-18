@@ -1,6 +1,6 @@
 # GB/UNIX User Manual
 
-**Edition 1 · Alpha v0.6.5.9 · Game Boy Color**
+**Edition 1 · Alpha v0.6.5.9.1 · Game Boy Color**
 
 GB/UNIX is an original native, Unix-inspired operating system for the Game Boy Color, not Linux or a desktop simulator. This manual describes the released software. Keep backups: this is experimental alpha software.
 
@@ -21,7 +21,7 @@ GB/UNIX is an original native, Unix-inspired operating system for the Game Boy C
 
 ## 1. Getting started
 
-Download from the [release page](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.6.5.9). Choose the standard .gbc file for normal 128 KiB-header operation, or -32k.gbc for flashcarts requiring a 32 KiB save header. Both contain the same OS and 49 factory GBX programs. The 256 KiB ROM requires CGB mode and compatible MBC5 ROM and battery-save mapping.
+Download from the [release page](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.6.5.9.1). Choose the standard .gbc file for normal 128 KiB-header operation, or -32k.gbc for flashcarts requiring a 32 KiB save header. Both contain the same OS and 49 factory GBX programs. The 256 KiB ROM requires CGB mode and compatible MBC5 ROM and battery-save mapping.
 
 **Emulator:** select Game Boy Color mode and load the ROM with a fresh battery save. The optional demo and full saves are 128 KiB raw battery images, not emulator save states; use only with full geometry. Close the emulator before replacing a save. Match its battery filename (often ROM basename + .sav; some use .ram). Never reuse emulator snapshots with a different ROM.
 
@@ -160,7 +160,7 @@ jobs
 gbtop
 ```
 
-![GBTop on v0.6.5.9](screenshots/0.6.5.9/gbtop.png)
+![GBTop on v0.6.5.9.1](screenshots/0.6.5.9.1/gbtop.png)
 
 GBTop displays real PIDs, parents, states, names, sampled CPU share/ticks/dispatches, memory roles and selected path or exit status. A worker continues running while G-Shell waits for input.
 
@@ -234,6 +234,12 @@ Enter exit to use recovery df and stat. Storage can run out of directory records
 | 128 KiB | 240 | 120,960 B |
 
 There are 112 writable records total; fresh storage uses one for /home. Inline files up to 47 bytes use no data block. Maximum ordinary file is 65,520 bytes, additionally constrained by actual free capacity.
+
+### Hardware qualification
+
+For the [hardware kit](HARDWARE-QUALIFICATION.md), start from the correct disposable test save. Run `sh qa`, wait for QA COMPLETE, then type `exit`. Let the flashcart persist the save. Boot cold, run `sh check` and look for CHECK COMPLETE. Exit again before exporting a copy for offline inspection. A passing script alone cannot establish that a power cycle occurred.
+
+### Storage and interactive diagnostics
 
 Use a **fresh disposable save** for diagnostics. Run hwtest in G-Shell or recovery, with no background workers. Follow palette prompts (A pass, B fail, Start skip), then press all eight buttons, Start last. Photograph the final report including F/R/P/S. B returns to shell. Run storcheck separately on another fresh save; A or Right switches between raw SRAM mapping and filesystem trace, B exits. Both create scratch files and may overwrite their reserved names. Occupied pools cause SKIP, not a pass or a failure. Raw probes are not exhaustive tests of SRAM. See [hardware self-test](HARDWARE-TEST.md) and [storage trace](STORAGE-TRACE.md).
 

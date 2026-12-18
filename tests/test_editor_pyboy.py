@@ -9,7 +9,7 @@ from tools.capture_screenshots import tiles,wait,type_command,shell_has
 s=CPU().boot().sram
 for i in range(1,112):s=import_file(s,'f%03d'%i,b'x'*47 if i==47 else b'abc')
 with TemporaryDirectory() as tmp:
-    rom=Path(tmp)/'editor.gbc';shutil.copyfile('dist/gbunix-0.6.5.9.gbc',rom)
+    rom=Path(tmp)/'editor.gbc';shutil.copyfile('dist/gbunix-0.6.5.9.1.gbc',rom)
     save=Path(str(rom)+'.ram');save.write_bytes(s)
     g=PyBoy(str(rom),window='null',cgb=True,sound_emulated=False)
     try:

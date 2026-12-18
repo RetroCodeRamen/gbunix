@@ -65,11 +65,3 @@ def build_romfs_helpers(g):
   get(0xcab4+i);cp(v);jnz('factory_init_done')
  ld(1);put(0xc6e1)
  label('factory_init_done');ret()
- # Return current factory ID when not shadowed; otherwise return SRAM ID.
- # IDX belongs to the directory listing; EXTEND holds the factory ID.
- label('factory_shadow');zero();put(IDX)
- label('factory_shadow_loop');get(IDX);call('record');emit(0x7e,0xb7);jz('factory_shadow_next')
- emit(0xe5);emit(0x19,0x7e);cp(USRBIN);emit(0xe1);jnz('factory_shadow_next')
- de(NAME);call('strcmp');jz('factory_shadow_found')
- label('factory_shadow_next');get(IDX);emit(0x3c);put(IDX);cp(N);jc('factory_shadow_loop');get(EXTEND);ret()
- label('factory_shadow_found');get(IDX);ret()

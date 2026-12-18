@@ -1,4 +1,4 @@
-# Init and the replaceable boot environment (0.6.5.9)
+# Init and the replaceable boot environment (0.6.5.9.1)
 
 The ROM kernel starts a separate init component after SRAM geometry detection, journal replay, recovery checks, filesystem initialization and LCD setup. Init occupies no task slot, validates a configured GBX through the existing loader and hands over to it. The root shell is PID 1 in group mode. Init resumes when the native session returns and never repeatedly restarts a failing shell.
 

@@ -11,16 +11,41 @@ import json
 validate()
 ROM_SIZE,_,FACTORY_MANIFEST=plan(P/"apps")
 R=bytearray([0]*ROM_SIZE); pc=0x150; labels={}; fix=[]; occupied=bytearray(ROM_SIZE)
+# Size first with absolute jumps. Only symbolic jumps within a contiguous
+# emission section may shrink. Keep ABI slots, interrupt vector, timing
+# sensitive extensions (including IR) and service code in their original form.
+sizing=globals().get('_sizing',False)
+if not sizing:
+ import runpy
+ plan_result=runpy.run_module('kernel.build',init_globals={'_sizing':True})
+ short=plan_result['eligible']
+branches=[]
+section=0
+sections={}
+relative={}
 def org(x):
- global pc; pc=x
+ global pc,section
+ section+=1
+ pc=x
 def label(n):
- assert n not in labels,n; labels[n]=pc
+ assert n not in labels,n; labels[n]=pc; sections[n]=section
 def emit(*v):
  global pc; end=pc+len(v); assert (end<=32768 or SERVICE_OFFSET<=pc<end<=SERVICE_OFFSET+SERVICE_CAPACITY) and not any(occupied[pc:end]),f"ROM emission overlap at {pc:04x}..{end:04x}"; occupied[pc:end]=bytes([1])*len(v); R[pc:end]=bytes(v); pc=end
 def word(v):
  if isinstance(v,str): fix.append((pc,v)); emit(0,0)
  else: emit(v&255,v>>8)
-def op16(o,v): emit(o); word(v)
+JR={0xc3:0x18,0xc2:0x20,0xca:0x28,0xd2:0x30,0xda:0x38}
+def op16(o,v):
+ if o in JR and isinstance(v,str):
+  idx=len(branches)
+  branches.append((section,pc,o,v))
+  if not sizing and idx in short:
+   assert short[idx]==(section,o,v)
+   relative[pc+1]=section
+   fix.append((pc+1,v))
+   emit(JR[o],0)
+   return
+ emit(o); word(v)
 def jp(n): op16(0xc3,n)
 def jz(n): op16(0xca,n)
 def jnz(n): op16(0xc2,n)
@@ -62,7 +87,7 @@ def node(name,parent=ROOT,kind=2,text=''):
  i=N+len(romnodes); romnodes.append((name,parent,kind,text)); return i
 BIN=node('bin'); BOOT=node('boot'); LIB=node('lib'); ETC=node('etc'); USR=node('usr'); USRBIN=node('bin',USR); DEV=node('dev'); PROC=node('proc')
 for command in COMMANDS: node(command,BIN,1,'builtin '+command)
-node('version',BOOT,1,'GB/UNIX 0.6.5.9')
+node('version',BOOT,1,'GB/UNIX 0.6.5.9.1')
 node('kernel.info',BOOT,1,'SM83 ROM kernel; ABI 4')
 node('abi',LIB,1,'CALL $3000; 82 entry points; ABI 4')
 node('README',DEV,1,'Character devices: null, zero.')
@@ -139,7 +164,31 @@ label('writable_parent'); get(PARENT); cp(ROOT); jz('parentok'); cp(N); jc('pare
 # FD write policy: reject ROM before any offset or payload changes.
 label('fdwritable'); get(JFAULT); emit(0xb7); jnz('syserr'); call('fdget'); jc('syserr'); emit(0x23,0x7e); cp(N); jnc('syserr'); emit(0xb7); ret()
 # Lookup NAME within PARENT. A=index or 255; HL record on success.
-label('lookup'); zero(); put(IDX); label('lookloop'); get(IDX); call('record'); emit(0x7e,0xb7); jz('looknext'); emit(0xe5); emit(0x19,0x46); get(PARENT); emit(0xb8,0xe1); jnz('looknext'); de(NAME); emit(0xe5); call('strcmp'); emit(0xe1); jz('lookfound'); label('looknext'); get(IDX); emit(0x3c); put(IDX); cp(FSTART); jnz('look_limit'); get(PARENT); cp(USRBIN); jnz('look_miss'); get(IDX); label('look_limit'); cp(TOTAL); jc('lookloop'); label('look_miss'); ld(ROOT); ret(); label('lookfound'); get(IDX); ret()
+# Search the 64-byte SRAM records once. B is the ID, C the first name
+# byte. Comparing parent and full name is only necessary for candidates.
+# Listing shares this walk to suppress writable shadows without touching IDX.
+label('lookup_sram'); get(NAME); emit(0x4f,0x06,0); hl(REC); de(64)
+label('sram_candidate'); emit(0x79,0xbe); jnz('sram_next')
+emit(0xe5); de(62); emit(0x19); get(PARENT); emit(0xbe,0xe1); jnz('sram_skip')
+emit(0xe5); de(NAME); call('strcmp'); emit(0xe1,0x78,0xc8)
+label('sram_skip'); de(64)
+label('sram_next'); emit(0x19,0x04,0x78); cp(N); jc('sram_candidate')
+ld(ROOT); ret()
+label('lookup'); call('lookup_sram'); cp(ROOT); emit(0xc0)
+ld(N); label('lookloop'); put(IDX); call('record'); get(NAME); emit(0xbe); jnz('looknext')
+emit(0xe5,0x19); get(PARENT); emit(0xbe,0xe1); jnz('looknext')
+de(NAME); call('strcmp'); jz('lookfound')
+label('looknext'); get(IDX); emit(0x3c); cp(FSTART); jc('lookloop')
+# Factory records all live under /usr/bin. A build-time first-byte index
+# skips impossible matches. Always validate the real record before use.
+get(PARENT); cp(USRBIN); jnz('look_miss')
+hl('factory_initials'); emit(0x06,FSTART)
+label('factory_candidate'); get(NAME); emit(0xbe); jnz('factory_next')
+emit(0xe5,0x78); call('record'); de(NAME); call('strcmp'); emit(0xe1,0x78,0xc8)
+label('factory_next'); emit(0x23,0x04,0x78); cp(TOTAL); jc('factory_candidate')
+label('look_miss'); ld(ROOT); ret()
+label('lookfound'); get(IDX); ret()
+label('factory_initials'); emit(*(ord(f['name'][0]) for f in FACTORY_MANIFEST['files']))
 # A=index -> A=type or 2 for root.
 label('type'); cp(ROOT); jz('typeroot'); call('record'); emit(0x19,0x23,0x7e); ret(); label('typeroot'); ld(2); ret()
 label('parentof'); cp(ROOT); jz('parentroot'); call('record'); emit(0x19,0x7e); ret(); label('parentroot'); ld(ROOT); ret()
@@ -163,7 +212,18 @@ label('do_cd'); call('getarg'); call('resolve'); jc('notfound'); put(TARGET); ca
 label('do_pwd'); label('console_pwd'); get(CWD); cp(ROOT); jnz('pwdchild'); ld(47); call('putc'); ret(); label('pwdchild'); call('printpath'); ret()
 label('printpath'); cp(ROOT); jz('pathdone'); put(TARGET); emit(0x47); emit(0xc5); call('parentof'); call('printpath'); ld(47); call('putc'); emit(0xc1,0x78); call('record'); call('puts'); label('pathdone'); ret()
 label('do_ls'); call('getarg'); call('resolve'); jc('notfound'); call('console_list_index'); jnc('ls_shell_ok'); jp('notdir'); label('ls_shell_ok'); ret(); label('console_list'); call('resolve'); jc('syserr'); label('console_list_index'); put(TARGET); call('type'); cp(2); jnz('syserr'); get(TARGET); put(PARENT); zero(); put(COUNT); put(IDX)
-label('lsloop'); get(IDX); call('record'); emit(0x7e,0xb7); jz('lsnext'); emit(0xe5); emit(0x19,0x46); get(PARENT); emit(0xb8,0xe1); jnz('lsnext'); get(IDX); cp(N); jc('lsvisible'); get(PARENT); cp(ROOT); jz('lsmerged'); cp(USRBIN); jnz('lsvisible'); label('lsmerged'); get(IDX); put(EXTEND); call('record'); de(NAME); call('copyz'); get(EXTEND); cp(FSTART); jc('ls_legacy_lookup'); call('factory_shadow'); jp('ls_lookup_done'); label('ls_legacy_lookup'); call('lookup'); label('ls_lookup_done'); emit(0x47); get(EXTEND); put(IDX); emit(0xb8); jnz('lsnext'); call('record'); jp('lsprint'); label('lsvisible'); get(IDX); call('record'); label('lsprint'); get(COUNT); cp(255); jnz('ls_emit'); zero(); ret(); label('ls_emit'); emit(0x3c); put(COUNT); call('puts'); get(IDX); call('type'); cp(2); jnz('lsline'); ld(47); call('putc'); label('lsline'); ld(10); call('putc'); label('lsnext'); get(IDX); emit(0x3c); put(IDX); cp(FSTART); jnz('ls_limit'); get(PARENT); cp(USRBIN); jnz('ls_finish'); get(IDX); label('ls_limit'); cp(TOTAL); jc('lsloop'); label('ls_finish'); get(COUNT); cp(255); jnz('ls_count'); emit(0x37); ret(); label('ls_count'); emit(0xb7); jnz('lsdone'); printstr('empty'); label('lsdone'); zero(); ret()
+# Keep the validated record across shadow checks. No second ROMFS
+# mapping is needed to obtain its name or type. NAME is shared scratch.
+label('lsloop'); get(IDX); call('record'); emit(0x7e,0xb7); jz('lsnext')
+emit(0xe5,0x19); get(PARENT); emit(0xbe,0xe1); jnz('lsnext')
+get(IDX); cp(N); jc('lsvisible'); get(PARENT); cp(ROOT); jz('lsmerged'); cp(USRBIN); jnz('lsvisible')
+label('lsmerged'); emit(0xe5,0xd5); de(NAME); call('copyz'); call('lookup_sram')
+emit(0xd1,0xe1); cp(ROOT); jnz('lsnext')
+label('lsvisible'); get(COUNT); cp(255); jnz('ls_emit'); zero(); ret()
+label('ls_emit'); emit(0x3c); put(COUNT)
+emit(0xe5,0x19,0x23,0x7e,0xe1,0xf5); call('puts'); emit(0xf1); cp(2); jnz('lsline')
+ld(47); call('putc'); label('lsline'); ld(10); call('putc')
+label('lsnext'); get(IDX); emit(0x3c); put(IDX); cp(FSTART); jnz('ls_limit'); get(PARENT); cp(USRBIN); jnz('ls_finish'); get(IDX); label('ls_limit'); cp(TOTAL); jc('lsloop'); label('ls_finish'); get(COUNT); cp(255); jnz('ls_count'); emit(0x37); ret(); label('ls_count'); emit(0xb7); jnz('lsdone'); printstr('empty'); label('lsdone'); zero(); ret()
 label('do_mkdir'); get(JFAULT); emit(0xb7); jnz('historyblocked'); call('getarg'); emit(0x7e,0xb7); jz('badname'); call('resolve'); jnc('exists'); get(TMP); cp(1); jnz('badname'); call('writable_parent'); jc('readonly'); ld(2); put(OP); call('create'); jc('full'); printstr('saved'); ret()
 label('do_rm'); get(BACKGROUND_ACTIVE);emit(0xb7);jnz('bg_restricted'); get(JFAULT); emit(0xb7); jnz('historyblocked'); call('getarg'); call('resolve'); jc('notfound'); cp(ROOT); jz('isdir'); cp(N); jnc('readonly'); put(TARGET); call('type'); cp(1); jnz('isdir'); jp('remove')
 label('do_rmdir'); get(BACKGROUND_ACTIVE);emit(0xb7);jnz('bg_restricted'); get(JFAULT); emit(0xb7); jnz('historyblocked'); call('getarg'); call('resolve'); jc('notfound'); cp(ROOT); jz('busy'); cp(4); jz('busy'); cp(N); jnc('readonly'); put(TARGET); emit(0x47); get(CWD); emit(0xb8); jz('busy'); get(TARGET); call('type'); cp(2); jnz('notdir'); zero(); put(IDX)
@@ -220,7 +280,7 @@ from kernel.extensions import build_extensions
 resume_pc=pc; org(0x3140); build_extensions(globals()); assert pc<0x4000,hex(pc); extensions_end=pc; org(resume_pc)
 # Static strings.
 for n,s in {
-'oldsave1':'Save/RAM mismatch.', 'oldsave2':'Use a fresh save.', 'oldsave3':'Old data unchanged.', 'banner':'GB/UNIX 0.6.5.9','rule':'-------------------',
+'oldsave1':'Save/RAM mismatch.', 'oldsave2':'Use a fresh save.', 'oldsave3':'Old data unchanged.', 'banner':'GB/UNIX 0.6.5.9.1','rule':'-------------------',
 'controls1':'A:TYPE B:DEL ST:RUN','controls2':'SEL:PAGE B+UD:SCROL',
 'status0':'[abc]  KEYBOARD     ','status1':'[ABC]  KEYBOARD     ','status2':'[!?#]  KEYBOARD     ',
 'keys0':'qwertyuiop'+'asdfghjkl '+'zxcvbnm.,/'+'1234567890',
@@ -228,7 +288,7 @@ for n,s in {
 'keys2':'!@#$%^&*()'+'-_=+[]{}; '+'\'":<>?\\|`~'+'0123456789',
 'welcome':'GB/UNIX ready.\nType help or help3.\nROM + SRAM VFS.\nD-pad selects keys.\nB+UP/DN scroll.\nSTART runs command.',
 'helptext':'ls cat PATH rm PATH\nwrite PATH TEXT\ntouch PATH/run PATH\necho TEXT pwd mem\nstat ver clear abi\nhelp2: directories\nSTART runs command',
-'homestr':'home','dot':'.','dotdot':'..','abitext':'ABI 4: CALL $3000\nOpen/read/write\nClose/end/truncate\nCreate/mkdir/chdir\nSee SDK document.','help2text':'cd PATH / pwd\nmkdir PATH / rmdir\nappend PATH TEXT\nls [PATH] / abi\nPaths: / . ..\nstat mem ver clear', 'notdirtext':'Not a directory.','isdirtext':'Is a directory.','existtext':'Already exists.','busytext':'Directory busy.','notemptytext':'Directory not empty.','memtext':'CGB WRAM: 32 KiB\ncat /proc/meminfo\nfor cartridge RAM','vertext':'GB/UNIX 0.6.5.9\nSM83 native kernel\nUnix-inspired shell','unknown':'Unknown command.\nType help.','empty':'(empty)','removed':'Removed.','missing':'File not found.','badnametext':'Invalid path/name.\nName max 11 chars.','fulltext':'File slots full.' ,'readonlytext':'Read-only ROM.','scriptlongtext':'Script command >37B.','renamed':'Renamed.','romruntext':'ROM command record.\nUse command name.','mounttext':'ROM: /bin /boot /lib\nROM: /dev /proc\nSRAM: /home /etc\nSRAM: /usr /usr/bin\nRoot: merged','help3text':'mount: storage map\nls /dev /proc\ncat /proc/meminfo\nps: process table\nFiles: chained blocks\nhelp4: patch / IR'  ,'help4text':'patch stage DST SRC\npatch commit PATH\npatch history PATH\npatch rollback P N\npatch restore PATH\npatch safe / normal\nir send/recv FILE\ndf: block usage\nhelp5: native apps','saved':'Saved.','nested':'Nested run blocked.','stattext':'/112 records used.\nNames: 11 chars max.\nData: up to 65520B.'}.items(): string(n,s)
+'homestr':'home','dot':'.','dotdot':'..','abitext':'ABI 4: CALL $3000\nOpen/read/write\nClose/end/truncate\nCreate/mkdir/chdir\nSee SDK document.','help2text':'cd PATH / pwd\nmkdir PATH / rmdir\nappend PATH TEXT\nls [PATH] / abi\nPaths: / . ..\nstat mem ver clear', 'notdirtext':'Not a directory.','isdirtext':'Is a directory.','existtext':'Already exists.','busytext':'Directory busy.','notemptytext':'Directory not empty.','memtext':'CGB WRAM: 32 KiB\ncat /proc/meminfo\nfor cartridge RAM','vertext':'GB/UNIX 0.6.5.9.1\nSM83 native kernel\nUnix-inspired shell','unknown':'Unknown command.\nType help.','empty':'(empty)','removed':'Removed.','missing':'File not found.','badnametext':'Invalid path/name.\nName max 11 chars.','fulltext':'File slots full.' ,'readonlytext':'Read-only ROM.','scriptlongtext':'Script command >37B.','renamed':'Renamed.','romruntext':'ROM command record.\nUse command name.','mounttext':'ROM: /bin /boot /lib\nROM: /dev /proc\nSRAM: /home /etc\nSRAM: /usr /usr/bin\nRoot: merged','help3text':'mount: storage map\nls /dev /proc\ncat /proc/meminfo\nps: process table\nFiles: chained blocks\nhelp4: patch / IR'  ,'help4text':'patch stage DST SRC\npatch commit PATH\npatch history PATH\npatch rollback P N\npatch restore PATH\npatch safe / normal\nir send/recv FILE\ndf: block usage\nhelp5: native apps','saved':'Saved.','nested':'Nested run blocked.','stattext':'/112 records used.\nNames: 11 chars max.\nData: up to 65520B.'}.items(): string(n,s)
 from kernel.sram_geometry import build_sram_geometry; build_sram_geometry(globals())
 from kernel.blocking import build_blocking; build_blocking(globals()); from kernel.stdin import build_readline; build_readline(globals()); from kernel.init import build_init; build_init(globals()); from kernel.supervisor import build_supervisor; build_supervisor(globals()); from kernel.spawn import build_spawn_identity; build_spawn_identity(globals()); from kernel.clock import build_clock_irq; build_clock_irq(globals()); from kernel.processes import build_slot_checks; build_slot_checks(globals(),0); fixed_cursor=pc
 # Immutable IDs have a 16-byte index and a tightly packed body pool.
@@ -271,7 +331,20 @@ assert SERVICE_OFFSET<service_end<=SERVICE_OFFSET+SERVICE_CAPACITY
 validate_references(fix,labels,SERVICE_OFFSET,service_end,thunk_start,thunk_end)
 def cpuaddr(addr):
  return addr if addr<0x8000 else 0x4000+(addr-SERVICE_OFFSET)
-for p,n in fix: R[p:p+2]=struct.pack('<H',cpuaddr(labels[n]))
+if sizing:
+ eligible={i:(sec,op,name) for i,(sec,pos,op,name) in enumerate(branches)
+           if sec==sections[name] and 0x150<=pos<0x8000 and not 0x3000<=pos<extensions_end
+           and not name.startswith(('clock_','break_','stack_irq','ir_'))
+           and -128<=labels[name]-pos-2<=127}
+else:
+ assert len(relative)==len(short)
+ for p,n in fix:
+  if p in relative:
+   delta=labels[n]-p-1
+   assert sections[n]==relative[p] and -128<=delta<=127,(n,delta)
+   R[p]=delta&255
+  else:
+   R[p:p+2]=struct.pack('<H',cpuaddr(labels[n]))
 # Exact emitter occupancy (includes resident tables, excludes post-written cartridge header).
 def layout():
  out={}
@@ -285,22 +358,24 @@ def layout():
   out[name]={'capacity_bytes':end-start,'emitted_bytes':sum(occupied[start:end]),'free_bytes':sum(g['bytes'] for g in free),'gaps':free}
  out['mapped']['legacy_directory_bytes']=legacy_end-0x4000
  return out
-(DIST/'KERNEL-LAYOUT.json').write_text(json.dumps(layout(),indent=2)+'\n')
-# Pack actual factory payload after the fixed kernel banks.
-service_bytes=bytes(R[SERVICE_OFFSET:service_end])
-(DIST/'SERVICE-LAYOUT.json').write_text(json.dumps({'bank':SERVICE_OFFSET//16384,'offset':SERVICE_OFFSET,'emitted_bytes':len(service_bytes),'free_bytes':SERVICE_CAPACITY-len(service_bytes),'symbols':{k:cpuaddr(v) for k,v in labels.items() if v>=SERVICE_OFFSET}},indent=2)+'\n')
-R,manifest=pack(R[:32768],P/"apps",service_bytes)
-assert len(R)==ROM_SIZE
-(DIST/"ROM-MANIFEST.json").write_text(json.dumps(manifest,indent=2)+"\n")
-# Cartridge header: MBC5+RAM+battery, CGB only.
-R[0x100:0x104]=bytes([0,0xc3,0x50,0x01]); R[0x104:0x134]=bytes.fromhex('CEED6666CC0D000B03730083000C000D0008111F8889000EDCCC6EE6DDDDD999BBBB67636E0EECCCDDDC999FBBB9333E')
-R[0x134:0x143]=b'GBUNIX ALPHA'.ljust(15,b'\0'); R[0x143]=0xc0; R[0x146]=0; R[0x147]=0x1b; R[0x148]=(len(R)//32768).bit_length()-1; R[0x149]=4; R[0x14a]=1; R[0x14b]=0x33; R[0x144:0x146]=b'00'; R[0x14c]=8
-R[0x14d]=(-sum(R[0x134:0x14d])-25)&255; total=(sum(R)-R[0x14e]-R[0x14f])&65535; R[0x14e:0x150]=struct.pack('>H',total)
-(DIST/'gbunix-0.6.5.9.gbc').write_bytes(R); (DIST/'symbols.txt').write_text('\n'.join(f'{v:04x} {k}' for k,v in labels.items() if v<0x8000)+'\n'); print('Built',len(R),'bytes')
+if not sizing:
+ print('Short resident branches:',len(relative))
+ (DIST/'KERNEL-LAYOUT.json').write_text(json.dumps(layout(),indent=2)+'\n')
+ # Pack actual factory payload after the fixed kernel banks.
+ service_bytes=bytes(R[SERVICE_OFFSET:service_end])
+ (DIST/'SERVICE-LAYOUT.json').write_text(json.dumps({'bank':SERVICE_OFFSET//16384,'offset':SERVICE_OFFSET,'emitted_bytes':len(service_bytes),'free_bytes':SERVICE_CAPACITY-len(service_bytes),'symbols':{k:cpuaddr(v) for k,v in labels.items() if v>=SERVICE_OFFSET}},indent=2)+'\n')
+ R,manifest=pack(R[:32768],P/"apps",service_bytes)
+ assert len(R)==ROM_SIZE
+ (DIST/"ROM-MANIFEST.json").write_text(json.dumps(manifest,indent=2)+"\n")
+ # Cartridge header: MBC5+RAM+battery, CGB only.
+ R[0x100:0x104]=bytes([0,0xc3,0x50,0x01]); R[0x104:0x134]=bytes.fromhex('CEED6666CC0D000B03730083000C000D0008111F8889000EDCCC6EE6DDDDD999BBBB67636E0EECCCDDDC999FBBB9333E')
+ R[0x134:0x143]=b'GBUNIX ALPHA'.ljust(15,b'\0'); R[0x143]=0xc0; R[0x146]=0; R[0x147]=0x1b; R[0x148]=(len(R)//32768).bit_length()-1; R[0x149]=4; R[0x14a]=1; R[0x14b]=0x33; R[0x144:0x146]=b'00'; R[0x14c]=8
+ R[0x14d]=(-sum(R[0x134:0x14d])-25)&255; total=(sum(R)-R[0x14e]-R[0x14f])&65535; R[0x14e:0x150]=struct.pack('>H',total)
+ (DIST/'gbunix-0.6.5.9.1.gbc').write_bytes(R); (DIST/'symbols.txt').write_text('\n'.join(f'{v:04x} {k}' for k,v in labels.items() if v<0x8000)+'\n'); print('Built',len(R),'bytes')
 
-# Optional explicit 32 KiB save-header profile. Identical kernel and factory archive.
-small=bytearray(R);small[0x149]=3
-small[0x14d]=(-sum(small[0x134:0x14d])-25)&255
-small[0x14e:0x150]=bytes(2)
-small[0x14e:0x150]=struct.pack('>H',sum(small)&65535)
-(DIST/'gbunix-0.6.5.9-32k.gbc').write_bytes(small)
+ # Optional explicit 32 KiB save-header profile. Identical kernel and factory archive.
+ small=bytearray(R);small[0x149]=3
+ small[0x14d]=(-sum(small[0x134:0x14d])-25)&255
+ small[0x14e:0x150]=bytes(2)
+ small[0x14e:0x150]=struct.pack('>H',sum(small)&65535)
+ (DIST/'gbunix-0.6.5.9.1-32k.gbc').write_bytes(small)

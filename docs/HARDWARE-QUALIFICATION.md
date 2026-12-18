@@ -1,0 +1,50 @@
+# GB/UNIX v0.6.5.9.1 hardware qualification
+
+This is a disposable test kit. Back up the cartridge and saves first. Use a new folder and a fresh copy of the kit for each trial. Never overwrite an existing save, including a previous GBUQ trial. Leave the flashcart firmware unchanged.
+
+## Choose one pair
+
+Open the cartridge directory in the hardware ZIP. Copy both files from one row using the save location and naming rules for your flashcart. The files in dist are for the host reader.
+
+| Detected usable SRAM | ROM | Matching test save |
+|---|---|---|
+| 32 KiB, four banks | GBUQ32.gbc | GBUQ32.sav |
+| 128 KiB, sixteen banks | GBUQ128.gbc | GBUQ128.sav |
+
+The ROMs are the ordinary release binaries under separate names. The supplied saves contain test scripts and data. A blank save will lack these files. If the console reports a geometry mismatch, stop and check the pairing. Other geometries are outside this kit. Do not force a format.
+
+## Run on the handheld
+
+1. Record console revision, flashcart model, selected pair and power source. Boot cold into G-Shell. Check the display and keyboard. Enter `sh qa` and press Start.
+2. Expect eight numbered rounds followed by **QA COMPLETE**. Let the shell return. If it stops early, type `status` immediately. Photograph any failure and preserve the save.
+3. Type `exit` to return to ROM recovery. Allow the cartridge to finish persisting its save using its normal procedure. Power down only after writes complete. Start the same ROM again from a cold boot with the same save. Avoid save states and instant resume.
+4. Run `sh check`. Expect **CHECK COMPLETE**. Type `exit` again, wait for recovery and complete the cartridge save procedure. Copy the resulting battery save back to a computer under a new filename such as returned.sav.
+5. Inspect a copy from the extracted kit root with Python 3.10 or newer. This reads the supplied image and prints JSON. It does not change the save.
+
+```sh
+python3 -m tools.qualify --check returned.sav > result.json
+```
+
+Exit code zero requires all expected files, the matching release version, eight complete rounds, the check marker, matching capacity, an inactive native session and a clean filesystem inspection. Other results return a nonzero exit code. Keep result.json and the original returned save with the hardware notes. Padded, wrapped or truncated images may fail geometry checks. Retain the original bytes for investigation.
+
+## What the test covers
+
+Each round copies 1,025 bytes through a pipe, sorts and deduplicates text, exercises an early reader exit and checks all three outputs using native cmp. The input chain straddles the last two SRAM banks and ends in the last allocatable block. Repeated truncation, append and reuse exercise the allocator. The second script compares saved results and reads the running ROM version. No test script starts automatically.
+
+A successful report verifies the saved bytes. It cannot establish which device ran the scripts, whether power was removed or whether the LCD and controls worked. Record those observations separately. The check depends on unmodified fixtures. Restore a fresh copy after any failed or interrupted trial.
+
+## Separate checks before graphics
+
+Use fresh disposable blank saves for hwtest and storcheck. The qualification kit occupies blocks, which can cause pool checks to skip. Record the HWTest counts and hexadecimal results, palette and button behavior, both storage trace pages, and any recovery or boot anomaly. Test restart, the recovery boot chord, GBTop, command history, scrolling and editing a file across reboot. Save a photo of any unexpected screen. Do not interrupt an active write to simulate a power failure.
+
+Record each trial in the following form.
+
+| Observation | Value |
+|---|---|
+| Console revision, flashcart, firmware already installed | |
+| Boot mode, power source and test pair | |
+| QA complete, cold boot, check complete | |
+| HWTest, display, controls, storage traces | |
+| Restart, recovery, GBTop, editing and persistence | |
+| Save SHA-256 and host result | |
+| Reproduction steps and photos for failures | |

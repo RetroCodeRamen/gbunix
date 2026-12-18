@@ -1,4 +1,4 @@
-# GB/UNIX native developer SDK — 0.6.5.9
+# GB/UNIX native developer SDK — 0.6.5.9.1
 
 The SDK builds SM83 machine code for the Game Boy Color, not host executables or interpreted scripts. See the [ABI](../docs/ABI.md), [architecture](../docs/ARCHITECTURE.md), [memory map](../docs/MEMORY.md) and [historical SDK notes](SDK-HISTORY.md).
 
@@ -30,7 +30,7 @@ Save as hello.c and run:
 
 ```sh
 python c_sdk/sdcc_build.py hello.c hello.gbx --sdcc /path/to/sdcc
-python -m tools.save_tool import dist/gbunix-0.6.5.9-demo.sav hello.gbx myhello new.sav --bin
+python -m tools.save_tool import dist/gbunix-0.6.5.9.1-demo.sav hello.gbx myhello new.sav --bin
 python -m tools.save_tool check new.sav
 ```
 
@@ -72,3 +72,7 @@ Use gb_init_switch(INIT_CAN_RESTART,0) to query permission. A zero result allows
 For filters, read gb_getchar() into an int and test for a negative result before converting to a byte. Write through gb_putc() or libc character output. Direct screen writes bypass redirection. See [cat](sdcc/cat.c) for checked bulk writes and [sort](sdcc/sort.c) for a bounded text filter.
 
 For launchers, see [streams.h](sdcc/streams.h) and [the runner](sdcc/sh.c). Copy the incoming argument string before spawning. A successful stream_bind copies the supplied raw descriptors. Close your own handles and wait for both children. Always cancel and collect any unstarted children on setup failure. See [the ABI](../docs/ABI.md) and [stream limits](../docs/STREAMS.md).
+
+### Short branches in the subset compiler
+
+The host C subset compiler now selects two-byte SM83 JR forms for reachable symbolic JP targets and relocates calls and data pointers in each image. Tests can request compile_file(..., relax=False) to reproduce the original absolute encoding. The independent SDCC toolchain and GBX 4 header remain unchanged.

@@ -14,14 +14,31 @@ assert len(ROMRECS)==64 and sym['rom_records']==0x4000
 # Repacking updated apps changes subsequent physical offsets.
 # Preserve all factory IDs and compare every other GBX byte for byte.
 import struct
+from c_sdk.cc import compile_file
+from c_sdk.app_sdk import pack_banked
+previous=(P/'dist/gbunix-0.6.5.9.gbc').read_bytes()
 def factory(image):
-    assert image[0x8000:0x8008]==b'RFS1'+struct.pack('<HH',55 if image is rom else 49,20)
-    for i in range(49):
+    assert image[0x8000:0x8008]==b'RFS1'+struct.pack('<HH',49 if image is old else 55,20)
+    for i in range(49 if image is old else 55):
         name,offset,size,_=struct.unpack_from('<12sIHH',image,0x8008+i*20)
         yield name.rstrip(b'\0'),image[offset:offset+size]
-for (name,data),(original,payload) in zip(factory(rom),factory(old)):
+for (name,data),(original,payload) in zip(factory(previous),factory(old)):
     assert name==original
     if name not in (b'gbtop',b'gsh',b'grep',b'head',b'wc',b'uniq',b'sdwc',b'sduniq'):assert data==payload
+# Require identical IDs and reproduce both compiler variants for changed GBX.
+sources={p.stem.encode():p for d in ('examples','ports') for p in (P/'c_sdk'/d).glob('*.c')}
+for (name,data),(original,payload) in zip(factory(rom),factory(previous),strict=True):
+    assert name==original
+    if name==b'cbank':
+        def link(relax):
+            return pack_banked([compile_file(P/'c_sdk/banked_examples'/(n+'.c'),
+                    overlay=i!=0,relax=relax)[8:] for i,n in enumerate(('main','second','third'))])
+        assert data==link(True) and payload==link(False)
+    elif name in sources:
+        assert data==compile_file(sources[name]) and payload==compile_file(sources[name],relax=False)
+        assert len(data)<=len(payload)
+    else:
+        assert data==payload,name
 assert rom[0x24000:SERVICE_OFFSET]==old[0x24000:SERVICE_OFFSET]
 c=CPU().boot()
 def invoke(name,ident):
@@ -39,7 +56,7 @@ for i,rec in enumerate(ROMRECS):
     assert handler==(sym['do_'+name] if any(prior[60:62]) else 0)
     data=rec[12:60].split(b'\0')[0]
     if name=='version':
-        assert data==b'GB/UNIX 0.6.5.9'
+        assert data==b'GB/UNIX 0.6.5.9.1'
     else:
         assert rec[12:60]==prior[12:60]
     ident=N+i

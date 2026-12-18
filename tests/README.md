@@ -66,3 +66,17 @@ Run python -m tests.test_handoff /path/to/sdcc to compile alternate native leade
 ## Scripts and streams in 0.6.5.9
 
 Run python -m tests.test_streams /path/to/sdcc for byte fidelity, blocking, lifecycle and parser tests. Run python -m tests.test_streams_pyboy to type commands on the joypad keyboard under both SRAM headers and inspect the saved bytes. Run python -m tools.benchmark_streams to measure instructions, context traffic, pipe waits and PyBoy frames. See [results](../docs/STREAM-RESULTS.md).
+
+## Hardware readiness in 0.6.5.9.1
+
+Run the following from the source root after building the ROMs and saves.
+
+```sh
+python3 -m tools.qualify --build
+python3 -m tools.package_qualification
+python3 -m tests.test_relax
+python3 -m tests.test_lookup
+python3 -m tests.test_qualification 12
+```
+
+The optional integer selects complete QA and reboot cycles per profile. The default is two. Each cycle creates fresh PyBoy instances while retaining the battery image. The test checks child release, blocking, persisted content, stable allocated block counts and the standalone reader against intact and damaged saves. The directory test fills all 112 slots. The branch test checks signed JR boundaries and absolute relocations. See the [handheld procedure](../docs/HARDWARE-QUALIFICATION.md).

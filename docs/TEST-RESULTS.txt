@@ -253,3 +253,14 @@ remains pending. See SHELL-HANDOFF.md for matched performance data.
 89 compiled jump slots and 55 factory programs verified. Source-only
 rebuild matched all programs, hook, ROMs, saves and generated metadata.
 See STREAM-RESULTS.md for measurements. Physical GBC testing pending.
+
+0.6.5.9.1
+Baseline 66/66, final 69/69 modules including dense directory lookup,
+short branch relocation and qualification with a standalone save reader.
+Integrated PyBoy diagnostics passed 11 automatic and 2 simulated checks.
+24 two-boot cycles, 192 rounds, 2,520 child entries, 7,104 stream waits.
+11 allocated blocks persisted after each cycle on each SRAM profile.
+1,787 save interruptions, 899 replay interruptions and 36 full boots.
+All 89 syscall addresses, 55 GBX records and 1,069 shortened kernel jump
+targets verified. Independent rebuild matched all code, saves and kit.
+Physical GBC acceptance pending. See QUALIFICATION-RESULTS.md.

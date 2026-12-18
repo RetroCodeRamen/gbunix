@@ -1,8 +1,10 @@
 # GB/UNIX development state
 
-0.6.5.9 adds [scripts, byte streams and redirection](STREAMS.md). See the [engineering report](STREAM-RESULTS.md). The build exposes 89 jump slots and 55 factory executables with GBX 4 and GBUFS 10. Free resident ROM is 1,321 fixed plus 2,060 mapped bytes. Next comes physical GBC validation and remediation before graphics.
+0.6.5.9.1 adds the [hardware qualification kit](HARDWARE-QUALIFICATION.md), faster directory lookup and shorter native branches. Free resident ROM is 1,859 fixed plus 2,542 mapped bytes. The build retains all 89 public slots, 55 programs, GBX 4 and GBUFS 10. Read the [measured results](QUALIFICATION-RESULTS.md). Next, collect real GBC and flashcart results and address any failures before 0.7 graphics.
 
 ## Release history
+
+0.6.5.9 adds [scripts, byte streams and redirection](STREAMS.md). See the [engineering report](STREAM-RESULTS.md). The build exposes 89 jump slots and 55 factory executables with GBX 4 and GBUFS 10. Free resident ROM is 1,321 fixed plus 2,060 mapped bytes. Next comes physical GBC validation and remediation before graphics.
 
 0.6.5.8.3 adds [supervised shell handoff](SHELL-HANDOFF.md). Init can reload configuration, run a one-shot replacement or enter recovery. 85 ABI slots, 49 factory applications, GBUFS 10 and GBX 4. Free resident ROM is 1,503 fixed plus 2,998 mapped bytes. Next is 0.6.5.9 for scripts, byte streams and redirection.
 

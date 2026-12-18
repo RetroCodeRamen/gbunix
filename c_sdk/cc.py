@@ -20,6 +20,40 @@ def typ(n):
 def size(t):return 1 if t=='char' else size(t[1])*t[2] if isinstance(t,tuple) and t[0]=='array' else 2
 def ptr(t):return isinstance(t,tuple) and t[0] in ('ptr','array')
 def decay(t):return ('ptr',t[1]) if isinstance(t,tuple) and t[0]=='array' else t
+def shorten_branches(app):
+ """Relax symbolic JP instructions in a single compiler output bank.
+
+ Relocate every address including calls, data, and long jumps. The final
+ displacement can only decrease in magnitude as intervening bytes vanish.
+ Numeric syscall addresses and raw bytes have no relocations.
+ """
+ from bisect import bisect_left
+ from c_sdk.app_sdk import BASE
+ jr={0xc3:0x18,0xc2:0x20,0xca:0x28,0xd2:0x30,0xda:0x38}
+ dropped=[]
+ for pos,name in app.fix:
+  # pos points to the first operand byte. A forward target also shifts
+  # left by one when this branch shrinks.
+  dest=app.labels[name]-BASE
+  if app.code[pos-1] in jr and -128<=dest-pos-1-(dest>pos)<=127:
+   dropped.append(pos+1)
+ def move(offset):
+  return offset-bisect_left(dropped,offset)
+ for name,dest in app.labels.items():
+  app.labels[name]=BASE+move(dest-BASE)
+ short=set(dropped)
+ remaining=[]
+ for pos,name in app.fix:
+  if pos+1 in short:
+   delta=app.labels[name]-BASE-move(pos)-1
+   assert -128<=delta<=127
+   app.code[pos-1]=jr[app.code[pos-1]]
+   app.code[pos]=delta&255
+  else:
+   remaining.append((move(pos),name))
+ app.fix=remaining
+ app.code=bytearray(v for i,v in enumerate(app.code) if i not in short)
+
 class Compiler:
  def __init__(self,tree):
   self.a=App();self.data={};self.globals={};self.env={};self.functions={};self.done=set();self.pending=[];self.n=0;self.loop=[];self.current='';self.graph={};self.init=[]
@@ -202,7 +236,7 @@ class Compiler:
   elif isinstance(n,C.Continue):self.op(0xc3,self.loop[-1][0])
   elif isinstance(n,C.EmptyStatement):pass
   else:self.expr(n)
- def finish(self,name,overlay=False):
+ def finish(self,name,overlay=False,relax=True):
   if 'main' not in self.functions:raise ValueError('missing main')
   # loader enters HL=raw args. argv0 is compiled executable name.
   self.current='entry';self.env={};raw=self.reserve('raw','int');self.save(raw,'int')
@@ -227,12 +261,13 @@ class Compiler:
   used={name for _,name in self.a.fix}
   for l,b in self.data.items():
    if l in used:self.label(l);self.a.code.extend(b)
+  if relax:shorten_branches(self.a)
   return self.a.finish()
-def compile_file(path,name=None,overlay=False):
+def compile_file(path,name=None,overlay=False,relax=True):
  # Host preprocessor only; target code is emitted by this compiler, not host GCC.
  src=subprocess.run(['cpp','-P','-nostdinc','-I',str(ROOT/'include'),str(path)],check=True,capture_output=True,text=True).stdout
  rt=subprocess.run(['cpp','-P','-nostdinc','-I',str(ROOT/'include'),str(ROOT/'runtime.c')],check=True,capture_output=True,text=True).stdout
- tree=c_parser.CParser().parse(rt+'\n'+src,filename=str(path));return Compiler(lower(tree)).finish(name or path.stem,overlay)
+ tree=c_parser.CParser().parse(rt+'\n'+src,filename=str(path));return Compiler(lower(tree)).finish(name or path.stem,overlay,relax)
 def main():
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('source',type=Path);p.add_argument('output',type=Path);p.add_argument('--name');a=p.parse_args();data=compile_file(a.source,a.name);a.output.write_bytes(data);print(f'{a.output}: {len(data)-8} bytes native image')
 if __name__=='__main__':main()

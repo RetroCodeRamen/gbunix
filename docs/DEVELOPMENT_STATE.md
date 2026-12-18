@@ -1,5 +1,7 @@
 # GB/UNIX development state
 
+0.6.5.8.3 adds [supervised shell handoff](SHELL-HANDOFF.md). Init can reload configuration, run a one-shot replacement or enter recovery. 85 ABI slots, 49 factory applications, GBUFS 10 and GBX 4. Free resident ROM is 1,503 fixed plus 2,998 mapped bytes. Next is 0.6.5.9 for scripts, byte streams and redirection.
+
 0.6.5.8.2.7 [compacts the immutable directory and relocates 70 messages](ROM-OPTIMIZATION.md). Resident free space is 1,993 fixed and 3,008 mapped bytes, with 12,856 free in bank 15. Next is supervised G-Shell recovery.
 
 0.6.5.8.2.6 added [atomic replacement and reset tests](DURABILITY.md), syscall 30F9 and safe SRAM probe locations. GBUFS 10 uses the reserved journal extension. GBX remains at 4. Resident headroom is 99 fixed and 58 mapped bytes. Bank 15 has 15,264 free bytes. Next is 0.6.5.8.3 for supervised G-Shell replacement and recovery.

@@ -81,7 +81,8 @@ static unsigned char owner(unsigned char bank){
     if(role==MEM_WORKSPACE)return mem_info(bank==5?MEM_BANK5_OWNER:bank+8);
     return 0;
 }
-static unsigned char can_kill(unsigned char pid){
+static unsigned char can_control(unsigned char pid){
+    if(pid==1)return self!=1 && gb_init_switch(INIT_CAN_RESTART,0)==0;
     return proc_info(pid,PROC_CAN_KILL)==1;
 }
 static void launch(void){
@@ -128,14 +129,14 @@ int main(void){
         }else if(proc_namechar(selected,0)>0){
             text(10,0,"Exited status:");num(10,15,proc_info(selected,PROC_EXIT),3);
         }else text(10,0,"No active task");
-        if(confirm==1 && (!can_kill(selected)||confirmed!=generation[selected]))confirm=2;
+        if(confirm==1 && (!can_control(selected)||confirmed!=generation[selected]))confirm=2;
         if(confirm==2)text(13,0,"Target changed");
-        else if(confirm){gb_rowcolor(13,5);text(13,0,"Kill PID? A confirms");}
+        else if(confirm){gb_rowcolor(13,5);text(13,0,selected==1?"Restart? Ends jobs A":"Kill PID? A confirms");}
         else if(result>=0){text(13,0,"Run exit:");num(13,10,result,3);}
         else if(result==-2)text(13,0,"Path not found");
         else if(result==-1)text(13,0,"Launch/wait failed");
         else text(13,0,"P parent R reserved");
-        text(14,0,can_kill(selected)?"SELECT kill":"N/R/S/B/W/L states");
+        text(14,0,can_control(selected)?(selected==1?"SELECT restart":"SELECT kill"):"N/R/S/B/W/L states");
         text(15,0,"UP/DOWN select");
         text(16,0,"LEFT sort START mode");
         text(17,0,"A run path B return");
@@ -146,9 +147,9 @@ int main(void){
         if(key&GB_DOWN){selected=order[j+1<PROC_MAX?j+1:0];confirm=0;}
         if(key&GB_LEFT){sort=!sort;confirm=0;}
         if(key&GB_START){if(++mode==3)mode=0;}
-        if((key&GB_SELECT) && can_kill(selected)){confirm=confirm==1?0:1;confirmed=generation[selected];}
+        if((key&GB_SELECT) && can_control(selected)){confirm=confirm==1?0:1;confirmed=generation[selected];}
         if((key&GB_A) && !(key&(GB_UP|GB_DOWN|GB_LEFT|GB_SELECT))){
-            if(confirm){if(confirm==1 && proc_kill_gen(selected,confirmed)<0){confirm=2;continue;}confirm=0;}
+            if(confirm){if(confirm==1 && (selected==1?gb_init_switch(INIT_RESTART,0):proc_kill_gen(selected,confirmed))<0){confirm=2;continue;}confirm=0;}
             else launch();
         }
         if(sleep_ticks(12)<0)return 2;

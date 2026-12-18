@@ -18,7 +18,10 @@ def build_stdin(g):
  label('stdin_back'); get(LEN); emit(0xb7); jz('stdin_again'); emit(0x3d); put(LEN); emit(0x5f,0x16,0); hl(CMD); emit(0x19); zero(); emit(0x77); jp('stdin_again')
  label('stdin_add'); get(LEN); cp(37); jnc('stdin_again'); call('keyboard'); get(CUR); emit(0x5f,0x16,0,0x19,0x7e,0x47); get(LEN); emit(0x5f,0x16,0); hl(CMD); emit(0x19,0x78,0x22); zero(); emit(0x77); get(LEN); emit(0x3c); put(LEN)
  label('stdin_again'); call('stdin_draw'); call('stdin_release'); jp('stdin_poll')
- label('stdin_submit'); call('history_save'); hl(CMD); de(BUF); call('copyz'); get(LEN); emit(0x5f,0x16,0,0x3c); put(END); hl(BUF); emit(0x19,0x36,10); get(RAWLINE); emit(0xb7); jnz('stdin_finish'); hl(CMD); call('puts'); ld(10); call('putc'); jp('stdin_finish')
+ from kernel.state import CURRENT_PID, INIT_CHAIN
+ label('stdin_submit'); get(CURRENT_PID); cp(1); jnz('stdin_save_input')
+ zero(); put(INIT_CHAIN)
+ label('stdin_save_input'); call('history_save'); hl(CMD); de(BUF); call('copyz'); get(LEN); emit(0x5f,0x16,0,0x3c); put(END); hl(BUF); emit(0x19,0x36,10); get(RAWLINE); emit(0xb7); jnz('stdin_finish'); hl(CMD); call('puts'); ld(10); call('putc'); jp('stdin_finish')
  label('stdin_cancel'); ld(1); put(EOF)
  label('stdin_finish'); zero(); put(LEN); put(CMD); call('stdin_release'); get(RAWLINE); emit(0xb7); jnz('stdin_finished'); call('stdin_draw'); label('stdin_finished'); ret()
  label('stdin_release'); call('stdin_frame'); call('joy'); emit(0xb7,0xc8); call('proc_yield'); jp('stdin_release')

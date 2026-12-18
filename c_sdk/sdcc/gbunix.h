@@ -27,6 +27,15 @@
 #define gb_console_reset ((int (*)(void))0x30e7u)
 /* buf must hold 38 bytes; title max 20 cells; -1 on EOF/error. */
 #define gb_console_readline ((int (*)(char *,const char *,unsigned int))0x30eau)
+/* Successful session changes never return. Only PID 1 may replace.
+ * A waiting root's direct foreground child may also request restart. */
+#define gb_init_switch ((int (*)(unsigned int,const char *))0x30fcu)
+#define INIT_CAN_RESTART 0
+#define INIT_RESTART 1
+#define INIT_REPLACE 2
+#define INIT_RECOVER 3
+#define INIT_REQUESTED_RECOVERY 9
+#define INIT_RESTART_LIMIT 10
 /* Boot supervisor status (read-only, no task slot). */
 #define gb_init_info ((int (*)(unsigned int))0x30edu)
 #define INIT_CAPS 0

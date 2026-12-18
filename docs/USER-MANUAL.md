@@ -1,6 +1,6 @@
 # GB/UNIX User Manual
 
-**Edition 1 · Alpha v0.6.5.8.2.7 · Game Boy Color**
+**Edition 1 · Alpha v0.6.5.8.3 · Game Boy Color**
 
 GB/UNIX is an original native, Unix-inspired operating system for the Game Boy Color, not Linux or a desktop simulator. This manual describes the released software. Keep backups: this is experimental alpha software.
 
@@ -21,7 +21,7 @@ GB/UNIX is an original native, Unix-inspired operating system for the Game Boy C
 
 ## 1. Getting started
 
-Download from the [release page](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.6.5.8.2.7). Choose the standard .gbc file for normal 128 KiB-header operation, or -32k.gbc for flashcarts requiring a 32 KiB save header. Both contain the same OS and 49 factory GBX programs. The 256 KiB ROM requires CGB mode and compatible MBC5 ROM and battery-save mapping.
+Download from the [release page](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.6.5.8.3). Choose the standard .gbc file for normal 128 KiB-header operation, or -32k.gbc for flashcarts requiring a 32 KiB save header. Both contain the same OS and 49 factory GBX programs. The 256 KiB ROM requires CGB mode and compatible MBC5 ROM and battery-save mapping.
 
 **Emulator:** select Game Boy Color mode and load the ROM with a fresh battery save. The optional demo and full saves are 128 KiB raw battery images, not emulator save states; use only with full geometry. Close the emulator before replacing a save. Match its battery filename (often ROM basename + .sav; some use .ram). Never reuse emulator snapshots with a different ROM.
 
@@ -150,7 +150,7 @@ jobs
 gbtop
 ```
 
-![GBTop on v0.6.5.8.2.7](screenshots/0.6.5.8.2.7/gbtop.png)
+![GBTop on v0.6.5.8.3](screenshots/0.6.5.8.3/gbtop.png)
 
 GBTop displays real PIDs, parents, states, names, sampled CPU share/ticks/dispatches, memory roles and selected path or exit status. A worker continues running while G-Shell waits for input.
 
@@ -159,11 +159,13 @@ GBTop displays real PIDs, parents, states, names, sampled CPU share/ticks/dispat
 | Up / Down | Select task |
 | Left | Toggle sorting |
 | Start | Cycle share, ticks and dispatches |
-| Select | Confirm authorized termination |
-| A | Confirm kill or open launch prompt |
+| Select | Toggle termination confirmation, or restart confirmation on PID 1 |
+| A | Confirm the pending action or open the launch prompt |
 | B | Return to shell |
 
 At the launch prompt enter an exact path and optional arguments, e.g. /usr/bin/sdargs alpha beta. Start submits; empty input or B+Start cancels. Only compatible single-bank programs fit. GBTop waits for the launched child and displays its result. PID 1 and GBTop itself are protected. A stale confirmation is dismissed safely. Killing a permitted sibling sets status 143; return to G-Shell and enter wait PID (e.g. wait 2) to collect it. Unreaped exits may prevent PID reuse even when a bank is free.
+
+**Save your work before restarting.** In an init-launched G-Shell, type `restart` to reload the configured shell. Use `restart /usr/bin/alt` to try a different installed native shell once. In GBTop, select PID 1, press Select, then A. Select again cancels. Restart ends all jobs and clears command history. A missing or invalid target leaves you at ROM recovery. A manually launched shell lacks this permission. See [init](INIT.md).
 
 Jobs lists known background PIDs; wait PID waits for a child and collects its result. G-Shell reports completed jobs and collects their status before a new external launch. Exiting G-Shell ends its jobs. In recovery use bg /usr/bin/topworker, jobs, kill 2, bgstop (ends the group). See [process supervision](PROCESS-SUPERVISION.md).
 
@@ -244,6 +246,7 @@ Notation: PATH and FILE are arguments, [ ] means optional (do not type brackets)
 | status | Previous exit status |
 | jobs | Known jobs |
 | wait PID | Collect child status |
+| restart [ABSOLUTE_PATH] | End session and reload configuration or try one shell once |
 | exit | End shell session |
 | COMMAND & | Start argument-free native background job |
 

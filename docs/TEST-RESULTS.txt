@@ -225,3 +225,24 @@ PyBoy observed 40 IRQs across 21 mapped renders. Stack peaks 218/222.
 11 automatic and two simulated interactive diagnostics passed in PyBoy.
 Both save-header profiles passed replacement interruption and reboot tests.
 Compiled jumps 84/84. Factory executables 49/49. See ROM-OPTIMIZATION.md.
+
+=== 0.6.5.8.3 supervised shell handoff ===
+64/64 modules passed on Kitsune. The extended handoff module also passed
+after adding live configuration reload and manual-launch denial checks.
+During development the probe for a background client was changed from a
+foreground-only leader to a normal GBX, and live FD checks were corrected
+to inspect the open flag rather than unused bytes in a closed record.
+Seven successive interactive reloads, full four-slot teardown, stable SP,
+old handles, workspace release, alternate SDCC leader, pre-ready reset,
+invalid path bounds, malformed GBX, child authority and restart-loop tests.
+PyBoy exercised real GBTop confirmation, cancellation and restart with jobs.
+Both cartridge profiles passed configured, one-shot and failed handoffs.
+11 automatic and two simulated interactive PyBoy diagnostics passed.
+Stack 218 harness / 222 PyBoy bytes, 36 timer checks and 75 restores.
+11,926 bytes saved and restored in each direction on the deep workload.
+Banked timer injection 8,528 + 12,167 + 44,678. 40 IRQs in 21 mapped renders.
+1,787 save cuts, 899 replay cuts, 36 full boots. No change to GBUFS 10.
+Verified 85 compiled public jumps and 49 cataloged apps. A clean build
+from sources reproduced 49 programs, the hook, ROMs, saves, symbols,
+layouts, manifest and resource report byte for byte. Physical validation
+remains pending. See SHELL-HANDOFF.md for matched performance data.

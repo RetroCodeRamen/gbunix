@@ -1,16 +1,16 @@
 """Boot supervisor: bounded configuration, native shell launch, immutable fallback."""
-from kernel.state import INIT_CAPS, INIT_LAYOUT, INIT_REASON, INIT_EXIT, INIT_FD, INIT_LEN, INIT_READY, GROUP_ACTIVE, CURRENT_PID, NATIVE_ACTIVE
+from kernel.state import INIT_SWITCH, INIT_CHAIN, INIT_CAPS, INIT_LAYOUT, INIT_REASON, INIT_EXIT, INIT_FD, INIT_LEN, INIT_READY, GROUP_ACTIVE, CURRENT_PID, NATIVE_ACTIVE
 def build_init(g):
  globals().update(g)
  # Device discovery contract. No dock transport yet; never infer keyboard from
  # dock presence. A future bounded handshake returns only validated ready bits.
  label('init_probe'); zero(); ret()
  label('init_layout_select'); emit(0xe6,3); cp(3); jz('init_external'); zero(); ret(); label('init_external'); ld(1); ret()
- label('init_start'); call('init_probe'); put(INIT_CAPS); call('init_layout_select'); put(INIT_LAYOUT); zero(); put(INIT_REASON); put(INIT_READY); ld(255); put(INIT_EXIT)
+ label('init_start'); call('init_probe'); put(INIT_CAPS); call('init_layout_select'); put(INIT_LAYOUT); zero(); put(INIT_REASON); put(INIT_READY); put(INIT_SWITCH); put(INIT_CHAIN); ld(255); put(INIT_EXIT)
  # SAFE includes the existing Start+Select chord, invalid journal and reset marker.
  get(SAFE); emit(0xb7); jnz('init_safe'); call('joy'); put(PREV); emit(0xe6,32); jnz('init_manual')
  # Missing config selects factory default path through normal overlay resolution.
- hl('init_config'); call('resolve'); jc('init_default'); call('openindex'); jc('init_badconfig'); put(INIT_FD)
+ label('init_configure'); hl('init_config'); call('resolve'); jc('init_default'); call('openindex'); jc('init_badconfig'); put(INIT_FD)
  emit(0x47); hl(SCRIPT_BUF); emit(0x0e,46); call('sys_read'); jc('init_readfail'); put(INIT_LEN)
  get(INIT_FD); emit(0x47); call('sys_close'); get(INIT_LEN); cp(7); jc('init_badconfig'); cp(46); jnc('init_badconfig')
  # Trim only a final LF or CRLF. No embedded whitespace/NUL or multi-line input.
@@ -27,6 +27,7 @@ def build_init(g):
  # Do not invoke recovery shell parsing/dispatch. Reuse validated native loader.
  hl('init_empty'); emit(0x7d); put(ARG); emit(0x7c); put(ARG+1); call('clearout'); ld(1); put(INIT_REASON); call('app_load')
  get(INIT_REASON); cp(2); jnz('init_unavailable')
+ get(INIT_SWITCH); emit(0xb7); jnz('init_handoff')
  get(0xcb6a); put(INIT_EXIT); ld(7); put(INIT_REASON); printstr('init_return_msg'); jp('init_finish')
  label('init_readfail'); get(INIT_FD); emit(0x47); call('sys_close')
  label('init_badconfig'); ld(5); put(INIT_REASON); printstr('init_bad_msg'); jp('init_finish')
@@ -34,7 +35,7 @@ def build_init(g):
  label('init_configrecovery'); ld(4); put(INIT_REASON); jp('init_finish')
  label('init_manual'); ld(3); put(INIT_REASON); jp('init_finish')
  label('init_safe'); ld(8); put(INIT_REASON)
- label('init_finish'); call('patchclose'); zero(); put(LEN); put(CMD); call('drawui'); call('render'); ret()
+ label('init_finish'); call('patchclose'); zero(); put(INIT_READY); put(LEN); put(CMD); call('drawui'); call('render'); ret()
  # Called only after full GBX validation, before entering native code.
  label('init_loaded'); get(INIT_REASON); cp(1); jnz('init_loaded_done'); ld(2); put(INIT_REASON)
  label('init_loaded_done'); ret()

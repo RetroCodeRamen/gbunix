@@ -3,6 +3,8 @@
 Only cross-component fields audited in 0.6.5.3 are defined here.
 Addresses are CPU addresses in fixed WRAM unless otherwise noted.
 """
+INIT_SWITCH = 0xcb86  # request consumed after native_return
+INIT_CHAIN = 0xcb87   # unattended launches since last root input
 STACK_PROBE = 0xcb80  # two-byte SP capture without a push
 STACK_LOW = 0xcb82
 STACK_FAULT = 0xcb83
@@ -59,6 +61,7 @@ REGIONS = (
     ("process generations", PROC_GENERATION, PROC_UNREAPED + 1),
     ("stack checks", STACK_PROBE, STACK_PARENT + 1),
     ("emergency chord", BREAK_HOLD, BREAK_HOLD + 1),
+    ("init handoff", INIT_SWITCH, INIT_CHAIN + 1),
     ("stack guard", 0xcf00, 0xcf04),
     ("active stack", 0xcf04, 0xd000),
 )

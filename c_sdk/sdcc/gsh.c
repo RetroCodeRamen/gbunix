@@ -36,10 +36,14 @@ static int execute(char *cmd){
     if(*arg)*arg++=0;
     while(*arg==' ')++arg;
     if(!bg){
-        if(!strcmp(cmd,"help")){puts("cd pwd ls mkdir cat");puts("echo clear status");puts("jobs wait exit");puts("PATH=/usr/bin");puts("cmd & (no args)");return 0;}
+        if(!strcmp(cmd,"help")){puts("cd pwd ls mkdir cat");puts("echo clear status");puts("jobs wait exit");puts("restart [/path]");puts("PATH=/usr/bin");puts("cmd & (no args)");return 0;}
         if(!strcmp(cmd,"echo")){puts(arg);return 0;}
         if(!strcmp(cmd,"clear")){gb_console_reset();return 0;}
         if(!strcmp(cmd,"exit") && !*arg){exiting=1;return 0;}
+        if(!strcmp(cmd,"restart")){
+            gb_init_switch(*arg?INIT_REPLACE:INIT_RESTART,arg);
+            return error("Restart denied");
+        }
         if(!strcmp(cmd,"status")){print_uint(status);putchar(10);return status;}
         if(!strcmp(cmd,"cd"))return chdir(*arg?arg:"/home")?error("cd failed"):0;
         if(!strcmp(cmd,"pwd")){gb_console_pwd();putchar(10);return 0;}

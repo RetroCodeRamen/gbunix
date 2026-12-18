@@ -1,5 +1,5 @@
 """SM83 shared-stack checks. Fault entries never return on a suspect stack."""
-from kernel.state import (STACK_PROBE, STACK_LOW, STACK_FAULT, STACK_PARENT,
+from kernel.state import (INIT_SWITCH, INIT_READY, INIT_REASON, STACK_PROBE, STACK_LOW, STACK_FAULT, STACK_PARENT,
     CURRENT_PID, GROUP_ACTIVE, BACKGROUND_ACTIVE, FOREGROUND_ATTACHED,
     NATIVE_ACTIVE, CONSOLE_SESSION, TERMINAL_PID)
 from kernel.processes import SLOTS, USED
@@ -58,7 +58,7 @@ def build_stack_resident(g):
  label('stack_depth');emit(0x7d)
  label('stack_sample_depth');emit(0x2f,0x3c,0xb7);jp('sd_result')
 
- label('stack_abort');ld(1);put(SAFE);call('color_clear');call('color_render')
+ label('stack_abort');zero();put(INIT_SWITCH);put(INIT_READY);ld(8);put(INIT_REASON);ld(1);put(SAFE);call('color_clear');call('color_render')
  get(STACK_FAULT);cp(2);jz('stack_fatal')
  # At cooperative boundaries no kernel transaction is in progress. Abandon
  # the whole group, including all saved handles, and restart the ROM prompt.

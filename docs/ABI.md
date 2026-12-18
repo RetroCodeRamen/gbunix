@@ -1,12 +1,12 @@
 # GB/UNIX native ABI — current reference
 
-**Release v0.6.5.8.2.7 · GBX ABI 4 · 84 fixed jump-table entries · GBUFS 10**
+**Release v0.6.5.8.3 · GBX ABI 4 · 85 fixed jump-table entries · GBUFS 10**
 
 This is the original GB/UNIX ABI, not Unix/FUZIX binary compatibility. Prior alpha contracts are preserved in [ABI history](ABI-HISTORY.md). The current source, headers and tagged binary are authoritative; compatibility before 1.0 is not guaranteed.
 
 ## Calling conventions
 
-Native code executes on SM83 at normal CGB speed. CALL a fixed three-byte JP slot at 3000–30F9. Raw assembly arguments are register-based; carry signals errors unless noted. File/byte operations usually return A=FF with carry set on failure, and A with carry clear on success (FF can be valid). Registers and flags are volatile unless documented. SDCC uses --sdcccall 0: stack arguments are 16-bit words, first at SP+2, result in DE, -1 denotes error unless specified. The compiler runtime supplies the bridge at D010/D020/D030 for gb_puts/gb_putc/gb_getchar. See [SDK](../c_sdk/README.md) for the public C headers.
+Native code executes on SM83 at normal CGB speed. CALL a fixed three-byte JP slot at 3000–30FC. Raw assembly arguments are register-based; carry signals errors unless noted. File/byte operations usually return A=FF with carry set on failure, and A with carry clear on success (FF can be valid). Registers and flags are volatile unless documented. SDCC uses --sdcccall 0: stack arguments are 16-bit words, first at SP+2, result in DE, -1 denotes error unless specified. The compiler runtime supplies the bridge at D010/D020/D030 for gb_puts/gb_putc/gb_getchar. See [SDK](../c_sdk/README.md) for the public C headers.
 
 Kernel calls expect SRAM enabled and mapped to bank zero, ROM bank 1 mapped at 4000–7FFF, a valid stack, and correct WRAM arena. Do not directly manipulate mapper or interrupt state, invoke OS calls from interrupts, or rely on pointer validation. No hardware isolation. Calls are synchronous; some block and explicitly schedule other tasks. Keep fixed stack within CF00–CFFF, including call frames and IRQ headroom. Internal bank-15 services add one return address (two bytes) and transient register saves; the fixed public ABI and calling convention are unchanged. Large buffers should be static in D000–DFFF.
 
@@ -121,6 +121,11 @@ The complete address map below uses current source labels. All numeric addresses
 | 30F3 | sd_console_session | gb_console_session(enable) | 0 / -1 |
 | 30F6 | sd_kill_gen | proc_kill_gen(pid,generation) | 0 / -1 |
 | 30F9 | sd_replace | gb_replace_if(path,data,len,expected,expected_len) | 0 / -1 / -2 / -3 |
+| 30FC | sd_init_switch | gb_init_switch(action,path) | query 0, failure -1, accepted handoff never returns |
+
+## Init control
+
+gb_init_switch takes a 16-bit action and a 16-bit path pointer. Action 0 queries restart permission, 1 rereads the configuration, 2 selects an absolute path once and 3 enters ROM recovery. Only action 2 reads the path. Its 1–37 printable non-space ASCII bytes and NUL must all be in D000–DFFF. A rejected call returns -1. Acceptance ends the entire session before resolution. A failed load goes to recovery. Only the ready init group leader owning the terminal can use all four operations. A direct foreground child owning the terminal while PID 1 waits for it may use 0 and 1. See [init](INIT.md).
 
 ## File and memory contracts
 
@@ -157,7 +162,7 @@ A foreground child inherits its caller's CWD and starts with empty descriptors a
 
 Use proc_kill_gen for retained identities. It checks both bytes of the non-repeating session generation, live state and permissions in one synchronous operation. proc_kill still targets the current slot occupant. PID 1 and self are protected. Root may terminate peers, parents their children, and a terminal-owning direct child of root may terminate a direct sibling with no pending foreground wait. Status 143 indicates termination. All exits reclaim descriptor snapshots, mailbox, sleep state and leases. Persistent root cannot use recv_wait or explicit proc_exit.
 
-A child slot retires at generation 32767 once collected. A persistent PID 1 reserves two increments per attachment (entry and return). Use bgstop and start a new group when exhausted. Discard all handles between sessions. Both G-Shell and GBTop shipped here require the new 30F6 entry. See [scheduler contract](SCHEDULER.md).
+A child slot retires at generation 32767 once collected. A persistent PID 1 reserves two increments per attachment (entry and return). Use bgstop and start a new group when exhausted. Discard all handles between sessions. Both G-Shell and GBTop shipped here require 30F6 and 30FC. See [scheduler contract](SCHEDULER.md).
 
 ## Terminal and console
 

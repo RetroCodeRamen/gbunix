@@ -1,4 +1,4 @@
-# GB/UNIX native developer SDK — 0.6.5.8.2.7
+# GB/UNIX native developer SDK — 0.6.5.8.3
 
 The SDK builds SM83 machine code for the Game Boy Color, not host executables or interpreted scripts. See the [ABI](../docs/ABI.md), [architecture](../docs/ARCHITECTURE.md), [memory map](../docs/MEMORY.md) and [historical SDK notes](SDK-HISTORY.md).
 
@@ -30,7 +30,7 @@ Save as hello.c and run:
 
 ```sh
 python c_sdk/sdcc_build.py hello.c hello.gbx --sdcc /path/to/sdcc
-python -m tools.save_tool import dist/gbunix-0.6.5.8.2.7-demo.sav hello.gbx myhello new.sav --bin
+python -m tools.save_tool import dist/gbunix-0.6.5.8.3-demo.sav hello.gbx myhello new.sav --bin
 python -m tools.save_tool check new.sav
 ```
 
@@ -62,3 +62,7 @@ File IDs are opaque. Use gb_raw_canwrite() rather than record-number assumptions
 ## Validation
 
 Run the modules in [tests/README.md](../tests/README.md) with the matching toolchain and PyBoy. Consult [PORTS.md](PORTS.md) for utility provenance. Physical cartridge validation remains outstanding. Compatibility is not frozen until 1.0.
+
+### Supervised restart in 0.6.5.8.3
+
+Use gb_init_switch(INIT_CAN_RESTART,0) to query permission. A zero result allows a configured restart request. Successful INIT_RESTART, INIT_REPLACE and INIT_RECOVER requests never return. Save data first. For replacement pass an absolute path in the active D000–DFFF arena. Only the ready init-selected group root can replace the shell or request recovery. See the [ABI](../docs/ABI.md) for child permissions and [init](../docs/INIT.md) for the reset limit. Programs calling this entry require the 30FC slot.

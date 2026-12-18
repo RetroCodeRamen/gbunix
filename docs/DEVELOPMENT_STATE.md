@@ -1,6 +1,8 @@
 # GB/UNIX development state
 
-0.6.5.8.1: native GBTop joins G-Shell as a foreground child; live process/parent/state, sampled CPU and WRAM ownership, exit status and authorized peer termination. No synthetic workers or added fixed WRAM. Next 0.6.5.8.2: expanded process management and executable launching; 0.6.5.8.3: supervised shell replacement and recovery; then 0.6.5.9 scripts and streams. See [PROCESS-SUPERVISION.md](PROCESS-SUPERVISION.md).
+0.6.5.8.2: GBTop launches validated foreground executables with arguments, displays their exit status and saved paths, and can kill permitted direct sibling background jobs. Generation-aware samples and kill confirmation; unreaped exits protected from another parent reusing the slot. Nine added fixed WRAM bytes. Next: 0.6.5.8.3 supervised shell replacement/recovery; then 0.6.5.9 scripting and byte streams. See PROCESS-SUPERVISION.md.
+
+Previous 0.6.5.8.1: native GBTop joins G-Shell as a foreground child; live process/parent/state, sampled CPU and WRAM ownership, exit status and authorized peer termination. No synthetic workers or added fixed WRAM. See [PROCESS-SUPERVISION.md](PROCESS-SUPERVISION.md).
 
 Previous 0.6.5.8: dynamic group workspace allocation across banks 2–5, multiple simultaneous leases, owner queries, safe spawn exhaustion and automatic cleanup. Three additional fixed-WRAM bytes; executable PID remains its physical bank. Context and terminal history unchanged. Physical GBC validation/remediation required before 0.7 graphics. Init configurable, readiness/recovery; dock transport/input/hotplug deferred to 0.8. Historical tags immutable; pre-1.0 compatibility not required. On-device compiler and optional dock are 1.0 gates.
 

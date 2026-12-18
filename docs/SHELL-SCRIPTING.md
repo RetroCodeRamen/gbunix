@@ -26,3 +26,6 @@ Test persistent scripts, quoting, errors/status, recursion bounds, and cleanup; 
 Test the integration release on real GBC/flashcart, with backed-up saves: supported 32/128 KiB SRAM geometry, cold boot/power cycling, recovery chords, shell replacement, history/scrollback, scripts/pipes/redirection, GBTop supervision, allocator and repeated reads/writes. Record hardware/mapper observations. Resolve material failures before graphics. No unknown flashcart firmware changes.
 
 0.6.5.8.1: GBTop attachment is implemented; expanded process management and supervised shell transition remain prerequisites.
+
+## 0.6.5.8.2
+Launch generation, parent-owned status retention and expanded monitor management are implemented. Supervised shell transition remains before streams.

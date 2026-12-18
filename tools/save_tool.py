@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 SIZE=131072; MAP=0x1c10; REC=16; N=112; PATCH=0x1f00; HIST=0x1d10; J=0x1d00
-ROM=(Path(__file__).resolve().parents[1]/'dist'/'gbunix-0.6.5.8.1.gbc').read_bytes()
+ROM=(Path(__file__).resolve().parents[1]/'dist'/'gbunix-0.6.5.8.2.gbc').read_bytes()
 ROMRECS=[ROM[i:i+64] for i in range(0x4000,0x5000,64) if ROM[i]]
 def addr(i):return (1+(i-1)//16)*8192+((i-1)%16)*512
 def record(s,i):return s[REC+i*64:REC+(i+1)*64]

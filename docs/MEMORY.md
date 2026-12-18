@@ -68,3 +68,7 @@ Software ownership is not hardware isolation. Native code can bypass it by direc
 ## 0.6.5.4 lifecycle reservations
 
 Fixed WRAM C9A8–C9D5 (46 bytes) holds four parent links, terminal owner, launch mode, pending foreground exit mask and a 38-byte argument staging buffer (including one reserved byte). Bank 6 D600–D697 (152 bytes) stores four argument snapshots, within the existing context bank. No additional WRAM bank, process slot or cartridge storage is reserved. Blocking and lifecycle code occupy previously unused space in fixed ROM bank 0. The 32-line output buffer is unchanged.
+
+## 0.6.5.8.2: identity and exit retention
+
+C9E7–C9EE holds four little-endian 15-bit generation counters. C9EF holds the unreaped-exit ownership bitmask. Nine extra fixed WRAM bytes; no extra task bank, workspace page or context storage. A protected exit may prevent PID reuse even when its bank is physically free/loanable. The bank ownership display reports physical roles, not launch eligibility. GBTop is 3765 bytes including its 8-byte header; G-Shell stays 3714 bytes. Resident ROM code was consolidated to fit the existing fixed/mapped kernel banks; no ROM expansion.

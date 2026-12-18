@@ -132,3 +132,8 @@ Integrated hwtest: updated WRAM lease row passed in actual PyBoy; complete hardw
 PASS: test_gbtop_pyboy, test_lifecycle, test_pyboy, test, test_spawn, test_resources, test_gsh, test_init, test_init_pyboy, test_console_session, test_console_session_pyboy, test_background, test_processes, test_blocking, test_state, test_history, test_terminal, test_romfs, test_hwtest, test_gsh_pyboy.
 Integrated hwtest initially interrupted during NumPy import; isolated retry with OPENBLAS_NUM_THREADS=1 passed 13 checks (11 automatic, 2 simulated interactive), then 12 passes/1 skip with occupied pool. Real 160x144 PNGs captured without Pillow using raw frame buffer. Physical validation pending.
 Independent clean-directory rebuild: native apps, both ROM profiles, both saves, ROM manifest and symbols byte-identical.
+
+--- 0.6.5.8.2 ---
+PASS: test_supervision, test_gbtop_pyboy, test, test_spawn, test_resources, test_gsh, test_init, test_init_pyboy, test_console_session, test_console_session_pyboy, test_background, test_processes, test_blocking, test_state, test_history, test_terminal, test_romfs, test_lifecycle, test_pyboy, test_gsh_pyboy, test_hwtest.
+Integrated PyBoy diagnostic: 13 passes (11 automatic, 2 simulated interactive); repeat 12 passes/1 skip with occupied pool. Raw 160x144 screenshots captured. Physical validation pending.
+Independent clean-directory rebuild: native applications, both ROM profiles, demo/full saves, manifest and symbols byte-identical.

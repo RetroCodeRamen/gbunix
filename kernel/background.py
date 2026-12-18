@@ -1,6 +1,6 @@
 """Persistent shell context and background jobs, slots 2..4.
 PID1 is the ROM shell, or its attached single-bank foreground application."""
-from kernel.state import GROUP_ACTIVE, CURRENT_PID, NATIVE_ACTIVE, WORKSPACE_OWNER, TERMINAL_PID, FG_PENDING
+from kernel.state import GROUP_ACTIVE, CURRENT_PID, NATIVE_ACTIVE, WORKSPACE_OWNER, TERMINAL_PID, FG_PENDING, PROC_GENERATION
 from kernel.processes import SLOTS,NAMES,path,cwd,BG,FG
 def build_background(g):
  globals().update(g)
@@ -19,7 +19,7 @@ def build_background(g):
  # Root metadata is always zero padded; bank1 is restored before returning.
  label('bg_name');emit(0xe5);ld(6);ldhput(0x70);hl(path(0));emit(0x06,38)
  label('bg_name_zero');zero();emit(0x22,0x05);jnz('bg_name_zero');emit(0xe1);de(path(0));call('copyz');ld(1);ldhput(0x70);ret()
- label('bg_foreground');ld(1);put(FG);hl(CMD);call('bg_name');hl(0xcc40);jp(0xd000)
+ label('bg_foreground');ld(1);call('launch_generation');ld(1);put(FG);hl(CMD);call('bg_name');hl(0xcc40);jp(0xd000)
  label('bg_after');get(BG);emit(0xb7);jz('bg_clear_marker');ld(1);call('workspace_release');call('lifecycle_detach_root');zero();put(FG);hl('bg_shell');call('bg_name');jp('bg_pending')
  label('bg_clear_marker');zero();put(0xa004);ret()
  label('bg_pending');zero();put(0x4000)

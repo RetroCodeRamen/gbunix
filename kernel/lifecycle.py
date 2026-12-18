@@ -1,5 +1,5 @@
 # Explicit parent links and foreground terminal ownership.
-from kernel.state import PARENT_PID, TERMINAL_PID, FG_PENDING
+from kernel.state import PARENT_PID, TERMINAL_PID, FG_PENDING, PROC_UNREAPED
 from kernel.processes import SLOTS
 def build_lifecycle(g):
  globals().update(g)
@@ -11,9 +11,11 @@ def build_lifecycle(g):
  for i in range(1,4):
   get(PARENT_PID+i);emit(0xb8);jnz('orphan_skip_'+str(i))
   get(SLOTS[0][0]);emit(0xb7);jz('orphan_none_'+str(i));ld(1)
-  label('orphan_none_'+str(i));put(PARENT_PID+i);get(FG_PENDING);emit(0xe6,255^(1<<i));put(FG_PENDING)
+  label('orphan_none_'+str(i));put(PARENT_PID+i);get(FG_PENDING);emit(0xe6,255^(1<<i));put(FG_PENDING);get(PROC_UNREAPED);emit(0xe6,255^(1<<i));put(PROC_UNREAPED)
   label('orphan_skip_'+str(i))
  emit(0xf1);ret()
+def build_lifecycle_detach(g):
+ globals().update(g)
  # The persistent ROM shell is not the attached native program.
  label('lifecycle_detach_root');ld(1);put(TERMINAL_PID);call('stdin_reset')
  for i in range(1,4):

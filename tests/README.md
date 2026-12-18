@@ -29,3 +29,6 @@ Run python -m tests.test_resources /path/to/sdcc for compiled allocation/exhaust
 
 ## 0.6.5.8.1
 Run tests.test_gbtop_pyboy, tests.test_pyboy and tests.test_lifecycle /path/to/sdcc. GBTop screenshot uses the existing raw-frame PNG encoder.
+
+## 0.6.5.8.2
+Run tests.test_supervision /path/to/sdcc and tests.test_gbtop_pyboy for generation, kernel permissions, retained sibling status, launch failure, cancellation, and successful native execution with arguments.

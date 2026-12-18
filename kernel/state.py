@@ -10,6 +10,8 @@ FOREGROUND_ATTACHED = 0xc6d1
 NATIVE_ACTIVE = 0xcb69
 WORKSPACE_OWNER = 0xcb7d  # bank 5
 WORKSPACE_EXTRA = 0xc9e4  # banks 2, 3, 4
+PROC_GENERATION = 0xc9e7  # four little-endian 15-bit launch generations
+PROC_UNREAPED = 0xc9ef  # exit status ownership mask
 PARENT_PID = 0xc9a8
 TERMINAL_PID = 0xc9ac
 SPAWN_MODE = 0xc9ad
@@ -49,6 +51,7 @@ REGIONS = (
     ("init status", INIT_CAPS, INIT_READY + 1),
     ("console session", CONSOLE_HEAD, HIST_NAV + 1),
     ("additional workspace owners", WORKSPACE_EXTRA, WORKSPACE_EXTRA + 3),
+    ("process generations", PROC_GENERATION, PROC_UNREAPED + 1),
     ("active stack", 0xcf00, 0xd000),
 )
 

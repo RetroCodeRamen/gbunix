@@ -1,5 +1,5 @@
 """Load a single-bank GBX executable into the vacant peer slot."""
-from kernel.state import GROUP_ACTIVE, CURRENT_PID, BACKGROUND_ACTIVE, FOREGROUND_ATTACHED, PARENT_PID, TERMINAL_PID, SPAWN_MODE, LAUNCH_ARGS, FG_PENDING
+from kernel.state import GROUP_ACTIVE, CURRENT_PID, BACKGROUND_ACTIVE, FOREGROUND_ATTACHED, PARENT_PID, TERMINAL_PID, SPAWN_MODE, LAUNCH_ARGS, FG_PENDING, PROC_GENERATION, PROC_UNREAPED
 from kernel.processes import SLOTS,NAMES,path,USED,SLEEP,cwd,args
 def build_spawn(g):
  globals().update(g)
@@ -12,7 +12,7 @@ def build_spawn(g):
  label('spawn_arg_copy');emit(0x2a,0x12,0x13,0xb7);jz('spawn_select');emit(0x05);jnz('spawn_arg_copy');jp('sd_fail')
  label('spawn_select');get(GROUP_ACTIVE);emit(0xb7);jz('sd_fail');
  for i,n in enumerate(NAMES[1:],1):
-  get(FG_PENDING);emit(0xe6,1<<i);jnz('spawn_skip_'+n);get(SLOTS[i][0]);emit(0xb7);jnz('spawn_skip_'+n);ld(i+1);emit(0x47);call('workspace_owner_ptr');emit(0x7e,0xb7);jz('spawn_slot_'+n);label('spawn_skip_'+n)
+  get(FG_PENDING);emit(0xe6,1<<i);jnz('spawn_skip_'+n);get(SLOTS[i][0]);emit(0xb7);jnz('spawn_skip_'+n);ld(i+1);call('spawn_slot_available');jc('spawn_skip_'+n);ld(i+1);emit(0x47);call('workspace_owner_ptr');emit(0x7e,0xb7);jz('spawn_slot_'+n);label('spawn_skip_'+n)
  jp('sd_fail')
  for i,n in enumerate(NAMES[1:],1):
   label('spawn_slot_'+n);ld(i+1);put(0xc6a7);jp('spawn_path')
@@ -50,8 +50,20 @@ def build_spawn(g):
   label('spawn_no_fg_'+n);emit(0xf3);zero()
   for a in (exit,full,ctr,ctr+1,tick,tick+1,SLEEP+i):put(a)
   get(USED);emit(0xf6,1<<i);put(USED)
+  get(PROC_UNREAPED);emit(0xf6,1<<i);put(PROC_UNREAPED)
+  ld(i+1);call('launch_generation')
   get(0xc6a5);emit(0xf6,1<<i);put(0xc6a5);ld(1);put(state);de(i+1);emit(0xfb);ret()
  label('spawn_bad');get(CURRENT_PID);ldhput(0x70);get(FD);emit(0x47);call('sys_close');jp('sd_fail')
 
  # Foreground launch distinguishes an unresolved path without a second lookup.
  label('spawn_notfound');get(SPAWN_MODE);emit(0xb7);jz('sd_fail');de(0xfffe);ret()
+
+
+def build_spawn_identity(g):
+ globals().update(g)
+ # A PID: check whether another live parent still owns an unreaped exit.
+ label('spawn_slot_available');emit(0x47,0x3d,0x4f);ld(1);label('slot_mask');emit(0x87,0x0d);jnz('slot_mask');emit(0x4f);get(PROC_UNREAPED);emit(0xa1);jz('slot_available')
+ emit(0x78,0x3d,0x5f,0x16,0);hl(PARENT_PID);emit(0x19,0x7e,0xb7);jz('slot_available');emit(0x47);get(CURRENT_PID);emit(0xb8);jz('slot_available');emit(0x37);ret()
+ label('slot_available');zero();ret()
+ # A PID: 1..32767, wraps to 1.
+ label('launch_generation');emit(0x3d,0x87,0x5f,0x16,0);hl(PROC_GENERATION);emit(0x19,0x34);jnz('gen_done');emit(0x23,0x34,0x7e,0xe6,127,0x77);jnz('gen_done');emit(0x2b,0x34);label('gen_done');ret()

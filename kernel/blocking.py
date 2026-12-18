@@ -1,5 +1,5 @@
 """Blocking receive, parent waitpid, timer sleep. No preemption."""
-from kernel.state import GROUP_ACTIVE, CURRENT_PID, PARENT_PID, FG_PENDING
+from kernel.state import GROUP_ACTIVE, CURRENT_PID, PARENT_PID, FG_PENDING, PROC_UNREAPED
 from kernel.processes import SLOTS,NAMES,SLEEP,USED
 def build_blocking(g):
  globals().update(g)
@@ -33,7 +33,7 @@ def build_blocking(g):
   jp('sd_fail')
   for j,m in enumerate(NAMES):
    label('wait_block_'+n+'_'+m);ld(i+4);put(SLOTS[j][0]);call('yield_save');jc('sd_fail');jp('wait_check_'+n)
-  label('wait_exit_'+n);get(FG_PENDING);emit(0xe6,255^(1<<i));put(FG_PENDING);get(SLOTS[i][2]);emit(0xb7);jp('sd_result')
+  label('wait_exit_'+n);get(FG_PENDING);emit(0xe6,255^(1<<i));put(FG_PENDING);get(PROC_UNREAPED);emit(0xe6,255^(1<<i));put(PROC_UNREAPED);get(SLOTS[i][2]);emit(0xb7);jp('sd_result')
  label('sd_sleep');get(GROUP_ACTIVE);emit(0xb7);jz('sd_fail');hl(2);emit(0x39,0x2a,0x47,0x7e,0xb7);jnz('sd_fail');emit(0x78,0xb7);jz('sd_fail')
  choose('sleep_')
  for i,n in enumerate(NAMES):

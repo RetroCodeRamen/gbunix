@@ -19,6 +19,8 @@
 #define PROC_TICKS 5
 #define PROC_PERSISTENT 6
 #define PROC_PARENT 7
+#define PROC_GENERATION 8
+#define PROC_CAN_KILL 9
 #define PROC_MAX 4
 /* Foreground launch: -2 unresolved path, -1 other failure, positive PID. */
 #define SPAWN_NOTFOUND (-2)

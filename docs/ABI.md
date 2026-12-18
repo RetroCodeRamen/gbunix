@@ -367,3 +367,11 @@ This is the allocator portion of 0.6.5.8. Process-supervisor and nested GBTop la
 ## 0.6.5.8.1
 
 Flag-3 single-bank images join the current scheduler via spawn_fg, retaining terminal-owner and payload checks. Flag 2, unknown flags and legacy background flag-3 spawn are rejected. Kill authority unchanged: PID 1 can kill peers, other tasks only their children. PID 1 cannot be killed. No new syscall or preemption.
+
+## 0.6.5.8.2: process supervision fields
+
+Existing proc_info (0x309C) fields 8 (PROC_GENERATION) and 9 (PROC_CAN_KILL) return the session-local slot launch generation (0 never used; 1..32767, wraps to 1) and caller-relative live kill permission (0/1), respectively. PID 0 is not accepted for these fields. No jump-table additions. Generation increments only after successful validated spawn, not failed launch, and sampling/confirmation must not be carried across a generation change. PID 1 starts at generation 1; persistent recovery attachment advances its launch identity. Generations reset on group initialization, not global identities.
+
+The existing proc_kill now rejects self and PID 1. Root and direct parents retain peer/child authority. A current terminal-owning direct child of PID 1 may additionally terminate a live direct sibling of PID 1 that has no pending foreground wait. Other callers are denied. Query and enforcement use the same policy. This is cooperative control of trusted native code, not hardware isolation. Kill still returns exit status 143 and releases descriptors, mailbox and workspace. No arbitrary interruption of non-yielding tasks.
+
+The unreaped mask protects an exited task owned by a different nonzero parent from new launches; waitpid clears its bit and still supports repeated waits until reuse. Existing same-parent legacy reuse is retained; pending foreground statuses remain protected independently. Orphans have their ownership reservation cleared. Free physical WRAM can still be leased even if a PID's exit record is protected. A different parent may receive -1 for launch exhaustion until the owner reaps. Kernel launch validation and terminal restoration are unchanged.

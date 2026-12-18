@@ -36,3 +36,7 @@ Run tests.test_supervision /path/to/sdcc and tests.test_gbtop_pyboy for generati
 ## Maintenance 0.6.5.8.2.1
 
 Run python -m tests.test_maintenance for direct ABI query/state/permission matrix, exact mapped-bank clear and deep/shallow stack canaries. tests.test_gbtop_pyboy verifies background progress at idle prompt and typed draft preservation. Raw frame PNG captures work without Pillow.
+
+## Maintenance 0.6.5.8.2.2
+
+Run tests.test_editor and tests.test_editor_pyboy for writable record boundaries, save/cancel and capacity failures. Run tools.benchmark_editor alongside the maintenance benchmarks for editor-specific instruction and observed stack comparisons.

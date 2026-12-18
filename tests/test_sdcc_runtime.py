@@ -19,7 +19,7 @@ s=import_file(s,'long',b'x'*201)
 s=import_file(s,'binary',b'a\x00b')
 s=import_file(s,'old',b'abc\n')
 c=CPU(s).boot()
-for cmd,expected in [('sdstream','SDCC stream OK'),('sdfmt','C -32768 65535 BEEF\n% !'),('sduniq -c repeated','2 alpha\n1 beta\n2 alpha'),('edit long','File too large\nExit: 0x02'),('edit binary','Text only\nExit: 0x02'),('edit /boot/version','Read-only ROM\nExit: 0x02')]:
+for cmd,expected in [('sdstream','SDCC stream OK'),('sdfmt','C -32768 65535 BEEF\n% !'),('sduniq -c repeated','2 alpha\n1 beta\n2 alpha'),('edit long','File too large\nExit: 0x02'),('edit binary','Text only\nExit: 0x02'),('edit /boot/version','Not writable text\nExit: 0x02')]:
     got=c.command(cmd);assert got==expected,(cmd,got)
 files,_,err=inspect(c.sram);assert not err
 assert any(n=='sdf.bin' and data==b'A\0B' for n,p,data in files.values())

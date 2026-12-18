@@ -1,0 +1,70 @@
+{
+  "0.6.5.8.2.1": {
+    "save": {
+      "instructions": 149903,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 3,
+      "peak_stack_bytes": 65,
+      "output": "Saved."
+    },
+    "cancel": {
+      "instructions": 148272,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 3,
+      "peak_stack_bytes": 65,
+      "output": "Cancelled."
+    },
+    "create": {
+      "instructions": 162313,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 3,
+      "peak_stack_bytes": 65,
+      "output": "Saved."
+    },
+    "reject": {
+      "instructions": 94699,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 3,
+      "peak_stack_bytes": 43,
+      "output": "Read-only ROM\nExit: 0x02"
+    }
+  },
+  "0.6.5.8.2.2": {
+    "save": {
+      "instructions": 170314,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 3,
+      "peak_stack_bytes": 66,
+      "output": "Saved."
+    },
+    "cancel": {
+      "instructions": 168674,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 3,
+      "peak_stack_bytes": 66,
+      "output": "Cancelled."
+    },
+    "create": {
+      "instructions": 165743,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 3,
+      "peak_stack_bytes": 66,
+      "output": "Saved."
+    },
+    "reject": {
+      "instructions": 105902,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 3,
+      "peak_stack_bytes": 44,
+      "output": "Not writable text\nExit: 0x02"
+    }
+  }
+}

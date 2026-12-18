@@ -76,3 +76,7 @@ C9E7–C9EE holds four little-endian 15-bit generation counters. C9EF holds the 
 ## Maintenance 0.6.5.8.2.1
 
 256-byte task stack reservation and context slots unchanged; transfers copy only bytes at or above saved SP. GBTop 3888 B, G-Shell 3730 B. Exact layout in dist/KERNEL-LAYOUT.json: 433 free bytes in fixed code/data region 0150–3FFF, 383 in mapped 4000–7FFF. Fixed gaps fragmented. No added WRAM reservation.
+
+## Stabilization 0.6.5.8.2.2
+
+No additional fixed WRAM allocation. The editor GBX grows from 3,446 to 3,686 bytes and remains in one app bank. Observed instruction-harness peak stack use for the tested save/cancel/create paths is 66 bytes (previously 65); this is not a worst-case bound or hardware guard. Resident ROM free space remains 433 fixed + 383 mapped bytes.

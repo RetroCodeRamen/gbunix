@@ -21,13 +21,13 @@ Published milestones are retained below; historical tags are immutable. See [roa
 
 ## Planned direction (agreed after v0.7.1)
 
-See [design direction](DESIGN-DIRECTION.md) for the rationale, constraints and measurable acceptance gates. Finish consolidation and safe migration before additional desktop features. Exact later 0.7.x maintenance numbers are provisional.
+See [design direction](DESIGN-DIRECTION.md) for the rationale, constraints and measurable acceptance gates. Finish consolidation before additional desktop features. Alpha builds have no backward-compatibility or save-preservation requirement; see the policy below. Exact later 0.7.x maintenance numbers are provisional.
 
 | Milestone | Scope | Status |
 |---|---|---|
-| 0.7.2.1 (next) | Consolidation phase 2: safe namespace migration, immutable factory paths and removal of redundant resident monitor commands after parity tests | Planned |
+| 0.7.2.1 (next) | Consolidation phase 2: immutable factory paths, /sbin/recovery, remove legacy overlays and redundant resident monitor commands; fresh-save format permitted | Planned |
 | Following 0.7.x | Unified input events with joypad/keyboard/pointer producers before dock and expanded controls; physical validation of v0.7.x graphics | Planned |
-| Following 0.7.x | Unified crash-safe GBUFS transactions and non-destructive migration; reset fault injection and capacity benchmarking | Planned |
+| Following 0.7.x | Unified crash-safe GBUFS transactions; replace the format freely, reset fault injection and capacity benchmarking | Planned |
 | Following 0.7.x | Original GNOME 2-inspired Desk refinement, reusable controls and file picker, full-screen apps and bounded dialogs; no general window compositor | Planned |
 | Following 0.7.x | G-Shell quoting, bounded environment/variables, exit status and incremental scripting improvements | Planned |
 | 0.8 | GB Dock and external peripherals using the shared input contract; optional hardware | Planned |
@@ -36,4 +36,4 @@ See [design direction](DESIGN-DIRECTION.md) for the rationale, constraints and m
 
 Preserve the 1.0 standalone native C development goal and document the interpreted language subset and measured limits; Forth is not the planned language. C-subset implementation follows the assembler/linker foundation, independently of the interpreted language choice. No host compiler or dock is required for the standalone acceptance workflow.
 
-Preserve user data and historical releases. Pre-1.0 compatibility is not required. Trusted native code, no MMU. No unsafe preemption or flashcart firmware modification. Publish matching source and binaries, benchmark, and checksum downloaded assets. See [known issues](KNOWN-ISSUES.md).
+**Alpha compatibility policy (confirmed 2026-12-19):** No backward compatibility or cross-build save preservation is required before 1.0. Development saves are disposable: incompatible saves may be discarded and regenerated, and no migration or legacy reader is required. Freely change ABI, syscall numbering, GBX, GBUFS, VFS IDs, directory layout and tools when justified. Document incompatible changes, rebuild all current components together, test on fresh matching saves and clearly identify incompatible images so they are not misinterpreted. Historical release tags and published artifacts remain intact; the compatibility review starts at 1.0. Trusted native code, no MMU. No unsafe preemption or flashcart firmware modification. Publish matching source and binaries, benchmark, and checksum downloaded assets. See [known issues](KNOWN-ISSUES.md).

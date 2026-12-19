@@ -10,9 +10,9 @@ The agreed design direction calls for less kernel policy, explicit installation 
 - G-Shell and sh share a bounded path builder. External names go to /usr/local/bin first, then /usr/bin. Explicit paths and built-ins are unchanged; implicit pipeline syntax still launches /usr/bin/sh. Host import --local-bin creates missing local/bin directories on a copy only, validates geometry and names, rejects collisions and never overwrites the source. Legacy --bin remains supported.
 - Lookup avoids the 64-record ROM scan when the parent is an ordinary writable directory or /usr/bin, and walks the dense 16-byte legacy index directly elsewhere. This reduces the cost of the added PATH probe and retains VFS IDs and parent/name checks.
 
-## Why phase 2 is separate
+## Why phase 2 was separate in v0.7.2
 
-All 64 legacy record IDs are occupied. Existing v10 saves use these IDs in parent references and legacy overlay/rollback metadata. Moving /sbin or renumbering/removing ROM entries without migration could make user files unreachable. The legacy monitor still handles advanced repair and existing ROM command records. No automatic conversion or deletion occurs. A true readonly /usr/bin, /sbin/recovery and removal of redundant monitor commands are the next slice, gated by non-destructive migration and recovery parity. This phase establishes a foundation rather than reclaiming net resident ROM.
+All 64 legacy record IDs are occupied. Existing v10 saves use these IDs in parent references and legacy overlay/rollback metadata. Moving /sbin or renumbering/removing ROM entries without migration could make user files unreachable. The legacy monitor still handles advanced repair and existing ROM command records. No automatic conversion or deletion occurs. A true readonly /usr/bin, /sbin/recovery and removal of redundant monitor commands are the next slice, gated by non-destructive migration and recovery parity. This phase established a foundation rather than reclaiming net resident ROM. The owner subsequently removed the alpha save-preservation constraint on 2026-12-19: phase 2 may change filesystem format and IDs, remove legacy overlay mechanisms, and require a fresh save without migration. See the current [roadmap](ROADMAP.md).
 
 ## Measured resources
 
@@ -94,4 +94,4 @@ python -m tools.package_qualification
 python -m tools.verify_reference
 ```
 
-Next: immutable factory namespace and safe migration, preserving original saves and retaining a tiny failure monitor only after native repair parity. Then unified input events, transactional storage and reusable controls. No changes to Desk controls, flashcart firmware or historical releases.
+Next (updated policy): immutable factory namespace and removal of legacy overlays and redundant monitor code; use a fresh-save format if needed, retaining a tiny failure monitor after native repair parity. Then unified input events, transactional storage and reusable controls. No changes to Desk controls, flashcart firmware or historical releases.

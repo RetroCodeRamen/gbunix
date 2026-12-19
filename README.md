@@ -22,6 +22,8 @@ GB/UNIX is an original operating system that executes native SM83 machine code. 
 
 GB/UNIX boots to G-Shell. A desktop is one command away.
 
+**Development policy:** Until v1.0, GB/UNIX makes no guarantees of backward compatibility or save preservation across builds. File formats, APIs and executables may change; use matching release components and a fresh save when instructed. No legacy migration is promised.
+
 ## What works today
 
 **Alpha 0.7.2** begins [kernel consolidation](docs/CONSOLIDATION.md): verified factory boot and native recovery, /usr/local/bin command search, and unchanged ABI 4. The 0.7.1 D-pad mouse remains in [Desk](docs/DESK.md). Type `desk` in G-Shell. Point at a shortcut or the Apps, Places and System menus and click with A. B dismisses a menu or window. To leave the desktop, click **System → Exit to shell**. The launcher, directory viewer and Paint work on a fresh save.
@@ -200,7 +202,7 @@ I want this to feel less like a ROM that happens to have a shell and more like a
 | Milestone | Direction |
 | --- | --- |
 | 0.6.5.x | Structural audit: component separation, 128-line scrollback target, command history, memory ownership and a replaceable native shell (gsh). |
-| 0.7 | Tile graphics, Desk, Paint and the D-pad pointer are shipped. Consolidation phase 1 shipped. Next: safe namespace migration and monitor retirement, shared input events, durable storage and reusable controls/file selection. |
+| 0.7 | Tile graphics, Desk, Paint and the D-pad pointer are shipped. Consolidation phase 1 shipped. Next: immutable namespace redesign, overlay removal and monitor retirement, shared input events, durable storage and reusable controls/file selection. |
 | 0.8 | Hardware control: link port, programmable IR, wireless GBC-to-GBC transfers and the optional ESP32-based GB Dock using shared input events. |
 | 0.9 | Offline SM83 assembler, linker and GBX packaging; measured lightweight Lua-subset vs structured BASIC interpreter feasibility; incremental native C-subset compiler and integrated programming environment. |
 | 1.0 | Stable offline operating system and native development workflow, working optional dock, hardware validation and compatibility review. |

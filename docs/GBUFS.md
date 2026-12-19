@@ -289,7 +289,7 @@ The 0.6.4 release passed 32 automated suites, including full 240-block allocatio
 
 Current limits include fixed record counts, short ASCII names, 16-bit file offsets, no sparse files, no general crash-atomic file writes, no secure erase or cryptographic integrity, and no enforced multi-user permissions or memory isolation. The journal protects specified commits, not the entire volume against all failure modes. Future work may include scalable directory metadata, broader transaction semantics, richer host-side tooling and compiler workspace support. Those are goals, not implemented features.
 
-GBUFS is an alpha format. The 1.0 compatibility review will establish the supported on-disk and API contracts; this specification must evolve with the code.
+GBUFS is an alpha format. Until the 1.0 compatibility review, neither on-disk nor API compatibility is promised; old saves may be discarded and no migration is required. This specification must evolve with the code. Use a fresh save and matching tools after incompatible changes.
 
 ## Adaptive geometry (0.6.9)
 
@@ -297,4 +297,4 @@ Byte 6 of the v10 metadata header is now a capacity marker: 00 means the full 24
 
 ## Planned namespace and storage work
 
-The [agreed design direction](DESIGN-DIRECTION.md) targets immutable factory paths; v0.7.2 implements explicit /usr/local/bin installations and user-first G-Shell and sh lookup. Existing v10 covers and shadows remain part of the current format until a tested, non-destructive migration. Unified copy-on-write/transactional storage is planned for ordinary mutations as well as publication; a durable transaction boundary, capacity constraints, fault model and migration must be proven before replacing the existing journals. Do not interpret this as a new on-disk format or crash-safety guarantee for v10.
+The [agreed design direction](DESIGN-DIRECTION.md) targets immutable factory paths; v0.7.2 implements explicit /usr/local/bin installations and user-first G-Shell and sh lookup. Existing v10 covers and shadows remain in the v0.7.2 format. Under the alpha compatibility policy, they can disappear in the next format; no legacy migration is required, and old development saves may be discarded. Unified copy-on-write/transactional storage is planned for ordinary mutations as well as publication; a durable transaction boundary, capacity constraints, fault model and migration must be proven before replacing the existing journals. Do not interpret this as a new on-disk format or crash-safety guarantee for v10.

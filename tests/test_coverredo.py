@@ -74,10 +74,10 @@ def main():
     b=PATH.encode()+bytes(1);c.m[0xc900:0xc900+len(b)]=b
     c.push(0xc900);c.push(0xff80);c.pc=0x311d;c.until(0xff80);c.sp+=2
     assert c.pair(1)==0
-    assert c.command('cat '+PATH)=='GB/UNIX 0.7.2.5'
+    assert c.command('cat '+PATH)=='GB/UNIX 0.7.3'
     assert c.command('patch stage '+PATH+' new')=='Patch staged.'
-    assert c.command('cat '+PATH)=='GB/UNIX 0.7.2.5'
+    assert c.command('cat '+PATH)=='GB/UNIX 0.7.3'
     assert c.command('patch discard '+PATH)=='Stage discarded.'
-    assert c.command('cat '+PATH)=='GB/UNIX 0.7.2.5'
+    assert c.command('cat '+PATH)=='GB/UNIX 0.7.3'
     print('PASS exhausted stage preserves previous cover; new stage activates')
 if __name__=='__main__':main()

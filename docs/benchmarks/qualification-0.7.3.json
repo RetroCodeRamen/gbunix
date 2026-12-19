@@ -1,0 +1,269 @@
+{
+  "version": "0.7.3",
+  "cycles": [
+    {
+      "cycle": 1,
+      "version": "0.7.3",
+      "image_kib": 32,
+      "sha256": "9ec1b78a4139e53573673b96803838ead951a757fb3c3f8fcb842f283088970c",
+      "passed": true,
+      "errors": [],
+      "rounds_completed": 8,
+      "blocks_used": 11,
+      "blocks_total": 48
+    },
+    {
+      "cycle": 2,
+      "version": "0.7.3",
+      "image_kib": 32,
+      "sha256": "9ec1b78a4139e53573673b96803838ead951a757fb3c3f8fcb842f283088970c",
+      "passed": true,
+      "errors": [],
+      "rounds_completed": 8,
+      "blocks_used": 11,
+      "blocks_total": 48
+    },
+    {
+      "cycle": 3,
+      "version": "0.7.3",
+      "image_kib": 32,
+      "sha256": "9ec1b78a4139e53573673b96803838ead951a757fb3c3f8fcb842f283088970c",
+      "passed": true,
+      "errors": [],
+      "rounds_completed": 8,
+      "blocks_used": 11,
+      "blocks_total": 48
+    },
+    {
+      "cycle": 4,
+      "version": "0.7.3",
+      "image_kib": 32,
+      "sha256": "9ec1b78a4139e53573673b96803838ead951a757fb3c3f8fcb842f283088970c",
+      "passed": true,
+      "errors": [],
+      "rounds_completed": 8,
+      "blocks_used": 11,
+      "blocks_total": 48
+    },
+    {
+      "cycle": 5,
+      "version": "0.7.3",
+      "image_kib": 32,
+      "sha256": "9ec1b78a4139e53573673b96803838ead951a757fb3c3f8fcb842f283088970c",
+      "passed": true,
+      "errors": [],
+      "rounds_completed": 8,
+      "blocks_used": 11,
+      "blocks_total": 48
+    },
+    {
+      "cycle": 6,
+      "version": "0.7.3",
+      "image_kib": 32,
+      "sha256": "9ec1b78a4139e53573673b96803838ead951a757fb3c3f8fcb842f283088970c",
+      "passed": true,
+      "errors": [],
+      "rounds_completed": 8,
+      "blocks_used": 11,
+      "blocks_total": 48
+    },
+    {
+      "cycle": 7,
+      "version": "0.7.3",
+      "image_kib": 32,
+      "sha256": "9ec1b78a4139e53573673b96803838ead951a757fb3c3f8fcb842f283088970c",
+      "passed": true,
+      "errors": [],
+      "rounds_completed": 8,
+      "blocks_used": 11,
+      "blocks_total": 48
+    },
+    {
+      "cycle": 8,
+      "version": "0.7.3",
+      "image_kib": 32,
+      "sha256": "9ec1b78a4139e53573673b96803838ead951a757fb3c3f8fcb842f283088970c",
+      "passed": true,
+      "errors": [],
+      "rounds_completed": 8,
+      "blocks_used": 11,
+      "blocks_total": 48
+    },
+    {
+      "cycle": 9,
+      "version": "0.7.3",
+      "image_kib": 32,
+      "sha256": "9ec1b78a4139e53573673b96803838ead951a757fb3c3f8fcb842f283088970c",
+      "passed": true,
+      "errors": [],
+      "rounds_completed": 8,
+      "blocks_used": 11,
+      "blocks_total": 48
+    },
+    {
+      "cycle": 10,
+      "version": "0.7.3",
+      "image_kib": 32,
+      "sha256": "9ec1b78a4139e53573673b96803838ead951a757fb3c3f8fcb842f283088970c",
+      "passed": true,
+      "errors": [],
+      "rounds_completed": 8,
+      "blocks_used": 11,
+      "blocks_total": 48
+    },
+    {
+      "cycle": 11,
+      "version": "0.7.3",
+      "image_kib": 32,
+      "sha256": "9ec1b78a4139e53573673b96803838ead951a757fb3c3f8fcb842f283088970c",
+      "passed": true,
+      "errors": [],
+      "rounds_completed": 8,
+      "blocks_used": 11,
+      "blocks_total": 48
+    },
+    {
+      "cycle": 12,
+      "version": "0.7.3",
+      "image_kib": 32,
+      "sha256": "9ec1b78a4139e53573673b96803838ead951a757fb3c3f8fcb842f283088970c",
+      "passed": true,
+      "errors": [],
+      "rounds_completed": 8,
+      "blocks_used": 11,
+      "blocks_total": 48
+    },
+    {
+      "cycle": 1,
+      "version": "0.7.3",
+      "image_kib": 128,
+      "sha256": "36f5d69f0c80bd492b2f87d28f270b243914add1dc0b9d189322d4f841b60a19",
+      "passed": true,
+      "errors": [],
+      "rounds_completed": 8,
+      "blocks_used": 11,
+      "blocks_total": 240
+    },
+    {
+      "cycle": 2,
+      "version": "0.7.3",
+      "image_kib": 128,
+      "sha256": "36f5d69f0c80bd492b2f87d28f270b243914add1dc0b9d189322d4f841b60a19",
+      "passed": true,
+      "errors": [],
+      "rounds_completed": 8,
+      "blocks_used": 11,
+      "blocks_total": 240
+    },
+    {
+      "cycle": 3,
+      "version": "0.7.3",
+      "image_kib": 128,
+      "sha256": "36f5d69f0c80bd492b2f87d28f270b243914add1dc0b9d189322d4f841b60a19",
+      "passed": true,
+      "errors": [],
+      "rounds_completed": 8,
+      "blocks_used": 11,
+      "blocks_total": 240
+    },
+    {
+      "cycle": 4,
+      "version": "0.7.3",
+      "image_kib": 128,
+      "sha256": "36f5d69f0c80bd492b2f87d28f270b243914add1dc0b9d189322d4f841b60a19",
+      "passed": true,
+      "errors": [],
+      "rounds_completed": 8,
+      "blocks_used": 11,
+      "blocks_total": 240
+    },
+    {
+      "cycle": 5,
+      "version": "0.7.3",
+      "image_kib": 128,
+      "sha256": "36f5d69f0c80bd492b2f87d28f270b243914add1dc0b9d189322d4f841b60a19",
+      "passed": true,
+      "errors": [],
+      "rounds_completed": 8,
+      "blocks_used": 11,
+      "blocks_total": 240
+    },
+    {
+      "cycle": 6,
+      "version": "0.7.3",
+      "image_kib": 128,
+      "sha256": "36f5d69f0c80bd492b2f87d28f270b243914add1dc0b9d189322d4f841b60a19",
+      "passed": true,
+      "errors": [],
+      "rounds_completed": 8,
+      "blocks_used": 11,
+      "blocks_total": 240
+    },
+    {
+      "cycle": 7,
+      "version": "0.7.3",
+      "image_kib": 128,
+      "sha256": "36f5d69f0c80bd492b2f87d28f270b243914add1dc0b9d189322d4f841b60a19",
+      "passed": true,
+      "errors": [],
+      "rounds_completed": 8,
+      "blocks_used": 11,
+      "blocks_total": 240
+    },
+    {
+      "cycle": 8,
+      "version": "0.7.3",
+      "image_kib": 128,
+      "sha256": "36f5d69f0c80bd492b2f87d28f270b243914add1dc0b9d189322d4f841b60a19",
+      "passed": true,
+      "errors": [],
+      "rounds_completed": 8,
+      "blocks_used": 11,
+      "blocks_total": 240
+    },
+    {
+      "cycle": 9,
+      "version": "0.7.3",
+      "image_kib": 128,
+      "sha256": "36f5d69f0c80bd492b2f87d28f270b243914add1dc0b9d189322d4f841b60a19",
+      "passed": true,
+      "errors": [],
+      "rounds_completed": 8,
+      "blocks_used": 11,
+      "blocks_total": 240
+    },
+    {
+      "cycle": 10,
+      "version": "0.7.3",
+      "image_kib": 128,
+      "sha256": "36f5d69f0c80bd492b2f87d28f270b243914add1dc0b9d189322d4f841b60a19",
+      "passed": true,
+      "errors": [],
+      "rounds_completed": 8,
+      "blocks_used": 11,
+      "blocks_total": 240
+    },
+    {
+      "cycle": 11,
+      "version": "0.7.3",
+      "image_kib": 128,
+      "sha256": "36f5d69f0c80bd492b2f87d28f270b243914add1dc0b9d189322d4f841b60a19",
+      "passed": true,
+      "errors": [],
+      "rounds_completed": 8,
+      "blocks_used": 11,
+      "blocks_total": 240
+    },
+    {
+      "cycle": 12,
+      "version": "0.7.3",
+      "image_kib": 128,
+      "sha256": "36f5d69f0c80bd492b2f87d28f270b243914add1dc0b9d189322d4f841b60a19",
+      "passed": true,
+      "errors": [],
+      "rounds_completed": 8,
+      "blocks_used": 11,
+      "blocks_total": 240
+    }
+  ]
+}

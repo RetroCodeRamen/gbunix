@@ -10,7 +10,7 @@ from tests.test import CPU
 with TemporaryDirectory() as td:
     for kib,suffix in ((128,''),(32,'-32k')):
         p=Path(td)/f'recovery{kib}.gbc'
-        p.write_bytes(Path(f'dist/gbunix-0.7.2.5{suffix}.gbc').read_bytes())
+        p.write_bytes(Path(f'dist/gbunix-0.7.3{suffix}.gbc').read_bytes())
         # Generate matching fresh geometry via the host QA builder, then set a
         # bad absolute shell config. Keep QA files so we can verify persistence.
         save=import_file(generate(kib),'init.conf',b'shell=/missing',115)

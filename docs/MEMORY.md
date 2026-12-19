@@ -1,4 +1,4 @@
-# WRAM ownership and workspaces — Alpha 0.7.2.5
+# WRAM ownership and workspaces — Alpha 0.7.3
 
 [Graphics](GRAPHICS.md) reserves 4,096 pattern bytes and 2,048 map and attribute bytes in VRAM. Application buffers live in existing executable arenas. [Input](INPUT.md) reuses C003/C004 for the shared previous/current button sample; a ten-byte native event lives in caller WRAM. The former independent C696 poll byte is unused. Graphics itself reserves no additional fixed WRAM. The trusted recovery entry reserves one byte at CB6E. The resident ROM has 1,718 fixed and 928 mapped bytes free. See the [current inventory](RESOURCE-REPORT.json).
 
@@ -100,3 +100,7 @@ No new fixed WRAM or arena. Recovery is a compact native GBX with bounded static
 ## 0.7.2.5 block redo
 
 No added WRAM, data block reservation, process slot or arena. AB and AC use the existing CD00 cache, CB30–CB45 chain scratch and BE05 shared SRAM journal; AD/AE reuse the cover/history scratch. Bank 15 holds bounded delta staging/replay and prepared-cover validation, with fixed mapper leaves and returns. The 256-byte shared stack, four-byte guard and six-byte timer allowance are unchanged.
+
+## Desktop pivot 0.7.3
+
+No additional fixed WRAM or kernel syscall. File selection retains path, nine names, pagination and row staging in the native application bank. The independent preview holds a 160-byte read buffer in its own bank. Files reaps preview before spawning the editor or chosen executable, retaining four cooperative slots and their existing stack/guard reservations. See [desktop guide](DESKTOP-0.7.3.md).

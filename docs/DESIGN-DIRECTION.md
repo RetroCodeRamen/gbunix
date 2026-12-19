@@ -46,7 +46,7 @@ Measure both resident ROM reclaimed and total cartridge image consumption: facto
 
 ## 2. Input before Dock and UI expansion
 
-**Completed at 0.7.2.5:** [INPUT.md](INPUT.md) specifies the implemented snapshot stream, no queue, key translation, ownership, pointer policy and external producer interface. The owner designated this as the final dedicated kernel-space and generic input consolidation pass. Future fixes and optimizations are feature-driven; Dock supplies actual external producers later.
+**Completed at 0.7.2.5:** [INPUT.md](INPUT.md) specifies the implemented snapshot stream, no queue, key translation, ownership, pointer policy and external producer interface. The desktop is now the development priority; kernel fixes and optimizations remain available as needed; Dock supplies actual external producers later.
 
 Define a bounded, device-independent input event contract before the 0.8 dock and before expanding widgets. Include key/button press and release, deliberate repeat policy, text input and pointer movement/button events as needed. Start with the real joypad and existing on-screen keyboard; move keyboard interpretation, line editing and policy into shared userspace code as practical rather than growing the kernel. Preserve text/console behavior and raw buttons for existing applications.
 
@@ -82,6 +82,6 @@ G-Shell scripts handle automation; the interpreter handles approachable applicat
 
 ## Review and release gates
 
-The kernel consolidation described in this review was implemented across 0.7.2 through 0.7.2.5. The owner designated 0.7.2.5 the final dedicated kernel-space reclamation and generic unified-input pass. The measured [results](CONSOLIDATION-RESULTS-0.7.2.5.md) and [input contract](INPUT.md) establish the baseline for reusable GUI controls and a file picker. Keep editable canonical GBUFS overlays, verified in-cart publication, /rom and factory reset. Optimize further only for demonstrated defects or feature-specific capacity needs. Physical tests and whole-compound transaction refinements remain future acceptance work. Exact future version boundaries are planning choices, not promises.
+The kernel consolidation described in this review was implemented across 0.7.2 through 0.7.2.5. Version 0.7.2.5 established the headroom and shared input contract for the desktop pivot. The measured [results](CONSOLIDATION-RESULTS-0.7.2.5.md) and [input contract](INPUT.md) establish the baseline for reusable GUI controls and a file picker. Keep editable canonical GBUFS overlays, verified in-cart publication, /rom and factory reset. Evaluate further kernel work when justified by feature requirements, defects or measured capacity needs. Physical tests and whole-compound transaction refinements remain future acceptance work. Exact future version boundaries are planning choices, not promises.
 
 Every executable-changing slice must reproduce defects or establish a baseline, implement and test on real compiled SM83, run regressions/PyBoy diagnostics, measure before/after ROM/WRAM/SRAM/stack and instruction/frame traffic, verify generated ABI and factory metadata, independently reproduce a clean build and publish matching verified assets. Keep physical test results distinct from emulator results. The original design review was planning; the linked completed releases now document the runtime changes.

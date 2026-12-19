@@ -1,0 +1,63 @@
+{
+  "boot": {
+    "instructions": 166920,
+    "snapshot_written": 0,
+    "snapshot_read": 0,
+    "wram_map_writes": 3,
+    "peak_stack_bytes": 39
+  },
+  "append full yyyyyyyyyyyyyyyyyyyyyyyy": {
+    "instructions": 35986,
+    "snapshot_written": 0,
+    "snapshot_read": 0,
+    "wram_map_writes": 0,
+    "peak_stack_bytes": 51
+  },
+  "append full z": {
+    "instructions": 17748,
+    "snapshot_written": 0,
+    "snapshot_read": 0,
+    "wram_map_writes": 0,
+    "peak_stack_bytes": 51
+  },
+  "mkdir temp": {
+    "instructions": 12900,
+    "snapshot_written": 0,
+    "snapshot_read": 0,
+    "wram_map_writes": 0,
+    "peak_stack_bytes": 39
+  },
+  "rmdir temp": {
+    "instructions": 18625,
+    "snapshot_written": 0,
+    "snapshot_read": 0,
+    "wram_map_writes": 0,
+    "peak_stack_bytes": 39
+  },
+  "write note repair": {
+    "instructions": 14101,
+    "snapshot_written": 0,
+    "snapshot_read": 0,
+    "wram_map_writes": 0,
+    "peak_stack_bytes": 39
+  },
+  "rename note fixed": {
+    "instructions": 14076,
+    "snapshot_written": 0,
+    "snapshot_read": 0,
+    "wram_map_writes": 0,
+    "peak_stack_bytes": 39
+  },
+  "restore yes": {
+    "instructions": 16701,
+    "snapshot_written": 0,
+    "snapshot_read": 0,
+    "wram_map_writes": 0,
+    "peak_stack_bytes": 41
+  },
+  "pyboy": {
+    "sampled_peak_bytes": 53,
+    "irq_checks": 18964,
+    "stack_fault": 0
+  }
+}

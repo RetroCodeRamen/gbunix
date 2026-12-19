@@ -6,7 +6,7 @@ from pathlib import Path
 
 from tools.save_tool import MAP, REC, addr, capacity, import_file, inspect
 
-VERSION = '0.7.2.5'
+VERSION = '0.7.3'
 DIST = Path(__file__).resolve().parents[1] / 'dist'
 ROUNDS = 8
 RAW = bytes(range(256)) * 4 + b'!'

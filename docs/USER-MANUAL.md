@@ -1,6 +1,6 @@
 # GB/UNIX User Manual
 
-**Edition 1 · Alpha v0.7.2.5 · Game Boy Color**
+**Edition 1 · Alpha v0.7.3 · Game Boy Color**
 
 GB/UNIX is an original native, Unix-inspired operating system for the Game Boy Color, not Linux or a desktop simulator. This manual describes the released software. Keep backups: this is experimental alpha software.
 
@@ -21,7 +21,7 @@ GB/UNIX is an original native, Unix-inspired operating system for the Game Boy C
 
 ## 1. Getting started
 
-Download from the [release page](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.7.2.5). Choose the standard .gbc file for normal 128 KiB-header operation, or -32k.gbc for flashcarts requiring a 32 KiB save header. Both contain the same OS and 59 factory GBX programs. The 256 KiB ROM requires CGB mode and compatible MBC5 ROM and battery-save mapping.
+Download from the [release page](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.7.3). Choose the standard .gbc file for normal 128 KiB-header operation, or -32k.gbc for flashcarts requiring a 32 KiB save header. Both contain the same OS and 61 factory GBX programs. The 256 KiB ROM requires CGB mode and compatible MBC5 ROM and battery-save mapping.
 
 **Emulator:** select Game Boy Color mode and load the ROM with a fresh battery save. The optional demo and full saves are 128 KiB raw battery images, not emulator save states; use only with full geometry. Close the emulator before replacing a save. Match its battery filename (often ROM basename + .sav; some use .ram). Never reuse emulator snapshots with a different ROM.
 
@@ -116,13 +116,15 @@ From G-Shell, enter `desk` and press Start. A blank save is enough. Tap the D-pa
 | Control | What it opens |
 |---|---|
 | Apps or Start | Paint, Notes and Tasks. Notes edits /home/notes.txt. Tasks opens GBTop. |
-| Places | Read-only listings of Home, Programs and Processes. Click More for the next nine entries. Click X or press B to close. |
+| Places | Open native Files in Home, Programs or Processes. Select a row and click Open. Prev/Next page, Up/B navigates to parent, Home/Root jump. Close or Cancel returns to Desk. |
 | System | Task Manager, About Desk and Exit to shell. |
 | Tasks on the lower panel | GBTop. The count at right shows occupied process slots when the panel was drawn. |
 
 Apps have their own controls. Closing a child returns to Desk. If launching fails, check available process slots and workspace. A writable copy of an older Desk can shadow the factory program. Use the matching version of Desk and the kernel. See [Desk](DESK.md).
 
-![Desk](screenshots/0.7.1/desk.png) ![Paint](screenshots/0.7.1/paint.png)
+![Desk](screenshots/0.7.3/desk.png) ![Files](screenshots/0.7.3/files.png) ![Paint](screenshots/0.7.3/paint.png)
+
+Type `files [absolute directory]` to browse directly. Open a file to preview up to 160 bytes, then explicitly choose available Edit or Run actions. The native editor validates complete text and saves conditionally. Close or Back from preview returns to Files. /rom remains read-only; normal paths retain editable overlays. See [Files and GUI controls](DESKTOP-0.7.3.md).
 
 You can also enter `paint` directly. Move with the D-pad. A draws one pixel, B erases and Select cycles the three ink tones. The small picture at top right shows the actual 16 × 16 icon. Press Start to open the menu. A saves and exits, B discards and exits, and Start resumes editing. On a save failure your edits remain on screen. The one image lives in /home/paint.gfx. A file in another format is left untouched. Keep a copy before replacing an existing picture.
 
@@ -333,7 +335,7 @@ Shared commands include help, pwd, cd, ls, mkdir, cat, echo and clear, but imple
 
 Do not pass /dev/zero to utilities that read until EOF: it is infinite and can hang a cooperative task.
 
-Other installed names are developer examples or internal diagnostic helpers; not all can run inside G-Shell. In particular, multi-bank and prelinked task demos (e.g. procdemo) require ROM recovery outside persistent background mode. See the [factory program catalog](PROGRAM-CATALOG.md) for all 59 names and [utility provenance](../c_sdk/PORTS.md) for differences from FUZIX.
+Other installed names are developer examples or internal diagnostic helpers; not all can run inside G-Shell. In particular, multi-bank and prelinked task demos (e.g. procdemo) require ROM recovery outside persistent background mode. See the [factory program catalog](PROGRAM-CATALOG.md) for all 61 names and [utility provenance](../c_sdk/PORTS.md) for differences from FUZIX.
 
 ## 11. Troubleshooting
 

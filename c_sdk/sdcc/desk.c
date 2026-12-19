@@ -3,15 +3,12 @@
 #include "gfx.h"
 #include "mouse.h"
 #include "process.h"
-#include "streams.h"
-#include <unistd.h>
 #include "desk_art.h"
 typedef gfx_u8 u8;
 static gfx_cell line[20];
 #define x gb_mouse_x
 #define y gb_mouse_y
 static u8 menu;
-static char entry[13];
 static const char *const paths[]={"/usr/bin/paint","/usr/bin/edit","/usr/bin/gbtop"};
 static const char *const labels[]={"Paint","Notes","Tasks","Home","Programs","Processes","Task Manager","About Desk","Exit to shell"};
 static const char *const dirs[]={"/home","/usr/bin","/proc"};
@@ -78,35 +75,20 @@ static int mouse(void){
     return result;
 }
 
-static void window(u8 action){
-    int dir,n=0,k;
-    u8 i;
-    dir=action==7?-1:gb_raw_resolve(dirs[action-3]);
-    if(dir<0)n=-1;
+static void about(void){
+    int k;
+    bar(3,2,16,1,"About Desk");
+    bar(3,16,2,5," X");
+    bar(4,2,16,0,"");
+    bar(5,2,16,0," GB/UNIX 0.7.3");
+    bar(6,2,16,0," Native desktop");
+    bar(7,2,16,0," A Click B Back");
+    bar(8,2,16,0,"");
+    bar(9,2,16,2,"        B Back");
     for(;;){
-        bar(3,2,16,1,labels[action]);
-        bar(3,16,2,5," X");
-        entry[0]=0;
-        for(i=4;i<13;i++){
-            if(n>=0)n=dir_next(dir,n,entry);
-            bar(i,2,16,0,n<0?"":entry);
-            if(n>=0)n++;
-        }
-        if(action==7){bar(6,2,16,0," GB/UNIX 0.7.2.5");bar(9,2,16,0," A Click B Back");}
-        else if(!entry[0])bar(5,2,16,0,dir<0?" Unavailable":" (empty)");
-        else if(n>=0)n=dir_next(dir,n,entry);
-        bar(13,2,16,2,n>=0?" More >   B Back":"          B Back");
-        for(;;){
-            k=mouse();
-            if(k<0 || k&GB_POINTER_SECONDARY)return;
-            if(k&GB_POINTER_PRIMARY){
-                if(x>=128 && x<144 && y>=24 && y<32)return;
-                if(y>=104 && y<112 && x>=16 && x<144){
-                    if(x>=80)return;
-                    if(n>=0)break;
-                }
-            }
-        }
+        k=mouse();
+        if(k<0||k&GB_POINTER_SECONDARY)return;
+        if((k&GB_POINTER_PRIMARY)&&x>=16&&x<144&&((x>=128&&y>=24&&y<32)||(y>=72&&y<80)))return;
     }
 }
 
@@ -142,8 +124,8 @@ int main(void){
                         action=menu?(menu-1)*3+h:h;
                         if(action==8){gb_gfx_show(0);return 0;}
                         if(action==6)action=2;
-                        if(action<3)break;
-                        window(action);
+                        if(action<6)break;
+                        about();
                     }
                     menu=0;
                 }
@@ -151,7 +133,7 @@ int main(void){
             desktop();panels();highlight();
         }
         gb_gfx_show(0);
-        child=spawn_fg(paths[action],action==1?"/home/notes.txt":"");
+        child=spawn_fg(action<3?paths[action]:"/usr/bin/files",action>=3?dirs[action-3]:action==1?"/home/notes.txt":"");
         rc=child<0?-1:waitpid(child);
     }
 }

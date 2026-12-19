@@ -22,15 +22,16 @@ Published milestones are retained below; historical tags are immutable. See [roa
 | 0.7.2.2 | [GBUFS ordinary overlay lifecycle and namespace redo](OVERLAY-LIFECYCLE.md) | Released |
 | 0.7.2.3 | [Automatic native recovery, shared journal marker, inline write redo, resident reclaim](RECOVERY-CONSOLIDATION.md) | Released |
 | 0.7.2.4 | [Durable chained writes, promotion, allocation/link and cover stage/discard](BLOCK-DURABILITY.md) | Released |
-| 0.7.2.5 | [Final dedicated kernel-space and unified input pass](CONSOLIDATION-RESULTS-0.7.2.5.md) | Released |
+| 0.7.2.5 | [Kernel-space and unified input consolidation](CONSOLIDATION-RESULTS-0.7.2.5.md) | Released |
+| 0.7.3 | [Native desktop, reusable controls, file picker and preview](DESKTOP-RESULTS-0.7.3.md) | Released |
 
 ## Planned direction (agreed after v0.7.1)
 
-See [design direction](DESIGN-DIRECTION.md) for the rationale, constraints and measurable acceptance gates. Dedicated kernel-space reclamation and generic input consolidation are complete at 0.7.2.5 by owner decision. Do not schedule another standalone pass; optimize or fix demonstrated defects as required by features. New desktop work now uses the measured input/graphics contracts. Alpha builds have no backward-compatibility or save-preservation requirement; see the policy below. Exact later 0.7.x maintenance numbers are provisional.
+See [design direction](DESIGN-DIRECTION.md) for the rationale, constraints and measurable acceptance gates. The 0.7.2.5 consolidation established sufficient headroom and a working input contract. The development priority now pivots decisively to the desktop and native graphical applications. Kernel improvements remain available when justified by new requirements, measurements or defects. Alpha builds have no backward-compatibility or save-preservation requirement; see the policy below. Exact later 0.7.x maintenance numbers are provisional.
 
 | Milestone | Scope | Status |
 |---|---|---|
-| 0.7.3 (next, provisional) | Original GNOME 2-inspired Desk refinement, reusable controls and file picker, full-screen apps and bounded dialogs; physical v0.7.x UI qualification; no general window compositor | Planned |
+| 0.7.4 (next, provisional) | Native graphical file operations, richer reusable controls, file associations and desktop workflow polish; physical validation | Planned |
 | Following 0.7.x | Feature-driven whole-file/compound GBUFS transaction evaluation, native in-cart publication refinements and reset fault injection as needed; preserve editable overlays | Planned |
 | Following 0.7.x | G-Shell quoting, bounded environment/variables, exit status and incremental scripting improvements | Planned |
 | 0.8 | GB Dock and external peripherals using the shared input contract; optional hardware | Planned |

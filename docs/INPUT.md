@@ -1,6 +1,6 @@
 # Foreground input contract — 0.7.2.5
 
-This is the final dedicated kernel-space/input consolidation milestone. Native
+This milestone establishes the kernel-space/input baseline for the desktop pivot. Native
 apps run independently in the foreground or cooperate as tasks. The handheld
 producer, keyboard adapter and pointer path now use one frame sampler, not
 three independently maintained edge histories. Future peripherals implement
@@ -107,6 +107,4 @@ PyBoy joypad inputs on both cartridge profiles. Full graphics tests
 exercise Desk, menus, child return, diagonal movement, coordinate clamps,
 held clicks, real Paint save/reload and deliberate System → Exit to shell.
 Physical screen, button timing and Dock peripheral qualification are
-still required. No further dedicated kernel-space/input architecture pass
-is planned; fix demonstrated defects, extend for real new devices, and
-measure any later feature-driven optimization in its own feature slice.
+still required. Desktop work is now the priority. Fix demonstrated defects, extend input for real devices, and measure later kernel improvements as appropriate.

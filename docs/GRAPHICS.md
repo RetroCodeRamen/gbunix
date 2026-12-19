@@ -1,6 +1,6 @@
 # Native tile graphics in GB/UNIX 0.7.1
 
-**Current 0.7.2.5:** See the [shared input contract](INPUT.md) and [measured consolidation results](CONSOLIDATION-RESULTS-0.7.2.5.md). Desk now consumes logical pointer events through the SDK and occupies 4,021 bytes; the original prototype measurements below are historical.
+**Current 0.7.3:** See [Files and reusable desktop controls](DESKTOP-0.7.3.md). Places now launches the independent Files picker rather than opening the historical embedded listing. Desk remains a native panel launcher and occupies 3,801 bytes; the prototype screenshots and measurements below are historical.
 
 ![Desk on the CGB LCD](screenshots/0.7.1/desk.png) ![Paint on the CGB LCD](screenshots/0.7.1/paint.png)
 

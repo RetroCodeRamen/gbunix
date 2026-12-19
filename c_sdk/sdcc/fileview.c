@@ -1,0 +1,62 @@
+/* File preview helper: 10 = edit, 11 = run, 0 = back. No child slot needed. */
+#include "ui.h"
+#include "process.h"
+#include "shell_args.h"
+#include <unistd.h>
+#include <string.h>
+typedef gfx_u8 u8;
+static char chosen[38],preview[160],line[21];
+static const ui_control chrome[]={
+ {0,0,14,1," File preview"},{0,14,6,2," Back"},
+ {15,10,10,2,"   Back"},{16,0,20,0," A Click B Back"},{17,0,20,1," Files"}
+};
+static int viewer(void){
+    int fd,n,k,id;
+    u8 i,j,v,run=0,edit=0,at=0;
+    fd=gb_raw_open(chosen);
+    n=fd<0?-1:gb_raw_read(fd,preview,160);
+    if(fd>=0 && gb_raw_close(fd))n=-1;
+    if(n>=0){
+        run=n>=8 && preview[0]=='G' && preview[1]=='B' && preview[2]=='X' && preview[3]==4;
+        id=gb_raw_resolve(chosen);
+        edit=!run && gb_raw_canwrite(chosen)==1 && id!=gb_raw_resolve("/dev/null") && id!=gb_raw_resolve("/dev/zero");
+        for(i=0;i<n;i++)if(preview[i]!=10 && ((u8)preview[i]<32 || (u8)preview[i]>126))edit=0;
+    }
+    if(ui_start())return -1;
+    UI_DRAW(chrome);
+    i=strlen(chosen);
+    if(i>20){ui_label(1,0,1,"<",2);ui_label(1,1,19,chosen+i-19,2);}
+    else ui_label(1,0,20,chosen,2);
+    ui_label(2,0,20,run?" GBX executable":n<0?" Read failed":"  Preview: 160 max",2);
+    for(i=3;i<14;i++){
+        j=0;
+        while(n>=0 && at<n && j<20 && !run){
+            v=preview[at++];if(v=='\n')break;
+            if(v<32||v>126){v='.';edit=0;}
+            line[j++]=v;
+        }
+        line[j]=0;ui_label(i,0,20,line,0);
+    }
+    ui_label(14,0,20,"",0);
+    ui_button(15,0,10,run?"    Run":"   Edit",run||edit);
+    for(;;){
+        k=ui_poll();
+        if(k<0){ui_end();return -1;}
+        if(k&GB_POINTER_SECONDARY)break;
+        if(!(k&GB_POINTER_PRIMARY))continue;
+        if(ui_hit(0,14,6,1)||ui_hit(15,10,10,1))break;
+        if((run||edit)&&ui_hit(15,0,10,1)){
+            ui_end();
+            return run?11:10;
+        }
+    }
+    ui_end();return 0;
+}
+int main(void){
+    const char *arg=shell_args();
+    int k;
+    if(*arg!='/'||strlen(arg)>UI_PATH_MAX){gb_puts("fileview FILE\n");return 2;}
+    strcpy(chosen,arg);
+    k=viewer();
+    return k<0?2:k;
+}

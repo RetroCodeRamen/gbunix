@@ -23,5 +23,5 @@ for l in (ROOT/'docs/PROGRAM-CATALOG.md').read_text().splitlines():
     assert data[:4]==b'GBX\x04' and len(data)==int(size.replace(',','')) and data[6]+1==int(banks) and data[7]==modes[mode],name
     catalog[name]=len(data)
 assert set(catalog)=={f['name'] for f in manifest['files']}
-assert verify(rom,manifest,ROOT/'apps')==len(catalog)==59
-print('PASS: 101 compiled ABI jump slots and 59 compiled/cataloged factory executables')
+assert verify(rom,manifest,ROOT/'apps')==len(catalog)==61
+print('PASS: 101 compiled ABI jump slots and 61 compiled/cataloged factory executables')

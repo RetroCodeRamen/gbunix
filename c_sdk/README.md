@@ -1,6 +1,6 @@
 # GB/UNIX native developer SDK — 0.7.2.5
 
-Use [input.h](sdcc/input.h) and [mouse.h](sdcc/mouse.h) for shared foreground input; see the [input contract](../docs/INPUT.md).
+Use [ui.h](sdcc/ui.h) for reusable native tile labels, buttons, pointer session, modal messages and a 38-byte absolute-path file picker; see the [desktop SDK guide](../docs/DESKTOP-0.7.3.md). Use [input.h](sdcc/input.h) and [mouse.h](sdcc/mouse.h) for shared foreground input; see the [input contract](../docs/INPUT.md).
 
 The SDK builds SM83 machine code for the Game Boy Color, not host executables or interpreted scripts. See the [ABI](../docs/ABI.md), [architecture](../docs/ARCHITECTURE.md), [memory map](../docs/MEMORY.md) and [historical SDK notes](SDK-HISTORY.md).
 

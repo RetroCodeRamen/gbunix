@@ -1,0 +1,361 @@
+{
+  "version": "0.7.3",
+  "rom_sha256": "f699b0dd2c803635f7955a60795ec512af37231d5192c8f32de9d58fb34f45c2",
+  "count": 88,
+  "passed": 88,
+  "tests": {
+    "test": {
+      "status": "PASS",
+      "seconds": 6.2
+    },
+    "test_043": {
+      "status": "PASS",
+      "seconds": 13.9
+    },
+    "test_background": {
+      "status": "PASS",
+      "seconds": 8.4
+    },
+    "test_bankhooks": {
+      "status": "PASS",
+      "seconds": 1.0
+    },
+    "test_banked": {
+      "status": "PASS",
+      "seconds": 7.0
+    },
+    "test_blocking": {
+      "status": "PASS",
+      "seconds": 15.2
+    },
+    "test_blockredo_pyboy": {
+      "status": "PASS",
+      "seconds": 2.8
+    },
+    "test_blockredo": {
+      "status": "PASS",
+      "seconds": 13.8
+    },
+    "test_cbank": {
+      "status": "PASS",
+      "seconds": 0.7
+    },
+    "test_c": {
+      "status": "PASS",
+      "seconds": 6.6
+    },
+    "test_compact": {
+      "status": "PASS",
+      "seconds": 2.9
+    },
+    "test_console_readline": {
+      "status": "PASS",
+      "seconds": 4.4
+    },
+    "test_console_service": {
+      "status": "PASS",
+      "seconds": 0.2
+    },
+    "test_console_session": {
+      "status": "PASS",
+      "seconds": 0.2
+    },
+    "test_chains": {
+      "status": "PASS",
+      "seconds": 15.6
+    },
+    "test_coverredo": {
+      "status": "PASS",
+      "seconds": 1.7
+    },
+    "test_coverredo_pyboy": {
+      "status": "PASS",
+      "seconds": 2.0
+    },
+    "test_covers": {
+      "status": "PASS",
+      "seconds": 7.0
+    },
+    "test_console_session_pyboy": {
+      "status": "PASS",
+      "seconds": 16.2
+    },
+    "test_dense": {
+      "status": "PASS",
+      "seconds": 2.3
+    },
+    "test_durability": {
+      "status": "PASS",
+      "seconds": 2.9
+    },
+    "test_editor_pyboy": {
+      "status": "PASS",
+      "seconds": 3.1
+    },
+    "test_editor": {
+      "status": "PASS",
+      "seconds": 7.4
+    },
+    "test_factory_recovery": {
+      "status": "PASS",
+      "seconds": 2.6
+    },
+    "test_format": {
+      "status": "PASS",
+      "seconds": 1.3
+    },
+    "test_four": {
+      "status": "PASS",
+      "seconds": 9.3
+    },
+    "test_graphics": {
+      "status": "PASS",
+      "seconds": 0.2
+    },
+    "test_gbtop_pyboy": {
+      "status": "PASS",
+      "seconds": 18.9
+    },
+    "test_graphics_pyboy": {
+      "status": "PASS",
+      "seconds": 31.9
+    },
+    "test_gsh_pyboy": {
+      "status": "PASS",
+      "seconds": 2.6
+    },
+    "test_gsh": {
+      "status": "PASS",
+      "seconds": 32.5
+    },
+    "test_gui_pyboy": {
+      "status": "PASS",
+      "seconds": 29.5
+    },
+    "test_handoff": {
+      "status": "PASS",
+      "seconds": 22.9
+    },
+    "test_history": {
+      "status": "PASS",
+      "seconds": 3.7
+    },
+    "test_hwtest": {
+      "status": "PASS",
+      "seconds": 6.2
+    },
+    "test_init": {
+      "status": "PASS",
+      "seconds": 15.2
+    },
+    "test_inline_atomic": {
+      "status": "PASS",
+      "seconds": 2.3
+    },
+    "test_init_pyboy": {
+      "status": "PASS",
+      "seconds": 32.5
+    },
+    "test_input_events": {
+      "status": "PASS",
+      "seconds": 0.2
+    },
+    "test_input_events_pyboy": {
+      "status": "PASS",
+      "seconds": 7.9
+    },
+    "test_inline_publish": {
+      "status": "PASS",
+      "seconds": 26.8
+    },
+    "test_libc043": {
+      "status": "PASS",
+      "seconds": 0.5
+    },
+    "test_ir_redo": {
+      "status": "PASS",
+      "seconds": 7.5
+    },
+    "test_lookup": {
+      "status": "PASS",
+      "seconds": 0.9
+    },
+    "test_maintenance": {
+      "status": "PASS",
+      "seconds": 1.9
+    },
+    "test_native": {
+      "status": "PASS",
+      "seconds": 1.7
+    },
+    "test_lifecycle": {
+      "status": "PASS",
+      "seconds": 17.3
+    },
+    "test_overlay_foundation": {
+      "status": "PASS",
+      "seconds": 10.0
+    },
+    "test_overlay_lifecycle": {
+      "status": "PASS",
+      "seconds": 7.1
+    },
+    "test_overlay_pyboy": {
+      "status": "PASS",
+      "seconds": 21.9
+    },
+    "test_paint_storage": {
+      "status": "PASS",
+      "seconds": 1.6
+    },
+    "test_processes": {
+      "status": "PASS",
+      "seconds": 19.7
+    },
+    "test_overlay_lifecycle_pyboy": {
+      "status": "PASS",
+      "seconds": 61.4
+    },
+    "test_pyboy": {
+      "status": "PASS",
+      "seconds": 36.9
+    },
+    "test_recovery_native": {
+      "status": "PASS",
+      "seconds": 1.0
+    },
+    "test_recovery_native_pyboy": {
+      "status": "PASS",
+      "seconds": 13.2
+    },
+    "test_relax": {
+      "status": "PASS",
+      "seconds": 0.1
+    },
+    "test_replace": {
+      "status": "PASS",
+      "seconds": 14.0
+    },
+    "test_replace_pyboy": {
+      "status": "PASS",
+      "seconds": 1.6
+    },
+    "test_resources": {
+      "status": "PASS",
+      "seconds": 24.0
+    },
+    "test_qualification": {
+      "status": "PASS",
+      "seconds": 88.5
+    },
+    "test_rombank": {
+      "status": "PASS",
+      "seconds": 15.3
+    },
+    "test_save_tool": {
+      "status": "PASS",
+      "seconds": 0.7
+    },
+    "test_romfs": {
+      "status": "PASS",
+      "seconds": 14.2
+    },
+    "test_scheduler_pyboy": {
+      "status": "PASS",
+      "seconds": 3.2
+    },
+    "test_sdcc_bridge": {
+      "status": "PASS",
+      "seconds": 0.7
+    },
+    "test_sdcc_fs": {
+      "status": "PASS",
+      "seconds": 35.1
+    },
+    "test_sdcc_real": {
+      "status": "PASS",
+      "seconds": 7.9
+    },
+    "test_scheduler": {
+      "status": "PASS",
+      "seconds": 77.7
+    },
+    "test_sdcc_runtime": {
+      "status": "PASS",
+      "seconds": 21.9
+    },
+    "test_services_pyboy": {
+      "status": "PASS",
+      "seconds": 1.8
+    },
+    "test_services": {
+      "status": "PASS",
+      "seconds": 9.0
+    },
+    "test_slice": {
+      "status": "PASS",
+      "seconds": 13.4
+    },
+    "test_spawn": {
+      "status": "PASS",
+      "seconds": 9.7
+    },
+    "test_sram_capacity": {
+      "status": "PASS",
+      "seconds": 1.8
+    },
+    "test_sram_probe": {
+      "status": "PASS",
+      "seconds": 0.6
+    },
+    "test_sram32": {
+      "status": "PASS",
+      "seconds": 5.0
+    },
+    "test_stack": {
+      "status": "PASS",
+      "seconds": 3.0
+    },
+    "test_state": {
+      "status": "PASS",
+      "seconds": 0.2
+    },
+    "test_stack_pyboy": {
+      "status": "PASS",
+      "seconds": 2.6
+    },
+    "test_stdio": {
+      "status": "PASS",
+      "seconds": 1.6
+    },
+    "test_storage_v9": {
+      "status": "PASS",
+      "seconds": 2.0
+    },
+    "test_storcheck": {
+      "status": "PASS",
+      "seconds": 5.0
+    },
+    "test_streams": {
+      "status": "PASS",
+      "seconds": 12.1
+    },
+    "test_streams_pyboy": {
+      "status": "PASS",
+      "seconds": 13.6
+    },
+    "test_terminal": {
+      "status": "PASS",
+      "seconds": 1.8
+    },
+    "test_virtualfs": {
+      "status": "PASS",
+      "seconds": 5.4
+    },
+    "test_supervision": {
+      "status": "PASS",
+      "seconds": 15.6
+    }
+  },
+  "rerun_note": "Preliminary GUI fixture corrected native probe drawing and shell PATH placement; full final suite run with all original and new assertions."
+}

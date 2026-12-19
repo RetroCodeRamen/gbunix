@@ -1,0 +1,74 @@
+{
+  "0.7.2.5": {
+    "desk": {
+      "gbx_bytes": 4021,
+      "code_bytes": 3951,
+      "static_data_bytes": 68,
+      "high_water_bytes": 4084,
+      "bytes_free_at_bank_tail": 12,
+      "areas": {
+        "_CODE": [
+          "0xd040",
+          3951
+        ],
+        "_DATA": [
+          "0xdfb0",
+          68
+        ]
+      }
+    }
+  },
+  "0.7.3": {
+    "desk": {
+      "gbx_bytes": 3801,
+      "code_bytes": 3731,
+      "static_data_bytes": 55,
+      "high_water_bytes": 3863,
+      "bytes_free_at_bank_tail": 233,
+      "areas": {
+        "_CODE": [
+          "0xd040",
+          3731
+        ],
+        "_DATA": [
+          "0xdee0",
+          55
+        ]
+      }
+    },
+    "files": {
+      "gbx_bytes": 3395,
+      "code_bytes": 3323,
+      "static_data_bytes": 373,
+      "high_water_bytes": 3765,
+      "bytes_free_at_bank_tail": 331,
+      "areas": {
+        "_CODE": [
+          "0xd040",
+          3323
+        ],
+        "_DATA": [
+          "0xdd40",
+          373
+        ]
+      }
+    },
+    "fileview": {
+      "gbx_bytes": 1972,
+      "code_bytes": 1900,
+      "static_data_bytes": 275,
+      "high_water_bytes": 2243,
+      "bytes_free_at_bank_tail": 1853,
+      "areas": {
+        "_CODE": [
+          "0xd040",
+          1900
+        ],
+        "_DATA": [
+          "0xd7b0",
+          275
+        ]
+      }
+    }
+  }
+}

@@ -23,27 +23,27 @@ def submit(g,cmd,expected=None):
 with TemporaryDirectory() as temp:
     for suffix in ('','-32k'):
         f=Path(temp)/('cart'+suffix+'.gbc')
-        shutil.copyfile('dist/gbunix-0.7.2.5'+suffix+'.gbc',f)
+        shutil.copyfile('dist/gbunix-0.7.3'+suffix+'.gbc',f)
         g=open_cart(f)
         try:
             submit(g,'echo changed > /boot/version')
             submit(g,'cat /boot/version','changed')
-            submit(g,'cat /rom/boot/version','GB/UNIX 0.7.2.5')
+            submit(g,'cat /rom/boot/version','GB/UNIX 0.7.3')
             submit(g,'rename /boot startup')
             submit(g,'cat /startup/version','changed')
             submit(g,'rm /startup/version')
             submit(g,'cat /startup/version','open failed')
             submit(g,'restore /startup/version')
-            submit(g,'cat /startup/version','GB/UNIX 0.7.2.5')
+            submit(g,'cat /startup/version','GB/UNIX 0.7.3')
         finally:g.stop(save=True)
         saved=Path(str(f)+'.ram')
         files,blocks,errors=inspect(saved.read_bytes())
         assert not errors and not blocks and saved.read_bytes()[DIRMAP+1]
         g=open_cart(f)
         try:
-            submit(g,'cat /startup/version','GB/UNIX 0.7.2.5')
+            submit(g,'cat /startup/version','GB/UNIX 0.7.3')
             submit(g,'restore /boot')
-            submit(g,'cat /boot/version','GB/UNIX 0.7.2.5')
+            submit(g,'cat /boot/version','GB/UNIX 0.7.3')
             submit(g,'cat /startup/version','open failed')
             submit(g,'mkdir empty')
             submit(g,'rmdir empty')

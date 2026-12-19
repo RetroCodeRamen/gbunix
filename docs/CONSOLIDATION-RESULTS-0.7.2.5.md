@@ -1,7 +1,6 @@
 # Final kernel reclamation and shared input — 0.7.2.5
 
-Baseline: published 0.7.2.4 (e9ccd22). This is the last dedicated
-kernel reclamation/input consolidation milestone by owner decision.
+Baseline: published 0.7.2.4 (e9ccd22). This consolidation milestone establishes the foundation for the desktop pivot.
 The goal is room for features, not a new abstraction layer or speed record.
 
 ## Findings and implementation
@@ -145,7 +144,7 @@ disconnect validation belong to real device work. Compound filesystem
 commands are not one transaction, though bounded durable write/cover
 protections remain. Physical buttons, LCD and cartridge power loss remain
 open. Next: 0.7.3 reusable native GUI controls, file picker and full-screen
-app navigation; no further dedicated kernel-space/input consolidation.
+app navigation. Future kernel development remains open when justified.
 
 ## Final release gates
 

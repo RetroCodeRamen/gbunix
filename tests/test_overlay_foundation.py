@@ -59,7 +59,7 @@ assert c.command('write tmp covered')=='Saved.'
 assert c.command('patch stage /boot/version tmp')=='Patch staged.'
 assert c.command('patch commit /boot/version')=='Patch active.'
 assert bytes_at(c,'/boot/version')==b'covered'
-assert bytes_at(c,'/rom/boot/version')==b'GB/UNIX 0.7.2.5'
+assert bytes_at(c,'/rom/boot/version')==b'GB/UNIX 0.7.3'
 f,e=abi(c,0,path='/rom/boot/version');assert not e
 assert abi(c,2,fd=f,count=1,payload=b'x')==(255,1)
 assert abi(c,5,fd=f)==(255,1)
@@ -69,7 +69,7 @@ assert publish(c,'tmp','/rom/boot/version')==65535
 assert publish(c,'tmp','/rom/usr/bin/sdhello')==65535
 
 cuts=0
-for dst,original,payload in [('/usr/bin/sdhello',old,new),('/boot/version',b'GB/UNIX 0.7.2.5',b'Z'*900)]:
+for dst,original,payload in [('/usr/bin/sdhello',old,new),('/boot/version',b'GB/UNIX 0.7.3',b'Z'*900)]:
     save=import_file(bytearray(blank),'stage',payload)
     c=TraceCPU(save).boot()
     c.trace=[];assert publish(c,'stage',dst)==0;trace=c.trace;c.trace=None

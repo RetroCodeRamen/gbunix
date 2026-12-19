@@ -114,3 +114,7 @@ See [raw benchmarks](benchmarks/), [resource report](RESOURCE-REPORT.json) and [
 ```sh
 python -m tools.benchmark_replace 0.6.5.8.2.5 0.6.5.8.2.6 --output /tmp/replace.json
 ```
+
+## Follow-on durability plan
+
+The [agreed design direction](DESIGN-DIRECTION.md) calls for a unified copy-on-write/commit protocol for normal writes and metadata mutations. General crash-atomic behavior is not yet implemented. Compare copy-on-write and journal designs against the current bounded replacement, including exhaustion and interruption during reclamation, and preserve the existing guarantees until the new scheme passes fault-injection and migration gates.

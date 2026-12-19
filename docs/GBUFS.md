@@ -294,3 +294,7 @@ GBUFS is an alpha format. The 1.0 compatibility review will establish the suppor
 ## Adaptive geometry (0.6.9)
 
 Byte 6 of the v10 metadata header is now a capacity marker: 00 means the full 240-block geometry; 01, 31 and 71 hex mean 0, 48 and 112 data blocks respectively (exclusive upper block ID). The fixed metadata layout remains 8 KiB. Valid block IDs are 1 through the detected capacity; all higher map entries must be zero. The kernel refuses mismatched geometry before recovery or mount. Offline inspect/import accepts exact-sized or padded raw images with a valid marker and enforces the bound. See [SRAM geometry](SRAM-GEOMETRY.md).
+
+## Planned namespace and storage work
+
+The [agreed design direction](DESIGN-DIRECTION.md) targets immutable factory paths and explicit /usr/local/bin installations with user-first G-Shell PATH lookup. Existing v10 covers and shadows remain part of the current format until a tested, non-destructive migration. Unified copy-on-write/transactional storage is planned for ordinary mutations as well as publication; a durable transaction boundary, capacity constraints, fault model and migration must be proven before replacing the existing journals. Do not interpret this as a new on-disk format or crash-safety guarantee for v10.

@@ -27,7 +27,7 @@ Initial planning target was 256 KiB. The actual 0.6.1 packer fits the 32 KiB ker
 
 Acceptance: deterministic packing and header/checksums; exact boundary and cross-bank reads; both ROM bank registers (synthetic high-bank fixture above 255); bank restoration on errors, independence of ROM/SRAM/WRAM; interrupt and scheduler safety; instruction and PyBoy tests.
 
-## 0.6.2 — factory ROM filesystem
+## 0.6.2 — factory ROM filesystem (historical design)
 
 Store all current native executables and immutable resources in ROM with stable identities, explicit lengths and extent locations. Read them through normal VFS descriptors. Keep writable /usr/bin for installed programs. Specify factory/user lookup precedence and explicit versioned replacement overlays; preserve factory recovery. Continue loading executable code into WRAM initially, not arbitrary in-place execution from ROM.
 
@@ -51,7 +51,7 @@ Expose actual ROM capacity, SRAM blocks/records, WRAM reservations and available
 - Refresh real README screenshots each minor milestone, publish matching tagged source and verified assets.
 - Keep networking outside standalone 1.0 dependencies.
 
-0.6.0 supplies PROCFS/DEVFS and the baseline; 0.6.1 supplies the bank reader and packed archive. 0.6.2 mounts factory ROMFS and reclaims duplicate SRAM storage. 0.6.3 expands writable directory capacity and validates the entire allocation pool. 0.6.4 adds inline payload and journaled publication. 0.6.5 adds explicit bank roles and group bank-5 workspace leases; device ownership and graphics preparation are next. Dynamic metadata remains future work. Versioned covers for archive files are deferred; writable shadows are supported.
+0.6.0 supplies PROCFS/DEVFS and the baseline; 0.6.1 supplies the bank reader and packed archive. 0.6.2 mounts factory ROMFS and reclaims duplicate SRAM storage. 0.6.3 expands writable directory capacity and validates the entire allocation pool. 0.6.4 adds inline payload and journaled publication. 0.6.5 adds explicit bank roles and group bank-5 workspace leases; device ownership and graphics preparation are next. Dynamic metadata remains future work. This paragraph records the original 0.6.x direction, not the current feature inventory; v0.7.1 supports covers and shadows. The future design will retire implicit overlays after a safe migration.
 
 
 ## Native toolchain dependencies
@@ -61,3 +61,7 @@ The filesystem must accommodate source, output and temporary files, bounded stre
 The writable volume and its ROM/VFS integration are collectively named **GBUFS**. The current implementation is documented in [the GBUFS filesystem specification](GBUFS.md).
 
 See [WRAM ownership and workspace API](MEMORY.md) for the current bank policy and stack-sample limitations.
+
+## Current planning priorities (after v0.7.1)
+
+The [agreed design direction](DESIGN-DIRECTION.md) supersedes the earlier writable-shadow proposal. Measure net resident ROM saved by userspace recovery and any syscall dispatcher changes. Preserve the banked service/stack/mapper contract; budget immutable factory payload separately. Measure transaction reserve space and copy-on-write overhead across detected SRAM geometries rather than assuming unlimited space. Account for event queues and foreground graphics ownership before adding widgets or Dock producers. Compare compact Lua versus structured BASIC payload, peak workspace and VM throughput before selecting one; retain native assembler/linker and genuine C-subset development. See the [roadmap](ROADMAP.md) for order and gates.

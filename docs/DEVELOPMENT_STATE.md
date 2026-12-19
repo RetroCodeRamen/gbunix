@@ -1,6 +1,6 @@
 # GB/UNIX development state
 
-0.7.1 adds [panel menus and a D-pad pointer](DESK.md) to Desk. Type `desk` in G-Shell and choose System → Exit to shell to leave it. The release has 93 calls, 57 programs and 3,933 free resident ROM bytes. Desk uses 3,987 bytes including the GBX header. The next pass should verify movement and clicks on hardware and move room-intensive UI features into separate native programs.
+0.7.1 adds [panel menus and a D-pad pointer](DESK.md) to Desk. Type `desk` in G-Shell and choose System → Exit to shell to leave it. The release has 93 calls, 57 programs and 3,933 free resident ROM bytes. Desk uses 3,987 bytes including the GBX header. The current release remains unchanged. The [agreed design direction](DESIGN-DIRECTION.md) places kernel consolidation next: native immutable recovery, measured numbered-syscall evaluation, and explicit factory/user install paths. Shared input events, GBUFS transaction redesign and reusable UI controls follow before Dock and the standalone development environment. Physical pointer/exit/persistence validation remains open. Larger UI features should be separate native programs.
 
 ## Release history
 

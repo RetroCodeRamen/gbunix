@@ -12,3 +12,5 @@
 - The historical /lib/abi text still says 82 entries. Use the compiled [ABI reference](ABI.md) for all 93. The compact directory preserves existing base text for cover fingerprints except for /boot/version, which changes each release.
 - [Restart](INIT.md) ends all jobs before validating the next executable. There is no session rollback, automatic crash retry, heartbeat watchdog or package rollback. Manual recovery launches cannot request an init handoff. Old SRAM copies of G-Shell and GBTop may shadow the updated programs.
 - [Scripts and streams](STREAMS.md) allow a single two-stage foreground pipeline. A job or a workspace lease can prevent startup. Redirects use ordinary writes. No separate stderr target, quoting, conditional operators or loops. Full-screen and direct-display programs can bypass stdio. Physical validation remains pending.
+
+See the [agreed design direction](DESIGN-DIRECTION.md) and [roadmap](ROADMAP.md) for planned recovery, ABI, namespace, storage and input improvements. The limitations above are still true for v0.7.1; a planning decision is not an implemented fix.

@@ -199,10 +199,12 @@ I want this to feel less like a ROM that happens to have a shell and more like a
 | Milestone | Direction |
 | --- | --- |
 | 0.6.5.x | Structural audit: component separation, 128-line scrollback target, command history, memory ownership and a replaceable native shell (gsh). |
-| 0.7 | Tile graphics, Desk, Paint, panel menus, a D-pad pointer and read-only directory browsing. Reusable controls and file selection come next. |
-| 0.8 | Hardware control: link port, programmable IR, wireless GBC-to-GBC transfers and the ESP32-based GB Dock. |
-| 0.9 | On-device SM83 assembler, linker, GBX packaging, C-subset compiler and integrated programming environment. |
+| 0.7 | Tile graphics, Desk, Paint and the D-pad pointer are shipped. Next: kernel consolidation (native recovery, syscall evaluation and explicit install paths), shared input events, durable storage and reusable controls/file selection. |
+| 0.8 | Hardware control: link port, programmable IR, wireless GBC-to-GBC transfers and the optional ESP32-based GB Dock using shared input events. |
+| 0.9 | Offline SM83 assembler, linker and GBX packaging; measured lightweight Lua-subset vs structured BASIC interpreter feasibility; incremental native C-subset compiler and integrated programming environment. |
 | 1.0 | Stable offline operating system and native development workflow, working optional dock, hardware validation and compatibility review. |
+
+The [agreed design direction](docs/DESIGN-DIRECTION.md) keeps GB/UNIX Unix-inspired, with a native cooperative core, G-Shell automation, an approachable userspace scripting language (Lua preferred; structured BASIC fallback), and genuine native assembly/C development. Desk remains an original early GNOME 2-inspired, pointer-driven desktop with intentional System → Exit to shell, full-screen apps and lightweight controls rather than a general window compositor. All of the consolidation and interpreter changes described there are planned, not shipped in 0.7.1.
 
 The planned **GB Dock** will provide external keyboard and mouse input, extra storage and network offload through the link port. Connecting a physical keyboard should reclaim the screen space used by the on-screen keyboard and free the Game Boy buttons for application shortcuts. Docked arrow keys should recall commands, with separate scrollback controls. Disconnecting the keyboard should restore handheld controls.
 
@@ -237,7 +239,8 @@ Run `hwtest` or `storcheck` on a fresh disposable save to investigate cartridge 
 | [ABI](docs/ABI.md) / [C SDK](c_sdk/README.md) | System calls, executable format and application development |
 | [GBUFS](docs/GBUFS.md) | Filesystem format, allocation and recovery |
 | [Resource plan](docs/RESOURCE-PLAN.md) | Hardware ownership and resource budgets |
-| [Native toolchain plan](docs/NATIVE-TOOLCHAIN.md) | On-device programming goals |
+| [Agreed design direction](docs/DESIGN-DIRECTION.md) | Kernel consolidation, input/storage/UI direction and acceptance gates |
+| [Native toolchain plan](docs/NATIVE-TOOLCHAIN.md) | On-device native programming and interpreted language feasibility |
 | [Hardware test](docs/HARDWARE-TEST.md) / [Storage trace](docs/STORAGE-TRACE.md) | On-device diagnostics |
 | [Test results](docs/TEST-RESULTS.txt) | Recorded verification and limitations |
 

@@ -4,6 +4,8 @@ Current: [Desk and the mouse](DESK.md), [graphics](GRAPHICS.md), [scripts and pi
 
 Validation: [graphics results](GRAPHICS-RESULTS.md), [hardware kit](HARDWARE-QUALIFICATION.md), [optimization and qualification results](QUALIFICATION-RESULTS.md), [stream measurements](STREAM-RESULTS.md), [supervised shell transitions](SHELL-HANDOFF.md), [resident ROM optimization](ROM-OPTIMIZATION.md), [durability and power cuts](DURABILITY.md), [scheduler and identity review](SCHEDULER.md), [tests](../tests/README.md), [stack audit and slice 3 results](STACK-SAFETY.md), [hardware diagnostics](HARDWARE-TEST.md), [banked services and slice 2 report](KERNEL-SERVICES.md), [slice 1 stabilization report](STABILIZATION-0.6.5.8.2.2.md), [resource inventory](RESOURCE-REPORT.json).
 
+Plans: [agreed design direction](DESIGN-DIRECTION.md), [resource plan](RESOURCE-PLAN.md), [native toolchain and interpreter](NATIVE-TOOLCHAIN.md).
+
 Subsystems: [init](INIT.md), [console](CONSOLE-SESSION.md), [process supervision](PROCESS-SUPERVISION.md), [storage trace](STORAGE-TRACE.md).
 
 History: [ABI](ABI-HISTORY.md), [SDK](../c_sdk/SDK-HISTORY.md), [roadmap](ROADMAP-HISTORY.md), [optimization report](CODE-REVIEW-0.6.5.8.2.1.md).

@@ -64,3 +64,7 @@ Instruction tests cover default and alternate boot, writable replacement, strict
 The new [ABI call](ABI.md) accepts INIT_CAN_RESTART (0), INIT_RESTART (1), INIT_REPLACE (2) and INIT_RECOVER (3). A query returns zero when authorized. Rejected requests return -1. An accepted action never returns. The ready init-selected group root must own the terminal. Its direct foreground child can query or restart only while the root is waiting for that child. A standalone shell may still acknowledge readiness and return to recovery.
 
 See the [handoff engineering report](SHELL-HANDOFF.md) for conditions, cleanup, tests and measured costs.
+
+## Planned recovery boundary
+
+The [consolidation plan](DESIGN-DIRECTION.md) will move full recovery commands to a validated immutable factory GBX (proposed /sbin/recovery), preserving boot failure handling even when writable storage is unavailable, with a tiny resident emergency fallback if loading fails. Explicit factory paths will replace implicit boot shadows; user-selected shells may still be installed and configured by absolute path. These are future contracts, not current behavior. The future shared input-event layer precedes the actual Dock drivers.

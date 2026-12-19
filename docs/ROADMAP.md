@@ -1,6 +1,6 @@
 # GB/UNIX current roadmap
 
-This structural series follows 0.6.9; historical tags are immutable. See [roadmap history](ROADMAP-HISTORY.md) for superseded milestones and rationale.
+Published milestones are retained below; historical tags are immutable. See [roadmap history](ROADMAP-HISTORY.md) for superseded milestones and rationale.
 
 | Release | Scope | Status |
 |---|---|---|
@@ -17,9 +17,22 @@ This structural series follows 0.6.9; historical tags are immutable. See [roadma
 | Before 0.7 | Pre-graphics handheld test | Owner reported success, exact coverage unspecified |
 | 0.7.0 | [Tile graphics, shared UI library, Desk and Paint](GRAPHICS.md) | Released |
 | 0.7.1 | [Panel menus, D-pad mouse, Places viewer and deliberate shell exit](DESK.md) | Released |
-| 0.7.x | Handheld pointer validation, reusable controls and file selection | Next |
-| 0.8 | GB Dock and external peripherals | Planned |
-| 0.9 | Standalone assembler, linker, C development | Planned |
-| 1.0 | Standalone validation, optional dock and compatibility review | Planned |
+
+## Planned direction (agreed after v0.7.1)
+
+See [design direction](DESIGN-DIRECTION.md) for the rationale, constraints and measurable acceptance gates. The next release is a consolidation pass rather than additional desktop features. Exact later 0.7.x maintenance numbers are provisional.
+
+| Milestone | Scope | Status |
+|---|---|---|
+| 0.7.2 (next) | Kernel consolidation: move recovery into a factory GBX; evaluate a numbered syscall entry with measurements; immutable factory paths and explicit user install/PATH migration | Planned |
+| Following 0.7.x | Unified input events with joypad/keyboard/pointer producers before dock and expanded controls; physical validation of v0.7.x graphics | Planned |
+| Following 0.7.x | Unified crash-safe GBUFS transactions and non-destructive migration; reset fault injection and capacity benchmarking | Planned |
+| Following 0.7.x | Original GNOME 2-inspired Desk refinement, reusable controls and file picker, full-screen apps and bounded dialogs; no general window compositor | Planned |
+| Following 0.7.x | G-Shell quoting, bounded environment/variables, exit status and incremental scripting improvements | Planned |
+| 0.8 | GB Dock and external peripherals using the shared input contract; optional hardware | Planned |
+| 0.9 | Offline native SM83 assembler, linker and GBX writer; feasibility study for a lightweight Lua subset vs structured BASIC; incremental native C-subset compiler | Planned |
+| 1.0 | Standalone validation, native development workflow, optional dock and compatibility review | Planned |
+
+Preserve the 1.0 standalone native C development goal and document the interpreted language subset and measured limits; Forth is not the planned language. C-subset implementation follows the assembler/linker foundation, independently of the interpreted language choice. No host compiler or dock is required for the standalone acceptance workflow.
 
 Preserve user data and historical releases. Pre-1.0 compatibility is not required. Trusted native code, no MMU. No unsafe preemption or flashcart firmware modification. Publish matching source and binaries, benchmark, and checksum downloaded assets. See [known issues](KNOWN-ISSUES.md).

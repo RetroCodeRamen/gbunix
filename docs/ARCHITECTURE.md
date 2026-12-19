@@ -11,3 +11,7 @@ GB/UNIX is a native SM83 OS for CGB. Reset/interrupt handlers and fixed services
 WRAM bank 0 contains resident state and a 256-byte [guarded shared stack](STACK-SAFETY.md); bank 6 contains group context snapshots; bank 7 is reserved for the legacy hook. Eligible remaining banks are loanable workspaces. No MMU or enforced native isolation. See MEMORY.md, ABI.md and PROCESS-SUPERVISION.md.
 
 GBUFS v10 merges writable SRAM records, ROM resources and generated devices. Metadata is in SRAM bank 0; blocks are in detected remaining banks. The [bounded replacement service](DURABILITY.md) journals a complete payload in bank 0. Existing publication and overlay commits use separate protocols. Ordinary writes still update files in place. See GBUFS.md.
+
+## Planned evolution (not implemented in v0.7.1)
+
+The [agreed design direction](DESIGN-DIRECTION.md) keeps a native cooperative core with fewer kernel policies: immutable recovery GBX, evaluation of a compact numbered syscall dispatcher, explicit readonly factory and writable user install paths, unified crash-safe storage transactions, and a device-independent input event contract. Shared userspace UI libraries build on one foreground canvas. A future native Lua-subset or structured BASIC interpreter is an ordinary GBX, separate from G-Shell scripting and the native assembler/linker/C compiler. The current implementation above remains authoritative until the corresponding tested releases.

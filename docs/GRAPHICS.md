@@ -65,4 +65,4 @@ The call waits for the next frame with interrupts enabled. It briefly disables i
 
 ## Next checks
 
-Use the [handheld checklist](HARDWARE-QUALIFICATION.md) on both display and storage paths. The next UI work should measure input repeat, focus movement, reusable controls and file selection before adding a window manager. The pointer works in Desk. No general compositor or per-process framebuffer is available.
+Use the [handheld checklist](HARDWARE-QUALIFICATION.md) on both display and storage paths. The [planned design direction](DESIGN-DIRECTION.md) introduces a shared bounded input-event layer before Dock and before extending the UI. Prioritize reusable controls, a separate file picker/browser and lightweight dialogs over general window management. The original GNOME 2-inspired Desk retains its D-pad pointer, A click and deliberate System → Exit to shell action. One foreground canvas and full-screen native applications remain the model; no general compositor, overlapping app window manager or per-process framebuffer is planned. Measure input repeat, latency, focus transitions, owner restoration, application size and frame costs.

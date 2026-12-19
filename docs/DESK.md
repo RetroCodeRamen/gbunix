@@ -53,3 +53,7 @@ An ordinary pointer step or opening System copied zero snapshot bytes. Launching
 All 72 modules and 13 integrated diagnostic checks passed. Both cartridge profiles exercised diagonal movement, edge limits, directory pagination, dismissal, held clicks, child launches, paint reload and deliberate exit. An additional 24 PyBoy cold-save cycles passed. The clean build matched all 57 programs, the hook, two ROMs, four saves, the hardware package and generated metadata.
 
 Test pointer visibility, fast movement, menu clicks, application return and persistence on [physical hardware](HARDWARE-QUALIFICATION.md). The pre-graphics hardware pass did not exercise Desk. Short button presses during a long synchronous redraw may be missed. A moving pointer is clipped at the right and bottom edges. The system supports one foreground canvas and has no general window compositor.
+
+### Planned direction
+
+The [agreed design direction](DESIGN-DIRECTION.md) preserves the original panel-based desktop inspired by GNOME 2, the D-pad mouse and the two-step menu exit. Introduce shared input events before further controls. Prefer lightweight modal dialogs, reusable UI controls and a separate native file picker/manager and full-screen applications instead of general multiwindow compositing. The current release and measurements above are unchanged.

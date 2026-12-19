@@ -1,13 +1,16 @@
 /* Desk. The upper panel controls menus, the lower one exposes tasks.
  * The mouse hotspot is the tip of OBJ 0. Only System can end the session. */
 #include "gfx.h"
+#include "mouse.h"
 #include "process.h"
 #include "streams.h"
 #include <unistd.h>
 #include "desk_art.h"
 typedef gfx_u8 u8;
 static gfx_cell line[20];
-static u8 x,y,menu,old,held;
+#define x gb_mouse_x
+#define y gb_mouse_y
+static u8 menu;
 static char entry[13];
 static const char *const paths[]={"/usr/bin/paint","/usr/bin/edit","/usr/bin/gbtop"};
 static const char *const labels[]={"Paint","Notes","Tasks","Home","Programs","Processes","Task Manager","About Desk","Exit to shell"};
@@ -69,30 +72,10 @@ static void highlight(void){
     }
 }
 
-static u8 move(u8 pos,u8 dir,u8 last){
-    u8 step=1;
-    if(held>=8)step=2;
-    if(held>=20)step=3;
-    if(dir==1)return pos+step>last?last:pos+step;
-    if(dir==2)return pos<step?0:pos-step;
-    return pos;
-}
-
 static int mouse(void){
-    int raw=gb_pointer(x,y);
-    u8 edges;
-    if(raw<0)return -1;
-    edges=raw&~old;
-    if(!(raw&15) || ((raw^old)&15))held=0;
-    else if(held<30)held++;
-    old=raw;
-    /* A acts on the visible hotspot, even during a diagonal drag. */
-    if(!(edges&GB_A)){
-        x=move(x,old&3,159);
-        y=143-move(143-y,(old>>2)&3,143);
-    }
+    int result=gb_mouse_frame();
     yield();
-    return edges;
+    return result;
 }
 
 static void window(u8 action){
@@ -109,14 +92,14 @@ static void window(u8 action){
             bar(i,2,16,0,n<0?"":entry);
             if(n>=0)n++;
         }
-        if(action==7){bar(6,2,16,0," GB/UNIX 0.7.1");bar(9,2,16,0," A Click B Back");}
+        if(action==7){bar(6,2,16,0," GB/UNIX 0.7.2.5");bar(9,2,16,0," A Click B Back");}
         else if(!entry[0])bar(5,2,16,0,dir<0?" Unavailable":" (empty)");
         else if(n>=0)n=dir_next(dir,n,entry);
         bar(13,2,16,2,n>=0?" More >   B Back":"          B Back");
         for(;;){
             k=mouse();
-            if(k<0 || k&GB_B)return;
-            if(k&GB_A){
+            if(k<0 || k&GB_POINTER_SECONDARY)return;
+            if(k&GB_POINTER_PRIMARY){
                 if(x>=128 && x<144 && y>=24 && y<32)return;
                 if(y>=104 && y<112 && x>=16 && x<144){
                     if(x>=80)return;
@@ -138,17 +121,17 @@ int main(void){
         menu=0;desktop();panels();highlight();
         if(rc)bar(17,0,16,5,"Launch failed");
         if(gb_gfx_show(1))return 1;
-        old=255;
+        gb_mouse_old=255;gb_mouse_held=0;
         for(;;){
             h=hit();
             key=mouse();
             if(key<0)return 1;
             if(h!=hit())highlight();
-            if(key&GB_B){
+            if(key&GB_POINTER_SECONDARY){
                 if(!menu)continue;
                 menu=0;
-            }else if(key&GB_START)menu=1;
-            else if(key&GB_A){
+            }else if(key&GB_POINTER_MENU)menu=1;
+            else if(key&GB_POINTER_PRIMARY){
                 if(y<16)menu=x<48?1:x<104?2:3;
                 else{
                     h=hit();

@@ -9,25 +9,6 @@ def build_resources(g):
  label('resource_restore');get(GROUP_ACTIVE);emit(0xb7);jz('resource_restore_one');get(CURRENT_PID);jp('resource_map')
  label('resource_restore_one');ld(1)
  label('resource_map');ldhput(0x70);ret()
- # Raw query A=bank. 0 free, 1 kernel, 2 code, 3 data workspace,
- # 4 context, 5 hook, 6 task, 7 shell, 8 reserved root slot.
- label('resource_role');emit(0xb7);jz('role_kernel');cp(8);jnc('syserr');cp(7);jz('role_hook');emit(0x47);get(GROUP_ACTIVE);emit(0xb7);jnz('role_group')
- emit(0x78);cp(1);jz('role_primary');get(NATIVE_ACTIVE);emit(0xb7);jz('role_free');call('bank_bit');emit(0x47);get(0xcb6c);emit(0xa0);jnz('role_code');get(0xcb70);emit(0xa0);jnz('role_data');jp('role_free')
- label('role_primary');get(NATIVE_ACTIVE);emit(0xb7);jnz('role_code');jp('role_shell')
- label('role_group');emit(0x78);cp(6);jz('role_context');cp(5);jz('role_workspace')
- for i,slot in enumerate(SLOTS,1):
-  cp(i);jz('role_task_'+str(i))
- jp('syserr')
- for i,slot in enumerate(SLOTS,1):
-  label('role_task_'+str(i))
-  if i==1:
-   get(BACKGROUND_ACTIVE);emit(0xb7);jz('role_root_state');get(FOREGROUND_ATTACHED);emit(0xb7);jz('role_shell');label('role_root_state');get(slot[0]);emit(0xb7);jz('role_reserved');jp('role_task_live')
-  if i>1:
-   ld(i);emit(0x47);call('workspace_owner_ptr');emit(0x7e,0xb7);jnz('role_data')
-  get(slot[0]);emit(0xb7);jz('role_free');jp('role_task_live')
- label('role_workspace');get(OWNER);emit(0xb7);jz('role_free');jp('role_data')
- for name,v in [('free',0),('kernel',1),('code',2),('data',3),('context',4),('hook',5),('task_live',6),('shell',7),('reserved',8)]:
-  label('role_'+name);ld(v);emit(0xb7);ret()
 def build_resource_abi(g):
  globals().update(g)
  # SDCC memory query: role 0..7, owner 8 (bank5), stack margin 9.
@@ -35,9 +16,6 @@ def build_resource_abi(g):
  hl(0);emit(0x39);de(0xcf00);call('cmp16');jc('sd_fail');emit(0x7c);cp(0xd0);jnc('sd_fail');emit(0x5d,0x16,0);ret()
  label('mem_extra_owner');emit(0x78);cp(13);jnc('stack_query');emit(0xd6,8,0x47);jp('workspace_query')
  label('mem_owner');call('resource_owner');jp('sd_result')
- label('resource_owner');get(GROUP_ACTIVE);emit(0xb7);jz('mem_owner_single');get(OWNER);emit(0xb7);ret()
- label('mem_owner_single');ld(5);call('resource_role');cp(3);jz('mem_owner_yes');zero();ret()
- label('mem_owner_yes');ld(1);emit(0xb7);ret()
  label('mem_role');call('resource_role');jp('sd_result')
  # SDCC wrappers for the established bank ABI.
  label('sd_bankalloc');call('sys_bank_alloc');jp('sd_result')
@@ -51,9 +29,6 @@ def build_resource_abi(g):
 
 def build_dynamic_resources(g):
  globals().update(g)
- # B=bank 2..5, return HL pointing to owner; B and C preserved.
- label('workspace_owner_ptr');emit(0x78);cp(5);jz('workspace_owner_five');emit(0xd6,2,0x5f,0x16,0);hl(WORKSPACE_EXTRA);emit(0x19);ret()
- label('workspace_owner_five');hl(OWNER);ret()
  label('workspace_reset');zero()
  for addr in (OWNER,WORKSPACE_EXTRA,WORKSPACE_EXTRA+1,WORKSPACE_EXTRA+2):put(addr)
  ret()
@@ -76,3 +51,34 @@ def build_dynamic_resources(g):
  label('workspace_query');get(GROUP_ACTIVE);emit(0xb7);jz('workspace_query_single');call('workspace_owner_ptr');emit(0x7e,0xb7);jp('sd_result')
  label('workspace_query_single');emit(0x78);call('resource_role');cp(3);jz('workspace_query_one');zero();jp('sd_result')
  label('workspace_query_one');ld(1);emit(0xb7);jp('sd_result')
+
+def build_resource_query(g):
+ globals().update(g)
+ # Raw query A=bank. 0 free, 1 kernel, 2 code, 3 data workspace,
+ # 4 context, 5 hook, 6 task, 7 shell, 8 reserved root slot.
+ label('service_resource_role');emit(0xb7);jz('role_kernel');cp(8);jnc('syserr');cp(7);jz('role_hook');emit(0x47);get(GROUP_ACTIVE);emit(0xb7);jnz('role_group')
+ emit(0x78);cp(1);jz('role_primary');get(NATIVE_ACTIVE);emit(0xb7);jz('role_free');call('bank_bit');emit(0x47);get(0xcb6c);emit(0xa0);jnz('role_code');get(0xcb70);emit(0xa0);jnz('role_data');jp('role_free')
+ label('role_primary');get(NATIVE_ACTIVE);emit(0xb7);jnz('role_code');jp('role_shell')
+ label('role_group');emit(0x78);cp(6);jz('role_context');cp(5);jz('role_workspace')
+ for i,slot in enumerate(SLOTS,1):
+  cp(i);jz('role_task_'+str(i))
+ jp('syserr')
+ for i,slot in enumerate(SLOTS,1):
+  label('role_task_'+str(i))
+  if i==1:
+   get(BACKGROUND_ACTIVE);emit(0xb7);jz('role_root_state');get(FOREGROUND_ATTACHED);emit(0xb7);jz('role_shell');label('role_root_state');get(slot[0]);emit(0xb7);jz('role_reserved');jp('role_task_live')
+  if i>1:
+   ld(i);emit(0x47);call('workspace_owner_ptr');emit(0x7e,0xb7);jnz('role_data')
+  get(slot[0]);emit(0xb7);jz('role_free');jp('role_task_live')
+ label('role_workspace');get(OWNER);emit(0xb7);jz('role_free');jp('role_data')
+ for name,v in [('free',0),('kernel',1),('code',2),('data',3),('context',4),('hook',5),('task_live',6),('shell',7),('reserved',8)]:
+  label('role_'+name);ld(v);emit(0xb7);ret()
+ label('service_resource_owner');get(GROUP_ACTIVE);emit(0xb7);jz('mem_owner_single');get(OWNER);emit(0xb7);ret()
+ label('mem_owner_single');ld(5);call('service_resource_role');cp(3);jz('mem_owner_yes');zero();ret()
+ label('mem_owner_yes');ld(1);emit(0xb7);ret()
+
+def build_workspace_pointer(g):
+ globals().update(g)
+ # B=bank 2..5, return HL pointing to owner; B and C preserved.
+ label('workspace_owner_ptr');emit(0x78);cp(5);jz('workspace_owner_five');emit(0xd6,2,0x5f,0x16,0);hl(WORKSPACE_EXTRA);emit(0x19);ret()
+ label('workspace_owner_five');hl(OWNER);ret()

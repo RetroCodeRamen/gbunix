@@ -1,5 +1,7 @@
 # Desk in GB/UNIX 0.7.1
 
+**Current 0.7.2.5:** See the [shared input contract](INPUT.md) and [measured consolidation results](CONSOLIDATION-RESULTS-0.7.2.5.md). Desk now consumes logical pointer events through the SDK and occupies 4,021 bytes; the original prototype measurements below are historical.
+
 ![Desk](screenshots/0.7.1/desk.png) ![Programs](screenshots/0.7.1/places.png) ![System](screenshots/0.7.1/system.png)
 
 Type `desk` in G-Shell. Move the arrow with the D-pad and click with A. The top panel organizes commands into Apps, Places and System. The lower panel shows Desk, a Tasks shortcut and the occupied slot count at redraw. The panel layout takes inspiration from GNOME 2. The mountain lake, icons and arrow use original GBC patterns.

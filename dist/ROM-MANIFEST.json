@@ -3,8 +3,8 @@
   "index_offset": 32768,
   "index_bytes": 1188,
   "rom_bytes": 262144,
-  "payload_bytes": 122544,
-  "padding_bytes": 88236,
+  "payload_bytes": 122578,
+  "padding_bytes": 88202,
   "service_bank": 15,
   "service_offset": 245760,
   "service_capacity": 16384,
@@ -456,30 +456,30 @@
       "offset": 145782,
       "bank": 8,
       "bank_offset": 14710,
-      "bytes": 3987,
-      "sha256": "bf8acfa1ad2fd92d7a8fe7e4ecc777558c92bd97d07bfa17ff105313cd810f00"
+      "bytes": 4021,
+      "sha256": "9fdafe256b0b847fb6d7e3104732c2c9835f08c2b88225f6e0e79c2281ec603e"
     },
     {
       "name": "paint",
-      "offset": 149769,
+      "offset": 149803,
       "bank": 9,
-      "bank_offset": 2313,
+      "bank_offset": 2347,
       "bytes": 2510,
       "sha256": "dee910cae1836b529d2ec59840a293807bf57bc45b2c53f8abe620dfc54273ec"
     },
     {
       "name": "recovery",
-      "offset": 152279,
+      "offset": 152313,
       "bank": 9,
-      "bank_offset": 4823,
+      "bank_offset": 4857,
       "bytes": 3043,
       "sha256": "8d7eb4d85af42b36765c142f69583a0a8bc89605ac8e41d17f4be74b3d122339"
     },
     {
       "name": "install",
-      "offset": 155322,
+      "offset": 155356,
       "bank": 9,
-      "bank_offset": 7866,
+      "bank_offset": 7900,
       "bytes": 1178,
       "sha256": "5af5579ac8ae534fa47db7c51f66bcc3bd9d8e7594f59c2b10da360864257ef6"
     }

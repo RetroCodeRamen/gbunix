@@ -124,10 +124,10 @@ def draw():
 with TemporaryDirectory() as td:
     path=Path(td)/'test.gbc'
     ram=Path(str(path)+'.ram')
-    out=P/'docs/screenshots/0.7.2.4'
+    out=P/'docs/screenshots/0.7.2.5'
     out.mkdir(parents=True,exist_ok=True)
     for suffix in ('','-32k'):
-        path.write_bytes((P/f'dist/gbunix-0.7.2.4{suffix}.gbc').read_bytes())
+        path.write_bytes((P/f'dist/gbunix-0.7.2.5{suffix}.gbc').read_bytes())
         ram.unlink(missing_ok=True)
         g=boot()
         try:
@@ -180,7 +180,7 @@ with TemporaryDirectory() as td:
     # A child that returns with its canvas still selected must not strand G-Shell.
     src=Path(td)/'leave.c'
     src.write_text('#include "gfx.h"\nint main(void){gb_gfx_show(1);gb_key();return 0;}\n')
-    path.write_bytes((P/'dist/gbunix-0.7.2.4.gbc').read_bytes())
+    path.write_bytes((P/'dist/gbunix-0.7.2.5.gbc').read_bytes())
     save=import_file(CPU().boot().sram,'leave',build(src,sys.argv[1] if len(sys.argv)>1 else 'sdcc'),parent=N+5)
     ram.write_bytes(import_file(save,'paint.gfx',b'GBP1short'))
     g=boot()

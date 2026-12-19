@@ -2,7 +2,7 @@
 def build_shell_ui(g):
  globals().update(g)
  # Wait once per frame; use rising button edges.
- label('main'); call('bg_tick'); label('wait_visible'); ldhget(0x44); cp(144); jnc('wait_visible'); label('wait_blank'); ldhget(0x44); cp(144); jc('wait_blank'); call('joy'); put(KEYS); emit(0x47); get(PREV); emit(0x2f,0xa0,0x4f,0x78); put(PREV); emit(0x79,0xb7); jz('main'); emit(0x47)
+ label('main'); call('bg_tick'); call('stdin_frame'); call('input_sample'); emit(0x78,0xb7); jz('main')
  # B+Select clears command (check current held keys, when a new key is pressed).
  get(KEYS); emit(0xe6,0x60); cp(0x60); jnz('notclear'); zero(); put(LEN); put(CMD); jp('refresh')
  label('notclear'); get(KEYS); emit(0xe6,0x24); cp(0x24); jz('scrollup'); get(KEYS); emit(0xe6,0x28); cp(0x28); jz('scrolldown'); emit(0x78,0xe6,0x80); jnz('key_start'); emit(0x78,0xe6,0x40); jnz('key_select'); emit(0x78,0xe6,0x20); jnz('key_b'); emit(0x78,0xe6,0x10); jnz('key_a'); emit(0x78,0xe6,0x01); jnz('key_right'); emit(0x78,0xe6,0x02); jnz('key_left'); emit(0x78,0xe6,0x04); jnz('key_up'); emit(0x78,0xe6,0x08); jnz('key_down'); jp('main')
@@ -21,5 +21,5 @@ def build_shell_ui(g):
  label('edit_cur');put(CUR);ret()
  label('edit_mode');get(MODE);emit(0x3c);cp(3);jnz('edit_modesave');zero();label('edit_modesave');put(MODE);ret()
  label('edit_back');get(LEN);emit(0xb7);jz('edit_blocked');emit(0x3d);put(LEN);emit(0x5f,0x16,0);hl(CMD);emit(0x19);zero();emit(0x77);ret()
- label('edit_add');get(LEN);cp(37);jnc('edit_blocked');call('keyboard');get(CUR);emit(0x5f,0x16,0,0x19,0x7e,0x47);get(LEN);emit(0x5f,0x16,0);hl(CMD);emit(0x19,0x78,0x22);zero();emit(0x77);get(LEN);emit(0x3c);put(LEN);zero();ret()
+ label('edit_add');call('keyboard_char');label('edit_insert');emit(0x47);get(LEN);cp(37);jnc('edit_blocked');emit(0x5f,0x16,0);hl(CMD);emit(0x19,0x78,0x22);zero();emit(0x77);get(LEN);emit(0x3c);put(LEN);zero();ret()
  label('edit_blocked');emit(0x37);ret()

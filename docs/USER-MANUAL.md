@@ -1,6 +1,6 @@
 # GB/UNIX User Manual
 
-**Edition 1 · Alpha v0.7.2.4 · Game Boy Color**
+**Edition 1 · Alpha v0.7.2.5 · Game Boy Color**
 
 GB/UNIX is an original native, Unix-inspired operating system for the Game Boy Color, not Linux or a desktop simulator. This manual describes the released software. Keep backups: this is experimental alpha software.
 
@@ -21,7 +21,7 @@ GB/UNIX is an original native, Unix-inspired operating system for the Game Boy C
 
 ## 1. Getting started
 
-Download from the [release page](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.7.2.4). Choose the standard .gbc file for normal 128 KiB-header operation, or -32k.gbc for flashcarts requiring a 32 KiB save header. Both contain the same OS and 59 factory GBX programs. The 256 KiB ROM requires CGB mode and compatible MBC5 ROM and battery-save mapping.
+Download from the [release page](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.7.2.5). Choose the standard .gbc file for normal 128 KiB-header operation, or -32k.gbc for flashcarts requiring a 32 KiB save header. Both contain the same OS and 59 factory GBX programs. The 256 KiB ROM requires CGB mode and compatible MBC5 ROM and battery-save mapping.
 
 **Emulator:** select Game Boy Color mode and load the ROM with a fresh battery save. The optional demo and full saves are 128 KiB raw battery images, not emulator save states; use only with full geometry. Close the emulator before replacing a save. Match its battery filename (often ROM basename + .sav; some use .ram). Never reuse emulator snapshots with a different ROM.
 

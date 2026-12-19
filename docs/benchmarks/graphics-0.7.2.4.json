@@ -1,0 +1,155 @@
+{
+  "desk": {
+    "instructions": 126007,
+    "snapshot_written": 41,
+    "snapshot_read": 0,
+    "wram_map_writes": 9,
+    "peak_stack_bytes": 55,
+    "frames": [
+      21,
+      21,
+      21
+    ],
+    "sampled_session_peak": [
+      49,
+      49,
+      49
+    ]
+  },
+  "mouse_step": {
+    "instructions": 926,
+    "snapshot_written": 0,
+    "snapshot_read": 0,
+    "wram_map_writes": 0,
+    "peak_stack_bytes": 34,
+    "frames": [
+      2,
+      2,
+      2
+    ],
+    "sampled_session_peak": [
+      49,
+      49,
+      49
+    ]
+  },
+  "open_paint": {
+    "instructions": 113776,
+    "snapshot_written": 33,
+    "snapshot_read": 0,
+    "wram_map_writes": 7,
+    "peak_stack_bytes": 50,
+    "frames": [
+      18,
+      18,
+      18
+    ],
+    "sampled_session_peak": [
+      49,
+      49,
+      49
+    ]
+  },
+  "ink": {
+    "instructions": 2523,
+    "snapshot_written": 0,
+    "snapshot_read": 0,
+    "wram_map_writes": 0,
+    "peak_stack_bytes": 44,
+    "frames": [
+      3,
+      3,
+      3
+    ],
+    "sampled_session_peak": [
+      49,
+      49,
+      49
+    ]
+  },
+  "move": {
+    "instructions": 1799,
+    "snapshot_written": 0,
+    "snapshot_read": 0,
+    "wram_map_writes": 0,
+    "peak_stack_bytes": 44,
+    "frames": [
+      3,
+      3,
+      3
+    ],
+    "sampled_session_peak": [
+      49,
+      49,
+      49
+    ]
+  },
+  "menu": {
+    "instructions": 4183,
+    "snapshot_written": 0,
+    "snapshot_read": 0,
+    "wram_map_writes": 0,
+    "peak_stack_bytes": 46,
+    "frames": [
+      3,
+      3,
+      3
+    ],
+    "sampled_session_peak": [
+      49,
+      49,
+      49
+    ]
+  },
+  "save_to_desk": {
+    "instructions": 56666,
+    "snapshot_written": 0,
+    "snapshot_read": 33,
+    "wram_map_writes": 4,
+    "peak_stack_bytes": 51,
+    "frames": [
+      13,
+      13,
+      13
+    ],
+    "sampled_session_peak": [
+      49,
+      49,
+      49
+    ]
+  },
+  "system_menu": {
+    "instructions": 40646,
+    "snapshot_written": 0,
+    "snapshot_read": 0,
+    "wram_map_writes": 0,
+    "peak_stack_bytes": 55,
+    "frames": [
+      8,
+      8,
+      8
+    ],
+    "sampled_session_peak": [
+      55,
+      55,
+      55
+    ]
+  },
+  "return_shell": {
+    "instructions": 14762,
+    "snapshot_written": 0,
+    "snapshot_read": 41,
+    "wram_map_writes": 4,
+    "peak_stack_bytes": 39,
+    "frames": [
+      5,
+      5,
+      5
+    ],
+    "sampled_session_peak": [
+      55,
+      55,
+      55
+    ]
+  }
+}

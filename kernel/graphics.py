@@ -8,7 +8,7 @@ def build_graphics(g):
 
     def owner():
         call('terminal_owner'); jc('sd_fail')
-        hl(2); emit(0x39)  # SP+2, SDCC call(0)
+        hl(4); emit(0x39)  # SP+2, SDCC call(0)
 
     def byte(reg):
         emit(0x2a, reg, 0x2a, 0xb7); jnz('sd_fail')
@@ -24,7 +24,7 @@ def build_graphics(g):
         label(tag)
 
     # Up to eight consecutive tiles, 16 bytes each, at 8000h in VBK 1.
-    label('sd_tiles'); owner(); byte(0x47); byte(0x4f)
+    label('service_sd_tiles'); owner(); byte(0x47); byte(0x4f)
     emit(0x79,0x3d); cp(8); jnc('sd_fail')
     emit(0x80); jc('sd_fail')
     emit(0x78,0xcb,0x37,0x57,0xe6,0xf0,0x5f,0x7a,0xe6,15,0xf6,0x80,0x57)
@@ -34,7 +34,7 @@ def build_graphics(g):
     emit(0x13,0x0d); jnz('gfx_upload'); jp('gfx_done')
 
     # One visible row span of interleaved (tile, attribute) bytes at 9C00h.
-    label('sd_tile_row'); owner(); byte(0x47); byte(0x5f); byte(0x4f)
+    label('service_sd_tile_row'); owner(); byte(0x47); byte(0x5f); byte(0x4f)
     emit(0x78); cp(18); jnc('sd_fail')
     emit(0x7b); cp(20); jnc('sd_fail')
     emit(0x79,0x3d); cp(20); jnc('sd_fail')
@@ -54,7 +54,7 @@ def build_graphics(g):
     label('gfx_safe'); ldhget(0x41); emit(0xe6,2); jnz('gfx_safe')
     emit(0x78,0x12,0xfb); ret()
 
-    label('sd_gfx_show'); owner(); byte(0x47)
+    label('service_sd_gfx_show'); owner(); byte(0x47)
     emit(0x78); cp(2); jnc('sd_fail')
     emit(0x87,0x87,0x87,0x47)
     ldhget(0x40); emit(0xe6,0x80); jz('sd_fail')
@@ -62,16 +62,29 @@ def build_graphics(g):
     cp(153); jnc('gfx_blank')
     ldhget(0x40); emit(0xe6,0xf5,0xb0); ldhput(0x40); de(0); ret()
 
+
+def build_pointer(g):
+    globals().update(g)
+    def owner():
+        call('terminal_owner'); jc('sd_fail'); hl(2); emit(0x39)
+    def byte(reg):
+        emit(0x2a, reg, 0x2a, 0xb7); jnz('sd_fail')
     # Present an 8x8 object at pixel coordinates and sample held buttons.
     # Mask only the short OAM transaction, never the wait for a new frame.
     label('sd_pointer'); owner(); byte(0x47); byte(0x4f)
-    emit(0x78); cp(160); jnc('sd_fail')
-    emit(0x79); cp(144); jnc('sd_fail')
-    ldhget(0x40); emit(0xe6,0x88); cp(0x88); jnz('sd_fail')
+    call('pointer_validate'); jc('sd_fail')
+    call('pointer_present'); jp('sd_result')
+    label('pointer_validate')
+    emit(0x78); cp(160); jnc('pointer_invalid')
+    emit(0x79); cp(144); jnc('pointer_invalid')
+    ldhget(0x40); emit(0xe6,0x88); cp(0x88); jnz('pointer_invalid')
+    zero();ret()
+    label('pointer_invalid');emit(0x37);ret()
+    label('pointer_present')
     label('pointer_frame'); call('stdin_frame'); emit(0xf3)
     ldhget(0x44); cp(144); jc('pointer_retry'); cp(152); jnc('pointer_retry')
     hl(0xfe00); emit(0x79,0xc6,16,0x22,0x78,0xc6,8,0x22)
     ld(255); emit(0x22); ld(8); emit(0x77)
     ldhget(0x40); emit(0xf6,2); ldhput(0x40); emit(0xfb)
-    label('pointer_sample'); call('joy'); emit(0xb7); jp('sd_result')
+    label('pointer_sample'); call('input_sample'); ret()
     label('pointer_retry'); emit(0xfb); jp('pointer_frame')

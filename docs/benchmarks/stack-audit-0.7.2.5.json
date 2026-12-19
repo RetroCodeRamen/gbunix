@@ -1,0 +1,167 @@
+{
+  "ports/cmp.c": {
+    "_gb_user_main": 14,
+    "_main": 7
+  },
+  "ports/uniq.c": {
+    "_line": 5,
+    "_gb_user_main": 8,
+    "_main": 7
+  },
+  "ports/wc.c": {
+    "_gb_user_main": 19,
+    "_main": 7
+  },
+  "sdcc/args.c": {
+    "_main": 7
+  },
+  "sdcc/cat.c": {
+    "_main": 11
+  },
+  "sdcc/copy.c": {
+    "_gb_user_main": 6,
+    "_main": 7
+  },
+  "sdcc/desk.c": {
+    "_gb_mouse_move": 4,
+    "_bar": 4,
+    "_desktop": 6,
+    "_hit": 4,
+    "_highlight": 4,
+    "_window": 9,
+    "_main": 9
+  },
+  "sdcc/diagdisk.c": {
+    "_main": 33
+  },
+  "sdcc/diagfs.c": {
+    "_main": 5
+  },
+  "sdcc/diagpeer.c": {},
+  "sdcc/diagsram.c": {
+    "_main": 9
+  },
+  "sdcc/echo.c": {},
+  "sdcc/edit.c": {
+    "_draw": 8,
+    "_gb_user_main": 6,
+    "_main": 7
+  },
+  "sdcc/formattest.c": {},
+  "sdcc/gbtop.c": {
+    "_text": 4,
+    "_num": 7,
+    "_getname": 4,
+    "_sample": 14,
+    "_row": 9,
+    "_launch": 5,
+    "_showpath": 6,
+    "_main": 6
+  },
+  "sdcc/gbtop_worker.c": {
+    "_main": 3
+  },
+  "sdcc/gsh.c": {
+    "_shell_path": 6,
+    "_execute": 10,
+    "_main": 3
+  },
+  "sdcc/hello.c": {},
+  "sdcc/hwtest.c": {
+    "_text": 4,
+    "_show": 5,
+    "_rom": 4,
+    "_readtag": 4,
+    "_dev": 4,
+    "_fds": 10,
+    "_lease": 7,
+    "_main": 6
+  },
+  "sdcc/initialized.c": {},
+  "sdcc/install.c": {
+    "_main": 6
+  },
+  "sdcc/lib/format.c": {
+    "_decimal": 4,
+    "_format": 10
+  },
+  "sdcc/lib/getchar.c": {},
+  "sdcc/lib/gfx_bitmap.c": {},
+  "sdcc/lib/gfx_ui.c": {
+    "_ui_fill": 5,
+    "_ui_text": 6
+  },
+  "sdcc/lib/io.c": {
+    "_open": 3,
+    "_read": 6,
+    "_write": 6
+  },
+  "sdcc/lib/isalpha.c": {},
+  "sdcc/lib/isdigit.c": {},
+  "sdcc/lib/isspace.c": {},
+  "sdcc/lib/memcmp.c": {
+    "_memcmp": 6
+  },
+  "sdcc/lib/memcpy.c": {
+    "_memcpy": 4
+  },
+  "sdcc/lib/memset.c": {},
+  "sdcc/lib/print.c": {},
+  "sdcc/lib/print_uint.c": {
+    "_print_uint": 8
+  },
+  "sdcc/lib/putchar.c": {},
+  "sdcc/lib/puts.c": {},
+  "sdcc/lib/strcmp.c": {},
+  "sdcc/lib/stream.c": {
+    "_fopen": 3,
+    "_fgets": 7,
+    "_fread": 18,
+    "_fwrite": 14
+  },
+  "sdcc/lib/strlen.c": {},
+  "sdcc/ls.c": {
+    "_main": 4
+  },
+  "sdcc/paint.c": {
+    "_swatches": 6
+  },
+  "sdcc/ports/sum.c": {
+    "_gb_user_main": 5,
+    "_sum": 12,
+    "_putd": 10,
+    "_main": 7
+  },
+  "sdcc/proc_peer.c": {},
+  "sdcc/proc_root.c": {},
+  "sdcc/pwd.c": {
+    "_main": 8
+  },
+  "sdcc/recovery.c": {
+    "_read_file": 6,
+    "_add_text": 6,
+    "_main": 7
+  },
+  "sdcc/sh.c": {
+    "_shell_path": 6,
+    "_stage": 5,
+    "_run": 10,
+    "_main": 9
+  },
+  "sdcc/sort.c": {
+    "_finish": 7,
+    "_main": 8
+  },
+  "sdcc/storcheck.c": {
+    "_text": 4,
+    "_show": 8,
+    "_raw": 4,
+    "_inline_test": 4,
+    "_full_test": 14
+  },
+  "sdcc/streamtest.c": {},
+  "sdcc/termdemo.c": {},
+  "sdcc/tracepool.c": {
+    "_full_test": 22
+  }
+}

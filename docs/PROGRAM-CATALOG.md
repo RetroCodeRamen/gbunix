@@ -1,4 +1,4 @@
-# Factory program catalog — v0.7.2.4
+# Factory program catalog — v0.7.2.5
 
 All 59 GBX files are provided at /usr/bin through GBUFS; writable shadows take precedence. Original files remain visible at /rom/usr/bin. Sizes include the 8-byte GBX header. The catalog is derived from the actual tracked binaries; no separate installation is needed. Multi-bank images and prelinked pairs require standalone recovery (stop background mode first). Single-bank flag 3 can attach as foreground in an existing group; ordinary background spawn accepts flags 0/1 only. Internal diagnostic helpers are not standalone user commands. See [manual](USER-MANUAL.md) and [ABI](ABI.md).
 
@@ -20,7 +20,7 @@ All 59 GBX files are provided at /usr/bin through GBUFS; writable shadows take p
 | diagpeer | Internal IPC diagnostic peer | 123 | 1 | Compact |
 | diagsram | Internal mapper diagnostic | 431 | 1 | Compact |
 | dirname | Path directory component | 1,158 | 1 | Normal |
-| desk | Panel desktop and D-pad mouse | 3,987 | 1 | Group leader |
+| desk | Panel desktop and shared input mouse | 4,021 | 1 | Group leader |
 | edit | Text editor | 3,838 | 1 | Compact |
 | false | Return failure | 529 | 1 | Normal |
 | fardemo | Far-call demonstration | 8,217 | 3 | Normal |

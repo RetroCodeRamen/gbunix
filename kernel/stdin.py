@@ -3,16 +3,18 @@ from kernel.state import GROUP_ACTIVE, NATIVE_ACTIVE
 def build_stdin(g):
  globals().update(g)
  POS=0xc950; END=0xc951; EOF=0xc952; RAWLINE=0xc953; BUF=0xc960
- label('stdin_reset'); zero(); put(POS); put(END); put(EOF); put(RAWLINE); put(0xc696); ret()
+ label('stdin_reset'); zero(); put(POS); put(END); put(EOF); put(RAWLINE); jp('input_reset')
  # Returns A byte, carry clear; carry set on EOF. No app memory touched.
  label('stdin_char'); jp('stream_get'); label('stdin_terminal'); call('terminal_owner');jc('stdin_eof'); get(EOF); emit(0xb7); jnz('stdin_eof'); get(POS); emit(0x47); get(END); emit(0xb8); jnz('stdin_take'); call('stdin_line'); get(EOF); emit(0xb7); jnz('stdin_eof')
  label('stdin_take'); get(POS); emit(0x5f,0x16,0,0x3c); put(POS); hl(BUF); emit(0x19,0x7e,0xb7); ret()
  label('stdin_eof'); ld(255); emit(0x37); ret()
  label('stdin_line'); zero(); put(LEN); put(CMD); put(POS); put(END); call('history_begin'); call('stdin_draw'); call('init_mark_ready'); call('stdin_release')
- label('stdin_poll'); call('stdin_frame'); call('joy'); emit(0xb7); jnz('stdin_key'); call('proc_yield'); jp('stdin_poll'); label('stdin_key'); emit(0x47,0xe6,0xa0); cp(0xa0); jz('stdin_cancel'); emit(0x78); cp(36); jz('stdin_scroll_up'); cp(40); jz('stdin_scroll_down'); cp(68); jz('stdin_hist_up'); cp(72); jz('stdin_hist_down'); emit(0x78,0xe6,0x80); jnz('stdin_submit'); emit(0x78,0xe6,0x40); jnz('stdin_mode'); emit(0x78,0xe6,0x20); jnz('stdin_back'); emit(0x78,0xe6,0x10); jnz('stdin_add'); emit(0x78,0xe6,1); jnz('stdin_right'); emit(0x78,0xe6,2); jnz('stdin_left'); emit(0x78,0xe6,4); jnz('stdin_up'); emit(0x78,0xe6,8); jnz('stdin_down'); jp('stdin_again')
- # Both line editors use the same bounded edit primitives.
- for key in ('right','left','up','down','mode','back','add'):
-  label('stdin_'+key);call('edit_'+key);jp('stdin_again')
+ label('stdin_poll'); call('stdin_frame'); call('input_sample'); emit(0xb7); jnz('stdin_key'); call('proc_yield'); jp('stdin_poll'); label('stdin_key');call('input_key')
+ from kernel.input import ENTER,BACK,CANCEL,SCROLL_UP,SCROLL_DOWN,HISTORY_UP,HISTORY_DOWN
+ for key,dest in ((CANCEL,'stdin_cancel'),(SCROLL_UP,'stdin_scroll_up'),(SCROLL_DOWN,'stdin_scroll_down'),(HISTORY_UP,'stdin_hist_up'),(HISTORY_DOWN,'stdin_hist_down'),(ENTER,'stdin_submit'),(BACK,'stdin_back')):
+  cp(key);jz(dest)
+ emit(0xb7);jz('stdin_again');call('edit_insert');jp('stdin_again')
+ label('stdin_back');call('edit_back');jp('stdin_again')
  label('stdin_again'); call('stdin_draw'); call('stdin_release'); jp('stdin_poll')
  from kernel.state import CURRENT_PID, INIT_CHAIN
  label('stdin_submit'); get(CURRENT_PID); cp(1); jnz('stdin_save_input')
@@ -20,7 +22,7 @@ def build_stdin(g):
  label('stdin_save_input'); call('history_save'); hl(CMD); de(BUF); call('copyz'); get(LEN); emit(0x5f,0x16,0,0x3c); put(END); hl(BUF); emit(0x19,0x36,10); get(RAWLINE); emit(0xb7); jnz('stdin_finish'); hl(CMD); call('puts'); ld(10); call('putc'); jp('stdin_finish')
  label('stdin_cancel'); ld(1); put(EOF)
  label('stdin_finish'); zero(); put(LEN); put(CMD); call('stdin_release'); get(RAWLINE); emit(0xb7); jnz('stdin_finished'); call('stdin_draw'); label('stdin_finished'); ret()
- label('stdin_release'); call('stdin_frame'); call('joy'); emit(0xb7,0xc8); call('proc_yield'); jp('stdin_release')
+ label('stdin_release'); call('stdin_frame'); call('input_sample'); emit(0xb7,0xc8); call('proc_yield'); jp('stdin_release')
  label('stdin_frame'); label('stdin_wait_visible'); ldhget(0x44); cp(144); jnc('stdin_wait_visible'); label('stdin_wait_blank'); ldhget(0x44); cp(144); jc('stdin_wait_blank'); ret()
  label('stdin_scroll_up'); call('console_up'); jp('stdin_scrolled')
  label('stdin_scroll_down'); call('console_down')
@@ -28,7 +30,7 @@ def build_stdin(g):
  label('stdin_hist_up'); call('history_older'); jp('stdin_again')
  label('stdin_hist_down'); call('history_newer'); jp('stdin_again')
  label('stdin_draw'); call('console_tail')
- label('stdin_redraw'); call('console_draw_input'); ld(62); put(SCREEN+180); copy('stdin_submit_control',SCREEN+320); copy('stdin_control',SCREEN+340); call('history_allowed'); jc('stdin_render'); copy('stdin_hist_control',SCREEN+340); label('stdin_render'); call('render'); ret()
+ label('stdin_redraw'); call('drawui'); ld(62); put(SCREEN+180); copy('stdin_submit_control',SCREEN+320); copy('stdin_control',SCREEN+340); call('history_allowed'); jc('stdin_render'); copy('stdin_hist_control',SCREEN+340); label('stdin_render'); call('render'); ret()
  string('stdin_submit_control','A:TYPE B:DEL ST:OK '); string('stdin_control','SEL:PAGE B+ST:EOF  '); string('stdin_hist_control','B+UD:SC SEL+UD:HIST')
 
 def build_readline(g):

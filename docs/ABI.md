@@ -1,6 +1,6 @@
 # GB/UNIX native ABI — current reference
 
-**Release v0.7.2.4 · GBX ABI 4 · 99 fixed jump-table entries · GBUFS 10**
+**Release v0.7.2.5 · GBX ABI 4 · 101 fixed jump-table entries · GBUFS 10**
 
 This is the original GB/UNIX ABI, not Unix/FUZIX binary compatibility. Prior alpha contracts are preserved in [ABI history](ABI-HISTORY.md). The current source, headers and tagged binary are authoritative; compatibility before 1.0 is not guaranteed.
 
@@ -136,6 +136,12 @@ The complete address map below uses current source labels. All numeric addresses
 | 3120 | sd_openwrite | gb_raw_openwrite(path,truncate) | raw FD / -1 |
 | 3123 | sd_rename | gb_rename(path,name) | 0 / -1 |
 | 3126 | sd_rmdir | gb_rmdir(path) | 0 / -1 |
+| 3129 | sd_input_read | gb_input_read(mode,event) | 0 / -1 |
+| 312C | sd_keyboard_show | gb_keyboard_show() | 0 / -1 |
+
+## Unified input
+
+See [INPUT.md](INPUT.md) for the ten-byte foreground event and logical key/button contract. The SDK supports PAD, POINTER and TEXT modes; the latter translates virtual-keyboard actions to ASCII/control. The kernel snapshots held keys on ownership transfer. This is a frame-sampled stream, not an IRQ queue. Legacy raw calls share the same button history.
 
 ## Graphics
 
@@ -193,7 +199,7 @@ gb_console_pwd/list emit text; gb_console_reset clears output only. gb_console_r
 
 ## Init, hooks and recovery
 
-Recovery-only call 3117 accepts 0x4652 for confirmed logical factory reset or 0x5242 for non-destructive reboot; the SDK exposes gb_recovery_reboot(). Both require the verified standalone factory entry. Ordinary writes whose existing/resulting file representations fit inline (1–47 bytes) commit a bounded redo transaction per write; promotion and block writes are still not power-cut atomic.
+Recovery-only call 3117 accepts 0x4652 for confirmed logical factory reset or 0x5242 for non-destructive reboot; the SDK exposes gb_recovery_reboot(). Both require the verified standalone factory entry. AA protects inline writes; AB/AC protect bounded block modifications, promotion and link publication. Larger writes can expose a committed prefix; see [block durability](BLOCK-DURABILITY.md).
 
 gb_init_info fields 0 capabilities, 1 layout, 2 reason, 3 last exit, 4 ready. gb_init_ready acknowledges init-selected root, idempotent; first input prompt acknowledges automatically. Dock probe always returns 0; no runtime watchdog. See [init](INIT.md) for values.
 

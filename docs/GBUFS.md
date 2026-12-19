@@ -309,7 +309,7 @@ A7 adds a redo transaction to the shared BE05 publication marker. BE00 stores th
 
 Verified recovery's `reset erase` invalidates the GBUFS signature before a normal reboot initializes the metadata bank. The new signature is committed last. Power loss between invalidation and initialization completes the reset on the next boot. Data blocks become logically free, but their old bytes are not securely erased.
 
-The following release implements [ordinary namespace lifecycle](OVERLAY-LIFECYCLE.md). The 0.7.2.4 release implements bounded ordinary byte-write durability; full monitor retirement remains open.
+The following release implements [ordinary namespace lifecycle](OVERLAY-LIFECYCLE.md). The 0.7.2.4 release implements bounded ordinary byte-write durability; the resident repair monitor is retained deliberately after final consolidation.
 
 
 ## 0.7.2.2 ordinary overlay lifecycle

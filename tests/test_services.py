@@ -176,3 +176,28 @@ assert c.command('patch stage /boot/version note')=='Patch staged.'
 assert c.irq_count>start and (c.sp,c.bank,c.rombank)==(sp,0,1)
 assert not inspect(c.sram)[2]
 print('PASS: forced IRQs during banked delta and prepared-cover validation:',delta_irqs,c.irq_count-start)
+
+# Relocated complete producers and graphics/keyboard leaves in 0.7.2.5.
+# Execute with live IRQ injection while ROM, SRAM and WRAM selectors differ.
+from tools.save_tool import ROMRECS,N
+c=InterruptCPU().boot()
+c.inject=True;c.wbank=4;c.bank=13
+for a,v in ((GROUP_ACTIVE,1),(CURRENT_PID,1),(NATIVE_ACTIVE,1),(TERMINAL_PID,1),(USED,5)):
+    c.m[a]=v
+c.wram[4][:16]=bytes(range(16))
+start=c.irq_count
+assert invoke('sd_tiles',255,1,0xd000)==0
+assert c.vram1[4080:4096]==bytes(range(16)) and c.vbank==0
+assert invoke('sd_tile_row',2,3,2,0xd000)==0 and c.vbank==0
+assert c.m[0x9c00+2*32+3:0x9c00+2*32+5]==bytes((0,2))
+assert invoke('sd_gfx_show',1)==0
+c.m[0xc001]=0;c.m[0xc002]=0
+invoke('keyboard_draw')
+assert c.m[0xc100+220:0xc100+225]==b'[abc]'
+# Status producer reads the real bank-6 basename and restores former SVBK.
+c.m[SLOTS[2][0]]=3
+c.wram[6][path(2)-0xd000:path(2)-0xd000+9]=b'/bin/foo\0'
+idx=next(N+i for i,r in enumerate(ROMRECS) if r[:12].split(b'\0')[0]==b'ps' and r[62]==N+7)
+c.m[0xcb02]=idx;invoke('virtual_data')
+assert b'3 B foo' in c.m[0xcd00:0xcdff] and c.wbank==4
+print('PASS: relocated graphics, keyboard and full virtual process producer under forced timer IRQs:',c.irq_count-start)

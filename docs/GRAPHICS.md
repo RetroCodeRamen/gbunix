@@ -1,5 +1,7 @@
 # Native tile graphics in GB/UNIX 0.7.1
 
+**Current 0.7.2.5:** See the [shared input contract](INPUT.md) and [measured consolidation results](CONSOLIDATION-RESULTS-0.7.2.5.md). Desk now consumes logical pointer events through the SDK and occupies 4,021 bytes; the original prototype measurements below are historical.
+
 ![Desk on the CGB LCD](screenshots/0.7.1/desk.png) ![Paint on the CGB LCD](screenshots/0.7.1/paint.png)
 
 G-Shell remains the boot shell. Type `desk` to open the launcher or `paint` to edit a 16 × 16 icon directly. Both run from the factory filesystem with an ordinary new save. See the [manual](USER-MANUAL.md) and [measurements](DESK.md).

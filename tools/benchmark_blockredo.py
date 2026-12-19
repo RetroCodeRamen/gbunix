@@ -98,15 +98,15 @@ def shell(worktree):
     return counts
 def covers():
     c=StorageBench(seed()).boot()
-    assert c.command('patch stage /lib/abi promote')=='Patch staged.'
+    assert c.command('patch stage /boot/kernel.info promote')=='Patch staged.'
     out={}
-    for name,cmd,result in [('replace stage','patch stage /lib/abi src','Patch staged.'),
-                            ('discard stage','patch discard /lib/abi','Stage discarded.'),
-                            ('stage again','patch stage /lib/abi src','Patch staged.'),
-                            ('activate','patch commit /lib/abi','Patch active.')]:
+    for name,cmd,result in [('replace stage','patch stage /boot/kernel.info src','Patch staged.'),
+                            ('discard stage','patch discard /boot/kernel.info','Stage discarded.'),
+                            ('stage again','patch stage /boot/kernel.info src','Patch staged.'),
+                            ('activate','patch commit /boot/kernel.info','Patch active.')]:
         c.reset_metrics();assert c.command(cmd)==result;out[name]=c.metrics()
         assert not inspect(c.sram)[2]
-    c.reset_metrics();assert abi(c,0,path='/lib/abi')==(0,0)
+    c.reset_metrics();assert abi(c,0,path='/boot/kernel.info')==(0,0)
     from tests.test_chains import read
     assert read(c,255)==data(600)[:255];out['open and read cover']=c.metrics()
     return out

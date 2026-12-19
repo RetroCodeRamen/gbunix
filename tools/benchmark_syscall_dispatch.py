@@ -122,5 +122,5 @@ def main():
         'call_jp_frames':frames(rom,baseline),'numbered_rst_frames':frames(image,candidate),
         'note':'Prototype exercises stack-call ABI only; raw A argument ABI not compatible. Extra prototype bytes are not installed in release.'}
     print(json.dumps(result,indent=2))
-    (P/'docs/benchmarks/syscall-dispatch-0.7.2.4.json').write_text(json.dumps(result,indent=2)+'\n')
+    (P/'docs/benchmarks/syscall-dispatch-0.7.2.5.json').write_text(json.dumps(result,indent=2)+'\n')
 if __name__=='__main__':main()

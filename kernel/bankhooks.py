@@ -10,7 +10,7 @@ def build_bankhooks(g):
  label('boot_begin'); get(0xa005); put(BOOTOLD); ld(0xa5); put(0xa005); ret()
  label('boot_guard'); get(BOOTOLD); cp(0xa5); jnz('boot_guard_done'); ld(1); put(SAFE); label('boot_guard_done'); call('bank_reset'); ret()
  label('boot_success'); zero(); put(0xa005); ret()
- label('bank_bit'); hl('bank_bits'); emit(0x78,0xd6,2,0x5f,0x16,0,0x19,0x7e); ret(); label('bank_bits'); emit(1,2,4,8,16)
+
  label('bank_require'); get(GROUP_ACTIVE); emit(0xb7); jnz('workspace_require'); ldhget(0x70); emit(0xe6,7); cp(1); jnz('syserr'); get(ACTIVE); emit(0xb7); jz('syserr'); emit(0x78); cp(2); jc('syserr'); cp(7); jnc('syserr'); call('bank_bit'); emit(0x47); get(CODEMASK); emit(0xa0); jnz('syserr'); get(MASK); emit(0xa0); jz('syserr'); zero(); ret()
  label('sys_bank_alloc'); get(GROUP_ACTIVE); emit(0xb7); jnz('workspace_alloc'); ldhget(0x70); emit(0xe6,7); cp(1); jnz('syserr'); get(ACTIVE); emit(0xb7); jz('syserr'); ld(2); put(BANK)
  label('bank_find'); get(BANK); emit(0x47); call('bank_bit'); emit(0x47); get(MASK); emit(0xa0); jz('bank_found'); get(BANK); emit(0x3c); put(BANK); cp(7); jc('bank_find'); jp('syserr')
@@ -37,3 +37,7 @@ def build_bankhooks(g):
  label('hook_plain'); get(CH); jp('putc');label('hook_silent');get(CH);ret()
  label('do_filter'); call('getarg'); jp('api_puts')
  label('do_pages'); call('vinit'); call('vbank_report'); call('puts'); printstr('pages_legend'); ret(); string('pages_legend','K kernel S shell\nC code T task\nD data X context\nH hook R reserved\n. free')
+
+def build_bank_bit(g):
+ globals().update(g)
+ label('bank_bit'); hl('bank_bits'); emit(0x78,0xd6,2,0x5f,0x16,0,0x19,0x7e); ret(); label('bank_bits'); emit(1,2,4,8,16)

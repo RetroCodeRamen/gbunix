@@ -14,7 +14,7 @@ def build_terminal(g):
  label('term_refresh'); call('terminal_owner'); jc('syserr'); call('gfx_console'); call('render'); call('color_render'); zero(); ret()
  # Wait for a fresh press and its release; return the raw joypad mask in A.
  label('term_key');call('terminal_owner');jc('syserr'); call('stdin_release')
- label('term_poll'); call('stdin_frame'); call('joy'); emit(0xb7); jnz('term_pressed'); call('proc_yield'); jp('term_poll')
+ label('term_poll'); call('stdin_frame'); call('input_sample'); emit(0xb7); jnz('term_pressed'); call('proc_yield'); jp('term_poll')
  label('term_pressed');
  emit(0x47,0xc5); call('stdin_release'); emit(0xc1,0x78,0xb7); ret()
  # SDCC call(0) wrapper: 3 unsigned int stack args, DE result 0/-1.

@@ -16,7 +16,7 @@ def ready(g):
  assert g.memory[0xa004]==0
 with TemporaryDirectory() as td:
  for profile in ('','-32k'):
-  f=Path(td)/('cart'+profile+'.gbc');shutil.copyfile(ROOT/'dist'/('gbunix-0.7.2.4'+profile+'.gbc'),f)
+  f=Path(td)/('cart'+profile+'.gbc');shutil.copyfile(ROOT/'dist'/('gbunix-0.7.2.5'+profile+'.gbc'),f)
   g=open_game(f)
   try:ready(g)
   finally:g.stop(save=True)

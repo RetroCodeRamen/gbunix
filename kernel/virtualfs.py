@@ -3,34 +3,52 @@ from kernel.state import GROUP_ACTIVE, CURRENT_PID, NATIVE_ACTIVE
 from kernel.processes import SLOTS,USED,IDLE,path
 def build_virtualfs(g):
  globals().update(g)
+ label('do_ps');ld(PSINFO);call('data');jp('puts')
+ label('zero_read_args');emit(0xe1,0xc1,0x79,0xb7);jz('zero_read_done');emit(0x41)
+ label('zero_read_loop');zero();emit(0x22,0x05);jnz('zero_read_loop')
+ label('zero_read_done');emit(0x79,0xb7);ret()
+ # Permission probe for C libc: -1 missing, 0 read-only, 1 writable.
+ label('sd_canwrite');hl(2);emit(0x39,0x2a,0x66,0x6f);call('resolve');jc('sd_fail')
+ cp(DEVNULL);jz('vwrite_yes');cp(DEVZERO);jz('vwrite_yes');cp(N);jc('vwrite_user');call('overlay_eligible');jnc('vwrite_yes')
+ zero();jp('sd_result')
+ label('vwrite_user');call('type');cp(1);jz('vwrite_yes');zero();jp('sd_result')
+ label('vwrite_yes');ld(1);emit(0xb7);jp('sd_result')
+ label('device_write');emit(0xc5,0xe5);call('fdget');jc('read_bad_args');emit(0x23,0x7e,0xe1,0xc1);cp(DEVNULL);jz('device_discard');cp(DEVZERO);jz('device_discard');jp('chain_write')
+ label('device_discard');emit(0x79,0xb7);ret()
+ label('device_truncate');call('fdget');jc('syserr');emit(0x23,0x7e);cp(DEVNULL);jz('device_trunc_ok');cp(DEVZERO);jz('device_trunc_ok');jp('overlay_truncate')
+ label('device_trunc_ok');zero();ret()
+ string('zero_msg','Infinite device.\nUse bounded read.')
+
+def build_virtual_producers(g):
+ globals().update(g)
  # Fixed scratch formerly used by row palettes, separate from task metadata.
  VOUT=0xc6d2; VPID=0xc6d4; VSTATE=0xc6d5; VBANK=0xc6d6; VNUM=0xc6d7; VBLOCK=0xc6d9
  def append(n):hl(n);call('vappend')
  def char(n):ld(n);call('vchar')
- def number(n):hl(n);call('vnumber')
+ def number(n):hl(n);call('service_vnumber')
  def wordval(addr):
   # Coherent read across timer rollover, without changing interrupt policy.
   get(addr+1);emit(0x47);get(addr);emit(0x6f);get(addr+1);emit(0xb8);jz('vword_'+hex(addr)[2:]);get(addr);emit(0x6f);get(addr+1)
   label('vword_'+hex(addr)[2:]);emit(0x67)
- label('vinit');zero();put(SLOT);put(DLENHI);hl(CACHE);emit(0x7d);put(VOUT);emit(0x7c);put(VOUT+1);ret()
- label('virtual_data');call('vinit');get(DID)
+ label('service_vinit');zero();put(SLOT);put(DLENHI);hl(CACHE);emit(0x7d);put(VOUT);emit(0x7c);put(VOUT+1);ret()
+ label('service_virtual_data');call('service_vinit');get(DID)
  for ident,n in [(DEVNULL,'vfinish'),(DEVZERO,'vfinish'),(CPUINFO,'vcpu'),(MEMINFO,'vmem'),(SCHEDINFO,'vsched'),(PSINFO,'vps'),(ROMINFO,'vrom')]:cp(ident);jz(n)
  for i,ident in enumerate(STATUS_IDS):cp(ident);jz('vstatus_'+str(i+1))
  jp('vfinish')
  label('vcpu');append('vcpu_text');jp('vfinish')
- label('vrom');append('vrom_text');get(CAPBANKS);emit(0x6f,0x26,0);call('vnumber');char(10);jp('vfinish')
- label('vmem');append('vmem_text');get(CAPBANKS);emit(0x6f,0x26,0,0x29,0x29,0x29);call('vnumber');append('vmem_blocks');get(CAPEND);emit(0x3d,0x6f,0x26,0);call('vnumber');append('vmem_used');call('pool_count');put(VBLOCK);emit(0x6f,0x26,0);call('vnumber');append('vfree_text');get(VBLOCK);emit(0x47);get(CAPEND);emit(0x3d,0x90,0x6f,0x26,0);call('vnumber');append('vrecords_text');call('record_count');emit(0x6f,0x26,0);call('vnumber');char(10);label('vbank_report');append('vbanks_text');zero();put(VNUM)
- label('vbank_loop');get(VNUM);call('resource_role');emit(0x5f,0x16,0);hl('vbank_chars');emit(0x19,0x7e);call('vchar');get(VNUM);emit(0x3c);put(VNUM);cp(8);jc('vbank_loop')
- append('vowner_text');call('resource_owner');emit(0xc6,48);call('vchar');char(10);jp('vfinish')
- label('vsched');append('vsched_text');get(GROUP_ACTIVE);emit(0xb7);jz('vsched_off');append('von');append('vidle');wordval(IDLE);call('vnumber');char(10);jp('vfinish')
- label('vsched_off');append('voff');append('vidle');hl(0);call('vnumber');char(10);jp('vfinish')
+ label('vrom');append('vrom_text');get(CAPBANKS);emit(0x6f,0x26,0);call('service_vnumber');char(10);jp('vfinish')
+ label('vmem');append('vmem_text');get(CAPBANKS);emit(0x6f,0x26,0,0x29,0x29,0x29);call('service_vnumber');append('vmem_blocks');get(CAPEND);emit(0x3d,0x6f,0x26,0);call('service_vnumber');append('vmem_used');call('service_pool_count');put(VBLOCK);emit(0x6f,0x26,0);call('service_vnumber');append('vfree_text');get(VBLOCK);emit(0x47);get(CAPEND);emit(0x3d,0x90,0x6f,0x26,0);call('service_vnumber');append('vrecords_text');call('service_record_count');emit(0x6f,0x26,0);call('service_vnumber');char(10);label('service_vbank_report');append('vbanks_text');zero();put(VNUM)
+ label('vbank_loop');get(VNUM);call('service_resource_role');emit(0x5f,0x16,0);hl('vbank_chars');emit(0x19,0x7e);call('vchar');get(VNUM);emit(0x3c);put(VNUM);cp(8);jc('vbank_loop')
+ append('vowner_text');call('service_resource_owner');emit(0xc6,48);call('vchar');char(10);jp('vfinish')
+ label('vsched');append('vsched_text');get(GROUP_ACTIVE);emit(0xb7);jz('vsched_off');append('von');append('vidle');wordval(IDLE);call('service_vnumber');char(10);jp('vfinish')
+ label('vsched_off');append('voff');append('vidle');hl(0);call('service_vnumber');char(10);jp('vfinish')
  label('vps');append('vps_text')
  for i in range(1,5):
-  ld(i);put(VPID);call('vpid_state');get(VPID);emit(0xc6,48);call('vchar');char(32);get(VSTATE);call('vchar');char(32);call('vpid_name');char(10)
+  ld(i);put(VPID);call('service_vpid_state');get(VPID);emit(0xc6,48);call('vchar');char(32);get(VSTATE);call('vchar');char(32);call('vpid_name');char(10)
  jp('vfinish')
  for i in range(1,5):
   label('vstatus_'+str(i));ld(i);put(VPID);jp('vstatus')
- label('vstatus');call('vpid_state');append('vpid_text');get(VPID);emit(0xc6,48);call('vchar');append('vstate_text');get(VSTATE);call('vchar');append('vname_text');call('vpid_name');append('vticks_text');call('vpid_ticks');call('vnumber');append('vturns_text');call('vpid_turns');call('vnumber');char(10);jp('vfinish')
+ label('vstatus');call('service_vpid_state');append('vpid_text');get(VPID);emit(0xc6,48);call('vchar');append('vstate_text');get(VSTATE);call('vchar');append('vname_text');call('vpid_name');append('vticks_text');call('service_vpid_ticks');call('service_vnumber');append('vturns_text');call('service_vpid_turns');call('service_vnumber');char(10);jp('vfinish')
  # Names are 11-byte fixed fields; use actual basename from the saved path.
  label('vpid_name');get(VSTATE);cp(45);jz('vname_unused');get(GROUP_ACTIVE);emit(0xb7);jz('vname_shell')
  ldhget(0x70);emit(0xe6,7);put(VBANK);ld(6);ldhput(0x70);get(VPID);emit(0x3d);hl(path(0));de(38);emit(0xb7);jz('vname_scan')
@@ -47,20 +65,6 @@ def build_virtualfs(g):
  label('vappend');get(VOUT);emit(0x5f);get(VOUT+1);emit(0x57);call('copyz');emit(0x1b,0x7b);put(VOUT);emit(0x7a);put(VOUT+1);ret()
  label('vchar');emit(0x47);get(VOUT);emit(0x6f);get(VOUT+1);emit(0x67,0x70,0x23,0x7d);put(VOUT);emit(0x7c);put(VOUT+1);ret()
  label('vfinish');get(VOUT);emit(0x6f);get(VOUT+1);emit(0x67);zero();emit(0x77,0x7d,0xd6,CACHE&255);put(DLEN);hl(CACHE);ret()
- label('do_ps');ld(PSINFO);call('data');jp('puts')
- label('zero_read_args');emit(0xe1,0xc1,0x79,0xb7);jz('zero_read_done');emit(0x41)
- label('zero_read_loop');zero();emit(0x22,0x05);jnz('zero_read_loop')
- label('zero_read_done');emit(0x79,0xb7);ret()
- # Permission probe for C libc: -1 missing, 0 read-only, 1 writable.
- label('sd_canwrite');hl(2);emit(0x39,0x2a,0x66,0x6f);call('resolve');jc('sd_fail')
- cp(DEVNULL);jz('vwrite_yes');cp(DEVZERO);jz('vwrite_yes');cp(N);jc('vwrite_user');call('overlay_eligible');jnc('vwrite_yes')
- zero();jp('sd_result')
- label('vwrite_user');call('type');cp(1);jz('vwrite_yes');zero();jp('sd_result')
- label('vwrite_yes');ld(1);emit(0xb7);jp('sd_result')
- label('device_write');emit(0xc5,0xe5);call('fdget');jc('read_bad_args');emit(0x23,0x7e,0xe1,0xc1);cp(DEVNULL);jz('device_discard');cp(DEVZERO);jz('device_discard');jp('chain_write')
- label('device_discard');emit(0x79,0xb7);ret()
- label('device_truncate');call('fdget');jc('syserr');emit(0x23,0x7e);cp(DEVNULL);jz('device_trunc_ok');cp(DEVZERO);jz('device_trunc_ok');jp('overlay_truncate')
- label('device_trunc_ok');zero();ret()
  for n,s in {
  'vcpu_text':'CPU: SM83\nModel: CGB\nClock: 4194304 Hz\n',
  'vmem_text':'WRAM: 32 KiB\nSRAM: ', 'vmem_blocks':' KiB\nBlocks: ', 'vmem_used':'\nUsed: ',
@@ -72,7 +76,7 @@ def build_virtualfs(g):
  'von':'active  \n','voff':'inactive\n','vidle':'Idle ticks: ',
  'vps_text':'PID S NAME\n','vpid_text':'PID: ','vstate_text':'\nState: ','vname_text':'\nName: ','vticks_text':'\nTicks: ','vturns_text':'\nTurns: ',
  'vunused':'-','vshell':'shell','vnative':'native',
- 'zero_msg':'Infinite device.\nUse bounded read.'
+
  }.items():string(n,s)
 
 

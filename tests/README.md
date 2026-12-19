@@ -107,6 +107,10 @@ Run python -m tests.test_overlay_lifecycle for all A8 write/redo cut snapshots i
 
 Run tests.test_inline_atomic for ordinary inline writes, 243 byte cuts, 119 repeat replay cuts, malformed marker and record rejection, full-pool write, and resident directory redo. tests.test_history and tests.test_covers test A9 cover redo, corrupt history rejection and interrupted reset. tests.test_recovery_native and tests.test_recovery_native_pyboy cover automatic failure recovery, bounded mutation, /rom protection, confirmation and non-destructive reboot; the latter uses actual CGB on both SRAM headers. tools.benchmark_recovery_consolidation compares raw writes, diagnostic commands, automatic recovery and redirected command frames.
 
+## Unified input (0.7.2.5)
+
+Run tests.test_input_events for raw ABI validation, shared sampling, normalization, invalid buffer/owner handling and handoff; tests.test_input_events_pyboy with the SDCC path builds an independent client and drives real joypad events on both profiles. Existing graphics, terminal and readline tests exercise compatibility paths.
+
 ## Chained durability (0.7.2.4)
 
 Run tests.test_blockredo for every byte cut of promotion, existing-block updates, in-block extension and cross-block append/overwrite; includes malformed checksummed redo, unrelated payload corruption, repeat replay, full pool and large chains. tests.test_blockredo_pyboy boots the real ROM from interrupted AB/AC across both SRAM headers. tests.test_coverredo and tests.test_coverredo_pyboy test AD/AE stage/discard, allocation, reclaim, active visibility, descriptor lifetime and reboot. tests.test_ir_redo interrupts the actual digital loopback receive writes. tests.test_services forces timer IRQs during the new bank-15 leaves. Run python -m tools.benchmark_blockredo 0.7.2.3 0.7.2.4 --output results.json for instruction, SRAM-store, stack, context and real CGB frame comparisons.

@@ -9,7 +9,7 @@ sys.path.insert(0,str(ROOT))
 from tools.save_tool import inspect,record,N,ROMRECS
 def main():
  p=argparse.ArgumentParser(description=__doc__)
- p.add_argument('--version',default='0.7.2.4')
+ p.add_argument('--version',default='0.7.2.5')
  args=p.parse_args()
  rom=(ROOT/'dist'/f'gbunix-{args.version}.gbc').read_bytes()
  assert len(rom)==(32768<<rom[0x148]) and rom[0x147]==0x1b and rom[0x149]==4
@@ -24,6 +24,9 @@ def main():
  report['video'].update(graphics_pattern_bytes=4096,graphics_map_bytes=1024,
                        graphics_attribute_bytes=1024,graphics_visible_cells=360,
                        graphics_fixed_wram_bytes=0)
+ report['wram']['input_event_bytes_in_app']=10
+ report['wram']['input_additional_fixed_bytes']=0
+ report['wram']['input_sample_reused_fixed_bytes']=2
  report['wram']['banked_services_fixed_bytes']=0
  report['wram']['overlay_transaction_scratch_bytes']=11
  report['wram']['trusted_recovery_fixed_bytes']=1

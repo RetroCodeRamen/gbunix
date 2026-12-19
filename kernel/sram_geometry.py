@@ -1,18 +1,15 @@
 """Structural audit: extracted ROM emitter; layout and ABI unchanged."""
-def build_sram_geometry(g):
+def build_sram_probe(g):
  globals().update(g)
  # Boot-only SRAM geometry detection. Tags and originals in fixed WRAM; interrupts off.
  # BDFF and BFFF are reserved in metadata and byte 511 in data blocks.
  # Both probes must agree; no writes to filesystem metadata until probe restores them.
- label('sram_detect'); hl(0xbdff); call('sram_probe'); jc('sram_bad'); put(CAPBANKS)
+ label('service_sram_detect'); hl(0xbdff); call('sram_probe'); jc('sram_bad'); put(CAPBANKS)
  hl(0xbfff); call('sram_probe'); jc('sram_bad'); emit(0x47); get(CAPBANKS); emit(0xb8); jnz('sram_bad')
  # Header caps the usable capacity because flashcart save export may honor it.
  get(0x0149); cp(3); jnz('sram_header_full'); get(CAPBANKS); cp(5); jc('sram_header_full'); ld(4); put(CAPBANKS)
  label('sram_header_full'); get(CAPBANKS); emit(0x3d,0xcb,0x37,0x3c); put(CAPEND); zero(); ret()
  label('sram_bad'); emit(0x37); ret()
- label('capacity_marker'); get(CAPEND); cp(241); jnz('capacity_small'); zero(); label('capacity_small'); ret()
- label('capcheck'); emit(0xe5); hl(CAPEND); emit(0xbe,0xe1); ret()
- label('sd_capacity'); get(CAPEND); emit(0x3d,0x5f,0x16,0); ret()
  # HL = mapped probe address, A = count 1/4/8/16; carry if unsupported.
  label('sram_probe'); de(0xc700); emit(0x06,0)
  label('sram_save'); emit(0x78); put(0x4000); emit(0x7e,0x12,0x13,0x04,0xcb,0x60); jz('sram_save')
@@ -30,3 +27,9 @@ def build_sram_geometry(g):
  label('sram_restore_next'); emit(0x13,0x04,0xcb,0x60); jz('sram_restore_check')
  zero(); put(0x4000); emit(0x79,0x3c); jz('sram_bad'); emit(0xb7); ret()
  
+
+def build_sram_geometry(g):
+ globals().update(g)
+ label('capacity_marker'); get(CAPEND); cp(241); jnz('capacity_small'); zero(); label('capacity_small'); ret()
+ label('capcheck'); emit(0xe5); hl(CAPEND); emit(0xbe,0xe1); ret()
+ label('sd_capacity'); get(CAPEND); emit(0x3d,0x5f,0x16,0); ret()

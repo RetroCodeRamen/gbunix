@@ -6,7 +6,12 @@ from c_sdk.process_sdk import pack_leader
 from c_sdk.sdcc_build import build
 import sys,tempfile
 ROOT=Path(__file__).resolve().parents[1]
-KEYS=[rom[sym['keys'+str(i)]:sym['keys'+str(i)]+40].decode('ascii') for i in range(3)]
+# Keyboard data is private to the service bank after 0.7.2.5.
+import json
+from pathlib import Path
+service=json.loads((Path(__file__).resolve().parents[1]/'dist/SERVICE-LAYOUT.json').read_text())
+offsets=[service['offset']+service['symbols']['keys'+str(i)]-0x4000 for i in range(3)]
+KEYS=[rom[addr:addr+40].decode('ascii') for addr in offsets]
 class ShellCPU(CPU):
     def __init__(self,sram,lines):
         super().__init__(sram);self.lines=list(lines);self.typed=[];self.keys=[]

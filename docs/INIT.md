@@ -1,4 +1,4 @@
-# Init and the replaceable boot environment (0.7.0)
+# Init and the replaceable boot environment (0.7.1)
 
 The ROM kernel starts a separate init component after SRAM geometry detection, journal replay, recovery checks, filesystem initialization and LCD setup. Init occupies no task slot, validates a configured GBX through the existing loader and hands over to it. The root shell is PID 1 in group mode. Init resumes when the native session returns and never repeatedly restarts a failing shell.
 
@@ -49,7 +49,7 @@ The init_probe hook currently returns zero: the dock transport/driver does not e
 
 ## Native status API
 
-SDCC call(0), GBX ABI header 4, 92 jump-table entries:
+SDCC call(0), GBX ABI header 4, 93 jump-table entries:
 
     int gb_init_info(unsigned int field);  /* 30ED */
     int gb_init_ready(void);              /* 30F0 */

@@ -14,6 +14,8 @@ typedef struct { gfx_u8 tile, attr; } gfx_cell;
 #define gb_tiles ((int (*)(unsigned,unsigned,const void *))0x310bu)
 #define gb_tile_row ((int (*)(unsigned,unsigned,unsigned,const gfx_cell *))0x310eu)
 #define gb_gfx_show ((int (*)(unsigned))0x3111u)
+/* Draw OBJ 0 from VBK 1 tile 255, then return held buttons. */
+#define gb_pointer ((int (*)(unsigned,unsigned))0x3114u)
 
 int gfx_load(gfx_u8 first, unsigned count, const gfx_u8 *data);
 int ui_fill(gfx_u8 y,gfx_u8 x,gfx_u8 width,gfx_u8 height,gfx_u8 tile,gfx_u8 attr);

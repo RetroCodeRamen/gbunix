@@ -1,12 +1,12 @@
 # GB/UNIX native ABI — current reference
 
-**Release v0.7.0 · GBX ABI 4 · 92 fixed jump-table entries · GBUFS 10**
+**Release v0.7.1 · GBX ABI 4 · 93 fixed jump-table entries · GBUFS 10**
 
 This is the original GB/UNIX ABI, not Unix/FUZIX binary compatibility. Prior alpha contracts are preserved in [ABI history](ABI-HISTORY.md). The current source, headers and tagged binary are authoritative; compatibility before 1.0 is not guaranteed.
 
 ## Calling conventions
 
-Native code executes on SM83 at normal CGB speed. CALL a fixed three-byte JP slot at 3000–3111. Raw assembly arguments are register-based; carry signals errors unless noted. File/byte operations usually return A=FF with carry set on failure, and A with carry clear on success (FF can be valid). Registers and flags are volatile unless documented. SDCC uses --sdcccall 0: stack arguments are 16-bit words, first at SP+2, result in DE, -1 denotes error unless specified. The compiler runtime supplies the bridge at D010/D020/D030 for gb_puts/gb_putc/gb_getchar. See [SDK](../c_sdk/README.md) for the public C headers.
+Native code executes on SM83 at normal CGB speed. CALL a fixed three-byte JP slot at 3000–3114. Raw assembly arguments are register-based; carry signals errors unless noted. File/byte operations usually return A=FF with carry set on failure, and A with carry clear on success (FF can be valid). Registers and flags are volatile unless documented. SDCC uses --sdcccall 0: stack arguments are 16-bit words, first at SP+2, result in DE, -1 denotes error unless specified. The compiler runtime supplies the bridge at D010/D020/D030 for gb_puts/gb_putc/gb_getchar. See [SDK](../c_sdk/README.md) for the public C headers.
 
 Kernel calls expect SRAM enabled and mapped to bank zero, ROM bank 1 mapped at 4000–7FFF, a valid stack, and correct WRAM arena. Do not directly manipulate mapper or interrupt state, invoke OS calls from interrupts, or rely on pointer validation. No hardware isolation. Calls are synchronous; some block and explicitly schedule other tasks. Keep fixed stack within CF00–CFFF, including call frames and IRQ headroom. Internal bank-15 services add one return address (two bytes) and transient register saves; the fixed public ABI and calling convention are unchanged. Large buffers should be static in D000–DFFF.
 
@@ -129,10 +129,11 @@ The complete address map below uses current source labels. All numeric addresses
 | 310B | sd_tiles | gb_tiles(first,count,bytes) | 0 / -1 |
 | 310E | sd_tile_row | gb_tile_row(y,x,count,cells) | 0 / -1 |
 | 3111 | sd_gfx_show | gb_gfx_show(page) | 0 / -1 |
+| 3114 | sd_pointer | gb_pointer(x,y) | held joypad mask, -1 on failure |
 
 ## Graphics
 
-Only the active terminal owner can use the [graphics API](GRAPHICS.md). Upload 1–8 tiles wholly within indices 0–255 or write 1–20 interleaved tile and attribute pairs within a single visible row. Both require the complete input in D000–DFFF. Show page 0 for text or 1 for graphics. The raw text blit leaves page selection unchanged. Terminal refresh selects text after checking ownership. Rebuild the canvas after lending the terminal to another process.
+Only the active terminal owner can use the [graphics API](GRAPHICS.md). Upload 1–8 tiles wholly within indices 0–255 or write 1–20 interleaved tile and attribute pairs within a single visible row. Both require the complete input in D000–DFFF. Show page 0 for text or 1 for graphics. The raw text blit leaves page selection unchanged. Terminal refresh selects text after checking ownership. Rebuild the canvas after lending the terminal to another process. gb_pointer takes screen pixels in the ranges 0–159 and 0–143. Upload the cursor to VRAM bank 1 tile 255. On the graphics page the call presents object 0 at the next frame and returns the held button mask. Selecting either map hides the object.
 
 ## Init control
 

@@ -1,0 +1,559 @@
+{
+  "source": "PyBoy",
+  "version": "2.9.0",
+  "command": "python -m tests.test_qualification 12",
+  "runs": [
+    {
+      "cycle": 1,
+      "qa": {
+        "root": true,
+        "blocks": 296,
+        "launches": 95
+      },
+      "check": {
+        "root": true,
+        "blocks": 0,
+        "launches": 10
+      },
+      "validation": {
+        "version": "0.7.1",
+        "image_kib": 32,
+        "sha256": "94f819c0a90af96a2608c5ea7e50d75a799f1e625416d94fc99230775b20fafa",
+        "passed": true,
+        "errors": [],
+        "rounds_completed": 8,
+        "blocks_used": 11,
+        "blocks_total": 48
+      }
+    },
+    {
+      "cycle": 2,
+      "qa": {
+        "root": true,
+        "blocks": 296,
+        "launches": 95
+      },
+      "check": {
+        "root": true,
+        "blocks": 0,
+        "launches": 10
+      },
+      "validation": {
+        "version": "0.7.1",
+        "image_kib": 32,
+        "sha256": "94f819c0a90af96a2608c5ea7e50d75a799f1e625416d94fc99230775b20fafa",
+        "passed": true,
+        "errors": [],
+        "rounds_completed": 8,
+        "blocks_used": 11,
+        "blocks_total": 48
+      }
+    },
+    {
+      "cycle": 3,
+      "qa": {
+        "root": true,
+        "blocks": 296,
+        "launches": 95
+      },
+      "check": {
+        "root": true,
+        "blocks": 0,
+        "launches": 10
+      },
+      "validation": {
+        "version": "0.7.1",
+        "image_kib": 32,
+        "sha256": "94f819c0a90af96a2608c5ea7e50d75a799f1e625416d94fc99230775b20fafa",
+        "passed": true,
+        "errors": [],
+        "rounds_completed": 8,
+        "blocks_used": 11,
+        "blocks_total": 48
+      }
+    },
+    {
+      "cycle": 4,
+      "qa": {
+        "root": true,
+        "blocks": 296,
+        "launches": 95
+      },
+      "check": {
+        "root": true,
+        "blocks": 0,
+        "launches": 10
+      },
+      "validation": {
+        "version": "0.7.1",
+        "image_kib": 32,
+        "sha256": "94f819c0a90af96a2608c5ea7e50d75a799f1e625416d94fc99230775b20fafa",
+        "passed": true,
+        "errors": [],
+        "rounds_completed": 8,
+        "blocks_used": 11,
+        "blocks_total": 48
+      }
+    },
+    {
+      "cycle": 5,
+      "qa": {
+        "root": true,
+        "blocks": 296,
+        "launches": 95
+      },
+      "check": {
+        "root": true,
+        "blocks": 0,
+        "launches": 10
+      },
+      "validation": {
+        "version": "0.7.1",
+        "image_kib": 32,
+        "sha256": "94f819c0a90af96a2608c5ea7e50d75a799f1e625416d94fc99230775b20fafa",
+        "passed": true,
+        "errors": [],
+        "rounds_completed": 8,
+        "blocks_used": 11,
+        "blocks_total": 48
+      }
+    },
+    {
+      "cycle": 6,
+      "qa": {
+        "root": true,
+        "blocks": 296,
+        "launches": 95
+      },
+      "check": {
+        "root": true,
+        "blocks": 0,
+        "launches": 10
+      },
+      "validation": {
+        "version": "0.7.1",
+        "image_kib": 32,
+        "sha256": "94f819c0a90af96a2608c5ea7e50d75a799f1e625416d94fc99230775b20fafa",
+        "passed": true,
+        "errors": [],
+        "rounds_completed": 8,
+        "blocks_used": 11,
+        "blocks_total": 48
+      }
+    },
+    {
+      "cycle": 7,
+      "qa": {
+        "root": true,
+        "blocks": 296,
+        "launches": 95
+      },
+      "check": {
+        "root": true,
+        "blocks": 0,
+        "launches": 10
+      },
+      "validation": {
+        "version": "0.7.1",
+        "image_kib": 32,
+        "sha256": "94f819c0a90af96a2608c5ea7e50d75a799f1e625416d94fc99230775b20fafa",
+        "passed": true,
+        "errors": [],
+        "rounds_completed": 8,
+        "blocks_used": 11,
+        "blocks_total": 48
+      }
+    },
+    {
+      "cycle": 8,
+      "qa": {
+        "root": true,
+        "blocks": 296,
+        "launches": 95
+      },
+      "check": {
+        "root": true,
+        "blocks": 0,
+        "launches": 10
+      },
+      "validation": {
+        "version": "0.7.1",
+        "image_kib": 32,
+        "sha256": "94f819c0a90af96a2608c5ea7e50d75a799f1e625416d94fc99230775b20fafa",
+        "passed": true,
+        "errors": [],
+        "rounds_completed": 8,
+        "blocks_used": 11,
+        "blocks_total": 48
+      }
+    },
+    {
+      "cycle": 9,
+      "qa": {
+        "root": true,
+        "blocks": 296,
+        "launches": 95
+      },
+      "check": {
+        "root": true,
+        "blocks": 0,
+        "launches": 10
+      },
+      "validation": {
+        "version": "0.7.1",
+        "image_kib": 32,
+        "sha256": "94f819c0a90af96a2608c5ea7e50d75a799f1e625416d94fc99230775b20fafa",
+        "passed": true,
+        "errors": [],
+        "rounds_completed": 8,
+        "blocks_used": 11,
+        "blocks_total": 48
+      }
+    },
+    {
+      "cycle": 10,
+      "qa": {
+        "root": true,
+        "blocks": 296,
+        "launches": 95
+      },
+      "check": {
+        "root": true,
+        "blocks": 0,
+        "launches": 10
+      },
+      "validation": {
+        "version": "0.7.1",
+        "image_kib": 32,
+        "sha256": "94f819c0a90af96a2608c5ea7e50d75a799f1e625416d94fc99230775b20fafa",
+        "passed": true,
+        "errors": [],
+        "rounds_completed": 8,
+        "blocks_used": 11,
+        "blocks_total": 48
+      }
+    },
+    {
+      "cycle": 11,
+      "qa": {
+        "root": true,
+        "blocks": 296,
+        "launches": 95
+      },
+      "check": {
+        "root": true,
+        "blocks": 0,
+        "launches": 10
+      },
+      "validation": {
+        "version": "0.7.1",
+        "image_kib": 32,
+        "sha256": "94f819c0a90af96a2608c5ea7e50d75a799f1e625416d94fc99230775b20fafa",
+        "passed": true,
+        "errors": [],
+        "rounds_completed": 8,
+        "blocks_used": 11,
+        "blocks_total": 48
+      }
+    },
+    {
+      "cycle": 12,
+      "qa": {
+        "root": true,
+        "blocks": 296,
+        "launches": 95
+      },
+      "check": {
+        "root": true,
+        "blocks": 0,
+        "launches": 10
+      },
+      "validation": {
+        "version": "0.7.1",
+        "image_kib": 32,
+        "sha256": "94f819c0a90af96a2608c5ea7e50d75a799f1e625416d94fc99230775b20fafa",
+        "passed": true,
+        "errors": [],
+        "rounds_completed": 8,
+        "blocks_used": 11,
+        "blocks_total": 48
+      }
+    },
+    {
+      "cycle": 1,
+      "qa": {
+        "root": true,
+        "blocks": 296,
+        "launches": 95
+      },
+      "check": {
+        "root": true,
+        "blocks": 0,
+        "launches": 10
+      },
+      "validation": {
+        "version": "0.7.1",
+        "image_kib": 128,
+        "sha256": "b01ab0f6ff5c03179343cc3a3ac1ca7f1417ec71fbb4cf4226ec958af98da379",
+        "passed": true,
+        "errors": [],
+        "rounds_completed": 8,
+        "blocks_used": 11,
+        "blocks_total": 240
+      }
+    },
+    {
+      "cycle": 2,
+      "qa": {
+        "root": true,
+        "blocks": 296,
+        "launches": 95
+      },
+      "check": {
+        "root": true,
+        "blocks": 0,
+        "launches": 10
+      },
+      "validation": {
+        "version": "0.7.1",
+        "image_kib": 128,
+        "sha256": "b01ab0f6ff5c03179343cc3a3ac1ca7f1417ec71fbb4cf4226ec958af98da379",
+        "passed": true,
+        "errors": [],
+        "rounds_completed": 8,
+        "blocks_used": 11,
+        "blocks_total": 240
+      }
+    },
+    {
+      "cycle": 3,
+      "qa": {
+        "root": true,
+        "blocks": 296,
+        "launches": 95
+      },
+      "check": {
+        "root": true,
+        "blocks": 0,
+        "launches": 10
+      },
+      "validation": {
+        "version": "0.7.1",
+        "image_kib": 128,
+        "sha256": "b01ab0f6ff5c03179343cc3a3ac1ca7f1417ec71fbb4cf4226ec958af98da379",
+        "passed": true,
+        "errors": [],
+        "rounds_completed": 8,
+        "blocks_used": 11,
+        "blocks_total": 240
+      }
+    },
+    {
+      "cycle": 4,
+      "qa": {
+        "root": true,
+        "blocks": 296,
+        "launches": 95
+      },
+      "check": {
+        "root": true,
+        "blocks": 0,
+        "launches": 10
+      },
+      "validation": {
+        "version": "0.7.1",
+        "image_kib": 128,
+        "sha256": "b01ab0f6ff5c03179343cc3a3ac1ca7f1417ec71fbb4cf4226ec958af98da379",
+        "passed": true,
+        "errors": [],
+        "rounds_completed": 8,
+        "blocks_used": 11,
+        "blocks_total": 240
+      }
+    },
+    {
+      "cycle": 5,
+      "qa": {
+        "root": true,
+        "blocks": 296,
+        "launches": 95
+      },
+      "check": {
+        "root": true,
+        "blocks": 0,
+        "launches": 10
+      },
+      "validation": {
+        "version": "0.7.1",
+        "image_kib": 128,
+        "sha256": "b01ab0f6ff5c03179343cc3a3ac1ca7f1417ec71fbb4cf4226ec958af98da379",
+        "passed": true,
+        "errors": [],
+        "rounds_completed": 8,
+        "blocks_used": 11,
+        "blocks_total": 240
+      }
+    },
+    {
+      "cycle": 6,
+      "qa": {
+        "root": true,
+        "blocks": 296,
+        "launches": 95
+      },
+      "check": {
+        "root": true,
+        "blocks": 0,
+        "launches": 10
+      },
+      "validation": {
+        "version": "0.7.1",
+        "image_kib": 128,
+        "sha256": "b01ab0f6ff5c03179343cc3a3ac1ca7f1417ec71fbb4cf4226ec958af98da379",
+        "passed": true,
+        "errors": [],
+        "rounds_completed": 8,
+        "blocks_used": 11,
+        "blocks_total": 240
+      }
+    },
+    {
+      "cycle": 7,
+      "qa": {
+        "root": true,
+        "blocks": 296,
+        "launches": 95
+      },
+      "check": {
+        "root": true,
+        "blocks": 0,
+        "launches": 10
+      },
+      "validation": {
+        "version": "0.7.1",
+        "image_kib": 128,
+        "sha256": "b01ab0f6ff5c03179343cc3a3ac1ca7f1417ec71fbb4cf4226ec958af98da379",
+        "passed": true,
+        "errors": [],
+        "rounds_completed": 8,
+        "blocks_used": 11,
+        "blocks_total": 240
+      }
+    },
+    {
+      "cycle": 8,
+      "qa": {
+        "root": true,
+        "blocks": 296,
+        "launches": 95
+      },
+      "check": {
+        "root": true,
+        "blocks": 0,
+        "launches": 10
+      },
+      "validation": {
+        "version": "0.7.1",
+        "image_kib": 128,
+        "sha256": "b01ab0f6ff5c03179343cc3a3ac1ca7f1417ec71fbb4cf4226ec958af98da379",
+        "passed": true,
+        "errors": [],
+        "rounds_completed": 8,
+        "blocks_used": 11,
+        "blocks_total": 240
+      }
+    },
+    {
+      "cycle": 9,
+      "qa": {
+        "root": true,
+        "blocks": 296,
+        "launches": 95
+      },
+      "check": {
+        "root": true,
+        "blocks": 0,
+        "launches": 10
+      },
+      "validation": {
+        "version": "0.7.1",
+        "image_kib": 128,
+        "sha256": "b01ab0f6ff5c03179343cc3a3ac1ca7f1417ec71fbb4cf4226ec958af98da379",
+        "passed": true,
+        "errors": [],
+        "rounds_completed": 8,
+        "blocks_used": 11,
+        "blocks_total": 240
+      }
+    },
+    {
+      "cycle": 10,
+      "qa": {
+        "root": true,
+        "blocks": 296,
+        "launches": 95
+      },
+      "check": {
+        "root": true,
+        "blocks": 0,
+        "launches": 10
+      },
+      "validation": {
+        "version": "0.7.1",
+        "image_kib": 128,
+        "sha256": "b01ab0f6ff5c03179343cc3a3ac1ca7f1417ec71fbb4cf4226ec958af98da379",
+        "passed": true,
+        "errors": [],
+        "rounds_completed": 8,
+        "blocks_used": 11,
+        "blocks_total": 240
+      }
+    },
+    {
+      "cycle": 11,
+      "qa": {
+        "root": true,
+        "blocks": 296,
+        "launches": 95
+      },
+      "check": {
+        "root": true,
+        "blocks": 0,
+        "launches": 10
+      },
+      "validation": {
+        "version": "0.7.1",
+        "image_kib": 128,
+        "sha256": "b01ab0f6ff5c03179343cc3a3ac1ca7f1417ec71fbb4cf4226ec958af98da379",
+        "passed": true,
+        "errors": [],
+        "rounds_completed": 8,
+        "blocks_used": 11,
+        "blocks_total": 240
+      }
+    },
+    {
+      "cycle": 12,
+      "qa": {
+        "root": true,
+        "blocks": 296,
+        "launches": 95
+      },
+      "check": {
+        "root": true,
+        "blocks": 0,
+        "launches": 10
+      },
+      "validation": {
+        "version": "0.7.1",
+        "image_kib": 128,
+        "sha256": "b01ab0f6ff5c03179343cc3a3ac1ca7f1417ec71fbb4cf4226ec958af98da379",
+        "passed": true,
+        "errors": [],
+        "rounds_completed": 8,
+        "blocks_used": 11,
+        "blocks_total": 240
+      }
+    }
+  ]
+}

@@ -279,3 +279,14 @@ The clean rebuild matched 57 GBX files, the hook and all 11 dist outputs.
 All 92 compiled jump addresses and 57 catalog records verified.
 The owner reported a pre-graphics handheld pass. The graphics build awaits
 physical validation. See GRAPHICS-RESULTS.md for workloads and limitations.
+
+GB/UNIX 0.7.1 — Desk panels and native D-pad mouse
+72/72 regression modules and 13/13 integrated HWTest checks passed.
+Both header profiles exercised edge clamps, menus, held-click protection,
+Places paging, the three applications and System → Exit to shell.
+24 extended PyBoy cold-save trials passed with 2,520 launches.
+1,787 save interruptions, 899 replay interruptions and 36 full boots passed.
+Nested stack peaks were 218 harness bytes and 216 PyBoy sampled bytes.
+93 jump slots and 57 program records verified against compiled output.
+The independent rebuild matched all 58 app/hook files and 11 dist outputs.
+Physical pointer timing and visibility remain unverified. See DESK.md.

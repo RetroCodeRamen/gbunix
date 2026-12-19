@@ -27,6 +27,8 @@ class Probe(CPU):
         if self.checking and 0x8000<=a<0xa000:
             self.stores+=1
             assert self.masked and self.polls==3*self.stores
+        if self.checking and 0xfe00<=a<0xfea0:
+            assert self.masked and 144<=self.ly<152
         super().write(a,v)
 
 c=Probe().boot()
@@ -54,6 +56,17 @@ assert c.vram1[0x1c00:0x1c14]==bytes(x&0x6f for x in source[1:40:2])
 assert c.m[0x8000:0x9c00]==font
 lcd=c.m[0xff40]
 assert invoke('gfx_show',1)==0 and c.m[0xff40]==lcd|8
+assert not any(c.m[0xfe00:0xfea0])
+c.buttons=0x19
+for x,y in ((0,0),(159,143)):
+    assert invoke('pointer',x,y)==0x19 and c.m[0xff40]==lcd|10
+    assert c.m[0xfe00:0xfe04]==bytes([16+y,8+x,255,8])
+    assert not any(c.m[0xfe04:0xfea0])
+c.buttons=0
+obj=c.m[0xfe00:0xfe04]
+for x,y in ((160,0),(0,144),(256,0),(0,256),(65535,65535)):
+    assert invoke('pointer',x,y)==65535
+assert invoke('gfx_show',1)==0 and c.m[0xff40]==lcd|8
 before=c.stores
 for first,n,ptr in [(255,2,0xd000),(0,9,0xd000),(0,0,0xd000),(256,1,0xd000),
                     (0,257,0xd000),(0,8,0xdf81),(0,1,0xcfff),(0,1,0xfffe)]:
@@ -64,7 +77,8 @@ for args in [(18,0,1,0xd000),(0,20,1,0xd000),(0,19,2,0xd000),(0,1,0,0xd000),
 for page in (2,256,65535):assert invoke('gfx_show',page)==65535
 for c.m[CURRENT_PID],c.m[NATIVE_ACTIVE] in ((2,1),(1,0)):
     assert invoke('tiles',0,1,0xd000)==invoke('tile_row',0,0,1,0xd000)==65535
-    assert invoke('gfx_show',0)==65535
+    assert invoke('gfx_show',0)==invoke('pointer',2,3)==65535
+assert obj==c.m[0xfe00:0xfe04]
 assert c.stores==before and c.m[0xff40]==lcd|8
 c.checking=False
 c.m[CURRENT_PID],c.m[NATIVE_ACTIVE]=2,1
@@ -73,7 +87,9 @@ assert c.m[0xff40]==lcd|8
 c.runfunc('term_refresh')
 assert c.c and c.m[0xff40]==lcd|8
 c.m[CURRENT_PID]=1
+assert invoke('pointer',22,22)==0
 c.runfunc('term_refresh')
 assert not c.c and c.m[0xff40]==lcd
+assert invoke('pointer',10,10)==65535
 assert artwork()==(P/'c_sdk/sdcc/desk_art.h').read_text()
 print('PASS graphics bounds, owner, LCD, VBK, STAT retries, interrupt guards and Desk assets')

@@ -10,7 +10,7 @@ from tests.test import sym
 for suffix in ('','-32k'):
     with TemporaryDirectory() as td:
         f=Path(td)/'pipe.gbc'
-        f.write_bytes(Path('dist/gbunix-0.7.0'+suffix+'.gbc').read_bytes())
+        f.write_bytes(Path('dist/gbunix-0.7.1'+suffix+'.gbc').read_bytes())
         ram=Path(str(f)+'.ram')
         def start():
             g=PyBoy(str(f),window='null',cgb=True,sound_emulated=False)

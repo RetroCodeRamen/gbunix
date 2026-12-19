@@ -86,3 +86,7 @@ The optional integer selects complete QA and reboot cycles per profile. The defa
 Run `python -m tests.test_graphics`, `python -m tests.test_graphics_pyboy /path/to/sdcc` and `python -m tools.benchmark_graphics`. The ABI probe injects busy STAT reads and checks writes and ownership. PyBoy draws through actual joypad presses on both header profiles, checks the four encoded tiles, captures LCD frames, launches the text apps, reboots the saved cartridge, exercises discard and rejects a malformed file. A compiled child deliberately returns without restoring the text map. See [graphics results](../docs/GRAPHICS-RESULTS.md).
 
 Run `python -m tests.test_paint_storage` to exercise an intervening create, a full block pool and conditional replacement of an existing picture. The PyBoy graphics module also tests recovery from a spinning native canvas owner using the emergency chord.
+
+## Desk in 0.7.1
+
+The graphics ABI probe checks held input, invalid coordinates, OAM write timing, owner rejection and pointer teardown. The PyBoy module drives Desk with real directional presses and inspects the object hotspot. It verifies that B stays on Desk, holding A across a menu cannot exit, and a fresh click on System → Exit to shell returns to G-Shell. Use `python -m tools.benchmark_graphics` for the [pointer timings](../docs/DESK.md).

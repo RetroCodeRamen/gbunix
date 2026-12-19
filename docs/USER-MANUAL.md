@@ -1,6 +1,6 @@
 # GB/UNIX User Manual
 
-**Edition 1 · Alpha v0.7.0 · Game Boy Color**
+**Edition 1 · Alpha v0.7.1 · Game Boy Color**
 
 GB/UNIX is an original native, Unix-inspired operating system for the Game Boy Color, not Linux or a desktop simulator. This manual describes the released software. Keep backups: this is experimental alpha software.
 
@@ -21,7 +21,7 @@ GB/UNIX is an original native, Unix-inspired operating system for the Game Boy C
 
 ## 1. Getting started
 
-Download from the [release page](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.7.0). Choose the standard .gbc file for normal 128 KiB-header operation, or -32k.gbc for flashcarts requiring a 32 KiB save header. Both contain the same OS and 49 factory GBX programs. The 256 KiB ROM requires CGB mode and compatible MBC5 ROM and battery-save mapping.
+Download from the [release page](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.7.1). Choose the standard .gbc file for normal 128 KiB-header operation, or -32k.gbc for flashcarts requiring a 32 KiB save header. Both contain the same OS and 49 factory GBX programs. The 256 KiB ROM requires CGB mode and compatible MBC5 ROM and battery-save mapping.
 
 **Emulator:** select Game Boy Color mode and load the ROM with a fresh battery save. The optional demo and full saves are 128 KiB raw battery images, not emulator save states; use only with full geometry. Close the emulator before replacing a save. Match its battery filename (often ROM basename + .sav; some use .ram). Never reuse emulator snapshots with a different ROM.
 
@@ -110,9 +110,18 @@ Write replaces text; append adds text without a separator; touch creates an empt
 
 ### Desk and Paint
 
-From G-Shell, enter `desk` and press Start. A blank save is enough. Use the D-pad to highlight an icon. A or Start opens it. B at the launcher returns to G-Shell. Notes edits /home/notes.txt. Tasks opens GBTop. If the launcher reports an error, check for a full process group, an old writable application shadow or an unreadable file.
+From G-Shell, enter `desk` and press Start. A blank save is enough. Tap the D-pad for precise motion or hold it to accelerate. Point the arrow tip at an icon or menu and click with A. B dismisses a window or menu and leaves the desktop running. To return to G-Shell, click **System**, release A, then click **Exit to shell**.
 
-![Desk](screenshots/0.7.0/desk.png) ![Paint](screenshots/0.7.0/paint.png)
+| Control | What it opens |
+|---|---|
+| Apps or Start | Paint, Notes and Tasks. Notes edits /home/notes.txt. Tasks opens GBTop. |
+| Places | Read-only listings of Home, Programs and Processes. Click More for the next nine entries. Click X or press B to close. |
+| System | Task Manager, About Desk and Exit to shell. |
+| Tasks on the lower panel | GBTop. The count at right shows occupied process slots when the panel was drawn. |
+
+Apps have their own controls. Closing a child returns to Desk. If launching fails, check available process slots and workspace. A writable copy of an older Desk can shadow the factory program. Use the matching version of Desk and the kernel. See [Desk](DESK.md).
+
+![Desk](screenshots/0.7.1/desk.png) ![Paint](screenshots/0.7.1/paint.png)
 
 You can also enter `paint` directly. Move with the D-pad. A draws one pixel, B erases and Select cycles the three ink tones. The small picture at top right shows the actual 16 × 16 icon. Press Start to open the menu. A saves and exits, B discards and exits, and Start resumes editing. On a save failure your edits remain on screen. The one image lives in /home/paint.gfx. A file in another format is left untouched. Keep a copy before replacing an existing picture.
 
@@ -169,7 +178,7 @@ jobs
 gbtop
 ```
 
-![GBTop on v0.7.0](screenshots/0.7.0/gbtop.png)
+![GBTop on v0.7.1](screenshots/0.7.1/gbtop.png)
 
 GBTop displays real PIDs, parents, states, names, sampled CPU share/ticks/dispatches, memory roles and selected path or exit status. A worker continues running while G-Shell waits for input.
 

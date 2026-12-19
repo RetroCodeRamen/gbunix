@@ -60,4 +60,18 @@ def build_graphics(g):
     ldhget(0x40); emit(0xe6,0x80); jz('sd_fail')
     label('gfx_blank'); ldhget(0x44); cp(144); jc('gfx_blank')
     cp(153); jnc('gfx_blank')
-    ldhget(0x40); emit(0xe6,0xf7,0xb0); ldhput(0x40); de(0); ret()
+    ldhget(0x40); emit(0xe6,0xf5,0xb0); ldhput(0x40); de(0); ret()
+
+    # Present an 8x8 object at pixel coordinates and sample held buttons.
+    # Mask only the short OAM transaction, never the wait for a new frame.
+    label('sd_pointer'); owner(); byte(0x47); byte(0x4f)
+    emit(0x78); cp(160); jnc('sd_fail')
+    emit(0x79); cp(144); jnc('sd_fail')
+    ldhget(0x40); emit(0xe6,0x88); cp(0x88); jnz('sd_fail')
+    label('pointer_frame'); call('stdin_frame'); emit(0xf3)
+    ldhget(0x44); cp(144); jc('pointer_retry'); cp(152); jnc('pointer_retry')
+    hl(0xfe00); emit(0x79,0xc6,16,0x22,0x78,0xc6,8,0x22)
+    ld(255); emit(0x22); ld(8); emit(0x77)
+    ldhget(0x40); emit(0xf6,2); ldhput(0x40); emit(0xfb)
+    label('pointer_sample'); call('joy'); emit(0xb7); jp('sd_result')
+    label('pointer_retry'); emit(0xfb); jp('pointer_frame')

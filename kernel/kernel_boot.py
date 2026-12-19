@@ -7,6 +7,12 @@ def build_kernel_boot(g):
  # Color palette: warm cream, mint, forest, near black. DMG ignores CGB registers.
  ld(0x80); ldhput(0x68)
  call("color_init")
+ # With LCD off, hide all 40 objects before a foreground app can enable OBJ.
+ hl(0xfe00); emit(0x06,160); zero(); label('obj_clear'); emit(0x22,0x05); jnz('obj_clear')
+ # OBJ palette 0: transparent, outline, paper, accent.
+ ld(0x80); ldhput(0x6a)
+ for color in (0,0x0c83,0x7fff,0x1aff):
+  ld(color & 255); ldhput(0x6b); ld(color >> 8); ldhput(0x6b)
  # Clear VRAM maps and load 4096-byte tile font.
  ld(FACTORY_MANIFEST['font_offset']//16384); put(0x2000); zero(); put(0x3000); hl(0x8000); de(0x4000); bc(1024); label('fontloop'); emit(0x1a,0x13,0x22,0x22,0x0b,0x78,0xb1); jnz('fontloop')
  de(0x4000); bc(1024); label('fontinverse'); emit(0x1a,0x13,0x2f,0x22,0x22,0x0b,0x78,0xb1); jnz('fontinverse')

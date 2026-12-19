@@ -29,6 +29,54 @@ def text(pid,title):
          and tiles(g).startswith(title),str(title))
     g.tick(60,False)
 
+def xy():
+    return g.memory[0xfe01]-8,g.memory[0xfe00]-16
+
+def point(x,y):
+    # Feed real joypad events and stop at the physical OAM hotspot.
+    for axis,value in enumerate((x,y)):
+        for _ in range(32):
+            d=value-xy()[axis]
+            if not d:break
+            key=('left','right','up','down')[axis*2+(d>0)]
+            n=min(abs(d),8)
+            g.button(key,n)
+            g.tick(n+4,False)
+        assert xy()[axis]==value,(xy(),x,y)
+
+def row(y):
+    a=0x9c00+32*y
+    return bytes(g.memory[0,a:a+20])
+
+def pointer_tests():
+    assert xy()==(32,34) and g.memory[0xff40]&2
+    for key in ('b','b','select','start','b'):
+        tap(g,key)
+        assert g.memory[TERMINAL_PID]==2 and g.memory[0xff40]&2
+    g.button('left',76);g.button('up',76);g.tick(85,False)
+    assert xy()==(0,0)
+    g.button('right',95);g.button('down',95);g.tick(100,False)
+    assert xy()==(159,143)
+    point(65,6);tap(g,'a')
+    assert b'Home' in row(2) and b'Programs' in row(4)
+    point(72,34);tap(g,'a');g.tick(45,False)
+    assert b'Programs' in row(3) and b'allocdemo' in row(4)
+    if not suffix:capture(g,out,'places',lambda:True)
+    point(32,108);tap(g,'a');g.tick(40,False)
+    assert b'allocdemo' not in row(4)
+    point(137,26);tap(g,'a')
+    assert b'Programs' not in row(3)
+    point(130,5)
+    g.button_press('a');g.tick(30,False)
+    assert b'Exit to shell' in row(6)
+    point(130,53)
+    assert g.memory[TERMINAL_PID]==2 and b'Exit to shell' in row(6)
+    g.button_release('a');g.tick(8,False)
+    if not suffix:capture(g,out,'system',lambda:True)
+    tap(g,'b');tap(g,'a')
+    assert g.memory[TERMINAL_PID]==2 and b'Exit to shell' not in row(6)
+    point(32,34)
+
 def preview():
     return bytes(g.memory[1,0x8080:0x80c0])
 
@@ -76,36 +124,42 @@ def draw():
 with TemporaryDirectory() as td:
     path=Path(td)/'test.gbc'
     ram=Path(str(path)+'.ram')
-    out=P/'docs/screenshots/0.7.0'
+    out=P/'docs/screenshots/0.7.1'
     out.mkdir(parents=True,exist_ok=True)
     for suffix in ('','-32k'):
-        path.write_bytes((P/f'dist/gbunix-0.7.0{suffix}.gbc').read_bytes())
+        path.write_bytes((P/f'dist/gbunix-0.7.1{suffix}.gbc').read_bytes())
         ram.unlink(missing_ok=True)
         g=boot()
         try:
             font=bytes(g.memory[0,0x8000:0x9000])
             type_command(g,'desk')
-            page(2,b'GB/UNIX')
+            page(2,b'\x02Apps Places System')
             if not suffix:capture(g,out,'desk',lambda:True)
-            desktop=bytes(g.memory[1,0x8000:0x8500])
+            pointer_tests()
+            desktop=bytes(g.memory[1,0x8000:0x8480])
             tap(g,'a')
             page(3,b'PAINT')
+            assert not g.memory[0xff40]&2
             assert preview()==bytes([255])*64
             expected=draw()
             if not suffix:capture(g,out,'paint',lambda:True)
             tap(g,'start');tap(g,'a')
-            page(2,b'GB/UNIX')
-            assert bytes(g.memory[1,0x8000:0x8500])==desktop
-            tap(g,'right');tap(g,'a')
+            page(2,b'\x02Apps Places System')
+            assert bytes(g.memory[1,0x8000:0x8480])==desktop
+            point(30,65);tap(g,'a')
             text(3,b'GB/UNIX EDIT')
             tap(g,'a');tap(g,'start')
-            page(2,b'GB/UNIX')
-            tap(g,'right');tap(g,'a')
+            page(2,b'\x02Apps Places System')
+            point(30,97);tap(g,'a')
             text(3,b'GBTOP')
             g.button('b',60);g.tick(100,False)
-            page(2,b'GB/UNIX')
+            page(2,b'\x02Apps Places System')
             tap(g,'b')
+            assert g.memory[TERMINAL_PID]==2
+            point(124,6);tap(g,'a')
+            point(90,53);tap(g,'a')
             text(1,b'G-Shell')
+            assert not g.memory[0xff40]&2
             assert bytes(g.memory[0,0x8000:0x9000])==font
             type_command(g,'exit');g.tick(80,False)
         finally:g.stop(save=True)
@@ -126,7 +180,7 @@ with TemporaryDirectory() as td:
     # A child that returns with its canvas still selected must not strand G-Shell.
     src=Path(td)/'leave.c'
     src.write_text('#include "gfx.h"\nint main(void){gb_gfx_show(1);gb_key();return 0;}\n')
-    path.write_bytes((P/'dist/gbunix-0.7.0.gbc').read_bytes())
+    path.write_bytes((P/'dist/gbunix-0.7.1.gbc').read_bytes())
     save=import_file(CPU().boot().sram,'leave',build(src,sys.argv[1] if len(sys.argv)>1 else 'sdcc'),parent=N+5)
     ram.write_bytes(import_file(save,'paint.gfx',b'GBP1short'))
     g=boot()

@@ -16,7 +16,8 @@ This structural series follows 0.6.9; historical tags are immutable. See [roadma
 | 0.6.5.9.1 | [Hardware readiness and measured optimization](QUALIFICATION-RESULTS.md) | Published |
 | Before 0.7 | Pre-graphics handheld test | Owner reported success, exact coverage unspecified |
 | 0.7.0 | [Tile graphics, shared UI library, Desk and Paint](GRAPHICS.md) | Released |
-| 0.7.x | Handheld graphics validation, input events, reusable controls and file selection | Next |
+| 0.7.1 | [Panel menus, D-pad mouse, Places viewer and deliberate shell exit](DESK.md) | Released |
+| 0.7.x | Handheld pointer validation, reusable controls and file selection | Next |
 | 0.8 | GB Dock and external peripherals | Planned |
 | 0.9 | Standalone assembler, linker, C development | Planned |
 | 1.0 | Standalone validation, optional dock and compatibility review | Planned |

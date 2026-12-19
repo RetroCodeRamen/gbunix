@@ -3,8 +3,8 @@
   "index_offset": 32768,
   "index_bytes": 1148,
   "rom_bytes": 262144,
-  "payload_bytes": 116668,
-  "padding_bytes": 94152,
+  "payload_bytes": 117546,
+  "padding_bytes": 93274,
   "service_bank": 15,
   "service_offset": 245760,
   "service_capacity": 16384,
@@ -456,14 +456,14 @@
       "offset": 144965,
       "bank": 8,
       "bank_offset": 13893,
-      "bytes": 3109,
-      "sha256": "f3fd3c97dc6304e04477ae7f0c97b65734387d1b822fefdb60918634cfd9a4f9"
+      "bytes": 3987,
+      "sha256": "bf8acfa1ad2fd92d7a8fe7e4ecc777558c92bd97d07bfa17ff105313cd810f00"
     },
     {
       "name": "paint",
-      "offset": 148074,
+      "offset": 148952,
       "bank": 9,
-      "bank_offset": 618,
+      "bank_offset": 1496,
       "bytes": 2510,
       "sha256": "dee910cae1836b529d2ec59840a293807bf57bc45b2c53f8abe620dfc54273ec"
     }

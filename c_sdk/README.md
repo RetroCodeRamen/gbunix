@@ -1,4 +1,4 @@
-# GB/UNIX native developer SDK — 0.7.0
+# GB/UNIX native developer SDK — 0.7.1
 
 The SDK builds SM83 machine code for the Game Boy Color, not host executables or interpreted scripts. See the [ABI](../docs/ABI.md), [architecture](../docs/ARCHITECTURE.md), [memory map](../docs/MEMORY.md) and [historical SDK notes](SDK-HISTORY.md).
 
@@ -30,7 +30,7 @@ Save as hello.c and run:
 
 ```sh
 python c_sdk/sdcc_build.py hello.c hello.gbx --sdcc /path/to/sdcc
-python -m tools.save_tool import dist/gbunix-0.7.0-demo.sav hello.gbx myhello new.sav --bin
+python -m tools.save_tool import dist/gbunix-0.7.1-demo.sav hello.gbx myhello new.sav --bin
 python -m tools.save_tool check new.sav
 ```
 
@@ -79,4 +79,4 @@ The host C subset compiler now selects two-byte SM83 JR forms for reachable symb
 
 ## Graphics
 
-Include [gfx.h](sdcc/gfx.h) for the three foreground graphics calls and the shared UI and bitmap routines. The SDCC library links the needed modules into the application. Use static row and tile buffers. [Graphics guide](../docs/GRAPHICS.md) covers ownership, the memory map and a minimal program. The [launcher](sdcc/desk.c) and [icon editor](sdcc/paint.c) are complete examples. Regenerate the landscape and icon header with `python -m tools.desk_art` before rebuilding if the artwork changes.
+Include [gfx.h](sdcc/gfx.h) for the four foreground graphics calls and the shared UI and bitmap routines. The SDCC library links the needed modules into the application. Use static row and tile buffers. [Graphics guide](../docs/GRAPHICS.md) covers ownership, the memory map and a minimal program. The [launcher](sdcc/desk.c) and [icon editor](sdcc/paint.c) are complete examples. Regenerate the landscape and icon header with `python -m tools.desk_art` before rebuilding if the artwork changes.

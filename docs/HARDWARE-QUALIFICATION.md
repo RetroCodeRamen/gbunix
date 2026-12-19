@@ -1,4 +1,4 @@
-# GB/UNIX v0.7.2.2 hardware qualification
+# GB/UNIX v0.7.2.3 hardware qualification
 
 This is a disposable test kit. Back up the cartridge and saves first. Use a new folder and a fresh copy of the kit for each trial. Never overwrite an existing save, including a previous GBUQ trial. Leave the flashcart firmware unchanged.
 
@@ -54,3 +54,5 @@ Record each trial in the following form.
 | Reproduction steps and photos for failures | |
 
 Test trusted factory recovery on a fresh disposable save: exit to the ROM monitor, type recovery, verify help/status and cat /boot/version, type restore yes, exit and cold boot normally. Repeat after Start + Select factory mode. Never interrupt a write or alter flashcart firmware.
+
+For automatic native recovery, configure an invalid shell path on a disposable save and cold boot. Verify Recovery, use status, mkdir/write/append/cat and restore yes, then reboot yes. Verify G-Shell starts and repaired files remain. Hold B at boot to select the ROM monitor; Start+Select without B starts verified native recovery. Test both SRAM profiles.

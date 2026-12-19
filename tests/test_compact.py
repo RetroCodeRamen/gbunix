@@ -63,7 +63,7 @@ for i,rec in enumerate(ROMRECS):
     assert handler==(sym['do_'+name] if any(prior[60:62]) else 0)
     data=rec[12:60].split(b'\0')[0]
     if name=='version':
-        assert data==b'GB/UNIX 0.7.2.2'
+        assert data==b'GB/UNIX 0.7.2.3'
     else:
         assert rec[12:60]==prior[12:60]
     ident=N+i

@@ -102,3 +102,7 @@ Run python -m tests.test_overlay_foundation and python -m tests.test_overlay_pyb
 ## Ordinary GBUFS overlay lifecycle (0.7.2.2)
 
 Run python -m tests.test_overlay_lifecycle for all A8 write/redo cut snapshots including multi-block copy-up, masks, directory binding/removal, stable CWD, full-pool truncate, collision and descriptor rejection. Run python -m tests.test_overlay_lifecycle_pyboy for native G-Shell mutation, installer, factory view and reset on each SRAM profile. test_services forces interrupts inside the four new banked diagnostic leaves. Measure with python -m tools.benchmark_overlay_lifecycle 0.7.2.1 0.7.2.2 --output results.json as well as the normal maintenance/frame/editor/stack tools.
+
+## Recovery consolidation (0.7.2.3)
+
+Run tests.test_inline_atomic for ordinary inline writes, 243 byte cuts, 119 repeat replay cuts, malformed marker and record rejection, full-pool write, and resident directory redo. tests.test_history and tests.test_covers test A9 cover redo, corrupt history rejection and interrupted reset. tests.test_recovery_native and tests.test_recovery_native_pyboy cover automatic failure recovery, bounded mutation, /rom protection, confirmation and non-destructive reboot; the latter uses actual CGB on both SRAM headers. tools.benchmark_recovery_consolidation compares raw writes, diagnostic commands, automatic recovery and redirected command frames.

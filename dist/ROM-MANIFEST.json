@@ -3,8 +3,8 @@
   "index_offset": 32768,
   "index_bytes": 1188,
   "rom_bytes": 262144,
-  "payload_bytes": 121428,
-  "padding_bytes": 89352,
+  "payload_bytes": 122544,
+  "padding_bytes": 88236,
   "service_bank": 15,
   "service_offset": 245760,
   "service_capacity": 16384,
@@ -472,14 +472,14 @@
       "offset": 152279,
       "bank": 9,
       "bank_offset": 4823,
-      "bytes": 1927,
-      "sha256": "98c5c2dfee79f353a838ec7e92aff9321467ba70940943f8f35f75d72b3770f2"
+      "bytes": 3043,
+      "sha256": "8d7eb4d85af42b36765c142f69583a0a8bc89605ac8e41d17f4be74b3d122339"
     },
     {
       "name": "install",
-      "offset": 154206,
+      "offset": 155322,
       "bank": 9,
-      "bank_offset": 6750,
+      "bank_offset": 7866,
       "bytes": 1178,
       "sha256": "5af5579ac8ae534fa47db7c51f66bcc3bd9d8e7594f59c2b10da360864257ef6"
     }

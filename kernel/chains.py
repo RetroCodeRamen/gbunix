@@ -48,7 +48,13 @@ def build_chains(g):
  for addr in (POS,PTR,OFF):load16(addr);get(AMT);emit(0x5f,0x16,0,0x19);store16(addr)
  get(AMT); emit(0x47); get(DONE); emit(0x80); put(DONE); ret()
  from kernel.overlay import build_truncate; build_truncate(g)
- label('printnum8'); emit(0x06,0)
+
+
+def build_chain_diagnostics(g):
+ globals().update(g)
+ WORK=0xcb44; MARK=0xcb45
+ # Bounded unsigned byte output, at most three fixed console calls.
+ label('service_printnum8'); emit(0x06,0)
  label('num8hloop'); cp(100); jc('num8hdone'); emit(0xd6,100,0x04); jp('num8hloop')
  label('num8hdone'); put(WORK); emit(0x78,0xb7); jz('num8small'); emit(0xc6,48); call('putc'); ld(1); put(MARK); jp('num8tstart')
  label('num8small'); zero(); put(MARK)

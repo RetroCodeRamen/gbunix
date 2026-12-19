@@ -10,13 +10,9 @@ def build_stdin(g):
  label('stdin_eof'); ld(255); emit(0x37); ret()
  label('stdin_line'); zero(); put(LEN); put(CMD); put(POS); put(END); call('history_begin'); call('stdin_draw'); call('init_mark_ready'); call('stdin_release')
  label('stdin_poll'); call('stdin_frame'); call('joy'); emit(0xb7); jnz('stdin_key'); call('proc_yield'); jp('stdin_poll'); label('stdin_key'); emit(0x47,0xe6,0xa0); cp(0xa0); jz('stdin_cancel'); emit(0x78); cp(36); jz('stdin_scroll_up'); cp(40); jz('stdin_scroll_down'); cp(68); jz('stdin_hist_up'); cp(72); jz('stdin_hist_down'); emit(0x78,0xe6,0x80); jnz('stdin_submit'); emit(0x78,0xe6,0x40); jnz('stdin_mode'); emit(0x78,0xe6,0x20); jnz('stdin_back'); emit(0x78,0xe6,0x10); jnz('stdin_add'); emit(0x78,0xe6,1); jnz('stdin_right'); emit(0x78,0xe6,2); jnz('stdin_left'); emit(0x78,0xe6,4); jnz('stdin_up'); emit(0x78,0xe6,8); jnz('stdin_down'); jp('stdin_again')
- label('stdin_right'); get(CUR); emit(0x3c); cp(40); jnz('stdin_cur'); zero(); jp('stdin_cur')
- label('stdin_left'); get(CUR); emit(0xb7); jnz('stdin_left_dec'); ld(40); label('stdin_left_dec'); emit(0x3d); jp('stdin_cur')
- label('stdin_up'); get(CUR); cp(10); jnc('stdin_up_sub'); emit(0xc6,40); label('stdin_up_sub'); emit(0xd6,10); jp('stdin_cur')
- label('stdin_down'); get(CUR); emit(0xc6,10); cp(40); jc('stdin_cur'); emit(0xd6,40); label('stdin_cur'); put(CUR); jp('stdin_again')
- label('stdin_mode'); get(MODE); emit(0x3c); cp(3); jnz('stdin_mode_save'); zero(); label('stdin_mode_save'); put(MODE); jp('stdin_again')
- label('stdin_back'); get(LEN); emit(0xb7); jz('stdin_again'); emit(0x3d); put(LEN); emit(0x5f,0x16,0); hl(CMD); emit(0x19); zero(); emit(0x77); jp('stdin_again')
- label('stdin_add'); get(LEN); cp(37); jnc('stdin_again'); call('keyboard'); get(CUR); emit(0x5f,0x16,0,0x19,0x7e,0x47); get(LEN); emit(0x5f,0x16,0); hl(CMD); emit(0x19,0x78,0x22); zero(); emit(0x77); get(LEN); emit(0x3c); put(LEN)
+ # Both line editors use the same bounded edit primitives.
+ for key in ('right','left','up','down','mode','back','add'):
+  label('stdin_'+key);call('edit_'+key);jp('stdin_again')
  label('stdin_again'); call('stdin_draw'); call('stdin_release'); jp('stdin_poll')
  from kernel.state import CURRENT_PID, INIT_CHAIN
  label('stdin_submit'); get(CURRENT_PID); cp(1); jnz('stdin_save_input')

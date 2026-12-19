@@ -20,7 +20,7 @@ def build_inline(g):
  label('inline_write');get(0xcb3f);emit(0xb7);jz('chain_finish');emit(0x47);get(0xcb32);emit(0x80);jc('inline_promote');cp(48);jnc('inline_promote');put(0xcb3a)
   # Compare new end with old length
  get(0xcb3a);emit(0x47);get(DLEN);emit(0xb8);jnc('inline_keep_len');emit(0x78);put(DLEN)
- label('inline_keep_len');get(0xcb3f);put(0xcb3a);call('chain_copy_write');call('inline_save');call('chain_progress');jp('chain_finish')
+ label('inline_keep_len');get(0xcb3f);put(0xcb3a);call('chain_copy_write');call('inline_commit');jc('syserr');call('chain_progress');jp('chain_finish')
  # Allocate and initialize chain before publishing its head. Full-pool failure
  # leaves original inline bytes and offset intact. No power-cut atomicity claim.
  label('inline_promote');call('alloc');jc('syserr');put(SLOT);put(0xcb36);put(0xcb41);call('saveblock');get(DID);call('record');de(12);emit(0x19);get(SLOT);emit(0x77);jp('chain_write_loop')
@@ -29,3 +29,22 @@ def build_inline(g):
  label('inline_create');zero();put(SLOT);jp('create_meta')
  # stage_chain can copy an inline source through the normal one-block cover path.
  label('inline_stage');zero();put(0xcc95);jp('stage_copy')
+
+ # Ordinary inline writes use the same single-owner redo marker as other
+ # filesystem transactions. No allocation, no pointer changes, no yielding.
+ # Record id, length, checksum, bounded payload at BE06..BE37.
+ label('inline_commit');get(0xbe05);emit(0xb7);jnz('syserr')
+ get(DID);put(0xbe06);get(DLEN);put(0xbe07);emit(0x47)
+ hl(CACHE);de(0xbe09)
+ label('inline_stage_bytes');emit(0x2a,0x12,0x13,0x05);jnz('inline_stage_bytes')
+ call('inline_sum');put(0xbe08);ld(0xaa);put(0xbe05)
+ call('inline_save');zero();put(0xbe05);ret()
+ label('inline_sum');get(0xbe06);emit(0x4f);get(0xbe07);emit(0x47,0x81)
+ hl(0xbe09);label('inline_sum_loop');emit(0x86,0x23,0x05);jnz('inline_sum_loop');ret()
+ label('inline_replay');get(0xbe07);emit(0xb7);jz('pub_fault');cp(48);jnc('pub_fault')
+ call('inline_sum');emit(0x47);get(0xbe08);emit(0xb8);jnz('pub_fault')
+ get(0xbe06);cp(N);jnc('pub_fault');put(DID);call('type');cp(1);jnz('pub_fault');get(DID);call('record');emit(0x7e,0xb7);jz('pub_fault')
+ de(12);emit(0x19,0x7e,0xb7);jnz('pub_fault')
+ get(0xbe07);put(DLEN);emit(0x47);zero();put(DLENHI)
+ hl(0xbe09);de(CACHE);label('inline_redo_bytes');emit(0x2a,0x12,0x13,0x05);jnz('inline_redo_bytes')
+ call('inline_save');zero();put(0xbe05);ret()

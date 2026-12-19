@@ -13,7 +13,9 @@ def blank():return CPU().boot().sram
 def config(s,data):return import_file(s,'init.conf',data,115)
 def recover(s,reason,buttons=0,exitcode=255):
  c=Bench(s);c.buttons=buttons
- if reason==4:
+ if reason in (4,5,6,8) and not buttons&32:
+  if buttons:
+   c.until(sym['stdin_release'],maxsteps=6000000);c.buttons=0
   c.until(sym['stdin_poll'],maxsteps=6000000)
   assert c.text()=='Factory recovery\nhelp / exit'
   c.submit('exit','main')

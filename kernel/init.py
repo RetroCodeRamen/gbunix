@@ -8,7 +8,8 @@ def build_init(g):
  label('init_layout_select'); emit(0xe6,3); cp(3); jz('init_external'); zero(); ret(); label('init_external'); ld(1); ret()
  label('init_start'); call('init_probe'); put(INIT_CAPS); call('init_layout_select'); put(INIT_LAYOUT); zero(); put(INIT_REASON); put(INIT_READY); put(INIT_SWITCH); put(INIT_CHAIN); ld(255); put(INIT_EXIT)
  # SAFE includes the existing Start+Select chord, invalid journal and reset marker.
- get(SAFE); emit(0xb7); jnz('init_safe'); call('joy'); put(PREV); emit(0xe6,32); jnz('init_manual')
+ call('joy'); put(PREV); emit(0xe6,32); jz('init_auto'); get(SAFE); emit(0xb7); jz('init_manual'); ld(8); put(INIT_REASON); jp('init_finish')
+ label('init_auto'); get(SAFE); emit(0xb7); jnz('init_safe')
  # Missing config resolves the ordinary editable G-Shell path.
  label('init_configure'); hl('init_config'); call('resolve'); jc('init_default'); call('openindex'); jc('init_badconfig'); put(INIT_FD)
  emit(0x47); hl(SCRIPT_BUF); emit(0x0e,46); call('sys_read'); jc('init_readfail'); put(INIT_LEN)
@@ -32,11 +33,12 @@ def build_init(g):
  get(INIT_SWITCH); emit(0xb7); jnz('init_handoff')
  get(0xcb6a); put(INIT_EXIT); ld(7); put(INIT_REASON); printstr('init_return_msg'); jp('init_finish')
  label('init_readfail'); get(INIT_FD); emit(0x47); call('sys_close')
- label('init_badconfig'); ld(5); put(INIT_REASON); printstr('init_bad_msg'); jp('init_finish')
- label('init_unavailable'); ld(6); put(INIT_REASON); printstr('init_missing_msg'); jp('init_finish')
- label('init_configrecovery'); ld(4); put(INIT_REASON); call('recovery_load'); jp('init_finish')
+ label('init_badconfig'); ld(5); put(INIT_REASON); printstr('init_bad_msg'); jp('init_repair')
+ label('init_unavailable'); ld(6); put(INIT_REASON); printstr('init_missing_msg'); jp('init_repair')
+ label('init_configrecovery'); ld(4); put(INIT_REASON); jp('init_repair')
  label('init_manual'); ld(3); put(INIT_REASON); jp('init_finish')
  label('init_safe'); ld(8); put(INIT_REASON)
+ label('init_repair'); call('recovery_load')
  label('init_finish'); call('patchclose'); zero(); put(INIT_READY); put(LEN); put(CMD); call('drawui'); call('render'); ret()
  # Called only after full GBX validation, before entering native code.
  label('init_loaded'); get(INIT_REASON); cp(1); jnz('init_loaded_done'); ld(2); put(INIT_REASON)
@@ -60,7 +62,8 @@ def build_init(g):
  label('sd_init_ready'); call('init_mark_ready'); jp('sd_result')
  # Only the verified native recovery executable can request a destructive reset.
  label('sd_factory_reset'); get(RECOVERY_ACTIVE); cp(1); jnz('sd_fail'); get(NATIVE_ACTIVE); cp(1); jnz('sd_fail'); get(GROUP_ACTIVE); emit(0xb7); jnz('sd_fail')
- hl(2); emit(0x39,0x2a); cp(0x52); jnz('sd_fail'); emit(0x7e); cp(0x46); jnz('sd_fail')
+ hl(2); emit(0x39,0x2a); cp(0x42); jz('recovery_reboot'); cp(0x52); jnz('sd_fail'); emit(0x7e); cp(0x46); jnz('sd_fail')
  emit(0xf3); zero(); put(0x4000); put(0xa000); jp('boot')
+ label('recovery_reboot'); emit(0x7e); cp(0x52); jnz('sd_fail'); emit(0xf3); jp('boot')
  string('init_config' ,'/etc/init.conf'); string('init_default_path','/usr/bin/gsh'); string('init_recovery','recovery'); string('init_factory','factory'); string('init_empty','')
  string('init_bad_msg','\nInit: bad config.'); string('init_missing_msg','\nInit: shell failed.'); string('init_return_msg','\nInit: recovery.')

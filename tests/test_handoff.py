@@ -43,23 +43,21 @@ for i in range(7):
     print('restart',i,metrics)
 c.submit('restart relative')
 assert 'Restart denied' in c.text()
-c.submit('restart /boot/version','main')
+c.submit('restart /boot/version');assert c.text().startswith('Factory recovery');c.submit('exit','main')
 clean(c,0)
 assert c.m[INIT_REASON]==6
 c=boot()
 c.submit('restart','init_loaded')
 assert c.sram[4]==0xa5 and not c.m[INIT_READY]
-assert boot(bytearray(c.sram),'main').m[INIT_REASON]==8
+assert boot(bytearray(c.sram)).m[INIT_REASON]==8
 
 # Inject a complete config at an idle prompt to prove restart rereads it.
 for config,reason in [(b'shell=recovery',4),(b'shell=relative',5),(b'shell=/missing',6)]:
     c=boot()
     c.sram[:]=import_file(c.sram,'init.conf',config,115)
-    if reason==4:
-        c.submit('restart')
-        assert c.text().startswith('Factory recovery')
-        c.submit('exit','main')
-    else:c.submit('restart','main')
+    c.submit('restart')
+    assert c.text().startswith('Factory recovery')
+    c.submit('exit','main')
     clean(c,0)
     assert c.m[INIT_REASON]==reason
 # A manual launch has no supervisor return frame.
@@ -89,11 +87,11 @@ with tempfile.TemporaryDirectory() as td:
     assert boot(bytearray(c.sram)).m[INIT_READY]==1  # one-shot, no persistent config
     for bad in (b'GBX',alt[:-1],alt+b'!'):
         c=boot(import_file(blank,'alt',bad,117))
-        c.submit('restart /usr/bin/alt','main')
+        c.submit('restart /usr/bin/alt');assert c.text().startswith('Factory recovery');c.submit('exit','main')
         clean(c,0)
         assert c.m[INIT_REASON]==6
     loop=native('loop','gb_init_ready();gb_init_switch(INIT_RESTART,0);return 99;')
-    c=boot(import_file(import_file(blank,'gsh',loop,117),'init.conf',b'shell=/usr/bin/gsh',115),'main')
+    c=boot(import_file(import_file(blank,'gsh',loop,117),'init.conf',b'shell=/usr/bin/gsh',115));assert c.text().startswith('Factory recovery');c.submit('exit','main')
     clean(c,0)
     assert c.m[INIT_REASON]==10 and c.m[INIT_CHAIN]==3
     denied=native('denied','''
@@ -120,7 +118,7 @@ with tempfile.TemporaryDirectory() as td:
         if(gb_init_switch(INIT_REPLACE,(char *)0xdfff)!=-1)return 92;
         if(open("/boot/version",0)<0||bank_alloc()<0)return 93;
         gb_init_switch(INIT_RECOVER,0);return 94;''')
-    c=boot(import_file(import_file(blank,'gsh',root,117),'init.conf',b'shell=/usr/bin/gsh',115),'main')
+    c=boot(import_file(import_file(blank,'gsh',root,117),'init.conf',b'shell=/usr/bin/gsh',115));assert c.text().startswith('Factory recovery');c.submit('exit','main')
     clean(c,0)
     assert c.m[INIT_REASON]==9,(c.m[INIT_REASON],c.m[INIT_EXIT])
 print('PASS: repeated full-group handoff, pre-ready reset, one-shot alternate, malformed GBX, child rights, unattended limit, bounds, workspace and FD reclamation')

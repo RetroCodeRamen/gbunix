@@ -56,13 +56,13 @@ The raw save image is 131,072 bytes, with no emulator-specific header or trailer
 | 0000–000F | A000–A00F | 16 | Volume header |
 | 0010–1C0F | A010–BC0F | 7,168 | 112 directory records × 64 bytes |
 | 1C10–1CFF | BC10–BCFF | 240 | Allocation map |
-| 1D00–1D08 | BD00–BD08 | 9 | Overlay pointer journal |
+| 1D00–1D08 | BD00–BD08 | 9 | Retired cover journal; nonzero old marker fails closed |
 | 1D09–1D0F | BD09–BD0F | 7 | Reserved |
 | 1D10–1DCF | BD10–BDCF | 192 | Three history pointers per legacy ROM/VFS ID |
 | 1DD0–1DD5 | BDD0–BDD5 | 6 | Factory directory binding record ID + 1 (zero = none) |
 | 1DD6–1DFF | BDD6–BDFF | 42 | Reserved |
-| 1E00–1E05 | BE00–BE05 | 6 | File publication journal |
-| 1E06–1EF8 | BE06–BEF8 | 243 | Shared redo body (A6 replacement, A8 namespace, marker at BE05) |
+| 1E00–1E05 | BE00–BE05 | 6 | Publication body and shared redo marker |
+| 1E06–1EF8 | BE06–BEF8 | 243 | Shared redo body (A6 replacement, A7 publication, A8 namespace, A9 cover, AA inline; marker at BE05) |
 | 1EF9–1EFF | BEF9–BEFF | 7 | Reserved |
 | 1F00–1F7F | BF00–BF7F | 128 | Active and staged cover pointers |
 | 1F80–1FFF | BF80–BFFF | 128 | Ordinary factory visibility/restore flags (unused entries reserved; BFFF probe) |
@@ -203,7 +203,7 @@ Staging makes a separate copy; editing/deleting the source afterward does not mo
 
 ### Overlay pointer journal
 
-At image offset 0x1D00:
+At image offset 0x1E06 (A9):
 
 | Relative byte | Meaning |
 | --- | --- |
@@ -213,9 +213,9 @@ At image offset 0x1D00:
 | 3–5 | Desired history heads |
 | 6 | Old chain head to reclaim |
 | 7 | Sum of bytes 0–6 modulo 256 |
-| 8 | Marker: 00 empty, A5 committed/replayable |
+| BE05 (absolute mapped address) | Marker: 00 empty, A9 committed/replayable |
 
-The kernel writes the desired state and checksum before setting the marker. Replay validates the target and pointer ranges, installs the desired pointers, releases the victim chain if it is no longer referenced by the desired state, then clears the marker. An invalid journal sets factory and write-blocked modes. Factory reset is a separate explicit recovery operation that discards covers and reconstructs the allocation map from ordinary records; it is not a general fsck repair operation.
+The kernel writes the desired state and checksum before setting the marker. Replay validates the target and pointer ranges, installs the desired pointers, releases the victim chain if it is no longer referenced by the desired state, then clears the marker. An invalid journal sets factory and write-blocked modes. Legacy patch reset is a separate explicit recovery operation that discards covers and reconstructs the allocation map from ordinary records; it is not a general fsck repair operation.
 
 ## 9. Journaled publication of ordinary files
 
@@ -331,4 +331,8 @@ A8 shares the journal marker at BE05. BE06..BE0A hold record ID (FF when absent)
 | 8 | Truncate writable record to empty inline and reclaim old chain |
 | 9 | Remove empty directory or factory directory binding and hide base |
 
-Preparation writes unallocated blocks, leaving allocation flags clear and record name byte zero until the journal commit marker is present. Replay marks the prepared chain, publishes the record and applies the mask, or clears the name and frees the old chain. It clears the marker last. Replay can be interrupted and repeated. A6 compare-and-replace also supports first shadow of an ordinary factory file, and A7 staged install accepts tombstoned factory paths. Ordinary in-place write/append and a whole redirected command remain outside this atomicity guarantee. See the [engineering report](OVERLAY-LIFECYCLE.md).
+Preparation writes unallocated blocks, leaving allocation flags clear and record name byte zero until the journal commit marker is present. Replay marks the prepared chain, publishes the record and applies the mask, or clears the name and frees the old chain. It clears the marker last. Replay can be interrupted and repeated. A6 compare-and-replace also supports first shadow of an ordinary factory file, and A7 staged install accepts tombstoned factory paths. Ordinary in-place block writes/append and a whole redirected command remain outside this atomicity guarantee. See the [engineering report](OVERLAY-LIFECYCLE.md).
+
+## 0.7.2.3: consolidated redo and inline writes
+
+All current redo types use BE05 as the single commit marker: A5 publication, A6 replacement, A7 first shadow, A8 namespace, A9 cover activation/history, AA ordinary inline write. Cover body at BE06..BE0D; AA record ID BE06, length BE07 (1–47), sum of ID + length + payload BE08, payload BE09..BE37. Save the complete resulting inline data before publishing AA, then update record data, length and checksum, clearing the marker last. Replay validates the ID, live ordinary type, zero head, length and sum. Replay is idempotent even if the prior inline checksum is temporarily invalid. No new allocation or fixed WRAM. Per-syscall atomicity does not cover a separate creation, truncate, whole command, inline promotion, or chained block write. A failed or unknown marker remains write-blocked; legacy patch reset only accepts empty, A9 or its own interrupted 5A marker, never ordinary pending mutations. Use matching ROM and fresh saves; old BD08 pending markers are rejected, not migrated.

@@ -1,4 +1,4 @@
-# Init and the replaceable boot environment (0.7.2)
+# Init and the replaceable boot environment (0.7.2.3)
 
 The ROM kernel starts a separate init component after SRAM geometry detection, journal replay, recovery checks, filesystem initialization and LCD setup. Init occupies no task slot, validates a configured GBX through the existing loader and hands over to it. The root shell is PID 1 in group mode. Init resumes when the native session returns and never repeatedly restarts a failing shell.
 
@@ -16,7 +16,7 @@ or an explicit alternate:
 
     shell=/usr/local/bin/alt
 
-The keywords factory and recovery or an absolute GBX path up to 37 bytes, optionally followed by LF or CRLF, is accepted. No quoting, spaces, extra lines or comments. Malformed, oversized, missing-target and invalid-image cases fall back to the ROM interpreter, retaining files for repair. Explicit paths still use legacy VFS lookup; a deliberately configured shell=/usr/bin/gsh may select an existing writable shadow. No config is created on blank saves.
+The keywords factory and recovery or an absolute GBX path up to 37 bytes, optionally followed by LF or CRLF, is accepted. No quoting, spaces, extra lines or comments. Malformed, oversized, missing-target and invalid-image cases fall back to verified native recovery, retaining files for repair. Explicit paths still use legacy VFS lookup; a deliberately configured shell=/usr/bin/gsh may select an existing writable shadow. No config is created on blank saves.
 
 For a local-bin alternate, use the native editor in ordinary (not factory-safe) mode or import a one-line init.conf into /etc offline. The full local path does not fit the 37-byte write command. In the editor, enter exactly:
 
@@ -34,15 +34,15 @@ Save your work first. Both commands end the entire group, including background j
 | restart /usr/bin/alt | Launch the installed program once. Leave the persistent configuration untouched. |
 | exit | Return to ROM recovery without launching another program. |
 
-The 37-byte interactive line accommodates 29 bytes after the word restart and a space. A relative path, embedded spaces or control characters fail before teardown. Once a request is accepted, the kernel closes the current group before resolving and loading the next image. A missing or damaged executable therefore leaves you at the ROM prompt. Manual gsh still follows legacy lookup. Reboot with shell=factory to guarantee factory boot. Hold B during the next boot to repair a bad override.
+The 37-byte interactive line accommodates 29 bytes after the word restart and a space. A relative path, embedded spaces or control characters fail before teardown. Once a request is accepted, the kernel closes the current group before resolving and loading the next image. A missing or damaged executable therefore launches verified native recovery once. Manual gsh still follows legacy lookup. Reboot with shell=factory to guarantee factory boot. Hold B during the next boot to repair a bad override.
 
 In a foreground GBTop launched by the supervised shell, select PID 1 and press Select. Press Select again to cancel, or A to confirm. This asks init for a configured restart. The kill operation still rejects PID 1. A shell started manually from ROM recovery has no live init frame.
 
 ## Recovery
 
 - Hold B at power-on to skip automatic launch for that boot. Ordinary native launch and writable files remain available. Enter gsh to launch manually.
-- Hold Start + Select at power-on for factory mode: ordinary native apps and active ROM covers are blocked. The reserved recovery command is the verified factory-only exception. After repair, patch normal permits native launch unless journal validation failed.
-- Invalid config, failed load, or shell return enters the resident ROM repair monitor once. Explicit shell=recovery selects the native factory GBX on a normal boot; exit returns to the monitor. Factory mode also bypasses active covers.
+- Hold Start + Select at power-on for factory mode: ordinary native apps and active ROM covers are blocked. Verified factory recovery starts automatically unless B is held. After repair, patch normal permits native launch unless journal validation failed.
+- Invalid config, failed load, requested recovery, restart limit and SAFE enter verified native recovery once. Holding B overrides this and selects the ROM monitor. A normal shell return still enters the ROM monitor. Explicit shell=recovery selects the native factory GBX; exit returns to the monitor. Factory mode also bypasses active covers.
 - The first rendered interactive input prompt acknowledges readiness and clears the existing SRAM pending marker. Noninteractive or graphical shells may call gb_init_ready(). Power cycling after readiness starts normally. Reset before acknowledgement triggers existing factory recovery.
 - This is a boot-success marker, not a runtime watchdog. For a native loop after readiness try [A+B+Select+Start](SCHEDULER.md). If that fails, reset into recovery. Three unattended reloads are allowed. A fourth request returns to recovery. Root console submission resets this budget. No implicit retry follows a normal or failed return. Recovery never rolls back a package.
 
@@ -70,8 +70,8 @@ See the [handoff engineering report](SHELL-HANDOFF.md) for conditions, cleanup, 
 
 ## Trusted factory recovery
 
-Type recovery at the resident ROM monitor even in SAFE/JFAULT, or configure shell=recovery for a normal boot. The private entry checks the exact factory record (currently /usr/bin/recovery) and a two-byte checksum of the compact loaded GBX before executing. It enters SAFE and disables covered terminal hooks, rejects background attachment, skips the ordinary pending marker, and clears the private CB6E flag on return or recoverable stack abort. The app offers help, ls, cd, pwd, bounded cat and status. Restore the factory boot with restore yes (journaled replacement of /etc/init.conf with shell=factory). A faulted journal refuses the configuration write. Use reset erase only if deliberately discarding the entire writable volume. Reboot to apply restore yes. Exit or B+Start returns to the monitor in SAFE; patch normal re-enables ordinary apps when integrity allows.
+Type recovery at the resident ROM monitor even in SAFE/JFAULT, or configure shell=recovery for a normal boot. The private entry checks the exact factory record (currently /usr/bin/recovery) and a two-byte checksum of the compact loaded GBX before executing. It enters SAFE and disables covered terminal hooks, rejects background attachment, skips the ordinary pending marker, and clears the private CB6E flag on return or recoverable stack abort. The app offers help, ls, cd, pwd, bounded cat, df, mkdir, rmdir, touch, rename, write, bounded append, rm, restore and status. Restore the factory boot with restore yes (journaled replacement of /etc/init.conf with shell=factory). A faulted journal refuses the configuration write. Use reset erase only if deliberately discarding the entire writable volume. Use reboot yes to apply restore yes without erasing storage. Exit or B+Start returns to the monitor in SAFE; patch normal re-enables ordinary apps when integrity allows.
 
 The legacy repair monitor retains advanced commands and is the fallback for a failed native recovery load. Further relocation is planned alongside the editable namespace: a protected GBUFS factory-only lookup of the recovery entry must ignore overlays; the read-only /rom view also exposes the original factory files, while normal system paths and init configuration remain editable and native components are replaceable. The next normal boot must honor an intentional compatible shell update; factory boot remains independent. No old-save migration is required under the alpha policy. See [consolidation](CONSOLIDATION.md).
 
-**0.7.2.1 update:** missing init.conf now resolves the editable /usr/bin/gsh, including an installed shadow. Explicit shell=factory still verifies and loads the immutable original; shell=recovery and the trusted ROM-monitor entry bypass ordinary overlays. Recovery accepts reset erase for a confirmed full writable-layer reset. Failed shell launch retains the ROM repair monitor.
+**0.7.2.1 update:** missing init.conf now resolves the editable /usr/bin/gsh, including an installed shadow. Explicit shell=factory still verifies and loads the immutable original; shell=recovery and the trusted ROM-monitor entry bypass ordinary overlays. Recovery accepts reset erase for a confirmed full writable-layer reset. Failed shell launch now enters native recovery, with the ROM monitor as last resort.

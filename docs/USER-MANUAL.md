@@ -1,6 +1,6 @@
 # GB/UNIX User Manual
 
-**Edition 1 · Alpha v0.7.2.2 · Game Boy Color**
+**Edition 1 · Alpha v0.7.2.3 · Game Boy Color**
 
 GB/UNIX is an original native, Unix-inspired operating system for the Game Boy Color, not Linux or a desktop simulator. This manual describes the released software. Keep backups: this is experimental alpha software.
 
@@ -21,7 +21,7 @@ GB/UNIX is an original native, Unix-inspired operating system for the Game Boy C
 
 ## 1. Getting started
 
-Download from the [release page](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.7.2.2). Choose the standard .gbc file for normal 128 KiB-header operation, or -32k.gbc for flashcarts requiring a 32 KiB save header. Both contain the same OS and 59 factory GBX programs. The 256 KiB ROM requires CGB mode and compatible MBC5 ROM and battery-save mapping.
+Download from the [release page](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.7.2.3). Choose the standard .gbc file for normal 128 KiB-header operation, or -32k.gbc for flashcarts requiring a 32 KiB save header. Both contain the same OS and 59 factory GBX programs. The 256 KiB ROM requires CGB mode and compatible MBC5 ROM and battery-save mapping.
 
 **Emulator:** select Game Boy Color mode and load the ROM with a fresh battery save. The optional demo and full saves are 128 KiB raw battery images, not emulator save states; use only with full geometry. Close the emulator before replacing a save. Match its battery filename (often ROM basename + .sav; some use .ram). Never reuse emulator snapshots with a different ROM.
 
@@ -220,10 +220,10 @@ The offline tool can explicitly migrate intact old v8/v9 ordinary files to a new
 |---|---|
 | Normal | Init selects configured shell or effective /usr/bin/gsh; shell=factory bypasses shadows |
 | Hold B at power-on | Skip automatic native shell for this boot |
-| Hold Start + Select at power-on | Factory mode, ordinary native execution and covers blocked; reserved recovery command allowed |
+| Hold Start + Select at power-on | Verified native factory recovery; ordinary native execution and covers blocked |
 | G-Shell exit or B+Start | Return to ROM recovery |
 
-At the ROM monitor, type recovery to launch the native factory recovery program. It supplies help, pwd, ls, cd, bounded cat, rm PATH, restore PATH, status and restore yes (sets shell=factory for next boot). It cannot launch children. Exit returns to the legacy monitor for advanced repair. To select native recovery at every boot, enter these commands from the ROM monitor:
+Invalid configuration, missing/invalid shell, pre-ready reset and restart-limit failure automatically start verified native recovery once. Hold B for the resident ROM monitor instead. Type recovery in that monitor to start the native program manually. It supports help, pwd, ls, cd, bounded cat, df, mkdir, rmdir, rename PATH NAME, touch, write PATH TEXT, append PATH TEXT (bounded to 224 bytes), rm PATH, restore PATH, status and restore yes. Use reboot yes to restart without erasing saves, or reset erase for a deliberate logical factory reset. Exit returns to the legacy monitor for advanced repair. It cannot launch children. To select native recovery at every boot, enter these commands from the ROM monitor:
 
 ```text
 cd /etc
@@ -237,7 +237,7 @@ rm /etc/init.conf
 gsh
 ```
 
-An alternate installed shell can be selected using a one-line init.conf containing shell=/usr/bin/alt. Init accepts an absolute path up to 37 bytes, optional LF/CRLF, no extra lines or comments. The command editor's total line length is also 37, so use a short path or import an appropriate file through an application. Invalid configuration/load or shell return falls back once to recovery. A pre-ready reset triggers safe recovery; there is no post-ready watchdog or automatic restart.
+An alternate installed shell can be selected using a one-line init.conf containing shell=/usr/bin/alt. Init accepts an absolute path up to 37 bytes, optional LF/CRLF, no extra lines or comments. The command editor's total line length is also 37, so use a short path or import an appropriate file through an application. Invalid configuration/load falls back once to native recovery; normal shell exit returns to the ROM monitor. A pre-ready reset triggers safe recovery; there is no post-ready watchdog or automatic restart.
 
 Factory mode bypasses covers; patch normal re-enables native execution only when integrity permits. Repair configuration or remove an offending writable shadow before re-enabling. The advanced patch commands apply to legacy ROM resources, not versioned covers of archived /usr/bin executables. Back up before changing overlays. See [init](INIT.md) and [GBUFS](GBUFS.md).
 
@@ -367,7 +367,7 @@ Current alpha: 37-character command input, 32 output rows and 32 root-history en
 - [Roadmap](ROADMAP.md) — planned capabilities and acceptance gates.
 - [Hardware diagnostics](HARDWARE-TEST.md) — test procedure and report codes.
 
-## Factory view and system updates (0.7.2.2)
+## Factory view and system updates (since 0.7.2.2)
 
 GBUFS is the editable filesystem. It reads unchanged files directly from ROM, without consuming SRAM. Type `ls /rom` or `cd /rom/usr/bin` to browse the original factory files. `cat /rom/boot/version` always shows the ROM build's version. The view is read-only, including relative paths; it omits live virtual device/process contents. Normal paths such as /boot, /bin, /lib and /usr/bin can contain writable files.
 

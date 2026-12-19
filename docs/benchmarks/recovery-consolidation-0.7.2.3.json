@@ -1,0 +1,348 @@
+{
+  "0.7.2.2": {
+    "byte overwrite": {
+      "instructions": 609,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 8
+    },
+    "47-byte overwrite": {
+      "instructions": 1801,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 8
+    },
+    "short append": {
+      "instructions": 478,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 8
+    },
+    "df": {
+      "instructions": 9955,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 16,
+      "output": "Pool blocks used:\n0/240\n512B per block\n504B/block payload"
+    },
+    "stat": {
+      "instructions": 11449,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 16,
+      "output": "1/112 records used.\nNames: 11 chars max.\nData: up to 65520B."
+    },
+    "patch status /boot/version": {
+      "instructions": 10283,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 18,
+      "output": "Active: ROM\nStaged: no"
+    },
+    "patch history /boot/version": {
+      "instructions": 12321,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 18,
+      "output": "Active: none/ROM\n1: none/ROM\n2: none/ROM\n3: none/ROM\n0: factory ROM"
+    },
+    "manual native recovery entry": {
+      "instructions": 73415,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 2,
+      "peak_stack_bytes": 38
+    },
+    "recovery status": {
+      "instructions": 14197,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 40
+    },
+    "recovery restore yes": {
+      "instructions": 17532,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 42
+    },
+    "invalid config boot to first prompt": {
+      "instructions": 77072,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 1,
+      "peak_stack_bytes": 14
+    },
+    "invalid config boot to native recovery": {
+      "instructions": 150487,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 3,
+      "peak_stack_bytes": 38
+    },
+    "frames": {
+      "echo x > note": [
+        {
+          "frames": 16,
+          "renders": 1,
+          "color_renders": 1
+        },
+        {
+          "frames": 16,
+          "renders": 1,
+          "color_renders": 1
+        },
+        {
+          "frames": 16,
+          "renders": 1,
+          "color_renders": 1
+        },
+        {
+          "frames": 16,
+          "renders": 1,
+          "color_renders": 1
+        },
+        {
+          "frames": 16,
+          "renders": 1,
+          "color_renders": 1
+        }
+      ],
+      "echo y >> note": [
+        {
+          "frames": 16,
+          "renders": 1,
+          "color_renders": 1
+        },
+        {
+          "frames": 16,
+          "renders": 1,
+          "color_renders": 1
+        },
+        {
+          "frames": 16,
+          "renders": 1,
+          "color_renders": 1
+        },
+        {
+          "frames": 16,
+          "renders": 1,
+          "color_renders": 1
+        },
+        {
+          "frames": 16,
+          "renders": 1,
+          "color_renders": 1
+        }
+      ],
+      "cat note": [
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        }
+      ]
+    }
+  },
+  "0.7.2.3": {
+    "byte overwrite": {
+      "instructions": 725,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 8
+    },
+    "47-byte overwrite": {
+      "instructions": 2250,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 8
+    },
+    "short append": {
+      "instructions": 558,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 8
+    },
+    "df": {
+      "instructions": 9990,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 16,
+      "output": "Pool blocks used:\n0/240\n512B per block\n504B/block payload"
+    },
+    "stat": {
+      "instructions": 9450,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 16,
+      "output": "1/112 records used.\nNames: 11 chars max.\nData: up to 65520B."
+    },
+    "patch status /boot/version": {
+      "instructions": 10351,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 18,
+      "output": "Active: ROM\nStaged: no"
+    },
+    "patch history /boot/version": {
+      "instructions": 12411,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 18,
+      "output": "Active: none/ROM\n1: none/ROM\n2: none/ROM\n3: none/ROM\n0: factory ROM"
+    },
+    "manual native recovery entry": {
+      "instructions": 99103,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 2,
+      "peak_stack_bytes": 37
+    },
+    "recovery status": {
+      "instructions": 14322,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 39
+    },
+    "recovery restore yes": {
+      "instructions": 17690,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 41
+    },
+    "invalid config boot to first prompt": {
+      "instructions": 166800,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 3,
+      "peak_stack_bytes": 37
+    },
+    "invalid config boot to native recovery": {
+      "instructions": 166800,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 3,
+      "peak_stack_bytes": 37
+    },
+    "frames": {
+      "echo x > note": [
+        {
+          "frames": 16,
+          "renders": 1,
+          "color_renders": 1
+        },
+        {
+          "frames": 16,
+          "renders": 1,
+          "color_renders": 1
+        },
+        {
+          "frames": 16,
+          "renders": 1,
+          "color_renders": 1
+        },
+        {
+          "frames": 16,
+          "renders": 1,
+          "color_renders": 1
+        },
+        {
+          "frames": 16,
+          "renders": 1,
+          "color_renders": 1
+        }
+      ],
+      "echo y >> note": [
+        {
+          "frames": 16,
+          "renders": 1,
+          "color_renders": 1
+        },
+        {
+          "frames": 16,
+          "renders": 1,
+          "color_renders": 1
+        },
+        {
+          "frames": 16,
+          "renders": 1,
+          "color_renders": 1
+        },
+        {
+          "frames": 16,
+          "renders": 1,
+          "color_renders": 1
+        },
+        {
+          "frames": 16,
+          "renders": 1,
+          "color_renders": 1
+        }
+      ],
+      "cat note": [
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        }
+      ]
+    }
+  }
+}

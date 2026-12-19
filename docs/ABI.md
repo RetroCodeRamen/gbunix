@@ -1,6 +1,6 @@
 # GB/UNIX native ABI — current reference
 
-**Release v0.7.2.2 · GBX ABI 4 · 99 fixed jump-table entries · GBUFS 10**
+**Release v0.7.2.3 · GBX ABI 4 · 99 fixed jump-table entries · GBUFS 10**
 
 This is the original GB/UNIX ABI, not Unix/FUZIX binary compatibility. Prior alpha contracts are preserved in [ABI history](ABI-HISTORY.md). The current source, headers and tagged binary are authoritative; compatibility before 1.0 is not guaranteed.
 
@@ -130,7 +130,7 @@ The complete address map below uses current source labels. All numeric addresses
 | 310E | sd_tile_row | gb_tile_row(y,x,count,cells) | 0 / -1 |
 | 3111 | sd_gfx_show | gb_gfx_show(page) | 0 / -1 |
 | 3114 | sd_pointer | gb_pointer(x,y) | held joypad mask, -1 on failure |
-| 3117 | sd_factory_reset | gb_factory_reset(0x4652) | nonreturning reboot, -1 if refused |
+| 3117 | sd_factory_reset | gb_factory_reset(0x4652) / gb_recovery_reboot() | nonreturning reboot, -1 if refused |
 | 311A | sd_unlink | gb_unlink(path) | 0 / -1 |
 | 311D | sd_restore | gb_restore(path) | 0 / -1 |
 | 3120 | sd_openwrite | gb_raw_openwrite(path,truncate) | raw FD / -1 |
@@ -149,7 +149,7 @@ gb_init_switch takes a 16-bit action and a 16-bit path pointer. Action 0 queries
 
 - VFS IDs: writable 0–111, legacy ROM/virtual 112–175, factory archive 176–233, root 255. IDs are not durable handles. Four raw descriptors 0–3 per task; C runtime reserves streams 0/1/2 and maps raw descriptors to 3–6. Raw reads/writes at most 255 bytes; C runtime chunks larger requests. Partial writes and EOF are meaningful; no implicit NUL. Seek unsigned 16-bit absolute at or below EOF. No sparse files. Create opens an existing writable file or copies up an ordinary factory file, or creates a missing file. Raw read-open on a factory file still returns an immutable descriptor. Invalid journal blocks mutation. /rom is always read-only. [GBUFS](GBUFS.md) describes layout and limits.
 - gb_replace_if accepts five 16-bit arguments under SDCC call 0. Path and buffers must remain valid in caller-accessible WRAM. The new length is 0–224. Expected length FFFF requires a missing file, FFFE allows either state, and 0–224 requires identical existing bytes. Return 0 on success, -2 for block exhaustion, -3 for comparison conflict and -1 for other errors. The gb_replace macro selects FFFE. No yield occurs. Existing ordinary descriptors retain record IDs and byte offsets; short factory replacement creates a first shadow. See [recovery and limits](DURABILITY.md).
-- gb_raw_canwrite distinguishes writable files/devices, read-only nodes and unresolved paths. Prefer it over hard-coded record ID tests. gb_publish consumes a complete ordinary staged file and replaces an existing writable file or an ordinary factory file at its canonical path. It accepts a tombstoned factory target, but not a missing non-factory target, and does not validate GBX contents. Both paths must differ, every active descriptor must be closed, and group callers must own the foreground terminal with no background attachment or stream route. First shadows reuse the source record (A7 redo journal). Existing writable targets retain their record ID (A5 journal). /rom and virtual files are not mutable targets. gb_factory_reset accepts magic 4652 only from the verified active native recovery entry, invalidates SRAM metadata, and reboots without returning. It does not securely erase unused data blocks.
+- gb_raw_canwrite distinguishes writable files/devices, read-only nodes and unresolved paths. Prefer it over hard-coded record ID tests. gb_publish consumes a complete ordinary staged file and replaces an existing writable file or an ordinary factory file at its canonical path. It accepts a tombstoned factory target, but not a missing non-factory target, and does not validate GBX contents. Both paths must differ, every active descriptor must be closed, and group callers must own the foreground terminal with no background attachment or stream route. First shadows reuse the source record (A7 redo journal). Existing writable targets retain their record ID (A5 journal). /rom and virtual files are not mutable targets. gb_factory_reset accepts magic 4652 only from the verified active native recovery entry, invalidates SRAM metadata, and reboots without returning. Magic 5242 reboots without invalidating SRAM. It does not securely erase unused data blocks.
 - gb_rom_read: bank 0 through declared ROM count minus one (9-bit MBC5), offset 0–16383, count 0–255. Crosses at most one bank; rejects beyond-ROM before copying. Buffer wholly within current D000–DFFF arena. Restores ROM bank 1.
 - Bank copy: offset 0–4095, count 0–255, offset+count <=4096, buffer in current D000–DFFF arena. No automatic crossing. Standalone leases banks 2–6 excluding code; group leases 5,4,3,2 if vacant and unleased. Multiple leases, owner-only access, zeroed on allocation and reclaimed at exit. See [memory](MEMORY.md).
 - mem_info fields 0–7 give bank roles: 0 free, 1 kernel, 2 code, 3 workspace, 4 context, 5 hook, 6 task, 7 shell, 8 reserved. Fields 8/10/11/12 give owners of banks 5/2/3/4 (0 none); 9 gives current stack margin SP−CF00 or -1, not a watermark. Field 13 is invalid. Field 14 reports estimated global peak depth since boot in bytes. Field 15 returns max(0, SP−CF0A) within CF00–CFFF, otherwise -1. Both measurements include the query frame where applicable. See [stack contract](STACK-SAFETY.md). Physical availability differs from launch eligibility.
@@ -192,6 +192,8 @@ Zero-based 20×18 coordinates; tile high bit inverse; palettes 0–7. Drawing/in
 gb_console_pwd/list emit text; gb_console_reset clears output only. gb_console_readline needs 38 writable bytes, title NUL-terminated or 20 readable cells, restore_colors 0/1; length 0–37 or -1 EOF/error, NUL terminated, no output echo. stdio getchar/fgets use separate line-stream semantics. gb_console_session(0/1) root terminal owner only, resets metadata; session retains 32 output rows and 32 submitted root commands. See [console session](CONSOLE-SESSION.md).
 
 ## Init, hooks and recovery
+
+Recovery-only call 3117 accepts 0x4652 for confirmed logical factory reset or 0x5242 for non-destructive reboot; the SDK exposes gb_recovery_reboot(). Both require the verified standalone factory entry. Ordinary writes whose existing/resulting file representations fit inline (1–47 bytes) commit a bounded redo transaction per write; promotion and block writes are still not power-cut atomic.
 
 gb_init_info fields 0 capabilities, 1 layout, 2 reason, 3 last exit, 4 ready. gb_init_ready acknowledges init-selected root, idempotent; first input prompt acknowledges automatically. Dock probe always returns 0; no runtime watchdog. See [init](INIT.md) for values.
 

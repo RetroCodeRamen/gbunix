@@ -1,5 +1,7 @@
 # GB/UNIX development state
 
+0.7.2.3 adds [native recovery consolidation](RECOVERY-CONSOLIDATION.md): automatic verified recovery on boot/handoff failure, repair commands and confirmed non-destructive reboot, unified marker for cover history and ordinary inline writes, shared directory removal and input edit primitives. 99 calls, 59 executables, 1,325 free resident ROM bytes and no added fixed WRAM. Next complete chained-block durability and input event abstraction. Physical qualification remains open.
+
 0.7.2.2 implements [editable ordinary GBUFS paths](OVERLAY-LIFECYCLE.md): metadata redo for unlink, copy-up, truncate, same-parent rename, directory binding/removal and restore. 99 calls, 59 native executables, 1,149 resident bytes free and 11 fixed scratch bytes added within existing WRAM. Next reclaim resident space, complete native recovery parity and consolidate the remaining storage transaction protocols. Ordinary appends and byte writes are not yet power-loss atomic; physical validation remains open.
 
 0.7.2.1 delivers the [overlay foundation](OVERLAY-FOUNDATION.md): read-only /rom factory view, staged native component publication at canonical paths (including first shadows), editable default G-Shell boot and confirmed logical factory reset in trusted native recovery. 94 calls, 59 executables, 2,801 resident bytes free; no added fixed WRAM or task slots. Next finish tombstones, ordinary copy-up on write/truncate, rename and directory overlays, per-path restore and monitor parity. Physical acceptance remains open.

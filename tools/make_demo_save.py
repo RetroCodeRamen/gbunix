@@ -20,4 +20,4 @@ s=import_file(s,'repeat.txt',b'alpha\nalpha\nbeta\nalpha\nalpha\n')
 s=import_file(s,'words.bin',b'\x00HELLO\xffabc\x00world!\x01')
 s=import_file(s,'demo.sh',b'cat sample.txt | grep alpha\nwc < sample.txt\n')
 assert not inspect(s)[2]
-(P/('gbunix-0.7.2.2-full.sav' if full else 'gbunix-0.7.2.2-demo.sav')).write_bytes(s)
+(P/('gbunix-0.7.2.3-full.sav' if full else 'gbunix-0.7.2.3-demo.sav')).write_bytes(s)

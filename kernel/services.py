@@ -7,8 +7,8 @@ The builder checks labeled references against this whitelist.
 """
 from kernel.rompack import SERVICE_BANK
 
-ENTRIES=('color_init','color_clear','color_render','sd_rowcolor','sd_cellcolor','sd_namechar','txn_apply','message','vpid_state','vpid_ticks','vpid_turns','vnumber')
-FIXED_LEAVES=frozenset(('terminal_owner','sd_result','sd_fail','checkcache','txn_saveblock','puts','vchar'))
+ENTRIES=('color_init','color_clear','color_render','sd_rowcolor','sd_cellcolor','sd_namechar','txn_apply','message','vpid_state','vpid_ticks','vpid_turns','vnumber','printnum8')
+FIXED_LEAVES=frozenset(('terminal_owner','sd_result','sd_fail','checkcache','txn_saveblock','puts','vchar','putc'))
 
 def build_service_thunks(g):
     globals().update(g)

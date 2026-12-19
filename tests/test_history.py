@@ -2,8 +2,8 @@
 """Machine-code tests of the v5 patch manager and power-cut recovery."""
 from tests.test import CPU, sym
 from tests.test_slice import abi, block
-J=0x1d00; H=0x1d10; P=0x1f00; MAP=0x1c10
-PATH='/boot/version'; FACTORY='GB/UNIX 0.7.2.2'
+J=0x1e06; MARK=0x1e05; H=0x1d10; P=0x1f00; MAP=0x1c10
+PATH='/boot/version'; FACTORY='GB/UNIX 0.7.2.3'
 def stage(c,value,path=PATH):
  assert c.command('write new '+value)=='Saved.'
  assert c.command('patch stage '+path+' new')=='Patch staged.'
@@ -51,15 +51,33 @@ def main():
  expected=refs(c);assert expected[2:]==[old[0],old[2],old[3]]
  marked=False
  for i,(addr,val,snapshot) in enumerate(trace):
-  if addr==J+8 and val==0xa5:marked=True
+  if addr==MARK and val==0xa9:marked=True
   d=CPU(bytearray(snapshot)).boot();assert d.command('cat '+PATH)==('five' if marked else 'four'),(i,addr,val)
   assert refs(d)==(expected if marked else old),(i,addr,val,refs(d))
-  assert d.sram[J+8]==0 and d.bank==0
+  assert d.sram[MARK]==0 and d.bank==0
   assert d.sram[MAP+old[4]-1]==(0 if marked else 1)
  # Corrupt a prepared journal: force safe mode and block patch writes; explicit reset preserves files.
- snapshot=next(s for a,v,s in trace if a==J+8 and v==0xa5);bad=bytearray(snapshot);bad[J+7]^=1
+ snapshot=next(s for a,v,s in trace if a==MARK and v==0xa9);bad=bytearray(snapshot);bad[J+7]^=1
  d=CPU(bad).boot();assert d.command('cat '+PATH)==FACTORY;assert d.command('patch normal').startswith('Journal invalid.');assert d.command('patch stage '+PATH+' new').startswith('Journal invalid.')
  assert d.command('write new x').startswith('Journal invalid.');assert abi(d,9,path='bad')==(255,1);assert d.command('patch reset yes')=='All covers removed.\nUser files kept.';assert d.command('cat new')=='five';assert d.command('patch list')=='No patches.';assert d.command('patch normal')=='Covers enabled.';assert d.command('cat '+PATH)==FACTORY
  assert CPU(d.sram).boot().command('cat new')=='five'
+ # Corrupted saved history must not report successful activation.
+ d=CPU().boot();stage(d,'next');i=abi(d,6,path=PATH)[0]-112
+ d.sram[H+3*i]=255
+ old=refs(d)
+ assert 'Journal invalid.' in d.command('patch commit '+PATH)
+ assert d.m[0xcb27] and d.m[0xcb19] and d.sram[MARK]==0xa9 and refs(d)==old
+ assert d.command('patch reset yes')=='All covers removed.\nUser files kept.'
+ assert d.command('cat new')=='next'
+ # Interrupted cover reset keeps its own marker and permits a deliberate
+ # retry, never silently discarding a committed ordinary write.
+ d=TraceCPU().boot();activate(d,'cover');d.command('patch safe');d.trace=[]
+ assert d.command('patch reset yes')=='All covers removed.\nUser files kept.'
+ writes=d.trace;d.trace=None
+ for index in (0,len(writes)//2,len(writes)-2):
+  snap=writes[index][2]
+  if snap[MARK]!=0x5a:continue
+  e=CPU(bytearray(snap)).boot();assert e.m[0xcb27];assert e.command('patch reset yes')=='All covers removed.\nUser files kept.'
+  assert e.command('cat new')=='cover' and not e.sram[MARK]
  print(f'PASS: retained history, rollback swap/factory/reboot, safe boot chord and ABI, invalid revision rejection, bounded history eviction and GC, corrupt-journal safe mode and explicit reset; {len(trace)} individual commit SRAM-write power-cut snapshots replayed.')
 if __name__=='__main__':main()

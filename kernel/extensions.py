@@ -8,9 +8,17 @@ def build_extensions(g):
  # patch command subcommand parser; shift ARG to target path.
  label('do_patch'); get(BACKGROUND_ACTIVE);emit(0xb7);jnz('bg_restricted'); call('getarg'); emit(0x7d); put(SOURCE); emit(0x7c); put(0xcb10)
  label('psplit'); emit(0x7e,0xb7); jz('parg'); cp(32); jz('pspace'); emit(0x23); jp('psplit'); label('pspace'); emit(0x36,0,0x23); label('parg'); emit(0x7d); put(ARG); emit(0x7c); put(ARG+1)
+ # Table dispatch shares the argument reload/compare across subcommands.
+ hl('patch_table')
+ label('patch_lookup');emit(0x2a,0x5f,0x2a,0x57,0x7a,0xb3);jz('patch_nomatch');emit(0xe5)
+ get(SOURCE);emit(0x6f);get(0xcb10);emit(0x67);call('strcmp');emit(0xe1);jz('patch_match')
+ emit(0x23,0x23);jp('patch_lookup')
+ label('patch_match');emit(0x2a,0x66,0x6f,0xe9)
+ label('patch_nomatch');printstr('patchusage');ret()
+ label('patch_table')
  for sub in ['stage','commit','factory','restore','discard','status','list','history','rollback','safe','normal','verify','gc','reset','show']:
-  get(SOURCE); emit(0x6f); get(0xcb10); emit(0x67); de('p_'+sub); call('strcmp'); jz('patch_'+sub)
- printstr('patchusage'); ret()
+  word('p_'+sub);word('patch_'+sub)
+ word(0)
  # Resolve immutable file only. Existing user shadows cannot be patched.
  label('ptarget'); call('getarg'); emit(0x7e,0xb7); jz('ptargetbad'); call('resolve'); jc('ptargetbad'); cp(N); jc('ptargetbad'); cp(VSTART); jnc('ptargetbad'); put(PATCHID); get(PARENT); cp(ROOT); jz('ptarget_normal'); cp(ROMVIEW); jnc('ptargetbad'); label('ptarget_normal'); get(PATCHID); call('type'); cp(1); jnz('ptargetbad'); zero(); ret(); label('ptargetbad'); emit(0x37); ret()
  label('patch_stage'); get(JFAULT); emit(0xb7); jnz('historyblocked'); call('getarg'); label('pstagesplit'); emit(0x7e,0xb7); jz('patchinvalid'); cp(32); jz('pstagespace'); emit(0x23); jp('pstagesplit'); label('pstagespace'); emit(0x36,0,0x23,0x7d); put(CONTENT); emit(0x7c); put(CONTENT+1); call('ptarget'); jc('patchinvalid'); call('getcontent'); emit(0x7e,0xb7); jz('patchinvalid'); call('resolve'); jc('patchinvalid'); cp(N); jnc('patchinvalid'); put(TARGET); call('type'); cp(1); jnz('patchinvalid'); get(TARGET); jp('stage_chain'); label('stage_install'); get(PATCHID); call('patchaddr'); emit(0x23,0x7e); put(POLD); get(PNEW); emit(0x77); get(PATCHID); call('patchaddr'); emit(0x46); get(POLD); emit(0xb8); jz('stage_nofree'); call('chain_free'); label('stage_nofree'); printstr('staged'); ret()
@@ -24,7 +32,7 @@ def build_extensions(g):
  for n,msg in [('patchinvalid','Invalid patch path.'),('patchfull','Patch pool full.'),('patchnone','No staged patch.'),('patchcorrupt','Patch check failed.')]:
   label(n); printstr(n+'_msg'); ret(); string(n+'_msg',msg)
  # Report actual allocated pool blocks, not just filesystem records.
- label('do_df'); hl(MAP); get(CAPEND); emit(0x3d,0x47,0x0e,0); jz('df_counted'); label('df_loop'); emit(0x2a,0xb7); jz('df_next'); emit(0x0c); label('df_next'); emit(0x05); jnz('df_loop'); label('df_counted'); emit(0x79); put(PMODE); printstr('df_head'); get(PMODE); call('printnum8'); ld(47); call('putc'); get(CAPEND); emit(0x3d); call('printnum8'); printstr('df_tail'); ret()
+ label('do_df');call('pool_count');put(PMODE); printstr('df_head'); get(PMODE); call('printnum8'); ld(47); call('putc'); get(CAPEND); emit(0x3d); call('printnum8'); printstr('df_tail'); ret()
  string('df_head','Pool blocks used:\n'); string('df_tail','\n512B per block\n504B/block payload')
  # IR primitives: sample after warm-up, LED pulse ~90us at normal speed; no continuous LED.
  label('ir_led'); emit(0xb7); jz('ir_off'); ld(1); ldhput(0x56); emit(0x06,16); label('ir_pulsewait'); emit(0x05); jnz('ir_pulsewait'); label('ir_off'); zero(); ldhput(0x56); ret()

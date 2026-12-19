@@ -178,15 +178,20 @@ def build_rmdir(g):
  from kernel.processes import SLOTS
  # Only an empty effective directory, not root/home/live virtual mounts.
  # Conservative group exclusion also protects the monitor's saved CWD.
- label('sd_rmdir');call('mutation_guard');jc('sd_fail');emit(0xf8,2,0x2a,0x66,0x6f);call('resolve');jc('sd_fail');cp(ROOT);jz('sd_fail');cp(4);jz('sd_fail');cp(USRBIN+1);jnc('sd_fail');put(RS)
- call('type');cp(2);jnz('sd_fail');get(RS);emit(0x47);get(CWD);emit(0xb8);jz('sd_fail')
- get(GROUP_ACTIVE);emit(0xb7);jz('rmdir_scan');get(0xc684);emit(0xb8);jz('sd_fail');get(0xc681);cp(1);jnz('sd_fail')
+ label('sd_rmdir');emit(0xf8,2,0x2a,0x66,0x6f);call('overlay_rmdir');jp('sd_result')
+ # Shared kernel/monitor path; HL=path. Carry with A=reason on failure.
+ label('overlay_rmdir');emit(0xe5);call('mutation_guard');emit(0xe1);jc('rmdir_busy');get(JFAULT);emit(0xb7);jnz('syserr');get(MARK);emit(0xb7);jnz('syserr')
+ call('resolve');jc('rmdir_missing');cp(ROOT);jz('rmdir_busy');cp(4);jz('rmdir_busy');cp(USRBIN+1);jnc('syserr');put(RS)
+ call('type');cp(2);jnz('rmdir_notdir');get(RS);emit(0x47);get(CWD);emit(0xb8);jz('rmdir_busy')
+ get(GROUP_ACTIVE);emit(0xb7);jz('rmdir_scan');get(0xc684);emit(0xb8);jz('rmdir_busy');get(0xc681);cp(1);jnz('rmdir_busy')
  for slot in SLOTS[1:]:
-  get(slot[0]);emit(0xb7);jnz('sd_fail')
- label('rmdir_scan');get(RS);put(PARENT);zero();put(IDX);ld(255);put(COUNT);call('lsloop');jnc('sd_fail')
+  get(slot[0]);emit(0xb7);jnz('rmdir_busy')
+ label('rmdir_scan');get(RS);put(PARENT);zero();put(IDX);ld(255);put(COUNT);call('lsloop');jnc('rmdir_nonempty')
  ld(ROOT);put(BASE);get(RS);cp(N);jc('rmdir_prepare')
  put(BASE);call('dir_binding');emit(0xb7);jz('rmdir_nobind');emit(0x3d);jp('rmdir_prepare')
  label('rmdir_nobind');ld(ROOT)
- label('rmdir_prepare');put(RID);ld(9);put(ACTION);zero();put(HEAD);put(FIRST);call('overlay_commit');jp('sd_result')
+ label('rmdir_prepare');put(RID);ld(9);put(ACTION);zero();put(HEAD);put(FIRST);jp('overlay_commit')
+ for name,code in [('missing',1),('busy',2),('notdir',3),('nonempty',4)]:
+  label('rmdir_'+name);ld(code);emit(0x37);ret()
  label('rmdir_replay');get(RID);cp(ROOT);jz('rmdir_base');cp(N);jnc('pub_fault');call('type');cp(2);jnz('pub_fault')
  label('rmdir_base');get(BASE);cp(ROOT);jz('overlay_clear_record');cp(BIN);jc('pub_fault');cp(USRBIN+1);jnc('pub_fault');call('dir_binding');zero();emit(0x77);get(BASE);call('overlay_addr');ld(1);emit(0x77);jp('overlay_clear_record')

@@ -81,6 +81,13 @@ for args in [(2,0),(0,0),(5,0),(256,0),(3,38),(3,256)]:
     assert invoke('sd_namechar',*args)==65535
 c.m[GROUP_ACTIVE]=0
 assert invoke('sd_namechar',3,0)==65535
+# New bounded numeric output is an interrupt-safe mapped leaf.
+c.runfunc('clearout')
+for value in (0,9,10,99,100,240,255):
+    c.r[7]=value;invoke('printnum8')
+    c.r[7]=32;c.runfunc('putc')
+c.runfunc('viewrender')
+assert c.text().startswith('0 9 10 99 100 240'),c.text()
 assert bytes(c.sram)==before
 assert c.irq_count>100
 print('PASS: six real service entry points; both mapper register writes; stack arguments/results; bounds/ownership; independent SRAM/WRAM; forced timer IRQ after every mapped instruction:',c.irq_count)

@@ -8,7 +8,7 @@
 
 Part of [Retro Code Ramen](https://retrocodera.men/), my little workshop for technology from timelines that never quite happened.
 
-[Download the current alpha](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.7.2.2) · [User manual](docs/USER-MANUAL.md) · [Documentation](docs/README.md) · [Roadmap](docs/ROADMAP.md) · [Develop applications](c_sdk/README.md)
+[Download the current alpha](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.7.2.3) · [User manual](docs/USER-MANUAL.md) · [Documentation](docs/README.md) · [Roadmap](docs/ROADMAP.md) · [Develop applications](c_sdk/README.md)
 
 ## The little computer hiding inside the Game Boy
 
@@ -26,7 +26,7 @@ GB/UNIX boots to G-Shell. A desktop is one command away.
 
 ## What works today
 
-**Alpha 0.7.2.2** delivers [editable GBUFS overlay lifecycle](docs/OVERLAY-LIFECYCLE.md): ordinary factory paths support copy-up, unlink, rename, directory bindings, atomic truncation and per-path restore. Browse the immutable originals in /rom and install compatible GBX updates at canonical paths. ABI 4 has 99 calls. Deliberate factory reset remains available in verified native recovery. The 0.7.1 D-pad mouse remains in [Desk](docs/DESK.md). Type `desk` in G-Shell. Point at a shortcut or the Apps, Places and System menus and click with A. B dismisses a menu or window. To leave the desktop, click **System → Exit to shell**. The launcher, directory viewer and Paint work on a fresh save.
+**Alpha 0.7.2.3** adds [automatic native recovery, consolidated redo and atomic inline writes](docs/RECOVERY-CONSOLIDATION.md). The [editable GBUFS overlay lifecycle](docs/OVERLAY-LIFECYCLE.md) remains intact: ordinary factory paths support copy-up, unlink, rename, directory bindings, atomic truncation and per-path restore. Browse the immutable originals in /rom and install compatible GBX updates at canonical paths. ABI 4 has 99 calls. Deliberate factory reset remains available in verified native recovery. The 0.7.1 D-pad mouse remains in [Desk](docs/DESK.md). Type `desk` in G-Shell. Point at a shortcut or the Apps, Places and System menus and click with A. B dismisses a menu or window. To leave the desktop, click **System → Exit to shell**. The launcher, directory viewer and Paint work on a fresh save.
 
 G-Shell supports [scripts, native byte pipes and file redirection](docs/STREAMS.md). Try `echo hello | wc` on a new save. On the demo save try `sh demo.sh` or `sort repeat.txt | uniq > unique.txt`. See [benchmarks and tests](docs/STREAM-RESULTS.md).
 
@@ -69,22 +69,22 @@ GB/UNIX targets the **Game Boy Color**, in CGB mode, with a non-rumble MBC5 cart
 
 | Download | When to use it |
 | --- | --- |
-| [Hardware kit](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.2.2/gbunix-0.7.2.2-hardware.zip) | Isolated 32 and 128 KiB test pairs, instructions and offline save reader. |
-| [Standard ROM](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.2.2/gbunix-0.7.2.2.gbc) | Default 128 KiB SRAM header; detects supported smaller mappings at boot. |
-| [32 KiB ROM](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.2.2/gbunix-0.7.2.2-32k.gbc) | Flashcarts that require a 32 KiB save header. |
-| [Desk GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.2.2/desk-0.7.2.2.gbx) | Desktop for the matching pointer-enabled kernel. |
-| [Paint GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.2.2/paint-0.7.2.2.gbx) | Native 16 × 16 icon editor. |
-| [Editor GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.2.2/edit-0.7.2.2.gbx) | Journaled text editor for this kernel. |
-| [Installer GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.2.2/install-0.7.2.2.gbx) | Validates a staged GBX and publishes it to the canonical path. |
-| [Recovery GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.2.2/recovery-0.7.2.2.gbx) | Compact factory recovery for this kernel; the trusted copy is already mounted in ROM. |
-| [G-Shell GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.2.2/gsh-0.7.2.2.gbx) | Use with the matching kernel and /usr/bin/sh. Older writable overlays can hide updated programs. |
-| [Script runner GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.2.2/sh-0.7.2.2.gbx) | Native script and pipeline runner. |
-| [GBTop GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.2.2/gbtop-0.7.2.2.gbx) | Native live monitor and launcher; requires the 30FC syscall. |
-| [Demo save](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.2.2/gbunix-0.7.2.2-demo.sav) | Optional sample files, for full 128 KiB geometry only. |
-| [All factory GBX executables](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.2.2/gbunix-0.7.2.2-gbx.zip) | 59 applications, each independently packaged. |
-| [SHA-256 checksums](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.2.2/gbunix-0.7.2.2-SHA256SUMS.txt) | Verify the downloaded release assets. |
+| [Hardware kit](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.2.3/gbunix-0.7.2.3-hardware.zip) | Isolated 32 and 128 KiB test pairs, instructions and offline save reader. |
+| [Standard ROM](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.2.3/gbunix-0.7.2.3.gbc) | Default 128 KiB SRAM header; detects supported smaller mappings at boot. |
+| [32 KiB ROM](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.2.3/gbunix-0.7.2.3-32k.gbc) | Flashcarts that require a 32 KiB save header. |
+| [Desk GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.2.3/desk-0.7.2.3.gbx) | Desktop for the matching pointer-enabled kernel. |
+| [Paint GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.2.3/paint-0.7.2.3.gbx) | Native 16 × 16 icon editor. |
+| [Editor GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.2.3/edit-0.7.2.3.gbx) | Journaled text editor for this kernel. |
+| [Installer GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.2.3/install-0.7.2.3.gbx) | Validates a staged GBX and publishes it to the canonical path. |
+| [Recovery GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.2.3/recovery-0.7.2.3.gbx) | Compact factory recovery for this kernel; the trusted copy is already mounted in ROM. |
+| [G-Shell GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.2.3/gsh-0.7.2.3.gbx) | Use with the matching kernel and /usr/bin/sh. Older writable overlays can hide updated programs. |
+| [Script runner GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.2.3/sh-0.7.2.3.gbx) | Native script and pipeline runner. |
+| [GBTop GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.2.3/gbtop-0.7.2.3.gbx) | Native live monitor and launcher; requires the 30FC syscall. |
+| [Demo save](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.2.3/gbunix-0.7.2.3-demo.sav) | Optional sample files, for full 128 KiB geometry only. |
+| [All factory GBX executables](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.2.3/gbunix-0.7.2.3-gbx.zip) | 59 applications, each independently packaged. |
+| [SHA-256 checksums](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.2.3/gbunix-0.7.2.3-SHA256SUMS.txt) | Verify the downloaded release assets. |
 
-All factory programs are already in the ROM. A fresh save is enough to get started. To use the demo save in an emulator, close it and place a copy beside the standard ROM, renamed to match its battery-save naming convention (often gbunix-0.7.2.2.sav).
+All factory programs are already in the ROM. A fresh save is enough to get started. To use the demo save in an emulator, close it and place a copy beside the standard ROM, renamed to match its battery-save naming convention (often gbunix-0.7.2.3.sav).
 
 Back up existing saves. Use a fresh save for a different SRAM geometry and do not reuse old emulator save states. A mismatched signed filesystem is refused rather than silently reformatted.
 
@@ -95,14 +95,14 @@ G-Shell launches automatically. From the ROM recovery prompt, type `gsh` (or `/u
 The factory G-Shell is a flag-3 leader. Native install STAGE TARGET atomically replaces an existing component; /rom is the read-only original factory view. Install alternatives into /usr/local/bin and choose their explicit path in /etc/init.conf using the native editor or offline import. Default init follows the editable /usr/bin/gsh; choose shell=factory to bypass shadows. With a matching development save and the standalone release GBX:
 
 ```sh
-python3 -m tools.save_tool import old.sav gsh-0.7.2.2.gbx gsh new.sav --local-bin
+python3 -m tools.save_tool import old.sav gsh-0.7.2.3.gbx gsh new.sav --local-bin
 ```
 
 The import creates a new save and refuses to overwrite an existing output. The package needs the 0.6.5.7 console session ABI; installing it on an older kernel is unsupported.
 
 ### Boot configuration and recovery
 
-Use `exit` from G-Shell to enter the ROM monitor, then `recovery` to launch the verified factory-only recovery GBX. `restore yes` resets the configuration to factory G-Shell; `exit` returns to the monitor. To select a different installed shell, enter `cd /etc`, then `write init.conf shell=/usr/bin/alt`. Use `write init.conf shell=recovery` from /etc to boot recovery by default. Remove the configuration with `rm /etc/init.conf` to restore G-Shell startup. Hold B at power-on for one-boot recovery, or Start + Select for factory mode. No dock driver yet; handheld input remains available.
+A failed configured boot, interrupted startup or explicitly requested recovery automatically launches the verified factory-only recovery GBX. Use `exit` from G-Shell to enter the ROM monitor, then `recovery` to launch it manually. `restore yes` resets the configuration to factory G-Shell; `reboot yes` applies it without erasing files, and `exit` returns to the monitor. To select a different installed shell, enter `cd /etc`, then `write init.conf shell=/usr/bin/alt`. Use `write init.conf shell=recovery` from /etc to boot recovery by default. Remove the configuration with `rm /etc/init.conf` to restore G-Shell startup. Hold B at power-on for one-boot recovery, or Start + Select for factory mode. No dock driver yet; handheld input remains available.
 
 ### First commands in ROM recovery
 
@@ -189,7 +189,7 @@ From the repository root:
 
 ```sh
 python3 -m c_sdk.sdcc_build hello.c hello.gbx --sdcc /path/to/sdcc
-python3 -m tools.save_tool import dist/gbunix-0.7.2.2-demo.sav hello.gbx myhello new.sav --local-bin
+python3 -m tools.save_tool import dist/gbunix-0.7.2.3-demo.sav hello.gbx myhello new.sav --local-bin
 ```
 
 Close the emulator, install new.sav under the standard ROM's battery-save filename, then boot and run `myhello`. The program is native machine code loaded by the OS, with no kernel rebuild.

@@ -51,9 +51,16 @@ def build_monitor(g):
  # B target, A status. Shared with attached deadlock recovery.
  label('stop_child');emit(0xf5,0x0e,4);call('info_ptr');emit(0xf1,0x77,0x78);jp('lifecycle_exit')
  # Count actual allocation-map entries, with SRAM bank zero restored.
- label('sd_storage'); get(NATIVE_ACTIVE); emit(0xb7); jz('sd_fail'); zero(); put(0x4000); hl(MAP); get(CAPEND); emit(0x3d,0x47,0x0e,0); jz("storage_empty")
- label('storage_count'); emit(0x2a,0xb7); jz('storage_next'); emit(0x0c)
- label('storage_next'); emit(0x05); jnz('storage_count'); label('storage_empty'); emit(0x79,0xb7); jp('sd_result')
+ label('sd_storage');get(NATIVE_ACTIVE);emit(0xb7);jz('sd_fail');call('pool_count');jp('sd_result')
+ # Shared diagnostics: bank zero, A=count, carry clear. No scheduling.
+ label('pool_count');zero();put(0x4000);hl(MAP);get(CAPEND);emit(0x3d,0x47,0x0e,0);jz('pool_count_done')
+ label('pool_count_loop');emit(0x2a,0xb7);jz('pool_count_next');emit(0x0c)
+ label('pool_count_next');emit(0x05);jnz('pool_count_loop')
+ label('pool_count_done');emit(0x79,0xb7);ret()
+ label('record_count');hl(REC);de(64);emit(0x06,N,0x0e,0)
+ label('record_count_loop');emit(0x7e,0xb7);jz('record_count_next');emit(0x0c)
+ label('record_count_next');emit(0x19,0x05);jnz('record_count_loop');emit(0x79,0xb7);ret()
+
  # At most one frame wait; never waits for a button. Rising edges only.
  label('sd_poll');call('terminal_owner');jc('sd_fail')
  label('poll_owner'); call('stdin_frame'); call('joy'); emit(0x47); get(0xc696); emit(0x2f,0xa0,0x4f,0x78); put(0xc696); emit(0x79,0xb7); jp('sd_result')

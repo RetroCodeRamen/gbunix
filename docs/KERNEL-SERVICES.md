@@ -2,6 +2,10 @@
 
 This slice expands the native kernel without changing GBUFS 10, GBX ABI 4, the 82 fixed public jump slots, the 49 factory executables or the 256 KiB cartridge profile.
 
+## Numeric monitor output (0.7.2.3)
+
+The thirteenth service is printnum8, at most three digits using the existing fixed putc path (already reachable through puts). Its fixed thunk restores bank 1; it neither yields nor changes SRAM/WRAM banks. Scheduler, IRQ, redo marker and stack guards remain resident.
+
 ## Virtual diagnostic extension in 0.7.2.2
 
 Four additional entries (vpid_state, vpid_ticks, vpid_turns and vnumber) are bounded formatting/read-only leaves, using the audited fixed vchar helper. They restore ROM bank 1 through the same fixed thunk. No scheduler, mapper nesting, VFS traversal or WRAM switching is added; this reclaims 498 resident bytes with 620 additional bank-15 bytes. The timer ISR remains fixed.

@@ -3,7 +3,7 @@
 from tests.test import CPU
 from tests.test_slice import abi,block
 from tests.test_chains import seek,read
-from tests.test_history import TraceCPU,refs,J,MAP
+from tests.test_history import TraceCPU,refs,MARK,MAP
 from tools.save_tool import import_file,inspect
 from c_sdk.app_sdk import pack,examples
 
@@ -50,7 +50,7 @@ def main():
  stage(c);old=refs(c,PATH);victims=chain(c,old[4]);assert len(victims)==2
  c.trace=[];assert c.command('patch commit '+PATH)=='Patch active.';trace=c.trace;c.trace=None;expected=refs(c,PATH);marked=False
  for i,(a,v,s) in enumerate(trace):
-  if a==J+8 and v==0xa5:marked=True
+  if a==MARK and v==0xa9:marked=True
   d=CPU(bytearray(s)).boot();assert refs(d,PATH)==(expected if marked else old),(i,a,v);assert d.command('echo test')=='Chained GBX works!';assert all(d.sram[MAP+b-1]==(0 if marked else 1) for b in victims);assert not inspect(d.sram)[2],(i,inspect(d.sram)[2])
  print(f'PASS: 4,104-byte native cover, full 4 KiB execution with tail message, source independence, ABI cross-block reads/seek/EOF, write protection, 2-block rollback, oversized/hook/IR guards, corrupt tail/link fallback, factory reset, {len(trace)} multi-block eviction power-cut snapshots.')
 if __name__=='__main__':main()

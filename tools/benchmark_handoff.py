@@ -5,13 +5,13 @@ import json
 from pyboy import PyBoy
 from tests.test import sym
 from tools.benchmark_maintenance import Bench
-from kernel.state import INIT_READY,INIT_REASON,INIT_SWITCH,TERMINAL_PID
+from kernel.state import INIT_READY,INIT_REASON,INIT_SWITCH,TERMINAL_PID,RECOVERY_ACTIVE
 
 COMMANDS=('restart','restart /usr/bin/gsh','restart /missing')
 def frames(suffix):
     with TemporaryDirectory() as td:
         path=Path(td)/'bench.gbc'
-        path.write_bytes(Path('dist/gbunix-0.7.2.2'+suffix+'.gbc').read_bytes())
+        path.write_bytes(Path('dist/gbunix-0.7.2.3'+suffix+'.gbc').read_bytes())
         g=PyBoy(str(path),window='null',cgb=True,sound_emulated=False)
         g.set_emulation_speed(0)
         clock=0
@@ -45,12 +45,14 @@ def frames(suffix):
                     wait('stdin_submit')
                     g.button_release('start')
                     wait('init_handoff')
-                    target='main' if cmd.endswith('missing') else 'stdin_poll'
+                    target='stdin_poll'
+                    failed=cmd.endswith('missing')
                     wait(target)
                     assert stamps[target]>=stamps['init_handoff']
                     assert not g.memory[INIT_SWITCH] and not g.memory[0xa004]
-                    assert g.memory[INIT_READY]==g.memory[TERMINAL_PID]==int(target!='main')
-                    assert g.memory[INIT_REASON]==(6 if target=='main' else 2)
+                    assert g.memory[INIT_READY]==g.memory[TERMINAL_PID]==int(not failed)
+                    assert g.memory[INIT_REASON]==(6 if failed else 2)
+                    assert g.memory[RECOVERY_ACTIVE]==int(failed)
                     samples.append(stamps[target]-stamps['stdin_submit']+1)
                 out[cmd]=samples
             return out
@@ -58,7 +60,7 @@ def frames(suffix):
 
 if __name__=='__main__':
     c=Bench();c.until(sym['stdin_poll'])
-    result={'sm83':{cmd:c.submit(cmd,'main' if cmd.endswith('missing') else 'stdin_poll') for cmd in COMMANDS},
+    result={'sm83':{cmd:c.submit(cmd,'stdin_poll') for cmd in COMMANDS},
             'frames_128k':frames(''),'frames_32k':frames('-32k')}
     print(result)
-    Path('docs/benchmarks/maintenance-0.7.2.2-handoff.json').write_text(json.dumps(result,indent=2)+'\n')
+    Path('docs/benchmarks/maintenance-0.7.2.3-handoff.json').write_text(json.dumps(result,indent=2)+'\n')

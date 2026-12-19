@@ -1,6 +1,6 @@
-# WRAM ownership and workspaces — Alpha 0.7.2
+# WRAM ownership and workspaces — Alpha 0.7.2.3
 
-[Graphics](GRAPHICS.md) reserves 4,096 pattern bytes and 2,048 map and attribute bytes in VRAM. Application buffers live in existing executable arenas. Graphics itself reserves no additional fixed WRAM. The trusted recovery entry reserves one byte at CB6E. The resident ROM has 1,739 fixed and 1,913 mapped bytes free. See the [current inventory](RESOURCE-REPORT.json).
+[Graphics](GRAPHICS.md) reserves 4,096 pattern bytes and 2,048 map and attribute bytes in VRAM. Application buffers live in existing executable arenas. Graphics itself reserves no additional fixed WRAM. The trusted recovery entry reserves one byte at CB6E. The resident ROM has 1,009 fixed and 316 mapped bytes free. See the [current inventory](RESOURCE-REPORT.json).
 
 See [stack safety](STACK-SAFETY.md) for the current fixed WRAM map. CB80–CB84 holds the SP probe, lowest sample, fault code and parent SP mirror. CF00–CF03 holds the guard. Bank 6 reserves bytes 0 and 1 of each 256-byte snapshot for integrity data. CB85 holds the emergency chord counter. [Streams](STREAMS.md) use CB88–CB9A for 19 bytes of endpoint state, CBA0–CBBF for a 32-byte read cache and CBC0–CBFF for a 64-byte ring. CB86–CB87 hold the handoff request and launch count. See the [handoff measurements](SHELL-HANDOFF.md). Bounded replacement reuses chain scratch and the CD00 cache. The editor keeps a separate 200-byte original in its own WRAM bank. The [scheduler](SCHEDULER.md) reserves uncollected exit identities independently of the physical workspace pool. Earlier release measurements below are historical.
 
@@ -91,4 +91,8 @@ Bank 0 fixed code/data has 361 bytes free, bank 1 has 826 bytes free (1,187 resi
 
 ## Overlay lifecycle (0.7.2.2)
 
-C0A0–C0AA (11 bytes) hold transient descriptor, copy-up block/length, source and directory identity scratch. There is no new bank reservation or task slot; block preparation uses existing IOBUF and CACHE. The current fixed/mapped ROM headroom is 848/301 bytes and service bank 15 retains 12,166 bytes. The stack reservation, four-byte guard and six-byte timer allowance remain unchanged.
+C0A0–C0AA (11 bytes) hold transient descriptor, copy-up block/length, source and directory identity scratch. There is no new bank reservation or task slot; block preparation uses existing IOBUF and CACHE. The 0.7.2.2 fixed/mapped ROM headroom was 848/301 bytes and service bank 15 retains 12,166 bytes. The stack reservation, four-byte guard and six-byte timer allowance remain unchanged.
+
+## 0.7.2.3 recovery and redo
+
+No new fixed WRAM or arena. Recovery is a compact native GBX with bounded static buffers for compare-and-replace; ordinary inline redo uses the existing CD00 cache and the shared SRAM journal extension. The kernel shares editor primitives, pool/record counts and rmdir, and moves bounded numeric monitor output to bank 15.

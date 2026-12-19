@@ -1,4 +1,4 @@
-# Factory program catalog — v0.7.2.2
+# Factory program catalog — v0.7.2.3
 
 All 59 GBX files are provided at /usr/bin through GBUFS; writable shadows take precedence. Original files remain visible at /rom/usr/bin. Sizes include the 8-byte GBX header. The catalog is derived from the actual tracked binaries; no separate installation is needed. Multi-bank images and prelinked pairs require standalone recovery (stop background mode first). Single-bank flag 3 can attach as foreground in an existing group; ordinary background spawn accepts flags 0/1 only. Internal diagnostic helpers are not standalone user commands. See [manual](USER-MANUAL.md) and [ABI](ABI.md).
 
@@ -62,4 +62,4 @@ All 59 GBX files are provided at /usr/bin through GBUFS; writable shadows take p
 | sort | Bytewise text line sort | 758 | 1 | Compact |
 | wc | Line, word and byte count | 3,023 | 1 | Normal |
 | install | Validate and atomically publish a staged component | 1,178 | 1 | Compact |
-| recovery | Native factory configuration repair, diagnostics and full reset | 1,927 | 1 | Compact |
+| recovery | Native factory repair, bounded file editing, diagnostics, reboot and full reset | 3,043 | 1 | Compact |

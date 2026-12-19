@@ -1,8 +1,8 @@
 {
   "bank": 15,
   "offset": 245760,
-  "emitted_bytes": 4218,
-  "free_bytes": 12166,
+  "emitted_bytes": 4301,
+  "free_bytes": 12083,
   "symbols": {
     "service_color_init": 16384,
     "color_init_loop": 16393,
@@ -170,6 +170,15 @@
     "message_bg_stopped": 20525,
     "message_init_bad_msg": 20545,
     "message_init_missing_msg": 20564,
-    "message_init_return_msg": 20585
+    "message_init_return_msg": 20585,
+    "service_printnum8": 20602,
+    "num8hloop": 20604,
+    "num8hdone": 20615,
+    "num8small": 20636,
+    "num8tstart": 20640,
+    "num8loop": 20645,
+    "num8done": 20656,
+    "num8ten": 20671,
+    "num8ones": 20677
   }
 }

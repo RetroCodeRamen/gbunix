@@ -43,7 +43,7 @@ c=Bench(s).boot()
 c.command('patch safe')
 c=run_to_recovery(c)
 before=bytes(c.sram)
-for cmd,expected in [('status','Boot reason'),('cat /boot/version','GB/UNIX 0.7.2.2'),
+for cmd,expected in [('status','Boot reason'),('cat /boot/version','GB/UNIX 0.7.2.3'),
                      ('cat /dev/zero','Output limit'),('ls /home','(empty)'),('gsh','Unknown')]:
     c.submit(cmd);assert expected in c.text(),(cmd,c.text())
 assert bytes(c.sram)==before
@@ -54,7 +54,7 @@ leave(c)
 assert not c.m[RECOVERY_ACTIVE] and not c.m[NATIVE_ACTIVE] and c.sp==0xd000
 assert c.m[0xcb19] and c.command('sdhello').startswith('Native apps blocked.')
 # Pending invalid journal remains write-blocked. Inspect only; repair refuses.
-bad=bytearray(blank);bad[0x1d08]=0xa5
+bad=bytearray(blank);bad[0x1e05]=0xa9
 c=Bench(bad).boot();assert c.m[0xcb27]
 c=run_to_recovery(c);before=bytes(c.sram)
 c.submit('restore yes');assert 'Restore refused' in c.text()

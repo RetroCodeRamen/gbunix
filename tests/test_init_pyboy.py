@@ -16,7 +16,7 @@ def ready(g):
  assert g.memory[0xa004]==0
 with TemporaryDirectory() as td:
  for profile in ('','-32k'):
-  f=Path(td)/('cart'+profile+'.gbc');shutil.copyfile(ROOT/'dist'/('gbunix-0.7.2.2'+profile+'.gbc'),f)
+  f=Path(td)/('cart'+profile+'.gbc');shutil.copyfile(ROOT/'dist'/('gbunix-0.7.2.3'+profile+'.gbc'),f)
   g=open_game(f)
   try:ready(g)
   finally:g.stop(save=True)
@@ -44,9 +44,9 @@ with TemporaryDirectory() as td:
   finally:g.stop(save=True)
   g=open_game(f)
   try:
-   wait(g,lambda:g.memory[0xc9da]==6 and tiles(g).startswith(b'GB/UNIX'),'missing shell recovery')
+   wait(g,lambda:g.memory[0xc9da]==6 and tiles(g).startswith(b'Recovery'),'missing shell recovery')
    g.tick(30,False);type_command(g,'rm /etc/init.conf')
-   wait(g,lambda:shell_has(g,'Removed.'),'repair config')
+   wait(g,lambda:shell_has(g,'Removed'),'repair config')
   finally:g.stop(save=True)
   g=open_game(f)
   try:

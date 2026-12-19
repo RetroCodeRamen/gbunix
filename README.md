@@ -22,7 +22,7 @@ GB/UNIX is an original operating system that executes native SM83 machine code. 
 
 GB/UNIX boots to G-Shell. A desktop is one command away.
 
-**Development policy:** Until v1.0, GB/UNIX makes no guarantees of backward compatibility or save preservation across builds. File formats, APIs and executables may change; use matching release components and a fresh save when instructed. No legacy migration is promised. GBUFS is the single visible filesystem; the system design keeps normal paths user-editable, including factory applications through SRAM overlays, and targets native in-cart system-component upgrades and deliberate factory reset without reflashing. See the [design direction](docs/DESIGN-DIRECTION.md).
+**Development policy:** Until v1.0, GB/UNIX makes no guarantees of backward compatibility or save preservation across builds. File formats, APIs and executables may change; use matching release components and a fresh save when instructed. No legacy migration is promised. GBUFS is the normal editable filesystem; the plan permits overlays at every ordinary factory-backed path, exposes a browsable read-only /rom view of original files, and targets native in-cart system-component upgrades and deliberate factory reset without reflashing. See the [design direction](docs/DESIGN-DIRECTION.md).
 
 ## What works today
 

@@ -1,4 +1,4 @@
-# GB/UNIX v0.7.2 hardware qualification
+# GB/UNIX v0.7.2.1 hardware qualification
 
 This is a disposable test kit. Back up the cartridge and saves first. Use a new folder and a fresh copy of the kit for each trial. Never overwrite an existing save, including a previous GBUQ trial. Leave the flashcart firmware unchanged.
 

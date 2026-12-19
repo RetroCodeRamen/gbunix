@@ -130,3 +130,10 @@ def failures():
 if __name__ == '__main__':
     run()
     failures()
+
+# Bounded atomic creation must permit newly writable ordinary mounts.
+for mount in ('bin','boot','lib'):
+    c=CPU().boot();assert replace(c,'/'+mount+'/extra',b'yes')==0
+    assert c.command('cat /'+mount+'/extra')=='yes' and not inspect(c.sram)[2]
+    assert replace(c,'/rom/'+mount+'/extra',b'no')==65535
+print('PASS: atomic replacement in all ordinary factory mounts; /rom refused.')

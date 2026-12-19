@@ -62,15 +62,17 @@ int main(void){
  s=import_file(blank(),'alt',app,117)
  recover(config(s,b'shell=/usr/bin/alt\r\n'),7,exitcode=42)
  shadow=import_file(blank(),'gsh',app,117)
- c=CPU(shadow);c.until(sym['stdin_poll'],maxsteps=6000000)
+ recover(bytearray(shadow),7,exitcode=42)
+ c=CPU(config(shadow,b'shell=factory'));c.until(sym['stdin_poll'],maxsteps=6000000)
  assert c.text().startswith('G-Shell ready.')
  recover(config(shadow,b'shell=/usr/bin/gsh'),7,exitcode=42)
  for bad in (b'NOT GBX',app[:-1],app+b'X'):
   shadow=import_file(blank(),'gsh',bad,117)
-  c=CPU(shadow);c.until(sym['stdin_poll'],maxsteps=6000000)
+  recover(bytearray(shadow),6)
+  c=CPU(config(shadow,b'shell=factory'));c.until(sym['stdin_poll'],maxsteps=6000000)
   assert c.m[INIT_READY]==1
   recover(config(shadow,b'shell=/usr/bin/gsh'),6)
 c=CPU().boot()
 for flags in (0,1,2,3,4,7,31):
  c.r[7]=flags;c.runfunc('init_layout_select');assert c.r[7]==int(flags&3==3)
-print('PASS: automatic G-Shell, no init slot, config path and CRLF, alternate shell, immutable default, explicit override, malformed config/image, missing shell, exit status, reset and manual safe recovery, capability contract.')
+print('PASS: automatic G-Shell, no init slot, config path and CRLF, alternate shell, editable default, immutable factory override, malformed config/image, missing shell, exit status, reset and manual safe recovery, capability contract.')

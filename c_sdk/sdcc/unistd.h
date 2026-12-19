@@ -14,6 +14,7 @@
 #define gb_raw_end ((int (*)(int))0x3072u)
 #define gb_raw_truncate ((int (*)(int))0x3075u)
 #define gb_raw_canwrite ((int (*)(const char *))0x30bdu)
+#define gb_factory_reset ((int (*)(unsigned int))0x3117u)
 #define gb_publish ((int (*)(const char *,const char *))0x30c3u)
 /* Synchronous journaled save. Expected length 0xffff requires absence,
  * 0xfffe allows either state, 0..224 compares all existing bytes. */

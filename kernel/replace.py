@@ -127,7 +127,7 @@ def build_replace_service(g):
     get(DEST); cp(N); jnc('txn_fault')
     get(PARENT_ID); cp(ROOT); jz('txn_parent_ok')
     cp(N); jc('txn_parent_ram')
-    for parent in (ETC,USR,USRBIN):
+    for parent in (BIN,BOOT,LIB,ETC,USR,USRBIN):
         cp(parent); jz('txn_parent_ok')
     jp('txn_fault')
     label('txn_parent_ram')

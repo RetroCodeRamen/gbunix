@@ -57,7 +57,7 @@ cuts=0
 for old,new in [(b'old',b'new'),(b'old',b'N'*700),(b'O'*700,b'new'),(b'O'*700,b'N'*900)]:
  c=TraceCPU().boot();c=TraceCPU(import_file(import_file(c.sram,'out',old),'tmp',new)).boot()
  assert publish(c,'tmp','missing')==65535
- assert publish(c,'tmp','/boot/version')==65535
+ assert publish(c,'tmp','/rom/boot/version')==65535
  assert publish(c,'tmp','tmp')==65535
  assert abi(c,0,path='tmp')==(0,0);assert publish(c,'tmp','out')==65535;assert abi(c,3)==(0,0)
  assert file(c,'out')==old and file(c,'tmp')==new

@@ -24,8 +24,9 @@ def build_kernel_boot(g):
  ld(0x0a); put(0x0000); ld(1); put(0x2000); zero(); put(0x3000); put(0x4000)
  call('sram_detect'); jc('oldsave'); get(0xa000); cp(0x47); jnz('initfs'); get(0xa001); cp(0x42); jnz('initfs'); get(0xa002); cp(0x55); jnz('initfs'); get(0xa003); cp(10); jnz('oldsave'); call('capacity_marker'); emit(0x47); get(0xa006); emit(0xb8); jnz('oldsave'); jp('fsready')
  label('initfs'); hl(0xa000); bc(8192); label('fsclear'); zero(); emit(0x22,0x0b,0x78,0xb1); jnz('fsclear'); copy('homestr',REC+4*STRIDE); ld(ROOT); put(REC+4*STRIDE+62); ld(2); put(REC+4*STRIDE+63)
- for i,v in enumerate([0x47,0x42,0x55,10]): ld(v); put(0xa000+i)
- call('capacity_marker'); put(0xa006)
+ for i,v in enumerate([0x42,0x55,10],1): ld(v); put(0xa000+i)
+ # Commit signature last: interruption before this point repeats initialization.
+ call('capacity_marker'); put(0xa006); ld(0x47); put(0xa000)
  label('fsready'); call('boot_begin'); call('history_boot'); call('publish_replay'); call('app_boot'); call('factory_init'); call('boot_guard'); ld(4); put(CWD); hl(SCREEN); bc(360); label('screenclear'); ld(32); emit(0x22,0x0b,0x78,0xb1); jnz('screenclear')
  copy('banner',SCREEN); copy('rule',SCREEN+20); copy('controls1',SCREEN+320); copy('controls2',SCREEN+340); call('clearout'); printstr('welcome'); get(SAFE); emit(0xb7); jz('bootnormalmsg'); printstr('safebanner'); label('bootnormalmsg'); call('drawui'); call('render'); ld(0x91); ldhput(0x40)
  call('boot_success'); call('init_start')

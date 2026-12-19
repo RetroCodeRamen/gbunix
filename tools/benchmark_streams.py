@@ -1,4 +1,4 @@
-"""New v0.7.2 workloads. Inclusive frames from real START to root input."""
+"""New v0.7.2.1 workloads. Inclusive frames from real START to root input."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import json
@@ -62,5 +62,5 @@ def main():
             files,_,errors=inspect(s)
             byname={n:d for n,p,d in files.values()}
             assert not errors and byname['copy']==bytes(range(256)) and byname['log']==b'hello\nmore\n'
-    Path('docs/benchmarks/maintenance-0.7.2-streams.json').write_text(json.dumps(results,indent=2)+'\n')
+    Path('docs/benchmarks/maintenance-0.7.2.1-streams.json').write_text(json.dumps(results,indent=2)+'\n')
 if __name__=='__main__':main()

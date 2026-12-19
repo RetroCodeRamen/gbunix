@@ -30,9 +30,9 @@ shadow=native_message('WRITABLE SHADOW')
 blank=Bench().boot().sram
 s=import_file(blank,'gsh',shadow,117)
 s=import_file(s,'recovery',shadow,117)
-# Default boot ignores both shadows; a deliberately configured path still opts in.
-c=Bench(s);c.until(sym['stdin_poll'],maxsteps=6000000)
-assert c.m[INIT_READY] and c.text().startswith('G-Shell ready.')
+# Default boot follows the editable canonical shell, factory mode bypasses it.
+c=Bench(s);c.until(sym['main'],maxsteps=6000000)
+assert c.m[INIT_REASON]==7 and c.text().endswith('Init: recovery.')
 c=Bench(config(s,b'shell=factory'));c.until(sym['stdin_poll'],maxsteps=6000000)
 assert c.text().startswith('G-Shell ready.')
 c=Bench(config(s,b'shell=/usr/bin/gsh'));c.until(sym['main'],maxsteps=6000000)
@@ -43,7 +43,7 @@ c=Bench(s).boot()
 c.command('patch safe')
 c=run_to_recovery(c)
 before=bytes(c.sram)
-for cmd,expected in [('status','Boot reason'),('cat /boot/version','GB/UNIX 0.7.2'),
+for cmd,expected in [('status','Boot reason'),('cat /boot/version','GB/UNIX 0.7.2.1'),
                      ('cat /dev/zero','Output limit'),('ls /home','(empty)'),('gsh','Unknown')]:
     c.submit(cmd);assert expected in c.text(),(cmd,c.text())
 assert bytes(c.sram)==before
@@ -97,4 +97,4 @@ assert sum(bool(record(out2,i)[0]) for i in range(N))==6
 try:import_local_bin(out,'hello',shadow)
 except ValueError:pass
 else:raise AssertionError('duplicate replaced')
-print('PASS: immutable default and trusted recovery despite writable shadow; corrupt index/payload; faulted journal immutability; bounded reads, restore/exit, explicit local install and both shell PATH resolvers.')
+print('PASS: editable default, immutable factory option and trusted recovery despite writable shadow; corrupt index/payload; faulted journal immutability; bounded reads, restore/exit, explicit local install and both shell PATH resolvers.')

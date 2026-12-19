@@ -24,7 +24,7 @@ for keys,expected in [([8,16],2),([16,16,32],3),([32],1)]:
   assert c.screens[1][81:85]==bytes(x|128 for x in b'Exit')
  if keys[0]==16:
   assert c.screens[1][142:158]==b'Hello, Game Boy!'
- assert c.m[0xc100:0xc100+len(b"GB/UNIX 0.7.2")]==b'GB/UNIX 0.7.2'
+ assert c.m[0xc100:0xc100+len(b"GB/UNIX 0.7.2.1")]==b'GB/UNIX 0.7.2.1'
  assert c.command('echo shell OK')=='shell OK'
 # Raw ABI: rejected when not active; last cell, invalid bounds and control characters.
 c=CPU().boot()
@@ -41,3 +41,12 @@ for row,col,ch in [(18,0,65),(0,20,65),(255,255,65),(0,0,10),(0,0,127)]:
  assert abi('term_cell',row,col,ch)
 assert c.m[0xc100:0xc268]==before
 print('PASS: SDCC native menu navigation, inverse text, refresh, key input, shell restoration, bounds and active-app guard.')
+# The LCD-safe row transaction masks interrupt sources without changing the
+# caller's IE or pending IF. Bank 15 color rendering must restore ROM/VBK.
+for name in ('render','color_render'):
+ for mask in (0,4,0x1f):
+  c=CPU().boot();c.m[0xffff]=mask;c.m[0xff0f]=4
+  c.runfunc(name)
+  assert c.m[0xffff]==mask and c.m[0xff0f]==4,(name,mask)
+  assert (c.rombank,c.bank,c.wbank,c.vbank)==(1,0,1,0)
+print('PASS: LCD row writes preserve caller IE, pending IF and mapper state.')

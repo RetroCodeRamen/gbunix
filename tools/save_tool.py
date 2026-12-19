@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 SIZE=131072; MAP=0x1c10; REC=16; N=112; PATCH=0x1f00; HIST=0x1d10; J=0x1d00
-ROM=(Path(__file__).resolve().parents[1]/'dist'/'gbunix-0.7.2.gbc').read_bytes()
+ROM=(Path(__file__).resolve().parents[1]/'dist'/'gbunix-0.7.2.1.gbc').read_bytes()
 def decode_rom_records(rom):
  # Rebuild the historical record view for cover checks without changing SRAM.
  records=[]
@@ -93,6 +93,7 @@ def import_file(s,name,data,parent=4):
  try:n=name.encode('ascii')
  except UnicodeEncodeError:raise ValueError('ASCII name required') from None
  if not 1<=len(n)<=11 or any(x<=32 or x>=127 or x==47 for x in n) or name in ('.','..'):raise ValueError('Use 1–11 ASCII filename characters, no spaces or slashes')
+ if parent==255 and name=='rom':raise ValueError('Reserved factory-view anchor')
  if any(record(s,i)[0] and record(s,i)[62]==parent and record(s,i)[:12].split(b'\0')[0]==n for i in range(N)):raise ValueError('Destination already exists')
  slot=next((i for i in range(N) if not record(s,i)[0]),None)
  free=[i for i in range(1,capacity(s)+1) if not s[MAP+i-1]];need=0 if len(data)<=47 else (len(data)+503)//504

@@ -4,7 +4,7 @@ The ROM kernel starts a separate init component after SRAM geometry detection, j
 
 ## Configure the shell
 
-A missing /etc/init.conf selects the verified immutable factory G-Shell record directly, bypassing SRAM shadows. The file is one ASCII line:
+A missing /etc/init.conf selects the effective /usr/bin/gsh, including a compatible writable shadow. The original factory record is verified before its load; shell=factory deliberately bypasses writable shadows. The file is one ASCII line:
 
     shell=factory
 
@@ -30,11 +30,11 @@ Save your work first. Both commands end the entire group, including background j
 
 | In a shell started by init | Result |
 |---|---|
-| restart | Reread /etc/init.conf and launch the selected program. A missing config selects the exact factory G-Shell. |
+| restart | Reread /etc/init.conf and launch the selected program. A missing config selects the effective /usr/bin/gsh. |
 | restart /usr/bin/alt | Launch the installed program once. Leave the persistent configuration untouched. |
 | exit | Return to ROM recovery without launching another program. |
 
-The 37-byte interactive line accommodates 29 bytes after the word restart and a space. A relative path, embedded spaces or control characters fail before teardown. Once a request is accepted, the kernel closes the current group before resolving and loading the next image. A missing or damaged executable therefore leaves you at the ROM prompt. Manual gsh still follows legacy lookup. Reboot with shell=factory or no config to guarantee factory boot. Hold B during the next boot to repair a bad override.
+The 37-byte interactive line accommodates 29 bytes after the word restart and a space. A relative path, embedded spaces or control characters fail before teardown. Once a request is accepted, the kernel closes the current group before resolving and loading the next image. A missing or damaged executable therefore leaves you at the ROM prompt. Manual gsh still follows legacy lookup. Reboot with shell=factory to guarantee factory boot. Hold B during the next boot to repair a bad override.
 
 In a foreground GBTop launched by the supervised shell, select PID 1 and press Select. Press Select again to cancel, or A to confirm. This asks init for a configured restart. The kill operation still rejects PID 1. A shell started manually from ROM recovery has no live init frame.
 
@@ -52,7 +52,7 @@ The init_probe hook currently returns zero: the dock transport/driver does not e
 
 ## Native status API
 
-SDCC call(0), GBX ABI header 4, 93 jump-table entries:
+SDCC call(0), GBX ABI header 4, 94 jump-table entries:
 
     int gb_init_info(unsigned int field);  /* 30ED */
     int gb_init_ready(void);              /* 30F0 */
@@ -70,6 +70,8 @@ See the [handoff engineering report](SHELL-HANDOFF.md) for conditions, cleanup, 
 
 ## Trusted factory recovery
 
-Type recovery at the resident ROM monitor even in SAFE/JFAULT, or configure shell=recovery for a normal boot. The private entry checks the exact factory record (currently /usr/bin/recovery) and a two-byte checksum of the compact loaded GBX before executing. It enters SAFE and disables covered terminal hooks, rejects background attachment, skips the ordinary pending marker, and clears the private CB6E flag on return or recoverable stack abort. The app offers help, ls, cd, pwd, bounded cat and status. Restore the factory boot with restore yes (journaled replacement of /etc/init.conf with shell=factory). A faulted journal refuses writes. Reset to apply. Exit or B+Start returns to the monitor in SAFE; patch normal re-enables ordinary apps when integrity allows.
+Type recovery at the resident ROM monitor even in SAFE/JFAULT, or configure shell=recovery for a normal boot. The private entry checks the exact factory record (currently /usr/bin/recovery) and a two-byte checksum of the compact loaded GBX before executing. It enters SAFE and disables covered terminal hooks, rejects background attachment, skips the ordinary pending marker, and clears the private CB6E flag on return or recoverable stack abort. The app offers help, ls, cd, pwd, bounded cat and status. Restore the factory boot with restore yes (journaled replacement of /etc/init.conf with shell=factory). A faulted journal refuses the configuration write. Use reset erase only if deliberately discarding the entire writable volume. Reboot to apply restore yes. Exit or B+Start returns to the monitor in SAFE; patch normal re-enables ordinary apps when integrity allows.
 
-The legacy repair monitor retains advanced commands and is the fallback for a failed native recovery load. Further relocation is planned alongside the editable namespace: a protected GBUFS factory-only lookup of the recovery entry must ignore overlays; the planned read-only /rom view also exposes the original factory files, while normal system paths and init configuration remain editable and native components are replaceable. The next normal boot must honor an intentional compatible shell update; factory boot remains independent. No old-save migration is required under the alpha policy. See [consolidation](CONSOLIDATION.md).
+The legacy repair monitor retains advanced commands and is the fallback for a failed native recovery load. Further relocation is planned alongside the editable namespace: a protected GBUFS factory-only lookup of the recovery entry must ignore overlays; the read-only /rom view also exposes the original factory files, while normal system paths and init configuration remain editable and native components are replaceable. The next normal boot must honor an intentional compatible shell update; factory boot remains independent. No old-save migration is required under the alpha policy. See [consolidation](CONSOLIDATION.md).
+
+**0.7.2.1 update:** missing init.conf now resolves the editable /usr/bin/gsh, including an installed shadow. Explicit shell=factory still verifies and loads the immutable original; shell=recovery and the trusted ROM-monitor entry bypass ordinary overlays. Recovery accepts reset erase for a confirmed full writable-layer reset. Failed shell launch retains the ROM repair monitor.

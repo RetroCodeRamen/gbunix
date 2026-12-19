@@ -31,12 +31,12 @@ def shell_has(g,text):
  return text.encode() in tiles(g)[40:180]
 with tempfile.TemporaryDirectory() as td:
  rom=Path(td)/'test.gbc'
- shutil.copyfile(P/'dist'/'gbunix-0.7.2.gbc',rom)
- shutil.copyfile(P/'dist'/'gbunix-0.7.2-demo.sav',str(rom)+'.ram')
+ shutil.copyfile(P/'dist'/'gbunix-0.7.2.1.gbc',rom)
+ shutil.copyfile(P/'dist'/'gbunix-0.7.2.1-demo.sav',str(rom)+'.ram')
  g=PyBoy(str(rom),window='null',cgb=True,sound_emulated=False)
  try:
   g.set_emulation_speed(0);boot_recovery(g)
-  wait(g,lambda:tiles(g).startswith(b'GB/UNIX 0.7.2'),'boot')
+  wait(g,lambda:tiles(g).startswith(b'GB/UNIX 0.7.2.1'),'boot')
   g.tick(30,False)
   type_command(g,'cat /proc/meminfo');wait(g,lambda:shell_has(g,'Blocks: 00240') and shell_has(g,'WRAM: 32 KiB'),'live memory')
   g.tick(30,False)
@@ -58,7 +58,7 @@ with tempfile.TemporaryDirectory() as td:
   assert tiles(g)[41:46]==bytes(x|128 for x in b'Hello')
   tap(g,'down');wait(g,lambda:tiles(g)[81:85]==bytes(x|128 for x in b'Exit'),'menu selection')
   tap(g,'a');wait(g,lambda:shell_has(g,'Menu closed.'),'menu exit')
-  assert tiles(g).startswith(b'GB/UNIX 0.7.2')
+  assert tiles(g).startswith(b'GB/UNIX 0.7.2.1')
   g.tick(30,False)
   type_command(g,'procdemo');wait(g,lambda:shell_has(g,'P1: peer exit 7'),'two-task cooperative scheduler')
   assert shell_has(g,'P2: start') and shell_has(g,'P1: reply 43') and shell_has(g,'P2: exit')
@@ -126,7 +126,7 @@ with tempfile.TemporaryDirectory() as td:
  # A fresh emulator process must recover the actual battery save.
  g=PyBoy(str(rom),window='null',cgb=True,sound_emulated=False)
  try:
-  g.set_emulation_speed(0);boot_recovery(g);wait(g,lambda:tiles(g).startswith(b'GB/UNIX 0.7.2'),'reboot')
+  g.set_emulation_speed(0);boot_recovery(g);wait(g,lambda:tiles(g).startswith(b'GB/UNIX 0.7.2.1'),'reboot')
   g.tick(30,False);type_command(g,'cat emutest');wait(g,lambda:shell_has(g,'hello'),'persisted file')
   g.tick(30,False);type_command(g,'cat note');wait(g,lambda:shell_has(g,'ab'),'persisted editor file')
  finally:g.stop(save=False)

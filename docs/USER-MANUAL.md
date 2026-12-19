@@ -1,6 +1,6 @@
 # GB/UNIX User Manual
 
-**Edition 1 · Alpha v0.7.2 · Game Boy Color**
+**Edition 1 · Alpha v0.7.2.1 · Game Boy Color**
 
 GB/UNIX is an original native, Unix-inspired operating system for the Game Boy Color, not Linux or a desktop simulator. This manual describes the released software. Keep backups: this is experimental alpha software.
 
@@ -21,7 +21,7 @@ GB/UNIX is an original native, Unix-inspired operating system for the Game Boy C
 
 ## 1. Getting started
 
-Download from the [release page](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.7.2). Choose the standard .gbc file for normal 128 KiB-header operation, or -32k.gbc for flashcarts requiring a 32 KiB save header. Both contain the same OS and 49 factory GBX programs. The 256 KiB ROM requires CGB mode and compatible MBC5 ROM and battery-save mapping.
+Download from the [release page](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.7.2.1). Choose the standard .gbc file for normal 128 KiB-header operation, or -32k.gbc for flashcarts requiring a 32 KiB save header. Both contain the same OS and 49 factory GBX programs. The 256 KiB ROM requires CGB mode and compatible MBC5 ROM and battery-save mapping.
 
 **Emulator:** select Game Boy Color mode and load the ROM with a fresh battery save. The optional demo and full saves are 128 KiB raw battery images, not emulator save states; use only with full geometry. Close the emulator before replacing a save. Match its battery filename (often ROM basename + .sav; some use .ram). Never reuse emulator snapshots with a different ROM.
 
@@ -218,7 +218,7 @@ The offline tool can explicitly migrate intact old v8/v9 ordinary files to a new
 
 | Boot action | Result |
 |---|---|
-| Normal | Init selects configured shell or the verified factory G-Shell record (ignoring shadows) |
+| Normal | Init selects configured shell or effective /usr/bin/gsh; shell=factory bypasses shadows |
 | Hold B at power-on | Skip automatic native shell for this boot |
 | Hold Start + Select at power-on | Factory mode, ordinary native execution and covers blocked; reserved recovery command allowed |
 | G-Shell exit or B+Start | Return to ROM recovery |
@@ -366,3 +366,17 @@ Current alpha: 37-character command input, 32 output rows and 32 root-history en
 - [Developer SDK](../c_sdk/README.md) — compile and install native apps.
 - [Roadmap](ROADMAP.md) — planned capabilities and acceptance gates.
 - [Hardware diagnostics](HARDWARE-TEST.md) — test procedure and report codes.
+
+## Factory view and system updates (0.7.2.1)
+
+GBUFS is the editable filesystem. It reads unchanged files directly from ROM, without consuming SRAM. Type `ls /rom` or `cd /rom/usr/bin` to browse the original factory files. `cat /rom/boot/version` always shows the ROM build's version. The view is read-only, including relative paths; it omits live virtual device/process contents. Normal paths such as /boot, /bin, /lib and /usr/bin can contain writable files.
+
+To update an existing native component with a compatible GBX already staged in /home:
+
+    install stage /usr/bin/gsh
+
+The installer verifies the GBX header, file length, mode and bank layout; it consumes the stage only on successful atomic publication. The running executable is not modified. Restart or reboot to activate the new shell. For byte-for-byte data replacement, `install -r stage /boot/version` explicitly skips GBX validation. To copy the original file into writable storage, use `sdcp /rom/usr/bin/gsh stage`. A failed or refused publication preserves the staged source. Close descriptors, stop background jobs, and install without piping or redirection.
+
+If an update fails, boot with the manual recovery chord, type `recovery` in the ROM monitor, and use `restore yes` to select the immutable factory G-Shell on the next boot. `reset erase` in verified recovery resets ALL writable files, settings and overlays, including invalid journals; `reset` alone displays a warning. It reboots to the original factory filesystem. It is not secure data erasure. Do not use it on a save you wish to retain.
+
+Full writable overlay deletion (tombstones), rename of untouched factory files and directories, and automatic copy-on-write editing are still under development. Staged replacement is available today.

@@ -4,8 +4,9 @@ def build_console_core(g):
  globals().update(g)
  # Fixed ROM. Restore the console without changing IME or touching VBK.
  label('gfx_console'); ldhget(0x40); emit(0xe6,0xf5); ldhput(0x40); ret()
- # Copy 20 columns x 18 rows into 32-column hardware map, wait while PPU mode 3.
- label('render'); hl(SCREEN); de(0x9800); emit(0x06,SCREEN_ROWS); label('renderrow'); emit(0x0e,COLS); label('rendercol'); label('vrwait'); ldhget(0x41); emit(0xe6,3); cp(2); jnc('vrwait'); emit(0x2a,0x12,0x13,0x0d); jnz('rendercol'); emit(0x7b,0xc6,12,0x5f,0x7a,0xce,0,0x57,0x05); jnz('renderrow'); ret()
+ # Copy one bounded row at a time with interrupt sources masked. Keep IME
+ # unchanged, preserve IE and pending IF; the timer can run between rows.
+ label('render'); hl(SCREEN); de(0x9800); emit(0x06,SCREEN_ROWS); label('renderrow'); ldhget(0xff); emit(0xf5); zero(); ldhput(0xff); emit(0x0e,COLS); label('rendercol'); label('vrwait'); ldhget(0x41); emit(0xe6,3); cp(2); jnc('vrwait'); emit(0x2a,0x12,0x13,0x0d); jnz('rendercol'); emit(0xf1); ldhput(0xff); emit(0x7b,0xc6,12,0x5f,0x7a,0xce,0,0x57,0x05); jnz('renderrow'); ret()
  # 32-line output buffer, 7 visible lines. Opt-in session ring retains output.
  label('clearout'); zero(); put(OUT); put(ROW); put(VIEW); put(CONSOLE_HEAD); hl(SCROLL); bc(COLS*OUTPUT_ROWS); label('outclearloop'); ld(32); emit(0x22,0x0b,0x78,0xb1); jnz('outclearloop'); ret()
  # A=row, HL=scroll row address; B preserved.

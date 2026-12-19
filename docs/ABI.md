@@ -1,12 +1,12 @@
 # GB/UNIX native ABI — current reference
 
-**Release v0.7.2 · GBX ABI 4 · 93 fixed jump-table entries · GBUFS 10**
+**Release v0.7.2.1 · GBX ABI 4 · 94 fixed jump-table entries · GBUFS 10**
 
 This is the original GB/UNIX ABI, not Unix/FUZIX binary compatibility. Prior alpha contracts are preserved in [ABI history](ABI-HISTORY.md). The current source, headers and tagged binary are authoritative; compatibility before 1.0 is not guaranteed.
 
 ## Calling conventions
 
-Native code executes on SM83 at normal CGB speed. CALL a fixed three-byte JP slot at 3000–3114. Raw assembly arguments are register-based; carry signals errors unless noted. File/byte operations usually return A=FF with carry set on failure, and A with carry clear on success (FF can be valid). Registers and flags are volatile unless documented. SDCC uses --sdcccall 0: stack arguments are 16-bit words, first at SP+2, result in DE, -1 denotes error unless specified. The compiler runtime supplies the bridge at D010/D020/D030 for gb_puts/gb_putc/gb_getchar. See [SDK](../c_sdk/README.md) for the public C headers.
+Native code executes on SM83 at normal CGB speed. CALL a fixed three-byte JP slot at 3000–3117. Raw assembly arguments are register-based; carry signals errors unless noted. File/byte operations usually return A=FF with carry set on failure, and A with carry clear on success (FF can be valid). Registers and flags are volatile unless documented. SDCC uses --sdcccall 0: stack arguments are 16-bit words, first at SP+2, result in DE, -1 denotes error unless specified. The compiler runtime supplies the bridge at D010/D020/D030 for gb_puts/gb_putc/gb_getchar. See [SDK](../c_sdk/README.md) for the public C headers.
 
 Kernel calls expect SRAM enabled and mapped to bank zero, ROM bank 1 mapped at 4000–7FFF, a valid stack, and correct WRAM arena. Do not directly manipulate mapper or interrupt state, invoke OS calls from interrupts, or rely on pointer validation. No hardware isolation. Calls are synchronous; some block and explicitly schedule other tasks. Keep fixed stack within CF00–CFFF, including call frames and IRQ headroom. Internal bank-15 services add one return address (two bytes) and transient register saves; the fixed public ABI and calling convention are unchanged. Large buffers should be static in D000–DFFF.
 
@@ -130,6 +130,7 @@ The complete address map below uses current source labels. All numeric addresses
 | 310E | sd_tile_row | gb_tile_row(y,x,count,cells) | 0 / -1 |
 | 3111 | sd_gfx_show | gb_gfx_show(page) | 0 / -1 |
 | 3114 | sd_pointer | gb_pointer(x,y) | held joypad mask, -1 on failure |
+| 3117 | sd_factory_reset | gb_factory_reset(0x4652) | nonreturning reboot, -1 if refused |
 
 ## Graphics
 
@@ -143,7 +144,7 @@ gb_init_switch takes a 16-bit action and a 16-bit path pointer. Action 0 queries
 
 - VFS IDs: writable 0–111, legacy ROM/virtual 112–175, factory archive 176–233, root 255. IDs are not durable handles. Four raw descriptors 0–3 per task; C runtime reserves streams 0/1/2 and maps raw descriptors to 3–6. Raw reads/writes at most 255 bytes; C runtime chunks larger requests. Partial writes and EOF are meaningful; no implicit NUL. Seek unsigned 16-bit absolute at or below EOF. No sparse files. Create opens existing or creates; truncate is separate. ROM is read-only; invalid journal blocks mutation. [GBUFS](GBUFS.md) describes layout and limits.
 - gb_replace_if accepts five 16-bit arguments under SDCC call 0. Path and buffers must remain valid in caller-accessible WRAM. The new length is 0–224. Expected length FFFF requires a missing file, FFFE allows either state, and 0–224 requires identical existing bytes. Return 0 on success, -2 for block exhaustion, -3 for comparison conflict and -1 for other errors. The gb_replace macro selects FFFE. No yield occurs. Existing descriptors retain record IDs and byte offsets. See [recovery and limits](DURABILITY.md).
-- gb_raw_canwrite distinguishes writable files/devices, read-only nodes and unresolved paths. Prefer it over hard-coded record ID tests. gb_publish requires distinct existing writable ordinary files, all descriptors closed, no active group; consumes temp, replaces target content but preserves target name/parent. Does not validate GBX or create a missing target.
+- gb_raw_canwrite distinguishes writable files/devices, read-only nodes and unresolved paths. Prefer it over hard-coded record ID tests. gb_publish consumes a complete ordinary staged file and replaces an existing writable file or an ordinary factory file at its canonical path. It does not create missing targets or validate GBX contents. Both paths must differ, every active descriptor must be closed, and group callers must own the foreground terminal with no background attachment or stream route. First shadows reuse the source record (A7 redo journal). Existing writable targets retain their record ID (A5 journal). /rom and virtual files are not mutable targets. gb_factory_reset accepts magic 4652 only from the verified active native recovery entry, invalidates SRAM metadata, and reboots without returning. It does not securely erase unused data blocks.
 - gb_rom_read: bank 0 through declared ROM count minus one (9-bit MBC5), offset 0–16383, count 0–255. Crosses at most one bank; rejects beyond-ROM before copying. Buffer wholly within current D000–DFFF arena. Restores ROM bank 1.
 - Bank copy: offset 0–4095, count 0–255, offset+count <=4096, buffer in current D000–DFFF arena. No automatic crossing. Standalone leases banks 2–6 excluding code; group leases 5,4,3,2 if vacant and unleased. Multiple leases, owner-only access, zeroed on allocation and reclaimed at exit. See [memory](MEMORY.md).
 - mem_info fields 0–7 give bank roles: 0 free, 1 kernel, 2 code, 3 workspace, 4 context, 5 hook, 6 task, 7 shell, 8 reserved. Fields 8/10/11/12 give owners of banks 5/2/3/4 (0 none); 9 gives current stack margin SP−CF00 or -1, not a watermark. Field 13 is invalid. Field 14 reports estimated global peak depth since boot in bytes. Field 15 returns max(0, SP−CF0A) within CF00–CFFF, otherwise -1. Both measurements include the query frame where applicable. See [stack contract](STACK-SAFETY.md). Physical availability differs from launch eligibility.
@@ -198,4 +199,4 @@ dir_next(dir,start,entry) requires 13 writable bytes. The iterator copies a visi
 
 ## Planned ABI evaluation
 
-The [consolidation plan](DESIGN-DIRECTION.md) evaluated a numbered syscall entry, potentially a fixed-bank RST vector, against the current jump table and SDCC bridges. Measured v0.7.2 prototype: a projected 70-byte table saving, same call-site size, 2,048 calls in 12 vs 10 PyBoy frames. Retain ABI 4 and all 93 slots. See [results](CONSOLIDATION.md). A new ABI requires measured benefit, invalid-number/stack/interrupt/mapper and blocking-call tests, rebuilt SDK and factory executables, version checks, and updated compiled metadata.
+The [consolidation plan](DESIGN-DIRECTION.md) evaluated a numbered syscall entry, potentially a fixed-bank RST vector, against the current jump table and SDCC bridges. Measured v0.7.2 prototype: a projected 70-byte table saving, same call-site size, 2,048 calls in 12 vs 10 PyBoy frames. Retain ABI 4 and the append-only jump table. See [results](CONSOLIDATION.md). A new ABI requires measured benefit, invalid-number/stack/interrupt/mapper and blocking-call tests, rebuilt SDK and factory executables, version checks, and updated compiled metadata.

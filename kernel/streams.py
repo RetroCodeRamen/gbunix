@@ -14,7 +14,7 @@ def build_streams(g):
     # Kernel builder exports COUNT for directory lookup. Keep stream fields local.
     ring_count=COUNT
     for name in ('hl','bc','emit','zero','put','get','de','ld','label','call','jp','jz','jnz',
-                 'jc','jnc','cp','ret','FDS','ROOT','TOTAL','PARENT','IDX','CWD'):
+                 'jc','jnc','cp','ret','FDS','ROOT','VIEW_TOTAL','PARENT','IDX','CWD'):
         globals()[name]=g[name]
     directory_count=g['COUNT']
     label('stream_reset')
@@ -127,9 +127,9 @@ def build_streams(g):
     label('sd_dirnext')
     hl(2); emit(0x39,0x2a,0x47,0x2a,0xb7); jnz('dir_parent')
     emit(0x2a,0x4f,0x7e,0xb7); jnz('sd_fail')
-    emit(0x78); cp(ROOT); jz('dir_valid'); cp(TOTAL); jnc('sd_fail')
+    emit(0x78); cp(ROOT); jz('dir_valid'); cp(VIEW_TOTAL); jnc('sd_fail')
     label('dir_valid'); put(PARENT); call('type'); cp(2); jnz('dir_bad')
-    emit(0x79); cp(TOTAL); jnc('sd_fail'); put(IDX)
+    emit(0x79); cp(VIEW_TOTAL); jnc('sd_fail'); put(IDX)
     ld(255); put(directory_count); call('lsloop'); jc('sd_fail')
     call('dir_copy'); emit(0xd5); get(IDX); call('type'); emit(0xd1); cp(2); jnz('dir_done')
     # copyz advances DE beyond the terminator.
@@ -139,7 +139,7 @@ def build_streams(g):
     label('dir_parent'); cp(255); jnz('sd_fail'); emit(0x78); cp(255); jnz('sd_fail')
     emit(0x2a,0x47,0x7e,0xb7); jnz('sd_fail')
     emit(0x78); cp(ROOT); jnz('dir_ancestor'); get(CWD)
-    label('dir_ancestor'); cp(TOTAL); jnc('sd_fail'); put(IDX)
+    label('dir_ancestor'); cp(VIEW_TOTAL); jnc('sd_fail'); put(IDX)
     call('record'); call('dir_copy'); get(IDX); call('parentof'); emit(0xb7); jp('sd_result')
     label('dir_copy'); emit(0xe5); hl(10); emit(0x39,0x2a,0x5f,0x56,0xe1); jp('copyz')
 

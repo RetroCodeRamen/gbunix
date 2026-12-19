@@ -1,0 +1,59 @@
+{
+  "ls /usr/bin": {
+    "instructions": 120465,
+    "snapshot_written": 0,
+    "snapshot_read": 0,
+    "wram_map_writes": 2,
+    "peak_stack_bytes": 47,
+    "records_before": 1,
+    "records_after": 1,
+    "blocks_before": 0,
+    "blocks_after": 0,
+    "output": "pwd\nsh\nsort\ndesk\npaint\nrecovery\ninstall"
+  },
+  "ls /rom/usr/bin": {
+    "instructions": 69230,
+    "snapshot_written": 0,
+    "snapshot_read": 0,
+    "wram_map_writes": 2,
+    "peak_stack_bytes": 47,
+    "records_before": 1,
+    "records_after": 1,
+    "blocks_before": 0,
+    "blocks_after": 0,
+    "output": "pwd\nsh\nsort\ndesk\npaint\nrecovery\ninstall"
+  },
+  "sdcp /rom/usr/bin/gsh stage": {
+    "instructions": 242428,
+    "snapshot_written": 41,
+    "snapshot_read": 41,
+    "wram_map_writes": 13,
+    "peak_stack_bytes": 69,
+    "records_before": 1,
+    "records_after": 2,
+    "blocks_before": 0,
+    "blocks_after": 7,
+    "output": "desk\npaint\nrecovery\ninstall\n> sdcp /rom/usr/bin/\ngsh stage\nCopied."
+  },
+  "install stage /usr/bin/gsh": {
+    "instructions": 626711,
+    "snapshot_written": 41,
+    "snapshot_read": 41,
+    "wram_map_writes": 15,
+    "peak_stack_bytes": 53,
+    "records_before": 2,
+    "records_after": 2,
+    "blocks_before": 7,
+    "blocks_after": 7,
+    "output": "install\n> sdcp /rom/usr/bin/\ngsh stage\nCopied.\n> install stage /usr\n/bin/gsh\nInstalled"
+  },
+  "factory reset to ROM monitor": {
+    "instructions": 126740,
+    "snapshot_written": 0,
+    "snapshot_read": 0,
+    "wram_map_writes": 1,
+    "peak_stack_bytes": 32,
+    "records_after": 1,
+    "blocks_after": 0
+  }
+}

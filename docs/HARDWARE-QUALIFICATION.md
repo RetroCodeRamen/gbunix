@@ -1,4 +1,4 @@
-# GB/UNIX v0.7.1 hardware qualification
+# GB/UNIX v0.7.2 hardware qualification
 
 This is a disposable test kit. Back up the cartridge and saves first. Use a new folder and a fresh copy of the kit for each trial. Never overwrite an existing save, including a previous GBUQ trial. Leave the flashcart firmware unchanged.
 
@@ -52,3 +52,5 @@ Record each trial in the following form.
 | Restart, recovery, GBTop, editing and persistence | |
 | Save SHA-256 and host result | |
 | Reproduction steps and photos for failures | |
+
+Test trusted factory recovery on a fresh disposable save: exit to the ROM monitor, type recovery, verify help/status and cat /boot/version, type restore yes, exit and cold boot normally. Repeat after Start + Select factory mode. Never interrupt a write or alter flashcart firmware.

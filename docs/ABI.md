@@ -1,6 +1,6 @@
 # GB/UNIX native ABI — current reference
 
-**Release v0.7.1 · GBX ABI 4 · 93 fixed jump-table entries · GBUFS 10**
+**Release v0.7.2 · GBX ABI 4 · 93 fixed jump-table entries · GBUFS 10**
 
 This is the original GB/UNIX ABI, not Unix/FUZIX binary compatibility. Prior alpha contracts are preserved in [ABI history](ABI-HISTORY.md). The current source, headers and tagged binary are authoritative; compatibility before 1.0 is not guaranteed.
 
@@ -141,7 +141,7 @@ gb_init_switch takes a 16-bit action and a 16-bit path pointer. Action 0 queries
 
 ## File and memory contracts
 
-- VFS IDs: writable 0–111, legacy ROM/virtual 112–175, factory archive 176–232, root 255. IDs are not durable handles. Four raw descriptors 0–3 per task; C runtime reserves streams 0/1/2 and maps raw descriptors to 3–6. Raw reads/writes at most 255 bytes; C runtime chunks larger requests. Partial writes and EOF are meaningful; no implicit NUL. Seek unsigned 16-bit absolute at or below EOF. No sparse files. Create opens existing or creates; truncate is separate. ROM is read-only; invalid journal blocks mutation. [GBUFS](GBUFS.md) describes layout and limits.
+- VFS IDs: writable 0–111, legacy ROM/virtual 112–175, factory archive 176–233, root 255. IDs are not durable handles. Four raw descriptors 0–3 per task; C runtime reserves streams 0/1/2 and maps raw descriptors to 3–6. Raw reads/writes at most 255 bytes; C runtime chunks larger requests. Partial writes and EOF are meaningful; no implicit NUL. Seek unsigned 16-bit absolute at or below EOF. No sparse files. Create opens existing or creates; truncate is separate. ROM is read-only; invalid journal blocks mutation. [GBUFS](GBUFS.md) describes layout and limits.
 - gb_replace_if accepts five 16-bit arguments under SDCC call 0. Path and buffers must remain valid in caller-accessible WRAM. The new length is 0–224. Expected length FFFF requires a missing file, FFFE allows either state, and 0–224 requires identical existing bytes. Return 0 on success, -2 for block exhaustion, -3 for comparison conflict and -1 for other errors. The gb_replace macro selects FFFE. No yield occurs. Existing descriptors retain record IDs and byte offsets. See [recovery and limits](DURABILITY.md).
 - gb_raw_canwrite distinguishes writable files/devices, read-only nodes and unresolved paths. Prefer it over hard-coded record ID tests. gb_publish requires distinct existing writable ordinary files, all descriptors closed, no active group; consumes temp, replaces target content but preserves target name/parent. Does not validate GBX or create a missing target.
 - gb_rom_read: bank 0 through declared ROM count minus one (9-bit MBC5), offset 0–16383, count 0–255. Crosses at most one bank; rejects beyond-ROM before copying. Buffer wholly within current D000–DFFF arena. Restores ROM bank 1.
@@ -198,4 +198,4 @@ dir_next(dir,start,entry) requires 13 writable bytes. The iterator copies a visi
 
 ## Planned ABI evaluation
 
-The [consolidation plan](DESIGN-DIRECTION.md) will measure a numbered syscall entry, potentially a fixed-bank RST vector, against the current jump table and SDCC bridges. No numbering, vector, calling-convention or ABI change is adopted yet. A new ABI requires measured benefit, invalid-number/stack/interrupt/mapper and blocking-call tests, rebuilt SDK and factory executables, version checks, and updated compiled metadata.
+The [consolidation plan](DESIGN-DIRECTION.md) evaluated a numbered syscall entry, potentially a fixed-bank RST vector, against the current jump table and SDCC bridges. Measured v0.7.2 prototype: a projected 70-byte table saving, same call-site size, 2,048 calls in 12 vs 10 PyBoy frames. Retain ABI 4 and all 93 slots. See [results](CONSOLIDATION.md). A new ABI requires measured benefit, invalid-number/stack/interrupt/mapper and blocking-call tests, rebuilt SDK and factory executables, version checks, and updated compiled metadata.

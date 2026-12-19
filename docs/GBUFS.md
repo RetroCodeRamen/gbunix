@@ -268,12 +268,12 @@ Examples from the repository root:
 ```sh
 python3 -m tools.save_tool check dist/gbunix-0.6.5-demo.sav
 python3 -m tools.save_tool import dist/gbunix-0.6.5-demo.sav hello.c hello.c new.sav
-python3 -m tools.save_tool import dist/gbunix-0.6.5-demo.sav hello.gbx hello new.sav --bin
+python3 -m tools.save_tool import dist/gbunix-0.7.2-demo.sav hello.gbx hello new.sav --local-bin
 python3 -m tools.save_tool migrate-v9 old.sav converted.sav
 python3 -m tools.save_tool migrate-v8 old.sav converted.sav
 ```
 
-The import and migration commands create new output files exclusively; they do not overwrite the input or an existing output. The normal importer targets /home; --bin targets /usr/bin. Migration converts intact ordinary v8/v9 volumes into v10, remapping legacy parent IDs for v8 and compacting small chains. Pending recovery, cover/history revisions and corrupt inputs are refused. Preserve the original ROM and save for recovery. Do not manually change the format byte to force compatibility.
+The import and migration commands create new output files exclusively; they do not overwrite the input or an existing output. The normal importer targets /home; --local-bin creates ordinary /usr/local/bin directories if missing and installs there on a new image. --bin retains legacy /usr/bin behavior. Migration converts intact ordinary v8/v9 volumes into v10, remapping legacy parent IDs for v8 and compacting small chains. Pending recovery, cover/history revisions and corrupt inputs are refused. Preserve the original ROM and save for recovery. Do not manually change the format byte to force compatibility.
 
 The checker is not a standalone filesystem driver independent of the GB/UNIX release yet. Its current implementation loads the matching ROM to interpret immutable records. A desktop image editor, extractor, independent formatter and repair utility are possible future tools.
 
@@ -297,4 +297,4 @@ Byte 6 of the v10 metadata header is now a capacity marker: 00 means the full 24
 
 ## Planned namespace and storage work
 
-The [agreed design direction](DESIGN-DIRECTION.md) targets immutable factory paths and explicit /usr/local/bin installations with user-first G-Shell PATH lookup. Existing v10 covers and shadows remain part of the current format until a tested, non-destructive migration. Unified copy-on-write/transactional storage is planned for ordinary mutations as well as publication; a durable transaction boundary, capacity constraints, fault model and migration must be proven before replacing the existing journals. Do not interpret this as a new on-disk format or crash-safety guarantee for v10.
+The [agreed design direction](DESIGN-DIRECTION.md) targets immutable factory paths; v0.7.2 implements explicit /usr/local/bin installations and user-first G-Shell and sh lookup. Existing v10 covers and shadows remain part of the current format until a tested, non-destructive migration. Unified copy-on-write/transactional storage is planned for ordinary mutations as well as publication; a durable transaction boundary, capacity constraints, fault model and migration must be proven before replacing the existing journals. Do not interpret this as a new on-disk format or crash-safety guarantee for v10.

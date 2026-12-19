@@ -3,6 +3,7 @@
 #include "process.h"
 #include "streams.h"
 #include "shell_args.h"
+#include "shell_path.h"
 #include <unistd.h>
 #include <stdio.h>
 #include <string.h>
@@ -17,18 +18,13 @@ static char *trim(char *s){
     return skip(s);
 }
 static int stage(char *s,unsigned char i){
-    char *p,*d=path[i]; unsigned char slash=0;
+    char *p;
     s=trim(s);if(!*s)return 0;
     p=s;
-    while(*p && *p!=' '){if(*p=='/')slash=1;++p;}
+    while(*p && *p!=' ')++p;
     if(*p)*p++=0;
     arg[i]=skip(p);
-    if(!slash){
-        if(strlen(s)>11)return 0;
-        const char *prefix="/usr/bin/";while(*prefix)*d++=*prefix++;
-    }
-    while((*d++=*s++));
-    return 1;
+    return shell_path(s,path[i]);
 }
 static int parse(void){
     char *p=line,*q; unsigned char op;
@@ -83,7 +79,7 @@ static int run(void){
         if(!strcmp(path[0],"/usr/bin/cd"))return chdir(*arg[0]?arg[0]:"/home")?2:0;
         if(!strcmp(path[0],"/usr/bin/mkdir"))return mkdir(arg[0])?2:0;
     }
-    if(!strcmp(path[0],"/usr/bin/sh") || (right && !strcmp(path[1],"/usr/bin/sh")))goto fail;
+    if(!strcmp(path[0],"/usr/bin/sh") || !strcmp(path[0],"/usr/local/bin/sh") || (right && (!strcmp(path[1],"/usr/bin/sh") || !strcmp(path[1],"/usr/local/bin/sh"))))goto fail;
     if(in){
         if(gb_raw_resolve(in)==gb_raw_resolve("/dev/zero"))goto fail;
         r=gb_raw_open(in);if(r<0)goto fail;

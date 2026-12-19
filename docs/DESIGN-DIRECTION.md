@@ -1,6 +1,6 @@
 # GB/UNIX — agreed design direction (after v0.7.1)
 
-Status: **planned**, agreed after review of the pre-0.7.1 architecture and subsequent discussion. This is a roadmap decision, not a claim that the release implements these changes. [Roadmap](ROADMAP.md) orders the work; the current specifications and v0.7.1 release still describe the existing ABI, storage and recovery system.
+Status: agreed direction; [consolidation phase 1](CONSOLIDATION.md) ships native recovery, immutable default boot, local PATH and a measured ABI evaluation in v0.7.2. Remaining migration, full monitor removal, input and storage work is planned. [Roadmap](ROADMAP.md) orders the work; the current specifications and v0.7.2 release describe the existing ABI, storage and recovery system.
 
 ## Principles
 
@@ -10,7 +10,7 @@ Status: **planned**, agreed after review of the pre-0.7.1 architecture and subse
 - Offline operation is mandatory; the dock is optional. Preserve user data and historical release tags. Alpha ABI and on-disk formats may change with a documented migration; do not change flashcart firmware.
 - Treat ROM, WRAM, SRAM, stack and CPU/frame budgets as measured constraints. Consolidate before adding more kernel features. A proposed simplification is not a win until it passes regressions and resource/performance measurement.
 
-## 1. Kernel consolidation (next maintenance release)
+## 1. Kernel consolidation (staged across maintenance releases)
 
 ### Native factory recovery
 

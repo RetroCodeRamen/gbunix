@@ -9,7 +9,7 @@ sys.path.insert(0,str(ROOT))
 from tools.save_tool import inspect,record,N,ROMRECS
 def main():
  p=argparse.ArgumentParser(description=__doc__)
- p.add_argument('--version',default='0.7.1')
+ p.add_argument('--version',default='0.7.2')
  args=p.parse_args()
  rom=(ROOT/'dist'/f'gbunix-{args.version}.gbc').read_bytes()
  assert len(rom)==(32768<<rom[0x148]) and rom[0x147]==0x1b and rom[0x149]==4
@@ -25,6 +25,7 @@ def main():
                        graphics_attribute_bytes=1024,graphics_visible_cells=360,
                        graphics_fixed_wram_bytes=0)
  report['wram']['banked_services_fixed_bytes']=0
+ report['wram']['trusted_recovery_fixed_bytes']=1
  report['wram'].update(pipe_buffer_bytes=64,stream_metadata_bytes=19,stream_input_cache_bytes=32,emergency_chord_bytes=1,stack_check_fixed_bytes=5,stack_guard_bytes=4,
                      timer_frame_bytes=6,stack_non_irq_budget_bytes=246,
                      stack_integrity_bytes_inside_each_context=2)

@@ -2,6 +2,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from tests.test import CPU,sym
+from tools.benchmark_maintenance import Bench
 from tools.save_tool import import_file,inspect
 from c_sdk.sdcc_build import build
 from c_sdk.process_sdk import pack_leader
@@ -11,7 +12,12 @@ compiler=sys.argv[1] if len(sys.argv)>1 else 'sdcc'
 def blank():return CPU().boot().sram
 def config(s,data):return import_file(s,'init.conf',data,115)
 def recover(s,reason,buttons=0,exitcode=255):
- c=CPU(s);c.buttons=buttons;c.until(sym['main'],maxsteps=4000000)
+ c=Bench(s);c.buttons=buttons
+ if reason==4:
+  c.until(sym['stdin_poll'],maxsteps=6000000)
+  assert c.text()=='Factory recovery\nhelp / exit'
+  c.submit('exit','main')
+ else:c.until(sym['main'],maxsteps=4000000)
  assert c.m[INIT_REASON]==reason,(reason,c.m[INIT_REASON],c.text())
  assert c.m[INIT_EXIT]==exitcode and c.m[INIT_CAPS]==c.m[INIT_LAYOUT]==0
  assert not c.m[GROUP_ACTIVE] and not c.m[TERMINAL_PID]
@@ -55,10 +61,16 @@ int main(void){
  app=pack_leader(build(f,compiler))
  s=import_file(blank(),'alt',app,117)
  recover(config(s,b'shell=/usr/bin/alt\r\n'),7,exitcode=42)
- recover(import_file(blank(),'gsh',app,117),7,exitcode=42)
+ shadow=import_file(blank(),'gsh',app,117)
+ c=CPU(shadow);c.until(sym['stdin_poll'],maxsteps=6000000)
+ assert c.text().startswith('G-Shell ready.')
+ recover(config(shadow,b'shell=/usr/bin/gsh'),7,exitcode=42)
  for bad in (b'NOT GBX',app[:-1],app+b'X'):
-  recover(import_file(blank(),'gsh',bad,117),6)
+  shadow=import_file(blank(),'gsh',bad,117)
+  c=CPU(shadow);c.until(sym['stdin_poll'],maxsteps=6000000)
+  assert c.m[INIT_READY]==1
+  recover(config(shadow,b'shell=/usr/bin/gsh'),6)
 c=CPU().boot()
 for flags in (0,1,2,3,4,7,31):
  c.r[7]=flags;c.runfunc('init_layout_select');assert c.r[7]==int(flags&3==3)
-print('PASS: automatic G-Shell, no init slot, config path and CRLF, alternate shell, default override, malformed config/image, missing shell, exit status, reset and manual safe recovery, capability contract.')
+print('PASS: automatic G-Shell, no init slot, config path and CRLF, alternate shell, immutable default, explicit override, malformed config/image, missing shell, exit status, reset and manual safe recovery, capability contract.')

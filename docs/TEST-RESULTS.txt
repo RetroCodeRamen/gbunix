@@ -290,3 +290,100 @@ Nested stack peaks were 218 harness bytes and 216 PyBoy sampled bytes.
 93 jump slots and 57 program records verified against compiled output.
 The independent rebuild matched all 58 app/hook files and 11 dist outputs.
 Physical pointer timing and visibility remain unverified. See DESK.md.
+
+=== 0.7.2 kernel consolidation phase 1 ===
+73 modules passed; test_resources serial retry after host fork failure, qualification retry after copying QA fixture.
+test: PASS
+test_043: PASS
+test_background: PASS
+test_banked: PASS
+test_bankhooks: PASS
+test_blocking: PASS
+test_c: PASS
+test_cbank: PASS
+test_chains: PASS
+test_compact: PASS
+test_console_readline: PASS
+test_console_service: PASS
+test_console_session: PASS
+test_console_session_pyboy: PASS
+test_covers: PASS
+test_dense: PASS
+test_durability: PASS
+test_editor: PASS
+test_editor_pyboy: PASS
+test_factory_recovery: PASS
+test_format: PASS
+test_four: PASS
+test_gbtop_pyboy: PASS
+test_graphics: PASS
+test_graphics_pyboy: PASS
+test_gsh: PASS
+test_gsh_pyboy: PASS
+test_handoff: PASS
+test_history: PASS
+test_hwtest: PASS
+test_init: PASS
+test_init_pyboy: PASS
+test_inline_publish: PASS
+test_libc043: PASS
+test_lifecycle: PASS
+test_lookup: PASS
+test_maintenance: PASS
+test_native: PASS
+test_paint_storage: PASS
+test_processes: PASS
+test_pyboy: PASS
+test_qualification: PASS (serial retry)
+test_relax: PASS
+test_replace: PASS
+test_replace_pyboy: PASS
+test_resources: PASS (serial retry)
+test_rombank: PASS
+test_romfs: PASS
+test_save_tool: PASS
+test_scheduler: PASS
+test_scheduler_pyboy: PASS
+test_sdcc_bridge: PASS
+test_sdcc_fs: PASS
+test_sdcc_real: PASS
+test_sdcc_runtime: PASS
+test_services: PASS
+test_services_pyboy: PASS
+test_slice: PASS
+test_spawn: PASS
+test_sram32: PASS
+test_sram_capacity: PASS
+test_sram_probe: PASS
+test_stack: PASS
+test_stack_pyboy: PASS
+test_state: PASS
+test_stdio: PASS
+test_storage_v9: PASS
+test_storcheck: PASS
+test_streams: PASS
+test_streams_pyboy: PASS
+test_supervision: PASS
+test_terminal: PASS
+test_virtualfs: PASS
+PyBoy qualification: 12 cycles/profile, 24 total, 192 rounds, 2520 launches, 7104 stream blocks, stable 11 used data blocks after each cycle.
+
+--- test_factory_recovery ---
+PASS: immutable default and trusted recovery despite writable shadow; corrupt index/payload; faulted journal immutability; bounded reads, restore/exit, explicit local install and both shell PATH resolvers.
+
+--- test_stack ---
+Nested sleep/yield peak 218 bytes. Saved and restored 11926 11926
+PASS: preflight, checksums, bounds, recovery, peak, IRQ headroom and mapped fail-stop.
+
+--- test_stack_pyboy ---
+PASS: real CGB timer, native deep/shallow tasks and ROM recovery. {'stack_irq_check': 47, 'stack_restore': 97} sampled depth 216
+
+--- test_hwtest ---
+PASS 11 FAIL 00
+PASS 10 FAIL 00
+PASS: normal ROM boots without a supplied save, shell-launched hwtest passes 11 automatic and 2 simulated interactive checks, returns to shell, normal app works, repeat reports occupied pool honestly and leaves valid GBUFS.
+
+--- test_init_pyboy ---
+PASS: PyBoy 128 KiB auto boot, ready power cycle, persistent config, missing shell fallback, manual recovery and relaunch.
+PASS: PyBoy -32k auto boot, ready power cycle, persistent config, missing shell fallback, manual recovery and relaunch.
+Independent source rebuild: 70 identical files. verify_reference: 93 ABI slots, 58 compiled factory executables. Physical acceptance pending.

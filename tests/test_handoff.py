@@ -55,7 +55,11 @@ assert boot(bytearray(c.sram),'main').m[INIT_REASON]==8
 for config,reason in [(b'shell=recovery',4),(b'shell=relative',5),(b'shell=/missing',6)]:
     c=boot()
     c.sram[:]=import_file(c.sram,'init.conf',config,115)
-    c.submit('restart','main')
+    if reason==4:
+        c.submit('restart')
+        assert c.text().startswith('Factory recovery')
+        c.submit('exit','main')
+    else:c.submit('restart','main')
     clean(c,0)
     assert c.m[INIT_REASON]==reason
 # A manual launch has no supervisor return frame.
@@ -89,7 +93,7 @@ with tempfile.TemporaryDirectory() as td:
         clean(c,0)
         assert c.m[INIT_REASON]==6
     loop=native('loop','gb_init_ready();gb_init_switch(INIT_RESTART,0);return 99;')
-    c=boot(import_file(blank,'gsh',loop,117),'main')
+    c=boot(import_file(import_file(blank,'gsh',loop,117),'init.conf',b'shell=/usr/bin/gsh',115),'main')
     clean(c,0)
     assert c.m[INIT_REASON]==10 and c.m[INIT_CHAIN]==3
     denied=native('denied','''
@@ -116,7 +120,7 @@ with tempfile.TemporaryDirectory() as td:
         if(gb_init_switch(INIT_REPLACE,(char *)0xdfff)!=-1)return 92;
         if(open("/boot/version",0)<0||bank_alloc()<0)return 93;
         gb_init_switch(INIT_RECOVER,0);return 94;''')
-    c=boot(import_file(blank,'gsh',root,117),'main')
+    c=boot(import_file(import_file(blank,'gsh',root,117),'init.conf',b'shell=/usr/bin/gsh',115),'main')
     clean(c,0)
     assert c.m[INIT_REASON]==9,(c.m[INIT_REASON],c.m[INIT_EXIT])
 print('PASS: repeated full-group handoff, pre-ready reset, one-shot alternate, malformed GBX, child rights, unattended limit, bounds, workspace and FD reclamation')

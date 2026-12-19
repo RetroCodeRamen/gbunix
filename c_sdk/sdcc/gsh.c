@@ -4,6 +4,7 @@
 #include <unistd.h>
 #include <stdio.h>
 #include <string.h>
+#include "shell_path.h"
 static char line[38],path[38];
 static int status;
 static unsigned char exiting;
@@ -15,14 +16,6 @@ static int tracked(int p){
 static unsigned char restore_colors=1;
 static char catbuf[33];
 static int error(const char *s){puts(s);return 2;}
-static int find(const char *cmd){
-    const char *q=cmd;char *d=path;
-    while(*q && *q!='/')++q;
-    if(*q){while((*d++=*cmd++));return 1;}
-    if(strlen(cmd)>11)return 0;
-    q="/usr/bin/";while(*q)*d++=*q++;while((*d++=*cmd++));
-    return 1;
-}
 static int execute(char *cmd){
     char *arg,*end;int p,i,rc,bg=0;
     while(*cmd==' ')++cmd;
@@ -35,13 +28,13 @@ static int execute(char *cmd){
     /* Keep the complete expression intact for the independent command runner. */
     for(arg=cmd;*arg;++arg)if(*arg=='|'||*arg=='<'||*arg=='>'){
         if(bg)return error("Foreground only");
-        arg=cmd;cmd=(char *)"sh";goto external;
+        arg=cmd;cmd=(char *)"/usr/bin/sh";goto external;
     }
     arg=cmd;while(*arg && *arg!=' ')++arg;
     if(*arg)*arg++=0;
     while(*arg==' ')++arg;
     if(!bg){
-        if(!strcmp(cmd,"help")){puts("cd pwd ls mkdir cat");puts("echo clear status");puts("jobs wait exit");puts("restart [/path]");puts("sh FILE | < > >>");puts("PATH=/usr/bin");puts("cmd & (no args)");return 0;}
+        if(!strcmp(cmd,"help")){puts("cd pwd ls mkdir cat");puts("echo clear status");puts("jobs wait exit");puts("restart [/path]");puts("sh FILE | < > >>");puts("PATH: /usr/local/bin");puts("      /usr/bin");puts("cmd & (no args)");return 0;}
         if(!strcmp(cmd,"echo")){puts(arg);return 0;}
         if(!strcmp(cmd,"clear")){gb_console_reset();return 0;}
         if(!strcmp(cmd,"exit") && !*arg){exiting=1;return 0;}
@@ -78,7 +71,7 @@ static int execute(char *cmd){
         }
     }
 external:
-    if(!find(cmd))return error("Command not found");
+    if(!shell_path(cmd,path))return error("Command not found");
     /* Report completed jobs and release their slots before launching. */
     for(i=2;i<=PROC_MAX;++i)if(tracked(i)&&!proc_info(i,PROC_STATE)){
         rc=waitpid(i);jobs[i]=0;print_uint(i);print(" exit ");print_uint(rc);putchar(10);

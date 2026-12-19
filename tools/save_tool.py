@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 SIZE=131072; MAP=0x1c10; REC=16; N=112; PATCH=0x1f00; HIST=0x1d10; J=0x1d00
-ROM=(Path(__file__).resolve().parents[1]/'dist'/'gbunix-0.7.1.gbc').read_bytes()
+ROM=(Path(__file__).resolve().parents[1]/'dist'/'gbunix-0.7.2.gbc').read_bytes()
 def decode_rom_records(rom):
  # Rebuild the historical record view for cover checks without changing SRAM.
  records=[]
@@ -105,6 +105,32 @@ def import_file(s,name,data,parent=4):
  if not ids:s[p+13]=len(data);s[p+14]=sum(data)&255;s[p+15:p+15+len(data)]=data
  s[p+62:p+64]=bytes((parent,1));assert not inspect(s)[2];return s
 
+def local_bin(s):
+ """Return a checked COPY with ordinary /usr/local/bin directories and its ID.
+ Refuse shadowed /usr or conflicting components; never overwrite or relocate data."""
+ if inspect(s)[2]:raise ValueError('Save has integrity errors; run check first')
+ out=bytearray(s)
+ def child(parent,name):
+  return next((i for i in range(N) if record(out,i)[0] and record(out,i)[62]==parent and record(out,i)[:12].split(bytes(1))[0]==name),None)
+ usr=N+4
+ if child(255,b'usr') is not None:raise ValueError('Writable /usr shadows factory mount; repair explicitly first')
+ for name in (b'local',b'bin'):
+  slot=child(usr,name)
+  if slot is not None:
+   if record(out,slot)[63]!=2:raise ValueError('Install path conflicts with an existing file')
+  else:
+   slot=next((i for i in range(N) if not record(out,i)[0]),None)
+   if slot is None:raise ValueError('Insufficient free directory records')
+   pos=REC+slot*64;out[pos:pos+64]=bytes(64)
+   out[pos:pos+len(name)]=name;out[pos+62:pos+64]=bytes((usr,2))
+  usr=slot
+ assert not inspect(out)[2]
+ return out,usr
+
+def import_local_bin(s,name,data):
+ out,parent=local_bin(s)
+ return import_file(out,name,data,parent)
+
 def migrate_v8(s):
  """Convert an intact, cover-free v8 save to v9 without altering data banks.
  v8 ROM IDs 48..111 become 112..175. User slots and block IDs stay put.
@@ -154,7 +180,7 @@ def migrate_v9(s):
 def import_home(s,name,data):return import_file(s,name,data,4)
 
 def main():
- a=argparse.ArgumentParser(description=__doc__);sub=a.add_subparsers(dest='cmd',required=True);c=sub.add_parser('check');c.add_argument('save',type=Path);i=sub.add_parser('import');i.add_argument('save',type=Path);i.add_argument('input',type=Path);i.add_argument('name');i.add_argument('output',type=Path);i.add_argument('--bin',action='store_true',help='install in /usr/bin');m=sub.add_parser('migrate-v8',help='convert intact v8 user files into a new v10 save');m.add_argument('save',type=Path);m.add_argument('output',type=Path);m=sub.add_parser('migrate-v9');m.add_argument('save',type=Path);m.add_argument('output',type=Path);args=a.parse_args()
+ a=argparse.ArgumentParser(description=__doc__);sub=a.add_subparsers(dest='cmd',required=True);c=sub.add_parser('check');c.add_argument('save',type=Path);i=sub.add_parser('import');i.add_argument('save',type=Path);i.add_argument('input',type=Path);i.add_argument('name');i.add_argument('output',type=Path);group=i.add_mutually_exclusive_group();group.add_argument('--bin',action='store_true',help='legacy install in /usr/bin');group.add_argument('--local-bin',action='store_true',help='install in /usr/local/bin (preferred; create directories on copy)');m=sub.add_parser('migrate-v8',help='convert intact v8 user files into a new v10 save');m.add_argument('save',type=Path);m.add_argument('output',type=Path);m=sub.add_parser('migrate-v9');m.add_argument('save',type=Path);m.add_argument('output',type=Path);args=a.parse_args()
  try:
   s=args.save.read_bytes()
   if args.cmd=='check':
@@ -166,7 +192,7 @@ def main():
    out=(migrate_v8 if args.cmd=='migrate-v8' else migrate_v9)(s)
    with args.output.open('xb') as f:f.write(out)
    print(f'Migrated user files into {args.output}; original unchanged');return 0
-  out=import_file(s,args.name,args.input.read_bytes(),(N+5) if args.bin else 4);
+  out=import_local_bin(s,args.name,args.input.read_bytes()) if args.local_bin else import_file(s,args.name,args.input.read_bytes(),(N+5) if args.bin else 4);
   with args.output.open('xb') as f:f.write(out)
   print(f'Imported {args.name} into {args.output}');return 0
  except (ValueError,OSError) as e:print('ERROR:',e);return 1

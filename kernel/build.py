@@ -87,7 +87,7 @@ def node(name,parent=ROOT,kind=2,text=''):
  i=N+len(romnodes); romnodes.append((name,parent,kind,text)); return i
 BIN=node('bin'); BOOT=node('boot'); LIB=node('lib'); ETC=node('etc'); USR=node('usr'); USRBIN=node('bin',USR); DEV=node('dev'); PROC=node('proc')
 for command in COMMANDS: node(command,BIN,1,'builtin '+command)
-node('version',BOOT,1,'GB/UNIX 0.7.1')
+node('version',BOOT,1,'GB/UNIX 0.7.2')
 node('kernel.info',BOOT,1,'SM83 ROM kernel; ABI 4')
 node('abi',LIB,1,'CALL $3000; 82 entry points; ABI 4')
 node('README',DEV,1,'Character devices: null, zero.')
@@ -114,6 +114,20 @@ for pid in range(1,5):
 ROMINFO=node('rominfo',PROC,1)
 FSTART=N+len(romnodes)
 TOTAL=FSTART+len(FACTORY_MANIFEST["files"])
+# IDs derived from deterministic archive order, never from writable lookup.
+FACTORY_IDS={f['name']:FSTART+i for i,f in enumerate(FACTORY_MANIFEST['files'])}
+RECOVERY_ID=FACTORY_IDS['recovery']
+GSH_ID=FACTORY_IDS['gsh']
+def factory_entry(name):
+ f=next(f for f in FACTORY_MANIFEST['files'] if f['name']==name)
+ return struct.pack('<12sIHH',name.encode(),f['offset'],f['bytes'],0)
+RECOVERY_IMAGE=(P/'apps'/'recovery').read_bytes()
+assert RECOVERY_IMAGE[6:8]==bytes((0,1))
+RECOVERY_SIZE=len(RECOVERY_IMAGE)-8
+RECOVERY_SUM1=RECOVERY_SUM2=0
+for b in RECOVERY_IMAGE[8:]:
+ RECOVERY_SUM1=(RECOVERY_SUM1+b)&255
+ RECOVERY_SUM2=(RECOVERY_SUM2+RECOVERY_SUM1)&255
 assert len(romnodes)<=64 and TOTAL<ROOT
 # v5: separate journal and three retained cover pointers per ROM node.
 JOURNAL=0xbd00; HISTORY=0xbd10; SAFE=0xcb19; HISTSEL=0xcb1a; HSTATE=0xcb20; HVICTIM=0xcb25; HINDEX=0xcb26; JFAULT=0xcb27
@@ -175,19 +189,25 @@ label('sram_skip'); de(64)
 label('sram_next'); emit(0x19,0x04,0x78); cp(N); jc('sram_candidate')
 ld(ROOT); ret()
 label('lookup'); call('lookup_sram'); cp(ROOT); emit(0xc0)
-ld(N); label('lookloop'); put(IDX); call('record'); get(NAME); emit(0xbe); jnz('looknext')
-emit(0xe5,0x19); get(PARENT); emit(0xbe,0xe1); jnz('looknext')
-de(NAME); call('strcmp'); jz('lookfound')
-label('looknext'); get(IDX); emit(0x3c); cp(FSTART); jc('lookloop')
+# No immutable children of writable directories, and the factory archive
+# is the only immutable content under /usr/bin. Avoid the full legacy walk.
+get(PARENT); cp(N); jc('look_miss'); cp(USRBIN); jz('factory_lookup')
+# Walk dense 16-byte legacy records directly. Compare full strings and
+# parents only when the first byte matches. BC is the index/first byte.
+get(NAME); emit(0x4f,0x06,N); hl('rom_records'); de(16)
+label('legacy_candidate'); emit(0x79,0xbe); jnz('legacy_next')
+emit(0xe5); de(14); emit(0x19); get(PARENT); emit(0xbe,0xe1); jnz('legacy_skip')
+emit(0xe5); de(NAME); call('strcmp'); emit(0xe1,0x78,0xc8)
+label('legacy_skip'); de(16)
+label('legacy_next'); emit(0x19,0x04,0x78); cp(FSTART); jc('legacy_candidate')
+jp('look_miss')
 # Factory records all live under /usr/bin. A build-time first-byte index
 # skips impossible matches. Always validate the real record before use.
-get(PARENT); cp(USRBIN); jnz('look_miss')
-hl('factory_initials'); emit(0x06,FSTART)
+label('factory_lookup'); hl('factory_initials'); emit(0x06,FSTART)
 label('factory_candidate'); get(NAME); emit(0xbe); jnz('factory_next')
 emit(0xe5,0x78); call('record'); de(NAME); call('strcmp'); emit(0xe1,0x78,0xc8)
 label('factory_next'); emit(0x23,0x04,0x78); cp(TOTAL); jc('factory_candidate')
 label('look_miss'); ld(ROOT); ret()
-label('lookfound'); get(IDX); ret()
 label('factory_initials'); emit(*(ord(f['name'][0]) for f in FACTORY_MANIFEST['files']))
 # A=index -> A=type or 2 for root.
 label('type'); cp(ROOT); jz('typeroot'); call('record'); emit(0x19,0x23,0x7e); ret(); label('typeroot'); ld(2); ret()
@@ -280,7 +300,7 @@ from kernel.extensions import build_extensions
 resume_pc=pc; org(0x3140); build_extensions(globals()); assert pc<0x4000,hex(pc); extensions_end=pc; org(resume_pc)
 # Static strings.
 for n,s in {
-'oldsave1':'Save/RAM mismatch.', 'oldsave2':'Use a fresh save.', 'oldsave3':'Old data unchanged.', 'banner':'GB/UNIX 0.7.1','rule':'-------------------',
+'oldsave1':'Save/RAM mismatch.', 'oldsave2':'Use a fresh save.', 'oldsave3':'Old data unchanged.', 'banner':'GB/UNIX 0.7.2','rule':'-------------------',
 'controls1':'A:TYPE B:DEL ST:RUN','controls2':'SEL:PAGE B+UD:SCROL',
 'status0':'[abc]  KEYBOARD     ','status1':'[ABC]  KEYBOARD     ','status2':'[!?#]  KEYBOARD     ',
 'keys0':'qwertyuiop'+'asdfghjkl '+'zxcvbnm.,/'+'1234567890',
@@ -288,7 +308,7 @@ for n,s in {
 'keys2':'!@#$%^&*()'+'-_=+[]{}; '+'\'":<>?\\|`~'+'0123456789',
 'welcome':'GB/UNIX ready.\nType help or help3.\nROM + SRAM VFS.\nD-pad selects keys.\nB+UP/DN scroll.\nSTART runs command.',
 'helptext':'ls cat PATH rm PATH\nwrite PATH TEXT\ntouch PATH/run PATH\necho TEXT pwd mem\nstat ver clear abi\nhelp2: directories\nSTART runs command',
-'homestr':'home','dot':'.','dotdot':'..','abitext':'ABI 4: CALL $3000\nOpen/read/write\nClose/end/truncate\nCreate/mkdir/chdir\nSee SDK document.','help2text':'cd PATH / pwd\nmkdir PATH / rmdir\nappend PATH TEXT\nls [PATH] / abi\nPaths: / . ..\nstat mem ver clear', 'notdirtext':'Not a directory.','isdirtext':'Is a directory.','existtext':'Already exists.','busytext':'Directory busy.','notemptytext':'Directory not empty.','memtext':'CGB WRAM: 32 KiB\ncat /proc/meminfo\nfor cartridge RAM','vertext':'GB/UNIX 0.7.1\nSM83 native kernel\nUnix-inspired shell','unknown':'Unknown command.\nType help.','empty':'(empty)','removed':'Removed.','missing':'File not found.','badnametext':'Invalid path/name.\nName max 11 chars.','fulltext':'File slots full.' ,'readonlytext':'Read-only ROM.','scriptlongtext':'Script command >37B.','renamed':'Renamed.','romruntext':'ROM command record.\nUse command name.','mounttext':'ROM: /bin /boot /lib\nROM: /dev /proc\nSRAM: /home /etc\nSRAM: /usr /usr/bin\nRoot: merged','help3text':'mount: storage map\nls /dev /proc\ncat /proc/meminfo\nps: process table\nFiles: chained blocks\nhelp4: patch / IR'  ,'help4text':'patch stage DST SRC\npatch commit PATH\npatch history PATH\npatch rollback P N\npatch restore PATH\npatch safe / normal\nir send/recv FILE\ndf: block usage\nhelp5: native apps','saved':'Saved.','nested':'Nested run blocked.','stattext':'/112 records used.\nNames: 11 chars max.\nData: up to 65520B.'}.items(): string(n,s)
+'homestr':'home','dot':'.','dotdot':'..','abitext':'ABI 4: CALL $3000\nOpen/read/write\nClose/end/truncate\nCreate/mkdir/chdir\nSee SDK document.','help2text':'cd PATH / pwd\nmkdir PATH / rmdir\nappend PATH TEXT\nls [PATH] / abi\nPaths: / . ..\nstat mem ver clear', 'notdirtext':'Not a directory.','isdirtext':'Is a directory.','existtext':'Already exists.','busytext':'Directory busy.','notemptytext':'Directory not empty.','memtext':'CGB WRAM: 32 KiB\ncat /proc/meminfo\nfor cartridge RAM','vertext':'GB/UNIX 0.7.2\nSM83 native kernel\nUnix-inspired shell','unknown':'Unknown command.\nType help.','empty':'(empty)','removed':'Removed.','missing':'File not found.','badnametext':'Invalid path/name.\nName max 11 chars.','fulltext':'File slots full.' ,'readonlytext':'Read-only ROM.','scriptlongtext':'Script command >37B.','renamed':'Renamed.','romruntext':'ROM command record.\nUse command name.','mounttext':'ROM: /bin /boot /lib\nROM: /dev /proc\nSRAM: /home /etc\nSRAM: /usr /usr/bin\nRoot: merged','help3text':'mount: storage map\nls /dev /proc\ncat /proc/meminfo\nps: process table\nFiles: chained blocks\nhelp4: patch / IR'  ,'help4text':'patch stage DST SRC\npatch commit PATH\npatch history PATH\npatch rollback P N\npatch restore PATH\npatch safe / normal\nir send/recv FILE\ndf: block usage\nhelp5: native apps','saved':'Saved.','nested':'Nested run blocked.','stattext':'/112 records used.\nNames: 11 chars max.\nData: up to 65520B.'}.items(): string(n,s)
 from kernel.sram_geometry import build_sram_geometry; build_sram_geometry(globals())
 from kernel.blocking import build_blocking; build_blocking(globals()); from kernel.stdin import build_readline; build_readline(globals()); from kernel.init import build_init; build_init(globals()); from kernel.supervisor import build_supervisor; build_supervisor(globals()); from kernel.spawn import build_spawn_identity; build_spawn_identity(globals()); from kernel.clock import build_clock_irq; build_clock_irq(globals()); from kernel.processes import build_slot_checks; build_slot_checks(globals(),0); fixed_cursor=pc
 # Immutable IDs have a 16-byte index and a tightly packed body pool.
@@ -371,11 +391,11 @@ if not sizing:
  R[0x100:0x104]=bytes([0,0xc3,0x50,0x01]); R[0x104:0x134]=bytes.fromhex('CEED6666CC0D000B03730083000C000D0008111F8889000EDCCC6EE6DDDDD999BBBB67636E0EECCCDDDC999FBBB9333E')
  R[0x134:0x143]=b'GBUNIX ALPHA'.ljust(15,b'\0'); R[0x143]=0xc0; R[0x146]=0; R[0x147]=0x1b; R[0x148]=(len(R)//32768).bit_length()-1; R[0x149]=4; R[0x14a]=1; R[0x14b]=0x33; R[0x144:0x146]=b'00'; R[0x14c]=8
  R[0x14d]=(-sum(R[0x134:0x14d])-25)&255; total=(sum(R)-R[0x14e]-R[0x14f])&65535; R[0x14e:0x150]=struct.pack('>H',total)
- (DIST/'gbunix-0.7.1.gbc').write_bytes(R); (DIST/'symbols.txt').write_text('\n'.join(f'{v:04x} {k}' for k,v in labels.items() if v<0x8000)+'\n'); print('Built',len(R),'bytes')
+ (DIST/'gbunix-0.7.2.gbc').write_bytes(R); (DIST/'symbols.txt').write_text('\n'.join(f'{v:04x} {k}' for k,v in labels.items() if v<0x8000)+'\n'); print('Built',len(R),'bytes')
 
  # Optional explicit 32 KiB save-header profile. Identical kernel and factory archive.
  small=bytearray(R);small[0x149]=3
  small[0x14d]=(-sum(small[0x134:0x14d])-25)&255
  small[0x14e:0x150]=bytes(2)
  small[0x14e:0x150]=struct.pack('>H',sum(small)&65535)
- (DIST/'gbunix-0.7.1-32k.gbc').write_bytes(small)
+ (DIST/'gbunix-0.7.2-32k.gbc').write_bytes(small)

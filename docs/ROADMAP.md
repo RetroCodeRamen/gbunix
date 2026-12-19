@@ -2,7 +2,7 @@
 
 Published milestones are retained below; historical tags are immutable. See [roadmap history](ROADMAP-HISTORY.md) for superseded milestones and rationale.
 
-| Release | Scope | Status |
+| Released | Scope | Status |
 |---|---|---|
 | 0.6.5.8.2.1 | Measured scheduler/loader/console optimization | Published |
 | 0.6.5.8.2.2 | Editor correctness and documentation | Published |
@@ -17,14 +17,15 @@ Published milestones are retained below; historical tags are immutable. See [roa
 | Before 0.7 | Pre-graphics handheld test | Owner reported success, exact coverage unspecified |
 | 0.7.0 | [Tile graphics, shared UI library, Desk and Paint](GRAPHICS.md) | Released |
 | 0.7.1 | [Panel menus, D-pad mouse, Places viewer and deliberate shell exit](DESK.md) | Released |
+| 0.7.2 | [Consolidation phase 1: trusted recovery, immutable default boot, local PATH and dispatch evaluation](CONSOLIDATION.md) | Released |
 
 ## Planned direction (agreed after v0.7.1)
 
-See [design direction](DESIGN-DIRECTION.md) for the rationale, constraints and measurable acceptance gates. The next release is a consolidation pass rather than additional desktop features. Exact later 0.7.x maintenance numbers are provisional.
+See [design direction](DESIGN-DIRECTION.md) for the rationale, constraints and measurable acceptance gates. Finish consolidation and safe migration before additional desktop features. Exact later 0.7.x maintenance numbers are provisional.
 
 | Milestone | Scope | Status |
 |---|---|---|
-| 0.7.2 (next) | Kernel consolidation: move recovery into a factory GBX; evaluate a numbered syscall entry with measurements; immutable factory paths and explicit user install/PATH migration | Planned |
+| 0.7.2.1 (next) | Consolidation phase 2: safe namespace migration, immutable factory paths and removal of redundant resident monitor commands after parity tests | Planned |
 | Following 0.7.x | Unified input events with joypad/keyboard/pointer producers before dock and expanded controls; physical validation of v0.7.x graphics | Planned |
 | Following 0.7.x | Unified crash-safe GBUFS transactions and non-destructive migration; reset fault injection and capacity benchmarking | Planned |
 | Following 0.7.x | Original GNOME 2-inspired Desk refinement, reusable controls and file picker, full-screen apps and bounded dialogs; no general window compositor | Planned |

@@ -30,7 +30,7 @@ A single > creates or truncates the target before program entry. A double >> sta
 
 ## Architecture
 
-The kernel contains no command parser for this feature. G-Shell forwards expressions through spawn_fg to /usr/bin/sh, a separately linked group leader. sh FILE uses the same executable. The runner copies launch arguments before any nested spawn. It launches the producer as a non-terminal child and the consumer as its foreground child. Both are ordinary native programs. Their registers, stacks, arguments, file tables and working directories follow the existing process model.
+The kernel contains no command parser for this feature. G-Shell forwards expressions through spawn_fg to /usr/bin/sh, a separately linked group leader. sh FILE normally uses the same executable. Since 0.7.2, bare external commands (including an explicitly typed sh) search /usr/local/bin then /usr/bin; automatically forwarded pipeline syntax still uses explicit /usr/bin/sh. Existing legacy shadows remain visible. The runner copies launch arguments before any nested spawn. It launches the producer as a non-terminal child and the consumer as its foreground child. Both are ordinary native programs. Their registers, stacks, arguments, file tables and working directories follow the existing process model.
 
 | Slot in a normal interactive pipeline | Role |
 |---|---|

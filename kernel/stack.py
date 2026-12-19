@@ -1,7 +1,7 @@
 """SM83 shared-stack checks. Fault entries never return on a suspect stack."""
 from kernel.state import (INIT_SWITCH, INIT_READY, INIT_REASON, STACK_PROBE, STACK_LOW, STACK_FAULT, STACK_PARENT,
     CURRENT_PID, GROUP_ACTIVE, BACKGROUND_ACTIVE, FOREGROUND_ATTACHED,
-    NATIVE_ACTIVE, CONSOLE_SESSION, TERMINAL_PID)
+    NATIVE_ACTIVE, CONSOLE_SESSION, TERMINAL_PID, RECOVERY_ACTIVE)
 from kernel.processes import SLOTS, USED
 
 BASE = 0xcf00
@@ -64,7 +64,7 @@ def build_stack_resident(g):
  # the whole group, including all saved handles, and restart the ROM prompt.
  call('group_clear');zero()
  for a in (GROUP_ACTIVE,CURRENT_PID,BACKGROUND_ACTIVE,FOREGROUND_ATTACHED,
-           NATIVE_ACTIVE,0xcb6c,CONSOLE_SESSION,USED,TERMINAL_PID,
+           NATIVE_ACTIVE,RECOVERY_ACTIVE,0xcb6c,CONSOLE_SESSION,USED,TERMINAL_PID,
            SLOTS[0][0],SCRIPT,LEN,CMD):
   put(a)
  for i in range(GUARD):

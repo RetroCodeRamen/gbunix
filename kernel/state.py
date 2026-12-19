@@ -18,6 +18,7 @@ CURRENT_PID = 0xc681
 BACKGROUND_ACTIVE = 0xc6d0
 FOREGROUND_ATTACHED = 0xc6d1
 NATIVE_ACTIVE = 0xcb69
+RECOVERY_ACTIVE = 0xcb6e  # private trusted recovery entry, cleared on return/abort
 WORKSPACE_OWNER = 0xcb7d  # bank 5
 WORKSPACE_EXTRA = 0xc9e4  # banks 2, 3, 4
 PROC_GENERATION = 0xc9e7  # four little-endian 15-bit launch generations
@@ -56,6 +57,7 @@ REGIONS = (
     ("process flags", GROUP_ACTIVE, CURRENT_PID + 1),
     ("background flags", BACKGROUND_ACTIVE, FOREGROUND_ATTACHED + 1),
     ("native active", NATIVE_ACTIVE, NATIVE_ACTIVE + 1),
+    ("trusted recovery entry", RECOVERY_ACTIVE, RECOVERY_ACTIVE + 1),
     ("workspace owner", WORKSPACE_OWNER, WORKSPACE_OWNER + 1),
     ("process lifecycle", PARENT_PID, LAUNCH_ARGS + 38),
     ("init status", INIT_CAPS, INIT_READY + 1),

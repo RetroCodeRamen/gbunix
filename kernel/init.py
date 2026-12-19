@@ -9,7 +9,7 @@ def build_init(g):
  label('init_start'); call('init_probe'); put(INIT_CAPS); call('init_layout_select'); put(INIT_LAYOUT); zero(); put(INIT_REASON); put(INIT_READY); put(INIT_SWITCH); put(INIT_CHAIN); ld(255); put(INIT_EXIT)
  # SAFE includes the existing Start+Select chord, invalid journal and reset marker.
  get(SAFE); emit(0xb7); jnz('init_safe'); call('joy'); put(PREV); emit(0xe6,32); jnz('init_manual')
- # Missing config selects factory default path through normal overlay resolution.
+ # Missing config selects the exact immutable factory G-Shell.
  label('init_configure'); hl('init_config'); call('resolve'); jc('init_default'); call('openindex'); jc('init_badconfig'); put(INIT_FD)
  emit(0x47); hl(SCRIPT_BUF); emit(0x0e,46); call('sys_read'); jc('init_readfail'); put(INIT_LEN)
  get(INIT_FD); emit(0x47); call('sys_close'); get(INIT_LEN); cp(7); jc('init_badconfig'); cp(46); jnc('init_badconfig')
@@ -20,10 +20,11 @@ def build_init(g):
  # First validate every remaining byte against actual read length; a NUL in
  # the file must not silently truncate a path. See init_validate below.
  call('init_validate'); jc('init_badconfig')
- hl(SCRIPT_BUF+6); de('init_recovery'); call('strcmp'); jz('init_configrecovery')
+ hl(SCRIPT_BUF+6); de('init_recovery'); call('strcmp'); jz('init_configrecovery'); hl(SCRIPT_BUF+6); de('init_factory'); call('strcmp'); jz('init_default')
  hl(SCRIPT_BUF+6); emit(0x7e); cp(47); jnz('init_badconfig'); jp('init_select')
- label('init_default'); hl('init_default_path')
+ label('init_default'); copy('init_default_path',CMD); ld(GSH_ID); put(0xcb60); de('gsh_extent'); call('verify_factory_entry'); jc('init_unavailable'); jp('init_launch')
  label('init_select'); de(CMD); call('copyz'); hl(CMD); call('resolve'); jc('init_unavailable'); put(0xcb60); call('type'); cp(1); jnz('init_unavailable')
+ label('init_launch')
  # Do not invoke recovery shell parsing/dispatch. Reuse validated native loader.
  hl('init_empty'); emit(0x7d); put(ARG); emit(0x7c); put(ARG+1); call('clearout'); ld(1); put(INIT_REASON); call('app_load')
  get(INIT_REASON); cp(2); jnz('init_unavailable')
@@ -32,7 +33,7 @@ def build_init(g):
  label('init_readfail'); get(INIT_FD); emit(0x47); call('sys_close')
  label('init_badconfig'); ld(5); put(INIT_REASON); printstr('init_bad_msg'); jp('init_finish')
  label('init_unavailable'); ld(6); put(INIT_REASON); printstr('init_missing_msg'); jp('init_finish')
- label('init_configrecovery'); ld(4); put(INIT_REASON); jp('init_finish')
+ label('init_configrecovery'); ld(4); put(INIT_REASON); call('recovery_load'); jp('init_finish')
  label('init_manual'); ld(3); put(INIT_REASON); jp('init_finish')
  label('init_safe'); ld(8); put(INIT_REASON)
  label('init_finish'); call('patchclose'); zero(); put(INIT_READY); put(LEN); put(CMD); call('drawui'); call('render'); ret()
@@ -56,5 +57,5 @@ def build_init(g):
  label('init_ready_owner'); get(INIT_READY); emit(0xb7); jnz('init_ready_done'); ld(1); put(INIT_READY); zero(); put(0x4000); put(0xa004)
  label('init_ready_done'); zero(); ret()
  label('sd_init_ready'); call('init_mark_ready'); jp('sd_result')
- string('init_config' ,'/etc/init.conf'); string('init_default_path','/usr/bin/gsh'); string('init_recovery','recovery'); string('init_empty','')
+ string('init_config' ,'/etc/init.conf'); string('init_default_path','/usr/bin/gsh'); string('init_recovery','recovery'); string('init_factory','factory'); string('init_empty','')
  string('init_bad_msg','\nInit: bad config.'); string('init_missing_msg','\nInit: shell failed.'); string('init_return_msg','\nInit: recovery.')

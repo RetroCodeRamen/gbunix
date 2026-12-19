@@ -1,24 +1,24 @@
 {
-  "version": "0.7.1",
+  "version": "0.7.2",
   "rom": {
     "bytes": 262144,
     "banks": 16,
     "mapper": "MBC5",
-    "sha256": "8adc68bd11e17254dcdcdf7091b1bec887b1793b30554c33ec5e162e19c1d031",
+    "sha256": "6d719ebcd991893089ea1e8ec7a687e10610a652d85b93e26dddd34495192646",
     "legacy_directory_nodes": 64,
     "legacy_directory_capacity": 64,
-    "factory_directory_nodes": 57,
-    "total_rom_vfs_nodes": 121,
+    "factory_directory_nodes": 58,
+    "total_rom_vfs_nodes": 122,
     "resident_layout": {
       "fixed": {
         "capacity_bytes": 16048,
-        "emitted_bytes": 14252,
-        "free_bytes": 1796,
+        "emitted_bytes": 14309,
+        "free_bytes": 1739,
         "gaps": [
           {
-            "start": "0x2b2c",
+            "start": "0x2b65",
             "end_exclusive": "0x3000",
-            "bytes": 1236
+            "bytes": 1179
           },
           {
             "start": "0x3117",
@@ -34,13 +34,13 @@
       },
       "mapped": {
         "capacity_bytes": 16384,
-        "emitted_bytes": 14247,
-        "free_bytes": 2137,
+        "emitted_bytes": 14471,
+        "free_bytes": 1913,
         "gaps": [
           {
-            "start": "0x77a7",
+            "start": "0x7887",
             "end_exclusive": "0x8000",
-            "bytes": 2137
+            "bytes": 1913
           }
         ],
         "legacy_directory_bytes": 1724
@@ -48,9 +48,9 @@
     },
     "archive": {
       "format": "RFS1",
-      "index_bytes": 1148,
-      "payload_bytes": 117546,
-      "padding_bytes": 93274,
+      "index_bytes": 1168,
+      "payload_bytes": 119538,
+      "padding_bytes": 91262,
       "font_offset": 163840,
       "font_bytes": 1024
     },
@@ -188,8 +188,8 @@
     }
   },
   "factory_app_source": {
-    "count": 57,
-    "bytes": 117546,
+    "count": 58,
+    "bytes": 119538,
     "location": "Mounted immutable /usr/bin ROMFS; no demo duplicates"
   },
   "sram": {
@@ -211,7 +211,7 @@
   "saves": {
     "demo": {
       "files": 9,
-      "factory_executable_entries": 57,
+      "factory_executable_entries": 58,
       "sram_executable_entries": 0,
       "blocks_used": 2,
       "blocks_free": 238,
@@ -223,7 +223,7 @@
     },
     "full": {
       "files": 9,
-      "factory_executable_entries": 57,
+      "factory_executable_entries": 58,
       "sram_executable_entries": 0,
       "blocks_used": 2,
       "blocks_free": 238,
@@ -262,6 +262,7 @@
     "standalone_workspace_max_bytes": 20480,
     "stack_reserved_bytes": 256,
     "banked_services_fixed_bytes": 0,
+    "trusted_recovery_fixed_bytes": 1,
     "pipe_buffer_bytes": 64,
     "stream_metadata_bytes": 19,
     "stream_input_cache_bytes": 32,
@@ -292,7 +293,7 @@
     "Only bounded replacement, publication and overlay commits journaled"
   ],
   "blank_save": {
-    "factory_executable_entries": 57,
+    "factory_executable_entries": 58,
     "blocks_used": 0,
     "blocks_free": 240,
     "free_block_payload_bytes": 120960,

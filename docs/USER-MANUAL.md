@@ -1,6 +1,6 @@
 # GB/UNIX User Manual
 
-**Edition 1 · Alpha v0.7.1 · Game Boy Color**
+**Edition 1 · Alpha v0.7.2 · Game Boy Color**
 
 GB/UNIX is an original native, Unix-inspired operating system for the Game Boy Color, not Linux or a desktop simulator. This manual describes the released software. Keep backups: this is experimental alpha software.
 
@@ -21,7 +21,7 @@ GB/UNIX is an original native, Unix-inspired operating system for the Game Boy C
 
 ## 1. Getting started
 
-Download from the [release page](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.7.1). Choose the standard .gbc file for normal 128 KiB-header operation, or -32k.gbc for flashcarts requiring a 32 KiB save header. Both contain the same OS and 49 factory GBX programs. The 256 KiB ROM requires CGB mode and compatible MBC5 ROM and battery-save mapping.
+Download from the [release page](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.7.2). Choose the standard .gbc file for normal 128 KiB-header operation, or -32k.gbc for flashcarts requiring a 32 KiB save header. Both contain the same OS and 49 factory GBX programs. The 256 KiB ROM requires CGB mode and compatible MBC5 ROM and battery-save mapping.
 
 **Emulator:** select Game Boy Color mode and load the ROM with a fresh battery save. The optional demo and full saves are 128 KiB raw battery images, not emulator save states; use only with full geometry. Close the emulator before replacing a save. Match its battery filename (often ROM basename + .sav; some use .ram). Never reuse emulator snapshots with a different ROM.
 
@@ -61,7 +61,7 @@ sdargs alpha beta
 status
 ```
 
-G-Shell is independently compiled native software. Built-ins execute directly; other bare commands resolve under /usr/bin. Explicit executable paths work. ROM recovery built-ins are not directly executed by G-Shell. Status reports the previous command's numeric result, generally 0 for success. A foreground pipeline accepts two native commands and file redirects. Wildcards, quoting and variables are unsupported. Native argv splits on spaces; background launch accepts no arguments.
+G-Shell is independently compiled native software. Built-ins execute directly; other bare commands search /usr/local/bin first, then /usr/bin. Explicit executable paths work. ROM recovery built-ins are not directly executed by G-Shell. Status reports the previous command's numeric result, generally 0 for success. A foreground pipeline accepts two native commands and file redirects. Wildcards, quoting and variables are unsupported. Native argv splits on spaces; background launch accepts no arguments.
 
 ## 4. Files and directories
 
@@ -71,7 +71,8 @@ GBUFS combines immutable ROM and writable battery SRAM. Names are case-sensitive
 |---|---|
 | /home | User files |
 | /etc | Configuration, including init.conf |
-| /usr/bin | Factory and installed native applications |
+| /usr/bin | Factory applications and legacy writable shadows |
+| /usr/local/bin | Preferred user-installed native applications (create on demand) |
 | /bin | ROM recovery commands |
 | /boot, /lib | Kernel information and resources |
 | /proc | Generated system information |
@@ -205,11 +206,11 @@ On a computer, from a checkout of the matching release, with the emulator stoppe
 
 ```sh
 python3 -m tools.save_tool check old.sav
-python3 -m tools.save_tool import old.sav hello.gbx myhello new.sav --bin
+python3 -m tools.save_tool import old.sav hello.gbx myhello new.sav --local-bin
 python3 -m tools.save_tool check new.sav
 ```
 
-Install the new copy under the emulator's battery-save filename, boot, then enter myhello. Omit --bin to install an ordinary file in /home. Import never modifies the input or overwrites an existing output; it refuses duplicate writable names. A writable /usr/bin program shadows a same-named factory program. To remove a shadow, use ROM recovery rm /usr/bin/NAME; the factory file reappears. Do not remove an unrelated file.
+Install the new copy under the emulator's battery-save filename, boot, then enter myhello. Omit --local-bin to install an ordinary file in /home. --bin is retained for legacy imports. Import never modifies the input or overwrites an existing output; it refuses duplicate writable names. A writable /usr/bin program shadows a same-named factory program. To remove a shadow, use ROM recovery rm /usr/bin/NAME; the factory file reappears. Do not remove an unrelated file.
 
 The offline tool can explicitly migrate intact old v8/v9 ordinary files to a new v10 save; it rejects pending recovery and unsupported overlay history. Do not reuse unsupported saves directly. See [filesystem specification](GBUFS.md) and [developer guide](../c_sdk/README.md).
 
@@ -217,12 +218,12 @@ The offline tool can explicitly migrate intact old v8/v9 ordinary files to a new
 
 | Boot action | Result |
 |---|---|
-| Normal | Init selects configured shell or /usr/bin/gsh |
+| Normal | Init selects configured shell or the verified factory G-Shell record (ignoring shadows) |
 | Hold B at power-on | Skip automatic native shell for this boot |
-| Hold Start + Select at power-on | Factory mode, native execution and covers blocked |
+| Hold Start + Select at power-on | Factory mode, ordinary native execution and covers blocked; reserved recovery command allowed |
 | G-Shell exit or B+Start | Return to ROM recovery |
 
-To select recovery at every boot, enter these commands from recovery:
+At the ROM monitor, type recovery to launch the native factory recovery program. It supplies help, pwd, ls, cd, bounded cat, status and restore yes (sets shell=factory for next boot). It cannot launch children. Exit returns to the legacy monitor for advanced repair. To select native recovery at every boot, enter these commands from the ROM monitor:
 
 ```text
 cd /etc
@@ -332,7 +333,7 @@ Shared commands include help, pwd, cd, ls, mkdir, cat, echo and clear, but imple
 
 Do not pass /dev/zero to utilities that read until EOF: it is infinite and can hang a cooperative task.
 
-Other installed names are developer examples or internal diagnostic helpers; not all can run inside G-Shell. In particular, multi-bank and prelinked task demos (e.g. procdemo) require ROM recovery outside persistent background mode. See the [factory program catalog](PROGRAM-CATALOG.md) for all 49 names and [utility provenance](../c_sdk/PORTS.md) for differences from FUZIX.
+Other installed names are developer examples or internal diagnostic helpers; not all can run inside G-Shell. In particular, multi-bank and prelinked task demos (e.g. procdemo) require ROM recovery outside persistent background mode. See the [factory program catalog](PROGRAM-CATALOG.md) for all 58 names and [utility provenance](../c_sdk/PORTS.md) for differences from FUZIX.
 
 ## 11. Troubleshooting
 

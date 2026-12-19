@@ -16,7 +16,7 @@ def ready(g):
  assert g.memory[0xa004]==0
 with TemporaryDirectory() as td:
  for profile in ('','-32k'):
-  f=Path(td)/('cart'+profile+'.gbc');shutil.copyfile(ROOT/'dist'/('gbunix-0.7.1'+profile+'.gbc'),f)
+  f=Path(td)/('cart'+profile+'.gbc');shutil.copyfile(ROOT/'dist'/('gbunix-0.7.2'+profile+'.gbc'),f)
   g=open_game(f)
   try:ready(g)
   finally:g.stop(save=True)
@@ -30,7 +30,11 @@ with TemporaryDirectory() as td:
   finally:g.stop(save=True)
   g=open_game(f)
   try:
-   wait(g,lambda:g.memory[0xc9da]==4 and tiles(g).startswith(b'GB/UNIX'),'configured recovery')
+   wait(g,lambda:g.memory[0xc9da]==4 and tiles(g).startswith(b'Recovery'),'configured recovery')
+   g.tick(30,False);type_command(g,'restore yes')
+   wait(g,lambda:shell_has(g,'Factory boot set.'),'native repair')
+   g.tick(30,False);type_command(g,'exit')
+   wait(g,lambda:tiles(g).startswith(b'GB/UNIX'),'exit to repair monitor')
    g.tick(30,False);type_command(g,'rm /etc/init.conf')
    wait(g,lambda:shell_has(g,'Removed.'),'restore default')
    g.tick(30,False);type_command(g,'cd /etc')

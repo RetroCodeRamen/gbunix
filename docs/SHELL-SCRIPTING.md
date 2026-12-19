@@ -10,4 +10,4 @@ Use backed-up or expendable saves. Record console revision, flashcart model, act
 
 ## Next language improvements (planned)
 
-After the [namespace and kernel consolidation](DESIGN-DIRECTION.md), use bounded explicit PATH lookup (/usr/local/bin before /usr/bin), quoting, environment/variables, exit status expansion ($?) and incremental control flow. Preserve real byte-stream pipes, redirection and cleanup. Shell scripting is distinct from the future native userspace Lua-compatible or structured BASIC interpreter.
+v0.7.2 implements bounded explicit PATH lookup (/usr/local/bin before /usr/bin). After [consolidation](DESIGN-DIRECTION.md), add quoting, environment/variables, exit status expansion ($?) and incremental control flow. Preserve real byte-stream pipes, redirection and cleanup. Shell scripting is distinct from the future native userspace Lua-compatible or structured BASIC interpreter.

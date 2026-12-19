@@ -25,7 +25,7 @@ for profile,size,marker in [('',131072,0),('-32k',32768,49)]:
             image[offset] = value
         with TemporaryDirectory() as tmp:
             rom = Path(tmp)/'reboot.gbc'
-            rom.write_bytes(Path('dist/gbunix-0.7.1'+profile+'.gbc').read_bytes())
+            rom.write_bytes(Path('dist/gbunix-0.7.2'+profile+'.gbc').read_bytes())
             save = Path(str(rom)+'.ram')
             save.write_bytes(image)
             g = PyBoy(str(rom),window='null',cgb=True,sound_emulated=False)

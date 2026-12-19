@@ -1,0 +1,32 @@
+{
+  "iterations": 2048,
+  "caller_bytes_each": 3,
+  "current_table_bytes": 279,
+  "prototype_dispatch_plus_vector_and_pointer_table_bytes": 209,
+  "projected_table_saving_only_if_all_slots_retired": 70,
+  "call_jp": {
+    "instructions": 59418,
+    "snapshot_written": 0,
+    "snapshot_read": 0,
+    "wram_map_writes": 0,
+    "peak_stack_bytes": 10
+  },
+  "numbered_rst": {
+    "instructions": 83994,
+    "snapshot_written": 0,
+    "snapshot_read": 0,
+    "wram_map_writes": 0,
+    "peak_stack_bytes": 10
+  },
+  "call_jp_frames": [
+    10,
+    10,
+    10
+  ],
+  "numbered_rst_frames": [
+    12,
+    12,
+    12
+  ],
+  "note": "Prototype exercises stack-call ABI only; raw A argument ABI not compatible. Extra prototype bytes are not installed in release."
+}

@@ -90,3 +90,7 @@ Run `python -m tests.test_paint_storage` to exercise an intervening create, a fu
 ## Desk in 0.7.1
 
 The graphics ABI probe checks held input, invalid coordinates, OAM write timing, owner rejection and pointer teardown. The PyBoy module drives Desk with real directional presses and inspects the object hotspot. It verifies that B stays on Desk, holding A across a menu cannot exit, and a fresh click on System → Exit to shell returns to G-Shell. Use `python -m tools.benchmark_graphics` for the [pointer timings](../docs/DESK.md).
+
+## Consolidation 0.7.2
+
+Run `python -m tests.test_factory_recovery` and `python -m tests.test_init_pyboy` for verified factory boot, writable shadow rejection, private SAFE recovery entry, damaged archive rejection, journal write refusal, restore and exit, bounded cat, local install and PATH in both shells. `python -m tools.benchmark_syscall_dispatch` measures a separate dispatch fixture; it does not change the ABI. See [consolidation](../docs/CONSOLIDATION.md).

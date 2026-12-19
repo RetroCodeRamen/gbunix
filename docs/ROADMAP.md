@@ -25,9 +25,9 @@ See [design direction](DESIGN-DIRECTION.md) for the rationale, constraints and m
 
 | Milestone | Scope | Status |
 |---|---|---|
-| 0.7.2.1 (next) | Consolidation phase 2: immutable factory paths, /sbin/recovery, remove legacy overlays and redundant resident monitor commands; fresh-save format permitted | Planned |
+| 0.7.2.1 (next) | Consolidation phase 2: fully editable merged ROM/SRAM filesystem, streamlined overlays, confirmed factory reset and native protected recovery; component-update foundation and redundant monitor reduction; measure resident and total cart usage; fresh-save format permitted | Planned |
 | Following 0.7.x | Unified input events with joypad/keyboard/pointer producers before dock and expanded controls; physical validation of v0.7.x graphics | Planned |
-| Following 0.7.x | Unified crash-safe GBUFS transactions; replace the format freely, reset fault injection and capacity benchmarking | Planned |
+| Following 0.7.x | Unified crash-safe GBUFS transactions and in-cart native system-component publication; replace the format freely, reset fault injection and capacity benchmarking | Planned |
 | Following 0.7.x | Original GNOME 2-inspired Desk refinement, reusable controls and file picker, full-screen apps and bounded dialogs; no general window compositor | Planned |
 | Following 0.7.x | G-Shell quoting, bounded environment/variables, exit status and incremental scripting improvements | Planned |
 | 0.8 | GB Dock and external peripherals using the shared input contract; optional hardware | Planned |

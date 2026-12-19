@@ -2,6 +2,10 @@
 
 This slice expands the native kernel without changing GBUFS 10, GBX ABI 4, the 82 fixed public jump slots, the 49 factory executables or the 256 KiB cartridge profile.
 
+## Ordinary write and cover validation leaves (0.7.2.4)
+
+Four additional fixed thunks enter bank 15: blockredo_commit, blockredo_apply, blockredo_sum and cover_validate. AB stages a bounded delta, writes its commit marker, applies only changed bytes and restores SRAM bank zero before clearing the marker. Replay validation and AC pointer publication stay resident. Cover fingerprint lookup stays in resident ROM 1; the bounded validation loop uses fixed blockaddr, capcheck, mapaddr, loadblock, load_staged_block, emptyblock, checkcache and fixed chain_next. These audited leaves only select SRAM, never another ROM or WRAM bank, and do not yield. The shared return restores both ROM registers. A timer IRQ may run throughout, including while a data SRAM bank is selected.
+
 ## Numeric monitor output (0.7.2.3)
 
 The thirteenth service is printnum8, at most three digits using the existing fixed putc path (already reachable through puts). Its fixed thunk restores bank 1; it neither yields nor changes SRAM/WRAM banks. Scheduler, IRQ, redo marker and stack guards remain resident.

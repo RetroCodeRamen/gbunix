@@ -21,9 +21,8 @@ def build_inline(g):
   # Compare new end with old length
  get(0xcb3a);emit(0x47);get(DLEN);emit(0xb8);jnc('inline_keep_len');emit(0x78);put(DLEN)
  label('inline_keep_len');get(0xcb3f);put(0xcb3a);call('chain_copy_write');call('inline_commit');jc('syserr');call('chain_progress');jp('chain_finish')
- # Allocate and initialize chain before publishing its head. Full-pool failure
- # leaves original inline bytes and offset intact. No power-cut atomicity claim.
- label('inline_promote');call('alloc');jc('syserr');put(SLOT);put(0xcb36);put(0xcb41);call('saveblock');get(DID);call('record');de(12);emit(0x19);get(SLOT);emit(0x77);jp('chain_write_loop')
+ # Stage complete promoted block before publishing the head.
+ label('inline_promote');jp('blockredo_promote')
  # Truncate inline in place. For chains keep existing head (legacy semantics).
  # Empty records must initialize length and checksum when reusing a slot.
  label('inline_create');zero();put(SLOT);jp('create_meta')

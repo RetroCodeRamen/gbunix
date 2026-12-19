@@ -1,10 +1,10 @@
 {
-  "version": "0.7.2.3",
+  "version": "0.7.2.4",
   "rom": {
     "bytes": 262144,
     "banks": 16,
     "mapper": "MBC5",
-    "sha256": "8e0457a0c04fba136ae7a3a6675d9335b871f867ca2857d8c8f024814cc0158f",
+    "sha256": "fffa2798e0c2b492273ae7826a74efa1892f1e251a737a8c475b619f2e354756",
     "legacy_directory_nodes": 64,
     "legacy_directory_capacity": 64,
     "factory_directory_nodes": 59,
@@ -13,13 +13,13 @@
     "resident_layout": {
       "fixed": {
         "capacity_bytes": 16048,
-        "emitted_bytes": 15039,
-        "free_bytes": 1009,
+        "emitted_bytes": 15726,
+        "free_bytes": 322,
         "gaps": [
           {
-            "start": "0x2ca0",
+            "start": "0x2f6f",
             "end_exclusive": "0x3000",
-            "bytes": 864
+            "bytes": 145
           },
           {
             "start": "0x3129",
@@ -27,21 +27,21 @@
             "bytes": 23
           },
           {
-            "start": "0x3f86",
+            "start": "0x3f66",
             "end_exclusive": "0x4000",
-            "bytes": 122
+            "bytes": 154
           }
         ]
       },
       "mapped": {
         "capacity_bytes": 16384,
-        "emitted_bytes": 16068,
-        "free_bytes": 316,
+        "emitted_bytes": 16066,
+        "free_bytes": 318,
         "gaps": [
           {
-            "start": "0x7ec4",
+            "start": "0x7ec2",
             "end_exclusive": "0x8000",
-            "bytes": 316
+            "bytes": 318
           }
         ],
         "legacy_directory_bytes": 1874
@@ -58,8 +58,8 @@
     "banked_service_layout": {
       "bank": 15,
       "offset": 245760,
-      "emitted_bytes": 4301,
-      "free_bytes": 12083,
+      "emitted_bytes": 4672,
+      "free_bytes": 11712,
       "symbols": {
         "service_color_init": 16384,
         "color_init_loop": 16393,
@@ -236,7 +236,22 @@
         "num8loop": 20645,
         "num8done": 20656,
         "num8ten": 20671,
-        "num8ones": 20677
+        "num8ones": 20677,
+        "service_blockredo_commit": 20685,
+        "blockredo_stage": 20755,
+        "service_blockredo_apply": 20773,
+        "blockredo_patch": 20820,
+        "service_blockredo_clear": 20827,
+        "service_blockredo_sum": 20835,
+        "blockredo_sum_header": 20841,
+        "blockredo_sum_data": 20854,
+        "service_cover_validate": 20861,
+        "cover_validate_loop": 20861,
+        "cover_validate_last": 20969,
+        "cover_validate_limit": 20984,
+        "cover_validate_ok": 21011,
+        "coverbad": 21019,
+        "service_cover_load": 21021
       }
     }
   },
@@ -263,6 +278,8 @@
     "overlay_namespace_flag_bytes": 128,
     "directory_binding_bytes": 6,
     "inline_redo_max_bytes": 47,
+    "block_delta_redo_max_bytes": 224,
+    "block_delta_redo_reserved_blocks": 0,
     "shared_redo_marker_address": "BE05"
   },
   "saves": {
@@ -348,7 +365,7 @@
     "User reported pre-graphics handheld success. Physical graphics validation pending.",
     "No versioned covers for banked files; no double-speed mode",
     "Inline files add payload beyond the block pool; record capacity fixed",
-    "Shared marker journals bounded replacement, publication, overlay lifecycle, cover history and inline writes; chain updates and promotion not yet crash-safe"
+    "Shared marker protects bounded replacement, publication, namespace, inline/delta block writes, promotion/link and cover stage/discard; larger writes may expose a committed prefix"
   ],
   "blank_save": {
     "factory_executable_entries": 59,

@@ -43,7 +43,7 @@ c=Bench(s).boot()
 c.command('patch safe')
 c=run_to_recovery(c)
 before=bytes(c.sram)
-for cmd,expected in [('status','Boot reason'),('cat /boot/version','GB/UNIX 0.7.2.3'),
+for cmd,expected in [('status','Boot reason'),('cat /boot/version','GB/UNIX 0.7.2.4'),
                      ('cat /dev/zero','Output limit'),('ls /home','(empty)'),('gsh','Unknown')]:
     c.submit(cmd);assert expected in c.text(),(cmd,c.text())
 assert bytes(c.sram)==before

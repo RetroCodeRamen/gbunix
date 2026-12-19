@@ -157,3 +157,22 @@ for value in (0,47,504,65535):
     assert c.m[0xcd00:0xcd05]==f'{value:05d}'.encode()
 assert bytes(c.sram)==before
 print('PASS: four diagnostic leaves; state, counters, decimal formatting and mapper/IRQ restoration; forced IRQs:',c.irq_count-start)
+
+# AB delta and AD validation are bounded banked leaves. Force IRQs during
+# every mapped instruction (including temporarily mapped SRAM data banks).
+from tests.test_slice import abi
+from tests.test_chains import seek,write,read
+c=InterruptCPU().boot();c.wbank=4
+assert abi(c,9,path='note')==(0,0)
+assert write(c,b'x'*252)==(252,0) and write(c,b'y'*252)==(252,0)
+assert seek(c,20)==(0,0)
+c.inject=True;start=c.irq_count;sp=c.sp
+assert write(c,bytes(range(224)))==(224,0)
+assert c.irq_count>start and (c.sp,c.wbank,c.bank,c.rombank)==(sp,4,0,1)
+delta_irqs=c.irq_count-start
+assert abi(c,3)==(0,0)
+start=c.irq_count
+assert c.command('patch stage /boot/version note')=='Patch staged.'
+assert c.irq_count>start and (c.sp,c.bank,c.rombank)==(sp,0,1)
+assert not inspect(c.sram)[2]
+print('PASS: forced IRQs during banked delta and prepared-cover validation:',delta_irqs,c.irq_count-start)

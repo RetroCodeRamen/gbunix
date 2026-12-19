@@ -1,8 +1,8 @@
 {
   "bank": 15,
   "offset": 245760,
-  "emitted_bytes": 4301,
-  "free_bytes": 12083,
+  "emitted_bytes": 4672,
+  "free_bytes": 11712,
   "symbols": {
     "service_color_init": 16384,
     "color_init_loop": 16393,
@@ -179,6 +179,21 @@
     "num8loop": 20645,
     "num8done": 20656,
     "num8ten": 20671,
-    "num8ones": 20677
+    "num8ones": 20677,
+    "service_blockredo_commit": 20685,
+    "blockredo_stage": 20755,
+    "service_blockredo_apply": 20773,
+    "blockredo_patch": 20820,
+    "service_blockredo_clear": 20827,
+    "service_blockredo_sum": 20835,
+    "blockredo_sum_header": 20841,
+    "blockredo_sum_data": 20854,
+    "service_cover_validate": 20861,
+    "cover_validate_loop": 20861,
+    "cover_validate_last": 20969,
+    "cover_validate_limit": 20984,
+    "cover_validate_ok": 21011,
+    "coverbad": 21019,
+    "service_cover_load": 21021
   }
 }

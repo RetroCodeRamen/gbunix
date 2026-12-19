@@ -21,6 +21,7 @@ Published milestones are retained below; historical tags are immutable. See [roa
 | 0.7.2.1 | [Factory view, journaled first-shadow publication, native installer and deliberate reset](OVERLAY-FOUNDATION.md) | Released |
 | 0.7.2.2 | [GBUFS ordinary overlay lifecycle and namespace redo](OVERLAY-LIFECYCLE.md) | Released |
 | 0.7.2.3 | [Automatic native recovery, shared journal marker, inline write redo, resident reclaim](RECOVERY-CONSOLIDATION.md) | Released |
+| 0.7.2.4 | [Durable chained writes, promotion, allocation/link and cover stage/discard](BLOCK-DURABILITY.md) | Released |
 
 ## Planned direction (agreed after v0.7.1)
 
@@ -28,9 +29,8 @@ See [design direction](DESIGN-DIRECTION.md) for the rationale, constraints and m
 
 | Milestone | Scope | Status |
 |---|---|---|
-| 0.7.2.4 (next) | Crash-safe promotion and block writes, allocation and link updates, remaining legacy cover and monitor consolidation | Planned |
-| Following 0.7.x | Unified input events with joypad/keyboard/pointer producers before dock and expanded controls; physical validation of v0.7.x graphics | Planned |
-| Following 0.7.x | Unified crash-safe GBUFS transactions and in-cart native system-component publication; replace the format freely, reset fault injection and capacity benchmarking | Planned |
+| 0.7.2.5 (next) | Reclaim resident space and implement unified input events with joypad/keyboard/pointer producers before dock and expanded controls; physical validation of v0.7.x graphics | Planned |
+| Following 0.7.x | Whole-file/compound GBUFS transaction evaluation, in-cart native system-component publication refinements, reset fault injection and capacity benchmarking; replace the format freely | Planned |
 | Following 0.7.x | Original GNOME 2-inspired Desk refinement, reusable controls and file picker, full-screen apps and bounded dialogs; no general window compositor | Planned |
 | Following 0.7.x | G-Shell quoting, bounded environment/variables, exit status and incremental scripting improvements | Planned |
 | 0.8 | GB Dock and external peripherals using the shared input contract; optional hardware | Planned |

@@ -48,10 +48,11 @@ def build_replace(g):
 def build_replace_fixed(g):
     """Fixed leaf. SLOT has been range checked, SRAM selected back to zero."""
     globals().update(g)
-    label('txn_saveblock')
+    label('txn_saveblock');call('initblocklink');jp('saveblock')
+    label('initblocklink')
     get(SLOT); call('blockaddr'); de(509); emit(0x19)
     zero(); emit(0x22,0x2f,0x77)
-    zero(); put(0x4000); jp('saveblock')
+    zero(); put(0x4000); ret()
 
 def build_replace_service(g):
     """Bank 15. No scheduling, ROM remapping, callback or nested thunk."""

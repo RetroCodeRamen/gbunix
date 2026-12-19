@@ -9,7 +9,6 @@ def build_chains(g):
  def sub():emit(0x7d,0x93,0x6f,0x7c,0x9a,0x67) # HL-=DE
  def compare():emit(0x7c,0xba); jnz('cmp16_end');emit(0x7d,0xbb);label('cmp16_end');ret()
  label('cmp16');compare()
- label('chain_next'); call('blockaddr'); de(509); emit(0x19,0x2a,0x47,0x2f,0xbe); jz('link_valid'); ld(255); emit(0x47); label('link_valid'); zero(); put(0x4000); emit(0x78); ret()
  label('chain_setnext'); put(WORK); get(CURBL); call('blockaddr'); de(509); emit(0x19); get(WORK); emit(0x22,0x2f,0x77); zero(); put(0x4000); ret()
  label('chain_free'); put(CURBL); zero(); put(MARK); jp('chain_sweep')
  label('chain_mark'); put(CURBL); ld(1); put(MARK)
@@ -35,10 +34,10 @@ def build_chains(g):
  label('chain_read'); store16(PTR); emit(0x79); put(END); call('chain_setup'); jc('syserr'); zero(); put(DONE); call('chain_locate'); jc('syserr')
  label('chain_read_loop'); get(DONE); emit(0x47); get(END); emit(0xb8); jz('chain_finish'); load16(OFF); emit(0x54,0x5d); length(); sub(); emit(0x7c,0xb5); jz('chain_read_next'); call('chain_amount'); call('chain_copy_read'); call('chain_progress'); jp('chain_read_loop')
  label('chain_read_next'); get(LINK); emit(0xb7); jz('chain_finish'); put(CURBL); call('chain_load'); jc('chain_partial'); hl(0); store16(OFF); jp('chain_read_loop')
- label('chain_write'); store16(PTR); emit(0x79); put(END); get(JFAULT); emit(0xb7); jnz('syserr'); call('fdwritable'); jc('syserr'); call('chain_setup'); jc('syserr'); zero(); put(DONE); call('chain_locate'); jc('syserr'); get(HEAD); emit(0xb7); jz('inline_write')
- label('chain_write_loop'); get(DONE); emit(0x47); get(END); emit(0xb8); jz('chain_finish'); load16(POS); de(65520); call('cmp16'); jnc('chain_partial'); load16(OFF); emit(0x54,0x5d); hl(504); sub(); emit(0x7c,0xb5); jz('chain_write_next'); call('chain_amount'); # cap amount at file limit (aligned block boundary)
- call('chain_copy_write'); load16(OFF); get(AMT); emit(0x5f,0x16,0,0x19,0xe5); length(); emit(0x54,0x5d,0xe1); call('cmp16'); jc('chain_write_keep'); setlength(); label('chain_write_keep'); get(CURBL); put(SLOT); call('saveblock'); call('chain_progress'); jp('chain_write_loop')
- label('chain_write_next'); get(LINK); emit(0xb7); jnz('chain_write_existing'); call('alloc'); jc('chain_partial'); put(PREVBL); put(SLOT); zero(); put(DLEN); put(DLENHI); call('saveblock'); get(PREVBL); call('chain_setnext'); get(PREVBL); put(CURBL); zero(); put(LINK); hl(0); store16(OFF); jp('chain_write_loop')
+ label('chain_write'); store16(PTR); emit(0x79); put(END); get(JFAULT); emit(0xb7); jnz('syserr'); get(0xbe05); emit(0xb7); jnz('syserr'); call('fdwritable'); jc('syserr'); call('chain_setup'); jc('syserr'); zero(); put(DONE); call('chain_locate'); jc('syserr'); get(HEAD); emit(0xb7); jz('inline_write')
+ label('chain_write_loop'); get(DONE); emit(0x47); get(END); emit(0xb8); jz('chain_finish'); load16(POS); de(65520); call('cmp16'); jnc('chain_partial'); load16(OFF); emit(0x54,0x5d); hl(504); sub(); emit(0x7c,0xb5); jz('chain_write_next'); call('chain_amount'); get(AMT); cp(225); jc('chain_write_amount'); ld(224); put(AMT); label('chain_write_amount'); # bounded redo unit
+ call('chain_copy_write'); load16(OFF); get(AMT); emit(0x5f,0x16,0,0x19,0xe5); length(); emit(0x54,0x5d,0xe1); call('cmp16'); jc('chain_write_keep'); setlength(); label('chain_write_keep'); get(CURBL); put(SLOT); call('blockredo_commit'); call('chain_progress'); jp('chain_write_loop')
+ label('chain_write_next'); get(LINK); emit(0xb7); jnz('chain_write_existing'); jp('blockredo_append')
  label('chain_write_existing'); put(CURBL); call('chain_load'); jc('chain_partial'); hl(0); store16(OFF); jp('chain_write_loop')
  label('chain_partial'); get(DONE); emit(0xb7); jz('syserr'); label('chain_finish'); call('chain_storepos'); get(DONE); emit(0xb7); ret()
  label('chain_cacheptr'); load16(OFF); de(CACHE); emit(0x19,0xe5); load16(PTR); emit(0x54,0x5d,0xe1); get(AMT); emit(0x47); ret()
@@ -63,3 +62,7 @@ def build_chain_diagnostics(g):
  label('num8done'); put(WORK); get(MARK); emit(0xb7); jnz('num8ten'); emit(0x78,0xb7); jz('num8ones')
  label('num8ten'); emit(0x78,0xc6,48); call('putc')
  label('num8ones'); get(WORK); emit(0xc6,48); jp('putc')
+
+def build_chain_fixed(g):
+ globals().update(g)
+ label('chain_next'); call('blockaddr'); de(509); emit(0x19,0x2a,0x47,0x2f,0xbe); jz('link_valid'); ld(255); emit(0x47); label('link_valid'); zero(); put(0x4000); emit(0x78); ret()

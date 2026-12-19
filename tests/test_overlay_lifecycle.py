@@ -35,7 +35,7 @@ def valid(c):
     assert not inspect(c.sram)[2],inspect(c.sram)[2]
 
 old=Path('apps/gsh').read_bytes()
-version=b'GB/UNIX 0.7.2.3'
+version=b'GB/UNIX 0.7.2.4'
 blank=bytes(CPU().boot().sram)
 c=CPU(bytearray(blank)).boot()
 assert call(c,0x3120,'/usr/bin/gsh',0)==0

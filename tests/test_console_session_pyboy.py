@@ -10,7 +10,7 @@ def chord(g,a,b):
 def line(g):
  return bytes(g.memory[0xc020:0xc020+g.memory[0xc000]]) if g.memory[0xc000] else b""
 with TemporaryDirectory() as td:
- f=Path(td)/'shell.gbc';shutil.copyfile(ROOT/'dist/gbunix-0.7.2.3.gbc',f)
+ f=Path(td)/'shell.gbc';shutil.copyfile(ROOT/'dist/gbunix-0.7.2.4.gbc',f)
  g=PyBoy(str(f),window='null',cgb=True,sound_emulated=False)
  try:
   g.set_emulation_speed(0);wait(g,lambda:g.memory[0xc9de]==1 and tiles(g).startswith(b'G-Shell'),'boot')

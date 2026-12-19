@@ -19,7 +19,7 @@ def submit(g,cmd,expected):
 with TemporaryDirectory() as temp:
     for profile in ('','-32k'):
         f=Path(temp)/('cart'+profile+'.gbc')
-        shutil.copyfile(root/'dist'/('gbunix-0.7.2.3'+profile+'.gbc'),f)
+        shutil.copyfile(root/'dist'/('gbunix-0.7.2.4'+profile+'.gbc'),f)
         g=open_cart(f)
         try:ready(g)
         finally:g.stop(save=True)
@@ -30,7 +30,7 @@ with TemporaryDirectory() as temp:
             ready(g)
             submit(g,'install stage /usr/bin/sdhello','Installed')
             submit(g,'sdhello','NEW APP')
-            submit(g,'cat /rom/boot/version','GB/UNIX 0.7.2.3')
+            submit(g,'cat /rom/boot/version','GB/UNIX 0.7.2.4')
             g.tick(30,False);type_command(g,'exit')
             wait(g,lambda:g.memory[0xc9da]==7 and tiles(g).startswith(b'GB/UNIX'),'ROM monitor')
             g.tick(30,False);type_command(g,'recovery')

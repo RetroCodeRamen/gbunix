@@ -1,6 +1,6 @@
-# WRAM ownership and workspaces — Alpha 0.7.2.3
+# WRAM ownership and workspaces — Alpha 0.7.2.4
 
-[Graphics](GRAPHICS.md) reserves 4,096 pattern bytes and 2,048 map and attribute bytes in VRAM. Application buffers live in existing executable arenas. Graphics itself reserves no additional fixed WRAM. The trusted recovery entry reserves one byte at CB6E. The resident ROM has 1,009 fixed and 316 mapped bytes free. See the [current inventory](RESOURCE-REPORT.json).
+[Graphics](GRAPHICS.md) reserves 4,096 pattern bytes and 2,048 map and attribute bytes in VRAM. Application buffers live in existing executable arenas. Graphics itself reserves no additional fixed WRAM. The trusted recovery entry reserves one byte at CB6E. The resident ROM has 322 fixed and 318 mapped bytes free. See the [current inventory](RESOURCE-REPORT.json).
 
 See [stack safety](STACK-SAFETY.md) for the current fixed WRAM map. CB80–CB84 holds the SP probe, lowest sample, fault code and parent SP mirror. CF00–CF03 holds the guard. Bank 6 reserves bytes 0 and 1 of each 256-byte snapshot for integrity data. CB85 holds the emergency chord counter. [Streams](STREAMS.md) use CB88–CB9A for 19 bytes of endpoint state, CBA0–CBBF for a 32-byte read cache and CBC0–CBFF for a 64-byte ring. CB86–CB87 hold the handoff request and launch count. See the [handoff measurements](SHELL-HANDOFF.md). Bounded replacement reuses chain scratch and the CD00 cache. The editor keeps a separate 200-byte original in its own WRAM bank. The [scheduler](SCHEDULER.md) reserves uncollected exit identities independently of the physical workspace pool. Earlier release measurements below are historical.
 
@@ -96,3 +96,7 @@ C0A0–C0AA (11 bytes) hold transient descriptor, copy-up block/length, source a
 ## 0.7.2.3 recovery and redo
 
 No new fixed WRAM or arena. Recovery is a compact native GBX with bounded static buffers for compare-and-replace; ordinary inline redo uses the existing CD00 cache and the shared SRAM journal extension. The kernel shares editor primitives, pool/record counts and rmdir, and moves bounded numeric monitor output to bank 15.
+
+## 0.7.2.4 block redo
+
+No added WRAM, data block reservation, process slot or arena. AB and AC use the existing CD00 cache, CB30–CB45 chain scratch and BE05 shared SRAM journal; AD/AE reuse the cover/history scratch. Bank 15 holds bounded delta staging/replay and prepared-cover validation, with fixed mapper leaves and returns. The 256-byte shared stack, four-byte guard and six-byte timer allowance are unchanged.

@@ -16,10 +16,16 @@ for mask in (0,3,7,15):
  c.selected.clear()
  assert c.command('write short hello')=='Saved.'
  assert c.command('cat short')=='hello'
- # Allocate every available physical block using the actual kernel allocator.
- for i in range(1,cap+1):
-  c.runfunc('alloc');assert not c.c and c.r[7]==i,(mask,i,c.r[7])
- c.runfunc('alloc');assert c.c
+ # Scanning is now non-mutating: simulate occupied entries, then
+ # perform a real journaled promotion into the last available block.
+ for i in range(1,cap):
+  c.runfunc('findfree');assert not c.c and c.r[7]==i and not c.sram[0x1c10+i-1],(mask,i,c.r[7])
+  c.sram[0x1c10+i-1]=1
+ assert abi(c,9,path='last')==(0,0)
+ result=abi(c,2,count=48,payload=b'x'*48)
+ assert result==((48,0) if cap else (255,1))
+ assert abi(c,3)==(0,0)
+ c.runfunc('findfree');assert c.c
  assert max(c.selected,default=0)<=mask,(mask,max(c.selected))
  assert f'{cap}/{cap}' in c.command('df'),c.text()
  # Reboot must preserve the negotiated capacity and existing inline data.

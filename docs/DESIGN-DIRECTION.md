@@ -1,6 +1,6 @@
 # GB/UNIX — agreed design direction (after v0.7.1)
 
-Status: agreed direction; [consolidation phase 1](CONSOLIDATION.md) ships native recovery, immutable default boot, local PATH and a measured ABI evaluation in v0.7.2. The planned consolidation keeps the visible filesystem editable through a writable overlay, with a protected factory ROM baseline and explicit factory reset. Monitor reduction, input and storage work remain planned. [Roadmap](ROADMAP.md) orders the work; the current specifications and v0.7.2 release describe the existing ABI, storage and recovery system.
+Status: agreed direction; [consolidation phase 1](CONSOLIDATION.md) ships native recovery, immutable default boot, local PATH and a measured ABI evaluation in v0.7.2. The planned consolidation keeps the visible filesystem editable through a writable overlay, with a protected factory ROM baseline and explicit factory reset. Recovery is now a verified native GBX with a resident fallback; namespace and bounded ordinary write durability are implemented through v0.7.2.4. Whole-file transaction evaluation, further monitor reduction, resident-space reclamation and input work remain planned. [Roadmap](ROADMAP.md) orders the work; the current specifications and v0.7.2 release describe the existing ABI, storage and recovery system.
 
 ## Principles
 

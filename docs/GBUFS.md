@@ -62,7 +62,7 @@ The raw save image is 131,072 bytes, with no emulator-specific header or trailer
 | 1DD0–1DD5 | BDD0–BDD5 | 6 | Factory directory binding record ID + 1 (zero = none) |
 | 1DD6–1DFF | BDD6–BDFF | 42 | Reserved |
 | 1E00–1E05 | BE00–BE05 | 6 | Publication body and shared redo marker |
-| 1E06–1EF8 | BE06–BEF8 | 243 | Shared redo body (A6 replacement, A7 publication, A8 namespace, A9 cover, AA inline; marker at BE05) |
+| 1E06–1EF8 | BE06–BEF8 | 243 | Shared redo body (A6 replacement, A7 publication, A8 namespace, A9 cover, AA inline, AB block delta, AC allocation/link, AD/AE cover stage/discard; marker at BE05) |
 | 1EF9–1EFF | BEF9–BEFF | 7 | Reserved |
 | 1F00–1F7F | BF00–BF7F | 128 | Active and staged cover pointers |
 | 1F80–1FFF | BF80–BFFF | 128 | Ordinary factory visibility/restore flags (unused entries reserved; BFFF probe) |
@@ -78,7 +78,8 @@ Reserved bytes must not be interpreted as free file space. Some reset routines c
 | 03 | Format byte 0A (decimal 10) |
 | 04 | Native application in-flight marker (A5 while active) |
 | 05 | Boot in-progress marker (A5 until normal boot completes) |
-| 06–0F | Reserved by this format |
+| 06 | Detected block capacity plus one; zero encodes the full 240-block profile |
+| 07–0F | Reserved by this format |
 
 The first four bytes of a valid initialized v10 volume are `47 42 55 0A`. The kernel initializes the metadata bank when the three-byte GBU signature is absent. If the signature is present but the version differs, it halts with an old-save warning without modifying the volume. A missing/damaged signature is not a safe way to detect corruption: preserve the original image and inspect it offline before booting it.
 
@@ -122,7 +123,7 @@ A zero head byte in an allocated ordinary record indicates inline data. The leng
 
 New files start inline. Reads, seeks and writes use ordinary file offsets, not a special application interface. A write extending past 47 bytes promotes the file into the normal block pool. The kernel allocates and initializes the first block before publishing its head; if allocation fails, the existing inline bytes and file offset are preserved.
 
-An already block-backed file atomically demotes to empty inline storage on truncate and releases its complete chain. The separate replacement syscall also demotes short results to inline. The offline migration tool can compact small chains. Inline updates and promotion are not general power-loss-atomic transactions.
+An already block-backed file atomically demotes to empty inline storage on truncate and releases its complete chain. The separate replacement syscall also demotes short results to inline. The offline migration tool can compact small chains. Since 0.7.2.4, AA/AC protect inline writes and complete inline promotion. AB protects each bounded delta in an existing chain. See the current redo protocol below.
 
 ## 6. Block-backed files
 
@@ -199,7 +200,7 @@ historyOffset = 0x1D10 + 3*k
 
 Pointers reference chains in the ordinary block pool. Zero means no cover. A cover block's owner is its ROM ID, and the base fingerprint is the additive checksum modulo 256 of the original ROM record text (bytes +12 through +61, stopping at NUL). The fingerprint detects some accidental base mismatches, not all changes; it is not cryptographic. Covers are limited to 24,584 bytes; the terminal hook is limited to 255 bytes. Directories, dynamic virtual nodes and RFS1 archive files are not patchable cover targets.
 
-Staging makes a separate copy; editing/deleting the source afterward does not modify the staged revision. Commit activates the staged cover, pushes the old active cover into history when present, and discards the oldest revision when necessary. Rollback swaps the selected saved revision with the active pointer. Factory restoration selects the underlying ROM. History slot numbers are relative positions, not permanent revision IDs.
+Staging makes a separate copy; editing/deleting the source afterward does not modify the staged revision. Since 0.7.2.4, AD prepares unallocated blocks, validates and publishes the staged chain, and reclaims its superseded stage. AE journals discard without changing active visibility. Commit activates the staged cover, pushes the old active cover into history when present, and discards the oldest revision when necessary. Rollback swaps the selected saved revision with the active pointer. Factory restoration selects the underlying ROM. History slot numbers are relative positions, not permanent revision IDs.
 
 ### Overlay pointer journal
 
@@ -288,7 +289,7 @@ The 0.6.4 release passed 32 automated suites, including full 240-block allocatio
 | v9 (0.6.3) | 112 records, relocated metadata, 65,520-byte cap, full-pool stress |
 | v10 (0.6.4) | 47-byte inline files, promotion, replayable output publication |
 
-Current limits include fixed record counts, short ASCII names, 16-bit file offsets, no sparse files, no general crash-atomic file writes, no secure erase or cryptographic integrity, and no enforced multi-user permissions or memory isolation. The journal protects specified commits, not the entire volume against all failure modes. Future work may include scalable directory metadata, broader transaction semantics, richer host-side tooling and compiler workspace support. Those are goals, not implemented features.
+Current limits include fixed record counts, short ASCII names, 16-bit file offsets, no sparse files, no arbitrary whole-file or compound-operation crash atomicity, no secure erase or cryptographic integrity, and no enforced multi-user permissions or memory isolation. The journal protects specified commits, not the entire volume against all failure modes. Future work may include scalable directory metadata, broader transaction semantics, richer host-side tooling and compiler workspace support. Those are goals, not implemented features.
 
 GBUFS is an alpha format. Until the 1.0 compatibility review, neither on-disk nor API compatibility is promised; old saves may be discarded and no migration is required. This specification must evolve with the code. Use a fresh save and matching tools after incompatible changes.
 
@@ -308,7 +309,7 @@ A7 adds a redo transaction to the shared BE05 publication marker. BE00 stores th
 
 Verified recovery's `reset erase` invalidates the GBUFS signature before a normal reboot initializes the metadata bank. The new signature is committed last. Power loss between invalidation and initialization completes the reset on the next boot. Data blocks become logically free, but their old bytes are not securely erased.
 
-The following release implements [ordinary namespace lifecycle](OVERLAY-LIFECYCLE.md). Unified crash-safe ordinary byte writes and full monitor retirement remain open.
+The following release implements [ordinary namespace lifecycle](OVERLAY-LIFECYCLE.md). The 0.7.2.4 release implements bounded ordinary byte-write durability; full monitor retirement remains open.
 
 
 ## 0.7.2.2 ordinary overlay lifecycle
@@ -331,8 +332,18 @@ A8 shares the journal marker at BE05. BE06..BE0A hold record ID (FF when absent)
 | 8 | Truncate writable record to empty inline and reclaim old chain |
 | 9 | Remove empty directory or factory directory binding and hide base |
 
-Preparation writes unallocated blocks, leaving allocation flags clear and record name byte zero until the journal commit marker is present. Replay marks the prepared chain, publishes the record and applies the mask, or clears the name and frees the old chain. It clears the marker last. Replay can be interrupted and repeated. A6 compare-and-replace also supports first shadow of an ordinary factory file, and A7 staged install accepts tombstoned factory paths. Ordinary in-place block writes/append and a whole redirected command remain outside this atomicity guarantee. See the [engineering report](OVERLAY-LIFECYCLE.md).
+Preparation writes unallocated blocks, leaving allocation flags clear and record name byte zero until the journal commit marker is present. Replay marks the prepared chain, publishes the record and applies the mask, or clears the name and frees the old chain. It clears the marker last. Replay can be interrupted and repeated. A6 compare-and-replace also supports first shadow of an ordinary factory file, and A7 staged install accepts tombstoned factory paths. A8 specifically covers namespace changes; as of 0.7.2.4 bounded block writes and append use AB/AC, while a whole redirected command remains outside this atomicity guarantee. See the [engineering report](OVERLAY-LIFECYCLE.md).
 
 ## 0.7.2.3: consolidated redo and inline writes
 
-All current redo types use BE05 as the single commit marker: A5 publication, A6 replacement, A7 first shadow, A8 namespace, A9 cover activation/history, AA ordinary inline write. Cover body at BE06..BE0D; AA record ID BE06, length BE07 (1–47), sum of ID + length + payload BE08, payload BE09..BE37. Save the complete resulting inline data before publishing AA, then update record data, length and checksum, clearing the marker last. Replay validates the ID, live ordinary type, zero head, length and sum. Replay is idempotent even if the prior inline checksum is temporarily invalid. No new allocation or fixed WRAM. Per-syscall atomicity does not cover a separate creation, truncate, whole command, inline promotion, or chained block write. A failed or unknown marker remains write-blocked; legacy patch reset only accepts empty, A9 or its own interrupted 5A marker, never ordinary pending mutations. Use matching ROM and fresh saves; old BD08 pending markers are rejected, not migrated.
+As of 0.7.2.3 the redo types used BE05 as the single commit marker: A5 publication, A6 replacement, A7 first shadow, A8 namespace, A9 cover activation/history, AA ordinary inline write. Cover body at BE06..BE0D; AA record ID BE06, length BE07 (1–47), sum of ID + length + payload BE08, payload BE09..BE37. Save the complete resulting inline data before publishing AA, then update record data, length and checksum, clearing the marker last. Replay validates the ID, live ordinary type, zero head, length and sum. Replay is idempotent even if the prior inline checksum is temporarily invalid. No new allocation or fixed WRAM. Per-syscall atomicity does not cover a separate creation, truncate, whole command, inline promotion, or chained block write. A failed or unknown marker remains write-blocked; at that release legacy patch reset accepted only empty, A9 or its own interrupted 5A marker, never ordinary pending mutations. Use matching ROM and fresh saves; old BD08 pending markers are rejected, not migrated.
+
+## 0.7.2.4: durable ordinary block updates and cover staging
+
+All live redo types share BE05. AB record: BE06 ordinary record ID, BE07 block ID, BE08–09 byte offset within block, BE0A modified byte count (1–224), BE0B–0C resulting block length (1–504), BE0D resulting block payload checksum, BE0E additive journal checksum over BE06–0D and exactly the delta bytes, BE0F–BEEE up to 224 delta bytes. Stage before committing AB; apply only changed payload bytes and length/checksum; clear marker after SRAM bank zero is restored. Replay checks bounds, reachable allocated ordinary block, full shape of continuing blocks and resulting payload checksum using raw unaffected bytes. Full-pool overwrites do not allocate.
+
+AC record: BE06 ordinary record ID, BE07 prepared block ID, BE08 previous tail (zero for promotion), BE0E additive checksum of these three fields. Prepare complete payload/header and empty link in a free unallocated block. Set AC, mark allocation, publish inline head or previous tail's complemented link, clear marker. Replay validates prepared block, record, tail and the old/new values of the potentially interrupted link pair. No reserved data block. Any remaining bytes of an at-most-255-byte raw request fit into the prepared new block.
+
+AD and AE use the A9 body and checksum. AD stages a complete independent legacy cover in ascending free blocks, leaving map bits unchanged. Replay validates the prepared cover's payload, owner, fingerprint and links, marks allocation, sets the desired history pointers, reclaims the old unreferenced stage and clears BE05. AE discards a stage via the same pointer/reclamation protocol without changing active visibility or closing active descriptors. Legacy patch reset may accept AD/AE as cover-only fault markers, not AB/AC.
+
+Every committed unit is idempotent under repeated interruption between completed SRAM byte stores. A write crossing the 224-byte delta or a physical block boundary may expose a committed prefix; a whole file copy, multi-call create, truncate-plus-write, pipeline or command is not a single transaction. Byte-level checksum guards detect common corruption but are not cryptographic. Physical flashcart caching, torn bits and total battery failure are outside the test model. See [measurements](BLOCK-DURABILITY.md).

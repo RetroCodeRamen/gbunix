@@ -473,3 +473,6 @@ ALL 77 PASS
 
 GB/UNIX 0.7.2.3 — native recovery and shared redo
 All 80 executable regression modules passed against the final ROM; 13 integrated diagnostics (11 automatic and two simulated interactive), 24 qualification cycles across 32/128 KiB, 243 inline-write and 119 interrupted replay snapshots, 16 cover commit snapshots and 17 multi-block eviction cuts; independent rebuild matched 71 files. 99 compiled syscall slots and 59 factory applications verified. Real GBC qualification remains pending. See RECOVERY-CONSOLIDATION.md and benchmarks/regressions-0.7.2.3.json.
+
+GB/UNIX 0.7.2.4 — durable chained writes, allocation/link and cover publication
+All 85 final regression modules passed; 13 integrated diagnostics (11 automatic and two simulated interactive), 24 qualification cycles (12 per SRAM profile), 3,238 new byte-write cuts, 709 repeat replay cuts, 17 full harness boots and 32 actual PyBoy cold recovery boots. Forced timer IRQs during new storage services: 7,299 delta and 11,888 cover-stage/validation workload. Deep stack 218/216 bytes unchanged. Clean independent build matched 71 files; 99 compiled syscall slots and 59 byte-identical factory executables checked. No physical GBC certification. See BLOCK-DURABILITY.md, benchmarks/regressions-0.7.2.4.json, qualification-0.7.2.4.json and reproducibility-0.7.2.4.json.

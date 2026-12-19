@@ -57,7 +57,7 @@ def build_publish(g):
  # temporary name. The data fields stay intact until the marker clears.
  label('pub_validate');put(DID);call('record');de(12);emit(0x19,0x7e);put(OLD_HEAD);jp('chain_size')
  label('pub_checksum');hl(J);emit(0x06,4);zero();label('pub_sum');emit(0x86,0x23,0x05);jnz('pub_sum');ret()
- label('publish_replay');get(JFAULT);emit(0xb7);jnz('pub_done');get(J+5);emit(0xb7);jz('pub_done');cp(0xa9);jz('journalreplay');cp(0xaa);jz('inline_replay');cp(0xa8);jz('overlay_replay');cp(0xa6);jz('replace_replay');cp(0xa7);jz('pub_shadow_replay');cp(0xa5);jnz('pub_fault');call('pub_checksum');emit(0x47);get(J+4);emit(0xb8);jnz('pub_fault')
+ label('publish_replay');get(JFAULT);emit(0xb7);jnz('pub_done');get(J+5);emit(0xb7);jz('pub_done');cp(0xa9);jz('journalreplay');cp(0xad);jz('journalreplay');cp(0xae);jz('journalreplay');cp(0xaa);jz('inline_replay');cp(0xab);jz('blockredo_replay');cp(0xac);jz('blockredo_new_replay');cp(0xa8);jz('overlay_replay');cp(0xa6);jz('replace_replay');cp(0xa7);jz('pub_shadow_replay');cp(0xa5);jnz('pub_fault');call('pub_checksum');emit(0x47);get(J+4);emit(0xb8);jnz('pub_fault')
  get(J);cp(N);jnc('pub_fault');emit(0x47);get(J+1);cp(N);jnc('pub_fault');emit(0xb8);jz('pub_fault')
  get(J);call('type');cp(1);jnz('pub_fault');get(J+1);call('type');cp(1);jnz('pub_fault')
  get(J+2);call("capcheck");jnc('pub_fault');get(J+3);call("capcheck");jnc('pub_fault');emit(0x47);get(J);call('record');de(12);emit(0x19,0x7e,0xb8);jnz('pub_fault')

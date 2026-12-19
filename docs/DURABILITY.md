@@ -1,5 +1,7 @@
 # Atomic editor saves and SRAM recovery · 0.6.5.8.2.6
 
+For current ordinary chained writes, allocation/link transactions and cover stage/discard, see the [0.7.2.4 block-durability report](BLOCK-DURABILITY.md). The bounded replacement design and measurements below describe the original release.
+
 ## What changed
 
 The earlier editor opened its destination with O_TRUNC before writing the new bytes. In the instruction harness, 9 of 12 SRAM write boundaries on an edit of a five-byte file left invalid or intermediate contents. The corresponding counts were 63/66 for a 47-byte file, 110/115 for a 100-byte file and 14/17 for a newly created file. A reset could leave a zero-length file with an old checksum or a partially initialized directory entry. A capacity check alone could not prevent that.

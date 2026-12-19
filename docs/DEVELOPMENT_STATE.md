@@ -1,8 +1,12 @@
 # GB/UNIX development state
 
-0.6.5.9.1 adds the [hardware qualification kit](HARDWARE-QUALIFICATION.md), faster directory lookup and shorter native branches. Free resident ROM is 1,859 fixed plus 2,542 mapped bytes. The build retains all 89 public slots, 55 programs, GBX 4 and GBUFS 10. Read the [measured results](QUALIFICATION-RESULTS.md). Next, collect real GBC and flashcart results and address any failures before 0.7 graphics.
+0.7.0 introduces [native tile graphics](GRAPHICS.md), Desk and Paint. Type `desk` at the ordinary G-Shell prompt. There are 92 ABI slots and 57 factory executables. GBX 4, GBUFS 10 and the four process slots are unchanged. Resident headroom is 1,845 fixed and 2,230 mapped bytes. Bank 15 has 12,862 bytes free. See [measurements and tests](GRAPHICS-RESULTS.md).
+
+The owner reported a successful pre-graphics handheld test. The exact checks were unspecified. Test the new graphics on a physical GBC, including canvas restoration and a saved picture after a cold boot, before broadening the UI.
 
 ## Release history
+
+0.6.5.9.1 adds the [hardware qualification kit](HARDWARE-QUALIFICATION.md), faster directory lookup and shorter native branches. Free resident ROM is 1,859 fixed plus 2,542 mapped bytes. The build retains all 89 public slots, 55 programs, GBX 4 and GBUFS 10. Read the [measured results](QUALIFICATION-RESULTS.md).
 
 0.6.5.9 adds [scripts, byte streams and redirection](STREAMS.md). See the [engineering report](STREAM-RESULTS.md). The build exposes 89 jump slots and 55 factory executables with GBX 4 and GBUFS 10. Free resident ROM is 1,321 fixed plus 2,060 mapped bytes. Next comes physical GBC validation and remediation before graphics.
 

@@ -1,0 +1,61 @@
+# Native tile graphics in GB/UNIX 0.7.0
+
+![Desk on the CGB LCD](screenshots/0.7.0/desk.png) ![Paint on the CGB LCD](screenshots/0.7.0/paint.png)
+
+G-Shell remains the boot shell. Type `desk` to open the launcher or `paint` to edit a 16 × 16 icon directly. Both run from the factory filesystem with an ordinary new save. See the [manual](USER-MANUAL.md) and [measurements](GRAPHICS-RESULTS.md).
+
+## Design
+
+The 160 × 144 display fits 20 × 18 hardware tiles. A complete two-bit framebuffer would need 5,760 bytes and a different presentation strategy for 360 unique tiles. Here a program can reference 256 custom 8 × 8 patterns plus the resident character set. Repeated patterns, horizontal and vertical reflection and eight existing palettes keep the UI small. A program can update individual cells or replace the pattern shared by many cells.
+
+| Video memory | Bank 0 | Bank 1 |
+|---|---|---|
+| 8000–8FFF | System font | 256 graphics patterns |
+| 9800–9BFF | Console map | Console attributes |
+| 9C00–9FFF | Graphics map | Graphics attributes |
+
+Addresses are hexadecimal. Each map has a 32-cell stride. Only the visible rectangle of the second map is writable through the graphics interface. No fixed WRAM buffers or new workspace leases are required.
+
+## Writing a program
+
+Include [gfx.h](../c_sdk/sdcc/gfx.h). Use the standard [SDCC build](../c_sdk/README.md). The shared C routines link into standalone GBX files on demand. The kernel has no knowledge of launcher entries or icon editor files.
+
+```c
+#include "gfx.h"
+
+int main(void) {
+    if (ui_fill(0,0,20,18,' ',1)) return 1;
+    if (ui_text(8,4,"Hello, tiles",1)) return 1;
+    if (gb_gfx_show(GFX_CANVAS)) return 1;
+    gb_key();
+    return gb_gfx_show(GFX_TEXT);
+}
+```
+
+Use static buffers for tiles and rows. A source on the shared stack fails address validation. Under SDCC call 0 the three calls take 16-bit arguments, return zero on success and -1 on error.
+
+| Slot | Function | Contract |
+|---|---|---|
+| 310B | gb_tiles(first, count, data) | Upload 1–8 consecutive tiles. Each tile takes 16 bytes, two planes per line, low bit first, left pixel in bit 7. The last index must be at most 255. |
+| 310E | gb_tile_row(y, x, count, cells) | Set 1–20 cells within one row. Zero-based y < 18, x < 20 and x + count ≤ 20. Each cell has a tile byte followed by its attribute. |
+| 3111 | gb_gfx_show(page) | Select 0 for text or 1 for graphics. The LCD must be enabled. The call waits for lines 144–152 before selecting the map. |
+
+The kernel checks each complete transfer within D000–DFFF before writing. The attribute mask 6F keeps palette bits 0–2, bank bit 3 and flip bits 5–6. A clear bank bit selects the font. Use GFX_TILE for custom graphics. The library provides batched uploads, fills, labels, 2 × 2 icons and 16 × 16 planar pixel access. A sequence of calls is not transactional.
+
+## Ownership and timing
+
+Only the active terminal owner can issue graphics calls. A foreground launch, owner exit, application return or stack recovery selects the text map. A terminal refresh does so after checking ownership. Legacy raw text blits update the text map without changing the displayed page. The shared canvas is neither private nor saved with a task. Rebuild the entire visible map and referenced patterns before showing it after an ownership change.
+
+The three handlers run in resident bank 1. The restoration helper is fixed. A transfer never changes the cartridge mapper, calls a banked leaf service or schedules another task. Each byte write masks interrupts during its STAT check, waits for mode 0 or 1 and stores one byte. Interrupts can resume between bytes. Each transfer returns with VBK zero. The timer remains in fixed ROM. Native programs must preserve the normal OS interrupt state. No interrupt-driven scheduler or new interrupt source is involved.
+
+Draw the first frame while the console is visible. Live edits can span scanlines and a full redraw can span multiple frames. This design does not guarantee tear-free animation. The boot shell, keyboard and input polling model remain unchanged. The SM83 still relies on trusted applications. Direct hardware writes can bypass the API.
+
+## Applications and storage
+
+[Desk](../c_sdk/sdcc/desk.c) uses a generated landscape and three icons. Regenerate the header with `python -m tools.desk_art`. Each selection runs a real foreground executable and collects its exit status. G-Shell, Desk and a launched child normally occupy three of four slots. A full group or leased workspace can prevent launch. Notes runs the existing editor on /home/notes.txt. Tasks runs GBTop.
+
+[Paint](../c_sdk/sdcc/paint.c) uses eight swatches for solid cells and the cursor plus four pattern tiles for its live preview. Its one file, /home/paint.gfx, contains ASCII GBP1 followed by 64 bytes in top-left, top-right, bottom-left, bottom-right tile order. A missing file starts blank. A malformed file is rejected. Saving calls gb_replace_if with the originally loaded bytes or the absent sentinel. A conflict or lack of storage leaves the editor open. Start then B discards unsaved changes.
+
+## Next checks
+
+Use the [handheld checklist](HARDWARE-QUALIFICATION.md) on both display and storage paths. The next UI work should measure input repeat, focus movement, reusable controls and file selection before adding a window manager. There is no pointer, general compositor or per-process framebuffer in this release.

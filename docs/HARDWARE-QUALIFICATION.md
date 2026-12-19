@@ -1,4 +1,4 @@
-# GB/UNIX v0.6.5.9.1 hardware qualification
+# GB/UNIX v0.7.0 hardware qualification
 
 This is a disposable test kit. Back up the cartridge and saves first. Use a new folder and a fresh copy of the kit for each trial. Never overwrite an existing save, including a previous GBUQ trial. Leave the flashcart firmware unchanged.
 
@@ -33,7 +33,11 @@ Each round copies 1,025 bytes through a pipe, sorts and deduplicates text, exerc
 
 A successful report verifies the saved bytes. It cannot establish which device ran the scripts, whether power was removed or whether the LCD and controls worked. Record those observations separately. The check depends on unmodified fixtures. Restore a fresh copy after any failed or interrupted trial.
 
-## Separate checks before graphics
+## Test graphics separately
+
+A fresh blank save supports `desk` and `paint` without the QA scripts. Use a disposable save and enter `desk` from G-Shell. Check the landscape and all three icons. Use Left and Right to choose, A to open. Check Notes and Tasks, then open Paint. Draw across the center in three tones using A and Select. Confirm the small preview matches. Press Start then A. Exit Desk with B and exit the shell before powering down normally. Check the picture after a cold boot with `paint`. Change it and press Start then B. Reopen it to check discard. Record any missing tiles, palette errors, flicker, stuck controls or failure to restore the shell.
+
+## Other checks
 
 Use fresh disposable blank saves for hwtest and storcheck. The qualification kit occupies blocks, which can cause pool checks to skip. Record the HWTest counts and hexadecimal results, palette and button behavior, both storage trace pages, and any recovery or boot anomaly. Test restart, the recovery boot chord, GBTop, command history, scrolling and editing a file across reboot. Save a photo of any unexpected screen. Do not interrupt an active write to simulate a power failure.
 

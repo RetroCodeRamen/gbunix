@@ -1,6 +1,6 @@
 # Integrated GB/UNIX self-test
 
-See also the [v0.6.5.9.1 save-based qualification kit](HARDWARE-QUALIFICATION.md). Run the full-pool tests on a separate blank save.
+See also the [v0.7.0 save-based qualification kit](HARDWARE-QUALIFICATION.md). Run the full-pool tests on a separate blank save.
 
 ## Background from 0.6.7
 

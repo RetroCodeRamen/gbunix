@@ -1,0 +1,121 @@
+{
+  "desk": {
+    "instructions": 116719,
+    "snapshot_written": 37,
+    "snapshot_read": 0,
+    "wram_map_writes": 9,
+    "peak_stack_bytes": 55,
+    "frames": [
+      20,
+      20,
+      20
+    ],
+    "sampled_session_peak": [
+      54,
+      54,
+      54
+    ]
+  },
+  "open_paint": {
+    "instructions": 117040,
+    "snapshot_written": 25,
+    "snapshot_read": 0,
+    "wram_map_writes": 7,
+    "peak_stack_bytes": 50,
+    "frames": [
+      19,
+      19,
+      19
+    ],
+    "sampled_session_peak": [
+      54,
+      54,
+      54
+    ]
+  },
+  "ink": {
+    "instructions": 2523,
+    "snapshot_written": 0,
+    "snapshot_read": 0,
+    "wram_map_writes": 0,
+    "peak_stack_bytes": 44,
+    "frames": [
+      3,
+      3,
+      3
+    ],
+    "sampled_session_peak": [
+      54,
+      54,
+      54
+    ]
+  },
+  "move": {
+    "instructions": 1799,
+    "snapshot_written": 0,
+    "snapshot_read": 0,
+    "wram_map_writes": 0,
+    "peak_stack_bytes": 44,
+    "frames": [
+      3,
+      3,
+      3
+    ],
+    "sampled_session_peak": [
+      54,
+      54,
+      54
+    ]
+  },
+  "menu": {
+    "instructions": 4183,
+    "snapshot_written": 0,
+    "snapshot_read": 0,
+    "wram_map_writes": 0,
+    "peak_stack_bytes": 46,
+    "frames": [
+      3,
+      3,
+      3
+    ],
+    "sampled_session_peak": [
+      54,
+      54,
+      54
+    ]
+  },
+  "save_to_desk": {
+    "instructions": 62548,
+    "snapshot_written": 0,
+    "snapshot_read": 25,
+    "wram_map_writes": 4,
+    "peak_stack_bytes": 55,
+    "frames": [
+      14,
+      14,
+      14
+    ],
+    "sampled_session_peak": [
+      54,
+      54,
+      54
+    ]
+  },
+  "return_shell": {
+    "instructions": 14663,
+    "snapshot_written": 0,
+    "snapshot_read": 37,
+    "wram_map_writes": 4,
+    "peak_stack_bytes": 35,
+    "frames": [
+      5,
+      5,
+      5
+    ],
+    "sampled_session_peak": [
+      54,
+      54,
+      54
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+#ifndef GBUNIX_GFX_H
+#define GBUNIX_GFX_H
+#include "gbunix.h"
+typedef unsigned char gfx_u8;
+typedef struct { gfx_u8 tile, attr; } gfx_cell;
+#define GFX_TILE 8
+#define GFX_FLIP_X 32
+#define GFX_FLIP_Y 64
+#define GFX_TEXT 0
+#define GFX_CANVAS 1
+/* SDCC call(0), owner only. Sources must reside entirely in D000-DFFF.
+ * The map mixes font tiles (bank 0) and graphics tiles (bank 1).
+ * Redraw all resources after transferring the terminal to another app. */
+#define gb_tiles ((int (*)(unsigned,unsigned,const void *))0x310bu)
+#define gb_tile_row ((int (*)(unsigned,unsigned,unsigned,const gfx_cell *))0x310eu)
+#define gb_gfx_show ((int (*)(unsigned))0x3111u)
+
+int gfx_load(gfx_u8 first, unsigned count, const gfx_u8 *data);
+int ui_fill(gfx_u8 y,gfx_u8 x,gfx_u8 width,gfx_u8 height,gfx_u8 tile,gfx_u8 attr);
+int ui_text(gfx_u8 y,gfx_u8 x,const char *s,gfx_u8 attr);
+int ui_icon(gfx_u8 y,gfx_u8 x,const gfx_u8 *ids,gfx_u8 palette);
+/* Four 8x8 CGB tiles in row-major order form a 16x16, 64-byte bitmap. */
+gfx_u8 gfx_get(const gfx_u8 *data,gfx_u8 x,gfx_u8 y);
+void gfx_pixel(gfx_u8 *data,gfx_u8 x,gfx_u8 y,gfx_u8 color);
+#endif

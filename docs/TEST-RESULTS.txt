@@ -264,3 +264,18 @@ Integrated PyBoy diagnostics passed 11 automatic and 2 simulated checks.
 All 89 syscall addresses, 55 GBX records and 1,069 shortened kernel jump
 targets verified. Independent rebuild matched all code, saves and kit.
 Physical GBC acceptance pending. See QUALIFICATION-RESULTS.md.
+
+GB/UNIX 0.7.0 — native tile graphics, Desk and Paint
+69 baseline modules passed at 998ba92. The final ROM passed all 72 modules.
+The suite ran 71 modules together. The additional Paint storage module and
+the expanded graphics recovery case passed separately on that same ROM.
+Integrated HWTest passed 11 automatic and 2 simulated interactive checks.
+PyBoy 2.9.0 ran 12 cold-save cycles on each header profile, with 8 QA
+rounds and a separate check per cycle. All 24 validated, 2,520 launches.
+Stack peaks were 218 bytes in the nested harness, 216 sampled in PyBoy.
+The graphics sequence reached 55 bytes in the harness and 54 sampled.
+1,787 save cuts, 899 replay cuts and 36 full boots passed.
+The clean rebuild matched 57 GBX files, the hook and all 11 dist outputs.
+All 92 compiled jump addresses and 57 catalog records verified.
+The owner reported a pre-graphics handheld pass. The graphics build awaits
+physical validation. See GRAPHICS-RESULTS.md for workloads and limitations.

@@ -46,7 +46,7 @@ def build_spawn(g):
   hl(LAUNCH_ARGS);de(args(i));emit(0x06,38);label('spawn_args_'+n);emit(0x2a,0x12,0x13,0x05);jnz('spawn_args_'+n)
   get(CURRENT_PID);ldhput(0x70);put(PARENT_PID+i)
   get(BACKGROUND_ACTIVE);emit(0xb7);jz('spawn_parent_'+n);get(FOREGROUND_ATTACHED);emit(0xb7);jnz('spawn_parent_'+n);get(CURRENT_PID);cp(1);jnz('spawn_parent_'+n);zero();put(PARENT_PID+i)
-  label('spawn_parent_'+n);get(SPAWN_MODE);emit(0xb7);jz('spawn_no_fg_'+n);ld(i+1);put(TERMINAL_PID);get(FG_PENDING);emit(0xf6,1<<i);put(FG_PENDING);call('stdin_reset')
+  label('spawn_parent_'+n);get(SPAWN_MODE);emit(0xb7);jz('spawn_no_fg_'+n);ld(i+1);put(TERMINAL_PID);call('gfx_console');get(FG_PENDING);emit(0xf6,1<<i);put(FG_PENDING);call('stdin_reset')
   label('spawn_no_fg_'+n);emit(0xf3);zero()
   for a in (exit,sp+1,mail,full,ctr,ctr+1,tick,tick+1,SLEEP+i):put(a)
   get(USED);emit(0xf6,1<<i);put(USED)

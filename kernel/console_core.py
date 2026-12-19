@@ -2,6 +2,8 @@
 from kernel.state import COLS, SCREEN_ROWS, OUTPUT_ROWS, VISIBLE_OUTPUT_ROWS, CONSOLE_HEAD, CONSOLE_SESSION
 def build_console_core(g):
  globals().update(g)
+ # Fixed ROM. Restore the console without changing IME or touching VBK.
+ label('gfx_console'); ldhget(0x40); emit(0xe6,0xf7); ldhput(0x40); ret()
  # Copy 20 columns x 18 rows into 32-column hardware map, wait while PPU mode 3.
  label('render'); hl(SCREEN); de(0x9800); emit(0x06,SCREEN_ROWS); label('renderrow'); emit(0x0e,COLS); label('rendercol'); label('vrwait'); ldhget(0x41); emit(0xe6,3); cp(2); jnc('vrwait'); emit(0x2a,0x12,0x13,0x0d); jnz('rendercol'); emit(0x7b,0xc6,12,0x5f,0x7a,0xce,0,0x57,0x05); jnz('renderrow'); ret()
  # 32-line output buffer, 7 visible lines. Opt-in session ring retains output.

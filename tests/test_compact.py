@@ -18,8 +18,8 @@ from c_sdk.cc import compile_file
 from c_sdk.app_sdk import pack_banked
 previous=(P/'dist/gbunix-0.6.5.9.gbc').read_bytes()
 def factory(image):
-    assert image[0x8000:0x8008]==b'RFS1'+struct.pack('<HH',49 if image is old else 55,20)
-    for i in range(49 if image is old else 55):
+    assert image[0x8000:0x8008]==b'RFS1'+struct.pack('<HH',49 if image is old else 57 if image is rom else 55,20)
+    for i in range(49 if image is old else 57 if image is rom else 55):
         name,offset,size,_=struct.unpack_from('<12sIHH',image,0x8008+i*20)
         yield name.rstrip(b'\0'),image[offset:offset+size]
 for (name,data),(original,payload) in zip(factory(previous),factory(old)):
@@ -27,7 +27,7 @@ for (name,data),(original,payload) in zip(factory(previous),factory(old)):
     if name not in (b'gbtop',b'gsh',b'grep',b'head',b'wc',b'uniq',b'sdwc',b'sduniq'):assert data==payload
 # Require identical IDs and reproduce both compiler variants for changed GBX.
 sources={p.stem.encode():p for d in ('examples','ports') for p in (P/'c_sdk'/d).glob('*.c')}
-for (name,data),(original,payload) in zip(factory(rom),factory(previous),strict=True):
+for (name,data),(original,payload) in zip(list(factory(rom))[:55],factory(previous),strict=True):
     assert name==original
     if name==b'cbank':
         def link(relax):
@@ -39,7 +39,10 @@ for (name,data),(original,payload) in zip(factory(rom),factory(previous),strict=
         assert len(data)<=len(payload)
     else:
         assert data==payload,name
-assert rom[0x24000:SERVICE_OFFSET]==old[0x24000:SERVICE_OFFSET]
+assert [n for n,_ in list(factory(rom))[55:]]==[b'desk',b'paint']
+font=json.loads((P/'dist/ROM-MANIFEST.json').read_text())['font_offset']
+assert rom[font:font+1024]==old[0x24000:0x24400]
+assert rom[font+1024:SERVICE_OFFSET]==bytes([255])*(SERVICE_OFFSET-font-1024)
 c=CPU().boot()
 def invoke(name,ident):
     c.r[7]=ident
@@ -56,7 +59,7 @@ for i,rec in enumerate(ROMRECS):
     assert handler==(sym['do_'+name] if any(prior[60:62]) else 0)
     data=rec[12:60].split(b'\0')[0]
     if name=='version':
-        assert data==b'GB/UNIX 0.6.5.9.1'
+        assert data==b'GB/UNIX 0.7.0'
     else:
         assert rec[12:60]==prior[12:60]
     ident=N+i
@@ -72,7 +75,7 @@ for i,rec in enumerate(ROMRECS):
     assert invoke('legacy_text',ident)==ptr+2
     invoke('basecheck',ident)
     assert c.r[7]==sum(data)&255
-for ident in [0,N-1,*range(N+64,N+64+55)]:
+for ident in [0,N-1,*range(N+64,N+64+57)]:
     c.setpair(0,0x59cc)
     invoke('record',ident)
     assert c.pair(1)==62 and c.pair(0)==0x59cc

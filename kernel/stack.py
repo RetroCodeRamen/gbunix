@@ -58,7 +58,7 @@ def build_stack_resident(g):
  label('stack_depth');emit(0x7d)
  label('stack_sample_depth');emit(0x2f,0x3c,0xb7);jp('sd_result')
 
- label('stack_abort');zero();put(INIT_SWITCH);put(INIT_READY);ld(8);put(INIT_REASON);ld(1);put(SAFE);call('color_clear');call('color_render')
+ label('stack_abort');call('gfx_console');zero();put(INIT_SWITCH);put(INIT_READY);ld(8);put(INIT_REASON);ld(1);put(SAFE);call('color_clear');call('color_render')
  get(STACK_FAULT);cp(2);jz('stack_fatal')
  # At cooperative boundaries no kernel transaction is in progress. Abandon
  # the whole group, including all saved handles, and restart the ROM prompt.

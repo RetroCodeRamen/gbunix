@@ -1,6 +1,6 @@
 # GB/UNIX User Manual
 
-**Edition 1 · Alpha v0.6.5.9.1 · Game Boy Color**
+**Edition 1 · Alpha v0.7.0 · Game Boy Color**
 
 GB/UNIX is an original native, Unix-inspired operating system for the Game Boy Color, not Linux or a desktop simulator. This manual describes the released software. Keep backups: this is experimental alpha software.
 
@@ -21,7 +21,7 @@ GB/UNIX is an original native, Unix-inspired operating system for the Game Boy C
 
 ## 1. Getting started
 
-Download from the [release page](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.6.5.9.1). Choose the standard .gbc file for normal 128 KiB-header operation, or -32k.gbc for flashcarts requiring a 32 KiB save header. Both contain the same OS and 49 factory GBX programs. The 256 KiB ROM requires CGB mode and compatible MBC5 ROM and battery-save mapping.
+Download from the [release page](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.7.0). Choose the standard .gbc file for normal 128 KiB-header operation, or -32k.gbc for flashcarts requiring a 32 KiB save header. Both contain the same OS and 49 factory GBX programs. The 256 KiB ROM requires CGB mode and compatible MBC5 ROM and battery-save mapping.
 
 **Emulator:** select Game Boy Color mode and load the ROM with a fresh battery save. The optional demo and full saves are 128 KiB raw battery images, not emulator save states; use only with full geometry. Close the emulator before replacing a save. Match its battery filename (often ROM basename + .sav; some use .ram). Never reuse emulator snapshots with a different ROM.
 
@@ -108,6 +108,15 @@ Write replaces text; append adds text without a separator; touch creates an empt
 
 ## 5. Editing and utilities
 
+### Desk and Paint
+
+From G-Shell, enter `desk` and press Start. A blank save is enough. Use the D-pad to highlight an icon. A or Start opens it. B at the launcher returns to G-Shell. Notes edits /home/notes.txt. Tasks opens GBTop. If the launcher reports an error, check for a full process group, an old writable application shadow or an unreadable file.
+
+![Desk](screenshots/0.7.0/desk.png) ![Paint](screenshots/0.7.0/paint.png)
+
+You can also enter `paint` directly. Move with the D-pad. A draws one pixel, B erases and Select cycles the three ink tones. The small picture at top right shows the actual 16 × 16 icon. Press Start to open the menu. A saves and exits, B discards and exits, and Start resumes editing. On a save failure your edits remain on screen. The one image lives in /home/paint.gfx. A file in another format is left untouched. Keep a copy before replacing an existing picture.
+
+
 The native editor (edit FILE) handles up to 200 bytes of printable ASCII and LF and can create missing files.
 
 | Editor button | Action |
@@ -160,7 +169,7 @@ jobs
 gbtop
 ```
 
-![GBTop on v0.6.5.9.1](screenshots/0.6.5.9.1/gbtop.png)
+![GBTop on v0.7.0](screenshots/0.7.0/gbtop.png)
 
 GBTop displays real PIDs, parents, states, names, sampled CPU share/ticks/dispatches, memory roles and selected path or exit status. A worker continues running while G-Shell waits for input.
 

@@ -1,6 +1,6 @@
-# Factory program catalog — v0.6.5.9.1
+# Factory program catalog — v0.7.0
 
-All 55 GBX files are mounted read-only under /usr/bin; writable shadows take precedence. Sizes include the 8-byte GBX header. The catalog is derived from the actual tracked binaries; no separate installation is needed. Multi-bank images and prelinked pairs require standalone recovery (stop background mode first). Single-bank flag 3 can attach as foreground in an existing group; ordinary background spawn accepts flags 0/1 only. Internal diagnostic helpers are not standalone user commands. See [manual](USER-MANUAL.md) and [ABI](ABI.md).
+All 57 GBX files are mounted read-only under /usr/bin; writable shadows take precedence. Sizes include the 8-byte GBX header. The catalog is derived from the actual tracked binaries; no separate installation is needed. Multi-bank images and prelinked pairs require standalone recovery (stop background mode first). Single-bank flag 3 can attach as foreground in an existing group; ordinary background spawn accepts flags 0/1 only. Internal diagnostic helpers are not standalone user commands. See [manual](USER-MANUAL.md) and [ABI](ABI.md).
 
 | Name | Purpose | GBX bytes | Code banks | Header mode |
 |---|---|---:|---:|---|
@@ -20,6 +20,7 @@ All 55 GBX files are mounted read-only under /usr/bin; writable shadows take pre
 | diagpeer | Internal IPC diagnostic peer | 123 | 1 | Compact |
 | diagsram | Internal mapper diagnostic | 431 | 1 | Compact |
 | dirname | Path directory component | 1,158 | 1 | Normal |
+| desk | Graphical native launcher | 3,109 | 1 | Group leader |
 | edit | Text editor | 3,838 | 1 | Compact |
 | false | Return failure | 529 | 1 | Normal |
 | fardemo | Far-call demonstration | 8,217 | 3 | Normal |
@@ -54,6 +55,7 @@ All 55 GBX files are mounted read-only under /usr/bin; writable shadows take pre
 | uniq | Adjacent-line utility | 3,900 | 1 | Normal |
 | cat | Binary stream copy | 481 | 1 | Compact |
 | echo | Write arguments and newline | 133 | 1 | Compact |
+| paint | Four-tone icon editor | 2,510 | 1 | Compact |
 | pwd | Stream current directory | 354 | 1 | Compact |
 | ls | Stream visible directory entries | 226 | 1 | Compact |
 | sh | G-Shell script and pipeline runner | 2,535 | 1 | Group leader |

@@ -101,17 +101,17 @@ A record is unallocated if its first name byte is zero, regardless of stale fiel
 
 Names are case-sensitive printable ASCII, without spaces or slashes. The offline importer rejects empty names, dot and dot-dot as literal names, and duplicate sibling names. Paths are resolved by parent and name; dot and dot-dot have navigation semantics rather than being physical directory entries. Root has no ordinary directory record.
 
-### VFS IDs in release 0.6.4
+### VFS IDs in release 0.7.0
 
 | IDs (decimal) | Meaning |
 | --- | --- |
 | 0–111 | Writable SRAM records |
 | 112–175 | Legacy ROM records and virtual nodes |
-| 176–216 | Factory RFS1 executable entries |
-| 217–254 | Not assigned to nodes in this release |
+| 176–232 | Factory RFS1 executable entries |
+| 233–254 | Not assigned to nodes in this release |
 | 255 | Virtual root; also the lookup-miss sentinel in internal routines |
 
-The immutable directory IDs include /bin=112, /boot=113, /lib=114, /etc=115, /usr=116, /usr/bin=117, /dev=118 and /proc=119. Factory IDs are assigned in sorted archive order. These are format/build internals, not stable public file handles.
+The immutable directory IDs include /bin=112, /boot=113, /lib=114, /etc=115, /usr=116, /usr/bin=117, /dev=118 and /proc=119. Factory IDs are assigned in archive order. These are format/build internals, not stable public file handles.
 
 Lookup checks writable records before immutable entries. The kernel permits creation under root, writable directories, /etc, /usr and /usr/bin. A deliberately installed writable /usr/bin entry can shadow a same-named factory program; removing that entry reveals the original. Ordinary writes to immutable files are refused. Legacy patchable files use separate cover pointers rather than overwriting ROM. Factory archive entries do not currently support versioned covers.
 

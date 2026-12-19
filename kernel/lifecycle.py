@@ -26,7 +26,7 @@ def build_lifecycle(g):
  # when a grandchild was holding it. Leave unrelated owners alone.
  get(TERMINAL_PID);call('slot_state');emit(0xc1);jnz('lifecycle_done')
  emit(0x78,0x3d,0x5f,0x16,0);hl(PARENT_PID);emit(0x19,0x7e,0xb7);jnz('owner_set');ld(1)
- label('owner_set');put(TERMINAL_PID);jp('stdin_reset')
+ label('owner_set');put(TERMINAL_PID);call('gfx_console');jp('stdin_reset')
  label('lifecycle_done');ret()
 
  # A PID -> Z if vacant. Never index past the resident slot table.

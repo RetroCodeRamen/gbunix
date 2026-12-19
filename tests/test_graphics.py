@@ -1,0 +1,79 @@
+"""Execute graphics ABI calls at the actual SDCC boundary, including bad requests."""
+from tests.test import CPU, P
+from kernel.state import GROUP_ACTIVE,CURRENT_PID,TERMINAL_PID,NATIVE_ACTIVE
+from tools.desk_art import artwork
+
+class Probe(CPU):
+    checking=False
+    masked=False
+    polls=0
+    stores=0
+
+    def step(self):
+        if self.checking:
+            op=self.read(self.pc)
+            if op==0xf3:self.masked=True
+            if op==0xfb:self.masked=False
+        super().step()
+
+    def read(self,a):
+        if self.checking and a==0xff41:
+            assert self.masked
+            self.polls+=1
+            return (3,2,0)[(self.polls-1)%3]
+        return super().read(a)
+
+    def write(self,a,v):
+        if self.checking and 0x8000<=a<0xa000:
+            self.stores+=1
+            assert self.masked and self.polls==3*self.stores
+        super().write(a,v)
+
+c=Probe().boot()
+c.m[NATIVE_ACTIVE]=c.m[GROUP_ACTIVE]=c.m[CURRENT_PID]=c.m[TERMINAL_PID]=1
+c.checking=True
+def invoke(name,*args):
+    sp=c.sp
+    for a in reversed(args):c.push(a)
+    c.runfunc('sd_'+name)
+    c.sp+=2*len(args)
+    assert c.sp==sp and not c.masked and c.vbank==0 and c.rombank==c.wbank==1
+    return c.pair(1)
+
+source=bytes(range(128))
+c.wram[1][-128:]=source
+font=bytes(c.m[0x8000:0x9c00])
+assert invoke('tiles',248,8,0xdf80)==0 and c.vram1[3968:4096]==source
+assert invoke('tiles',0,1,0xdff0)==0 and c.vram1[:16]==source[-16:]
+assert invoke('tile_row',17,19,1,0xdffe)==0
+end=0x9c00+17*32+19
+assert c.m[end]==126 and c.vram1[end-0x8000]==0x6f
+assert invoke('tile_row',0,0,20,0xdf80)==0
+assert c.m[0x9c00:0x9c14]==source[:40:2]
+assert c.vram1[0x1c00:0x1c14]==bytes(x&0x6f for x in source[1:40:2])
+assert c.m[0x8000:0x9c00]==font
+lcd=c.m[0xff40]
+assert invoke('gfx_show',1)==0 and c.m[0xff40]==lcd|8
+before=c.stores
+for first,n,ptr in [(255,2,0xd000),(0,9,0xd000),(0,0,0xd000),(256,1,0xd000),
+                    (0,257,0xd000),(0,8,0xdf81),(0,1,0xcfff),(0,1,0xfffe)]:
+    assert invoke('tiles',first,n,ptr)==65535
+for args in [(18,0,1,0xd000),(0,20,1,0xd000),(0,19,2,0xd000),(0,1,0,0xd000),
+             (0,0,21,0xd000),(0,0,2,0xdffd),(256,0,1,0xd000)]:
+    assert invoke('tile_row',*args)==65535
+for page in (2,256,65535):assert invoke('gfx_show',page)==65535
+for c.m[CURRENT_PID],c.m[NATIVE_ACTIVE] in ((2,1),(1,0)):
+    assert invoke('tiles',0,1,0xd000)==invoke('tile_row',0,0,1,0xd000)==65535
+    assert invoke('gfx_show',0)==65535
+assert c.stores==before and c.m[0xff40]==lcd|8
+c.checking=False
+c.m[CURRENT_PID],c.m[NATIVE_ACTIVE]=2,1
+c.runfunc('render')  # Legacy raw text blit must leave the selected page alone.
+assert c.m[0xff40]==lcd|8
+c.runfunc('term_refresh')
+assert c.c and c.m[0xff40]==lcd|8
+c.m[CURRENT_PID]=1
+c.runfunc('term_refresh')
+assert not c.c and c.m[0xff40]==lcd
+assert artwork()==(P/'c_sdk/sdcc/desk_art.h').read_text()
+print('PASS graphics bounds, owner, LCD, VBK, STAT retries, interrupt guards and Desk assets')

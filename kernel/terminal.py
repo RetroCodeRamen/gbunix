@@ -11,7 +11,7 @@ def build_terminal(g):
  emit(0x7a,0xe6,127); cp(32); jc('syserr'); cp(127); jnc('syserr')
  # Save tile, calculate y*20+x in constant time.
  emit(0xd5,0x68,0x26,0,0x54,0x5d,0x29,0x29,0x19,0x29,0x29);de(SCREEN);emit(0x19,0x59,0x16,0,0x19,0xd1,0x72);zero();ret()
- label('term_refresh'); call('terminal_owner'); jc('syserr'); call('render'); call('color_render'); zero(); ret()
+ label('term_refresh'); call('terminal_owner'); jc('syserr'); call('gfx_console'); call('render'); call('color_render'); zero(); ret()
  # Wait for a fresh press and its release; return the raw joypad mask in A.
  label('term_key');call('terminal_owner');jc('syserr'); call('stdin_release')
  label('term_poll'); call('stdin_frame'); call('joy'); emit(0xb7); jnz('term_pressed'); call('proc_yield'); jp('term_poll')

@@ -8,7 +8,7 @@ version=re.search(r'Release v([0-9.]+)',(ROOT/'docs/ABI.md').read_text()).group(
 rom=(ROOT/'dist'/f'gbunix-{version}.gbc').read_bytes()
 symbols={n:int(a,16) for a,n in (l.split() for l in (ROOT/'dist/symbols.txt').read_text().splitlines())}
 rows=re.findall(r'^\| ([0-9A-F]{4}) \| ([a-zA-Z_][a-zA-Z_0-9]*) \|', (ROOT/'docs/ABI.md').read_text(),re.M)
-assert len(rows)==89
+assert len(rows)==92
 for i,(address,name) in enumerate(rows):
     a=int(address,16)
     assert a==0x3000+3*i and rom[a]==0xc3,(a,name)
@@ -23,5 +23,5 @@ for l in (ROOT/'docs/PROGRAM-CATALOG.md').read_text().splitlines():
     assert data[:4]==b'GBX\x04' and len(data)==int(size.replace(',','')) and data[6]+1==int(banks) and data[7]==modes[mode],name
     catalog[name]=len(data)
 assert set(catalog)=={f['name'] for f in manifest['files']}
-assert verify(rom,manifest,ROOT/'apps')==len(catalog)==55
-print('PASS: 89 compiled ABI jump slots and 55 compiled/cataloged factory executables')
+assert verify(rom,manifest,ROOT/'apps')==len(catalog)==57
+print('PASS: 92 compiled ABI jump slots and 57 compiled/cataloged factory executables')

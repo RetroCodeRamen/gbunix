@@ -80,3 +80,9 @@ python3 -m tests.test_qualification 12
 ```
 
 The optional integer selects complete QA and reboot cycles per profile. The default is two. Each cycle creates fresh PyBoy instances while retaining the battery image. The test checks child release, blocking, persisted content, stable allocated block counts and the standalone reader against intact and damaged saves. The directory test fills all 112 slots. The branch test checks signed JR boundaries and absolute relocations. See the [handheld procedure](../docs/HARDWARE-QUALIFICATION.md).
+
+## Graphics in 0.7.0
+
+Run `python -m tests.test_graphics`, `python -m tests.test_graphics_pyboy /path/to/sdcc` and `python -m tools.benchmark_graphics`. The ABI probe injects busy STAT reads and checks writes and ownership. PyBoy draws through actual joypad presses on both header profiles, checks the four encoded tiles, captures LCD frames, launches the text apps, reboots the saved cartridge, exercises discard and rejects a malformed file. A compiled child deliberately returns without restoring the text map. See [graphics results](../docs/GRAPHICS-RESULTS.md).
+
+Run `python -m tests.test_paint_storage` to exercise an intervening create, a full block pool and conditional replacement of an existing picture. The PyBoy graphics module also tests recovery from a spinning native canvas owner using the emergency chord.

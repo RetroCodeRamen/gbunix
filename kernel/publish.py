@@ -6,33 +6,36 @@ from kernel.replace import OLD_HEAD
 def build_publish(g):
  globals().update(g)
  J=0xbe00 # source ID, target ID, old head, new head, checksum, marker
- label('sd_publish');get(JFAULT);emit(0xb7);jnz('sd_fail');get(J+5);emit(0xb7);jnz('sd_fail');get(BACKGROUND_ACTIVE);emit(0xb7);jnz('sd_fail')
- hl(FDS);emit(0x06,4);de(4);label('pub_fdcheck');emit(0x7e,0xb7);jnz('sd_fail');emit(0x19,0x05);jnz('pub_fdcheck')
+ label('sd_publish');call('mutation_guard');jc('sd_fail');jp('pub_args')
+ label('mutation_guard');get(JFAULT);emit(0xb7);jnz('mutation_busy');get(J+5);emit(0xb7);jnz('mutation_busy');get(BACKGROUND_ACTIVE);emit(0xb7);jnz('mutation_busy')
+ hl(FDS);emit(0x06,4);de(4);label('pub_fdcheck');emit(0x7e,0xb7);jnz('mutation_busy');emit(0x19,0x05);jnz('pub_fdcheck')
  # Other cooperative tasks cannot run during publication. Refuse live
  # descriptor aliases and all pipe/redirect routes; a foreground installer
  # may run as a normal G-Shell child. Exclude the active slot's stale snapshot.
- get(GROUP_ACTIVE);emit(0xb7);jz('pub_args')
- get(CURRENT_PID);emit(0x47);get(TERMINAL_PID);emit(0xb8);jnz('sd_fail')
+ get(GROUP_ACTIVE);emit(0xb7);jz('mutation_ready')
+ get(CURRENT_PID);emit(0x47);get(TERMINAL_PID);emit(0xb8);jnz('mutation_busy')
  for addr in (WR,RD,IN,OUT):
-  get(addr);emit(0xb7);jnz('sd_fail')
+  get(addr);emit(0xb7);jnz('mutation_busy')
  emit(0xf3);ldhget(0x70);emit(0xf5);ld(6);ldhput(0x70)
  for i in range(len(SLOTS)):
   get(USED);emit(0xe6,1<<i);jz('pub_skip_'+str(i))
   get(CURRENT_PID);cp(i+1);jz('pub_skip_'+str(i))
   hl(fds(i));emit(0x06,4);de(4);label('pub_saved_'+str(i));emit(0x7e,0xb7);jnz('pub_group_busy');emit(0x19,0x05);jnz('pub_saved_'+str(i))
   label('pub_skip_'+str(i))
- emit(0xf1);ldhput(0x70);emit(0xfb);jp('pub_args')
- label('pub_group_busy');emit(0xf1);ldhput(0x70);emit(0xfb);jp('sd_fail')
+ emit(0xf1);ldhput(0x70);emit(0xfb);jp('mutation_ready')
+ label('pub_group_busy');emit(0xf1);ldhput(0x70);emit(0xfb);jp('mutation_busy')
  # Closed descriptors retain stale bytes, so only check active flags (see below).
+ label('mutation_busy');emit(0x37);ret();label('mutation_ready');zero();ret()
  label('pub_args');hl(2);emit(0x39,0x2a,0x5f,0x2a,0x57,0x2a,0x66,0x6f,0xe5,0x62,0x6b)
  call('resolve');jc('pub_bad_stack');cp(N);jnc('pub_bad_stack');put(J);call('type');cp(1);jnz('pub_bad_stack')
- emit(0xe1);call('resolve');jc('sd_fail');cp(N);jnc('pub_first_shadow');put(J+1);emit(0x47);get(J);emit(0xb8);jz('sd_fail');get(J+1);call('type');cp(1);jnz('sd_fail')
+ emit(0xe1);call('resolve');jc('pub_hidden_target');cp(N);jnc('pub_first_shadow');put(J+1);emit(0x47);get(J);emit(0xb8);jz('sd_fail');get(J+1);call('type');cp(1);jnz('sd_fail')
  get(J);call('pub_validate');jc('sd_fail');get(OLD_HEAD);put(J+3)
  get(J+1);call('pub_validate');jc('sd_fail')
  get(OLD_HEAD);put(J+2);emit(0xb7);jz('pub_prepare');emit(0x47);get(J+3);emit(0xb8);jz('sd_fail')
  label('pub_prepare');call('pub_checksum');put(J+4);ld(0xa5);put(J+5);call('publish_replay');get(JFAULT);emit(0xb7);jnz('sd_fail');zero();jp('sd_result')
  # A7: publish the completed source record at the immutable target's
  # ordinary path. No allocation or payload copy; rename and parent are redo.
+ label('pub_hidden_target');get(TMP);cp(1);jnz('sd_fail');call('writable_parent');jc('sd_fail');call('lookup_base');cp(ROOT);jz('sd_fail');
  label('pub_first_shadow');cp(VSTART);jc('pub_shadow_type');cp(FSTART);jc('sd_fail')
  label('pub_shadow_type');call('type');cp(1);jnz('sd_fail')
  call('writable_parent');jc('sd_fail');get(PARENT);put(J+1)
@@ -54,7 +57,7 @@ def build_publish(g):
  # temporary name. The data fields stay intact until the marker clears.
  label('pub_validate');put(DID);call('record');de(12);emit(0x19,0x7e);put(OLD_HEAD);jp('chain_size')
  label('pub_checksum');hl(J);emit(0x06,4);zero();label('pub_sum');emit(0x86,0x23,0x05);jnz('pub_sum');ret()
- label('publish_replay');get(J+5);emit(0xb7);jz('pub_done');cp(0xa6);jz('replace_replay');cp(0xa7);jz('pub_shadow_replay');cp(0xa5);jnz('pub_fault');call('pub_checksum');emit(0x47);get(J+4);emit(0xb8);jnz('pub_fault')
+ label('publish_replay');get(J+5);emit(0xb7);jz('pub_done');cp(0xa8);jz('overlay_replay');cp(0xa6);jz('replace_replay');cp(0xa7);jz('pub_shadow_replay');cp(0xa5);jnz('pub_fault');call('pub_checksum');emit(0x47);get(J+4);emit(0xb8);jnz('pub_fault')
  get(J);cp(N);jnc('pub_fault');emit(0x47);get(J+1);cp(N);jnc('pub_fault');emit(0xb8);jz('pub_fault')
  get(J);call('type');cp(1);jnz('pub_fault');get(J+1);call('type');cp(1);jnz('pub_fault')
  get(J+2);call("capcheck");jnc('pub_fault');get(J+3);call("capcheck");jnc('pub_fault');emit(0x47);get(J);call('record');de(12);emit(0x19,0x7e,0xb8);jnz('pub_fault')

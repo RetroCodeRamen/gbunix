@@ -25,7 +25,7 @@ def build_replace(g):
     get(MARKER); emit(0xb7); jnz('sd_fail')
     emit(0xf8,2,0x2a,0x66,0x6f)  # HL = path
     call('resolve'); jc('replace_missing')
-    cp(N); jnc('sd_fail')
+    cp(N); jnc('replace_factory')
     put(DID); call('type'); cp(1); jnz('sd_fail')
     # Validates inline or every block. Leaves the last block in CACHE.
     get(DID); call('pub_validate'); jc('sd_fail')
@@ -127,7 +127,7 @@ def build_replace_service(g):
     get(DEST); cp(N); jnc('txn_fault')
     get(PARENT_ID); cp(ROOT); jz('txn_parent_ok')
     cp(N); jc('txn_parent_ram')
-    for parent in (BIN,BOOT,LIB,ETC,USR,USRBIN):
+    for parent in (BIN,BOOT,LIB,ETC,USR,USRBIN,DEV,PROC):
         cp(parent); jz('txn_parent_ok')
     jp('txn_fault')
     label('txn_parent_ram')

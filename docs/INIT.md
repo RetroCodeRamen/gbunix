@@ -52,7 +52,7 @@ The init_probe hook currently returns zero: the dock transport/driver does not e
 
 ## Native status API
 
-SDCC call(0), GBX ABI header 4, 94 jump-table entries:
+SDCC call(0), GBX ABI header 4, 99 jump-table entries:
 
     int gb_init_info(unsigned int field);  /* 30ED */
     int gb_init_ready(void);              /* 30F0 */

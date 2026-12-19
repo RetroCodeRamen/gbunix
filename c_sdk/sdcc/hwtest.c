@@ -71,7 +71,7 @@ int main(void){
  if(proc_info(0,PROC_PERSISTENT)==1){gb_puts("Run bgstop first.");return 1;}
  show();
  result(0,rom()?1:2);
- result(1,readtag("/usr/bin/hello","GBX",3)&&gb_raw_canwrite("/usr/bin/hello")==0?1:2);
+ result(1,readtag("/rom/usr/bin/hello","GBX",3)&&gb_raw_canwrite("/rom/usr/bin/hello")==0&&gb_raw_canwrite("/usr/bin/hello")==1?1:2);
  result(2,readtag("/proc/cpuinfo","CPU: SM83",9)&&readtag("/proc/meminfo","WRAM:",5)&&gb_raw_canwrite("/proc/cpuinfo")==0?1:2);
  result(3,dev()?1:2);result(4,fds()?1:2);result(5,lease()?1:2);
  p=spawn("/usr/bin/diagpeer");q=spawn("/usr/bin/diagpeer");r=spawn("/usr/bin/diagpeer");

@@ -35,7 +35,7 @@ for i in (47,48,111):
     t=run(s,name,[16,160],'Cancelled.')
     assert bytes(t)==bytes(s)
 print('PASS: editor saves and cancels records 47, 48 and 111',flush=True)
-for path in ('/boot/version','/usr/bin/hello','/home','/proc/ps','/dev/null','/dev/./zero'):
+for path in ('/rom/boot/version','/rom/usr/bin/hello','/home','/proc/ps','/dev/null','/dev/./zero'):
     assert bytes(run(s,path,[],'Not writable text'))==bytes(s)
 blank=CPU().boot().sram
 t=run(blank,'new',[16,128],'Saved.')

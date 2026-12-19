@@ -52,6 +52,7 @@ COMMAND_MAX = 37
 
 # Half-open ranges, deliberately limited to audited allocations.
 REGIONS = (
+    ("overlay transaction scratch", 0xc0a0, 0xc0ab),
     ("screen", SCREEN, SCREEN + COLS * SCREEN_ROWS),
     ("command output", SCROLL, SCROLL + COLS * OUTPUT_ROWS),
     ("process flags", GROUP_ACTIVE, CURRENT_PID + 1),

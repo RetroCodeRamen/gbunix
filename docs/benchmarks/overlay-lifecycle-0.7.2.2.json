@@ -1,0 +1,150 @@
+{
+  "0.7.2.1": {
+    "ordinary truncate+write": {
+      "instructions": 15626,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 16,
+      "result": "Saved.",
+      "allocated_blocks": 1
+    },
+    "factory read": {
+      "instructions": 10089,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 16,
+      "result": "GB/UNIX 0.7.2.1",
+      "allocated_blocks": 0
+    },
+    "virtual meminfo": {
+      "instructions": 24061,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 16,
+      "result": "WRAM: 32 KiB\nSRAM: 00128 KiB\nBlocks: 00240\nUsed: 00000\nFree: 00240\nRecords: 00112\nR used: 00001",
+      "allocated_blocks": 0
+    },
+    "ordinary unlink": {
+      "instructions": 6982,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 16,
+      "result": "Removed.",
+      "allocated_blocks": 0
+    },
+    "factory unlink": {
+      "instructions": 9252,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 16,
+      "result": "Read-only ROM.",
+      "allocated_blocks": 0
+    }
+  },
+  "0.7.2.2": {
+    "ordinary truncate+write": {
+      "instructions": 38636,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 20,
+      "result": "Saved.",
+      "allocated_blocks": 0
+    },
+    "factory read": {
+      "instructions": 10199,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 18,
+      "result": "GB/UNIX 0.7.2.2",
+      "allocated_blocks": 0
+    },
+    "virtual meminfo": {
+      "instructions": 24270,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 18,
+      "result": "WRAM: 32 KiB\nSRAM: 00128 KiB\nBlocks: 00240\nUsed: 00000\nFree: 00240\nRecords: 00112\nR used: 00001",
+      "allocated_blocks": 0
+    },
+    "ordinary unlink": {
+      "instructions": 38106,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 16,
+      "result": "Removed.",
+      "allocated_blocks": 0
+    },
+    "factory unlink": {
+      "instructions": 12387,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 18,
+      "result": "Removed.",
+      "allocated_blocks": 0
+    },
+    "inline copy-up": {
+      "instructions": 4540,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 20,
+      "result": 0,
+      "allocated_blocks": 0
+    },
+    "GBX copy-up": {
+      "instructions": 179864,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 26,
+      "result": 0,
+      "allocated_blocks": 8
+    },
+    "GBX truncate": {
+      "instructions": 6336,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 26,
+      "result": 0,
+      "allocated_blocks": 0
+    },
+    "GBX rename": {
+      "instructions": 184329,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 28,
+      "result": 0,
+      "allocated_blocks": 8
+    },
+    "directory rename": {
+      "instructions": 3503,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 20,
+      "result": 0,
+      "allocated_blocks": 0
+    },
+    "factory restore": {
+      "instructions": 3237,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 18,
+      "result": 0,
+      "allocated_blocks": 0
+    }
+  }
+}

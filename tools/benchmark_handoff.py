@@ -11,7 +11,7 @@ COMMANDS=('restart','restart /usr/bin/gsh','restart /missing')
 def frames(suffix):
     with TemporaryDirectory() as td:
         path=Path(td)/'bench.gbc'
-        path.write_bytes(Path('dist/gbunix-0.7.2.1'+suffix+'.gbc').read_bytes())
+        path.write_bytes(Path('dist/gbunix-0.7.2.2'+suffix+'.gbc').read_bytes())
         g=PyBoy(str(path),window='null',cgb=True,sound_emulated=False)
         g.set_emulation_speed(0)
         clock=0
@@ -61,4 +61,4 @@ if __name__=='__main__':
     result={'sm83':{cmd:c.submit(cmd,'main' if cmd.endswith('missing') else 'stdin_poll') for cmd in COMMANDS},
             'frames_128k':frames(''),'frames_32k':frames('-32k')}
     print(result)
-    Path('docs/benchmarks/maintenance-0.7.2.1-handoff.json').write_text(json.dumps(result,indent=2)+'\n')
+    Path('docs/benchmarks/maintenance-0.7.2.2-handoff.json').write_text(json.dumps(result,indent=2)+'\n')

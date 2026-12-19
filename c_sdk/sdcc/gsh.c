@@ -34,7 +34,7 @@ static int execute(char *cmd){
     if(*arg)*arg++=0;
     while(*arg==' ')++arg;
     if(!bg){
-        if(!strcmp(cmd,"help")){puts("cd pwd ls mkdir cat");puts("echo clear status");puts("jobs wait exit");puts("restart [/path]");puts("sh FILE | < > >>");puts("PATH: /usr/local/bin");puts("      /usr/bin");puts("cmd & (no args)");return 0;}
+        if(!strcmp(cmd,"help")){puts("cd pwd ls mkdir cat");puts("rm rmdir rename");puts("restore");puts("status");puts("echo clear");puts("jobs wait exit");puts("restart [/path]");puts("sh FILE | < > >>");puts("PATH: /usr/local/bin");puts("      /usr/bin");puts("cmd & (no args)");return 0;}
         if(!strcmp(cmd,"echo")){puts(arg);return 0;}
         if(!strcmp(cmd,"clear")){gb_console_reset();return 0;}
         if(!strcmp(cmd,"exit") && !*arg){exiting=1;return 0;}
@@ -46,6 +46,15 @@ static int execute(char *cmd){
         if(!strcmp(cmd,"cd"))return chdir(*arg?arg:"/home")?error("cd failed"):0;
         if(!strcmp(cmd,"pwd")){gb_console_pwd();putchar(10);return 0;}
         if(!strcmp(cmd,"ls"))return gb_console_list(*arg?arg:".")?error("ls failed"):0;
+        if(!strcmp(cmd,"rename")){
+            end=arg;while(*end && *end!=' ')++end;
+            if(!*end)return error("rename PATH NAME");
+            *end++=0;while(*end==' ')++end;
+            return *arg&&*end&&!gb_rename(arg,end)?0:error("rename failed");
+        }
+        if(!strcmp(cmd,"rmdir"))return *arg&&!gb_rmdir(arg)?0:error("rmdir failed");
+        if(!strcmp(cmd,"rm"))return *arg&&!gb_unlink(arg)?0:error("rm failed");
+        if(!strcmp(cmd,"restore"))return *arg&&!gb_restore(arg)?0:error("restore failed");
         if(!strcmp(cmd,"mkdir"))return *arg&&!mkdir(arg)?0:error("mkdir failed");
         if(!strcmp(cmd,"cat")){
             int fd,n=0,j;unsigned int left=608;

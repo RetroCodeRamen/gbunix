@@ -16,7 +16,7 @@ def run(v,worktree):
     load(v,worktree)
     s=import_file(Bench().boot().sram,'sample',b'alpha')
     result={}
-    for name,cmd,keys in [('save','edit sample',[16,128]),('cancel','edit sample',[16,160]),('create','edit new',[16,128]),('reject','edit /boot/version',[])]:
+    for name,cmd,keys in [('save','edit sample',[16,128]),('cancel','edit sample',[16,160]),('create','edit new',[16,128]),('reject','edit /rom/boot/version',[])]:
         c=EditorBench(s,keys).boot();c.reset_metrics();out=c.command(cmd)
         assert not c.keys and not inspect(c.sram)[2]
         result[name]={**c.metrics(),'output':out}

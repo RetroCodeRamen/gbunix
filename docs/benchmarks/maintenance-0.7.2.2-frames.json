@@ -1,0 +1,544 @@
+{
+  "0.7.2.1": {
+    "rom_sha256": "e47f9d8080734d30d64f29b1f1132fefa72568d6c722b73107b84c6aca07b601",
+    "boot_to_input_frames": 84,
+    "commands": {
+      "pwd": [
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        }
+      ],
+      "echo hello world": [
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        }
+      ],
+      "ls /home": [
+        {
+          "frames": 5,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 5,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 5,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 5,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 5,
+          "renders": 1,
+          "color_renders": 0
+        }
+      ],
+      "cat sample.txt": [
+        {
+          "frames": 5,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 5,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 5,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 5,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 5,
+          "renders": 1,
+          "color_renders": 0
+        }
+      ],
+      "sdhello": [
+        {
+          "frames": 8,
+          "renders": 1,
+          "color_renders": 1
+        },
+        {
+          "frames": 8,
+          "renders": 1,
+          "color_renders": 1
+        },
+        {
+          "frames": 8,
+          "renders": 1,
+          "color_renders": 1
+        },
+        {
+          "frames": 8,
+          "renders": 1,
+          "color_renders": 1
+        },
+        {
+          "frames": 8,
+          "renders": 1,
+          "color_renders": 1
+        }
+      ],
+      "sdargs alpha beta": [
+        {
+          "frames": 9,
+          "renders": 1,
+          "color_renders": 1
+        },
+        {
+          "frames": 9,
+          "renders": 1,
+          "color_renders": 1
+        },
+        {
+          "frames": 9,
+          "renders": 1,
+          "color_renders": 1
+        },
+        {
+          "frames": 9,
+          "renders": 1,
+          "color_renders": 1
+        },
+        {
+          "frames": 9,
+          "renders": 1,
+          "color_renders": 1
+        }
+      ],
+      "missing": [
+        {
+          "frames": 5,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 5,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 5,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 5,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 5,
+          "renders": 1,
+          "color_renders": 0
+        }
+      ],
+      "clear": [
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        }
+      ],
+      "ls /usr/bin": [
+        {
+          "frames": 18,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 18,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 18,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 18,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 18,
+          "renders": 1,
+          "color_renders": 0
+        }
+      ]
+    },
+    "worker_dispatches_during_180_idle_frames": 7,
+    "worker_dispatches_during_180_draft_frames": 8,
+    "draft_unchanged": true,
+    "gbtop_first_draw": {
+      "frames": 19,
+      "renders": 1,
+      "color_renders": 1
+    },
+    "gbtop_refresh_intervals": [
+      18,
+      19,
+      19,
+      19,
+      19
+    ],
+    "recovery_procdemo_frames": [
+      14,
+      14,
+      14,
+      14,
+      14
+    ]
+  },
+  "0.7.2.2": {
+    "rom_sha256": "787bc0fdb6e2cca310053e2f820bd580c75c33cc0dda47fd419cec701d707fbc",
+    "boot_to_input_frames": 85,
+    "commands": {
+      "pwd": [
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        }
+      ],
+      "echo hello world": [
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        }
+      ],
+      "ls /home": [
+        {
+          "frames": 5,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 5,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 5,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 5,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 5,
+          "renders": 1,
+          "color_renders": 0
+        }
+      ],
+      "cat sample.txt": [
+        {
+          "frames": 5,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 5,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 5,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 5,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 5,
+          "renders": 1,
+          "color_renders": 0
+        }
+      ],
+      "sdhello": [
+        {
+          "frames": 8,
+          "renders": 1,
+          "color_renders": 1
+        },
+        {
+          "frames": 8,
+          "renders": 1,
+          "color_renders": 1
+        },
+        {
+          "frames": 8,
+          "renders": 1,
+          "color_renders": 1
+        },
+        {
+          "frames": 8,
+          "renders": 1,
+          "color_renders": 1
+        },
+        {
+          "frames": 8,
+          "renders": 1,
+          "color_renders": 1
+        }
+      ],
+      "sdargs alpha beta": [
+        {
+          "frames": 9,
+          "renders": 1,
+          "color_renders": 1
+        },
+        {
+          "frames": 9,
+          "renders": 1,
+          "color_renders": 1
+        },
+        {
+          "frames": 9,
+          "renders": 1,
+          "color_renders": 1
+        },
+        {
+          "frames": 9,
+          "renders": 1,
+          "color_renders": 1
+        },
+        {
+          "frames": 9,
+          "renders": 1,
+          "color_renders": 1
+        }
+      ],
+      "missing": [
+        {
+          "frames": 5,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 5,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 5,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 5,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 5,
+          "renders": 1,
+          "color_renders": 0
+        }
+      ],
+      "clear": [
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 4,
+          "renders": 1,
+          "color_renders": 0
+        }
+      ],
+      "ls /usr/bin": [
+        {
+          "frames": 18,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 18,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 18,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 18,
+          "renders": 1,
+          "color_renders": 0
+        },
+        {
+          "frames": 18,
+          "renders": 1,
+          "color_renders": 0
+        }
+      ]
+    },
+    "worker_dispatches_during_180_idle_frames": 7,
+    "worker_dispatches_during_180_draft_frames": 8,
+    "draft_unchanged": true,
+    "gbtop_first_draw": {
+      "frames": 19,
+      "renders": 1,
+      "color_renders": 1
+    },
+    "gbtop_refresh_intervals": [
+      19,
+      19,
+      18,
+      19,
+      19
+    ],
+    "recovery_procdemo_frames": [
+      14,
+      14,
+      14,
+      14,
+      14
+    ]
+  }
+}

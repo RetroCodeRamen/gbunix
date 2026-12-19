@@ -1,6 +1,6 @@
 # GB/UNIX User Manual
 
-**Edition 1 · Alpha v0.7.2.1 · Game Boy Color**
+**Edition 1 · Alpha v0.7.2.2 · Game Boy Color**
 
 GB/UNIX is an original native, Unix-inspired operating system for the Game Boy Color, not Linux or a desktop simulator. This manual describes the released software. Keep backups: this is experimental alpha software.
 
@@ -21,7 +21,7 @@ GB/UNIX is an original native, Unix-inspired operating system for the Game Boy C
 
 ## 1. Getting started
 
-Download from the [release page](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.7.2.1). Choose the standard .gbc file for normal 128 KiB-header operation, or -32k.gbc for flashcarts requiring a 32 KiB save header. Both contain the same OS and 49 factory GBX programs. The 256 KiB ROM requires CGB mode and compatible MBC5 ROM and battery-save mapping.
+Download from the [release page](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.7.2.2). Choose the standard .gbc file for normal 128 KiB-header operation, or -32k.gbc for flashcarts requiring a 32 KiB save header. Both contain the same OS and 59 factory GBX programs. The 256 KiB ROM requires CGB mode and compatible MBC5 ROM and battery-save mapping.
 
 **Emulator:** select Game Boy Color mode and load the ROM with a fresh battery save. The optional demo and full saves are 128 KiB raw battery images, not emulator save states; use only with full geometry. Close the emulator before replacing a save. Match its battery filename (often ROM basename + .sav; some use .ram). Never reuse emulator snapshots with a different ROM.
 
@@ -210,7 +210,7 @@ python3 -m tools.save_tool import old.sav hello.gbx myhello new.sav --local-bin
 python3 -m tools.save_tool check new.sav
 ```
 
-Install the new copy under the emulator's battery-save filename, boot, then enter myhello. Omit --local-bin to install an ordinary file in /home. --bin is retained for legacy imports. Import never modifies the input or overwrites an existing output; it refuses duplicate writable names. A writable /usr/bin program shadows a same-named factory program. To remove a shadow, use ROM recovery rm /usr/bin/NAME; the factory file reappears. Do not remove an unrelated file.
+Install the new copy under the emulator's battery-save filename, boot, then enter myhello. Omit --local-bin to install an ordinary file in /home. --bin is retained for legacy imports. Import never modifies the input or overwrites an existing output; it refuses duplicate writable names. A writable /usr/bin program shadows a same-named factory program. To remove a shadow and reveal the factory original, use restore /usr/bin/NAME in G-Shell or verified native recovery; rm instead hides the effective path. Do not remove an unrelated file.
 
 The offline tool can explicitly migrate intact old v8/v9 ordinary files to a new v10 save; it rejects pending recovery and unsupported overlay history. Do not reuse unsupported saves directly. See [filesystem specification](GBUFS.md) and [developer guide](../c_sdk/README.md).
 
@@ -223,7 +223,7 @@ The offline tool can explicitly migrate intact old v8/v9 ordinary files to a new
 | Hold Start + Select at power-on | Factory mode, ordinary native execution and covers blocked; reserved recovery command allowed |
 | G-Shell exit or B+Start | Return to ROM recovery |
 
-At the ROM monitor, type recovery to launch the native factory recovery program. It supplies help, pwd, ls, cd, bounded cat, status and restore yes (sets shell=factory for next boot). It cannot launch children. Exit returns to the legacy monitor for advanced repair. To select native recovery at every boot, enter these commands from the ROM monitor:
+At the ROM monitor, type recovery to launch the native factory recovery program. It supplies help, pwd, ls, cd, bounded cat, rm PATH, restore PATH, status and restore yes (sets shell=factory for next boot). It cannot launch children. Exit returns to the legacy monitor for advanced repair. To select native recovery at every boot, enter these commands from the ROM monitor:
 
 ```text
 cd /etc
@@ -333,7 +333,7 @@ Shared commands include help, pwd, cd, ls, mkdir, cat, echo and clear, but imple
 
 Do not pass /dev/zero to utilities that read until EOF: it is infinite and can hang a cooperative task.
 
-Other installed names are developer examples or internal diagnostic helpers; not all can run inside G-Shell. In particular, multi-bank and prelinked task demos (e.g. procdemo) require ROM recovery outside persistent background mode. See the [factory program catalog](PROGRAM-CATALOG.md) for all 58 names and [utility provenance](../c_sdk/PORTS.md) for differences from FUZIX.
+Other installed names are developer examples or internal diagnostic helpers; not all can run inside G-Shell. In particular, multi-bank and prelinked task demos (e.g. procdemo) require ROM recovery outside persistent background mode. See the [factory program catalog](PROGRAM-CATALOG.md) for all 59 names and [utility provenance](../c_sdk/PORTS.md) for differences from FUZIX.
 
 ## 11. Troubleshooting
 
@@ -367,7 +367,7 @@ Current alpha: 37-character command input, 32 output rows and 32 root-history en
 - [Roadmap](ROADMAP.md) — planned capabilities and acceptance gates.
 - [Hardware diagnostics](HARDWARE-TEST.md) — test procedure and report codes.
 
-## Factory view and system updates (0.7.2.1)
+## Factory view and system updates (0.7.2.2)
 
 GBUFS is the editable filesystem. It reads unchanged files directly from ROM, without consuming SRAM. Type `ls /rom` or `cd /rom/usr/bin` to browse the original factory files. `cat /rom/boot/version` always shows the ROM build's version. The view is read-only, including relative paths; it omits live virtual device/process contents. Normal paths such as /boot, /bin, /lib and /usr/bin can contain writable files.
 
@@ -379,4 +379,4 @@ The installer verifies the GBX header, file length, mode and bank layout; it con
 
 If an update fails, boot with the manual recovery chord, type `recovery` in the ROM monitor, and use `restore yes` to select the immutable factory G-Shell on the next boot. `reset erase` in verified recovery resets ALL writable files, settings and overlays, including invalid journals; `reset` alone displays a warning. It reboots to the original factory filesystem. It is not secure data erasure. Do not use it on a save you wish to retain.
 
-Full writable overlay deletion (tombstones), rename of untouched factory files and directories, and automatic copy-on-write editing are still under development. Staged replacement is available today.
+Ordinary files are editable whether their bytes currently come from ROM or SRAM. For example, edit /boot/version or use echo updated > /boot/version. The read-only /rom/boot/version remains unchanged. Use rm PATH to delete (including hiding a factory file), rename PATH NAME to rename in the same directory, rmdir PATH to remove an empty directory, and restore PATH to recover the original factory path. Restore does not recursively reset children. A renamed factory file is copied to its new name; restoring the original does not delete that new file. Directory rename preserves children and their current-directory identity. The /home anchor and live virtual nodes cannot be removed. Stop background jobs before namespace changes. Ordinary byte writes and appends are not yet guaranteed atomic across power loss.

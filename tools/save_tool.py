@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 SIZE=131072; MAP=0x1c10; REC=16; N=112; PATCH=0x1f00; HIST=0x1d10; J=0x1d00
-ROM=(Path(__file__).resolve().parents[1]/'dist'/'gbunix-0.7.2.1.gbc').read_bytes()
+ROM=(Path(__file__).resolve().parents[1]/'dist'/'gbunix-0.7.2.2.gbc').read_bytes()
 def decode_rom_records(rom):
  # Rebuild the historical record view for cover checks without changing SRAM.
  records=[]
@@ -23,6 +23,9 @@ def decode_rom_records(rom):
   records.append(entry[:12]+rom[ptr+2:end].ljust(48,b'\0')+rom[ptr:ptr+2]+entry[14:])
  return records
 ROMRECS=decode_rom_records(ROM)
+DIRMAP=0x1dd0; MASK=0x1f80
+FACTORY_END=N+len(ROMRECS)+int.from_bytes(ROM[32772:32774],'little')
+VSTART=next(N+i for i,r in enumerate(ROMRECS) if r[:12].split(b'\0')[0]==b'null')
 def addr(i):return (1+(i-1)//16)*8192+((i-1)%16)*512
 def record(s,i):return s[REC+i*64:REC+(i+1)*64]
 def capacity(s):
@@ -53,6 +56,20 @@ def inspect(s):
   return bytes(data)
  records={i:record(s,i) for i in range(N) if record(s,i)[0]}
  siblings=set()
+ bindings={}
+ for base in range(N,N+6):
+  slot=s[DIRMAP+base-N]
+  flag=s[MASK+base-N]
+  if flag not in (0,1,3) or bool(slot)!=(flag==3):errors.append(f'directory {base}: invalid binding/flag')
+  if slot:
+   i=slot-1;r=records.get(i,b'')
+   if not r or r[63]!=2 or r[12]!=base or r[62]!=ROMRECS[base-N][62] or i in bindings:
+    errors.append(f'directory {base}: invalid binding record {i}')
+   else:bindings[i]=base
+ for base in range(N+6,FACTORY_END):
+  flag=s[MASK+base-N]
+  virtual=N<=base<N+len(ROMRECS) and (ROMRECS[base-N][63]==2 or base>=VSTART)
+  if flag not in (0,1,2) or virtual and flag:errors.append(f'factory {base}: invalid overlay flag {flag}')
  for i,r in records.items():
   raw=r[:12].split(b'\0')[0];name=raw.decode('ascii','replace');kind=r[63];parent=r[62]
   if len(raw)>11 or not raw or any(x<=32 or x>=127 or x==47 for x in raw) or raw in (b'.',b'..'):errors.append(f'record {i}: invalid name')
@@ -66,6 +83,7 @@ def inspect(s):
     if n>47 or sum(data)&255!=r[14]:errors.append(f'record {i}: invalid inline length/checksum')
    files[i]=(name,parent,data)
   elif kind!=2:errors.append(f'record {i}: invalid kind {kind}')
+  elif r[12] and i not in bindings:errors.append(f'record {i}: orphan directory binding')
   if parent!=255:
    pr=records.get(parent,b'') if parent<N else ROMRECS[parent-N] if parent-N<len(ROMRECS) else b''
    if not pr or not pr[0] or pr[63]!=2:errors.append(f'record {i}: invalid parent {parent}')

@@ -36,7 +36,7 @@ def main(quick=False):
  assert c.command('patch safe')=='Factory mode: ON.';assert c.command('patch reset yes')=='All covers removed.\nUser files kept.';assert sum(c.sram[MAP:MAP+240])==17
  assert abi(c,0,path='big')==(0,0);assert seek(c,8064)==(0,0);assert read(c,100)==payload[8064:8164]
  assert abi(c,0,path='big')==(1,0);assert seek(c,1000,1)==(0,0)
- assert abi(c,5)==(0,0);assert sum(c.sram[MAP:MAP+240])==1;assert abi(c,1,fd=1,count=1)==(255,1);assert abi(c,4,fd=1)==(0,0);assert read(c,1,1)==b''
+ assert abi(c,5)==(0,0);assert sum(c.sram[MAP:MAP+240])==0;assert abi(c,1,fd=1,count=1)==(255,1);assert abi(c,4,fd=1)==(0,0);assert read(c,1,1)==b''
  assert abi(c,3)==(0,0);assert abi(c,3,fd=1)==(0,0);assert c.command('rm big')=='Removed.';assert sum(c.sram[MAP:MAP+240])==0
  # Last two blocks, crossing boundary, short write on exhaustion, no space leak.
  c=CPU().boot();c.sram[MAP:MAP+238]=b'\1'*238

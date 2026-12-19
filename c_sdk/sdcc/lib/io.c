@@ -2,16 +2,18 @@
 static unsigned char gb_modes[4];
 static int gb_valid(int fd) { return fd>=3 && fd<=6 && gb_modes[fd-3]; }
 /* Two-argument open: no permission bits, no O_EXCL or O_NONBLOCK.
- * Writable opens of ROM resources are rejected. */
+ * Writable opens materialize an ordinary overlay when needed. */
 int open(const char *path,int flags) {
     int fd; unsigned char mode;
     if(flags<0 || (flags&~31) || (flags&3)==3) return -1;
     mode=(flags&3)==O_RDONLY?1:((flags&3)==O_WRONLY?2:3);
     if((flags&(O_TRUNC|O_APPEND|O_CREAT)) && !(mode&2)) return -1;
-    if((mode&2) && gb_raw_canwrite(path)==0)return -1;
-    fd=(flags&O_CREAT)?gb_raw_create(path):gb_raw_open(path);
+    if(mode&2){
+        fd=gb_raw_canwrite(path);
+        if(fd==0 || (fd<0 && !(flags&O_CREAT)))return -1;
+        fd=gb_raw_openwrite(path,!!(flags&O_TRUNC));
+    }else fd=gb_raw_open(path);
     if(fd<0 || fd>3) return -1;
-    if((flags&O_TRUNC) && gb_raw_truncate(fd)<0) { gb_raw_close(fd);return -1; }
     if((flags&O_APPEND) && gb_raw_end(fd)<0) { gb_raw_close(fd);return -1; }
     gb_modes[fd]=mode|((flags&O_APPEND)?4:0);
     return fd+3;

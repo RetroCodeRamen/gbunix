@@ -51,7 +51,7 @@ static int full_test(void){
   fd=gb_raw_open(paths[part]);if(fd<0){ck(1,0,fd);return 0;}
   if(!ck(16,0,gb_raw_truncate(fd)))goto bad;
   if(!ck(15,0,gb_raw_close(fd)))return 0;
-  if(!ck(13,part?2:cap-first+1,storage_used()))return 0;
+  if(!ck(13,part?0:cap-first,storage_used()))return 0;
  }
  return 1;
  bad:gb_raw_close(fd);return 0;

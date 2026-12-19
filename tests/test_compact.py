@@ -37,7 +37,11 @@ for (name,data),(original,payload) in zip(list(factory(rom))[:55],factory(previo
     elif name in sources:
         assert data==compile_file(sources[name]) and payload==compile_file(sources[name],relax=False)
         assert len(data)<=len(payload)
-    elif name not in (b'gsh',b'sh'):
+    elif name in (b'gsh',b'sh',b'edit',b'sdcmp',b'sdcp',b'sdstream',b'sduniq',b'sdwc',b'sum',b'topworker',b'diagdisk',b'hwtest',b'tracepool'):
+        # Intentional recompile against the writable-open SDK. Archive must
+        # still contain exactly the current independently linked executable.
+        assert data==(P/'apps'/name.decode()).read_bytes()
+    else:
         assert data==payload,name
 assert [n for n,_ in list(factory(rom))[55:]]==[b'desk',b'paint',b'recovery',b'install']
 font=json.loads((P/'dist/ROM-MANIFEST.json').read_text())['font_offset']
@@ -59,7 +63,7 @@ for i,rec in enumerate(ROMRECS):
     assert handler==(sym['do_'+name] if any(prior[60:62]) else 0)
     data=rec[12:60].split(b'\0')[0]
     if name=='version':
-        assert data==b'GB/UNIX 0.7.2.1'
+        assert data==b'GB/UNIX 0.7.2.2'
     else:
         assert rec[12:60]==prior[12:60]
     ident=N+i

@@ -88,3 +88,7 @@ No additional fixed WRAM allocation. The editor GBX grows from 3,446 to 3,686 by
 ## Stabilization 0.6.5.8.2.3
 
 Bank 0 fixed code/data has 361 bytes free, bank 1 has 826 bytes free (1,187 resident bytes total). Bank 15 reserves 16,384 cartridge ROM bytes for bounded leaf services, with 498 emitted and 15,886 free. The existing 256-byte stack and WRAM map are unchanged. Fixed timer interrupt code remains reachable regardless of ROM mapping. Banked calls use one extra 16-bit return frame, plus transient AF saves; process-name inspection saves and restores the caller's actual SVBK. Observed peak stack on the maintenance workloads is unchanged, including 57 bytes for GBTop. This is not an interrupt-inclusive worst-case proof. See [service architecture](KERNEL-SERVICES.md).
+
+## Overlay lifecycle (0.7.2.2)
+
+C0A0–C0AA (11 bytes) hold transient descriptor, copy-up block/length, source and directory identity scratch. There is no new bank reservation or task slot; block preparation uses existing IOBUF and CACHE. The current fixed/mapped ROM headroom is 848/301 bytes and service bank 15 retains 12,166 bytes. The stack reservation, four-byte guard and six-byte timer allowance remain unchanged.

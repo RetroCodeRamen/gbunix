@@ -16,7 +16,7 @@ PyBoy tests need PyBoy; screenshot capture additionally needs Pillow.
 SDCC-dependent suites require a compatible compiler (some take its path as an argument).
 Tests are executable modules, not a pytest-discovery suite: several have top-level
 assertions or share helpers. Keep new tests here and run them from the root.
-Historical results are in TEST-RESULTS.txt.
+Historical results are in [TEST-RESULTS.txt](../docs/TEST-RESULTS.txt).
 
 ## Init and automatic shell startup (0.6.5.6)
 
@@ -98,3 +98,7 @@ Run `python -m tests.test_factory_recovery` and `python -m tests.test_init_pyboy
 ## GBUFS overlay foundation (0.7.2.1)
 
 Run python -m tests.test_overlay_foundation and python -m tests.test_overlay_pyboy for original factory traversal, canonical first-shadow publication, 76 publication interruption snapshots, 11 logical reset boundaries, installer validation and explicit recovery on both save geometries. Run python -m tools.benchmark_overlay --output results.json to reproduce first-shadow copy and reset instruction/context measurements. The terminal test also verifies IE, IF and mapper preservation during LCD row rendering.
+
+## Ordinary GBUFS overlay lifecycle (0.7.2.2)
+
+Run python -m tests.test_overlay_lifecycle for all A8 write/redo cut snapshots including multi-block copy-up, masks, directory binding/removal, stable CWD, full-pool truncate, collision and descriptor rejection. Run python -m tests.test_overlay_lifecycle_pyboy for native G-Shell mutation, installer, factory view and reset on each SRAM profile. test_services forces interrupts inside the four new banked diagnostic leaves. Measure with python -m tools.benchmark_overlay_lifecycle 0.7.2.1 0.7.2.2 --output results.json as well as the normal maintenance/frame/editor/stack tools.

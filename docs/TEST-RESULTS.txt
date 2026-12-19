@@ -387,3 +387,86 @@ PASS: normal ROM boots without a supplied save, shell-launched hwtest passes 11 
 PASS: PyBoy 128 KiB auto boot, ready power cycle, persistent config, missing shell fallback, manual recovery and relaunch.
 PASS: PyBoy -32k auto boot, ready power cycle, persistent config, missing shell fallback, manual recovery and relaunch.
 Independent source rebuild: 70 identical files. verify_reference: 93 ABI slots, 58 compiled factory executables. Physical acceptance pending.
+
+
+GB/UNIX 0.7.2.2 — editable GBUFS path lifecycle
+Final ROM passed all 77 executable regression modules, actual PyBoy on both SRAM geometries, 13 integrated diagnostics (11 automatic and 2 simulated interactive), 4141 A8 byte-write interruption snapshots and 71 repeated redo interruption snapshots, 1315 forced timer IRQs in the four new banked service leaves, and independent regeneration of 71 files. All 99 compiled ABI slots and 59 factory binaries validated. Physical handheld qualification pending. See OVERLAY-LIFECYCLE.md and benchmarks/regressions-0.7.2.2.json.
+
+test_background PASS 7.4
+test PASS 7.7
+test_bankhooks PASS 1.7
+test_banked PASS 10.4
+test_043 PASS 20.1
+test_cbank PASS 1.3
+test_blocking PASS 15.3
+test_compact PASS 4.1
+test_c PASS 12.2
+test_console_service PASS 0.3
+test_console_session PASS 0.4
+test_console_readline PASS 5.1
+test_chains PASS 20.7
+test_dense PASS 3.6
+test_covers PASS 12.8
+test_durability PASS 4.6
+test_editor_pyboy PASS 4.6
+test_console_session_pyboy PASS 25.2
+test_editor PASS 11.0
+test_format PASS 2.2
+test_factory_recovery PASS 4.5
+test_graphics PASS 0.5
+test_four PASS 11.2
+test_gbtop_pyboy PASS 29.2
+test_gsh_pyboy PASS 3.7
+test_graphics_pyboy PASS 40.7
+test_history PASS 3.7
+test_gsh PASS 40.0
+test_hwtest PASS 7.7
+test_handoff PASS 22.1
+test_init PASS 15.3
+test_libc043 PASS 0.6
+test_lifecycle PASS 16.1
+test_lookup PASS 1.0
+test_maintenance PASS 2.2
+test_inline_publish PASS 32.4
+test_native PASS 2.2
+test_init_pyboy PASS 42.3
+test_overlay_lifecycle PASS 8.4
+test_overlay_foundation PASS 13.0
+test_paint_storage PASS 1.8
+test_processes PASS 16.6
+test_overlay_pyboy PASS 24.1
+test_pyboy PASS 44.2
+test_relax PASS 0.1
+test_overlay_lifecycle_pyboy PASS 70.5
+test_replace_pyboy PASS 1.8
+test_replace PASS 17.6
+test_resources PASS 25.2
+test_rombank PASS 18.0
+test_save_tool PASS 0.7
+test_romfs PASS 16.9
+test_scheduler_pyboy PASS 4.2
+test_sdcc_bridge PASS 0.8
+test_qualification PASS 110.0
+test_sdcc_real PASS 8.0
+test_sdcc_fs PASS 36.1
+test_services PASS 9.2
+test_sdcc_runtime PASS 22.8
+test_services_pyboy PASS 2.2
+test_spawn PASS 8.8
+test_scheduler PASS 72.7
+test_sram_capacity PASS 2.3
+test_sram_probe PASS 0.7
+test_slice PASS 16.0
+test_sram32 PASS 5.9
+test_state PASS 0.3
+test_stack PASS 3.7
+test_stdio PASS 2.2
+test_stack_pyboy PASS 3.4
+test_storage_v9 PASS 2.5
+test_storcheck PASS 6.0
+test_streams PASS 13.3
+test_terminal PASS 2.4
+test_streams_pyboy PASS 17.3
+test_supervision PASS 14.0
+test_virtualfs PASS 5.1
+ALL 77 PASS

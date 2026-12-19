@@ -55,7 +55,7 @@ static char b[8];
 int main(int argc,char **argv){
     int fd,i,a[4];
     if(argc!=2)return 1;
-    if(open("/boot/version",O_WRONLY)!=-1)return 2;
+    if(open("/rom/boot/version",O_WRONLY)!=-1)return 2;
     if(open(argv[1],O_RDONLY|O_TRUNC)!=-1)return 3;
     fd=open(argv[1],O_RDONLY);if(fd<3)return 4;
     if(write(fd,"X",1)!=-1||truncate(fd)!=-1||close(fd))return 5;

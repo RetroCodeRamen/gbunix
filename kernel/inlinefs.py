@@ -25,7 +25,6 @@ def build_inline(g):
  # leaves original inline bytes and offset intact. No power-cut atomicity claim.
  label('inline_promote');call('alloc');jc('syserr');put(SLOT);put(0xcb36);put(0xcb41);call('saveblock');get(DID);call('record');de(12);emit(0x19);get(SLOT);emit(0x77);jp('chain_write_loop')
  # Truncate inline in place. For chains keep existing head (legacy semantics).
- label('inline_truncate');get(DID);call('inline_load');jc('syserr');zero();put(DLEN);call('inline_save');zero();put(0xcb32);put(0xcb33);call('chain_storepos');zero();ret()
  # Empty records must initialize length and checksum when reusing a slot.
  label('inline_create');zero();put(SLOT);jp('create_meta')
  # stage_chain can copy an inline source through the normal one-block cover path.

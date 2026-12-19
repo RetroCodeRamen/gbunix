@@ -49,6 +49,7 @@ for i, name in enumerate(names):
     if name != 'sort':
         assert visible[name] == N + 64 + i, name
 assert c.command('rm /usr/bin/sort') == 'Removed.'
-assert listing()['sort'] == N + 64 + names.index('sort')
+assert 'sort' not in listing()
+assert abi(c,6,path='/rom/usr/bin/sort')==(N+64+names.index('sort'),0)
 assert not inspect(c.sram)[2]
 print('PASS: dense 112-record lookup, final-slot shadow and removal, first-byte collisions, prefix, case, iterator')

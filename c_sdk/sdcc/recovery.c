@@ -49,7 +49,7 @@ int main(void){
             puts("ls [PATH] / cd PATH");
             puts("pwd / cat FILE");
             puts("status / clear");
-            puts("restore yes");
+            puts("restore PATH / rm PATH");puts("restore yes");
             puts("  Factory boot next");
             puts("reset erase: WIPE");
             puts("exit: ROM monitor");
@@ -70,6 +70,10 @@ int main(void){
         }else if(!strcmp(cmd,"restore") && !strcmp(arg,"yes")){
             if(gb_replace("/etc/init.conf",factory,sizeof(factory)-1))puts("Restore refused");
             else puts("Factory boot set.\nReset to apply.");
+        }else if(!strcmp(cmd,"restore")){
+            if(!*arg||gb_restore(arg))puts("Restore refused");else puts("Factory restored");
+        }else if(!strcmp(cmd,"rm")){
+            if(!*arg||gb_unlink(arg))puts("Remove refused");else puts("Removed");
         }else if(!strcmp(cmd,"reset")){
             if(strcmp(arg,"erase"))puts("ALL files lost.\nType reset erase.");
             else if(gb_factory_reset(0x4652u))puts("Reset refused");

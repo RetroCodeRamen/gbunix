@@ -20,6 +20,7 @@ Published milestones are retained below; historical tags are immutable. See [roa
 | 0.7.2 | [Consolidation phase 1: trusted recovery, immutable default boot, local PATH and dispatch evaluation](CONSOLIDATION.md) | Released |
 
 | 0.7.2.1 | [Factory view, journaled first-shadow publication, native installer and deliberate reset](OVERLAY-FOUNDATION.md) | Released |
+| 0.7.2.2 | [GBUFS ordinary overlay lifecycle and namespace redo](OVERLAY-LIFECYCLE.md) | Released |
 
 ## Planned direction (agreed after v0.7.1)
 
@@ -27,7 +28,7 @@ See [design direction](DESIGN-DIRECTION.md) for the rationale, constraints and m
 
 | Milestone | Scope | Status |
 |---|---|---|
-| 0.7.2.2 (next) | Finish ordinary path editing: tombstones, atomic copy-up/truncate, rename, factory directory semantics, per-path restore and native monitor parity; unify journal and reclaim resident ROM | Planned |
+| 0.7.2.3 (next) | Reclaim resident ROM, complete native recovery parity, retire redundant monitor paths, and unify remaining mutation journals; design crash-safe byte writes | Planned |
 | Following 0.7.x | Unified input events with joypad/keyboard/pointer producers before dock and expanded controls; physical validation of v0.7.x graphics | Planned |
 | Following 0.7.x | Unified crash-safe GBUFS transactions and in-cart native system-component publication; replace the format freely, reset fault injection and capacity benchmarking | Planned |
 | Following 0.7.x | Original GNOME 2-inspired Desk refinement, reusable controls and file picker, full-screen apps and bounded dialogs; no general window compositor | Planned |

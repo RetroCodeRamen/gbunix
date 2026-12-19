@@ -106,8 +106,8 @@ def failures():
         ('note',b'a',b'ba',65533),('note',b'',False,65533),
         ('new',b'',b'',65533),('note',b'x'*225,None,65535),
         ('note',b'x',b'q'*225,65535),('/dev/zero',b'',None,65535),
-        ('/boot/version',b'',None,65535),('/home',b'',None,65535),
-        ('/proc/new',b'',None,65535),('bad\x01name',b'',None,65535),
+        ('/rom/boot/version',b'',None,65535),('/home',b'',None,65535),
+        ('/proc/1/new',b'',None,65535),('bad\x01name',b'',None,65535),
         ('missing/no',b'',None,65535),('a'*12,b'',None,65535)]:
         c.trace = []
         assert replace(c,name,data,expected) == code,name

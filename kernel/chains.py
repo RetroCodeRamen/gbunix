@@ -47,7 +47,7 @@ def build_chains(g):
  label('chain_progress');
  for addr in (POS,PTR,OFF):load16(addr);get(AMT);emit(0x5f,0x16,0,0x19);store16(addr)
  get(AMT); emit(0x47); get(DONE); emit(0x80); put(DONE); ret()
- label('chain_truncate'); get(JFAULT); emit(0xb7); jnz('syserr'); call('fdwritable'); jc('syserr'); call('chain_setup'); jc('syserr'); get(HEAD); emit(0xb7); jz('inline_truncate'); put(CURBL); call('chain_load'); jc('syserr'); get(LINK); put(PREVBL); zero(); call('chain_setnext'); get(HEAD); put(SLOT); zero(); put(DLEN); put(DLENHI); call('saveblock'); get(PREVBL); call('chain_free'); hl(0); store16(POS); call('chain_storepos'); zero(); ret()
+ from kernel.overlay import build_truncate; build_truncate(g)
  label('printnum8'); emit(0x06,0)
  label('num8hloop'); cp(100); jc('num8hdone'); emit(0xd6,100,0x04); jp('num8hloop')
  label('num8hdone'); put(WORK); emit(0x78,0xb7); jz('num8small'); emit(0xc6,48); call('putc'); ld(1); put(MARK); jp('num8tstart')

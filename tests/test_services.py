@@ -120,3 +120,33 @@ for i in (len(MESSAGES),255):
     invoke('message')
     assert c.m[SCROLL:SCROLL+640]==out
 print('PASS: banked console output, ring eviction and index bounds, forced IRQs:',c.irq_count-start)
+
+# New diagnostic leaves: interrupt at each instruction with another WRAM
+# and SRAM bank visible. No mapper change or call-stack leakage is allowed.
+start=c.irq_count
+before=bytes(c.sram)
+c.m[GROUP_ACTIVE]=1
+c.m[CURRENT_PID]=1
+c.m[USED]=5
+c.m[0xc6d4]=3
+c.m[SLOTS[2][0]]=3
+for addr,value in ((SLOTS[2][5],0x1357),(SLOTS[2][6],0x2468)):
+    c.m[addr:addr+2]=value.to_bytes(2,'little')
+invoke('vpid_state')
+assert c.m[0xc6d5]==ord('B')
+invoke('vpid_ticks')
+assert c.pair(2)==0x2468
+invoke('vpid_turns')
+assert c.pair(2)==0x1357
+c.m[0xc6d4]=2
+invoke('vpid_state')
+assert c.m[0xc6d5]==ord('-')
+invoke('vpid_ticks')
+assert c.pair(2)==0
+for value in (0,47,504,65535):
+    c.runfunc('vinit')
+    c.setpair(2,value)
+    invoke('vnumber')
+    assert c.m[0xcd00:0xcd05]==f'{value:05d}'.encode()
+assert bytes(c.sram)==before
+print('PASS: four diagnostic leaves; state, counters, decimal formatting and mapper/IRQ restoration; forced IRQs:',c.irq_count-start)

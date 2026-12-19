@@ -14,6 +14,11 @@
 #define gb_raw_end ((int (*)(int))0x3072u)
 #define gb_raw_truncate ((int (*)(int))0x3075u)
 #define gb_raw_canwrite ((int (*)(const char *))0x30bdu)
+#define gb_unlink ((int (*)(const char *))0x311au)
+#define gb_restore ((int (*)(const char *))0x311du)
+#define gb_raw_openwrite ((int (*)(const char *,unsigned int))0x3120u)
+#define gb_rename ((int (*)(const char *,const char *))0x3123u)
+#define gb_rmdir ((int (*)(const char *))0x3126u)
 #define gb_factory_reset ((int (*)(unsigned int))0x3117u)
 #define gb_publish ((int (*)(const char *,const char *))0x30c3u)
 /* Synchronous journaled save. Expected length 0xffff requires absence,

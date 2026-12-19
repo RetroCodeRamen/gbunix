@@ -27,8 +27,8 @@ int main(void){
  }
  /* Exhaustion and reclaim checks: inline writes still work with full pool. */
  fd=gb_raw_create("/home/hwtest.x");if(fd<0)return 0xe7;for(i=0;i<48;i++)b[i]=i;if(gb_raw_write(fd,b,47)!=47||gb_raw_write(fd,b+47,1)!=-1||gb_raw_close(fd))if(!err)err=0xe8;
- fd=gb_raw_open(names[0]);if(fd<0)return 0xe9;if(gb_raw_truncate(fd)||gb_raw_close(fd)||storage_used()!=cap-first+1)if(!err)err=0xea;
+ fd=gb_raw_open(names[0]);if(fd<0)return 0xe9;if(gb_raw_truncate(fd)||gb_raw_close(fd)||storage_used()!=cap-first)if(!err)err=0xea;
  if(cap<=130)return err;
- fd=gb_raw_open(names[1]);if(fd<0)return 0xeb;if(gb_raw_truncate(fd)||gb_raw_close(fd)||storage_used()!=2)if(!err)err=0xec;
+ fd=gb_raw_open(names[1]);if(fd<0)return 0xeb;if(gb_raw_truncate(fd)||gb_raw_close(fd)||storage_used()!=0)if(!err)err=0xec;
  return err;
 }

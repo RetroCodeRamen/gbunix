@@ -39,7 +39,7 @@ for f in manifest['files']:
  assert raw(c,2,count=1)==(255,1)
  assert raw(c,5)==(255,1)
  assert raw(c,3)==(0,0)
- assert abi(c,9,path='/usr/bin/'+name)==(255,1)
+ assert abi(c,9,path='/rom/usr/bin/'+name)==(255,1)
  # Stop at the actual application entry; interactive programs need not run to completion.
  d=CPU(bytearray(baseline)).boot()
  cmd=('/usr/bin/'+name).encode()+b'\0';d.m[0xc020:0xc020+len(cmd)]=cmd
@@ -54,14 +54,15 @@ assert bytes(c.sram)==baseline
 assert c.command('hello')=='Hello from GBX!'
 assert c.command('sdhello')=='Hello from SDCC!'
 assert c.command('procdemo')=='P1: start\nP2: start\nP1: reply 43\nP2: exit\nP1: peer exit 7'
-assert c.command('write /usr/bin/hello x')=='Read-only ROM.'
-assert c.command('rm /usr/bin/hello')=='Read-only ROM.'
+assert c.command('write /rom/usr/bin/hello x')=='Read-only ROM.'
+assert c.command('rm /rom/usr/bin/hello')=='Read-only ROM.'
 assert c.command('patch status /usr/bin/hello').startswith('Invalid patch')
 a=App();a.address(0x21,'msg');a.address(0xcd,PUTS);a.emit(0xaf,0xc9);a.text('msg','User shadow')
 c=CPU(import_file(c.sram,'hello',a.finish(),117)).boot()
 assert c.command('hello')=='User shadow'
 assert c.command('rm /usr/bin/hello')=='Removed.'
-assert c.command('hello')=='Hello from GBX!'
+assert abi(c,6,path='/usr/bin/hello')[1]
+assert abi(c,6,path='/rom/usr/bin/hello')[1]==0
 assert not inspect(c.sram)[2]
 # A malformed archive header disables the archive, not the shell or writable FS.
 for mode in ('header','zero_length','outside','index_overlap','reserved'):
@@ -79,13 +80,13 @@ for mode in ('header','zero_length','outside','index_overlap','reserved'):
  assert d.command('write saved ok')=='Saved.'
  assert d.command('cat saved')=='ok'
  assert not inspect(d.sram)[2]
-print('PASS: all factory files byte-for-byte via descriptors, every native loader entry and WRAM payload, 16-bit seeks/EOF/write rejection, user shadow and reveal, malformed archive recovery, unchanged SRAM.',flush=True)
+print('PASS: all factory files byte-for-byte via descriptors, every native loader entry and WRAM payload, 16-bit seeks/EOF/write rejection, user shadow and tombstone, malformed archive recovery, unchanged SRAM.',flush=True)
 # No battery save at all: real CGB boot and ROM-only native commands.
 with tempfile.TemporaryDirectory() as td:
- f=Path(td)/'blank.gbc';shutil.copyfile(P/'dist'/'gbunix-0.7.2.1.gbc',f)
+ f=Path(td)/'blank.gbc';shutil.copyfile(P/'dist'/'gbunix-0.7.2.2.gbc',f)
  g=PyBoy(str(f),window='null',cgb=True,sound_emulated=False)
  try:
-  g.set_emulation_speed(0);boot_recovery(g);wait(g,lambda:tiles(g).startswith(b'GB/UNIX 0.7.2.1'),'blank boot')
+  g.set_emulation_speed(0);boot_recovery(g);wait(g,lambda:tiles(g).startswith(b'GB/UNIX 0.7.2.2'),'blank boot')
   g.tick(30,False);type_command(g,'sdhello');wait(g,lambda:shell_has(g,'Hello from SDCC!'),'ROM SDCC executable')
   g.tick(30,False);type_command(g,'procdemo');wait(g,lambda:shell_has(g,'P1: peer exit 7'),'ROM cooperative group')
   g.tick(30,False);type_command(g,'df');wait(g,lambda:shell_has(g,'0/240'),'zero SRAM data allocation')

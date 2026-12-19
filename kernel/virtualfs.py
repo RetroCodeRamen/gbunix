@@ -35,16 +35,6 @@ def build_virtualfs(g):
  for i in range(1,5):
   label('vstatus_'+str(i));ld(i);put(VPID);jp('vstatus')
  label('vstatus');call('vpid_state');append('vpid_text');get(VPID);emit(0xc6,48);call('vchar');append('vstate_text');get(VSTATE);call('vchar');append('vname_text');call('vpid_name');append('vticks_text');call('vpid_ticks');call('vnumber');append('vturns_text');call('vpid_turns');call('vnumber');char(10);jp('vfinish')
- label('vpid_state');get(GROUP_ACTIVE);emit(0xb7);jz('vstate_outside');get(VPID)
- for i,(state,*_) in enumerate(SLOTS,1):cp(i);jz('vstate_'+str(i))
- jp('vstate_unused')
- for i,(state,*_) in enumerate(SLOTS,1):
-  label('vstate_'+str(i));get(USED);emit(0xe6,1<<(i-1));jz('vstate_unused')
-  get(CURRENT_PID);cp(i);jz('vstate_running')
-  get(state);emit(0x5f,0x16,0);hl('vstates');emit(0x19,0x7e);put(VSTATE);ret()
- label('vstate_outside');get(VPID);cp(1);jz('vstate_running')
- label('vstate_unused');ld(45);put(VSTATE);ret()
- label('vstate_running');ld(82);put(VSTATE);ret()
  # Names are 11-byte fixed fields; use actual basename from the saved path.
  label('vpid_name');get(VSTATE);cp(45);jz('vname_unused');get(GROUP_ACTIVE);emit(0xb7);jz('vname_shell')
  ldhget(0x70);emit(0xe6,7);put(VBANK);ld(6);ldhput(0x70);get(VPID);emit(0x3d);hl(path(0));de(38);emit(0xb7);jz('vname_scan')
@@ -57,23 +47,9 @@ def build_virtualfs(g):
  label('vname_copy');emit(0x06,11)
  label('vname_loop');emit(0x2a,0xb7);jz('vname_pad');emit(0xc5,0xe5);call('vchar');emit(0xe1,0xc1,0x05);jnz('vname_loop');ret()
  label('vname_pad');emit(0xc5);ld(32);call('vchar');emit(0xc1,0x05);jnz('vname_pad');ret()
- for kind,idx in [('ticks',6),('turns',5)]:
-  label('vpid_'+kind);get(GROUP_ACTIVE);emit(0xb7);jz('vvalue_zero');get(VSTATE);cp(45);jz('vvalue_zero');get(VPID)
-  for i,slot in enumerate(SLOTS,1):cp(i);jz('v'+kind+str(i))
-  jp('vvalue_zero')
-  for i,slot in enumerate(SLOTS,1):
-   label('v'+kind+str(i));wordval(slot[idx]);ret()
- label('vvalue_zero');hl(0);ret()
  # Append NUL strings and characters to bounded CACHE. Each producer has static max <255 bytes.
  label('vappend');get(VOUT);emit(0x5f);get(VOUT+1);emit(0x57);call('copyz');emit(0x1b,0x7b);put(VOUT);emit(0x7a);put(VOUT+1);ret()
  label('vchar');emit(0x47);get(VOUT);emit(0x6f);get(VOUT+1);emit(0x67,0x70,0x23,0x7d);put(VOUT);emit(0x7c);put(VOUT+1);ret()
- # 5-digit unsigned decimal, fixed width so chunked read offsets remain meaningful.
- label('vnumber')
- for n in (10000,1000,100,10,1):
-  de(n);emit(0x06,48)
-  label('vdigit_'+str(n));call('cmp16');jc('vdigit_done_'+str(n));emit(0x7d,0x93,0x6f,0x7c,0x9a,0x67,0x04);jp('vdigit_'+str(n))
-  label('vdigit_done_'+str(n));emit(0xe5,0x78);call('vchar');emit(0xe1)
- ret()
  label('vfinish');get(VOUT);emit(0x6f);get(VOUT+1);emit(0x67);zero();emit(0x77,0x7d,0xd6,CACHE&255);put(DLEN);hl(CACHE);ret()
  label('do_ps');ld(PSINFO);call('data');jp('puts')
  label('zero_read_args');emit(0xe1,0xc1,0x79,0xb7);jz('zero_read_done');emit(0x41)
@@ -81,13 +57,13 @@ def build_virtualfs(g):
  label('zero_read_done');emit(0x79,0xb7);ret()
  # Permission probe for C libc: -1 missing, 0 read-only, 1 writable.
  label('sd_canwrite');hl(2);emit(0x39,0x2a,0x66,0x6f);call('resolve');jc('sd_fail')
- cp(DEVNULL);jz('vwrite_yes');cp(DEVZERO);jz('vwrite_yes');cp(N);jc('vwrite_user')
+ cp(DEVNULL);jz('vwrite_yes');cp(DEVZERO);jz('vwrite_yes');cp(N);jc('vwrite_user');call('overlay_eligible');jnc('vwrite_yes')
  zero();jp('sd_result')
  label('vwrite_user');call('type');cp(1);jz('vwrite_yes');zero();jp('sd_result')
  label('vwrite_yes');ld(1);emit(0xb7);jp('sd_result')
  label('device_write');emit(0xc5,0xe5);call('fdget');jc('read_bad_args');emit(0x23,0x7e,0xe1,0xc1);cp(DEVNULL);jz('device_discard');cp(DEVZERO);jz('device_discard');jp('chain_write')
  label('device_discard');emit(0x79,0xb7);ret()
- label('device_truncate');call('fdget');jc('syserr');emit(0x23,0x7e);cp(DEVNULL);jz('device_trunc_ok');cp(DEVZERO);jz('device_trunc_ok');jp('chain_truncate')
+ label('device_truncate');call('fdget');jc('syserr');emit(0x23,0x7e);cp(DEVNULL);jz('device_trunc_ok');cp(DEVZERO);jz('device_trunc_ok');jp('overlay_truncate')
  label('device_trunc_ok');zero();ret()
  for n,s in {
  'vcpu_text':'CPU: SM83\nModel: CGB\nClock: 4194304 Hz\n',
@@ -99,6 +75,41 @@ def build_virtualfs(g):
  'vsched_text':'Timer: 64 Hz\nGroup: ',
  'von':'active  \n','voff':'inactive\n','vidle':'Idle ticks: ',
  'vps_text':'PID S NAME\n','vpid_text':'PID: ','vstate_text':'\nState: ','vname_text':'\nName: ','vticks_text':'\nTicks: ','vturns_text':'\nTurns: ',
- 'vstates':'XNSBWWWWL?BB','vunused':'-','vshell':'shell','vnative':'native',
+ 'vunused':'-','vshell':'shell','vnative':'native',
  'zero_msg':'Infinite device.\nUse bounded read.'
  }.items():string(n,s)
+
+
+def build_virtualfs_service(g):
+ globals().update(g)
+ VPID=0xc6d4; VSTATE=0xc6d5
+ def wordval(addr):
+  # Coherent read across timer rollover, without changing interrupt policy.
+  get(addr+1);emit(0x47);get(addr);emit(0x6f);get(addr+1);emit(0xb8);jz('vword_'+hex(addr)[2:]);get(addr);emit(0x6f);get(addr+1)
+  label('vword_'+hex(addr)[2:]);emit(0x67)
+ string('vstates','XNSBWWWWL?BB')
+ label('service_vpid_state');get(GROUP_ACTIVE);emit(0xb7);jz('vstate_outside');get(VPID)
+ for i,(state,*_) in enumerate(SLOTS,1):cp(i);jz('vstate_'+str(i))
+ jp('vstate_unused')
+ for i,(state,*_) in enumerate(SLOTS,1):
+  label('vstate_'+str(i));get(USED);emit(0xe6,1<<(i-1));jz('vstate_unused')
+  get(CURRENT_PID);cp(i);jz('vstate_running')
+  get(state);emit(0x5f,0x16,0);hl('vstates');emit(0x19,0x7e);put(VSTATE);ret()
+ label('vstate_outside');get(VPID);cp(1);jz('vstate_running')
+ label('vstate_unused');ld(45);put(VSTATE);ret()
+ label('vstate_running');ld(82);put(VSTATE);ret()
+ for kind,idx in [('ticks',6),('turns',5)]:
+  label('service_vpid_'+kind);get(GROUP_ACTIVE);emit(0xb7);jz('vvalue_zero');get(VSTATE);cp(45);jz('vvalue_zero');get(VPID)
+  for i,slot in enumerate(SLOTS,1):cp(i);jz('v'+kind+str(i))
+  jp('vvalue_zero')
+  for i,slot in enumerate(SLOTS,1):
+   label('v'+kind+str(i));wordval(slot[idx]);ret()
+ label('vvalue_zero');hl(0);ret()
+ # 5-digit unsigned decimal, fixed width so chunked read offsets remain meaningful.
+ label('service_vnumber')
+ for n in (10000,1000,100,10,1):
+  de(n);emit(0x06,48)
+  label('vdigit_'+str(n));call('vservice_cmp16');jc('vdigit_done_'+str(n));emit(0x7d,0x93,0x6f,0x7c,0x9a,0x67,0x04);jp('vdigit_'+str(n))
+  label('vdigit_done_'+str(n));emit(0xe5,0x78);call('vchar');emit(0xe1)
+ ret()
+ label('vservice_cmp16');emit(0x7c,0xba,0xc0,0x7d,0xbb);ret()

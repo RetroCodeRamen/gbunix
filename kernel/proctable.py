@@ -27,15 +27,17 @@ NDESC is not a process policy. It is the number of context records that
 fit in bank 6 with the worst-case 349-byte admission reservation and
 verified fixed WRAM placement. Shell history moved to bank 7 after the
 legacy hook page; see context_capacity().
-M2c packs actual saved stack bytes but retains the reservation so every
-admitted task can grow to the proven stack bound. The arrays are sized
-from NDESC; enlarging them requires verification of layout constraints.
+M2c3 stores each saved stack in its descriptor's pinned 256-byte page
+(STACKS + 256*d), so saving or restoring one task never depends on any
+other task's stack size and no dispatch path compacts or moves records.
+The arrays are sized from NDESC; enlarging them requires verification of
+layout constraints.
 """
 
 BANK_BYTES = 4096
 CTX_BANK = 6
-STACK_PAGE = 256          # worst-case reservation per descriptor
-STACK_HEADER = 2
+STACK_PAGE = 256          # pinned context page per descriptor
+STACK_HEADER = 2          # page[0] SP mirror, page[1] checksum
 STACK_MIN_SP = 10
 STACK_MAX_SP = 248
 FD_BYTES = 16
@@ -70,7 +72,7 @@ def context_capacity(hist=0):
 NDESC = 9  # verified fixed-WRAM placement limit, not a PID or bank limit
 assert NDESC <= context_capacity()
 
-# Bank 6: packed stack pool, then descriptor arrays.
+# Bank 6: pinned stack pages, then descriptor arrays.
 # Bank 7: hook payload D000-D0FA, shell history D100-D5E5.
 STACKS = 0xd000
 SAVED_FDS = STACKS + STACK_PAGE * NDESC
@@ -87,17 +89,21 @@ assert SAVED_FDS % 256 + FD_BYTES * NDESC <= 256  # fds(d) needs no carry
 assert CWDS // 256 == (CWDS + NDESC - 1) // 256
 
 
-assert NDESC * (256 - STACK_MIN_SP + STACK_HEADER) <= STACK_PAGE * NDESC
+assert STACK_HEADER <= STACK_MIN_SP  # header bytes are never live stack
 
-def stack_record_bytes(sp):
-    if not sp:
-        return 0
+
+def stack_page(d):
+    """Bank-6 address of descriptor d's pinned context page."""
+    if not 0 <= d < NDESC:
+        raise ValueError('invalid descriptor')
+    return STACKS + STACK_PAGE * d
+
+
+def stack_copy_bytes(sp):
+    """Live bytes copied by one save or restore of saved SP low sp."""
     if not STACK_MIN_SP <= sp <= STACK_MAX_SP:
         raise ValueError('invalid saved SP')
-    return 256 - sp + STACK_HEADER
-
-def stack_record_offset(sps, d):
-    return sum(stack_record_bytes(sp) for sp in sps[:d])
+    return 256 - sp
 def fds(d): return SAVED_FDS + FD_BYTES * d
 def cwd(d): return CWDS + d
 def path(d): return PATHS + NAME_BYTES * d
@@ -159,7 +165,8 @@ def layout():
         'descriptors': NDESC,
         'stack_pool_bytes': STACK_PAGE * NDESC,
         'stack_record_header_bytes': STACK_HEADER,
-        'stack_storage': 'packed by descriptor, worst-case admission reservation',
+        'stack_storage': 'pinned 256-byte page per descriptor; header [0] SP mirror, [1] checksum; live bytes at offsets SP..255',
+        'stack_saved_sp_range': [STACK_MIN_SP, STACK_MAX_SP],
         'descriptor_limit_source': 'verified fixed-WRAM table placement; bank 6 admits up to %d worst-case contexts' % context_capacity(),
         'context_bytes_per_descriptor': CONTEXT_BYTES,
         'fixed_wram_table_bytes': TABLE_BYTES,

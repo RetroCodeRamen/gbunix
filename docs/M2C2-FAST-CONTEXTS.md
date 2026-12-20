@@ -130,9 +130,9 @@ enumerates every identity.
 
 ## Next gate
 
-- M2c3 (design only, not implemented): bounded or pinned context storage
-  sized by each task's declared stack budget, to remove compaction from the
-  dispatch path.
+- M2c3: implemented as one pinned 256-byte page per descriptor; declared
+  stack budgets were evaluated and not adopted. See
+  [M2c3](M2C3-PINNED-CONTEXTS.md).
 - M2d: a fixed-bank timer IRQ captures full AF/BC/DE/HL/SP/PC and mapper
   state, with a non-reentrant kernel. It is pending review and has not
   started.

@@ -2,7 +2,11 @@
   "descriptors": 9,
   "stack_pool_bytes": 2304,
   "stack_record_header_bytes": 2,
-  "stack_storage": "packed by descriptor, worst-case admission reservation",
+  "stack_storage": "pinned 256-byte page per descriptor; header [0] SP mirror, [1] checksum; live bytes at offsets SP..255",
+  "stack_saved_sp_range": [
+    10,
+    248
+  ],
   "descriptor_limit_source": "verified fixed-WRAM table placement; bank 6 admits up to 11 worst-case contexts",
   "context_bytes_per_descriptor": 349,
   "fixed_wram_table_bytes": 215,

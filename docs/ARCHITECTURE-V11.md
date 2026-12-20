@@ -192,7 +192,7 @@ Result template: build/tag/hash | GBC/cart/header | first boot time | normal boo
 6. Confirm official release requires owner physical pass for storage/timing/process changes, with development ROM candidates available beforehand.
 7. Confirm V11 record/filename and geometry sizing tradeoff (initially 11-byte names, 32/64/96/128 records, full 504-byte pages; measure small-file overhead before freeze). Other limits adjusted only after measurements.
 
-The original draft stopped here for owner review. Implementation now proceeds on the V11 development branch; numerical targets remain acceptance goals until measured. See [M2b](M2B-EXECUTABLE-EXTENTS.md), [M2c checkpoint 1](M2C-PACKED-CONTEXTS.md) and [M2c checkpoint 2](M2C2-FAST-CONTEXTS.md). The current layout puts shell history in bank 7 above the hook payload. Bank 6 holds the stack pool and descriptor arrays, with 9 descriptors limited by fixed-WRAM table placement.
+The original draft stopped here for owner review. Implementation now proceeds on the V11 development branch; numerical targets remain acceptance goals until measured. See [M2b](M2B-EXECUTABLE-EXTENTS.md), [M2c checkpoint 1](M2C-PACKED-CONTEXTS.md), [M2c checkpoint 2](M2C2-FAST-CONTEXTS.md) and [M2c checkpoint 3](M2C3-PINNED-CONTEXTS.md). The current layout puts shell history in bank 7 above the hook payload. Bank 6 holds one pinned 256-byte context page per descriptor plus the descriptor arrays, with 9 descriptors limited by fixed-WRAM table placement.
 
 
 ## Scheduling architecture — approved direction (2026-12-20)

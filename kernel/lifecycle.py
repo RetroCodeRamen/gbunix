@@ -40,7 +40,7 @@ def build_lifecycle(g):
  # A=descriptor+1. Clear run state, close saved handles, release banks,
  # wake waiters. Root keeps bank 1 (its attachment may resume).
  label('release_slot');call('stream_release');call('workspace_release');emit(0xf5,0x3d,0x4f)
- ld(6);ldhput(0x70);zero();call('stack_resize')
+ ld(6);ldhput(0x70);call('stack_release')
  for arr in (STATE,MAIL,FULL,SLEEP,WAIT):
   emit(0x79);at(arr);emit(0x36,0)
  emit(0x79,0xb7);jz('release_root_bank');at(BANK);emit(0x36,0);emit(0x79);at(XBASE);emit(0x36,0);emit(0x79);at(XLAST);emit(0x36,0)

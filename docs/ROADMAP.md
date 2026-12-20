@@ -51,6 +51,6 @@ Safe application preemption (non-preemptible kernel) is required for 1.0. Comple
 |---|---|---|
 | M2b | [Relocatable GBX5 executable extents](M2B-EXECUTABLE-EXTENTS.md) | Development branch |
 | M2c1 | [Packed stack contexts](M2C-PACKED-CONTEXTS.md) | Development branch |
-| M2c2 | [Context fast paths, nine descriptors, scheduler validation, full qualification](M2C2-FAST-CONTEXTS.md) | Development branch, pending review |
-| M2c3 | Bounded/pinned context storage by declared stack budget | Design only |
-| M2d | Safe fixed-IRQ application preemption | Not started; awaits M2c2 review |
+| M2c2 | [Context fast paths, nine descriptors, scheduler validation, full qualification](M2C2-FAST-CONTEXTS.md) | Development branch |
+| M2c3 | [Pinned 256-byte context page per descriptor; no compaction on any scheduler path; declared stack budgets evaluated and not adopted](M2C3-PINNED-CONTEXTS.md) | Development branch, pending review |
+| M2d | Safe fixed-IRQ application preemption | Not started; awaits M2c3 review |

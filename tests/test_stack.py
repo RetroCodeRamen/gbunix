@@ -83,13 +83,14 @@ if __name__=='__main__':
         c=deepcopy(base);start(c,cmd);recovered(c)
         c.command('patch normal');assert c.command('sdhello').strip()
     # The root's saved SP is one byte (page CF00 is implied); its bank-6
-    # packed snapshot starts at the beginning of the pool.
+    # snapshot is the root descriptor's pinned page: [0] mirror, [1]
+    # checksum, live bytes at offsets off..255.
     snap=deepcopy(base);start(snap,'stacks');snap.until(sym['switch_new'])
-    sp=T.SPL+0;off=snap.m[sp];page=0
+    sp=T.SPL+0;off=snap.m[sp];page=T.stack_page(0)-0xd000
     for kind,idx in [('low',0),('low',9),('low',249),
                      ('low',off+1),('parent',0),('parent',1),('pc',0),('pc',1),
                      *[('guard',i) for i in range(4)],
-                     *[('image',i) for i in (0,1,2,8,9,2+254-off,2+255-off)]]:
+                     *[('image',i) for i in (0,1,off,off+6,off+7,254,255)]]:
         c=deepcopy(snap)
         if kind=='low':c.m[sp]=idx
         if kind=='parent':c.m[PARENTSP+idx]^=1

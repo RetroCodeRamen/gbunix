@@ -6,6 +6,7 @@ from tests.proctable_view import Table
 from tools.save_tool import import_file,inspect
 from c_sdk.sdcc_build import build
 from c_sdk.process_sdk import pack_leader
+from c_sdk import gbx
 compiler=sys.argv[1] if len(sys.argv)>1 else 'sdcc'
 root=r"""
 #include <stdio.h>
@@ -77,7 +78,7 @@ with tempfile.TemporaryDirectory() as td:
  def app(src,argv=False,leader=False):
   f=Path(td)/'app.c';f.write_text(src);b=build(f,compiler,argv);return pack_leader(b) if leader else b
  s=CPU().boot().sram
- for name,b,par in [('leader',app(root,leader=True),117),('child',app(child,True),117),('grand',app(grand,True,True),117),('idle',app(idle),117),('sample',b'ABC',4),('invalid',b'NO FILE!',4)]:
+ for name,b,par in [('leader',app(root,leader=True),117),('child',app(child,True),117),('grand',app(grand,True,True),117),('idle',gbx.pack(gbx.load(app(idle)),kind=1),117),('sample',b'ABC',4),('invalid',b'NO FILE!',4)]:
   s=import_file(s,name,b,par)
 c=CPU(s).boot()
 got=c.command('leader');assert got=='Child resumed\nChild resumed\nParent resumed OK',got

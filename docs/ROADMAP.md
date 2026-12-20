@@ -46,3 +46,11 @@ Preserve the 1.0 standalone native C development goal and document the interpret
 ## V11 scheduling pivot
 
 Safe application preemption (non-preemptible kernel) is required for 1.0. Complete M2c dynamic contexts, M2d safe preemption, M2e scheduling fairness/accounting and process interruption, then M3 optional backing and M4 supervision/signals. Finish qualification before major new desktop features. See [V11 architecture](ARCHITECTURE-V11.md).
+
+| V11 checkpoint | Scope | Status |
+|---|---|---|
+| M2b | [Relocatable GBX5 executable extents](M2B-EXECUTABLE-EXTENTS.md) | Development branch |
+| M2c1 | [Packed stack contexts](M2C-PACKED-CONTEXTS.md) | Development branch |
+| M2c2 | [Context fast paths, nine descriptors, scheduler validation, full qualification](M2C2-FAST-CONTEXTS.md) | Development branch, pending review |
+| M2c3 | Bounded/pinned context storage by declared stack budget | Design only |
+| M2d | Safe fixed-IRQ application preemption | Not started; awaits M2c2 review |

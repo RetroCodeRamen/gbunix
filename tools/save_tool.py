@@ -56,7 +56,7 @@ def inspect(s):
    if nxt and (n!=504):errors.append(f'{owner}: malformed continuation at {i}');break
    data.extend(chunk);i=nxt
   if not cover and len(data)>65520:errors.append(f'{owner}: oversized file')
-  if cover and (len(data)>24584 or (ROMRECS[cover-N][:12].split(b'\0')[0]==b'putc.hook' and len(data)>255)):errors.append(f'{owner}: oversized cover')
+  if cover and (len(data)>24592 or (ROMRECS[cover-N][:12].split(b'\0')[0]==b'putc.hook' and len(data)>255)):errors.append(f'{owner}: oversized cover')
   return bytes(data)
  records={i:record(s,i) for i in range(N) if record(s,i)[0]}
  siblings=set()

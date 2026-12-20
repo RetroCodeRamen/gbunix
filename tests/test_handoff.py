@@ -7,6 +7,7 @@ from kernel import proctable as T
 from tests.proctable_view import Table
 from c_sdk.sdcc_build import build
 from c_sdk.process_sdk import pack_leader
+from c_sdk import gbx
 from tools.benchmark_maintenance import Bench
 from tools.save_tool import import_file,inspect
 from tests.test import sym
@@ -33,7 +34,8 @@ def clean(c,running):
         assert c.m[INIT_REASON]==2 and c.m[HIST_COUNT]==0
     else:assert c.sp==0xd000
 
-c=boot()
+fixed=gbx.pack(gbx.load(Path("apps/topworker").read_bytes()),kind=1)
+c=boot(import_file(Bench().boot().sram,"topworker",fixed,117))
 sp=c.sp
 c.submit('cd /usr/bin')
 for i in range(4):c.submit('topworker &')

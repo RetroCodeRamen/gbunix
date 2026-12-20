@@ -349,7 +349,7 @@ class Catalog(unittest.TestCase):
                 **{n: 3 for n in mi.LEADERS}, **{n: 2 for n in mi.SDCC_GROUP},
                 **{n: 0 for n in [*mi.CC_SUBSET, *mi.CC_BANKED, *mi.ASM_EXAMPLES, *mi.ASM_BANKED]}}
         for n, flag in want.items():
-            self.assertEqual((ROOT / 'apps' / n).read_bytes()[7], flag, n)
+            self.assertEqual(mi.gbx_header((ROOT / 'apps' / n).read_bytes())['flag'], flag, n)
 
     def test_committed_report(self):
         # CURRENT_REPORT describes today's apps/. Older reports are kept as
@@ -386,12 +386,10 @@ class RealToolchain(unittest.TestCase):
             seen = {}
 
             def inspect(ctx):
-                base = mi.parse_ihx(ctx['ihx'])
-                shifted = {d: mi.parse_ihx(ctx['relink'](mi.CODE_LOC + d, ctx['data_base'] + d, f's{d:x}')[0])
-                           for d in mi.SHIFTS}
-                r = mi.classify_relocations(base, shifted, sites=True)
-                actual = mi.parse_ihx(ctx['relink'](mi.CODE_LOC + 0x200, ctx['data_base'] + 0x200, 'third')[0])
-                seen.update(r=r, ok=mi.predict_shift(base, r['sites'], 0x200) == actual,
+                from c_sdk import gbx
+                img=gbx.parse(ctx['linked'].gbx())
+                offsets=sorted({min(d,4096-img.mem_len) for d in (0x10,0x100,0x200)})
+                seen.update(ok=all(gbx.load(ctx['linked'].gbx(),0xd000+d)==ctx['image_at'](0xd000+d,f'at{d:x}').memory for d in offsets),
                             map=mi.parse_map(ctx['map']))
             data = build(ROOT / 'c_sdk' / src, COMPILER, argv, inspect=inspect)
             plain = build(ROOT / 'c_sdk' / src, COMPILER, argv)
@@ -401,10 +399,8 @@ class RealToolchain(unittest.TestCase):
                 from c_sdk.process_sdk import pack_leader
                 data = pack_leader(data)
             self.assertEqual(data, committed, name)
-            self.assertTrue(seen['r']['layout_stable'], name)
-            self.assertEqual(seen['r']['unclassified'], 0, name)
             self.assertTrue(seen['ok'], name + ': relocation sites failed to predict an independent link')
-            fp = mi.sdcc_footprint(seen['map']['areas'], len(committed) - 8)
+            fp = mi.sdcc_footprint(seen['map']['areas'], mi.gbx_header(committed)['payload_bytes'])
             self.assertEqual(fp['disk_payload_bytes'] + fp['zero_tail_not_on_disk_bytes'], fp['loaded_high_water_bytes'])
 
     def test_cc_subset_split(self):
@@ -413,7 +409,7 @@ class RealToolchain(unittest.TestCase):
             (blob, part), = mi.build_cc([mi.CC_SUBSET[name]])
             self.assertEqual(blob, (ROOT / 'apps' / name).read_bytes())
             self.assertEqual(blob, compile_file(mi.CC_SUBSET[name]))
-            self.assertEqual(part['code_bytes'] + part['initialized_data_bytes'] + part['zero_data_on_disk_bytes'], len(blob) - 8)
+            self.assertEqual(part['code_bytes'] + part['initialized_data_bytes'] + part['zero_data_on_disk_bytes'], mi.gbx_header(blob)['mem_len'])
         self.assertGreater(mi.build_cc([mi.CC_SUBSET['cfile']])[0][1]['kalloc_sites'], 0)
 
 

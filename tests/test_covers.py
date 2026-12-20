@@ -27,7 +27,8 @@ def activate(c,name='cover',path=PATH):
  stage(c,name,path);assert c.command('patch commit '+path)=='Patch active.'
 
 def main():
- c=CPU().boot();big=image('Full cover OK!');small=examples()['bigdemo'];s=import_file(c.sram,'cover',big);s=import_file(s,'small',small);s=import_file(s,'too_big',big.ljust(24585,b'!'));c=CPU(s).boot()
+ # too_big is the GBX5 six-bank maximum 24592 (kernel/covers.py) + 1 byte.
+ c=CPU().boot();big=image('Full cover OK!');small=examples()['bigdemo'];s=import_file(c.sram,'cover',big);s=import_file(s,'small',small);s=import_file(s,'too_big',big.ljust(24593,b'!'));c=CPU(s).boot()
  stage(c);assert c.command('echo factory')=='factory';staged=refs(c,PATH)[1];assert len(chain(c,staged))==9
  # Copies own their data. Deleting the source must not change the staged copy.
  assert c.command('rm cover')=='Removed.';assert c.command('patch commit '+PATH)=='Patch active.';assert c.command('echo test')=='Full cover OK!'

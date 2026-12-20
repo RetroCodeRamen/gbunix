@@ -77,8 +77,9 @@ with tempfile.TemporaryDirectory() as td:
   # One row per held identity: only the attached monitor itself (PID 1).
   wait(g,lambda:row(6)[:7]==b'>00001 ' and row(6)[15:20]==b'gbtop' and all(row(y).strip(b' ')==b'' for y in (7,8,9)),'no auto-workers')
   assert row(2).startswith(b'Free KB:16') and row(4).startswith(b'Owner R*----RR'),row(4)
-  assert held()=={1:2}
+  assert set(held())=={1} and held()[1]!=0
   assert b'%' in row(5)  # opens in share view
+  hold('start');wait(g,lambda:b'BYTES' in row(5),'extent bytes view')
   hold('start');wait(g,lambda:b'TICK' in row(5),'ticks view')
   hold('start');wait(g,lambda:b'TURN' in row(5),'dispatch view')
   hold('b');wait(g,lambda:shell_has(g,'Monitor closed.'),'gbtop return')

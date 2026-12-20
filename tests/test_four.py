@@ -7,6 +7,7 @@ from tests.proctable_view import Table
 from tools.save_tool import import_file,inspect
 from c_sdk.sdcc_build import build
 from c_sdk.process_sdk import pack_leader
+from c_sdk import gbx
 compiler=sys.argv[1] if len(sys.argv)>1 else 'sdcc'
 root=r'''
 #include <stdio.h>
@@ -61,7 +62,7 @@ int main(int argc,char **argv){
 '''
 with tempfile.TemporaryDirectory() as td:
  p=Path(td)/'root.c';q=Path(td)/'child.c';p.write_text(root);q.write_text(child)
- leader=pack_leader(build(p,compiler));peer=build(q,compiler,True)
+ leader=pack_leader(build(p,compiler));peer=gbx.pack(gbx.load(build(q,compiler,True)),kind=1)
 s=CPU().boot().sram
 for n,b,par in [('leader',leader,117),('childa',peer,117),('childb',peer,117),('sample',b'ABC',4)]:
  s=import_file(s,n,b,par)

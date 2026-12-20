@@ -1,6 +1,7 @@
 """Execute graphics ABI calls at the actual SDCC boundary, including bad requests."""
 from tests.test import CPU, P
 from kernel.state import GROUP_ACTIVE,CURRENT_PID,TERMINAL_PID,NATIVE_ACTIVE
+from kernel import proctable as T
 from tools.desk_art import artwork
 
 class Probe(CPU):
@@ -33,6 +34,7 @@ class Probe(CPU):
 
 c=Probe().boot()
 c.m[NATIVE_ACTIVE]=c.m[GROUP_ACTIVE]=c.m[CURRENT_PID]=c.m[TERMINAL_PID]=1
+c.m[T.BANK]=1;c.m[T.XBASE]=0;c.m[T.XLAST]=255;c.m[T.STATE]=T.S_READY;c.m[T.FLAGS]=T.F_USED
 c.checking=True
 def invoke(name,*args):
     sp=c.sp

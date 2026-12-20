@@ -75,6 +75,13 @@ for cmd in ('cat keep >keep','cat ./keep >>keep','cat <keep >./keep',
 assert check(c,'echo ok|wc').endswith('1 1 3')
 # No bank left for the reader: three background jobs leave one free bank,
 # the writer takes it. Reap the unstarted producer without truncation.
+# Force fixed images only for the physical exhaustion scenario. Packed
+# images are allowed to share the last bank, so that is not exhaustion.
+from pathlib import Path
+from c_sdk import gbx
+for name in ('topworker','echo','cat'):
+    fixed=gbx.pack(gbx.load(Path('apps',name).read_bytes()),kind=1)
+    c.sram[:]=import_file(c.sram,name,fixed,117)
 for n in range(3):c.submit('topworker &')
 t=Table(c);jobs=[d for d in t.descriptors() if d]
 assert len(jobs)==3 and len(t.free_banks())==1

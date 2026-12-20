@@ -361,6 +361,14 @@ def gbx_header(blob):
     flag 2 exactly one extra bank, extra banks < 6, 1..0x6000 payload,
     extra == (length-1) >> 12, no bytes after the payload) and records the
     stricter kernel/spawn.py child rules separately."""
+    if blob[:4] == b'GBX\x05':
+        from c_sdk import gbx
+        img = gbx.parse(blob)
+        return {'payload_bytes': len(img.payload), 'extra_banks': img.extra_banks,
+                'flag': img.kind, 'mem_len': img.mem_len, 'relocatable': img.reloc,
+                'relocation_count': len(img.relocs),
+                'spawnable_child': not img.extra_banks and img.kind in (0,1),
+                'spawnable_foreground': not img.extra_banks and img.kind in (0,1,3)}
     if len(blob) < GBX_HEADER or blob[:4] != b'GBX\x04':
         raise ValueError('not a GBX/4 image')
     length = int.from_bytes(blob[4:6], 'little')
@@ -394,6 +402,8 @@ def current_reservation(hdr):
     kernel/native.py and kernel/spawn.py clear and own whole 4 KiB banks:
     one per code bank, two for a flag-2 group."""
     banks = 2 if hdr['flag'] == 2 else 1 + hdr['extra_banks']
+    if hdr.get('relocatable') and banks==1:
+        return banks, (hdr['mem_len']+15)//16*16
     return banks, banks * BANK_BYTES
 
 
@@ -406,7 +416,8 @@ def capture_apps():
 
     def raw(self):
         out = original(self)
-        seen.append({'bytes': len(out), 'fixups': len(self.fix), 'app': self})
+        if not any(a['app'] is self for a in seen):
+            seen.append({'bytes': len(out), 'fixups': len(self.fix), 'app': self})
         return out
     app_sdk.App.raw = raw
     try:
@@ -422,18 +433,19 @@ def build_sdcc(source, compiler, argv):
     def inspect(ctx):
         mp = parse_map(ctx['map'])
         base = parse_ihx(ctx['ihx'])
-        code_loc = CODE_LOC
-        shifted, layouts = {}, {}
-        for d in SHIFTS:
-            ihx, mtext = ctx['relink'](code_loc + d, ctx['data_base'] + d, f'shift{d:x}')
-            shifted[d] = parse_ihx(ihx)
-            layouts[d] = parse_map(mtext)['areas']
-        stable = all(
-            {n: (a + d if s else a, s) for n, (a, s) in mp['areas'].items() if s} ==
-            {n: v for n, v in layouts[d].items() if v[1]} for d in SHIFTS)
-        rel = classify_relocations(base, shifted)
-        rel['layout_stable'] = rel['layout_stable'] and stable
-        rel['bridge_entry_word'] = 1  # CALL _main emitted at D000 by link_image
+        from c_sdk import gbx
+        linked=ctx['linked']; img=gbx.parse(linked.gbx())
+        # GBX5 relocs are extracted from object metadata, not inferred by
+        # diffing address-looking bytes. Verify independent shifted links.
+        stable=all(gbx.load(linked.gbx(),ARENA+d)==ctx['image_at'](ARENA+d,f'shift{d:x}').memory
+                   for d in sorted({min(x,BANK_BYTES-img.mem_len) for x in SHIFTS}))
+        if not stable:
+            raise ValueError('relocation does not match independent link')
+        rel={'word':sum(k==gbx.W for _,k,_ in img.relocs),
+             'low_byte':sum(k==gbx.LO for _,k,_ in img.relocs),
+             'high_byte':sum(k==gbx.HI for _,k,_ in img.relocs),
+             'bridge_entry_word':0,'layout_stable':stable,'unclassified':0,
+             'method':'ASxxxx object relocation records, independently relinked'}
         lits, mods = Counter(), []
         for _, mod in mp['modules']:
             mods.append(mod)
@@ -451,6 +463,9 @@ def build_sdcc(source, compiler, argv):
 def sdcc_record(data, info):
     hdr = gbx_header(data)
     fp = sdcc_footprint(info['map']['areas'], hdr['payload_bytes'])
+    if 'mem_len' in hdr:
+        fp.update(bridge_reserved_bytes=0, bridge_used_bytes=0, loaded_high_water_bytes=hdr['mem_len'],
+                  zero_tail_not_on_disk_bytes=hdr['mem_len']-hdr['payload_bytes'], arena_tail_free_bytes=BANK_BYTES-hdr['mem_len'])
     rel = info['relocations']
     lit = info['literals']
     total = None
@@ -489,10 +504,10 @@ def build_cc(paths, overlay_from=None):
         blob = comp.finish(path.stem, overlay, True)
         labels = comp.a.labels
         data_labels = [l for l in comp.data if l in labels]
-        start = min((labels[l] for l in data_labels), default=ARENA + len(blob) - GBX_HEADER)
+        start = min((labels[l] for l in data_labels), default=ARENA + gbx_header(blob).get('mem_len',gbx_header(blob)['payload_bytes']))
         zero = sum(len(comp.data[l]) for l in data_labels if not any(comp.data[l]))
         nonzero = sum(len(comp.data[l]) for l in data_labels if any(comp.data[l]))
-        payload = len(blob) - GBX_HEADER
+        payload = gbx_header(blob).get('mem_len',gbx_header(blob)['payload_bytes'])
         if start - ARENA + zero + nonzero != payload:
             raise ValueError(f'{path.name}: emitted data is not one trailing block')
         out.append((blob, {
@@ -515,7 +530,7 @@ def cc_record(data, parts):
             'linked_high_water_bytes': first['image_bytes'],
             'loaded_high_water_bytes': first['image_bytes'],
             'disk_payload_bytes': hdr['payload_bytes'],
-            'zero_tail_not_on_disk_bytes': 0,
+            'zero_tail_not_on_disk_bytes': max(0,first['image_bytes']-hdr['payload_bytes']),
             'arena_tail_free_bytes': BANK_BYTES - first['image_bytes'],
         },
         'segments': segs,
@@ -538,7 +553,7 @@ def asm_record(data, apps, note):
             'code_bytes': None, 'initialized_data_bytes': None,
             'linked_high_water_bytes': segs[0]['image_bytes'],
             'loaded_high_water_bytes': segs[0]['image_bytes'],
-            'disk_payload_bytes': hdr['payload_bytes'], 'zero_tail_not_on_disk_bytes': 0,
+            'disk_payload_bytes': hdr['payload_bytes'], 'zero_tail_not_on_disk_bytes': max(0,segs[0]['image_bytes']-hdr['payload_bytes']),
             'arena_tail_free_bytes': BANK_BYTES - segs[0]['image_bytes'],
             'unknown': 'hand-assembled App stream has no code/data distinction: ' + note,
         },
@@ -580,7 +595,8 @@ def build_all(compiler):
         res[name] = (data, 'cc-subset', cc_record(data, [(data, part)]))
     for name, srcs in CC_BANKED.items():
         parts = build_cc([ROOT / 'c_sdk' / s for s in srcs], overlay_from=1)
-        data = app_sdk.pack_banked([b[GBX_HEADER:] for b, _ in parts])
+        from c_sdk import gbx
+        data = app_sdk.pack_banked([gbx.load(b) for b, _ in parts])
         res[name] = (data, 'cc-banked', cc_record(data, parts))
     with capture_apps() as seen:
         examples = app_sdk.examples()
@@ -706,7 +722,7 @@ def simulate(records, pool_banks=(1, 2, 3, 4, 5), seed=74, churn_ops=4000):
     single = {n: r for n, r in records.items() if r['family'] not in ('hook',) and r['current_banks'] == 1}
     needs = {n: resident_need(r) for n, r in single.items()}
     out = {'assumptions': [
-        'Pool = WRAM banks 1-5 (current reservations kept: bank 0 kernel/stack, 6 contexts/history, 7 hook).',
+        'Pool = WRAM banks 1-5 (current reservations kept: bank 0 kernel/stack, 6 contexts, 7 hook/history).',
         'An extent never spans banks; no compaction of live extents; free extents coalesce per bank.',
         'Per-instance resident bytes = loaded high water (bridge+code+initialized+BSS; SDCC dead initializer shadow excluded) rounded to granularity.',
         'Images with unmeasured bump-heap demand are simulated with heap 0 and flagged; their true need may be larger.',
@@ -715,7 +731,7 @@ def simulate(records, pool_banks=(1, 2, 3, 4, 5), seed=74, churn_ops=4000):
         'Arithmetic over measured sizes only; no timing, SRAM traffic or hardware behaviour is implied.'],
         'unknown_heap_images': sorted(n for n, (_, known) in needs.items() if not known)}
     out['current_model'] = {
-        'rule': 'one whole 4 KiB bank per single-bank image; scheduler slots 4 (gsh + 3 children); banks 1-5 executable/workspace',
+        'rule': 'historical fixed-bank comparison, not current M2c admission',
         'max_live_native_processes': 4, 'max_resident_single_bank_images_by_banks': len(pool_banks)}
     rows = {}
     for wname, apps in WORKLOADS.items():
@@ -800,24 +816,25 @@ def simulate(records, pool_banks=(1, 2, 3, 4, 5), seed=74, churn_ops=4000):
 def context_budget():
     """Bank-6 arithmetic from the generated process table (kernel/proctable.py)."""
     from kernel import proctable as T
-    from kernel.proctable import stk, fds, cwd, path, args
+    from kernel.proctable import fds, cwd, path, args
     from kernel.state import HIST_BASE, HIST_DRAFT
     per_task = T.CONTEXT_BYTES
     assert per_task == 256 + 16 + 1 + 38 + 38
     hist = HIST_DRAFT + 38 - HIST_BASE
     n = T.NDESC
-    layout = {'stack_snapshots': [hex(stk(0)), hex(stk(n - 1) + 256)], 'fds': [hex(fds(0)), hex(fds(n - 1) + 16)],
+    layout = {'stack_snapshots': [hex(T.STACKS), hex(T.SAVED_FDS)], 'fds': [hex(fds(0)), hex(fds(n - 1) + 16)],
               'cwd': [hex(cwd(0)), hex(cwd(n - 1) + 1)], 'paths': [hex(path(0)), hex(path(n - 1) + 38)],
-              'args': [hex(args(0)), hex(args(n - 1) + 38)], 'history': [hex(HIST_BASE), hex(HIST_DRAFT + 38)]}
+              'args': [hex(args(0)), hex(args(n - 1) + 38)]}
     return {
         'layout_bank6': layout,
+        'layout_bank7_history': [hex(HIST_BASE),hex(HIST_DRAFT+38)],
         'per_task_reserved_bytes': per_task,
         'history_bytes': hist,
         'current_slots': n,
         'descriptor_storage_limit': n,
-        'descriptor_limit_basis': '(4096 - history) // per-descriptor context, kernel/proctable.context_capacity()',
-        'current_used_bytes': n * per_task + hist,
-        'bank6_free_bytes': BANK_BYTES - (n * per_task + hist),
+        'descriptor_limit_basis': 'verified fixed WRAM placement; bank 6 reserves maximum context bytes',
+        'current_used_bytes': n * per_task,
+        'bank6_free_bytes': BANK_BYTES - n * per_task,
         'fixed_wram_table_bytes': T.TABLE_BYTES,
         'contexts_349_fit_with_history': (BANK_BYTES - hist) // per_task,
         'contexts_349_fit_without_history': BANK_BYTES // per_task,
@@ -977,15 +994,15 @@ def markdown_table(report):
 
 M0_LABEL = 'v0.7.4 local checkpoint (GBX 4 / GBUFS 10), apps/ and dist/ROM-MANIFEST.json'
 # The report that must match today's apps/; earlier ones are frozen baselines.
-CURRENT_REPORT = 'memory-m1b-0.7.4.json'
-BASELINE_REPORTS = ('memory-m0-0.7.4.json', 'memory-m1a-0.7.4.json')
+CURRENT_REPORT = 'memory-m2c2-0.7.4.json'
+BASELINE_REPORTS = ('memory-m0-0.7.4.json', 'memory-m1a-0.7.4.json', 'memory-m1b-0.7.4.json')
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     p.add_argument('--sdcc', default='sdcc')
     p.add_argument('--out', type=Path, default=ROOT / 'docs' / 'benchmarks' / CURRENT_REPORT)
-    p.add_argument('--label', default='v0.7.4 + V11 M1a startup contract + M1b process table (GBX 4 / GBUFS 10), apps/ and dist/ROM-MANIFEST.json')
+    p.add_argument('--label', default='v0.7.4 V11 M2c2 (GBX 5 / GBUFS 10), apps/ and dist/ROM-MANIFEST.json')
     p.add_argument('--markdown', action='store_true', help='print the per-executable table')
     a = p.parse_args()
     report = inventory(a.sdcc, a.label)

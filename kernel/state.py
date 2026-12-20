@@ -39,7 +39,7 @@ CONSOLE_SESSION = 0xc9e0
 HIST_NEXT = 0xc9e1
 HIST_COUNT = 0xc9e2
 HIST_NAV = 0xc9e3
-from kernel.proctable import HIST_BASE, HIST_DRAFT, REGIONS as PROCESS_REGIONS  # bank 6
+from kernel.proctable import HIST_BASE, HIST_DRAFT, REGIONS as PROCESS_REGIONS  # history in bank 7
 SCREEN = 0xc100
 SCROLL = 0xc400
 COLS = 20

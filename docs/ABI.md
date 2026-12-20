@@ -103,7 +103,7 @@ The complete address map below uses current source labels. All numeric addresses
 | 30B1 | sd_waitpid | waitpid(pid) | child exit / -1 |
 | 30B4 | sd_sleep | sleep_ticks(ticks) | 0 / -1 |
 | 30B7 | sd_cellcolor | gb_cellcolor(row,col,palette) | 0 / -1 |
-| 30BA | sd_namechar | proc_namechar(pid,index) | byte / -1 |
+| 30BA | sd_namechar | proc_namechar(pid,index) | byte 0–37 of a held PID's saved launch path (0 ends) / -1; full name source, since /proc/ps shows a 9-column basename |
 | 30BD | sd_canwrite | gb_raw_canwrite(path) | 1 writable, 0 read-only, -1 missing |
 | 30C0 | sd_rom_read | gb_rom_read(bank,offset,buf,count) | 0–255 / -1 |
 | 30C3 | sd_publish | gb_publish(temp,target) | 0 / -1 |

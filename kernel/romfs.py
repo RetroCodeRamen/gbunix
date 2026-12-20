@@ -47,7 +47,7 @@ def build_romfs(g):
  label('factory_amount');emit(0x79)
  label('factory_amount_set');put(END);emit(0xb7);jz('factory_eof')
  call('factory_location');load16(POS);emit(0x54,0x5d);load16(OFF);emit(0x19)
- # No 16-bit overflow: validated max file length 24584 plus offset <16384.
+ # No 16-bit overflow: validated max file length 24592 plus offset <16384.
  emit(0x7c,0x07,0x07,0xe6,3,0x47,0x7c,0xe6,63,0x67);store16(OFF)
  load16(RB);emit(0x58,0x16,0,0x19);store16(RB)
  load16(PTR);store16(DST);get(END);put(CNT);call('rom_dst_ok');emit(0x7a,0xb7);jnz('syserr')

@@ -24,8 +24,9 @@ Identity, descriptor storage and physical banks are independent:
   leases, and a leased bank holds no extent.
 
 NDESC is not a process policy. It is the number of context records that
-fit in bank 6 next to the 1,254-byte shell history with the current
-worst-case 349-byte admission reservation; see context_capacity().
+fit in bank 6 with the worst-case 349-byte admission reservation and
+verified fixed WRAM placement. Shell history moved to bank 7 after the
+legacy hook page; see context_capacity().
 M2c packs actual saved stack bytes but retains the reservation so every
 admitted task can grow to the proven stack bound. The arrays are sized
 from NDESC; enlarging them requires verification of layout constraints.
@@ -60,23 +61,27 @@ STATES = (S_FREE, S_NEW, S_READY, S_RECV, S_WAIT, S_SLEEP, S_READ, S_WRITE)
 F_USED, F_DYN, F_OWNED, F_FG = 1, 2, 4, 8
 
 
-def context_capacity(hist=HIST_BYTES):
+def context_capacity(hist=0):
     """Descriptors whose worst-case contexts fit in bank 6 with history."""
     n = (BANK_BYTES - hist) // CONTEXT_BYTES
     return min(n, BANK_BYTES // STACK_PAGE)
 
 
-NDESC = context_capacity()
+NDESC = 9  # verified fixed-WRAM placement limit, not a PID or bank limit
+assert NDESC <= context_capacity()
 
-# Bank 6: packed stack pool, then descriptor arrays, then history.
+# Bank 6: packed stack pool, then descriptor arrays.
+# Bank 7: hook payload D000-D0FA, shell history D100-D5E5.
 STACKS = 0xd000
 SAVED_FDS = STACKS + STACK_PAGE * NDESC
 CWDS = SAVED_FDS + FD_BYTES * NDESC
 PATHS = CWDS + CWD_BYTES * NDESC
 ARGS = PATHS + NAME_BYTES * NDESC
-HIST_BASE = ARGS + ARG_BYTES * NDESC
+CTX_END = ARGS + ARG_BYTES * NDESC
+HIST_BANK = 7
+HIST_BASE = 0xd100
 HIST_DRAFT = HIST_BASE + 32 * 38
-CTX_END = HIST_BASE + HIST_BYTES
+assert HIST_DRAFT + 38 <= 0xe000
 assert CTX_END <= 0xd000 + BANK_BYTES, hex(CTX_END)
 assert SAVED_FDS % 256 + FD_BYTES * NDESC <= 256  # fds(d) needs no carry
 assert CWDS // 256 == (CWDS + NDESC - 1) // 256
@@ -155,7 +160,7 @@ def layout():
         'stack_pool_bytes': STACK_PAGE * NDESC,
         'stack_record_header_bytes': STACK_HEADER,
         'stack_storage': 'packed by descriptor, worst-case admission reservation',
-        'descriptor_limit_source': 'bank 6 worst-case context reservation: (4096 - %d history) // %d context bytes' % (HIST_BYTES, CONTEXT_BYTES),
+        'descriptor_limit_source': 'verified fixed-WRAM table placement; bank 6 admits up to %d worst-case contexts' % context_capacity(),
         'context_bytes_per_descriptor': CONTEXT_BYTES,
         'fixed_wram_table_bytes': TABLE_BYTES,
         'fixed_wram_per_descriptor': sum(w for _, w in ARRAYS),
@@ -174,8 +179,9 @@ def layout():
         'array_bytes_per_descriptor': dict(ARRAYS),
         'bank6': {'stacks': '%04x' % STACKS, 'fds': '%04x' % SAVED_FDS, 'cwds': '%04x' % CWDS,
                   'paths': '%04x' % PATHS, 'args': '%04x' % ARGS,
-                  'history': '%04x' % HIST_BASE, 'end': '%04x' % CTX_END,
+                  'end': '%04x' % CTX_END,
                   'free_bytes': 0xe000 - CTX_END},
+        'bank7': {'hook': 'd000', 'history': '%04x' % HIST_BASE, 'history_end': '%04x' % (HIST_BASE+HIST_BYTES)},
     }
 
 

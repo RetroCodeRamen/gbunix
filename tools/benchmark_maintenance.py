@@ -8,6 +8,11 @@ from tests import test as t
 from tools.save_tool import import_file
 ROOT=Path(__file__).resolve().parents[1]
 
+# Bank 6 stack-pool window counted as snapshot traffic. Taken from each
+# version's own PROCESS-LAYOUT.json (pool grew to D000-D8FF with nine
+# descriptors in M2c2); tags before that file keep the historical D000-D7FF.
+POOL=(0xd000,0xd800)
+
 class Bench(t.CPU):
     def __init__(self,*a):
         self.reset_metrics();super().__init__(*a)
@@ -19,10 +24,10 @@ class Bench(t.CPU):
         super().step()
         self.min_sp=min(self.min_sp,self.sp)
     def read(self,a):
-        if 0xd000<=a<0xd800 and self.wbank==6:self.stack_restored+=1
+        if POOL[0]<=a<POOL[1] and self.wbank==6:self.stack_restored+=1
         return super().read(a)
     def write(self,a,v):
-        if 0xd000<=a<0xd800 and self.wbank==6:self.stack_saved+=1
+        if POOL[0]<=a<POOL[1] and self.wbank==6:self.stack_saved+=1
         if a==0xff70:self.bank_writes+=1
         super().write(a,v)
     def metrics(self):
@@ -40,6 +45,12 @@ def load(v,worktree):
     t.rom=(ROOT/'dist'/f'gbunix-{v}.gbc').read_bytes()
     raw=(ROOT/'dist/symbols.txt').read_text() if worktree else subprocess.check_output(['git','show',f'v{v}:dist/symbols.txt'],cwd=ROOT,text=True)
     t.sym={n:int(a,16) for a,n in (l.split() for l in raw.splitlines())}
+    global POOL
+    try:
+        layout=(ROOT/'dist/PROCESS-LAYOUT.json').read_text() if worktree else subprocess.check_output(['git','show',f'v{v}:dist/PROCESS-LAYOUT.json'],cwd=ROOT,text=True,stderr=subprocess.DEVNULL)
+        d=json.loads(layout);base=int(d['bank6']['stacks'],16);POOL=(base,base+d['stack_pool_bytes'])
+    except (subprocess.CalledProcessError,FileNotFoundError,KeyError):
+        POOL=(0xd000,0xd800)
 def run(v,worktree):
     load(v,worktree)
     out={}

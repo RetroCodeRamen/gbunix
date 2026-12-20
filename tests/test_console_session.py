@@ -26,13 +26,13 @@ c.runfunc('clearout');assert c.m[CONSOLE_HEAD]==0 and not any(x!=32 for x in c.m
 output('x'*640);assert logical_rows()==['x'*20]*32
 output('y');assert logical_rows()==['x'*20]*31+['y']
 assert c.m[GROUP_ACTIVE]==0
-# Use actual history helpers in a simulated active root; all writes stay in context bank 6.
+# Use actual history helpers in a simulated active root; history writes stay above the legacy hook page in bank 7.
 c.m[CURRENT_PID]=1;c.m[GROUP_ACTIVE]=1;c.m[0xc953]=1
 c.m[HIST_COUNT]=c.m[HIST_NEXT]=c.m[HIST_NAV]=0
 def cmd(s):
  b=s.encode();c.m[0xc020:0xc020+len(b)+1]=b+b'\0';c.m[0xc000]=len(b)
 def current():return bytes(c.m[0xc020:0xc020+c.m[0xc000]]).decode()
-before=bytes(c.wram[6][:0x700])
+before=bytes(c.wram[6]);hook=bytes(c.wram[7][:0x100]);tail=bytes(c.wram[7][0x5e6:])
 for i in range(40):
  cmd('echo %02d'%i);c.runfunc('history_save')
 assert c.m[HIST_COUNT]==32 and c.m[HIST_NEXT]==8
@@ -44,7 +44,8 @@ for i in range(9,40):
  c.runfunc('history_newer');assert current()=='echo %02d'%i
 c.runfunc('history_newer');assert current()=='draft'
 c.runfunc('history_newer');assert current()=='draft'
-assert bytes(c.wram[6][:0x700])==before and c.wbank==1
+assert bytes(c.wram[6])==before and c.wbank==1
+assert bytes(c.wram[7][:0x100])==hook and bytes(c.wram[7][0x5e6:])==tail
 c.m[CURRENT_PID]=2;cmd('child secret');c.runfunc('history_save');assert c.m[HIST_NEXT]==8
 c.runfunc('history_older');assert current()=='child secret'
 c.m[CURRENT_PID]=1;c.m[0xc953]=0;cmd('stdin secret');c.runfunc('history_save');assert c.m[HIST_NEXT]==8

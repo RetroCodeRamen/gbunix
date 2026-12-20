@@ -2,10 +2,12 @@
 from tests.test import CPU
 from kernel.input import *
 from kernel.state import GROUP_ACTIVE,CURRENT_PID,TERMINAL_PID,NATIVE_ACTIVE
+from kernel import proctable as T
 
 c=CPU().boot()
 DST=0xdff6
 c.m[NATIVE_ACTIVE]=c.m[GROUP_ACTIVE]=c.m[CURRENT_PID]=c.m[TERMINAL_PID]=1
+c.m[T.BANK]=1;c.m[T.XBASE]=0;c.m[T.XLAST]=255;c.m[T.STATE]=T.S_READY;c.m[T.FLAGS]=T.F_USED
 c.buttons=0;c.runfunc('input_reset')
 def call(name,*args):
     sp=c.sp;maps=(c.rombank,c.wbank,c.bank,c.vbank)

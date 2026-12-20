@@ -2,8 +2,9 @@
 from kernel.state import GROUP_ACTIVE, CURRENT_PID, NATIVE_ACTIVE
 from kernel.state import IDLE
 from kernel import proctable as T
-PS_LINE=5+1+5+1+1+1+1+1+11+1
-assert len('PID PPID S B NAME\n')+T.NDESC*PS_LINE<255  # CACHE producer bound
+PS_NAME=9
+PS_LINE=5+1+5+1+1+1+1+1+PS_NAME+1
+assert len('PID PPID S B NAME\n')+T.NDESC*PS_LINE<255  # CACHE producer bound, even with maximum PIDs
 def build_virtualfs(g):
  globals().update(g)
  label('do_ps');ld(PSINFO);call('data');jp('puts')
@@ -62,7 +63,7 @@ def build_virtual_producers(g):
  label('vstatus');emit(0x7d);put(VNUM);zero();put(VNUM+1);ld(255);put(VPID);get(GROUP_ACTIVE);emit(0xb7);jz('vstatus_show')
  get(VNUM);emit(0x5f,0x16,0);call('pid_lookup');jc('vstatus_show');put(VPID)
  label('vstatus_show');call('service_vpid_state');append('vpid_text');get(VNUM);emit(0x6f,0x26,0);call('service_vnumber');append('vstate_text');get(VSTATE);call('vchar');append('vname_text');call('vpid_name');append('vticks_text');call('service_vpid_ticks');call('service_vnumber');append('vturns_text');call('service_vpid_turns');call('service_vnumber');char(10);jp('vfinish')
- # Names are 11-byte fixed fields; use actual basename from the saved path.
+ # /proc/ps uses a bounded 9-column basename; status retains all 11.
  label('vpid_name');get(VSTATE);cp(45);jz('vname_unused');get(GROUP_ACTIVE);emit(0xb7);jz('vname_shell')
  ldhget(0x70);emit(0xe6,7);put(VBANK);ld(6);ldhput(0x70);get(VPID);call('ctx_path')
  label('vname_scan');emit(0x54,0x5d)
@@ -70,7 +71,7 @@ def build_virtual_producers(g):
  label('vname_found');emit(0x62,0x6b);call('vname_copy');get(VBANK);ldhput(0x70);ret()
  label('vname_unused');hl('vunused');jp('vname_copy')
  label('vname_shell');get(NATIVE_ACTIVE);emit(0xb7);jz('vname_romshell');hl('vnative');jp('vname_copy');label('vname_romshell');hl('vshell');jp('vname_copy')
- label('vname_copy');emit(0x06,11)
+ label('vname_copy');emit(0x06,11);get(DID);cp(PSINFO);jnz('vname_loop');emit(0x06,PS_NAME)
  label('vname_loop');emit(0x2a,0xb7);jz('vname_pad');emit(0xc5,0xe5);call('vchar');emit(0xe1,0xc1,0x05);jnz('vname_loop');ret()
  label('vname_pad');emit(0xc5);ld(32);call('vchar');emit(0xc1,0x05);jnz('vname_pad');ret()
  # Append NUL strings and characters to bounded CACHE. Each producer has static max <255 bytes.

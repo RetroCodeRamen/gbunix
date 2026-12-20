@@ -1,0 +1,130 @@
+{
+  "m2c1": {
+    "idle_prompt_timer_isr_instructions": 45,
+    "ring": {
+      "instructions": 271240,
+      "kernel_instructions": 270156,
+      "svbk_writes": 320,
+      "context_bank_bytes": 9552,
+      "proc_yield_calls": 96,
+      "stack_bytes": 44,
+      "timer_isr_instructions_at_4th_yield": 114,
+      "yield_round_trip": {
+        "count": 96,
+        "mean": 1963.7,
+        "min": 1886,
+        "max": 2071
+      }
+    },
+    "cycle": {
+      "instructions": 158237,
+      "kernel_instructions": 158004,
+      "svbk_writes": 107,
+      "context_bank_bytes": 2297,
+      "proc_yield_calls": 0,
+      "stack_bytes": 38,
+      "timer_isr_instructions_at_4th_yield": null,
+      "yield_round_trip": {
+        "count": 0,
+        "mean": null,
+        "min": null,
+        "max": null
+      }
+    },
+    "nap": {
+      "instructions": 56825,
+      "kernel_instructions": 56782,
+      "svbk_writes": 26,
+      "context_bank_bytes": 570,
+      "proc_yield_calls": 0,
+      "stack_bytes": 36,
+      "timer_isr_instructions_at_4th_yield": null,
+      "yield_round_trip": {
+        "count": 0,
+        "mean": null,
+        "min": null,
+        "max": null
+      }
+    },
+    "frames": {
+      "boot_to_gsh_prompt": 88,
+      "ring_frames_start_to_output": 33,
+      "cycle_frames_start_to_output": 21,
+      "nap_frames_start_to_output": 11
+    },
+    "rom": {
+      "fixed": {
+        "used": 14144,
+        "free": 1904
+      },
+      "mapped": {
+        "used": 14573,
+        "free": 1811
+      }
+    }
+  },
+  "m2c2_fast": {
+    "idle_prompt_timer_isr_instructions": 45,
+    "ring": {
+      "instructions": 231431,
+      "kernel_instructions": 230347,
+      "svbk_writes": 320,
+      "context_bank_bytes": 9379,
+      "proc_yield_calls": 96,
+      "stack_bytes": 44,
+      "timer_isr_instructions_at_4th_yield": 121,
+      "yield_round_trip": {
+        "count": 96,
+        "mean": 1548.1,
+        "min": 1469,
+        "max": 2031
+      }
+    },
+    "cycle": {
+      "instructions": 156528,
+      "kernel_instructions": 156295,
+      "svbk_writes": 107,
+      "context_bank_bytes": 2313,
+      "proc_yield_calls": 0,
+      "stack_bytes": 38,
+      "timer_isr_instructions_at_4th_yield": null,
+      "yield_round_trip": {
+        "count": 0,
+        "mean": null,
+        "min": null,
+        "max": null
+      }
+    },
+    "nap": {
+      "instructions": 57256,
+      "kernel_instructions": 57213,
+      "svbk_writes": 26,
+      "context_bank_bytes": 586,
+      "proc_yield_calls": 0,
+      "stack_bytes": 36,
+      "timer_isr_instructions_at_4th_yield": null,
+      "yield_round_trip": {
+        "count": 0,
+        "mean": null,
+        "min": null,
+        "max": null
+      }
+    },
+    "frames": {
+      "boot_to_gsh_prompt": 88,
+      "ring_frames_start_to_output": 28,
+      "cycle_frames_start_to_output": 20,
+      "nap_frames_start_to_output": 11
+    },
+    "rom": {
+      "fixed": {
+        "used": 14144,
+        "free": 1904
+      },
+      "mapped": {
+        "used": 14651,
+        "free": 1733
+      }
+    }
+  }
+}

@@ -107,7 +107,8 @@ if __name__=='__main__':
     for sp in (0xcf10,0xcffe):
         # Descriptor 0 running from its recorded bank 1 (mapping check).
         c=deepcopy(base);c.sp=sp;c.m[CURRENT_PID]=1;c.m[T.BANK+0]=1;c.pc=sym['yield_save']
-        c.until(sym['schedule_after']);assert c.sp==sp-6 and c.wram[6][0]==sp-6-0xcf00
+        # yield_save audits descriptors before saving, then joins the tail after its audit.
+        c.until(sym['schedule_audited']);assert c.sp==sp-6 and c.wram[6][0]==sp-6-0xcf00
     # IRQ returns with all mappings intact at exactly 6 bytes above guard.
     c=deepcopy(base);c.sp=0xcf0a;c.rombank=15;c.wbank=6;c.bank=5
     c.runfunc('clock_irq')

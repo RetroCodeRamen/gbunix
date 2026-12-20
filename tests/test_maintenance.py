@@ -25,8 +25,9 @@ pids=(1,700,9,32767)
 for d,pid in enumerate(pids):
     w16(T.PID,d,pid);c.m[T.FLAGS+d]=T.F_USED|(T.F_OWNED if d else 0)
     c.m[T.PARENTS+d]=0 if d==0 else 1;c.m[T.BANK+d]=(1,4,2,5)[d]
+    c.m[T.STATE+d]=T.S_READY;c.m[T.XLAST+d]=255
 c.m[T.EPOCH:T.EPOCH+2]=b'\x21\x43'
-assert info(0,10)==T.NDESC and info(0,11)==len(pids) and info(0,12)==0x4321 and info(0,13)==4
+assert info(0,10)==T.NDESC and info(0,11)==len(pids) and info(0,12)==0x4321 and info(0,13)==1
 # Public states: 0 exited, 1 new, 2 running, 3 ready, 4 blocked, 5 waiting for a child, 6 sleeping.
 public={0:0,T.S_NEW:1,T.S_READY:3,T.S_RECV:4,T.S_WAIT:5,T.S_SLEEP:6,T.S_READ:4,T.S_WRITE:4}
 for d,pid in enumerate(pids):
@@ -45,7 +46,7 @@ for d,pid in enumerate(pids):
     off=T.fds(d)-0xd000
     c.wram[6][off]=1;c.wram[6][off+4]=1;c.wram[6][off+8]=1
     assert info(pid,2)==(2 if d==0 else 3) and c.wbank==1
-    assert info(pid,6)==65535 and info(pid,12)==65535
+    assert info(pid,6)==65535 and info(pid,12)==0xd000 and info(pid,13)==4096
 # The root waiting on descriptor 2 reports that child's PID.
 c.m[T.STATE+0]=T.S_WAIT;c.m[T.WAIT+0]=3;c.m[CURRENT_PID]=2
 assert info(1,11)==9 and info(1,0)==5

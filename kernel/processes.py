@@ -56,9 +56,10 @@ def build_processes(g):
         label(name); emit(0x2a, 0x12, 0xa9, 0x07, 0x4f, 0x13, 0x05); jnz(name)
     def bank6(): ld(6); ldhput(0x70)
 
-    # DI, valid stack, preserve BC/DE/HL. A mismatched SVBK would save
+    # DI, valid stack, preserve BC/DE/HL. CURRENT_PID must name a descriptor
+    # (1..NDESC): an out-of-range value indexes a neighbouring array. A mismatched SVBK would save
     # another task's stack/FDs under the current identity.
-    label('check_mapping'); emit(0xe5); desc(); at(BANK); ldhget(0x70); emit(0xe6, 7, 0xbe, 0xe1)
+    label('check_mapping'); emit(0xe5); desc(); cp(NDESC); jnc('scheduler_fault'); at(BANK); ldhget(0x70); emit(0xe6, 7, 0xbe, 0xe1)
     jnz('scheduler_fault'); ret()
     label('context_copy'); emit(0x2a, 0x12, 0x13, 0x05); jnz('context_copy'); ret()
     label('proc_run'); get(BG); emit(0xb7); jnz('bg_foreground'); get(0xcc87); cp(2); jz('proc_group')
@@ -94,7 +95,7 @@ def build_processes(g):
     # the stack preflight, so BC/HL are parked in YSAVE around the scan.
     def ysave(): emit(0x7d); put(T.YSAVE); emit(0x7c); put(T.YSAVE+1); emit(0x79); put(T.YSAVE+2); emit(0x78); put(T.YSAVE+3)
     def yload(): get(T.YSAVE); emit(0x6f); get(T.YSAVE+1); emit(0x67); get(T.YSAVE+2); emit(0x4f); get(T.YSAVE+3); emit(0x47)
-    label('proc_yield'); get(GROUP); emit(0xb7); jz('proc_fail'); ysave(); desc(); emit(0x4f); at(STATE)
+    label('proc_yield'); get(GROUP); emit(0xb7); jz('proc_fail'); ysave(); desc(); cp(NDESC); jnc('scheduler_fault'); emit(0x4f); at(STATE)
     emit(0x7e, 0x3d); cp(2); jnc('scheduler_fault'); emit(0x06, NDESC-1)
     label('yield_probe'); emit(0x0c, 0x79); cp(NDESC); jc('yield_probe_in'); zero(); emit(0x4f)
     label('yield_probe_in'); at(STATE); emit(0x7e, 0x3d); cp(2); jc('yield_probe_found'); emit(0x05); jnz('yield_probe')
@@ -111,19 +112,22 @@ def build_processes(g):
     label('next_found'); emit(0x79, 0xb7); ret()
     # Save the outgoing context, then pick the next runnable descriptor.
     label('yield_save'); emit(0xf3); preflight(GUARD+IRQ+REGS)
-    call('check_mapping'); call('stack_guard'); emit(0xc5, 0xd5, 0xe5); hl(0); emit(0x39)
+    call('check_mapping'); call('stack_guard'); emit(0xc5, 0xd5, 0xe5)
+    # Audit descriptors before the packed save walks other tasks' SPL bytes,
+    # so table corruption is a scheduler fault before any context moves.
+    call('check_slots'); hl(0); emit(0x39)
     get(STACK_LOW); emit(0xbd); jc('yield_sampled'); emit(0x7d); put(STACK_LOW)
     label('yield_sampled'); emit(0x45); desc(); emit(0x4f)  # B = new SP low, C = descriptor
     emit(0x79); at(STATE); emit(0x7e); cp(S_RECV); jnc('save_state_kept'); emit(0x36, S_READY)
     label('save_state_kept'); bank6(); emit(0x78); call('stack_resize'); call('stack_save')
     desc(); emit(0xcb, 0x37, 0xc6, T.SAVED_FDS & 255, 0x5f, 0x16, T.SAVED_FDS >> 8); hl(FDS); emit(0x06, 16)
-    call('context_copy'); desc(); at(T.CWDS); get(CWD); emit(0x77); jp('schedule_after')
+    call('context_copy'); desc(); at(T.CWDS); get(CWD); emit(0x77); jp('schedule_audited')
     # Record header: SP mirror, checksum, followed by live bytes only.
     def record_start():
         get(T.LHDR); emit(0x6f); get(T.LHDR+1); emit(0x67)
     label('stack_save'); emit(0x70,0x23,0x23,0x54,0x5d,0x68,0x26,0xcf,0x78)
     fold('save_stack_loop'); record_start(); emit(0x23,0x71); ret()
-    label('schedule_after'); call('check_slots'); desc(); call('next_runnable'); jnc('switch_to')
+    label('schedule_after'); call('check_slots'); label('schedule_audited'); desc(); call('next_runnable'); jnc('switch_to')
     # No runnable peer: either sleep until hardware wakes one, finish normally,
     # or terminate an entirely deadlocked group with root status 125.
     label('schedule_idle'); emit(0xf3); call('check_slots'); hl(STATE); emit(0x06, 0)

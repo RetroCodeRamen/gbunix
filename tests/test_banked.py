@@ -13,7 +13,7 @@ def main():
  # Largest executable; far jump to bank 6, call primary bank again, return through both banks.
  a=App();a.emit(0x06,6);a.address(0x21,0xd000);a.address(0xcd,FAR_CALL);a.address(0xda,'fail');a.emit(0xfe,43);a.address(0xc2,'fail');a.address(0xcd,BANK_ALLOC);a.address(0xd2,'fail');a.emit(0xaf,0xc9);a.label('fail');a.emit(0x3e,9,0xc9);a.code.extend(bytes(0x100-len(a.code)));a.emit(0x3e,43,0xc9)
  b=App();b.emit(0x06,1);b.address(0x21,0xd100);b.address(0xcd,FAR_CALL);b.emit(0xc9)
- data=pack_banked([a.raw(),b'\xc9',b'\xc9',b'\xc9',b'\xc9',b.raw().ljust(4096,b'\0')]);assert len(data)==24584
+ data=pack_banked([a.raw(),b'\xc9',b'\xc9',b'\xc9',b'\xc9',b.raw().ljust(4096,b'\0')]);assert len(data)==24592
  c=install(c,'maxbank',data);assert longcmd(c,'maxbank')=='',c.text();assert c.wbank==1;assert c.m[0xcb6c]==0
  # reject invalid far targets, unowned code banks, and attempts to free code banks.
  a=App();

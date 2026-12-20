@@ -1,0 +1,405 @@
+{
+  "version": "0.7.4 + V11 M0 (isolated branch)",
+  "rom_sha256": "bfe82ad32094c05a61718af541943dcbbb22650b13fc37a300bc02f180e413bf",
+  "tree": "git archive HEAD (ee42f53) with the M0 files overlaid; reproduced ROM and demo/full saves",
+  "toolchain": "project venv Python 3.12.3; SDCC 4.6.2 passed to modules that read sys.argv",
+  "count": 91,
+  "passed_single_pass": 87,
+  "passed_after_followup": 91,
+  "single_pass_wall_seconds": 1574.1,
+  "followup_note": "Not a suite rerun. The four non-passing modules were rerun alone: first unchanged after tools.qualify --build (all four interrupted again during numpy import), then with OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 (all four PASS). No source changed between runs.",
+  "tests": {
+    "test": {
+      "status": "PASS",
+      "seconds": 5.6
+    },
+    "test_043": {
+      "status": "PASS",
+      "seconds": 13.0
+    },
+    "test_background": {
+      "status": "PASS",
+      "seconds": 8.6
+    },
+    "test_banked": {
+      "status": "PASS",
+      "seconds": 6.4
+    },
+    "test_bankhooks": {
+      "status": "PASS",
+      "seconds": 0.9
+    },
+    "test_blocking": {
+      "status": "PASS",
+      "seconds": 15.8
+    },
+    "test_blockredo": {
+      "status": "PASS",
+      "seconds": 13.4
+    },
+    "test_blockredo_pyboy": {
+      "status": "PASS",
+      "seconds": 93.5
+    },
+    "test_c": {
+      "status": "PASS",
+      "seconds": 6.4
+    },
+    "test_cbank": {
+      "status": "PASS",
+      "seconds": 0.7
+    },
+    "test_chains": {
+      "status": "PASS",
+      "seconds": 13.9
+    },
+    "test_compact": {
+      "status": "PASS",
+      "seconds": 2.5
+    },
+    "test_console_readline": {
+      "status": "PASS",
+      "seconds": 4.5
+    },
+    "test_console_service": {
+      "status": "PASS",
+      "seconds": 0.2
+    },
+    "test_console_session": {
+      "status": "PASS",
+      "seconds": 0.2
+    },
+    "test_console_session_pyboy": {
+      "status": "PASS",
+      "seconds": 14.7
+    },
+    "test_coverredo": {
+      "status": "PASS",
+      "seconds": 1.7
+    },
+    "test_coverredo_pyboy": {
+      "status": "PASS",
+      "seconds": 196.8
+    },
+    "test_covers": {
+      "status": "PASS",
+      "seconds": 6.6
+    },
+    "test_dense": {
+      "status": "PASS",
+      "seconds": 2.1
+    },
+    "test_durability": {
+      "status": "PASS",
+      "seconds": 2.8
+    },
+    "test_editor": {
+      "status": "PASS",
+      "seconds": 7.0
+    },
+    "test_editor_pyboy": {
+      "status": "PASS",
+      "seconds": 2.8
+    },
+    "test_factory_recovery": {
+      "status": "PASS",
+      "seconds": 2.4
+    },
+    "test_format": {
+      "status": "PASS",
+      "seconds": 1.2
+    },
+    "test_four": {
+      "status": "PASS",
+      "seconds": 9.1
+    },
+    "test_gbtop_pyboy": {
+      "status": "PASS",
+      "seconds": 17.3
+    },
+    "test_gbui_copy_fail_pyboy": {
+      "status": "PASS",
+      "seconds": 30.8
+    },
+    "test_gbui_pyboy": {
+      "status": "PASS",
+      "seconds": 38.6
+    },
+    "test_graphics": {
+      "status": "PASS",
+      "seconds": 0.2
+    },
+    "test_graphics_pyboy": {
+      "status": "PASS",
+      "seconds": 62.1
+    },
+    "test_gsh": {
+      "status": "PASS",
+      "seconds": 30.8
+    },
+    "test_gsh_pyboy": {
+      "status": "PASS",
+      "seconds": 2.4
+    },
+    "test_gui_pyboy": {
+      "status": "PASS",
+      "seconds": 27.3
+    },
+    "test_handoff": {
+      "status": "PASS",
+      "seconds": 22.3
+    },
+    "test_history": {
+      "status": "PASS",
+      "seconds": 3.2
+    },
+    "test_hwtest": {
+      "status": "PASS",
+      "seconds": 5.7
+    },
+    "test_init": {
+      "status": "PASS",
+      "seconds": 13.8
+    },
+    "test_init_pyboy": {
+      "status": "PASS",
+      "seconds": 28.7
+    },
+    "test_inline_atomic": {
+      "status": "PASS",
+      "seconds": 2.1
+    },
+    "test_inline_publish": {
+      "status": "PASS",
+      "seconds": 24.4
+    },
+    "test_input_events": {
+      "status": "PASS",
+      "seconds": 0.2
+    },
+    "test_input_events_pyboy": {
+      "status": "PASS",
+      "seconds": 7.6
+    },
+    "test_ir_redo": {
+      "status": "PASS",
+      "seconds": 6.9
+    },
+    "test_libc043": {
+      "status": "PASS",
+      "seconds": 0.5
+    },
+    "test_lifecycle": {
+      "status": "PASS",
+      "seconds": 17.2
+    },
+    "test_lookup": {
+      "status": "PASS",
+      "seconds": 0.7
+    },
+    "test_maintenance": {
+      "status": "PASS",
+      "seconds": 1.7
+    },
+    "test_memory_inventory": {
+      "status": "PASS",
+      "seconds": 42.7
+    },
+    "test_native": {
+      "status": "PASS",
+      "seconds": 1.6
+    },
+    "test_overlay_foundation": {
+      "status": "PASS",
+      "seconds": 9.2
+    },
+    "test_overlay_lifecycle": {
+      "status": "PASS",
+      "seconds": 6.8
+    },
+    "test_overlay_lifecycle_pyboy": {
+      "status": "PASS",
+      "seconds": 91.3
+    },
+    "test_overlay_pyboy": {
+      "status": "PASS",
+      "seconds": 18.4
+    },
+    "test_paint_storage": {
+      "status": "PASS",
+      "seconds": 1.4
+    },
+    "test_processes": {
+      "status": "PASS",
+      "seconds": 19.1
+    },
+    "test_pyboy": {
+      "status": "PASS",
+      "seconds": 33.8
+    },
+    "test_qualification": {
+      "status": "FAIL",
+      "seconds": 0.4,
+      "single_pass_rc": 1,
+      "single_pass_cause": "missing generated prerequisite dist/gbunix-0.7.4-qa-32k.sav (tools.qualify --build); no test code ran",
+      "followup_same_env_rc": -2,
+      "followup_single_thread_blas": {
+        "status": "PASS",
+        "seconds": 13.8
+      }
+    },
+    "test_recovery_native": {
+      "status": "PASS",
+      "seconds": 1.0
+    },
+    "test_recovery_native_pyboy": {
+      "status": "PASS",
+      "seconds": 11.8
+    },
+    "test_relax": {
+      "status": "PASS",
+      "seconds": 0.0
+    },
+    "test_replace": {
+      "status": "PASS",
+      "seconds": 12.9
+    },
+    "test_replace_pyboy": {
+      "status": "PASS",
+      "seconds": 1.4
+    },
+    "test_resources": {
+      "status": "PASS",
+      "seconds": 22.7
+    },
+    "test_rombank": {
+      "status": "PASS",
+      "seconds": 14.8
+    },
+    "test_romfs": {
+      "status": "PASS",
+      "seconds": 13.9
+    },
+    "test_save_tool": {
+      "status": "PASS",
+      "seconds": 0.6
+    },
+    "test_scheduler": {
+      "status": "PASS",
+      "seconds": 78.5
+    },
+    "test_scheduler_pyboy": {
+      "status": "PASS",
+      "seconds": 3.0
+    },
+    "test_sdcc_bridge": {
+      "status": "PASS",
+      "seconds": 0.6
+    },
+    "test_sdcc_fs": {
+      "status": "PASS",
+      "seconds": 34.9
+    },
+    "test_sdcc_real": {
+      "status": "PASS",
+      "seconds": 8.2
+    },
+    "test_sdcc_runtime": {
+      "status": "PASS",
+      "seconds": 21.5
+    },
+    "test_services": {
+      "status": "PASS",
+      "seconds": 8.1
+    },
+    "test_services_pyboy": {
+      "status": "PASS",
+      "seconds": 181.6
+    },
+    "test_slice": {
+      "status": "PASS",
+      "seconds": 11.7
+    },
+    "test_spawn": {
+      "status": "PASS",
+      "seconds": 9.3
+    },
+    "test_sram32": {
+      "status": "FAIL",
+      "seconds": 0.1,
+      "single_pass_rc": -2,
+      "single_pass_cause": "KeyboardInterrupt inside numpy/OpenBLAS import under the saturated per-user thread limit; no test code ran",
+      "followup_same_env_rc": -2,
+      "followup_single_thread_blas": {
+        "status": "PASS",
+        "seconds": 4.5
+      }
+    },
+    "test_sram_capacity": {
+      "status": "PASS",
+      "seconds": 1.6
+    },
+    "test_sram_probe": {
+      "status": "PASS",
+      "seconds": 0.6
+    },
+    "test_stack": {
+      "status": "PASS",
+      "seconds": 2.6
+    },
+    "test_stack_pyboy": {
+      "status": "FAIL",
+      "seconds": 0.0,
+      "single_pass_rc": -2,
+      "single_pass_cause": "KeyboardInterrupt inside numpy/OpenBLAS import under the saturated per-user thread limit; no test code ran",
+      "followup_same_env_rc": -2,
+      "followup_single_thread_blas": {
+        "status": "PASS",
+        "seconds": 2.3
+      }
+    },
+    "test_state": {
+      "status": "PASS",
+      "seconds": 0.1
+    },
+    "test_stdio": {
+      "status": "PASS",
+      "seconds": 1.5
+    },
+    "test_storage_v9": {
+      "status": "PASS",
+      "seconds": 1.7
+    },
+    "test_storcheck": {
+      "status": "FAIL",
+      "seconds": 0.1,
+      "single_pass_rc": -2,
+      "single_pass_cause": "KeyboardInterrupt inside numpy/OpenBLAS import under the saturated per-user thread limit; no test code ran",
+      "followup_same_env_rc": -2,
+      "followup_single_thread_blas": {
+        "status": "PASS",
+        "seconds": 4.4
+      }
+    },
+    "test_streams": {
+      "status": "PASS",
+      "seconds": 11.2
+    },
+    "test_streams_pyboy": {
+      "status": "PASS",
+      "seconds": 93.8
+    },
+    "test_supervision": {
+      "status": "PASS",
+      "seconds": 15.5
+    },
+    "test_terminal": {
+      "status": "PASS",
+      "seconds": 1.6
+    },
+    "test_virtualfs": {
+      "status": "PASS",
+      "seconds": 5.2
+    }
+  }
+}

@@ -56,7 +56,11 @@ def link_image(text,maptext,data_base=0xdf00):
     payload=bytes(image).rstrip(b"\0")
     out=bytearray(pack(payload));out[7]=1;return bytes(out)
 
-def build(source,compiler,argv=False):
+def build(source,compiler,argv=False,inspect=None):
+    """Return the packed GBX. If inspect is given it is called once, after
+    the packaged image is complete, with the build directory, final map,
+    final IHX text and a relink(code_loc,data_loc,stem) helper. The hook is
+    measurement-only and cannot change the returned bytes."""
     exe=shutil.which(compiler)
     if not exe:raise SystemExit('SDCC not found. Install SDCC with SM83 support and retry.')
     source=source.resolve()
@@ -93,7 +97,15 @@ def build(source,compiler,argv=False):
         data_base=(end+15)&~15
         if not 0xd040<=data_base<0xe000:raise ValueError('code exceeds application bank')
         mt=link(data_base)
-        return link_image(out.read_text(),mt,data_base)
+        result=link_image(out.read_text(),mt,data_base)
+        if inspect is not None:
+            ihx=out.read_text()
+            def relink(code_loc,data_loc,stem):
+                target=p/(stem+'.ihx')
+                run(flags+['--no-std-crt0','--code-loc',hex(code_loc),'--data-loc',hex(data_loc),'--out-fmt-ihx','app.rel','gb.lib','-o',str(target)])
+                return target.read_text(),target.with_suffix('.map').read_text()
+            inspect(dict(directory=p,map=mt,ihx=ihx,data_base=data_base,relink=relink,argv=argv,source=source))
+        return result
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('source',type=Path);p.add_argument('output',type=Path);p.add_argument('--sdcc',default='sdcc');p.add_argument('--argv',action='store_true');a=p.parse_args();a.output.write_bytes(build(a.source,a.sdcc,a.argv));print(a.output)

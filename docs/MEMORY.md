@@ -65,6 +65,8 @@ GBTop 0.6.5.8.1 shows free and workspace KiB and the eight-bank map: PID for tas
 
 ## Current limits and tests
 
+V11 M2d adds three fixed-WRAM scheduler bytes inside the existing process table reservation: QLEFT, PREEMPT and ISCR (C9F5–C9F7, table 215 → 218 bytes). Bank 6 context pages, the shared stack and the descriptor count (9) are unchanged. Group members can now be preempted by the timer at validated application instructions, so ownership rules for raw hardware now also require IME off around raw mapper use (see [ABI](ABI.md)). The text below describes 0.7.4.
+
 Software ownership is not hardware isolation. Native code can bypass it by directly accessing hardware, which violates the ABI. No preemption, automatic relocation, compaction, general banked heap or device ownership arbitration added in this release. Compiler passes can use up to 20 KiB standalone workspace plus bounded source/output streams through GBUFS; group mode offers up to 16 KiB workspace when only the root is running, or 4 KiB when all four executable slots are occupied. Every additional live child reduces the workspace ceiling by 4 KiB.
 
 [test_resources.py](../tests/test_resources.py) compiles actual SDCC programs and checks five-page allocation/exhaustion, bounds, zero-on-reuse, multiple leases, launch exhaustion without overwriting live memory, blocking and exit, kill/PID reuse, foreground attachment and bgstop, role/stack queries and actual PyBoy mapping. Physical GBC validation pending. GBUFS v10 unchanged.

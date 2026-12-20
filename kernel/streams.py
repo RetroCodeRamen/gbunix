@@ -22,7 +22,7 @@ def build_streams(g):
     hl(STREAM_BASE); emit(0x06,LEFT+1-STREAM_BASE); jp('patchcloseloop')
 
     # bind(writer PID or 0, foreground PID, input raw fd or -1, output fd or -1).
-    # No child may have run yet. Validate everything before publishing routes.
+    # Both children must be staged and therefore unable to run. Validate everything before publishing routes.
     label('sd_bind')
     get(GROUP_ACTIVE); emit(0xb7); jz('sd_fail')
     for field in (WR,RD,IN,OUT):
@@ -38,7 +38,7 @@ def build_streams(g):
         if bank==FIRST: jz('sd_fail')
         else: jnz('sd_fail')
         emit(0x78); T.at(emit,T.PARENTS); get(CURRENT_PID); emit(0xbe); jnz('sd_fail')
-        emit(0x78); T.at(emit,T.STATE); emit(0x7e); cp(T.S_NEW); jnz('sd_fail')
+        emit(0x78); T.at(emit,T.STATE); emit(0x7e); cp(T.S_STAGED); jnz('sd_fail')
         if bank==FIRST: label('no_writer')
     for off,dest,suffix in [(6,SOURCE,'in'),(8,SINK,'out')]:
         zero(); put(dest)
@@ -56,7 +56,10 @@ def build_streams(g):
     get(FIRST); put(IN)
     label('bind_output'); get(SINK); emit(0xb7); jz('bind_ok')
     get(LAST); put(OUT)
-    label('bind_ok'); de(0); ret()
+    # Commit only after both endpoints and descriptors have validated. The
+    # fixed-ROM IRQ cannot preempt this mapped-ROM kernel transaction.
+    label('bind_ok'); get(FIRST); emit(0x3d); T.at(emit,T.STATE); emit(0x36,T.S_NEW)
+    get(LAST); emit(0x3d); T.at(emit,T.STATE); emit(0x36,T.S_NEW); de(0); ret()
 
     # Materialize duplicates once before entry, independent of the parent's
     # descriptor lifetime. From here ordinary context saves own their offsets.

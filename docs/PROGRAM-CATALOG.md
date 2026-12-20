@@ -18,11 +18,11 @@ All 64 GBX files are provided at /usr/bin through GBUFS; writable shadows take p
 | diagdisk | Internal diagnostic orchestration | 1,863 | 1 | Compact |
 | diagfs | Internal filesystem diagnostic | 374 | 1 | Compact |
 | diagpeer | Internal IPC diagnostic peer | 118 | 1 | Compact |
-| diagsram | Internal mapper diagnostic | 448 | 1 | Compact |
+| diagsram | Internal mapper diagnostic | 452 | 1 | Compact |
 | dirname | Path directory component | 1,303 | 1 | Normal |
 | desk | Panel desktop and shared input mouse | 4,178 | 1 | Group leader |
 | files | Native graphical file browser and picker | 4,275 | 1 | Group leader |
-| fileview | Native bounded file preview and action dialog (Files helper) | 2,558 | 1 | Compact |
+| fileview | Native bounded file preview and action dialog (Files helper) | 2,575 | 1 | Compact |
 | fileops | Native GBUI file-management helper | 4,103 | 1 | Compact |
 | filecopy | Staged non-overwriting graphical copy | 3,014 | 1 | Compact |
 | guidemo | Independent GBUI window/menu/modal/text example | 2,376 | 1 | Compact |
@@ -48,7 +48,7 @@ All 64 GBX files are provided at /usr/bin through GBUFS; writable shadows take p
 | sdstream | SDCC streams example | 3,142 | 1 | Compact |
 | sduniq | SDCC adjacent-line utility | 2,425 | 1 | Compact |
 | sdwc | SDCC word count | 2,202 | 1 | Compact |
-| storcheck | Storage trace | 3,967 | 1 | Group leader |
+| storcheck | Storage trace | 3,969 | 1 | Group leader |
 | streamdemo | C streams example | 4,020 | 1 | Normal |
 | strings | Printable text runs | 2,665 | 1 | Normal |
 | sum | Rotating checksum | 3,090 | 1 | Compact |
@@ -63,7 +63,7 @@ All 64 GBX files are provided at /usr/bin through GBUFS; writable shadows take p
 | paint | Four-tone icon editor | 2,866 | 1 | Compact |
 | pwd | Stream current directory | 375 | 1 | Compact |
 | ls | Stream visible directory entries | 216 | 1 | Compact |
-| sh | G-Shell script and pipeline runner, shared PATH | 3,048 | 1 | Group leader |
+| sh | G-Shell script and pipeline runner, shared PATH | 3,104 | 1 | Group leader |
 | sort | Bytewise text line sort | 852 | 1 | Compact |
 | wc | Line, word and byte count | 3,392 | 1 | Normal |
 | install | Validate and atomically publish a staged component | 2,195 | 1 | Compact |

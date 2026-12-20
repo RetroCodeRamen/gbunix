@@ -1,6 +1,6 @@
-"""Table-driven cooperative scheduler over generated process descriptors.
+"""Table-driven cooperative and application-preemptive scheduler.
 
-Context switching is synchronous. A descriptor index is independent of the
+Context switching is serialized with IME off. A descriptor index is independent of the
 logical PID and of the physical WRAM bank (see kernel/proctable.py). The
 running descriptor is CURRENT_PID-1 (the byte keeps its historical address;
 it holds descriptor+1, 0 while idle). Every loop is bounded by NDESC.
@@ -35,7 +35,7 @@ def zero_spans():
 
 def build_processes(g):
     globals().update(g)
-    from kernel.stack import GUARD, IRQ, REGS
+    from kernel.stack import GUARD, IRQ, REGS, QUANTUM
     GROUP = GROUP_ACTIVE; CUR = CURRENT_PID; PARENTSP = 0xc682; PARENTCWD = 0xc684; TEMP = 0xc691
     def at(b): T.at(emit, b)
     def at2(b): T.at2(emit, b)
@@ -111,11 +111,17 @@ def build_processes(g):
     emit(0x37); ret()
     label('next_found'); emit(0x79, 0xb7); ret()
     # Save the outgoing context, then pick the next runnable descriptor.
+    # Cooperative entry. The frame matches a preempted one (kernel/clock.py):
+    # [PC][AF][HL][BC][DE]. AF is pushed as A=0 with only Z set, which is
+    # exactly what the raw yield ABI returns (A=0, carry clear).
     label('yield_save'); emit(0xf3); preflight(GUARD+IRQ+REGS)
-    call('check_mapping'); call('stack_guard'); emit(0xc5, 0xd5, 0xe5)
+    call('check_mapping'); call('stack_guard'); emit(0xaf, 0xf5, 0xe5, 0xc5, 0xd5)
+    # Timer preemption joins here with IME off, the same five-word frame on
+    # the stack and every precondition of the cooperative path proven by the
+    # fixed-ROM predicate (identity, state, SVBK, guard and headroom).
     # Audit descriptors before any context byte moves, so table corruption
     # is a scheduler fault and never a partially written page.
-    call('check_slots'); hl(0); emit(0x39)
+    label('context_save'); call('check_slots'); hl(0); emit(0x39)
     get(STACK_LOW); emit(0xbd); jc('yield_sampled'); emit(0x7d); put(STACK_LOW)
     label('yield_sampled'); emit(0x45); desc(); emit(0x4f)  # B = new SP low, C = descriptor
     emit(0x79); at(STATE); emit(0x7e); cp(S_RECV); jnc('save_state_kept'); emit(0x36, S_READY)
@@ -175,11 +181,24 @@ def build_processes(g):
     desc(); call('ctx_path'); de(0xc6a8); emit(0x06, 38); call('context_copy')
     desc(); call('ctx_args'); de(LAUNCH_ARGS); emit(0x06, 38); call('context_copy')
     jp('proc_new')
-    label('dispatch_count'); zero(); put(BREAK_HOLD); emit(0x23, 0x7e, 0x2b); cp(127); jnz('dispatch_inc')
+    # Every dispatch starts a fresh quantum and drops a deferred request.
+    # It no longer clears the emergency chord count (M2d): with preemption
+    # several CPU-bound tasks are dispatched every QUANTUM ticks, and the
+    # 64-sample hold must still complete. A released button clears it.
+    label('dispatch_count'); ld(QUANTUM); put(T.QLEFT); zero(); put(T.PREEMPT); emit(0x23, 0x7e, 0x2b); cp(127); jnz('dispatch_inc')
     emit(0x7e); cp(255); jz('dispatch_done')
     label('dispatch_inc'); emit(0x34); jnz('dispatch_done'); emit(0x23, 0x34)
     label('dispatch_done'); ret()
-    label('proc_resume'); emit(0xe1, 0xd1, 0xc1); zero(); emit(0xfb); ret()
+    # One resume path for both kinds of context. RETI sets IME as the last
+    # instruction, so the next interrupt can only be taken at the resumed
+    # application (or kernel yield point) instruction. A timer tick that
+    # became pending while the masked dispatch ran (a nine-context switch
+    # can exceed one tick) is taken immediately after RETI: credit it to the
+    # dispatch, so the resumed task still gets QUANTUM whole ticks and
+    # cannot be livelocked by its own switch cost. A and HL are restored
+    # from the frame below.
+    label('proc_resume'); ldhget(0x0f); emit(0xe6, 4, 0x28, 4); hl(T.QLEFT); emit(0x34)
+    label('proc_pop'); emit(0xd1, 0xc1, 0xe1, 0xf1, 0xd9)
     label('proc_new'); call('stack_parent'); emit(0xf9); call('patchclose'); call('stream_install')
     call('bg_childcwd'); jp('proc_first')
     label('proc_exit'); put(TEMP); get(GROUP); emit(0xb7); jz('proc_fail'); preflight(GUARD+IRQ+2)
@@ -266,7 +285,7 @@ def build_slot_checks(g, start):
     label('check_slots'); emit(0x0e, 0)
     label('chk_loop'); emit(0x79); at(STATE); emit(0x7e, 0xb7); jz('chk_awake'); jp('audit_extent'); label('chk_after_extent'); emit(0x79);at(STATE);emit(0x7e)
     emit(0x47, 0x79); at(FLAGS); emit(0x7e, 0xe6, F_USED); jz('scheduler_fault'); emit(0x78)
-    cp(S_NEW); jz('chk_new'); cp(S_READY); jz('chk_awake'); cp(S_RECV); jz('chk_awake')
+    cp(S_NEW); jz('chk_new'); cp(T.S_STAGED); jz('chk_new'); cp(S_READY); jz('chk_awake'); cp(S_RECV); jz('chk_awake')
     cp(S_WAIT); jz('chk_wait'); cp(S_SLEEP); jz('chk_sleep'); cp(S_READ); jz('chk_read')
     cp(S_WRITE); jnz('scheduler_fault'); get(WR); jp('chk_endpoint')
     label('chk_read'); get(RD)

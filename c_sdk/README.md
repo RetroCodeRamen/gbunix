@@ -73,7 +73,7 @@ Use gb_init_switch(INIT_CAN_RESTART,0) to query permission. A zero result allows
 
 For filters, read gb_getchar() into an int and test for a negative result before converting to a byte. Write through gb_putc() or libc character output. Direct screen writes bypass redirection. See [cat](sdcc/cat.c) for checked bulk writes and [sort](sdcc/sort.c) for a bounded text filter.
 
-For launchers, see [streams.h](sdcc/streams.h) and [the runner](sdcc/sh.c). shell_args() returns a private copy that survives spawning; HL-based raw entry arguments must still be copied before spawning. A successful stream_bind copies the supplied raw descriptors. Close your own handles and wait for both children. Always cancel and collect any unstarted children on setup failure. See [the ABI](../docs/ABI.md) and [stream limits](../docs/STREAMS.md).
+For launchers, see [streams.h](sdcc/streams.h) and [the runner](sdcc/sh.c). shell_args() returns a private copy that survives spawning; HL-based raw entry arguments must still be copied before spawning. For pipelines and redirection use spawn_stage(path,args,foreground), not ordinary spawn_fg or spawn_writer. A successful stream_bind copies the supplied raw descriptors and makes the staged children runnable atomically. Close your own handles and wait for both children. Always cancel and collect any unstarted children on setup failure. See [the ABI](../docs/ABI.md) and [stream limits](../docs/STREAMS.md).
 
 ### Short branches in the subset compiler
 

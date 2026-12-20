@@ -1,4 +1,4 @@
-"""Blocking receive, parent waitpid, timer sleep. No preemption.
+"""Blocking receive, parent waitpid, timer sleep; kernel entry is not preemptible.
 Wait reason (STATE) and wait target (WAIT) are separate descriptor fields."""
 from kernel.state import GROUP_ACTIVE, CURRENT_PID
 from kernel import proctable as T
@@ -20,7 +20,7 @@ def build_blocking(g):
  label('sd_waitpid');get(GROUP_ACTIVE);emit(0xb7);jz('sd_fail')
  hl(2);emit(0x39,0x5e,0x23,0x56);call('pid_lookup');jc('sd_fail');emit(0xb7);jz('sd_fail');emit(0x4f)
  at(PARENTS);get(CURRENT_PID);emit(0xbe);jnz('sd_fail')
- label('wait_check');emit(0x79);at(STATE);emit(0x7e,0xb7);jz('wait_exit')
+ label('wait_check');emit(0x79);at(STATE);emit(0x7e,0xb7);jz('wait_exit');cp(T.S_STAGED);jz('sd_fail')
  desc();at(WAIT);emit(0x79,0x3c,0x77);desc();at(STATE);emit(0x36,S_WAIT);call('yield_save');jp('wait_check')
  # Reaping ends the identity: the descriptor is freed, its PID can no
  # longer be named, enumerated, killed or waited for again.

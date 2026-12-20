@@ -73,7 +73,7 @@ def build_monitor_service(g):
  label('info_kill');call('kill_check');ld(0);jc('info_a');ld(1);jp('info_a')
  # Saved descriptors are counted from bank 6 with the caller's SVBK restored.
  label('info_fds');emit(0x78);at(STATE);emit(0x7e,0xb7);jz('info_a');get(CURRENT_PID);emit(0x3d,0xb8);jz('info_livefds')
- emit(0x7e);cp(S_NEW);ld(0);jz('info_a');emit(0x78,0xcb,0x37,0xc6,T.SAVED_FDS&255,0x6f,0x26,T.SAVED_FDS>>8)
+ emit(0x7e);cp(S_NEW);jz('info_no_fds');cp(T.S_STAGED);jnz('info_saved_fds');label('info_no_fds');zero();jp('info_a');label('info_saved_fds');emit(0x78,0xcb,0x37,0xc6,T.SAVED_FDS&255,0x6f,0x26,T.SAVED_FDS>>8)
  ldhget(0x70);emit(0xf5);ld(6);ldhput(0x70);call('info_countfds');emit(0x47,0xf1);ldhput(0x70);emit(0x78);jp('info_a')
  label('info_livefds');hl(FDS);call('info_countfds');jp('info_a')
  label('info_countfds');emit(0x06,4,0x0e,0);de(4)

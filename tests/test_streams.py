@@ -106,9 +106,11 @@ with TemporaryDirectory() as td:
 #include <unistd.h>
 int main(void){
  int a,b,pa,pb;
- a=spawn_writer("/usr/bin/cat","raw");
- b=spawn_fg("/usr/bin/topworker","");
+ a=spawn_stage("/usr/bin/cat","raw",0);
+ b=spawn_stage("/usr/bin/topworker","",1);
  if(a<2 || b<2 || a==b)return 10;
+ yield();
+ if(proc_info(a,PROC_DISPATCHES)||proc_info(b,PROC_DISPATCHES)||waitpid(a)!=-1)return 16;
  if(stream_bind(b,b,-1,-1)!=-1||stream_bind(a,b,3,-1)!=-1||
     stream_bind(a,b,256,-1)!=-1||stream_bind(a,b,-1,-1)||
     stream_bind(a,b,-1,-1)!=-1||stream_bind(a,32000,-1,-1)!=-1)return 11;
@@ -116,14 +118,14 @@ int main(void){
  if(proc_info(a,PROC_STATE)!=4||proc_kill(b)||waitpid(b)!=143||
     waitpid(a)!=141)return 12;
  pa=a;pb=b;
- a=spawn_writer("/usr/bin/topworker","");
- b=spawn_fg("/usr/bin/cat","");
+ a=spawn_stage("/usr/bin/topworker","",0);
+ b=spawn_stage("/usr/bin/cat","",1);
  if(a<2||b<2||a==pa||a==pb||b==pa||b==pb||stream_bind(a,b,-1,-1))return 13;
  yield();
  if(proc_info(b,PROC_STATE)!=4||proc_kill(a)||waitpid(a)!=143||
     waitpid(b))return 14;
- a=spawn_writer("/usr/bin/true","");
- b=spawn_fg("/usr/bin/true","");
+ a=spawn_stage("/usr/bin/true","",0);
+ b=spawn_stage("/usr/bin/true","",1);
  if(a<2||b<2||stream_bind(a,b,-1,-1)||waitpid(b)||waitpid(a))return 15;
  return 0;
 }

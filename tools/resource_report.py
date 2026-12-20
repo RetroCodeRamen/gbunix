@@ -6,7 +6,7 @@ from pathlib import Path
 import argparse,hashlib,json,sys
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-from kernel import proctable as T
+from kernel import proctable as T, stack as S
 from c_sdk import gbx
 from tools.save_tool import inspect,record,N,ROMRECS,FLAG_DIRECT,FLAG_SPILL,FACTORY_END
 def main():
@@ -40,7 +40,10 @@ def main():
  report['wram']['overlay_transaction_scratch_bytes']=11
  report['wram']['trusted_recovery_fixed_bytes']=1
  report['wram'].update(pipe_buffer_bytes=64,stream_metadata_bytes=19,stream_input_cache_bytes=32,emergency_chord_bytes=1,stack_check_fixed_bytes=5,stack_guard_bytes=4,
-                     timer_frame_bytes=6,stack_non_irq_budget_bytes=246,
+                     timer_frame_bytes=S.IRQ, preempt_frame_bytes=S.PREEMPT,
+                     stack_non_irq_budget_bytes=256-S.GUARD-S.IRQ,
+                     stack_preemption_budget_bytes=256-S.GUARD-S.IRQ-S.PREEMPT,
+                     scheduler_preemption_fixed_bytes=3,
                      stack_integrity_bytes_inside_each_context=2)
  for variant in ('demo','full'):
   s=(ROOT/'dist'/f'gbunix-{args.version}-{variant}.sav').read_bytes()

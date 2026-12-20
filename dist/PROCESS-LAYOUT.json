@@ -5,11 +5,11 @@
   "stack_storage": "pinned 256-byte page per descriptor; header [0] SP mirror, [1] checksum; live bytes at offsets SP..255",
   "stack_saved_sp_range": [
     10,
-    248
+    246
   ],
   "descriptor_limit_source": "verified fixed-WRAM table placement; bank 6 admits up to 11 worst-case contexts",
   "context_bytes_per_descriptor": 349,
-  "fixed_wram_table_bytes": 215,
+  "fixed_wram_table_bytes": 218,
   "fixed_wram_per_descriptor": 20,
   "pool_banks": [
     2,
@@ -23,6 +23,7 @@
   "states": {
     "free": 0,
     "new": 1,
+    "staged": 5,
     "ready": 2,
     "recv": 3,
     "wait_child": 4,
@@ -47,6 +48,7 @@
     "FLAGS": "ccf6",
     "FULL": "ccd2",
     "GEN": "cc9c",
+    "ISCR": "c9f7",
     "LBASE": "c9ea",
     "LEASES": "caea",
     "LHDR": "cae2",
@@ -57,6 +59,8 @@
     "NEXT_PID": "c9e4",
     "PARENTS": "ccdb",
     "PID": "cc24",
+    "PREEMPT": "c9f6",
+    "QLEFT": "c9f5",
     "SLEEP": "ccae",
     "SPL": "ccb7",
     "STATE": "cc36",

@@ -1,0 +1,33 @@
+{
+ "total": 102,
+ "passed": 99,
+ "failed": {
+  "tests.test_overlay_lifecycle_pyboy": {
+   "rc": 1,
+   "seconds": 11.5,
+   "tail": [
+    "  File \"/home/aj/Documents/Development/gbunix-release-import/v11-memory/tools/capture_screenshots.py\", line 29, in wait",
+    "    raise AssertionError(description+': '+repr(tiles(g)))",
+    "AssertionError: cat /startup/version: b'G-Shell  /usr/bin   --------------------ion                 GB/UNIX 0.7.4       > rename /boot startup                  > cat /startup/version                                      > _                                     [abc]  KEYBOARD     q w e r t y u i o p a s d f g h j k l _ z x c v b \\xee m . , / 1 2 3 4 5 6 7 8 9 0 A:TYPE B:DEL ST:OK \\x00B+UD:SC SEL+UD:HIST\\x00'"
+   ]
+  },
+  "tests.test_qualification": {
+   "rc": 1,
+   "seconds": 1.34,
+   "tail": [
+    "    assert shell_has(g, message), (command, tiles(g), events)",
+    "           ^^^^^^^^^^^^^^^^^^^^^",
+    "AssertionError: ('sh qa', b'G-Shell  /usr/bin   --------------------G-Shell ready.      help / exit         > sh qa             Files are identical sh: command failed                                          > _                                     [abc]  KEYBOARD     q w e r t y u i o p \\xe1 s d f g h j k l _ z x c v b n m . , / 1 2 3 4 5 6 7 8 9 0 A:TYPE B:DEL ST:OK \\x00B+UD:SC SEL+UD:HIST\\x00', {'root': True, 'blocks': 0, 'launches': 7})"
+   ]
+  },
+  "tests.test_streams_pyboy": {
+   "rc": 1,
+   "seconds": 2.67,
+   "tail": [
+    "    assert state['waits']>=3",
+    "           ^^^^^^^^^^^^^^^^^",
+    "AssertionError"
+   ]
+  }
+ }
+}

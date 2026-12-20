@@ -194,7 +194,7 @@ def build_rmdir(g):
  emit(0xf3);ldhget(0x70);emit(0xf5);ld(6);ldhput(0x70)
  emit(0x0e,0)
  label('rmdir_desc_loop');get(CURRENT_PID);emit(0x3d,0xb9);jz('rmdir_desc_next')
- emit(0x79);T.at(emit,T.STATE);emit(0x7e,0xb7);jz('rmdir_desc_next');cp(T.S_NEW);jz('rmdir_group_busy')
+ emit(0x79);T.at(emit,T.STATE);emit(0x7e,0xb7);jz('rmdir_desc_next');cp(T.S_NEW);jz('rmdir_group_busy');cp(T.S_STAGED);jz('rmdir_group_busy')
  emit(0x79);T.at(emit,T.CWDS);emit(0x7e,0xb8);jz('rmdir_group_busy')
  label('rmdir_desc_next');emit(0x0c,0x79);cp(T.NDESC);jc('rmdir_desc_loop')
  emit(0xf1);ldhput(0x70);emit(0xfb);jp('rmdir_scan')

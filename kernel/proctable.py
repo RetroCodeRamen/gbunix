@@ -39,7 +39,7 @@ CTX_BANK = 6
 STACK_PAGE = 256          # pinned context page per descriptor
 STACK_HEADER = 2          # page[0] SP mirror, page[1] checksum
 STACK_MIN_SP = 10
-STACK_MAX_SP = 248
+STACK_MAX_SP = 246         # 254 - REGS (kernel/stack.py)
 FD_BYTES = 16
 CWD_BYTES = 1
 NAME_BYTES = 38
@@ -56,8 +56,9 @@ GRANULES = BANK_BYTES // GRANULE
 
 # Process states (STATE array). Wait reason and target are separate.
 S_FREE, S_NEW, S_READY, S_RECV, S_WAIT, S_SLEEP = 0, 1, 2, 3, 4, 8
+S_STAGED = 5              # loaded, not eligible until stream binding commits
 S_READ, S_WRITE = 10, 11   # kernel/streams READ_WAIT / WRITE_WAIT
-STATES = (S_FREE, S_NEW, S_READY, S_RECV, S_WAIT, S_SLEEP, S_READ, S_WRITE)
+STATES = (S_FREE, S_NEW, S_READY, S_RECV, S_WAIT, S_SLEEP, S_READ, S_WRITE, S_STAGED)
 
 # FLAGS bits.
 F_USED, F_DYN, F_OWNED, F_FG = 1, 2, 4, 8
@@ -130,9 +131,13 @@ ARRAYS = (  # name, bytes per descriptor; every array stays inside one page
 # because only spawn and bank-15 queries use it and neither is reentrant.
 # LHDR..LTGT: GBX5 loader scratch (second header half, base, payload length,
 # next legal relocation site, record word).
+# QLEFT: timer ticks left in the running task's quantum (M2d), PREEMPT: a
+# due dispatch deferred because the tick interrupted the kernel, ISCR:
+# interrupt-private scratch (the ISR is not reentrant).
 GLOBALS = (('NEXT_PID', 2), ('BIRTH', 2), ('EPOCH', 2), ('LEASES', len(POOL_BANKS)), ('YSAVE', 4),
            ('XI', 1), ('XS', 1), ('XE', 1), ('XBEST', 1), ('XFOUND', 1),
-           ('LHDR', 8), ('LBASE', 2), ('LPAY', 2), ('LNEXT', 2), ('LTGT', 2))
+           ('LHDR', 8), ('LBASE', 2), ('LPAY', 2), ('LNEXT', 2), ('LTGT', 2),
+           ('QLEFT', 1), ('PREEMPT', 1), ('ISCR', 1))
 
 
 def _place():
@@ -175,7 +180,7 @@ def layout():
         'root_bank': ROOT_BANK,
         'pid_max': PID_MAX,
         'generation_max': GEN_MAX,
-        'states': {'free': S_FREE, 'new': S_NEW, 'ready': S_READY, 'recv': S_RECV,
+        'states': {'free': S_FREE, 'new': S_NEW, 'staged': S_STAGED, 'ready': S_READY, 'recv': S_RECV,
                    'wait_child': S_WAIT, 'sleep': S_SLEEP, 'pipe_read': S_READ,
                    'pipe_write': S_WRITE},
         'flags': {'used': F_USED, 'dynamic': F_DYN, 'owned_exit': F_OWNED, 'foreground': F_FG},

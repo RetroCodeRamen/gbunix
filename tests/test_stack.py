@@ -2,6 +2,7 @@
 from copy import deepcopy
 from tests.test import CPU,sym
 from kernel import proctable as T
+from kernel.stack import GUARD,IRQ,REGS
 from kernel.state import (GROUP_ACTIVE,CURRENT_PID,TERMINAL_PID,NATIVE_ACTIVE,
     STACK_FAULT,STACK_LOW,STACK_PROBE)
 PARENTSP=0xc682  # group parent stack pointer (kernel.processes), not a process slot
@@ -100,16 +101,19 @@ if __name__=='__main__':
         # A live workspace lease of the root must also be released.
         c.m[T.LEASES+T.POOL_BANKS.index(5)]=T.LEASE|1
         recovered(c)
-    for sp in (0xcefe,0xcf00,0xcf0f,0xcfff,0xd000):
+    # yield_save needs GUARD+IRQ+REGS bytes above CF00 (REGS = 8 since M2d:
+    # the unified [PC][AF][HL][BC][DE] frame). The byte below faults.
+    LOWEST=0xcf00+GUARD+IRQ+REGS
+    for sp in (0xcefe,0xcf00,0xcf0f,LOWEST-1,0xcfff,0xd000):
         c=deepcopy(base);c.sp=sp;c.pc=sym['yield_save']
         before=c.m[0xce00:0xd000];c.until(sym['stack_fault'])
         assert c.sp==sp and before==c.m[0xce00:0xd000]
         assert int.from_bytes(c.m[STACK_PROBE:STACK_PROBE+2],'little')==sp
-    for sp in (0xcf10,0xcffe):
+    for sp in (LOWEST,0xcffe):
         # Descriptor 0 running from its recorded bank 1 (mapping check).
         c=deepcopy(base);c.sp=sp;c.m[CURRENT_PID]=1;c.m[T.BANK+0]=1;c.pc=sym['yield_save']
         # yield_save audits descriptors before saving, then joins the tail after its audit.
-        c.until(sym['schedule_audited']);assert c.sp==sp-6 and c.wram[6][0]==sp-6-0xcf00
+        c.until(sym['schedule_audited']);assert c.sp==sp-REGS and c.wram[6][0]==sp-REGS-0xcf00
     # IRQ returns with all mappings intact at exactly 6 bytes above guard.
     c=deepcopy(base);c.sp=0xcf0a;c.rombank=15;c.wbank=6;c.bank=5
     c.runfunc('clock_irq')

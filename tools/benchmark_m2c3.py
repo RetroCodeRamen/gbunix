@@ -31,8 +31,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 SRC = dict(M1B_SRC)
 SRC['nine'] = (True, COMMON + r'''
-/* Static table: with these as stack locals the leader stops after six
-   spawns on M2b, M2c2 and M2c3 alike (pre-existing, under investigation). */
+/* Static table. The stack-local version stopped after six spawns on M2b,
+   M2c2 and M2c3: an SDCC 4.6.2 miscompile of p[i]=spawn(cond?a:b), root-
+   caused in M2d (docs/M2D-PREEMPTION.md) and now refused at build time. */
 static int p[8],i,s;
 int main(void){
  for(i=0;i<8;++i){p[i]=spawn((i&1)?"/usr/bin/bd":"/usr/bin/bw");if(p[i]<0)return 1;}

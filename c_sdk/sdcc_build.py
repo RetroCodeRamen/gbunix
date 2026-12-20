@@ -11,9 +11,9 @@ byte-identical to ASlink's output. No heap. --argv adds main(argc, argv).
 from pathlib import Path
 import argparse, re, shutil, subprocess, tempfile
 try:
-    from . import rellink, gbx
+    from . import rellink, gbx, sdcc_hlcheck
 except ImportError:
-    import rellink, gbx
+    import rellink, gbx, sdcc_hlcheck
 ROOT = Path(__file__).resolve().parent
 BASE = 0xd000
 END = 0xe000
@@ -130,6 +130,34 @@ def package(modules, maptext, ihxtext, base=BASE):
     return Linked(base, bytes(mem), max(stored, 1), relocs, areas)
 
 
+class MiscompileError(ValueError):
+    """SDCC emitted code with a known code-generation defect."""
+
+
+_HL_CHECKED = {}
+
+
+def check_unit(flags, source, cwd, cache=False):
+    """Compile one unit again without the peephole pass and refuse code
+    showing the SDCC 4.6.2 dead-HL clobber (c_sdk/sdcc_hlcheck.py). Results
+    for library units are cached per process (cache=True); an application
+    unit is always rechecked, since its text can include other files."""
+    source = Path(source)
+    key = (tuple(flags), str(source), source.read_bytes())
+    if not cache or key not in _HL_CHECKED:
+        out = Path(cwd) / (source.stem + '.nopeep.asm')
+        run(flags + ['--no-peep', '-S', str(source), '-o', str(out)], cwd)
+        _HL_CHECKED[key] = sdcc_hlcheck.scan(out.read_text())
+        out.unlink()
+    found = _HL_CHECKED[key]
+    if found:
+        fn, line, d, c = found[0]
+        raise MiscompileError(
+            '%s: SDCC code-generation defect in %s: HL computed by "%s" is overwritten by "%s" '
+            'before use (unoptimised assembly line %d). Hoist the conditional or call argument '
+            'into a local variable. See c_sdk/sdcc_hlcheck.py.' % (source.name, fn, d, c, line))
+
+
 class Toolchain:
     """One compiled program: objects plus the ability to link at any base."""
     def __init__(self, directory, compiler, flags):
@@ -191,11 +219,13 @@ def build(source, compiler, argv=False, inspect=None, kind=1):
         shutil.copy(ROOT / 'sdcc' / 'crt0.s', p / 'crt0.s')
         tc.run([str(asm), '-g', '-o', 'crt0.rel', 'crt0.s'])
         tc.run(flags + ['-c', str(source), '-o', 'app.rel'])
+        check_unit(flags, source, p)
         tc.objects = ['crt0.rel', 'app.rel']
         lib = []
         for unit in sorted((ROOT / 'sdcc' / 'lib').glob('*.c')):
             obj = unit.stem + '.rel'
             tc.run(flags + ['-c', str(unit), '-o', obj])
+            check_unit(flags, unit, p, cache=True)
             lib.append(obj)
         tc.libobjs = lib
         ar = Path(exe).resolve().with_name('sdar')

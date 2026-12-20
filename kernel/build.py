@@ -10,7 +10,7 @@ from kernel.rompack import plan,pack,SERVICE_OFFSET,SERVICE_CAPACITY
 import json
 validate()
 ROM_SIZE,_,FACTORY_MANIFEST=plan(P/"apps")
-R=bytearray([0]*ROM_SIZE); pc=0x150; labels={}; fix=[]; occupied=bytearray(ROM_SIZE)
+R=bytearray([0]*ROM_SIZE); pc=0x150; labels={}; fix=[]; fix8=[]; occupied=bytearray(ROM_SIZE)
 # Size first with absolute jumps. Only symbolic jumps within a contiguous
 # emission section may shrink. Keep ABI slots, interrupt vector, timing
 # sensitive extensions (including IR) and service code in their original form.
@@ -62,6 +62,11 @@ def ldhget(a): emit(0xf0,a)
 def ldhput(a): emit(0xe0,a)
 def cp(v): emit(0xfe,v)
 def ret(): emit(0xc9)
+# CP with the low or high byte of a label's final CPU address (resolved with
+# the 16-bit fixups). Lets fixed-ROM code compare a stacked PC against a
+# label using A alone.
+def cplo(n): fix8.append((pc+1,n,0)); emit(0xfe,0)
+def cphi(n): fix8.append((pc+1,n,1)); emit(0xfe,0)
 def zero(): emit(0xaf)
 from kernel.messages import MESSAGES,build_messages
 banked_text={}
@@ -89,7 +94,7 @@ BIN=node('bin'); BOOT=node('boot'); LIB=node('lib'); ETC=node('etc'); USR=node('
 for command in COMMANDS: node(command,BIN,1,'builtin '+command)
 node('version',BOOT,1,'GB/UNIX 0.7.4')
 node('kernel.info',BOOT,1,'SM83 ROM kernel; ABI 5')
-node('abi',LIB,1,'CALL $3000; 103 entry points; ABI 5')
+node('abi',LIB,1,'CALL $3000; 104 entry points; ABI 5')
 node('README',DEV,1,'Character devices: null, zero.')
 node('README',PROC,1,'Live kernel and process views.')
 # Append new ROM records only: existing ROM directory and file IDs stay stable.
@@ -338,6 +343,7 @@ from kernel.sram_geometry import build_sram_geometry; build_sram_geometry(global
 import kernel.proctable as _pt
 _clash={n for n in dir(_pt) if n.isupper() and n in globals() and globals()[n]!=getattr(_pt,n)}
 assert not _clash, ('process table names shadowed by build globals', _clash)
+BANK1_SIGNATURE=romnodes[0][0].encode('ascii').ljust(12,b'\0')[:2]  # first bytes of rom_records (0x4000, bank 1)
 from kernel.blocking import build_blocking; build_blocking(globals()); from kernel.stdin import build_readline; build_readline(globals()); from kernel.init import build_init; build_init(globals()); from kernel.supervisor import build_supervisor; build_supervisor(globals()); from kernel.spawn import build_spawn_identity; build_spawn_identity(globals()); from kernel.clock import build_clock_irq; build_clock_irq(globals()); from kernel.processes import build_slot_checks; build_slot_checks(globals(),0); from kernel.processes import build_process_leaves; build_process_leaves(globals()); fixed_cursor=pc
 # Immutable IDs have a 16-byte index and a tightly packed body pool.
 # Keep the historical ID order for parent links, overlays and save tools.
@@ -371,7 +377,7 @@ org(fixed_cursor); from kernel.extents import build_extents_fixed; build_extents
 from kernel.virtualfs import build_virtualfs; build_virtualfs(globals()); from kernel.terminal import build_terminal_owner; build_terminal_owner(globals()); from kernel.stack import build_stack_fixed; build_stack_fixed(globals()); from kernel.clock import build_break_sample; build_break_sample(globals()); build_slot_checks(globals(),2)
 from kernel.stdin import build_stdin; build_stdin(globals()); from kernel.input import build_input; build_input(globals()); from kernel.console_history import build_console_history; build_console_history(globals()); from kernel.services import build_service_thunks,validate_references; thunk_start=pc; build_service_thunks(globals()); thunk_end=pc; from kernel.overlay import build_overlay_replay; build_overlay_replay(globals()); from kernel.overlay import build_rename_tail; build_rename_tail(globals()); from kernel.overlay import build_rmdir; build_rmdir(globals()); from kernel.chains import build_chain_fixed; build_chain_fixed(globals()); from kernel.blockredo import build_blockredo; build_blockredo(globals()); from kernel.bankhooks import build_bank_bit; build_bank_bit(globals()); assert sizing or pc<=0x3000,hex(pc)
 org(0x3000); label('abi_table');
-for n in ['sys_open','sys_read','sys_write','sys_close','sys_end','sys_truncate','resolve','api_putc','api_puts','sys_create','sys_mkdir','sys_chdir','viewrender','render','ir_sample','ir_led','sys_seek','sys_alloc','sys_bank_alloc','sys_bank_free','sys_bank_read','sys_bank_write','stdin_char','sys_farcall','term_clear','term_cell','term_refresh','term_key','term_clear','term_sdcc_cell','term_refresh','term_sdcc_key','sd_open','sd_create','sd_close','sd_read','sd_write','sd_seek','sd_end','sd_truncate','sd_resolve','proc_yield','proc_pid','proc_send','proc_recv','proc_status','proc_exit','sd_yield','sd_pid','sd_send','sd_recv','sd_status','sd_info','sd_kill','sd_storage','sd_poll','sd_spawn','sd_rowcolor','sd_recv_wait','sd_waitpid','sd_sleep','sd_cellcolor','sd_namechar','sd_canwrite','sd_rom_read','sd_publish','sd_meminfo','sd_bankalloc','sd_bankfree','sd_bankread','sd_bankwrite','sd_capacity','sd_spawn_fg','sd_chdir','sd_mkdir','sd_console_pwd','sd_console_list','sd_console_reset','sd_console_readline','sd_init_info','sd_init_ready','sd_console_session','sd_kill_gen','sd_replace','sd_init_switch','sd_spawn_writer','sd_bind','sd_dirnext','sd_output_fd','sd_tiles','sd_tile_row','sd_gfx_show','sd_pointer','sd_factory_reset','sd_unlink','sd_restore','sd_openwrite','sd_rename','sd_rmdir','sd_input_read','sd_keyboard_show','sd_startup','sd_proc_next']:
+for n in ['sys_open','sys_read','sys_write','sys_close','sys_end','sys_truncate','resolve','api_putc','api_puts','sys_create','sys_mkdir','sys_chdir','viewrender','render','ir_sample','ir_led','sys_seek','sys_alloc','sys_bank_alloc','sys_bank_free','sys_bank_read','sys_bank_write','stdin_char','sys_farcall','term_clear','term_cell','term_refresh','term_key','term_clear','term_sdcc_cell','term_refresh','term_sdcc_key','sd_open','sd_create','sd_close','sd_read','sd_write','sd_seek','sd_end','sd_truncate','sd_resolve','proc_yield','proc_pid','proc_send','proc_recv','proc_status','proc_exit','sd_yield','sd_pid','sd_send','sd_recv','sd_status','sd_info','sd_kill','sd_storage','sd_poll','sd_spawn','sd_rowcolor','sd_recv_wait','sd_waitpid','sd_sleep','sd_cellcolor','sd_namechar','sd_canwrite','sd_rom_read','sd_publish','sd_meminfo','sd_bankalloc','sd_bankfree','sd_bankread','sd_bankwrite','sd_capacity','sd_spawn_fg','sd_chdir','sd_mkdir','sd_console_pwd','sd_console_list','sd_console_reset','sd_console_readline','sd_init_info','sd_init_ready','sd_console_session','sd_kill_gen','sd_replace','sd_init_switch','sd_spawn_writer','sd_bind','sd_dirnext','sd_output_fd','sd_tiles','sd_tile_row','sd_gfx_show','sd_pointer','sd_factory_reset','sd_unlink','sd_restore','sd_openwrite','sd_rename','sd_rmdir','sd_input_read','sd_keyboard_show','sd_startup','sd_proc_next','sd_spawn_stage']:
  jp(n)
 assert pc<=0x3140,hex(pc)
 org(extensions_end); from kernel.rombank import build_rombank; build_rombank(globals()); from kernel.romfs import build_romfs_helpers; build_romfs_helpers(globals()); from kernel.inlinefs import build_inline; build_inline(globals()); from kernel.resources import build_resource_abi; build_resource_abi(globals()); from kernel.sdccfs import build_sdcc_result; build_sdcc_result(globals()); from kernel.replace import build_replace_fixed; build_replace_fixed(globals()); from kernel.overlay import build_overlay_fixed; build_overlay_fixed(globals()); from kernel.overlay import build_rename; build_rename(globals()); assert sizing or pc<0x4000,hex(pc)
@@ -407,6 +413,8 @@ else:
    R[p]=delta&255
   else:
    R[p:p+2]=struct.pack('<H',cpuaddr(labels[n]))
+ for p,n,k in fix8:
+  R[p]=cpuaddr(labels[n])>>(8*k)&255
 # Exact emitter occupancy (includes resident tables, excludes post-written cartridge header).
 def layout():
  out={}
@@ -435,6 +443,13 @@ if not sizing:
  R[0x100:0x104]=bytes([0,0xc3,0x50,0x01]); R[0x104:0x134]=bytes.fromhex('CEED6666CC0D000B03730083000C000D0008111F8889000EDCCC6EE6DDDDD999BBBB67636E0EECCCDDDC999FBBB9333E')
  R[0x134:0x143]=b'GBUNIX ALPHA'.ljust(15,b'\0'); R[0x143]=0xc0; R[0x146]=0; R[0x147]=0x1b; R[0x148]=(len(R)//32768).bit_length()-1; R[0x149]=4; R[0x14a]=1; R[0x14b]=0x33; R[0x144:0x146]=b'00'; R[0x14c]=8
  R[0x14d]=(-sum(R[0x134:0x14d])-25)&255; total=(sum(R)-R[0x14e]-R[0x14f])&65535; R[0x14e:0x150]=struct.pack('>H',total)
+ # M2d: the timer ISR proves ROM bank 1 is mapped at 4000 by reading
+ # BANK1_SIGNATURE there. That is only a proof if no other bank the MBC5
+ # can map at 4000 (bank 0, every other bank, mirrors) holds the same bytes.
+ sig=bytes(R[0x4000:0x4000+len(BANK1_SIGNATURE)])
+ assert sig==BANK1_SIGNATURE,(sig,BANK1_SIGNATURE)
+ for b in range(len(R)//16384):
+  if b!=1: assert bytes(R[b*16384:b*16384+len(sig)])!=sig,('bank signature not unique',b)
  (DIST/'gbunix-0.7.4.gbc').write_bytes(R); (DIST/'symbols.txt').write_text('\n'.join(f'{v:04x} {k}' for k,v in labels.items() if v<0x8000)+'\n'); print('Built',len(R),'bytes')
 
  # Optional explicit 32 KiB save-header profile. Identical kernel and factory archive.

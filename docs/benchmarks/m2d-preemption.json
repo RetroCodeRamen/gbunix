@@ -1,0 +1,1519 @@
+{
+ "note": "BASE_TREE is an independently rebuilt `git archive 84ac9a6` tree (its dist/gbunix-0.7.4.gbc, symbols.txt and layouts). Every workload is compiled once with this tree's SDK; the identical images run on both ROMs.",
+ "image_sha256": {
+  "ring": "60785d3f14025fe4bf5f7f6d042958a5e4bcadcd3a9bf4aeda614f15503c22ee",
+  "bw": "f3e426f9ec32b74e693ffed347e5da6f07bfd3ed49e60fb7518c05e4ad61f50a",
+  "cycle": "1fa7b0eddadb360ce755404f165b11394e1b437126d81f8fa0dbb960d15c5463",
+  "bz": "fd26e5817d12847e31f846ad77f031c844901cf4d1e9d38cda2954089ffb828c",
+  "nap": "daa3e366ca217a01fc77fe35138d8ade1a249e85780b2b988af5c65872160e8e",
+  "bs": "04aa8b51d32c1c600ca942fcc26706f00900de564c5fe646ec2b18beaf5e50d0",
+  "nine": "5f0bc8b9624bc9b9603754009387f70b2f661038d18b800929add207d56a8ebd",
+  "bd": "adbe23d6e5acfd6a6ebd5e3693c32afc0726876d18c6d5fab9bbd2dafdcb5f5b",
+  "spin": "12e3db788ffd8f8f5ee60d276695890683e2c96ef34cc753d7aaa11ba7da395d",
+  "spinfd": "83c1125b5bc4fb609b4a996b290f19079eb77e9b7959bdf67430aa26e66d7342",
+  "preg": "c3d96c7e830bb79b9eb371ef50bcd10e4f96327e929d26693b48f8d98a00d109",
+  "pdeep": "5db8ba1ad12f4b597cd3877ffe1d6dfeb56d3003b43b7f752c2c4c295707968a",
+  "rw": "bdb8d7f00db7351b99598e9cd5143381800129e9838221bb8a163b2b76f483bb",
+  "orph": "5bcf8b07fcb347794d96f1fe92515b48242b8d8095106ff50056bf5f05a86d35",
+  "pmix": "5c63dcd146bf633c37367bfeb62519ea4502d0399ad63705add17493ebf4b50e",
+  "sl16": "822a97510768661c343f3530d546a398273436a57321099bf167e092df887fc7",
+  "pnap": "7c3b4aabc7824a23193d052b5947a83329f74e91f61e656d58e3a079e2423ad8",
+  "pdiag": "2ea5b5b0ac12c98b81c81802cc9de8106a0b582dec1b8afe0b62792be4069590"
+ },
+ "image_bytes": {
+  "ring": 226,
+  "bw": 82,
+  "cycle": 133,
+  "bz": 61,
+  "nap": 121,
+  "bs": 77,
+  "nine": 410,
+  "bd": 163,
+  "spin": 59,
+  "spinfd": 1235,
+  "preg": 496,
+  "pdeep": 530,
+  "rw": 60,
+  "orph": 103,
+  "pmix": 1575,
+  "sl16": 87,
+  "pnap": 210,
+  "pdiag": 217
+ },
+ "m2c3": {
+  "descriptors": 9,
+  "idle_prompt_timer_isr_instructions": 45,
+  "ring": {
+   "instructions": 220634,
+   "kernel_instructions": 219550,
+   "svbk_writes": 320,
+   "context_bank_bytes": 8966,
+   "proc_yield_calls": 96,
+   "stack_bytes": 44,
+   "timer_isr_instructions_at_4th_yield": 121,
+   "yield_round_trip": {
+    "count": 96,
+    "mean": 1455.4,
+    "min": 1363,
+    "max": 1718
+   },
+   "ops": {
+    "save": {
+     "instructions": {
+      "count": 97,
+      "min": 219,
+      "mean": 235.5,
+      "max": 283
+     },
+     "bank6_bytes": {
+      "count": 97,
+      "min": 24,
+      "mean": 26.1,
+      "max": 32
+     },
+     "pool_writes": {
+      "count": 97,
+      "min": 24,
+      "mean": 26.1,
+      "max": 32
+     },
+     "svbk": {
+      "count": 97,
+      "min": 1,
+      "mean": 1.0,
+      "max": 1
+     },
+     "live_stack_bytes": {
+      "count": 97,
+      "min": 22,
+      "mean": 24.1,
+      "max": 30
+     }
+    },
+    "restore": {
+     "instructions": {
+      "count": 97,
+      "min": 220,
+      "mean": 236.5,
+      "max": 284
+     },
+     "bank6_bytes": {
+      "count": 97,
+      "min": 24,
+      "mean": 26.1,
+      "max": 32
+     },
+     "pool_writes": {
+      "count": 97,
+      "min": 0,
+      "mean": 0.0,
+      "max": 0
+     },
+     "svbk": {
+      "count": 97,
+      "min": 1,
+      "mean": 1.0,
+      "max": 1
+     }
+    },
+    "select": {
+     "instructions": {
+      "count": 99,
+      "min": 20,
+      "mean": 46.7,
+      "max": 100
+     },
+     "bank6_bytes": {
+      "count": 99,
+      "min": 0,
+      "mean": 0.0,
+      "max": 0
+     },
+     "pool_writes": {
+      "count": 99,
+      "min": 0,
+      "mean": 0.0,
+      "max": 0
+     },
+     "svbk": {
+      "count": 99,
+      "min": 0,
+      "mean": 0.0,
+      "max": 0
+     }
+    },
+    "dispatch": {
+     "instructions": {
+      "count": 95,
+      "min": 1308,
+      "mean": 1368.5,
+      "max": 1442
+     },
+     "bank6_bytes": {
+      "count": 95,
+      "min": 82,
+      "mean": 86.1,
+      "max": 90
+     },
+     "pool_writes": {
+      "count": 95,
+      "min": 24,
+      "mean": 26.0,
+      "max": 32
+     },
+     "svbk": {
+      "count": 95,
+      "min": 3,
+      "mean": 3.0,
+      "max": 3
+     },
+     "excluding_save_restore": {
+      "count": 95,
+      "min": 869,
+      "mean": 897.0,
+      "max": 955
+     }
+    }
+   },
+   "output": "ringok",
+   "passed": true
+  },
+  "cycle": {
+   "instructions": 153368,
+   "kernel_instructions": 153135,
+   "svbk_writes": 107,
+   "context_bank_bytes": 2333,
+   "proc_yield_calls": 0,
+   "stack_bytes": 38,
+   "timer_isr_instructions_at_4th_yield": null,
+   "yield_round_trip": {
+    "count": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "ops": {
+    "save": {
+     "instructions": {
+      "count": 8,
+      "min": 235,
+      "mean": 235.0,
+      "max": 235
+     },
+     "bank6_bytes": {
+      "count": 8,
+      "min": 26,
+      "mean": 26.0,
+      "max": 26
+     },
+     "pool_writes": {
+      "count": 8,
+      "min": 26,
+      "mean": 26.0,
+      "max": 26
+     },
+     "svbk": {
+      "count": 8,
+      "min": 1,
+      "mean": 1.0,
+      "max": 1
+     },
+     "live_stack_bytes": {
+      "count": 8,
+      "min": 24,
+      "mean": 24.0,
+      "max": 24
+     }
+    },
+    "restore": {
+     "instructions": {
+      "count": 8,
+      "min": 236,
+      "mean": 236.0,
+      "max": 236
+     },
+     "bank6_bytes": {
+      "count": 8,
+      "min": 26,
+      "mean": 26.0,
+      "max": 26
+     },
+     "pool_writes": {
+      "count": 8,
+      "min": 0,
+      "mean": 0.0,
+      "max": 0
+     },
+     "svbk": {
+      "count": 8,
+      "min": 1,
+      "mean": 1.0,
+      "max": 1
+     }
+    },
+    "select": {
+     "instructions": {
+      "count": 16,
+      "min": 20,
+      "mean": 66.5,
+      "max": 113
+     },
+     "bank6_bytes": {
+      "count": 16,
+      "min": 0,
+      "mean": 0.0,
+      "max": 0
+     },
+     "pool_writes": {
+      "count": 16,
+      "min": 0,
+      "mean": 0.0,
+      "max": 0
+     },
+     "svbk": {
+      "count": 16,
+      "min": 0,
+      "mean": 0.0,
+      "max": 0
+     }
+    },
+    "dispatch": {
+     "instructions": {
+      "count": 0
+     },
+     "bank6_bytes": {
+      "count": 0
+     },
+     "pool_writes": {
+      "count": 0
+     },
+     "svbk": {
+      "count": 0
+     },
+     "excluding_save_restore": {
+      "count": 0
+     }
+    }
+   },
+   "output": "cycleok",
+   "passed": true
+  },
+  "nap": {
+   "instructions": 56020,
+   "kernel_instructions": 55977,
+   "svbk_writes": 26,
+   "context_bank_bytes": 603,
+   "proc_yield_calls": 0,
+   "stack_bytes": 36,
+   "timer_isr_instructions_at_4th_yield": null,
+   "yield_round_trip": {
+    "count": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "ops": {
+    "save": {
+     "instructions": {
+      "count": 2,
+      "min": 219,
+      "mean": 219.0,
+      "max": 219
+     },
+     "bank6_bytes": {
+      "count": 2,
+      "min": 24,
+      "mean": 24.0,
+      "max": 24
+     },
+     "pool_writes": {
+      "count": 2,
+      "min": 24,
+      "mean": 24.0,
+      "max": 24
+     },
+     "svbk": {
+      "count": 2,
+      "min": 1,
+      "mean": 1.0,
+      "max": 1
+     },
+     "live_stack_bytes": {
+      "count": 2,
+      "min": 22,
+      "mean": 22.0,
+      "max": 22
+     }
+    },
+    "restore": {
+     "instructions": {
+      "count": 2,
+      "min": 220,
+      "mean": 220.0,
+      "max": 220
+     },
+     "bank6_bytes": {
+      "count": 2,
+      "min": 24,
+      "mean": 24.0,
+      "max": 24
+     },
+     "pool_writes": {
+      "count": 2,
+      "min": 0,
+      "mean": 0.0,
+      "max": 0
+     },
+     "svbk": {
+      "count": 2,
+      "min": 1,
+      "mean": 1.0,
+      "max": 1
+     }
+    },
+    "select": {
+     "instructions": {
+      "count": 2,
+      "min": 20,
+      "mean": 66.5,
+      "max": 113
+     },
+     "bank6_bytes": {
+      "count": 2,
+      "min": 0,
+      "mean": 0.0,
+      "max": 0
+     },
+     "pool_writes": {
+      "count": 2,
+      "min": 0,
+      "mean": 0.0,
+      "max": 0
+     },
+     "svbk": {
+      "count": 2,
+      "min": 0,
+      "mean": 0.0,
+      "max": 0
+     }
+    },
+    "dispatch": {
+     "instructions": {
+      "count": 0
+     },
+     "bank6_bytes": {
+      "count": 0
+     },
+     "pool_writes": {
+      "count": 0
+     },
+     "svbk": {
+      "count": 0
+     },
+     "excluding_save_restore": {
+      "count": 0
+     }
+    }
+   },
+   "output": "napok",
+   "passed": true
+  },
+  "nine": {
+   "instructions": 1434011,
+   "kernel_instructions": 1415478,
+   "svbk_writes": 950,
+   "context_bank_bytes": 64638,
+   "proc_yield_calls": 288,
+   "stack_bytes": 180,
+   "timer_isr_instructions_at_4th_yield": 118,
+   "yield_round_trip": {
+    "count": 288,
+    "mean": 4026.3,
+    "min": 2925,
+    "max": 4516
+   },
+   "ops": {
+    "save": {
+     "instructions": {
+      "count": 289,
+      "min": 203,
+      "mean": 762.9,
+      "max": 1451
+     },
+     "bank6_bytes": {
+      "count": 289,
+      "min": 22,
+      "mean": 92.0,
+      "max": 178
+     },
+     "pool_writes": {
+      "count": 289,
+      "min": 22,
+      "mean": 92.0,
+      "max": 178
+     },
+     "svbk": {
+      "count": 289,
+      "min": 1,
+      "mean": 1.0,
+      "max": 1
+     },
+     "live_stack_bytes": {
+      "count": 289,
+      "min": 20,
+      "mean": 90.0,
+      "max": 176
+     }
+    },
+    "restore": {
+     "instructions": {
+      "count": 289,
+      "min": 204,
+      "mean": 763.9,
+      "max": 1452
+     },
+     "bank6_bytes": {
+      "count": 289,
+      "min": 22,
+      "mean": 92.0,
+      "max": 178
+     },
+     "pool_writes": {
+      "count": 289,
+      "min": 0,
+      "mean": 0.0,
+      "max": 0
+     },
+     "svbk": {
+      "count": 289,
+      "min": 1,
+      "mean": 1.0,
+      "max": 1
+     }
+    },
+    "select": {
+     "instructions": {
+      "count": 297,
+      "min": 20,
+      "mean": 20.2,
+      "max": 22
+     },
+     "bank6_bytes": {
+      "count": 297,
+      "min": 0,
+      "mean": 0.0,
+      "max": 0
+     },
+     "pool_writes": {
+      "count": 297,
+      "min": 0,
+      "mean": 0.0,
+      "max": 0
+     },
+     "svbk": {
+      "count": 297,
+      "min": 0,
+      "mean": 0.0,
+      "max": 0
+     }
+    },
+    "dispatch": {
+     "instructions": {
+      "count": 281,
+      "min": 2870,
+      "mean": 3975.3,
+      "max": 4120
+     },
+     "bank6_bytes": {
+      "count": 281,
+      "min": 80,
+      "mean": 218.0,
+      "max": 236
+     },
+     "pool_writes": {
+      "count": 281,
+      "min": 22,
+      "mean": 92.3,
+      "max": 178
+     },
+     "svbk": {
+      "count": 281,
+      "min": 3,
+      "mean": 3.0,
+      "max": 3
+     },
+     "excluding_save_restore": {
+      "count": 281,
+      "min": 2447,
+      "mean": 2448.2,
+      "max": 2474
+     }
+    }
+   },
+   "output": "nineok",
+   "passed": true
+  },
+  "frames": {
+   "ring_frames_start_to_output": 27,
+   "cycle_frames_start_to_output": 20,
+   "nap_frames_start_to_output": 11,
+   "nine_frames_start_to_output": 159
+  },
+  "rom": {
+   "fixed": {
+    "used": 14144,
+    "free": 1904
+   },
+   "mapped": {
+    "used": 14353,
+    "free": 2031
+   }
+  },
+  "rom_sha256": "57349b7682c879b6f2343c4a8de47c4af244c89150513ccbb472ef49d06d03d2",
+  "layout": {
+   "fixed": {
+    "capacity_bytes": 16048,
+    "emitted_bytes": 14144,
+    "free_bytes": 1904,
+    "gaps": [
+     {
+      "start": "0x292e",
+      "end_exclusive": "0x3000",
+      "bytes": 1746
+     },
+     {
+      "start": "0x3135",
+      "end_exclusive": "0x3140",
+      "bytes": 11
+     },
+     {
+      "start": "0x3f6d",
+      "end_exclusive": "0x4000",
+      "bytes": 147
+     }
+    ]
+   },
+   "mapped": {
+    "capacity_bytes": 16384,
+    "emitted_bytes": 14353,
+    "free_bytes": 2031,
+    "gaps": [
+     {
+      "start": "0x7811",
+      "end_exclusive": "0x8000",
+      "bytes": 2031
+     }
+    ],
+    "legacy_directory_bytes": 1873
+   }
+  },
+  "fixed_wram_table_bytes": 215
+ },
+ "m2d": {
+  "descriptors": 9,
+  "idle_prompt_timer_isr_instructions": 55,
+  "ring": {
+   "instructions": 225534,
+   "kernel_instructions": 224450,
+   "svbk_writes": 320,
+   "context_bank_bytes": 9354,
+   "proc_yield_calls": 96,
+   "stack_bytes": 44,
+   "timer_isr_instructions_at_4th_yield": 127,
+   "yield_round_trip": {
+    "count": 96,
+    "mean": 1504.8,
+    "min": 1413,
+    "max": 1738
+   },
+   "ops": {
+    "save": {
+     "instructions": {
+      "count": 97,
+      "min": 235,
+      "mean": 251.5,
+      "max": 299
+     },
+     "bank6_bytes": {
+      "count": 97,
+      "min": 26,
+      "mean": 28.1,
+      "max": 34
+     },
+     "pool_writes": {
+      "count": 97,
+      "min": 26,
+      "mean": 28.1,
+      "max": 34
+     },
+     "svbk": {
+      "count": 97,
+      "min": 1,
+      "mean": 1.0,
+      "max": 1
+     },
+     "live_stack_bytes": {
+      "count": 97,
+      "min": 24,
+      "mean": 26.1,
+      "max": 32
+     }
+    },
+    "restore": {
+     "instructions": {
+      "count": 97,
+      "min": 236,
+      "mean": 252.5,
+      "max": 300
+     },
+     "bank6_bytes": {
+      "count": 97,
+      "min": 26,
+      "mean": 28.1,
+      "max": 34
+     },
+     "pool_writes": {
+      "count": 97,
+      "min": 0,
+      "mean": 0.0,
+      "max": 0
+     },
+     "svbk": {
+      "count": 97,
+      "min": 1,
+      "mean": 1.0,
+      "max": 1
+     }
+    },
+    "select": {
+     "instructions": {
+      "count": 99,
+      "min": 20,
+      "mean": 46.7,
+      "max": 100
+     },
+     "bank6_bytes": {
+      "count": 99,
+      "min": 0,
+      "mean": 0.0,
+      "max": 0
+     },
+     "pool_writes": {
+      "count": 99,
+      "min": 0,
+      "mean": 0.0,
+      "max": 0
+     },
+     "svbk": {
+      "count": 99,
+      "min": 0,
+      "mean": 0.0,
+      "max": 0
+     }
+    },
+    "dispatch": {
+     "instructions": {
+      "count": 95,
+      "min": 1350,
+      "mean": 1410.5,
+      "max": 1482
+     },
+     "bank6_bytes": {
+      "count": 95,
+      "min": 86,
+      "mean": 90.1,
+      "max": 94
+     },
+     "pool_writes": {
+      "count": 95,
+      "min": 26,
+      "mean": 28.0,
+      "max": 34
+     },
+     "svbk": {
+      "count": 95,
+      "min": 3,
+      "mean": 3.0,
+      "max": 3
+     },
+     "excluding_save_restore": {
+      "count": 95,
+      "min": 879,
+      "mean": 906.9,
+      "max": 963
+     }
+    }
+   },
+   "output": "ringok",
+   "passed": true
+  },
+  "cycle": {
+   "instructions": 153858,
+   "kernel_instructions": 153625,
+   "svbk_writes": 107,
+   "context_bank_bytes": 2365,
+   "proc_yield_calls": 0,
+   "stack_bytes": 38,
+   "timer_isr_instructions_at_4th_yield": null,
+   "yield_round_trip": {
+    "count": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "ops": {
+    "save": {
+     "instructions": {
+      "count": 8,
+      "min": 251,
+      "mean": 251.0,
+      "max": 251
+     },
+     "bank6_bytes": {
+      "count": 8,
+      "min": 28,
+      "mean": 28.0,
+      "max": 28
+     },
+     "pool_writes": {
+      "count": 8,
+      "min": 28,
+      "mean": 28.0,
+      "max": 28
+     },
+     "svbk": {
+      "count": 8,
+      "min": 1,
+      "mean": 1.0,
+      "max": 1
+     },
+     "live_stack_bytes": {
+      "count": 8,
+      "min": 26,
+      "mean": 26.0,
+      "max": 26
+     }
+    },
+    "restore": {
+     "instructions": {
+      "count": 8,
+      "min": 252,
+      "mean": 252.0,
+      "max": 252
+     },
+     "bank6_bytes": {
+      "count": 8,
+      "min": 28,
+      "mean": 28.0,
+      "max": 28
+     },
+     "pool_writes": {
+      "count": 8,
+      "min": 0,
+      "mean": 0.0,
+      "max": 0
+     },
+     "svbk": {
+      "count": 8,
+      "min": 1,
+      "mean": 1.0,
+      "max": 1
+     }
+    },
+    "select": {
+     "instructions": {
+      "count": 16,
+      "min": 20,
+      "mean": 66.5,
+      "max": 113
+     },
+     "bank6_bytes": {
+      "count": 16,
+      "min": 0,
+      "mean": 0.0,
+      "max": 0
+     },
+     "pool_writes": {
+      "count": 16,
+      "min": 0,
+      "mean": 0.0,
+      "max": 0
+     },
+     "svbk": {
+      "count": 16,
+      "min": 0,
+      "mean": 0.0,
+      "max": 0
+     }
+    },
+    "dispatch": {
+     "instructions": {
+      "count": 0
+     },
+     "bank6_bytes": {
+      "count": 0
+     },
+     "pool_writes": {
+      "count": 0
+     },
+     "svbk": {
+      "count": 0
+     },
+     "excluding_save_restore": {
+      "count": 0
+     }
+    }
+   },
+   "output": "cycleok",
+   "passed": true
+  },
+  "nap": {
+   "instructions": 56227,
+   "kernel_instructions": 56184,
+   "svbk_writes": 26,
+   "context_bank_bytes": 611,
+   "proc_yield_calls": 0,
+   "stack_bytes": 36,
+   "timer_isr_instructions_at_4th_yield": null,
+   "yield_round_trip": {
+    "count": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "ops": {
+    "save": {
+     "instructions": {
+      "count": 2,
+      "min": 235,
+      "mean": 235.0,
+      "max": 235
+     },
+     "bank6_bytes": {
+      "count": 2,
+      "min": 26,
+      "mean": 26.0,
+      "max": 26
+     },
+     "pool_writes": {
+      "count": 2,
+      "min": 26,
+      "mean": 26.0,
+      "max": 26
+     },
+     "svbk": {
+      "count": 2,
+      "min": 1,
+      "mean": 1.0,
+      "max": 1
+     },
+     "live_stack_bytes": {
+      "count": 2,
+      "min": 24,
+      "mean": 24.0,
+      "max": 24
+     }
+    },
+    "restore": {
+     "instructions": {
+      "count": 2,
+      "min": 236,
+      "mean": 236.0,
+      "max": 236
+     },
+     "bank6_bytes": {
+      "count": 2,
+      "min": 26,
+      "mean": 26.0,
+      "max": 26
+     },
+     "pool_writes": {
+      "count": 2,
+      "min": 0,
+      "mean": 0.0,
+      "max": 0
+     },
+     "svbk": {
+      "count": 2,
+      "min": 1,
+      "mean": 1.0,
+      "max": 1
+     }
+    },
+    "select": {
+     "instructions": {
+      "count": 2,
+      "min": 20,
+      "mean": 66.5,
+      "max": 113
+     },
+     "bank6_bytes": {
+      "count": 2,
+      "min": 0,
+      "mean": 0.0,
+      "max": 0
+     },
+     "pool_writes": {
+      "count": 2,
+      "min": 0,
+      "mean": 0.0,
+      "max": 0
+     },
+     "svbk": {
+      "count": 2,
+      "min": 0,
+      "mean": 0.0,
+      "max": 0
+     }
+    },
+    "dispatch": {
+     "instructions": {
+      "count": 0
+     },
+     "bank6_bytes": {
+      "count": 0
+     },
+     "pool_writes": {
+      "count": 0
+     },
+     "svbk": {
+      "count": 0
+     },
+     "excluding_save_restore": {
+      "count": 0
+     }
+    }
+   },
+   "output": "napok",
+   "passed": true
+  },
+  "nine": {
+   "instructions": 1452117,
+   "kernel_instructions": 1433584,
+   "svbk_writes": 950,
+   "context_bank_bytes": 65794,
+   "proc_yield_calls": 288,
+   "stack_bytes": 182,
+   "timer_isr_instructions_at_4th_yield": 127,
+   "yield_round_trip": {
+    "count": 288,
+    "mean": 4087.3,
+    "min": 2987,
+    "max": 4548
+   },
+   "ops": {
+    "save": {
+     "instructions": {
+      "count": 289,
+      "min": 219,
+      "mean": 778.9,
+      "max": 1467
+     },
+     "bank6_bytes": {
+      "count": 289,
+      "min": 24,
+      "mean": 94.0,
+      "max": 180
+     },
+     "pool_writes": {
+      "count": 289,
+      "min": 24,
+      "mean": 94.0,
+      "max": 180
+     },
+     "svbk": {
+      "count": 289,
+      "min": 1,
+      "mean": 1.0,
+      "max": 1
+     },
+     "live_stack_bytes": {
+      "count": 289,
+      "min": 22,
+      "mean": 92.0,
+      "max": 178
+     }
+    },
+    "restore": {
+     "instructions": {
+      "count": 289,
+      "min": 220,
+      "mean": 779.9,
+      "max": 1468
+     },
+     "bank6_bytes": {
+      "count": 289,
+      "min": 24,
+      "mean": 94.0,
+      "max": 180
+     },
+     "pool_writes": {
+      "count": 289,
+      "min": 0,
+      "mean": 0.0,
+      "max": 0
+     },
+     "svbk": {
+      "count": 289,
+      "min": 1,
+      "mean": 1.0,
+      "max": 1
+     }
+    },
+    "select": {
+     "instructions": {
+      "count": 297,
+      "min": 20,
+      "mean": 20.2,
+      "max": 22
+     },
+     "bank6_bytes": {
+      "count": 297,
+      "min": 0,
+      "mean": 0.0,
+      "max": 0
+     },
+     "pool_writes": {
+      "count": 297,
+      "min": 0,
+      "mean": 0.0,
+      "max": 0
+     },
+     "svbk": {
+      "count": 297,
+      "min": 0,
+      "mean": 0.0,
+      "max": 0
+     }
+    },
+    "dispatch": {
+     "instructions": {
+      "count": 281,
+      "min": 2924,
+      "mean": 4029.3,
+      "max": 4174
+     },
+     "bank6_bytes": {
+      "count": 281,
+      "min": 84,
+      "mean": 222.0,
+      "max": 240
+     },
+     "pool_writes": {
+      "count": 281,
+      "min": 24,
+      "mean": 94.3,
+      "max": 180
+     },
+     "svbk": {
+      "count": 281,
+      "min": 3,
+      "mean": 3.0,
+      "max": 3
+     },
+     "excluding_save_restore": {
+      "count": 281,
+      "min": 2469,
+      "mean": 2470.2,
+      "max": 2496
+     }
+    }
+   },
+   "output": "nineok",
+   "passed": true
+  },
+  "frames": {
+   "ring_frames_start_to_output": 27,
+   "cycle_frames_start_to_output": 20,
+   "nap_frames_start_to_output": 11,
+   "nine_frames_start_to_output": 161
+  },
+  "rom": {
+   "fixed": {
+    "used": 14397,
+    "free": 1651
+   },
+   "mapped": {
+    "used": 14434,
+    "free": 1950
+   }
+  },
+  "rom_sha256": "9dddd66c516769b42b5ca7fdef1c2148241c591435cda9885425b99078715c49",
+  "layout": {
+   "fixed": {
+    "capacity_bytes": 16048,
+    "emitted_bytes": 14397,
+    "free_bytes": 1651,
+    "gaps": [
+     {
+      "start": "0x2a17",
+      "end_exclusive": "0x3000",
+      "bytes": 1513
+     },
+     {
+      "start": "0x3138",
+      "end_exclusive": "0x3140",
+      "bytes": 8
+     },
+     {
+      "start": "0x3f7e",
+      "end_exclusive": "0x4000",
+      "bytes": 130
+     }
+    ]
+   },
+   "mapped": {
+    "capacity_bytes": 16384,
+    "emitted_bytes": 14434,
+    "free_bytes": 1950,
+    "gaps": [
+     {
+      "start": "0x7862",
+      "end_exclusive": "0x8000",
+      "bytes": 1950
+     }
+    ],
+    "legacy_directory_bytes": 1873
+   }
+  },
+  "fixed_wram_table_bytes": 218
+ },
+ "m2d_preemptive": {
+  "pmix_1499": {
+   "tick": {
+    "count": 1034,
+    "min": 127,
+    "mean": 150.6,
+    "max": 238
+   },
+   "dispatch": {
+    "count": 327,
+    "min": 1405,
+    "mean": 2906.9,
+    "max": 5013
+   },
+   "kick_dispatch": {
+    "count": 1,
+    "min": 3102,
+    "mean": 3102.0,
+    "max": 3102
+   },
+   "kick_decline": {
+    "count": 0
+   },
+   "quantum": {
+    "count": 327,
+    "min": 614,
+    "mean": 3598.8,
+    "max": 195519
+   },
+   "wake_instructions": {
+    "count": 1,
+    "min": 36113,
+    "mean": 36113.0,
+    "max": 36113
+   },
+   "wake_ticks": {
+    "count": 1,
+    "min": 15,
+    "mean": 15.0,
+    "max": 15
+   },
+   "irq_stack_tick": {
+    "count": 1034,
+    "min": 6,
+    "mean": 6.0,
+    "max": 6
+   },
+   "irq_stack_dispatch": {
+    "count": 327,
+    "min": 6,
+    "mean": 10.0,
+    "max": 10
+   },
+   "bank6_bytes": {
+    "count": 327,
+    "min": 78,
+    "mean": 143.2,
+    "max": 391
+   },
+   "svbk_writes": {
+    "count": 327,
+    "min": 3,
+    "mean": 3.0,
+    "max": 4
+   },
+   "mapper_writes": {
+    "count": 327,
+    "min": 0,
+    "mean": 0.0,
+    "max": 0
+   },
+   "instructions": 2674967,
+   "ticks": 1360,
+   "dispatches": 327,
+   "kicks": 1,
+   "period": 1499
+  },
+  "pmix_4999": {
+   "tick": {
+    "count": 255,
+    "min": 127,
+    "mean": 149.8,
+    "max": 220
+   },
+   "dispatch": {
+    "count": 110,
+    "min": 1405,
+    "mean": 3031.9,
+    "max": 4516
+   },
+   "kick_dispatch": {
+    "count": 1,
+    "min": 2797,
+    "mean": 2797.0,
+    "max": 2797
+   },
+   "kick_decline": {
+    "count": 0
+   },
+   "quantum": {
+    "count": 110,
+    "min": 3176,
+    "mean": 9202.9,
+    "max": 221067
+   },
+   "wake_instructions": {
+    "count": 1,
+    "min": 163322,
+    "mean": 163322.0,
+    "max": 163322
+   },
+   "wake_ticks": {
+    "count": 1,
+    "min": 32,
+    "mean": 32.0,
+    "max": 32
+   },
+   "irq_stack_tick": {
+    "count": 255,
+    "min": 6,
+    "mean": 6.0,
+    "max": 6
+   },
+   "irq_stack_dispatch": {
+    "count": 110,
+    "min": 6,
+    "mean": 10.0,
+    "max": 10
+   },
+   "bank6_bytes": {
+    "count": 110,
+    "min": 78,
+    "mean": 137.5,
+    "max": 283
+   },
+   "svbk_writes": {
+    "count": 110,
+    "min": 3,
+    "mean": 3.0,
+    "max": 4
+   },
+   "mapper_writes": {
+    "count": 110,
+    "min": 0,
+    "mean": 0.0,
+    "max": 0
+   },
+   "instructions": 2067020,
+   "ticks": 364,
+   "dispatches": 110,
+   "kicks": 1,
+   "period": 4999
+  },
+  "pnap_1499": {
+   "tick": {
+    "count": 71,
+    "min": 127,
+    "mean": 149.9,
+    "max": 222
+   },
+   "dispatch": {
+    "count": 18,
+    "min": 1587,
+    "mean": 1613.5,
+    "max": 1848
+   },
+   "kick_dispatch": {
+    "count": 0
+   },
+   "kick_decline": {
+    "count": 0
+   },
+   "quantum": {
+    "count": 18,
+    "min": 1161,
+    "mean": 4281.4,
+    "max": 27966
+   },
+   "wake_instructions": {
+    "count": 16,
+    "min": 4395,
+    "mean": 4475.6,
+    "max": 5685
+   },
+   "wake_ticks": {
+    "count": 16,
+    "min": 3,
+    "mean": 3.1,
+    "max": 4
+   },
+   "irq_stack_tick": {
+    "count": 71,
+    "min": 6,
+    "mean": 6.0,
+    "max": 6
+   },
+   "irq_stack_dispatch": {
+    "count": 18,
+    "min": 10,
+    "mean": 10.0,
+    "max": 10
+   },
+   "bank6_bytes": {
+    "count": 18,
+    "min": 84,
+    "mean": 87.8,
+    "max": 120
+   },
+   "svbk_writes": {
+    "count": 18,
+    "min": 3,
+    "mean": 3.1,
+    "max": 4
+   },
+   "mapper_writes": {
+    "count": 18,
+    "min": 0,
+    "mean": 0.0,
+    "max": 0
+   },
+   "instructions": 252434,
+   "ticks": 89,
+   "dispatches": 18,
+   "kicks": 0,
+   "period": 1499
+  },
+  "pnap_4999": {
+   "tick": {
+    "count": 23,
+    "min": 127,
+    "mean": 157.2,
+    "max": 220
+   },
+   "dispatch": {
+    "count": 17,
+    "min": 1585,
+    "mean": 1600.9,
+    "max": 1856
+   },
+   "kick_dispatch": {
+    "count": 0
+   },
+   "kick_decline": {
+    "count": 0
+   },
+   "quantum": {
+    "count": 17,
+    "min": 6899,
+    "mean": 7157.7,
+    "max": 7487
+   },
+   "wake_instructions": {
+    "count": 16,
+    "min": 6507,
+    "mean": 6507.0,
+    "max": 6507
+   },
+   "wake_ticks": {
+    "count": 16,
+    "min": 1,
+    "mean": 1.0,
+    "max": 1
+   },
+   "irq_stack_tick": {
+    "count": 23,
+    "min": 6,
+    "mean": 6.0,
+    "max": 6
+   },
+   "irq_stack_dispatch": {
+    "count": 17,
+    "min": 10,
+    "mean": 10.0,
+    "max": 10
+   },
+   "bank6_bytes": {
+    "count": 17,
+    "min": 84,
+    "mean": 85.9,
+    "max": 116
+   },
+   "svbk_writes": {
+    "count": 17,
+    "min": 3,
+    "mean": 3.1,
+    "max": 4
+   },
+   "mapper_writes": {
+    "count": 17,
+    "min": 0,
+    "mean": 0.0,
+    "max": 0
+   },
+   "instructions": 318718,
+   "ticks": 40,
+   "dispatches": 17,
+   "kicks": 0,
+   "period": 4999
+  }
+ },
+ "pyboy_spin": {
+  "m2c3-128k": {
+   "spin_started": false,
+   "current_pid": 2,
+   "live_pids": [
+    1,
+    2
+   ],
+   "spinner_ticks_while_frozen": 64,
+   "frozen": true
+  },
+  "m2c3-32k": {
+   "spin_started": false,
+   "current_pid": 2,
+   "live_pids": [
+    1,
+    2
+   ],
+   "spinner_ticks_while_frozen": 64,
+   "frozen": true
+  },
+  "m2d-128k": {
+   "spin_started": true,
+   "echo_frames": 0,
+   "spin_ticks": 2323,
+   "worker_turns_240_frames": 9,
+   "echo_frames_after": 0,
+   "passed": true
+  },
+  "m2d-32k": {
+   "spin_started": true,
+   "echo_frames": 0,
+   "spin_ticks": 2323,
+   "worker_turns_240_frames": 9,
+   "echo_frames_after": 0,
+   "passed": true
+  }
+ }
+}

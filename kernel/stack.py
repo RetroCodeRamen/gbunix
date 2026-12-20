@@ -6,8 +6,14 @@ from kernel import proctable as T
 
 BASE = 0xcf00
 GUARD = 4
-IRQ = 6                   # hardware PC, AF and HL
-REGS = 6                  # BC, DE and HL at yield
+IRQ = 6                   # hardware PC, AF and HL (every timer tick)
+REGS = 8                  # AF, HL, BC, DE above the return PC of a saved context
+# M2d unified context frame, cooperative or preempted, from the top:
+# [PC][AF][HL][BC][DE]. A timer tick pushes PC, AF and HL (IRQ); preemption
+# then adds BC and DE (PREEMPT bytes in all), only after checking that the
+# saved SP stays at or above GUARD+IRQ.
+PREEMPT = IRQ + 4
+QUANTUM = 2               # ticks per dispatch before preemption is due
 PAINT = 0xa5
 
 def build_stack_fixed(g):

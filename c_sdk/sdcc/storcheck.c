@@ -48,6 +48,8 @@ static void show(unsigned char page){
 }
 static void raw(void){
  unsigned char i,v,e;
+ /* Raw mapper use must not be preempted (M2d): IME off until bank 0. */
+ __asm__("di");
  for(i=0;i<banks;i++){SEL=i;orig[i]=LO;orig[16+i]=HI;}
  for(i=0;i<banks;i++){SEL=i;LO=0x50+i;HI=0xa0+i;}
  for(i=0;i<banks;i++){
@@ -56,7 +58,7 @@ static void raw(void){
  }
  for(i=0;i<banks;i++){SEL=i;LO=orig[i];HI=orig[16+i];}
  for(i=0;i<banks;i++){SEL=i;if(LO!=orig[i]||HI!=orig[16+i])restoreerr=1;}
- SEL=0;
+ SEL=0;__asm__("ei");
 }
 /* Separate raw failure record retained while filesystem runs. */
 static unsigned int rawaddr,rawexp,rawgot;

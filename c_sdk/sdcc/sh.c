@@ -84,11 +84,11 @@ static int run(void){
         if(gb_raw_resolve(in)==gb_raw_resolve("/dev/zero"))goto fail;
         r=gb_raw_open(in);if(r<0)goto fail;
     }
-    /* No yield until both images have validated and descriptors are bound. */
+    /* Staged children cannot execute until stream_bind commits their routes. */
     if(right){
-        a=spawn_writer(path[0],arg[0]);if(a<0)goto fail;
+        a=spawn_stage(path[0],arg[0],0);if(a<0)goto fail;
     }
-    b=spawn_fg(path[right!=0],arg[right!=0]);if(b<0)goto fail;
+    b=(right||in||out)?spawn_stage(path[right!=0],arg[right!=0],1):spawn_fg(path[0],arg[0]);if(b<0)goto fail;
     if(out){
         id=gb_raw_resolve(out);
         if(id>=0 && (id==script_id || (in && id==gb_raw_resolve(in)) ||

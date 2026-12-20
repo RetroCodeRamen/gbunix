@@ -16,7 +16,7 @@ from kernel.state import (GROUP_ACTIVE, CURRENT_PID, BACKGROUND_ACTIVE, FOREGROU
 from kernel import proctable as T
 from kernel.proctable import (NDESC, STATE, SLEEP, SPL, EXIT, MAIL, FULL, PARENTS, WAIT, BANK, FLAGS,
     TURN, TICK, PID as DPID, GEN, NEXT_PID, BIRTH, EPOCH, POOL_BANKS, PID_MAX,
-    XBASE, XLAST, LHDR, LBASE, LTGT, F_USED, F_DYN, F_OWNED, F_FG, S_NEW)
+    XBASE, XLAST, LHDR, LBASE, LTGT, F_USED, F_DYN, F_OWNED, F_FG, S_NEW, S_STAGED)
 NO_DESC = 0xfffd
 NO_BANK = 0xfffc   # -4: not enough free pool memory in total
 NO_SPAN = 0xfffb   # -5: enough free bytes, but no contiguous span (fragmented)
@@ -35,7 +35,9 @@ def build_spawn(g):
  # Resolve/open and copy arguments before changing the caller bank.
  label('sd_spawn');zero();put(SPAWN_MODE);put(LAUNCH_ARGS);get(CURRENT_PID);cp(1);jnz('sd_fail');jp('spawn_select')
  label('sd_spawn_writer');call('terminal_owner');jc('sd_fail');zero();put(SPAWN_MODE);jp('spawn_args')
- label('sd_spawn_fg');call('terminal_owner');jc('sd_fail');ld(1);put(SPAWN_MODE)
+ label('sd_spawn_fg');call('terminal_owner');jc('sd_fail');ld(1);put(SPAWN_MODE);jp('spawn_args')
+ # Stage a writer (0) or foreground (1) without making it runnable.
+ label('sd_spawn_stage');call('terminal_owner');jc('sd_fail');hl(6);emit(0x39,0x2a,0x47,0x7e,0xb7);jnz('sd_fail');emit(0x78);cp(2);jnc('sd_fail');emit(0xf6,2);put(SPAWN_MODE)
  label('spawn_args');hl(4);emit(0x39,0x2a,0x66,0x6f);de(LAUNCH_ARGS);emit(0x06,38)
  label('spawn_arg_copy');emit(0x2a,0x12,0x13,0xb7);jz('spawn_select');emit(0x05);jnz('spawn_arg_copy');jp('sd_fail')
  # Descriptor: never in use, or exited with nobody owed its status.
@@ -54,7 +56,7 @@ def build_spawn(g):
   get(HEAD+i);cp(v);jnz('spawn_bad')
  get(HEAD+3);cp(4);jz('spawn_version_ok');cp(5);jnz('spawn_bad');label('spawn_version_ok')
  # Single bank; kind 0/1, or 3 (leader) only for a foreground spawn.
- get(HEAD+6);emit(0xb7);jnz('spawn_bad');get(HEAD+7);emit(0xe6,3);cp(2);jc('spawn_flags_ok');cp(3);jnz('spawn_bad');get(SPAWN_MODE);emit(0xb7);jz('spawn_bad');label('spawn_flags_ok')
+ get(HEAD+6);emit(0xb7);jnz('spawn_bad');get(HEAD+7);emit(0xe6,3);cp(2);jc('spawn_flags_ok');cp(3);jnz('spawn_bad');get(SPAWN_MODE);emit(0xe6,1);jz('spawn_bad');label('spawn_flags_ok')
  get(HEAD+5);cp(16);jc('spawn_len');jnz('spawn_bad');get(HEAD+4);emit(0xb7);jnz('spawn_bad')
  label('spawn_len');get(HEAD+4);put(LEFT);emit(0x47);get(HEAD+5);put(LEFT+1);emit(0xb0);jz('spawn_bad')
  get(HEAD+3);cp(4);jnz('spawn_header5');get(HEAD+7);cp(4);jnc('spawn_bad');jp('spawn_header_ok');label('spawn_header5');get(HEAD+4);emit(0x5f);get(HEAD+5);emit(0x57);get(HEAD+7);emit(0x47);get(FD);call('gbx_header2');jc('spawn_bad');label('spawn_header_ok')
@@ -85,7 +87,7 @@ def build_spawn(g):
  # Persistent-shell background jobs have no waiter.
  get(BACKGROUND_ACTIVE);emit(0xb7);jz('spawn_parent');get(FOREGROUND_ATTACHED);emit(0xb7);jnz('spawn_parent');get(CURRENT_PID);cp(1);jnz('spawn_parent');emit(0x06,0)
  label('spawn_parent');get(SDESC);at(PARENTS);emit(0x70);ld(F_USED|F_DYN);emit(0x4f,0x78,0xb7);jz('spawn_unowned');emit(0x79,0xf6,F_OWNED,0x4f)
- label('spawn_unowned');get(SPAWN_MODE);emit(0xb7);jz('spawn_no_fg');emit(0x79,0xf6,F_FG,0x4f,0xc5)
+ label('spawn_unowned');get(SPAWN_MODE);emit(0xe6,1);jz('spawn_no_fg');emit(0x79,0xf6,F_FG,0x4f,0xc5)
  get(SDESC);emit(0x3c);put(TERMINAL_PID);call('gfx_console');call('stdin_reset');emit(0xc1)
  label('spawn_no_fg');emit(0xf3);get(SDESC);at(FLAGS);emit(0x71)
  for arr in (EXIT,SPL,MAIL,FULL,SLEEP,WAIT):
@@ -94,13 +96,13 @@ def build_spawn(g):
   get(SDESC);at2(arr);emit(0xaf,0x22,0x77)
  get(SDESC);call('birth_take');get(SBANK);emit(0x47);get(SDESC);at(BANK);emit(0x70)
  get(SDESC);at(XBASE);get(SSTART);emit(0x77,0x47);get(SDESC);at(XLAST);get(SSPAN);emit(0x80,0x77)
- call('pid_alloc');get(SDESC);at2(DPID);emit(0x73,0x23,0x72);get(SDESC);at(STATE);emit(0x36,S_NEW)
+ call('pid_alloc');get(SDESC);at2(DPID);emit(0x73,0x23,0x72);get(SDESC);at(STATE);get(SPAWN_MODE);emit(0xe6,2);ld(S_NEW);jz('spawn_publish_state');ld(S_STAGED);label('spawn_publish_state');emit(0x77)
  hl(EPOCH);emit(0x34);jnz('spawn_done');emit(0x23,0x34)
  label('spawn_done');emit(0xfb);ret()
  label('spawn_bad');call('resource_restore');get(FD);emit(0x47);call('sys_close');jp('sd_fail')
 
  # Foreground launch distinguishes an unresolved path without a second lookup.
- label('spawn_notfound');get(SPAWN_MODE);emit(0xb7);jz('sd_fail');de(0xfffe);ret()
+ label('spawn_notfound');get(SPAWN_MODE);emit(0xe6,1);jz('sd_fail');de(0xfffe);ret()
 
 
 def build_spawn_identity(g):

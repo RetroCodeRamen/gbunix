@@ -17,6 +17,7 @@ assert T.STACKS & 255 == 0 and T.STACK_PAGE == 256
 assert (T.STACKS >> 8) + T.NDESC <= 0xe0
 assert GUARD + IRQ >= T.STACK_HEADER and T.STACK_MIN_SP == GUARD + IRQ
 assert T.STACK_MAX_SP == 254 - REGS
+assert REGS == 8  # [AF][HL][BC][DE] above the saved PC (unified frame)
 
 
 def build_contexts(g):

@@ -66,9 +66,16 @@ class Table:
     # physical memory
     def bank_owner(self, bank):
         """(descriptor, is_lease) or None for a pool bank."""
-        v = self.m[T.BANKOWN + bank - T.POOL_BANKS[0]]
-        if not v: return None
-        return (v & 0x7f) - 1, bool(v & T.LEASE)
+        v = self.m[T.LEASES + bank - T.POOL_BANKS[0]]
+        if v: return (v & 0x7f) - 1, True
+        owners = self.extent_owners(bank)
+        return (owners[0], False) if owners else None
+
+    def extent_owners(self, bank):
+        return [d for d in self.live() if self.bank(d) == bank]
+
+    def extent(self, d):
+        return (self.m[T.XBASE+d]*T.GRANULE, (self.m[T.XLAST+d]+1)*T.GRANULE)
     def bank_owners(self):
         return {b: self.bank_owner(b) for b in T.POOL_BANKS}
     def free_banks(self):

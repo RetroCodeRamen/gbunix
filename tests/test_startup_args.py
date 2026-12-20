@@ -49,6 +49,10 @@ def wget(c, bank, addr, n):
 
 def call(c, which, buf, bank=1):
     """SDCC call(0): push buf, push which, CALL 312F. Returns (DE, steps, depth)."""
+    # These synthetic descriptors represent full-bank legacy images.
+    for d in range(NDESC):
+        c.m[T.XBASE+d]=0
+        c.m[T.XLAST+d]=255
     c.wbank = bank
     c.rombank = 1
     c.sp = 0xcf80
@@ -166,9 +170,12 @@ def part1():
         assert read_both(c, bank=bank) == [b'r' * 37, b's' * 37]
     # Root, prelinked peer and impossible descriptors never consult bank 6.
     dyn(c, *range(NDESC))
-    for cur in (0, 1, NDESC + 1, NDESC + 4, 255):
+    for cur in (0, 1):
         c.m[CURRENT_PID] = cur
         assert read_both(c, bank=1) == [b'gsh', b'root args'], cur
+    for cur in (NDESC + 1, NDESC + 4, 255):
+        c.m[CURRENT_PID] = cur
+        assert call(c, 0, 0xd400)[0] == -1
     c.m[CURRENT_PID] = 2
     dyn(c)
     c.m[FIRST] = 0
@@ -217,7 +224,8 @@ def part1():
         c.m[GROUP_ACTIVE] = group; c.m[CURRENT_PID] = 2; dyn(c, *([1] if mask else []))
         costs[label] = [call(c, w, 0xd400, 2)[1:] for w in (0, 1)]
     for label, rows in costs.items():
-        assert all(depth <= 8 for _, depth in rows), costs
+        # Six saved-register bytes for the extent-aware range check.
+        assert all(depth <= 14 for _, depth in rows), costs
     print('service cost (instructions, stack bytes) name/args:', costs)
     return states
 
@@ -423,7 +431,7 @@ def part2(compiler):
 if __name__ == '__main__':
     states = part1()
     print('PASS: gb_startup_arg selectors, D000-DFDA buffer bounds, no stray writes, 0/37/unterminated lengths, '
-          'dynamic bank-6 sources for every descriptor, root/peer/out-of-range fallback, SVBK/ROM restore, '
+          'dynamic bank-6 sources for every descriptor, root/peer fallback, out-of-range rejection, SVBK/ROM restore, '
           f'{states} old-predicate states equivalent at entry, divergent resumed child.')
     compiler = sys.argv[1] if len(sys.argv) > 1 else 'sdcc'
     import shutil

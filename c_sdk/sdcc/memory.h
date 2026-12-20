@@ -22,8 +22,8 @@
 #define MEM_BANK4_OWNER 12
 #define MEM_STACK_PEAK 14
 #define MEM_STACK_HEADROOM 15
-/* mem_info(MEM_BANK_OWNER+b): logical PID owning WRAM bank b (0..7) as an
-   executable or workspace lease, 0 if none. Owner fields 8 and 10..12 also
+/* mem_info(MEM_BANK_OWNER+b): first executable logical PID in WRAM bank b (0..7), or lease owner,
+   0 if none. Enumerate PROC_BANK to find all co-residents. Owner fields 8 and 10..12 also
    return PIDs. */
 #define MEM_BANK_OWNER 16
 #endif

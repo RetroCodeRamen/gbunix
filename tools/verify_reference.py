@@ -20,7 +20,9 @@ for l in (ROOT/'docs/PROGRAM-CATALOG.md').read_text().splitlines():
     if len(cells)!=5 or cells[-1] not in modes:continue
     name,_,size,banks,mode=cells
     data=(ROOT/'apps'/name).read_bytes()
-    assert data[:4]==b'GBX\x04' and len(data)==int(size.replace(',','')) and data[6]+1==int(banks) and data[7]==modes[mode],name
+    from c_sdk.gbx import parse
+    image=parse(data)
+    assert len(data)==int(size.replace(',','')) and image.extra_banks+1==int(banks) and image.kind==modes[mode],name
     catalog[name]=len(data)
 assert set(catalog)=={f['name'] for f in manifest['files']}
 assert verify(rom,manifest,ROOT/'apps')==len(catalog)==64

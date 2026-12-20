@@ -1,7 +1,7 @@
 """Resident non-recursive cleanup over the descriptor table. Enter with IME off."""
 from kernel.state import TERMINAL_PID, CURRENT_PID
 from kernel import proctable as T
-from kernel.proctable import (NDESC, STATE, SLEEP, SPL, EXIT, MAIL, FULL, PARENTS, WAIT, BANK,
+from kernel.proctable import (NDESC, STATE, SLEEP, SPL, EXIT, MAIL, FULL, PARENTS, WAIT, BANK, XBASE, XLAST,
     FLAGS, EPOCH, F_DYN, F_OWNED, F_FG, S_READY)
 
 def build_lifecycle(g):
@@ -42,7 +42,7 @@ def build_lifecycle(g):
  label('release_slot');call('stream_release');call('workspace_release');emit(0xf5,0x3d,0x4f)
  for arr in (STATE,MAIL,FULL,SLEEP,SPL,WAIT):
   emit(0x79);at(arr);emit(0x36,0)
- emit(0x79,0xb7);jz('release_root_bank');at(BANK);emit(0x36,0)
+ emit(0x79,0xb7);jz('release_root_bank');at(BANK);emit(0x36,0);emit(0x79);at(XBASE);emit(0x36,0);emit(0x79);at(XLAST);emit(0x36,0)
  label('release_root_bank');emit(0x79,0xcb,0x37,0xc6,T.SAVED_FDS&255,0x6f,0x26,T.SAVED_FDS>>8)
  ld(6);ldhput(0x70);emit(0x06,16);call('patchcloseloop')
  call('resource_restore');hl(EPOCH);emit(0x34);jnz('release_epoch');emit(0x23,0x34)

@@ -102,7 +102,7 @@ static void row(struct slotview *r,unsigned char y){
     /* Exited: Z owes its status to a parent, X has none (parentless job). */
     gb_cell(y,7,!st && !proc_info(pid,PROC_PARENT)?'X':(unsigned)st<=6?state[st]:'?');
     if(mode==2){num(y,9,r->share,3);gb_cell(y,12,37);}
-    else num(y,9,proc_info(pid,mode?PROC_DISPATCHES:PROC_TICKS),5);
+    else num(y,9,proc_info(pid,mode==3?PROC_BYTES:mode?PROC_DISPATCHES:PROC_TICKS),5);
     text(y,15,r->name);
 }
 static unsigned char can_control(void){
@@ -139,24 +139,25 @@ int main(void){
         text(0,0,"GBTOP  PROCESSES");
         text(1,0,"Idle");num(1,5,idle_share,3);gb_cell(1,8,37);
         text(1,10,"Proc");num(1,15,proc_info(0,PROC_SYS_LIVE),2);gb_cell(1,17,'/');num(1,18,proc_info(0,PROC_SYS_CAPACITY),2);
-        free=0;leases=0;
-        for(i=0;i<8;++i){st=mem_info(i);if(st==MEM_FREE)++free;if(st==MEM_WORKSPACE)++leases;}
-        text(2,0,"Free KB:");num(2,8,free*4,2);text(2,11,"WS:");num(2,14,leases*4,2);
+        free=proc_info(0,PROC_SYS_FREE_BYTES)>>10;leases=0;
+        for(i=0;i<8;++i){st=mem_info(i);if(st==MEM_WORKSPACE)++leases;}
+        text(2,0,"Free KB:");num(2,8,free,2);text(2,11,"WS:");num(2,14,leases*4,2);
         /* Owner row: '*' selected process, '+' another process, '-' free,
          * 'R' kernel/context/hook. Exact owner PIDs: mem_info(16+bank). */
         text(3,0,"Banks 01234567");
         text(4,0,"Owner ");
         for(i=0;i<8;++i){
             j=mem_info(MEM_BANK_OWNER+i);
-            gb_cell(4,6+i,j==sel?'*':j>0?'+':mem_info(i)==MEM_FREE?'-':'R');
+            gb_cell(4,6+i,(j==sel||i==proc_info(sel,PROC_BANK)&&i)?'*':j>0?'+':mem_info(i)==MEM_FREE?'-':'R');
         }
-        text(5,0,mode==2?"   PID S    %  NAME":(mode?"   PID S  TURN NAME":"   PID S  TICK NAME"));
+        text(5,0,mode==2?"   PID S    %  NAME":(mode==3?"   PID S BYTES NAME":mode?"   PID S  TURN NAME":"   PID S  TICK NAME"));
         for(i=0;i<ROWS;++i)row(v+i,6+i);
         st=proc_info(sel,PROC_STATE);
         if(st==0){text(10,0,"Zombie exit");num(10,12,proc_info(sel,PROC_EXIT),3);}
         else{
             text(10,0,"PPID");num(10,5,proc_info(sel,PROC_PARENT),5);
             if(st==5){text(10,11,"Wait");num(10,15,proc_info(sel,PROC_WAITPID),5);}
+
         }
         showpath();
         if(confirm==1 && (!can_control()||confirmed!=proc_info(sel,PROC_GENERATION)))confirm=2;
@@ -164,12 +165,11 @@ int main(void){
         else if(confirm){gb_rowcolor(13,5);text(13,0,sel==1?"Restart? Ends jobs A":"Kill? A confirms");}
         else if(result>=0){text(13,0,"Run exit:");num(13,10,result,3);}
         else if(result==-2)text(13,0,"Path not found");
-        else if(result==-99)text(13,0,"* = selected");
-        else text(13,0,"Launch failed");
-        text(14,0,can_control()?(sel==1?"SELECT restart":"SELECT kill"):"Z/X/N/R/S/B/W/L");
-        text(15,0,"UP/DOWN LEFT/RIGHT");
+        else if(result!=-99)text(13,0,"Launch failed");
+        text(14,0,can_control()?(sel==1?"SELECT restart":"SELECT kill"):"Status: ZNR SBWL");
+        text(15,0,"D-pad scroll");
         text(16,0,"START mode");
-        text(17,0,"A run path B return");
+        text(17,0,"A run B return");
         gb_refresh();key=poll_key();
         if(key&GB_B)break;
         if(key&(GB_UP|GB_DOWN|GB_LEFT|GB_RIGHT)){
@@ -179,7 +179,7 @@ int main(void){
                 if(p>0)sel=p;
             }
         }
-        if(key&GB_START){if(++mode==3)mode=0;}
+        if(key&GB_START){mode=(mode+1)&3;}
         /* Arm with the generation seen now; the kernel re-checks it. */
         if((key&GB_SELECT) && can_control()){confirm=confirm==1?0:1;confirmed=proc_info(sel,PROC_GENERATION);}
         if((key&GB_A) && !(key&(GB_UP|GB_DOWN|GB_LEFT|GB_RIGHT|GB_SELECT))){

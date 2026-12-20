@@ -1,12 +1,12 @@
 # GB/UNIX native ABI — current reference
 
-**Release v0.7.4 · GBX ABI 4 · 102 fixed jump-table entries · GBUFS 10**
+**Release v0.7.4 · GBX ABI 5 (development) · 103 fixed jump-table entries · GBUFS 10**
 
 This is the original GB/UNIX ABI, not Unix/FUZIX binary compatibility. Prior alpha contracts are preserved in [ABI history](ABI-HISTORY.md). The current source, headers and tagged binary are authoritative; compatibility before 1.0 is not guaranteed.
 
 ## Calling conventions
 
-Native code executes on SM83 at normal CGB speed. CALL a fixed three-byte JP slot at 3000–3132. Raw assembly arguments are register-based; carry signals errors unless noted. File/byte operations usually return A=FF with carry set on failure, and A with carry clear on success (FF can be valid). Registers and flags are volatile unless documented. SDCC uses --sdcccall 0: stack arguments are 16-bit words, first at SP+2, result in DE, -1 denotes error unless specified. The compiler runtime supplies the bridge at D010/D020/D030 for gb_puts/gb_putc/gb_getchar. See [SDK](../c_sdk/README.md) for the public C headers.
+Native code executes on SM83 at normal CGB speed. CALL a fixed three-byte JP slot at 3000–3132. Raw assembly arguments are register-based; carry signals errors unless noted. File/byte operations usually return A=FF with carry set on failure, and A with carry clear on success (FF can be valid). Registers and flags are volatile unless documented. SDCC uses --sdcccall 0: stack arguments are 16-bit words, first at SP+2, result in DE, -1 denotes error unless specified. The GBX5 compiler runtime uses ordinary relocatable linker symbols for gb_puts/gb_putc/gb_getchar. See [SDK](../c_sdk/README.md) for the public C headers.
 
 Kernel calls expect SRAM enabled and mapped to bank zero, ROM bank 1 mapped at 4000–7FFF, a valid stack, and correct WRAM arena. Do not directly manipulate mapper or interrupt state, invoke OS calls from interrupts, or rely on pointer validation. No hardware isolation. Calls are synchronous; some block and explicitly schedule other tasks. Keep fixed stack within CF00–CFFF, including call frames and IRQ headroom. Internal bank-15 services add one return address (two bytes) and transient register saves; the fixed public ABI and calling convention are unchanged. Large buffers should be static in D000–DFFF.
 
@@ -15,17 +15,21 @@ Kernel calls expect SRAM enabled and mapped to bank zero, ROM bank 1 mapped at 4
 | Header offset | Meaning |
 |---|---|
 | 0–2 | ASCII GBX |
-| 3 | ABI byte 04 |
+| 3 | ABI byte 05 |
 | 4–5 | Payload length, little-endian 1–24576 |
 | 6 | Number of additional 4 KiB code banks (0–5) |
-| 7 | Image mode (see below) |
+| 7 | Image mode (low two bits); bit 7 indicates relocation |
+| 8–9 | Required primary-segment memory bytes, including zero-filled BSS |
+| 10–11 | Entry offset (zero in this implementation) |
+| 12–13 | Relocation record count |
+| 14–15 | Reserved (zero) |
 
-File size must equal 8 + payload length; extra-bank count equals (length-1)//4096. Each bank is cleared before load. Entry at D000, HL points to NUL-terminated raw arguments, return via RET with A=8-bit status. HL may point at shared launch scratch: copy it before yielding or spawning, or use the stable startup contract (312F, below), which any image may call at any time. No relocations. GBX is not an emulator ROM.
+GBX5 stores a 16-byte header, the payload, and ordered nonoverlapping relocation records. Each record is a little-endian u16 with the low 14 bits giving a payload offset and the high two bits selecting a 16-bit word (0), low-byte fixup with appended high byte (1), or high-byte fixup with appended low byte (2); 3 is invalid. The target must lie within the original D000-based image or its one-past-end pointer. The loader adds the actual load-address displacement. Root, fixed, and multibank images retain D000 entry; relocatable children may reside at any allocated 16-byte-aligned extent. The entire owned extent is cleared before loading. Entry uses HL for transient raw launch arguments; RET with A returns status. Use startup syscall 312F for stable arguments. GBX4 is temporarily accepted for transition tests as a fixed whole-bank image, not a promised compatibility contract. GBX is native code, not an emulator ROM.
 
 | Flag | Mode | Restrictions |
 |---|---|---|
 | 0 | Ordinary native | 1–6 banks; bump heap only in supported single-bank standalone mode |
-| 1 | Compact SDCC | One bank; full arena reserved, omitted zero bytes valid, no bump heap |
+| 1 | Compact SDCC | Single-bank image; relocatable extent reserves actual memory rounded up to 16 bytes; no bump heap |
 | 2 | Prelinked pair | Exactly two banks; independently linked entries, automatically scheduled as root and peer |
 | 3 | Cooperative leader | One bank; root when standalone, foreground child when nested, no bump heap |
 
@@ -174,7 +178,7 @@ gb_init_switch takes a 16-bit action and a 16-bit path pointer. Action 0 queries
 
 Cooperative process groups over a generated descriptor table (`kernel/proctable.py`, `dist/PROCESS-LAYOUT.json`). A PID is a logical 15-bit identity: the root is PID 1, and children get 2–32767 in increasing order, wrapping to the lowest free value and never reusing a PID that is still held. A PID implies nothing about the descriptor, the WRAM bank or the launch order. Do not assume PIDs are small or contiguous. Enumerate with proc_next and confirm identity with PROC_GENERATION. PID 0 is system accounting, not a process. Persistent recovery mode runs the ROM shell or attached native app as PID 1. There is no independent init task and no preemptive scheduler.
 
-Admission is variable. A launch needs a free descriptor (else -3, SPAWN_NODESC) and a free executable bank (else -4, SPAWN_NOMEM). This build's descriptor storage limit is PROC_SYS_CAPACITY (8 descriptors, bound by bank-6 context storage). That is a storage limit, not a process policy. Executables take the lowest free pool bank (2–5) and workspace leases the highest. A bank holds an executable or a lease, never both.
+Admission is variable. A launch needs a free descriptor (else -3, SPAWN_NODESC) and an executable extent (else -4, SPAWN_NOMEM, or -5, SPAWN_FRAGMENTED). This build's descriptor storage limit is PROC_SYS_CAPACITY (8 descriptors, bound by bank-6 context storage). That is a storage limit, not a process policy. Executables use first-fit pinned extents in pool banks 2–5. Workspace leases take the highest entirely free bank; leases and executable extents never overlap.
 
 | proc_info field | Meaning |
 |---|---|
@@ -189,14 +193,16 @@ Admission is variable. A launch needs a free descriptor (else -3, SPAWN_NODESC) 
 | 9 PROC_CAN_KILL | Caller-relative live kill permission 0/1 |
 | 10 PROC_BANK | WRAM bank holding the executable; 0 once exited |
 | 11 PROC_WAITPID | PID this process is blocked waiting for, else 0 |
+| 12 PROC_BASE | Actual executable load address (unsigned), or 0 for exited process |
+| 13 PROC_BYTES | Allocated extent in bytes, or 0 for exited process |
 
-proc_info(0,field) returns system values: 5 idle ticks, 6 persistent recovery mode 0/1, 10 descriptor capacity, 11 descriptors held, 12 table epoch (changes on every spawn, exit or collection), 13 free executable/workspace banks. proc_namechar(pid,index) reads the saved launch spelling of any held PID, up to 37 bytes and NUL-terminated. It is not necessarily canonical. proc_next(after) returns the smallest held PID greater than `after`, or -1. Start at 0. Held means running, blocked, sleeping, an uncollected zombie, or a finished parentless job not yet replaced. A process that stays held is never skipped or repeated by a cursor, whatever spawns or exits between calls. mem_info(16+b) returns the PID that owns WRAM bank b (executable or lease), or 0. The bank-owner fields 8 and 10–12 also return PIDs.
+proc_info(0,field) returns system values: 5 idle ticks, 6 persistent recovery mode 0/1, 10 descriptor capacity, 11 descriptors held, 12 table epoch (changes on every spawn, exit or collection), 13 entirely free executable/workspace banks, 14 free pool bytes and 15 largest contiguous pool span. proc_namechar(pid,index) reads the saved launch spelling of any held PID, up to 37 bytes and NUL-terminated. It is not necessarily canonical. proc_next(after) returns the smallest held PID greater than `after`, or -1. Start at 0. Held means running, blocked, sleeping, an uncollected zombie, or a finished parentless job not yet replaced. A process that stays held is never skipped or repeated by a cursor, whatever spawns or exits between calls. mem_info(16+b) returns the first live descriptor’s logical PID in bank b, the workspace lease owner, or 0; enumerate PROC_BANK and PROC_BASE for all co-residents. The bank-owner fields 8 and 10–12 also return PIDs.
 
 Timer vector 0050 accounts active time at 64 Hz, including synchronous I/O and waits. The ordinary ISR preserves all mappings and never dispatches. Its work is bounded by the descriptor count: one sleep-counter scan and one tick increment. Standalone apps also run with the timer enabled. A deliberate A+B+Select+Start hold during native execution can abandon the session through the fixed reset path. See [eligibility and exclusions](SCHEDULER.md). Context copies mask interrupts and preserve live stack bytes with a two-byte integrity header per descriptor page. The 256-byte reservation includes a four-byte guard. A timer fault stops execution after restoring kernel mappings. Sleep 1–255 ticks; a wake does not guarantee immediate dispatch. send is nonblocking, one byte per mailbox (255 is valid). recv fails when empty; recv_wait suspends. The scheduler HALTs if only sleepers remain, and an all-blocked group returns status 125. An attached recovery leader instead resumes its wait with 125 after the blocked child tree is cancelled. A runnable or sleeping peer prevents this group-wide deadlock test. peer_status is legacy: the root sees descriptor 1, any child sees the root. Raw proc_send (3081) addresses PIDs 1–255 only; use send() for any PID.
 
 A foreground child inherits its caller's CWD and starts with empty descriptors and terminal ownership. A parent-owned child keeps its identity (PID, generation, name and exit status) after exit as a zombie until the parent calls waitpid. The zombie holds no WRAM bank and no descriptors. waitpid returns the status once; the identity then ends, and the PID no longer resolves. PROC_EXIT and peer_status only inspect. When a parent leaves, the kernel terminates its dynamic descendants, ends their identities and restores the terminal to the surviving caller. Prelinked peers and parentless recovery bg jobs have separate lifetimes. A finished parentless job keeps its status until its descriptor is reused.
 
-Use proc_kill_gen for retained identities. It checks the PID and the 15-bit generation against the same descriptor, plus live state and permissions, in one synchronous operation. proc_kill targets the current holder of the PID. PID 1 and self are protected. Root may terminate any process, parents their children, and a terminal-owning direct child of root may terminate a direct sibling with no pending foreground wait. Status 143 indicates termination. All exits reclaim descriptor snapshots, mailbox, sleep state, the executable bank and leases. Persistent root cannot use recv_wait or explicit proc_exit.
+Use proc_kill_gen for retained identities. It checks the PID and the 15-bit generation against the same descriptor, plus live state and permissions, in one synchronous operation. proc_kill targets the current holder of the PID. PID 1 and self are protected. Root may terminate any process, parents their children, and a terminal-owning direct child of root may terminate a direct sibling with no pending foreground wait. Status 143 indicates termination. All exits reclaim descriptor snapshots, mailbox, sleep state, the executable extent and leases. Persistent root cannot use recv_wait or explicit proc_exit.
 
 Generations come from one session counter. Launches are refused (-3) once fewer than 256 stamps remain. Use bgstop and start a new group when exhausted. Discard all handles between sessions. G-Shell and GBTop require 30F6, 30FC and 3132. See [scheduler contract](SCHEDULER.md).
 

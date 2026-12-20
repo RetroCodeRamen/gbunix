@@ -88,8 +88,8 @@ def node(name,parent=ROOT,kind=2,text=''):
 BIN=node('bin'); BOOT=node('boot'); LIB=node('lib'); ETC=node('etc'); USR=node('usr'); USRBIN=node('bin',USR); DEV=node('dev'); PROC=node('proc')
 for command in COMMANDS: node(command,BIN,1,'builtin '+command)
 node('version',BOOT,1,'GB/UNIX 0.7.4')
-node('kernel.info',BOOT,1,'SM83 ROM kernel; ABI 4')
-node('abi',LIB,1,'CALL $3000; 103 entry points; ABI 4')
+node('kernel.info',BOOT,1,'SM83 ROM kernel; ABI 5')
+node('abi',LIB,1,'CALL $3000; 103 entry points; ABI 5')
 node('README',DEV,1,'Character devices: null, zero.')
 node('README',PROC,1,'Live kernel and process views.')
 # Append new ROM records only: existing ROM directory and file IDs stay stable.
@@ -127,10 +127,11 @@ def factory_entry(name):
  f=next(f for f in FACTORY_MANIFEST['files'] if f['name']==name)
  return struct.pack('<12sIHH',name.encode(),f['offset'],f['bytes'],0)
 RECOVERY_IMAGE=(P/'apps'/'recovery').read_bytes()
-assert RECOVERY_IMAGE[6:8]==bytes((0,1))
-RECOVERY_SIZE=len(RECOVERY_IMAGE)-8
+assert RECOVERY_IMAGE[6]==0 and RECOVERY_IMAGE[7]&127==1
+RECOVERY_HEADER=16 if RECOVERY_IMAGE[3]==5 else 8
+RECOVERY_SIZE=int.from_bytes(RECOVERY_IMAGE[4:6],'little')
 RECOVERY_SUM1=RECOVERY_SUM2=0
-for b in RECOVERY_IMAGE[8:]:
+for b in RECOVERY_IMAGE[RECOVERY_HEADER:RECOVERY_HEADER+RECOVERY_SIZE]:
  RECOVERY_SUM1=(RECOVERY_SUM1+b)&255
  RECOVERY_SUM2=(RECOVERY_SUM2+RECOVERY_SUM1)&255
 assert len(romnodes)<=64 and TOTAL<ROOT
@@ -330,7 +331,7 @@ for n,s in {
 'controls1':'A:TYPE B:DEL ST:RUN','controls2':'SEL:PAGE B+UD:SCROL',
 'welcome':'GB/UNIX ready.\nType help or help3.\nROM + SRAM VFS.\nD-pad selects keys.\nB+UP/DN scroll.\nSTART runs command.',
 'helptext':'ls cat PATH rm PATH\nwrite PATH TEXT\ntouch PATH/run PATH\necho TEXT pwd mem\nstat ver clear abi\nhelp2: directories\nSTART runs command',
-'homestr':'home','dot':'.','dotdot':'..','abitext':'ABI 4: CALL $3000\nOpen/read/write\nClose/end/truncate\nCreate/mkdir/chdir\nSee SDK document.','help2text':'cd PATH / pwd\nmkdir PATH / rmdir\nappend PATH TEXT\nls [PATH] / abi\nPaths: / . ..\nstat mem ver clear', 'notdirtext':'Not a directory.','isdirtext':'Is a directory.','existtext':'Already exists.','busytext':'Directory busy.','notemptytext':'Directory not empty.','memtext':'CGB WRAM: 32 KiB\ncat /proc/meminfo\nfor cartridge RAM','vertext':'GB/UNIX 0.7.4\nSM83 native kernel\nUnix-inspired shell','unknown':'Unknown command.\nType help.','empty':'(empty)','removed':'Removed.','missing':'File not found.','badnametext':'Invalid path/name.\nName max 11 chars.','fulltext':'File slots full.' ,'readonlytext':'Read-only ROM.','scriptlongtext':'Script command >37B.','renamed':'Renamed.','romruntext':'ROM command record.\nUse command name.','mounttext':'GBUFS: editable root\n/rom: factory files\n/dev /proc: virtual\nRoot: merged','help3text':'mount: storage map\nls /dev /proc\ncat /proc/meminfo\nps: process table\nFiles: chained blocks\nhelp4: patch / IR'  ,'help4text':'patch stage DST SRC\npatch commit PATH\npatch history PATH\npatch rollback P N\npatch restore PATH\npatch safe / normal\nir send/recv FILE\ndf: block usage\nhelp5: native apps','saved':'Saved.','nested':'Nested run blocked.','stattext':'/112 records used.\nNames: 11 chars max.\nData: up to 65520B.'}.items(): string(n,s)
+'homestr':'home','dot':'.','dotdot':'..','abitext':'ABI 5: CALL $3000\nOpen/read/write\nClose/end/truncate\nCreate/mkdir/chdir\nSee SDK document.','help2text':'cd PATH / pwd\nmkdir PATH / rmdir\nappend PATH TEXT\nls [PATH] / abi\nPaths: / . ..\nstat mem ver clear', 'notdirtext':'Not a directory.','isdirtext':'Is a directory.','existtext':'Already exists.','busytext':'Directory busy.','notemptytext':'Directory not empty.','memtext':'CGB WRAM: 32 KiB\ncat /proc/meminfo\nfor cartridge RAM','vertext':'GB/UNIX 0.7.4\nSM83 native kernel\nUnix-inspired shell','unknown':'Unknown command.\nType help.','empty':'(empty)','removed':'Removed.','missing':'File not found.','badnametext':'Invalid path/name.\nName max 11 chars.','fulltext':'File slots full.' ,'readonlytext':'Read-only ROM.','scriptlongtext':'Script command >37B.','renamed':'Renamed.','romruntext':'ROM command record.\nUse command name.','mounttext':'GBUFS: editable root\n/rom: factory files\n/dev /proc: virtual\nRoot: merged','help3text':'mount: storage map\nls /dev /proc\ncat /proc/meminfo\nps: process table\nFiles: chained blocks\nhelp4: patch / IR'  ,'help4text':'patch stage DST SRC\npatch commit PATH\npatch history PATH\npatch rollback P N\npatch restore PATH\npatch safe / normal\nir send/recv FILE\ndf: block usage\nhelp5: native apps','saved':'Saved.','nested':'Nested run blocked.','stattext':'/112 records used.\nNames: 11 chars max.\nData: up to 65520B.'}.items(): string(n,s)
 from kernel.sram_geometry import build_sram_geometry; build_sram_geometry(globals())
 # Builders run with globals().update(build globals); a build-level name
 # equal to a process-table array would silently replace it in every module.
@@ -364,9 +365,9 @@ for name,parent in [('rom',ROOT)]+[(romnodes[i-N][0],ROMVIEW if i!=USRBIN else R
  emit(*name.encode().ljust(12,b'\0')); word('legacy_empty'); emit(parent,2)
 legacy_end=pc
 # Resident mapped ROM bank 1 follows the pool without alignment padding.
-from kernel.history import build_history; build_history(globals()); from kernel.chains import build_chains; build_chains(globals()); from kernel.native import build_native; build_native(globals()); from kernel.bankhooks import build_bankhooks; build_bankhooks(globals()); from kernel.covers import build_covers; build_covers(globals()); from kernel.terminal import build_terminal; build_terminal(globals()); from kernel.sdccfs import build_sdccfs; build_sdccfs(globals()); from kernel.processes import build_processes; build_processes(globals()); from kernel.monitor import build_monitor; build_monitor(globals()); from kernel.spawn import build_spawn; build_spawn(globals()); from kernel.clock import build_clock; build_clock(globals()); from kernel.romfs import build_romfs; build_romfs(globals()); from kernel.resources import build_dynamic_resources; build_dynamic_resources(globals()); from kernel.lifecycle import build_lifecycle; build_lifecycle(globals()); from kernel.resources import build_resources; build_resources(globals()); from kernel.stack import build_stack_resident; build_stack_resident(globals()); from kernel.replace import build_replace; build_replace(globals()); from kernel.streams import build_streams; build_streams(globals()); from kernel.graphics import build_pointer; build_pointer(globals()); from kernel.publish import build_publish; build_publish(globals()); from kernel.overlay import build_overlay; build_overlay(globals()); from kernel.blockredo import build_blockredo_helpers; build_blockredo_helpers(globals()); assert sizing or pc<0x8000,hex(pc)
+from kernel.history import build_history; build_history(globals()); from kernel.chains import build_chains; build_chains(globals()); from kernel.native import build_native; build_native(globals()); from kernel.bankhooks import build_bankhooks; build_bankhooks(globals()); from kernel.covers import build_covers; build_covers(globals()); from kernel.terminal import build_terminal; build_terminal(globals()); from kernel.sdccfs import build_sdccfs; build_sdccfs(globals()); from kernel.processes import build_processes; build_processes(globals()); from kernel.monitor import build_monitor; build_monitor(globals()); from kernel.spawn import build_spawn; build_spawn(globals()); from kernel.extents import build_extents_resident; build_extents_resident(globals()); from kernel.clock import build_clock; build_clock(globals()); from kernel.romfs import build_romfs; build_romfs(globals()); from kernel.resources import build_dynamic_resources; build_dynamic_resources(globals()); from kernel.lifecycle import build_lifecycle; build_lifecycle(globals()); from kernel.resources import build_resources; build_resources(globals()); from kernel.stack import build_stack_resident; build_stack_resident(globals()); from kernel.replace import build_replace; build_replace(globals()); from kernel.streams import build_streams; build_streams(globals()); from kernel.graphics import build_pointer; build_pointer(globals()); from kernel.publish import build_publish; build_publish(globals()); from kernel.overlay import build_overlay; build_overlay(globals()); from kernel.blockredo import build_blockredo_helpers; build_blockredo_helpers(globals()); assert sizing or pc<0x8000,hex(pc)
 # Fixed ROM previously occupied by the boot-only font now holds console services.
-org(fixed_cursor); from kernel.background import build_background; build_background(globals())
+org(fixed_cursor); from kernel.extents import build_extents_fixed; build_extents_fixed(globals()); from kernel.background import build_background; build_background(globals())
 from kernel.virtualfs import build_virtualfs; build_virtualfs(globals()); from kernel.terminal import build_terminal_owner; build_terminal_owner(globals()); from kernel.stack import build_stack_fixed; build_stack_fixed(globals()); from kernel.clock import build_break_sample; build_break_sample(globals()); build_slot_checks(globals(),2)
 from kernel.stdin import build_stdin; build_stdin(globals()); from kernel.input import build_input; build_input(globals()); from kernel.console_history import build_console_history; build_console_history(globals()); from kernel.services import build_service_thunks,validate_references; thunk_start=pc; build_service_thunks(globals()); thunk_end=pc; from kernel.overlay import build_overlay_replay; build_overlay_replay(globals()); from kernel.overlay import build_rename_tail; build_rename_tail(globals()); from kernel.overlay import build_rmdir; build_rmdir(globals()); from kernel.chains import build_chain_fixed; build_chain_fixed(globals()); from kernel.blockredo import build_blockredo; build_blockredo(globals()); from kernel.bankhooks import build_bank_bit; build_bank_bit(globals()); assert sizing or pc<=0x3000,hex(pc)
 org(0x3000); label('abi_table');
@@ -380,6 +381,7 @@ build_messages(globals())
 from kernel.chains import build_chain_diagnostics; build_chain_diagnostics(globals()); from kernel.blockredo import build_blockredo_service; build_blockredo_service(globals()); from kernel.covers import build_cover_service; build_cover_service(globals())
 from kernel.virtualfs import build_virtual_producers; build_virtual_producers(globals())
 from kernel.resources import build_resource_query; build_resource_query(globals())
+from kernel.extents import build_extents_service; build_extents_service(globals())
 from kernel.monitor import build_counts; build_counts(globals())
 from kernel.monitor import build_monitor_service; build_monitor_service(globals())
 from kernel.background import build_jobs_service; build_jobs_service(globals())

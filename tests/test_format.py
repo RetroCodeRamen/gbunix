@@ -1,3 +1,4 @@
+from c_sdk import gbx
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from tests.test import CPU
@@ -25,8 +26,8 @@ int main(void){FILE *f; if(fopen("sample.txt","r+"))return 1;f=fopen("sample.txt
 # External linker output adapter: round-trip real independent native code through Intel HEX.
 def rec(kind,a,p=b''):
  b=bytes([len(p),a>>8,a&255,kind])+p;return ':'+(b+bytes([-sum(b)&255])).hex()
-code=examples()['hello'][8:];ihx='\n'.join([rec(0,0xd000+i,code[i:i+16]) for i in range(0,len(code),16)]+[rec(1,0)])
-assert convert(ihx)==examples()['hello'];c=CPU(import_file(s,'ihxhello',convert(ihx),117)).boot();assert c.command('ihxhello')=='Hello from GBX!'
+code=gbx.load(examples()['hello']);ihx='\n'.join([rec(0,0xd000+i,code[i:i+16]) for i in range(0,len(code),16)]+[rec(1,0)])
+assert gbx.load(convert(ihx))==gbx.load(examples()['hello']);c=CPU(import_file(s,'ihxhello',convert(ihx),117)).boot();assert c.command('ihxhello')=='Hello from GBX!'
 for bad in (ihx[:-2]+'00',rec(0,0xcfff,b'\0')+'\n'+rec(1,0),rec(0,0xd000,b'\0'),rec(0,0xd000,b'\0')+'\n'+rec(0,0xd000,b'\1')+'\n'+rec(1,0)):
  try:convert(bad)
  except ValueError:pass

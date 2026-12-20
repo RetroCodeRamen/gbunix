@@ -10,7 +10,7 @@ from kernel.state import (BREAK_HOLD, STACK_PROBE, STACK_LOW, STACK_PARENT, GROU
     SPAWN_MODE)
 from kernel import proctable as T
 from kernel.proctable import (NDESC, STATE, SLEEP, SPL, EXIT, MAIL, FULL, PARENTS, WAIT, BANK,
-    FLAGS, TURN, PID as DPID, GEN, NEXT_PID, BIRTH, EPOCH, BANKOWN, path, F_USED, F_DYN,
+    FLAGS, TURN, PID as DPID, GEN, NEXT_PID, BIRTH, EPOCH, XBASE, XLAST, path, F_USED, F_DYN,
     F_OWNED, S_NEW, S_READY, S_RECV, S_WAIT, S_SLEEP, S_READ, S_WRITE)
 BG = BACKGROUND_ACTIVE
 FG = FOREGROUND_ATTACHED
@@ -74,19 +74,19 @@ def build_processes(g):
     label('proc_init'); call('reset_slots'); ld(1)
     for a in (TERMINAL_PID, GROUP, CUR, STATE, TURN, BANK, DPID, GEN, FLAGS):
         put(a)
-    ld(2); put(NEXT_PID); put(BIRTH); ret()
+    ld(0xff); put(XLAST); ld(2); put(NEXT_PID); put(BIRTH); ret()
     # Prelinked peer: descriptor 1, PID 2, bank 2, owned by the root.
     label('proc_group_start'); get(0xcc87); cp(3); jz('proc_start_clock')
     ld(S_NEW); put(STATE+1); put(PARENTS+1); ld(F_USED | F_OWNED); put(FLAGS+1)
-    ld(2); put(BANK+1); put(DPID+2); put(GEN+2); put(BANKOWN+0)
+    ld(2); put(BANK+1); put(DPID+2); put(GEN+2); ld(0xff); put(XLAST+1)
     ld(3); put(NEXT_PID); put(BIRTH)
     label('proc_start_clock'); bank6(); hl(path(0)); emit(0x06, 38)
     label('root_name_zero'); zero(); emit(0x22, 0x05); jnz('root_name_zero'); hl(CMD); de(path(0)); call('copyz')
     hl(path(1)); emit(0x06, 38); label('peer_name_zero'); zero(); emit(0x22, 0x05); jnz('peer_name_zero')
     hl('proc_peer_name'); de(path(1)); call('copyz'); ld(1); ldhput(0x70); call('clock_start')
     label('proc_first'); call('stack_parent'); emit(0xf9); desc(); at(BANK); emit(0x7e); ldhput(0x70)
-    hl('proc_finish'); emit(0xe5); get(0xc6eb); emit(0xb7); jz('proc_original_args'); hl(LAUNCH_ARGS)
-    jp('proc_enter'); label('proc_original_args'); hl(0xcc40); label('proc_enter'); emit(0xfb); jp(0xd000)
+    hl('proc_finish'); emit(0xe5); desc(); at(XBASE); emit(0x6e,0x26,0,0x29,0x29,0x29,0x29,0x3e,0xd0,0x84,0x67,0xe5); get(0xc6eb); emit(0xb7); jz('proc_original_args'); hl(LAUNCH_ARGS)
+    jp('proc_enter'); label('proc_original_args'); hl(0xcc40); label('proc_enter'); emit(0xfb); ret()
     # Raw getpid: DE = logical PID, A = its low byte, carry clear.
     label('proc_pid'); get(GROUP); emit(0xb7); jz('proc_fail'); desc(); at2(DPID)
     emit(0x5e, 0x23, 0x56, 0x7b, 0xb7); ret()
@@ -250,7 +250,7 @@ def build_slot_checks(g, start):
     from kernel.streams import RD, WR
     def at(b): T.at(emit, b)
     label('check_slots'); emit(0x0e, 0)
-    label('chk_loop'); emit(0x79); at(STATE); emit(0x7e, 0xb7); jz('chk_awake')
+    label('chk_loop'); emit(0x79); at(STATE); emit(0x7e, 0xb7); jz('chk_awake'); jp('audit_extent'); label('chk_after_extent'); emit(0x79);at(STATE);emit(0x7e)
     emit(0x47, 0x79); at(FLAGS); emit(0x7e, 0xe6, F_USED); jz('scheduler_fault'); emit(0x78)
     cp(S_NEW); jz('chk_new'); cp(S_READY); jz('chk_awake'); cp(S_RECV); jz('chk_awake')
     cp(S_WAIT); jz('chk_wait'); cp(S_SLEEP); jz('chk_sleep'); cp(S_READ); jz('chk_read')

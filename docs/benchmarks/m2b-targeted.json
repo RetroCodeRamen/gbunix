@@ -1,0 +1,145 @@
+{
+  "test_eight_resident_pyboy": {
+    "rc": 0,
+    "seconds": 13.9,
+    "tail": [
+      "pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency \"Pillow\".",
+      "pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency \"Pillow\". Screenshots disabled",
+      "PASS 128k eight resident tasks; extents {1: [(0, 4096, 1)], 2: [(0, 1248, 2), (1248, 2496, 3), (2496, 3744, 4)], 3: [(0, 1248, 5), (1248, 2496, 6), (2496, 3744, 7)], 4: [(0, 4096, 8)]}",
+      "pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency \"Pillow\".",
+      "pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency \"Pillow\". Screenshots disabled",
+      "PASS -32k eight resident tasks; extents {1: [(0, 4096, 1)], 2: [(0, 1248, 2), (1248, 2496, 3), (2496, 3744, 4)], 3: [(0, 1248, 5), (1248, 2496, 6), (2496, 3744, 7)], 4: [(0, 4096, 8)]}",
+      "UserWarning: Using SDL2 binaries from pysdl2-dll 2.32.10"
+    ]
+  },
+  "test_five_resident": {
+    "rc": 0,
+    "seconds": 29.7,
+    "tail": [
+      "PASS: five resident independently compiled processes on banks 1..5 (66 audited yields): distinct mutable state, executable XOR lease, lease contention, fresh PID on descriptor reuse, stale generation rejected, blocked parent + orphan termination, terminal restored, full cleanup."
+    ]
+  },
+  "test_native": {
+    "rc": 0,
+    "seconds": 1.63,
+    "tail": [
+      "PASS: independent GBX binaries, VFS PATH and explicit paths, arguments, file syscalls, heap bounds, chained and max-size native load, malformed image rejection, exit status and descriptor cleanup, executable ROM cover and factory restore, reset-during-app recovery, offline integrity."
+    ]
+  },
+  "test_stack": {
+    "rc": 1,
+    "seconds": 0.14,
+    "tail": [
+      "               ^^^^^^^^^",
+      "  File \"/home/aj/Documents/Development/gbunix-release-import/v11-memory/tests/test_stack.py\", line 43, in fixture",
+      "    s=import_file(s,name,pack_leader(image) if code else image,117)",
+      "                         ^^^^^^^^^^^^^^^^^^",
+      "  File \"/home/aj/Documents/Development/gbunix-release-import/v11-memory/c_sdk/process_sdk.py\", line 15, in pack_leader",
+      "    unpack(image)",
+      "  File \"/home/aj/Documents/Development/gbunix-release-import/v11-memory/c_sdk/process_sdk.py\", line 19, in unpack",
+      "    img=gbx.parse(image)",
+      "        ^^^^^^^^^^^^^^^^",
+      "  File \"/home/aj/Documents/Development/gbunix-release-import/v11-memory/c_sdk/gbx.py\", line 92, in parse",
+      "    raise GBXError('not a GBX5 image')",
+      "c_sdk.gbx.GBXError: not a GBX5 image"
+    ]
+  },
+  "test_scheduler": {
+    "rc": 0,
+    "seconds": 86.5,
+    "tail": [
+      "PASS: reserve",
+      "PASS: tree",
+      "PASS: leaver",
+      "PASS: dead",
+      "PASS: cycles",
+      "PASS: roll",
+      "PASS: pair",
+      "PASS: attached deadlock, detach and 91 timer interleavings",
+      "PASS: scheduler fault recovery and IRQ exclusion"
+    ]
+  },
+  "test_services": {
+    "rc": 0,
+    "seconds": 11.88,
+    "tail": [
+      "PASS: six real service entry points; both mapper register writes; stack arguments/results; bounds/ownership; independent SRAM/WRAM; forced timer IRQ after every mapped instruction: 10117",
+      "PASS: atomic replacement in all ordinary factory mounts; /rom refused.",
+      "PASS: banked replacement, conflict and reclamation, forced IRQs: 12172",
+      "PASS: banked console output, ring eviction and index bounds, forced IRQs: 44686",
+      "PASS: four diagnostic leaves; state, counters, decimal formatting and mapper/IRQ restoration; forced IRQs: 1451",
+      "PASS: forced IRQs during banked delta and prepared-cover validation: 7300 11890",
+      "PASS: relocated graphics, keyboard and full virtual process producer under forced timer IRQs: 3462"
+    ]
+  },
+  "test_startup_args": {
+    "rc": 1,
+    "seconds": 0.14,
+    "tail": [
+      "  File \"<frozen runpy>\", line 198, in _run_module_as_main",
+      "  File \"<frozen runpy>\", line 88, in _run_code",
+      "  File \"/home/aj/Documents/Development/gbunix-release-import/v11-memory/tests/test_startup_args.py\", line 424, in <module>",
+      "    states = part1()",
+      "             ^^^^^^^",
+      "  File \"/home/aj/Documents/Development/gbunix-release-import/v11-memory/tests/test_startup_args.py\", line 156, in part1",
+      "    assert read_both(c, bank=bank) == [b'/usr/bin/own%d' % slot, b'own args %d' % slot]",
+      "           ^^^^^^^^^^^^^^^^^^^^^^^",
+      "  File \"/home/aj/Documents/Development/gbunix-release-import/v11-memory/tests/test_startup_args.py\", line 98, in read_both",
+      "    assert n >= 0, (which, n)",
+      "           ^^^^^^",
+      "AssertionError: (0, -1)"
+    ]
+  },
+  "test_resources": {
+    "rc": 1,
+    "seconds": 17.0,
+    "tail": [
+      "UserWarning: Using SDL2 binaries from pysdl2-dll 2.32.10",
+      "/tmp/tmp8_c8cwz6/wstest.c:9: warning 85: in function main unreferenced local variable : 'b'",
+      "Traceback (most recent call last):",
+      "  File \"<frozen runpy>\", line 198, in _run_module_as_main",
+      "  File \"<frozen runpy>\", line 88, in _run_code",
+      "  File \"/home/aj/Documents/Development/gbunix-release-import/v11-memory/tests/test_resources.py\", line 105, in <module>",
+      "    assert c.command('wsroot')=='Group lease OK',c.text()",
+      "           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+      "AssertionError: Exit: 0x04"
+    ]
+  },
+  "test_overlay_foundation": {
+    "rc": 1,
+    "seconds": 7.51,
+    "tail": [
+      "    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+      "  File \"/home/aj/Documents/Development/gbunix-release-import/v11-memory/tools/benchmark_maintenance.py\", line 38, in submit",
+      "    self.until(t.sym[target],maxsteps=15000000);return self.metrics()",
+      "    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+      "  File \"/home/aj/Documents/Development/gbunix-release-import/v11-memory/tests/test.py\", line 161, in until",
+      "    self.step()",
+      "  File \"/home/aj/Documents/Development/gbunix-release-import/v11-memory/tools/benchmark_maintenance.py\", line 19, in step",
+      "    super().step()",
+      "  File \"/home/aj/Documents/Development/gbunix-release-import/v11-memory/tests/test.py\", line 70, in step",
+      "    assert self.m[0xffff]&4 and self.m[0xff07]&4",
+      "           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+      "AssertionError"
+    ]
+  },
+  "test_gbtop_pyboy": {
+    "rc": 0,
+    "seconds": 12.11,
+    "tail": [
+      "pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency \"Pillow\".",
+      "pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency \"Pillow\". Screenshots disabled",
+      "gbtop-zombie.png: 160x144, 5 RGB colors, 2124 bytes",
+      "gbtop.png: 160x144, 5 RGB colors, 1948 bytes",
+      "PASS: passive GBTop and five resident processes with shared executable banks in PyBoy: paging over identities, actual bank ownership, explicit launch, stale kill rejected, generation-confirmed kill to a bankless zombie, fresh PID in the freed bank, G-Shell reap and nonconsecutive identities, root restart cleanup.",
+      "UserWarning: Using SDL2 binaries from pysdl2-dll 2.32.10"
+    ]
+  },
+  "test_state": {
+    "rc": 0,
+    "seconds": 0.13,
+    "tail": [
+      "PASS: shared fixed WRAM ranges, boot ownership flags and terminal access matrix."
+    ]
+  }
+}

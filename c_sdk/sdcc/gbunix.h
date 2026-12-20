@@ -1,9 +1,11 @@
 #ifndef GBUNIX_SDCC_H
 #define GBUNIX_SDCC_H
-/* Experimental SDCC SM83 bridge, --sdcccall 0 is mandatory. */
-#define gb_puts ((void (*)(const char *))0xd010u)
-#define gb_putc ((void (*)(unsigned int))0xd020u)
-#define gb_getchar ((int (*)(void))0xd030u)
+/* SDCC SM83 bridge, --sdcccall 0 is mandatory. The three console bridges
+ * live in the SDK startup module (crt0.s) and are ordinary linker symbols,
+ * so every caller is relocatable (GBX5). */
+void gb_puts(const char *s);
+void gb_putc(unsigned int c);
+int gb_getchar(void);
 /* Full-screen terminal subset; all coordinates zero based. */
 #define gb_clear ((void (*)(void))0x3054u)
 #define gb_cell ((int (*)(unsigned int,unsigned int,unsigned int))0x3057u)

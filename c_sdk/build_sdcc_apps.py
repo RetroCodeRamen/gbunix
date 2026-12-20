@@ -1,42 +1,65 @@
 #!/usr/bin/env python3
-"""Build the freestanding and argv SDCC applications using a real SM83 compiler."""
+"""Build the freestanding and argv SDCC applications using a real SM83 compiler.
+
+Every image is a relocatable GBX5 (c_sdk/sdcc_build.py). SDCC_APPS is the
+single list of SDCC factory programs; tools and tests import it.
+"""
 from pathlib import Path
-import argparse
-from sdcc_build import build
-ROOT=Path(__file__).resolve().parent
-p=argparse.ArgumentParser(description=__doc__)
-p.add_argument('--sdcc',default='sdcc')
-args=p.parse_args()
-for src,dst in [('hello','sdhello'),('initialized','sddata'),('termdemo','termdemo')]:
-    data=build(ROOT/'sdcc'/(src+'.c'),args.sdcc)
-    (ROOT.parent/'apps'/dst).write_bytes(data)
-    print(dst,len(data),'bytes')
+import argparse, sys
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT.parent))
+from c_sdk.sdcc_build import build
+from c_sdk.process_sdk import pack_group, pack_leader, unpack
 
-for src,dst in [('sdcc/args.c','sdargs'),('sdcc/copy.c','sdcp'),('ports/wc.c','sdwc'),('ports/cmp.c','sdcmp'),('sdcc/ports/sum.c','sum')]:
-    data=build(ROOT/src,args.sdcc,True)
-    (ROOT.parent/'apps'/dst).write_bytes(data)
-    print(dst,len(data),'bytes')
+LEADERS = ('gbtop', 'gsh', 'sh', 'desk', 'files', 'hwtest', 'storcheck')
+# (source relative to c_sdk, factory name, argv startup)
+SDCC_APPS = [
+    ('sdcc/hello.c', 'sdhello', False), ('sdcc/initialized.c', 'sddata', False),
+    ('sdcc/termdemo.c', 'termdemo', False),
+    ('sdcc/args.c', 'sdargs', True), ('sdcc/copy.c', 'sdcp', True), ('ports/wc.c', 'sdwc', True),
+    ('ports/cmp.c', 'sdcmp', True), ('sdcc/ports/sum.c', 'sum', True),
+    ('sdcc/streamtest.c', 'sdstream', False), ('sdcc/formattest.c', 'sdfmt', False),
+    ('sdcc/edit.c', 'edit', True), ('ports/uniq.c', 'sduniq', True),
+    ('sdcc/recovery.c', 'recovery', False), ('sdcc/install.c', 'install', True),
+    ('sdcc/desk.c', 'desk', False), ('sdcc/files.c', 'files', False),
+    ('sdcc/fileview.c', 'fileview', False), ('sdcc/fileops.c', 'fileops', False),
+    ('sdcc/filecopy.c', 'filecopy', False), ('sdcc/guidemo.c', 'guidemo', False),
+    ('sdcc/paint.c', 'paint', False), ('sdcc/sort.c', 'sort', False), ('sdcc/sh.c', 'sh', False),
+    ('sdcc/ls.c', 'ls', False), ('sdcc/pwd.c', 'pwd', False), ('sdcc/cat.c', 'cat', False),
+    ('sdcc/echo.c', 'echo', False), ('sdcc/gsh.c', 'gsh', False), ('sdcc/gbtop.c', 'gbtop', False),
+    ('sdcc/gbtop_worker.c', 'topworker', False),
+    # tools/build_hwtest.py (diagnostics and self-test)
+    ('sdcc/diagdisk.c', 'diagdisk', False), ('sdcc/diagpeer.c', 'diagpeer', False),
+    ('sdcc/diagfs.c', 'diagfs', False), ('sdcc/diagsram.c', 'diagsram', False),
+    ('sdcc/hwtest.c', 'hwtest', False), ('sdcc/storcheck.c', 'storcheck', False),
+    ('sdcc/tracepool.c', 'tracepool', False),
+]
+GROUPS = [('procdemo', 'sdcc/proc_root.c', 'sdcc/proc_peer.c')]
 
-for src,dst,argv in [('sdcc/streamtest.c','sdstream',False),('sdcc/formattest.c','sdfmt',False),('sdcc/edit.c','edit',True),('ports/uniq.c','sduniq',True)]:
-    data=build(ROOT/src,args.sdcc,argv)
-    (ROOT.parent/'apps'/dst).write_bytes(data)
-    print(dst,len(data),'bytes')
 
-# Each process is separately linked at D000. Group packer pads bank one.
-import sys
-sys.path.insert(0,str(ROOT.parent))
-from c_sdk.process_sdk import pack_group,unpack
-root,peer=(unpack(build(ROOT/'sdcc'/('proc_'+name+'.c'),args.sdcc)) for name in ('root','peer'))
-group=pack_group(root,peer)
-(ROOT.parent/'apps'/'procdemo').write_bytes(group)
-print('procdemo',len(group),'bytes')
+def build_one(src, dst, argv, compiler, inspect=None):
+    data = build(ROOT / src, compiler, argv, inspect=inspect)
+    return pack_leader(data) if dst in LEADERS else data
 
-from c_sdk.process_sdk import pack_leader
-for src,dst,argv in [('recovery.c','recovery',False),('install.c','install',True),('desk.c','desk',False),('files.c','files',False),('fileview.c','fileview',False),('fileops.c','fileops',False),('filecopy.c','filecopy',False),('guidemo.c','guidemo',False),('paint.c','paint',False),('sort.c','sort',False),('sh.c','sh',False),('ls.c','ls',False),('pwd.c','pwd',False),('cat.c','cat',False),('echo.c','echo',False),('gsh.c','gsh',False),('gbtop.c','gbtop',False),('gbtop_worker.c','topworker',False)]:
-    data=build(ROOT/'sdcc'/src,args.sdcc,argv)
-    if dst in ('gbtop','gsh','sh','desk','files'):data=pack_leader(data)
-    (ROOT.parent/'apps'/dst).write_bytes(data)
-    print(dst,len(data),'bytes')
 
-from tools.build_hwtest import build_apps
-build_apps(args.sdcc)
+def build_group(root, peer, compiler):
+    # Each task is separately linked at D000; a group is a fixed image.
+    return pack_group(*(unpack(build(ROOT / s, compiler)) for s in (root, peer)))
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--sdcc', default='sdcc')
+    args = p.parse_args()
+    for src, dst, argv in SDCC_APPS:
+        data = build_one(src, dst, argv, args.sdcc)
+        (ROOT.parent / 'apps' / dst).write_bytes(data)
+        print(dst, len(data), 'bytes')
+    for dst, root, peer in GROUPS:
+        group = build_group(root, peer, args.sdcc)
+        (ROOT.parent / 'apps' / dst).write_bytes(group)
+        print(dst, len(group), 'bytes')
+
+
+if __name__ == '__main__':
+    main()

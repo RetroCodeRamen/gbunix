@@ -22,7 +22,7 @@ static int parse_pid(const char *s){
     return v;
 }
 static int launch_error(int p){
-    return error(p==SPAWN_NOMEM?"Out of memory":p==SPAWN_NODESC?"Process table full":"Cannot launch");
+    return error(p==SPAWN_NOMEM?"Out of memory":p==SPAWN_NODESC?"Process table full":p==SPAWN_FRAGMENTED?"Memory fragmented":"Cannot launch");
 }
 static unsigned char restore_colors=1;
 static char catbuf[33];

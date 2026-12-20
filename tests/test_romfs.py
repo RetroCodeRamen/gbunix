@@ -1,3 +1,4 @@
+from c_sdk import gbx
 """Factory ROMFS: every file byte, every native loader entry, malformed index, shadow policy."""
 from tools.capture_screenshots import boot_recovery
 from pathlib import Path
@@ -45,7 +46,7 @@ for f in manifest['files']:
  cmd=('/usr/bin/'+name).encode()+b'\0';d.m[0xc020:0xc020+len(cmd)]=cmd
  d.push(0xff80);d.pc=sym['execute'];d.until(0xd000,maxsteps=4000000)
  assert d.m[0xcb69]==1 and d.sram[4]==0xa5
- payload=data[8:]
+ payload=gbx.parse(data).payload
  for i in range((len(payload)+4095)//4096):
   chunk=payload[i*4096:(i+1)*4096]
   assert d.wram[i+1][:len(chunk)]==chunk,(name,i)

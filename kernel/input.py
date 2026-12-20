@@ -37,8 +37,7 @@ def build_input(g):
  # consuming a sample or touching the caller's event / OAM.
  label('sd_input_read');call('terminal_owner');jc('sd_fail')
  hl(2);emit(0x39,0x2a,0x47,0x2a,0xb7);jnz('sd_fail')
- emit(0x78);cp(3);jnc('sd_fail');emit(0x2a,0x66,0x6f,0x7c);cp(0xd0);jc('sd_fail');cp(0xe0);jnc('sd_fail')
- emit(0x7d,0xc6,SIZE-1,0x7c,0xce,0);cp(0xe0);jnc('sd_fail')
+ emit(0x78);cp(3);jnc('sd_fail');emit(0x2a,0x66,0x6f,0xc5);bc(SIZE);call('own_range');emit(0xc1);jc('sd_fail')
  ldhget(0x40);emit(0xe6,0x80);jz('sd_fail')
  emit(0x78);cp(POINTER);jnz('input_regular')
  # Event x/y are offsets 5/6. Return the visible hotspot with the click.

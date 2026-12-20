@@ -25,7 +25,7 @@ def build_bankhooks(g):
  label('sys_bank_read'); zero(); jp('bank_copy_setup'); label('sys_bank_write'); ld(1)
  label('bank_copy_setup'); put(DIR); store16(OFFSET); emit(0x7b); put(BUF); emit(0x7a); put(BUF+1); emit(0x78); put(BANK); emit(0x79); put(CNT); call('bank_require'); jc('syserr')
  load16(OFFSET); emit(0x7c); cp(16); jnc('syserr'); get(CNT); emit(0x5f,0x16,0,0x19,0x7c); cp(16); jc('bank_offset_ok'); jnz('syserr'); emit(0x7d,0xb7); jnz('syserr'); label('bank_offset_ok')
- load16(BUF); emit(0x7c); cp(0xd0); jc('syserr'); cp(0xe0); jnc('syserr'); get(CNT); emit(0x5f,0x16,0,0x19,0x7c); cp(0xe0); jc('bank_buf_ok'); jnz('syserr'); emit(0x7d,0xb7); jnz('syserr'); label('bank_buf_ok'); get(CNT); emit(0xb7); jz('bank_copy_done'); get(DIR); emit(0xb7); jz('bank_read')
+ load16(BUF);get(CNT);emit(0x4f,0x06,0);call('own_range');jc('syserr'); get(CNT); emit(0xb7); jz('bank_copy_done'); get(DIR); emit(0xb7); jz('bank_read')
  load16(BUF); de(BOUNCE); call('bank_memcpy'); get(BANK); ldhput(0x70); load16(OFFSET); de(0xd000); emit(0x19,0x54,0x5d); hl(BOUNCE); call('bank_memcpy'); jp('bank_copy_done')
  label('bank_read'); get(BANK); ldhput(0x70); load16(OFFSET); de(0xd000); emit(0x19); de(BOUNCE); call('bank_memcpy'); resetbank(); load16(BUF); emit(0x54,0x5d); hl(BOUNCE); call('bank_memcpy')
  label('bank_copy_done'); resetbank(); get(CNT); emit(0xb7); ret()

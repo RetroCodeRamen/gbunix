@@ -18,8 +18,12 @@ def plan(directory):
         if not p.is_file():continue
         b=p.read_bytes()
         if b[:3]!=b'GBX':continue
-        assert b[:4]==b'GBX\x04' and 9<=len(b)<=24584
-        assert int.from_bytes(b[4:6],'little')==len(b)-8
+        if b[3]==5:
+            from c_sdk.gbx import parse
+            parse(b)
+        else:
+            assert b[:4]==b'GBX\x04' and 9<=len(b)<=24584
+            assert int.from_bytes(b[4:6],'little')==len(b)-8
         assert 1<=len(p.name.encode('ascii'))<=11
         apps.append((p.name,b))
     assert apps and len(apps)<=255

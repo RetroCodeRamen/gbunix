@@ -16,8 +16,7 @@ def build_rombank(g):
   emit(0x2a);put(a);emit(0x2a);put(a+1)
  emit(0x2a);put(CNT);emit(0x7e,0xb7);jnz('sd_fail')
  # Validate destination wholly within current app's WRAM bank.
- get(DST+1);cp(0xd0);jc('sd_fail');cp(0xe0);jnc('sd_fail')
- load16(DST);get(CNT);emit(0x5f,0x16,0,0x19);de(0xe000);call('cmp16');jc('rom_dst_ok');jnz('sd_fail')
+ load16(DST);get(CNT);emit(0x4f,0x06,0);call('own_range');jc('sd_fail')
  label('rom_dst_ok');get(OFF+1);cp(0x40);jnc('sd_fail')
  # Header size code 0..8 -> 2..512 banks.
  get(0x148);cp(9);jnc('sd_fail');emit(0x47);hl(2)

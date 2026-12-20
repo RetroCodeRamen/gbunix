@@ -8,7 +8,7 @@ PARENTSP=0xc682  # group parent stack pointer (kernel.processes), not a process 
 from tests.proctable_view import Table
 from tools.save_tool import import_file,inspect
 from c_sdk.process_sdk import pack_group,pack_leader
-from c_sdk.app_sdk import App
+from c_sdk.app_sdk import App,pack
 from tools.benchmark_maintenance import Bench
 
 def task(depth,marker,root):
@@ -39,7 +39,7 @@ def fixture():
     s=import_file(s,'stacks',pack_group(task(96,0x42,True),task(3,0x81,False)),117)
     # A deliberate guard write followed by a no-peer yield or normal RET.
     for name,code in [('guard',b'\xcd\x7b\x30'),('badret',b'')]:
-        image=b'GBX\x04'+(4+len(code)+1).to_bytes(2,'little')+bytes(2)+b'\xaf\xea\x02\xcf'+code+b'\xc9'
+        image=pack(b'\xaf\xea\x02\xcf'+code+b'\xc9')
         s=import_file(s,name,pack_leader(image) if code else image,117)
     return s
 
@@ -97,7 +97,7 @@ if __name__=='__main__':
         if kind=='guard':c.m[0xcf00+idx]^=1
         if kind=='image':c.wram[6][page+idx]^=1
         # A live workspace lease of the root must also be released.
-        c.m[T.BANKOWN+T.POOL_BANKS.index(5)]=T.LEASE|1
+        c.m[T.LEASES+T.POOL_BANKS.index(5)]=T.LEASE|1
         recovered(c)
     for sp in (0xcefe,0xcf00,0xcf0f,0xcfff,0xd000):
         c=deepcopy(base);c.sp=sp;c.pc=sym['yield_save']

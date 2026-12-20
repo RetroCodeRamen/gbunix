@@ -2,13 +2,14 @@
 from tools.capture_screenshots import boot_recovery
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import sys,shutil
+import sys,shutil,struct
 from tests.test import CPU
 from tests.proctable_view import Table
 from kernel import proctable as T
 from tools.save_tool import import_file,inspect
 from c_sdk.sdcc_build import build
 from c_sdk.process_sdk import pack_leader
+from c_sdk import gbx
 from tests.test_bankhooks import invoke
 from pyboy import PyBoy
 from tools.capture_screenshots import wait,tiles,type_command,shell_has
@@ -97,7 +98,12 @@ with TemporaryDirectory() as td:
  p=Path(td);s=CPU().boot().sram
  for name,src,group in [('wstest',single,False),('wsworker',worker,False),('wsroot',root,True),('wsattach',attached,False)]:
   f=p/(name+'.c');f.write_text(src);b=build(f,compiler)
-  s=import_file(s,name,pack_leader(b) if group else b,117)
+  # This lease-exhaustion workload deliberately needs a whole-bank worker,
+  # rather than a second worker fitting beside the first.
+  if group:b=pack_leader(b)
+  if name=='wsworker':
+   i=gbx.parse(b);mem=gbx.load(b);b=b"GBX\x04"+struct.pack("<HBB",len(mem),0,i.kind)+mem
+  s=import_file(s,name,b,117)
  c=CPU(s).boot()
  assert c.command('pages').startswith('Banks: KS.....H\nB5 owner: 00000'),c.text()
  assert c.command('wstest')=='Workspace OK',c.text()
@@ -123,6 +129,6 @@ with TemporaryDirectory() as td:
   g.set_emulation_speed(0);boot_recovery(g);wait(g,lambda:tiles(g).startswith(b'GB/UNIX 0.7.4'),'boot')
   for cmd,expected in [('wstest','Workspace OK'),('wsroot','Group lease OK'),('bg /usr/bin/wsworker','Started PID 2'),('pages','B5 owner: 00002'),('wsattach','Worker owns bank'),('kill 2','Job terminated.'),('wsattach','Root owns bank'),('bgstop','Background stopped.'),('pages','Banks: KS.....H')]:
    g.tick(30,False);type_command(g,cmd);wait(g,lambda:shell_has(g,expected),cmd)
-  assert not any(g.memory[T.BANKOWN+i] for i in range(len(T.POOL_BANKS)))
+  assert not any(g.memory[T.LEASES+i] for i in range(len(T.POOL_BANKS)))
  finally:g.stop(save=False)
  print('PASS: PyBoy real CGB mapping, native dynamic bank lease contention, shell inspection and release.',flush=True)

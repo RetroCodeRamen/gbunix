@@ -1,0 +1,706 @@
+{
+ "cat": {
+  "gbx_bytes": 485,
+  "hi": 1,
+  "lo": 1,
+  "mem": 540,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   679,
+   2048,
+   3556
+  ],
+  "payload": 437,
+  "relocs": 15
+ },
+ "cc:basename": {
+  "mem": 1469,
+  "payload": 1466,
+  "relocs": 96
+ },
+ "cc:cblock": {
+  "mem": 2680,
+  "payload": 2667,
+  "relocs": 119
+ },
+ "cc:cfile": {
+  "mem": 2399,
+  "payload": 2386,
+  "relocs": 130
+ },
+ "cc:chello": {
+  "mem": 678,
+  "payload": 677,
+  "relocs": 46
+ },
+ "cc:fmtdemo": {
+  "mem": 3066,
+  "payload": 3055,
+  "relocs": 271
+ },
+ "cc:true": {
+  "mem": 518,
+  "payload": 515,
+  "relocs": 34
+ },
+ "cc:uniq": {
+  "mem": 3892,
+  "payload": 3874,
+  "relocs": 249
+ },
+ "desk": {
+  "gbx_bytes": 4178,
+  "hi": 8,
+  "lo": 8,
+  "mem": 3865,
+  "offsets": [
+   1,
+   16,
+   51,
+   231
+  ],
+  "payload": 3808,
+  "relocs": 169
+ },
+ "diagdisk": {
+  "gbx_bytes": 1863,
+  "hi": 3,
+  "lo": 3,
+  "mem": 1994,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   679,
+   2048,
+   2102
+  ],
+  "payload": 1741,
+  "relocs": 50
+ },
+ "diagfs": {
+  "gbx_bytes": 374,
+  "hi": 1,
+  "lo": 1,
+  "mem": 387,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   679,
+   2048,
+   3709
+  ],
+  "payload": 338,
+  "relocs": 9
+ },
+ "diagpeer": {
+  "gbx_bytes": 118,
+  "hi": 0,
+  "lo": 0,
+  "mem": 100,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   679,
+   2048,
+   3996
+  ],
+  "payload": 100,
+  "relocs": 1
+ },
+ "diagsram": {
+  "gbx_bytes": 448,
+  "hi": 4,
+  "lo": 4,
+  "mem": 430,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   679,
+   2048,
+   3666
+  ],
+  "payload": 398,
+  "relocs": 13
+ },
+ "echo": {
+  "gbx_bytes": 117,
+  "hi": 0,
+  "lo": 0,
+  "mem": 127,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   679,
+   2048,
+   3969
+  ],
+  "payload": 89,
+  "relocs": 6
+ },
+ "edit": {
+  "gbx_bytes": 4033,
+  "hi": 7,
+  "lo": 7,
+  "mem": 3651,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   445
+  ],
+  "payload": 3651,
+  "relocs": 176
+ },
+ "filecopy": {
+  "gbx_bytes": 3014,
+  "hi": 3,
+  "lo": 3,
+  "mem": 3050,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   679,
+   1046
+  ],
+  "payload": 2674,
+  "relocs": 159
+ },
+ "fileops": {
+  "gbx_bytes": 4103,
+  "hi": 10,
+  "lo": 10,
+  "mem": 3623,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   473
+  ],
+  "payload": 3623,
+  "relocs": 222
+ },
+ "files": {
+  "gbx_bytes": 4275,
+  "hi": 13,
+  "lo": 13,
+  "mem": 4020,
+  "offsets": [
+   1,
+   16,
+   51,
+   76
+  ],
+  "payload": 3659,
+  "relocs": 287
+ },
+ "fileview": {
+  "gbx_bytes": 2558,
+  "hi": 5,
+  "lo": 5,
+  "mem": 2609,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   679,
+   1487
+  ],
+  "payload": 2296,
+  "relocs": 118
+ },
+ "gbtop": {
+  "gbx_bytes": 4497,
+  "hi": 4,
+  "lo": 4,
+  "mem": 4055,
+  "offsets": [
+   1,
+   16,
+   41
+  ],
+  "payload": 4055,
+  "relocs": 209
+ },
+ "gsh": {
+  "gbx_bytes": 4057,
+  "hi": 3,
+  "lo": 3,
+  "mem": 3621,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   475
+  ],
+  "payload": 3621,
+  "relocs": 207
+ },
+ "guidemo": {
+  "gbx_bytes": 2376,
+  "hi": 2,
+  "lo": 2,
+  "mem": 2150,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   679,
+   1946
+  ],
+  "payload": 2146,
+  "relocs": 105
+ },
+ "hwtest": {
+  "gbx_bytes": 4312,
+  "hi": 8,
+  "lo": 8,
+  "mem": 3982,
+  "offsets": [
+   1,
+   16,
+   51,
+   114
+  ],
+  "payload": 3930,
+  "relocs": 175
+ },
+ "install": {
+  "gbx_bytes": 1136,
+  "hi": 3,
+  "lo": 3,
+  "mem": 1188,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   679,
+   2048,
+   2908
+  ],
+  "payload": 1006,
+  "relocs": 54
+ },
+ "ls": {
+  "gbx_bytes": 216,
+  "hi": 0,
+  "lo": 0,
+  "mem": 233,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   679,
+   2048,
+   3863
+  ],
+  "payload": 182,
+  "relocs": 9
+ },
+ "malformed_rejected": [
+  "count too large",
+  "descending",
+  "duplicate",
+  "entry outside",
+  "extra banks mismatch",
+  "kind 3 record",
+  "lo target outside",
+  "magic",
+  "memory below payload",
+  "memory beyond bank",
+  "overlap",
+  "relocations on fixed image",
+  "reserved flags",
+  "reserved word",
+  "site past payload",
+  "target outside image",
+  "trailing byte",
+  "truncated header",
+  "truncated payload",
+  "truncated relocation"
+ ],
+ "paint": {
+  "gbx_bytes": 2866,
+  "hi": 4,
+  "lo": 4,
+  "mem": 2610,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   679,
+   1486
+  ],
+  "payload": 2610,
+  "relocs": 116
+ },
+ "pwd": {
+  "gbx_bytes": 375,
+  "hi": 3,
+  "lo": 3,
+  "mem": 590,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   679,
+   2048,
+   3506
+  ],
+  "payload": 321,
+  "relocs": 16
+ },
+ "recovery": {
+  "gbx_bytes": 3420,
+  "hi": 4,
+  "lo": 4,
+  "mem": 3531,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   565
+  ],
+  "payload": 3010,
+  "relocs": 193
+ },
+ "relocprobe": {
+  "kinds": {
+   "HI": 6,
+   "LO": 4,
+   "W": 39
+  },
+  "mem": 455,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   679,
+   2048,
+   3641
+  ],
+  "payload": 455,
+  "relocs": 49
+ },
+ "sdargs": {
+  "gbx_bytes": 608,
+  "hi": 4,
+  "lo": 4,
+  "mem": 658,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   679,
+   2048,
+   3438
+  ],
+  "payload": 540,
+  "relocs": 22
+ },
+ "sdcmp": {
+  "gbx_bytes": 2271,
+  "hi": 6,
+  "lo": 6,
+  "mem": 2457,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   679,
+   1639
+  ],
+  "payload": 2079,
+  "relocs": 82
+ },
+ "sdcp": {
+  "gbx_bytes": 1939,
+  "hi": 5,
+  "lo": 5,
+  "mem": 2158,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   679,
+   1938
+  ],
+  "payload": 1781,
+  "relocs": 66
+ },
+ "sddata": {
+  "gbx_bytes": 93,
+  "hi": 0,
+  "lo": 0,
+  "mem": 67,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   679,
+   2048,
+   4029
+  ],
+  "payload": 67,
+  "relocs": 5
+ },
+ "sdfmt": {
+  "gbx_bytes": 1329,
+  "hi": 1,
+  "lo": 1,
+  "mem": 1175,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   679,
+   2048,
+   2921
+  ],
+  "payload": 1151,
+  "relocs": 80
+ },
+ "sdhello": {
+  "gbx_bytes": 99,
+  "hi": 0,
+  "lo": 0,
+  "mem": 76,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   679,
+   2048,
+   4020
+  ],
+  "payload": 75,
+  "relocs": 4
+ },
+ "sdstream": {
+  "gbx_bytes": 3142,
+  "hi": 2,
+  "lo": 2,
+  "mem": 2975,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   679,
+   1121
+  ],
+  "payload": 2974,
+  "relocs": 74
+ },
+ "sduniq": {
+  "gbx_bytes": 2425,
+  "hi": 7,
+  "lo": 7,
+  "mem": 2629,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   679,
+   1467
+  ],
+  "payload": 2249,
+  "relocs": 73
+ },
+ "sdwc": {
+  "gbx_bytes": 2202,
+  "hi": 7,
+  "lo": 7,
+  "mem": 2286,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   679,
+   1810
+  ],
+  "payload": 2036,
+  "relocs": 68
+ },
+ "sh": {
+  "gbx_bytes": 3048,
+  "hi": 4,
+  "lo": 4,
+  "mem": 2706,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   679,
+   1390
+  ],
+  "payload": 2706,
+  "relocs": 159
+ },
+ "sort": {
+  "gbx_bytes": 852,
+  "hi": 6,
+  "lo": 6,
+  "mem": 2549,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   679,
+   1547
+  ],
+  "payload": 714,
+  "relocs": 55
+ },
+ "storcheck": {
+  "gbx_bytes": 3967,
+  "hi": 8,
+  "lo": 8,
+  "mem": 3506,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   590
+  ],
+  "payload": 3371,
+  "relocs": 282
+ },
+ "sum": {
+  "gbx_bytes": 3090,
+  "hi": 8,
+  "lo": 8,
+  "mem": 2894,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   679,
+   1202
+  ],
+  "payload": 2892,
+  "relocs": 83
+ },
+ "termdemo": {
+  "gbx_bytes": 921,
+  "hi": 0,
+  "lo": 0,
+  "mem": 808,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   679,
+   2048,
+   3288
+  ],
+  "payload": 801,
+  "relocs": 52
+ },
+ "topworker": {
+  "gbx_bytes": 1318,
+  "hi": 2,
+  "lo": 2,
+  "mem": 1246,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   679,
+   2048,
+   2850
+  ],
+  "payload": 1242,
+  "relocs": 28
+ },
+ "tracepool": {
+  "gbx_bytes": 1956,
+  "hi": 2,
+  "lo": 2,
+  "mem": 1959,
+  "offsets": [
+   1,
+   16,
+   51,
+   255,
+   256,
+   679,
+   2048,
+   2137
+  ],
+  "payload": 1698,
+  "relocs": 119
+ }
+}

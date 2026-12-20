@@ -1,15 +1,21 @@
 #!/usr/bin/env python3
-"""Independent GBX/4 packer and example SM83 application builder.
+"""Independent GBX5 packer and example SM83 application builder.
 No dependency on the kernel builder or its internal symbols.
+App images carry their emitter's exact symbolic fixups as GBX5 relocation
+records, so they load at any extent base. Raw byte images (pack) are fixed:
+their addresses are unknown, so the kernel loads them only at D000.
 """
-import argparse, struct
+import argparse, struct, sys
 from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from c_sdk import gbx
 BASE=0xD000
 PUTS=0x3018; CREATE=0x301B; WRITE=0x3006; ALLOC=0x3033; BANK_ALLOC=0x3036; BANK_FREE=0x3039; BANK_READ=0x303c; BANK_WRITE=0x303f
 
-def pack(code):
+def pack(code,kind=0):
+ """Fixed (non-relocatable) single-bank image linked at D000."""
  if not 1<=len(code)<=4096: raise ValueError('Native image must be 1..4096 bytes')
- return b'GBX\x04'+struct.pack('<H',len(code))+b'\0\0'+code
+ return gbx.pack(code,kind=kind,reloc=False)
 
 FAR_CALL=0x3045
 
@@ -18,7 +24,7 @@ def pack_banked(images):
  if not 1<=len(images)<=6 or any(not 1<=len(x)<=4096 for x in images):
   raise ValueError('Need 1..6 images, each 1..4096 bytes')
  code=b''.join(x.ljust(4096,b'\0') if i<len(images)-1 else x for i,x in enumerate(images))
- return b'GBX\x04'+struct.pack('<HBB',len(code),len(images)-1,0)+code
+ return gbx.pack(code,4096 if len(images)>1 else len(code),kind=0,extra_banks=len(images)-1,reloc=False)
 
 class App:
  def __init__(self):self.code=bytearray();self.labels={};self.fix=[]
@@ -32,7 +38,15 @@ class App:
  def raw(self):
   for p,n in self.fix:self.code[p:p+2]=struct.pack('<H',self.labels[n])
   return bytes(self.code)
- def finish(self):return pack(self.raw())
+ def relocs(self):
+  """Exact emitter fixups as GBX5 records: every symbolic 16-bit operand."""
+  self.raw();return sorted((p,gbx.W,self.labels[n]) for p,n in self.fix)
+ def finish(self,kind=0,mem_len=None):
+  """GBX5 image. Trailing zero bytes are memory, not stored payload: the
+  loader zero-fills [payload, memory length)."""
+  code=self.raw();relocs=self.relocs()
+  stored=max([len(code.rstrip(b'\0')),1]+[p+2 for p,_,_ in relocs])
+  return gbx.pack(code[:stored],mem_len or len(code),relocs,kind=kind)
 
 def pack_hook(code):
  if not 1<=len(code)<=251: raise ValueError("Hook code must be 1..251 bytes")

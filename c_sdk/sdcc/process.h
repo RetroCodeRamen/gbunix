@@ -28,12 +28,16 @@
 #define PROC_CAN_KILL 9
 #define PROC_BANK 10      /* WRAM bank holding the executable, 0 once exited */
 #define PROC_WAITPID 11   /* PID this process waits for, 0 if none */
+#define PROC_BASE 12      /* executable address, 0 once exited (unsigned) */
+#define PROC_BYTES 13     /* actual reserved WRAM bytes, 0 once exited */
 /* proc_info(0, field): system accounting. */
 #define PROC_SYS_IDLE 5
 #define PROC_SYS_CAPACITY 10   /* descriptor storage limit of this build */
 #define PROC_SYS_LIVE 11       /* descriptors currently held */
 #define PROC_SYS_EPOCH 12      /* changes whenever the table changes */
-#define PROC_SYS_FREE_BANKS 13 /* unowned executable/workspace banks */
+#define PROC_SYS_FREE_BANKS 13 /* entirely unowned executable/workspace banks */
+#define PROC_SYS_FREE_BYTES 14 /* free executable extent bytes in pool */
+#define PROC_SYS_LARGEST 15    /* largest contiguous pool hole, in bytes */
 /* Smallest held PID greater than `after` (live, blocked, zombie or not yet
    reused), or -1. Start with 0. Stable across concurrent exits/spawns. */
 #define proc_next ((int (*)(int))0x3132u)
@@ -42,6 +46,7 @@
 #define SPAWN_NOTFOUND (-2)
 #define SPAWN_NODESC (-3)
 #define SPAWN_NOMEM (-4)
+#define SPAWN_FRAGMENTED (-5)
 #define spawn_fg ((int (*)(const char *,const char *))0x30d8u)
 #define spawn ((int (*)(const char *))0x30a8u)
 #define recv_wait ((int (*)(void))0x30aeu)

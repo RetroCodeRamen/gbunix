@@ -36,10 +36,10 @@ def build_supervisor(g):
     cp(2); jnz('init_commit_request')
     # Copy from the live caller before losing SVBK. No dereference outside
     # D000-DFFF. SCRIPT_BUF is inactive while init owns the session.
-    emit(0x2a,0x66,0x6f,0x7c); cp(0xd0); jc('sd_fail'); cp(0xe0); jnc('sd_fail')
+    emit(0x2a,0x66,0x6f,0xc5);bc(1);call('own_range');emit(0xc1);jc('sd_fail')
     emit(0x7e); cp(47); jnz('sd_fail')
     de(SCRIPT_BUF); emit(0x06,38)
-    label('init_copy_path'); emit(0x7c); cp(0xe0); jnc('sd_fail')
+    label('init_copy_path');emit(0xc5);bc(1);call('own_range');emit(0xc1);jc('sd_fail')
     emit(0x2a,0x12,0x13,0xb7); jz('init_commit_request')
     cp(33); jc('sd_fail'); cp(127); jnc('sd_fail')
     emit(0x05); jnz('init_copy_path'); jp('sd_fail')

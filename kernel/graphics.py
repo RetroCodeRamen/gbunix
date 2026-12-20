@@ -16,11 +16,7 @@ def build_graphics(g):
     def source(tag):
         # BC low byte holds the transfer length. Reject the entire request
         # before any write unless [pointer,pointer+length) lies in D000..DFFF.
-        emit(0x2a,0x66,0x6f,0x7c); cp(0xd0); jc('sd_fail')
-        cp(0xe0); jnc('sd_fail')
-        emit(0x7d,0x81,0x7c,0xce,0); cp(0xe0); jc(tag)
-        # An end at E000 is legal. Recheck the low byte on page crossing.
-        emit(0x7d,0x81); jnz('sd_fail')
+        emit(0x2a,0x66,0x6f,0xc5,0x06,0);call('own_range');emit(0xc1);jc('sd_fail')
         label(tag)
 
     # Up to eight consecutive tiles, 16 bytes each, at 8000h in VBK 1.

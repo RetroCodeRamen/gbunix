@@ -19,6 +19,7 @@ from kernel.state import GROUP_ACTIVE,CURRENT_PID,TERMINAL_PID,NATIVE_ACTIVE
 from tools.save_tool import import_file,inspect
 from c_sdk.sdcc_build import build
 from c_sdk.process_sdk import pack_leader
+from c_sdk import gbx
 compiler=sys.argv[1] if len(sys.argv)>1 else 'sdcc'
 
 LEADER=r'''
@@ -137,7 +138,7 @@ seeds={1:0x1234,2:0x0bad,3:0x7777,4:0x0042}
 with tempfile.TemporaryDirectory() as td:
     def make(name,text,leader=False):
         p=Path(td)/(name+'.c');p.write_text(text);b=build(p,compiler)
-        return pack_leader(b) if leader else b
+        return pack_leader(b) if leader else gbx.pack(gbx.load(b),4096,kind=gbx.parse(b).kind,reloc=False)
     images={'five':make('five',LEADER,True),'par':make('par',PARENT),'gc':make('gc',GRANDCHILD)}
     for k,seed in seeds.items():
         src=WORKER.replace('SEED','%du'%seed).replace('EXPECT1','%du'%expect(seed,k,8)).replace('EXPECT2','%du'%expect(seed,k,12)).replace('K','%du'%k)

@@ -17,8 +17,7 @@ def build_procview(g):
  emit(0x79);cp(2);jnc('sd_fail')
  emit(0x2a,0x5f,0x7e,0x57)                             # DE=buf
  # Whole 38-byte buffer inside D000-DFFF: D000 <= buf <= DFDA.
- emit(0x7a);cp(0xd0);jc('sd_fail');cp(0xdf);jc('startup_buf_ok');jnz('sd_fail')
- emit(0x7b);cp(0x100-START_MAX);jnc('sd_fail')              # DFDA+37 = DFFF
+ emit(0x62,0x6b,0xc5);bc(START_MAX+1);call('own_range');emit(0xc1);jc('sd_fail')
  label('startup_buf_ok')
  get(GROUP_ACTIVE);emit(0xb7);jz('startup_root')
  get(CURRENT_PID);cp(2);jc('startup_root');cp(T.NDESC+1);jnc('startup_root')

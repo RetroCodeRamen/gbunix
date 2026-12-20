@@ -1,8 +1,8 @@
 """Real CGB (PyBoy): five resident native processes -- G-Shell, three
-independently compiled background workers and GBTop itself -- on banks 1..5.
+explicitly launched background workers and GBTop itself -- shared extents.
 
 GBTop must page over every identity, show accurate bank owners, refuse a
-launch when memory is exhausted, reject a stale (generation-changed) kill,
+launch explicitly, reject a stale (generation-changed) kill,
 perform a generation-confirmed kill leaving a zombie that holds no bank,
 admit a new process with a fresh PID into the freed bank, and hand off
 cleanly to a fresh shell. PIDs are read from the screen, never assumed.
@@ -56,7 +56,19 @@ with tempfile.TemporaryDirectory() as td:
             command(path)
             wait(g,lambda:in_gbtop() and msg in row(13),'launch result '+repr(msg))
 
-        # Three background workers with screen-reported PIDs.
+        # Ordinary GBTop is observational: no automatic synthetic workers.
+        baseline=t.pids()
+        command('gbtop')
+        wait(g,lambda:in_gbtop() and b'gbtop' in row(7),'passive monitor')
+        monitor=selected()
+        assert t.pids()==sorted(baseline+[monitor]),t.pids()
+        g.tick(300,False)
+        assert t.pids()==sorted(baseline+[monitor]),t.pids()
+        assert b'Proc 02/' in row(1),screen()
+        close()
+        assert t.pids()==baseline,t.pids()
+
+        # Explicit test workload: three background workers with screen-reported PIDs.
         workers=[]
         for n in range(3):
             command('topworker &');wait(g,lambda:shell_has(g,'started') and (not workers or started()!=workers[-1]),'worker')
@@ -74,11 +86,13 @@ with tempfile.TemporaryDirectory() as td:
         top=selected()
         live=sorted([1,*workers,top])
         assert len(live)==5 and t.pids()==live,(t.pids(),live)
-        # Five resident processes own banks 1..5; banks 0/6/7 are reserved.
-        assert b'Proc 05/' in row(1) and b'Free KB:00' in row(2),screen()
-        assert sorted(t.bank(t.by_pid(p)) for p in live)==[1,2,3,4,5]
+        # Five real processes, three workers sharing their physical bank.
+        assert b'Proc 05/' in row(1),screen()
+        assert len({bank_of(p) for p in workers})==1
+        spans=sorted(t.extent(t.by_pid(p)) for p in workers)
+        assert all(a[1]<=b[0] for a,b in zip(spans,spans[1:])),spans
         own=owners()
-        assert own[0]=='R' and own[6:]=='RR' and own[bank_of(top)]=='*' and own.count('+')==4,own
+        assert own[0]=='R' and own[6:]=='RR' and own[bank_of(top)]=='*',own
         # Page 2 of the cursor shows the four highest PIDs; the shell is off-page.
         assert sorted(visible())==live[1:],visible()
         assert b'/usr/bin/gbtop' in row(11) and b'PPID 00001' in row(10)
@@ -87,9 +101,9 @@ with tempfile.TemporaryDirectory() as td:
         assert sorted(visible())==live[:4] and visible()[1][2]=='gsh'
         assert owners()[1]=='*' and b'SELECT restart' in row(14),screen()
         press('right');wait(g,lambda:selected()==top,'page back')
-        # No free bank: the launcher reports the failure, nothing changes.
-        launch('/usr/bin/true',b'Launch failed')
-        assert t.pids()==live and not t.free_banks()
+        # Launch is intentional; no background process remains afterwards.
+        launch('/usr/bin/true',b'Run exit: 000')
+        assert t.pids()==live
 
         # Stale action: the selected identity is replaced after arming.
         victim=workers[-1]
@@ -106,12 +120,12 @@ with tempfile.TemporaryDirectory() as td:
         press('select');wait(g,lambda:b'Kill? A confirms' in row(13),'re-arm kill')
         press('a')
         wait(g,lambda:visible().get(victim,(0,''))[1]=='Z' and b'Zombie exit 143' in row(10),'zombie')
-        assert t.zombie(d) and t.bank(d)==0 and len(t.free_banks())==1
-        assert b'Free KB:04' in row(2) and owners()[t.free_banks()[0]]=='-'
+        assert t.zombie(d) and t.bank(d)==0
+        assert t.extent_owners(bank_of(workers[0])), 'other co-residents survive'
         # The freed bank admits a new process under a fresh PID.
         launch('/usr/bin/true',b'Run exit: 000')
         assert t.pids()==live and t.zombie(d)
-        out=ROOT/'docs/screenshots/v11-m1b';out.mkdir(parents=True,exist_ok=True)
+        out=ROOT/'docs/screenshots/v11-m2';out.mkdir(parents=True,exist_ok=True)
         capture(g,out,'gbtop-zombie',lambda:visible().get(victim,(0,''))[1]=='Z')
         close()
 
@@ -140,7 +154,7 @@ with tempfile.TemporaryDirectory() as td:
         command('exit');wait(g,lambda:row(0).startswith(b'GB/UNIX'),'recovery')
         assert not t.group_active() and not t.descriptors()
     finally:g.stop(save=False)
-print('PASS: five resident processes on banks 1..5 in PyBoy: GBTop paging over every identity, '
-      'accurate bank owners, launch refused when memory is full, stale kill rejected, '
+print('PASS: passive GBTop and five resident processes with shared executable banks in PyBoy: '
+      'paging over identities, actual bank ownership, explicit launch, stale kill rejected, '
       'generation-confirmed kill to a bankless zombie, fresh PID in the freed bank, '
       'G-Shell reap and nonconsecutive identities, root restart cleanup.')

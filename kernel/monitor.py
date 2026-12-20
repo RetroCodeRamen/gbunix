@@ -2,12 +2,12 @@
 from kernel.state import GROUP_ACTIVE, CURRENT_PID, NATIVE_ACTIVE, IDLE, BACKGROUND_ACTIVE
 from kernel import proctable as T
 from kernel.proctable import (NDESC, STATE, EXIT, FULL, PARENTS, WAIT, BANK, FLAGS, TURN, TICK,
-    PID as DPID, GEN, EPOCH, BANKOWN, POOL_BANKS, F_USED, S_NEW, S_READY, S_RECV, S_WAIT, S_SLEEP)
+    PID as DPID, GEN, EPOCH, LEASES, XBASE, XLAST, POOL_BANKS, F_USED, S_NEW, S_READY, S_RECV, S_WAIT, S_SLEEP)
 # proc_info fields. 0..9 are the historical fields (PARENT and GENERATION now
 # return logical PIDs and 15-bit birth stamps); 10..11 are new.
-F_STATE,F_COUNT,F_FDS,F_MAIL,F_EXIT,F_TICKS,F_PERSIST,F_PARENT,F_GEN,F_KILL,F_BANK,F_WAITPID=range(12)
+F_STATE,F_COUNT,F_FDS,F_MAIL,F_EXIT,F_TICKS,F_PERSIST,F_PARENT,F_GEN,F_KILL,F_BANK,F_WAITPID,F_BASE,F_BYTES=range(14)
 # proc_info(0, field): system accounting, never an application process.
-SYS_IDLE,SYS_BG,SYS_CAPACITY,SYS_LIVE,SYS_EPOCH,SYS_FREE_BANKS=5,6,10,11,12,13
+SYS_IDLE,SYS_BG,SYS_CAPACITY,SYS_LIVE,SYS_EPOCH,SYS_FREE_BANKS,SYS_FREE_BYTES,SYS_LARGEST=5,6,10,11,12,13,14,15
 
 def build_monitor(g):
  globals().update(g)
@@ -44,7 +44,7 @@ def build_monitor_service(g):
  emit(0x7a,0xb3);jz('info_system');call('pid_lookup');jc('sd_fail');emit(0x47,0x79)
  cp(F_STATE);jz('info_state');cp(F_COUNT);jz('info_count');cp(F_FDS);jz('info_fds');cp(F_MAIL);jz('info_mail')
  cp(F_EXIT);jz('info_exit');cp(F_TICKS);jz('info_ticks');cp(F_PARENT);jz('info_parent');cp(F_GEN);jz('info_gen')
- cp(F_KILL);jz('info_kill');cp(F_BANK);jz('info_bank');cp(F_WAITPID);jz('info_waitpid');jp('sd_fail')
+ cp(F_KILL);jz('info_kill');cp(F_BANK);jz('info_bank');cp(F_WAITPID);jz('info_waitpid');cp(F_BASE);jz('info_base');cp(F_BYTES);jz('info_bytes');jp('sd_fail')
  # 0 exited, 1 new, 2 running, 3 ready, 4 blocked (mail/pipe), 5 waiting for a child, 6 sleeping.
  label('info_state');emit(0x78);at(STATE);emit(0x7e,0xb7);jz('info_a');get(CURRENT_PID);emit(0x3d,0xb8);jz('info_running')
  emit(0x7e);cp(S_NEW);jz('info_a');cp(S_READY);jz('info_ready');cp(S_WAIT);jz('info_waiting');cp(S_SLEEP);jz('info_sleeping')
@@ -56,6 +56,12 @@ def build_monitor_service(g):
  label('info_count');emit(0x78);at2(TURN);word16();ret()
  label('info_mail');emit(0x78);at(FULL);jp('info_byte')
  label('info_bank');emit(0x78);at(BANK);jp('info_byte')
+ label('info_base');emit(0x78);at(STATE);emit(0x7e,0xb7);jz('info_a')
+ emit(0x78);at(XBASE);emit(0x6e,0x26,0,0x29,0x29,0x29,0x29,0x3e,0xd0,0x84,0x67,0x54,0x5d,0xb7);ret()
+ label('info_bytes');emit(0x78);at(STATE);emit(0x7e,0xb7);jz('info_a')
+ emit(0x78);at(XBASE);emit(0x4e,0x78);at(XLAST);emit(0x7e,0x91,0x6f,0x26,0,0x23);jp('info_granules')
+ label('info_free_bytes');call('ext_free')
+ label('info_granules');emit(0x29,0x29,0x29,0x29,0x54,0x5d,0xb7);ret()
  label('info_exit');emit(0x78);at(STATE);emit(0x7e,0xb7);jnz('sd_fail');emit(0x78);at(EXIT)
  label('info_byte');emit(0x7e)
  label('info_a');emit(0x5f,0x16,0,0xb7);ret()
@@ -74,7 +80,7 @@ def build_monitor_service(g):
  label('info_fdloop');emit(0x7e,0xb7);jz('info_fdnext');emit(0x0c)
  label('info_fdnext');emit(0x19,0x05);jnz('info_fdloop');emit(0x79);ret()
  label('info_system');emit(0x79);cp(SYS_IDLE);jz('info_idle');cp(SYS_BG);jz('info_background');cp(SYS_CAPACITY);jz('info_capacity')
- cp(SYS_LIVE);jz('info_live');cp(SYS_EPOCH);jz('info_epoch');cp(SYS_FREE_BANKS);jz('info_free_banks');jp('sd_fail')
+ cp(SYS_LIVE);jz('info_live');cp(SYS_EPOCH);jz('info_epoch');cp(SYS_FREE_BANKS);jz('info_free_banks');cp(SYS_FREE_BYTES);jz('info_free_bytes');cp(SYS_LARGEST);jz('service_ext_largest');jp('sd_fail')
  label('info_idle');hl(IDLE);emit(0xf3);word16();emit(0xfb);ret()
  label('info_epoch');hl(EPOCH);emit(0xf3);word16();emit(0xfb);ret()
  label('info_background');get(BACKGROUND_ACTIVE);jp('info_a')
@@ -82,9 +88,9 @@ def build_monitor_service(g):
  label('info_live');hl(FLAGS);emit(0x06,NDESC,0x0e,0)
  label('info_live_loop');emit(0x2a,0xe6,F_USED);jz('info_live_next');emit(0x0c)
  label('info_live_next');emit(0x05);jnz('info_live_loop');emit(0x79);jp('info_a')
- label('info_free_banks');hl(BANKOWN);emit(0x06,len(POOL_BANKS),0x0e,0)
- label('info_free_loop');emit(0x2a,0xb7);jnz('info_free_next');emit(0x0c)
- label('info_free_next');emit(0x05);jnz('info_free_loop');emit(0x79);jp('info_a')
+ label('info_free_banks');emit(0x06,POOL_BANKS[0],0x0e,0)
+ label('info_free_loop');emit(0x78,0xd6,POOL_BANKS[0]);at(LEASES);emit(0x7e,0xb7);jnz('info_free_next');emit(0x78);call('extent_owner');jnz('info_free_next');emit(0x0c)
+ label('info_free_next');emit(0x04,0x78);cp(POOL_BANKS[-1]+1);jc('info_free_loop');emit(0x79);jp('info_a')
  # int proc_next(after): smallest PID greater than `after` held by any
  # descriptor (live, blocked, sleeping, zombie or exited-unreused), or -1.
  # Cursor order is by PID, so concurrent exits/spawns never repeat or skip

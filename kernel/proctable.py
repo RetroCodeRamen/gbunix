@@ -14,6 +14,14 @@ Identity, descriptor storage and physical banks are independent:
   executables and workspace leases (bank 5 is no longer workspace-only).
   Bank 1 is the root's executable bank. A finished-but-uncollected child
   keeps its descriptor (PID, generation, exit status, name) and no bank.
+* An *extent* (V11 M2) is the part of a bank an executable occupies:
+  granules XBASE[d]..XLAST[d] (inclusive) of GRANULE bytes from D000. A
+  relocatable GBX5 image gets exactly ceil(memory length / GRANULE)
+  granules anywhere they fit; several independently linked images share a
+  bank. A fixed image (and the root) owns granules 0..255, the whole bank.
+  Extents are pinned: a live image never moves. Bank occupancy is derived
+  from BANK/XBASE/XLAST of live descriptors; LEASES records only workspace
+  leases, and a leased bank holds no extent.
 
 NDESC is not a process policy. It is the number of context records that
 fit in bank 6 next to the 1,254-byte shell history with the current
@@ -35,7 +43,9 @@ POOL_BANKS = (2, 3, 4, 5)  # child executables or workspace leases
 ROOT_BANK = 1
 PID_MAX = 32767
 GEN_MAX = 32767
-LEASE = 0x80               # BANKOWN bit: workspace lease, not an executable
+LEASE = 0x80               # LEASES bit: set on every lease entry (with descriptor+1)
+GRANULE = 16               # extent allocation unit, bytes
+GRANULES = BANK_BYTES // GRANULE
 
 # Process states (STATE array). Wait reason and target are separate.
 S_FREE, S_NEW, S_READY, S_RECV, S_WAIT, S_SLEEP = 0, 1, 2, 3, 4, 8
@@ -86,11 +96,18 @@ FREE_REGIONS = ((0xcc00, 0xcc40), (0xcc9c, 0xcd00), (0xcad0, 0xcaf2), (0xc9e4, 0
 ARRAYS = (  # name, bytes per descriptor; every array stays inside one page
     ('STATE', 1), ('SLEEP', 1), ('SPL', 1), ('EXIT', 1), ('MAIL', 1),
     ('FULL', 1), ('PARENTS', 1), ('WAIT', 1), ('BANK', 1), ('FLAGS', 1),
+    ('XBASE', 1), ('XLAST', 1),
     ('TURN', 2), ('TICK', 2), ('PID', 2), ('GEN', 2),
 )
 # YSAVE: BC/HL across the yield pre-check, which runs before the stack
 # preflight and so may not push.
-GLOBALS = (('NEXT_PID', 2), ('BIRTH', 2), ('EPOCH', 2), ('BANKOWN', len(POOL_BANKS)), ('YSAVE', 4))
+# XI/XS/XE/XBEST/XFOUND: extent-fit scratch (kernel/extents.py), IME-safe
+# because only spawn and bank-15 queries use it and neither is reentrant.
+# LHDR..LTGT: GBX5 loader scratch (second header half, base, payload length,
+# next legal relocation site, record word).
+GLOBALS = (('NEXT_PID', 2), ('BIRTH', 2), ('EPOCH', 2), ('LEASES', len(POOL_BANKS)), ('YSAVE', 4),
+           ('XI', 1), ('XS', 1), ('XE', 1), ('XBEST', 1), ('XFOUND', 1),
+           ('LHDR', 8), ('LBASE', 2), ('LPAY', 2), ('LNEXT', 2), ('LTGT', 2))
 
 
 def _place():
@@ -134,6 +151,8 @@ def layout():
                    'pipe_write': S_WRITE},
         'flags': {'used': F_USED, 'dynamic': F_DYN, 'owned_exit': F_OWNED, 'foreground': F_FG},
         'lease_bit': LEASE,
+        'extent_granule_bytes': GRANULE,
+        'extent_granules_per_bank': GRANULES,
         'fixed_wram': {n: '%04x' % a for n, a in sorted(ADDR.items())},
         'array_bytes_per_descriptor': dict(ARRAYS),
         'bank6': {'stacks': '%04x' % STACKS, 'fds': '%04x' % SAVED_FDS, 'cwds': '%04x' % CWDS,

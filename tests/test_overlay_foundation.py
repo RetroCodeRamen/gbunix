@@ -1,5 +1,6 @@
 """Actual machine-code overlay install, factory view and destructive reset."""
 from pathlib import Path
+from copy import deepcopy
 from tests.test import CPU,sym
 from tests.test_slice import abi
 from tests.test_chains import read,seek
@@ -18,6 +19,9 @@ def publish(c,src,dst):
     return result
 
 def bytes_at(c,path):
+    # The raw harness reads into kernel scratch at C900, not a native
+    # caller buffer. Never overwrite a suspended shell's live state.
+    c=deepcopy(c)
     f,e=abi(c,0,path=path);assert not e,(path,f,e)
     out=bytearray()
     while True:

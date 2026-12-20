@@ -6,6 +6,8 @@ from pathlib import Path
 import argparse,hashlib,json,sys
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
+from kernel import proctable as T
+from c_sdk import gbx
 from tools.save_tool import inspect,record,N,ROMRECS,FLAG_DIRECT,FLAG_SPILL,FACTORY_END
 def main():
  p=argparse.ArgumentParser(description=__doc__)
@@ -16,6 +18,12 @@ def main():
  assert (sum(rom[:0x14e])+sum(rom[0x150:]))&65535==int.from_bytes(rom[0x14e:0x150],'big')
  apps=[f for f in (ROOT/'apps').iterdir() if f.is_file() and f.read_bytes()[:3]==b'GBX']
  report={'version':args.version,'rom':{'bytes':len(rom),'banks':len(rom)//16384,'mapper':'MBC5','sha256':hashlib.sha256(rom).hexdigest(),'legacy_directory_nodes':len(ROMRECS),'legacy_directory_capacity':64,'factory_directory_nodes':len(apps),'factory_view_alias_directories':9,'total_rom_vfs_nodes':len(ROMRECS)+len(apps)+9},'factory_app_source':{'count':len(apps),'bytes':sum(f.stat().st_size for f in apps),'location':'GBUFS merged /usr/bin; /rom/usr/bin factory view; no duplicate payload'},'sram':{'bytes':131072,'banks':16,'metadata_bytes':8192,'blocks':240,'block_payload_bytes':504,'maximum_block_payload_bytes':120960,'directory_records':N,'record_bytes':64,'directory_bytes':N*64,'max_file_bytes':65520,'save_format':10,'inline_file_bytes':47},'saves':{},'wram':{'bytes':32768,'bank_bytes':4096,'group_reservations':{'0':'fixed kernel and active stack','1':'root / foreground','2-4':'child executable if live; otherwise loanable workspace','5':'loanable workspace in group','6':'context snapshots','7':'hook reservation'},'maximum_group_tasks':4,'lifecycle_fixed_wram_bytes':46,'process_identity_fixed_wram_bytes':9,'init_fixed_wram_bytes':9,'init_task_slots':0,'console_session_fixed_bytes':5,'command_history_context_bytes':1254,'command_history_slots':32,'command_history_slot_bytes':38,'launch_arg_context_bytes':152,'group_workspace_max_bytes':16384,'group_workspace_min_at_four_tasks_bytes':4096,'workspace_owner_fixed_wram_bytes':4,'additional_workspace_owner_bytes':3,'standalone_workspace_max_bytes':20480,'stack_reserved_bytes':256},'video':{'vram_bytes':16384,'banks':2,'font_vram_bytes':4096,'font_rom_bytes':1024,'palette_attribute_buffer_bytes':180},'limitations':['Reservation inventory, not measured stack/heap usage','User reported pre-graphics handheld success. Physical graphics validation pending.','No versioned covers for banked files; no double-speed mode','Inline files add payload beyond the block pool; record capacity fixed','Shared marker protects bounded replacement, publication, namespace, inline/delta block writes, promotion/link and cover stage/discard; larger writes may expose a committed prefix']}
+ # Use the generated process layout rather than the historical four-slot map.
+ w=report['wram']
+ for key in ('lifecycle_fixed_wram_bytes','process_identity_fixed_wram_bytes','launch_arg_context_bytes','group_workspace_min_at_four_tasks_bytes','workspace_owner_fixed_wram_bytes','additional_workspace_owner_bytes'):
+  w.pop(key,None)
+ w.update(group_reservations={'0':'fixed kernel and active stack','1':'root / foreground','2-5':'pinned executable extents or exclusive whole-bank workspace','6':'context snapshots and history','7':'hook reservation'},maximum_group_tasks=T.NDESC,process_table_fixed_bytes=T.TABLE_BYTES,context_bytes_per_descriptor=T.CONTEXT_BYTES,context_bank_free_bytes=0xe000-T.CTX_END,extent_granule_bytes=T.GRANULE)
+ report['factory_app_source']['runtime_images']={p.name:{'file_bytes':p.stat().st_size,'primary_runtime_bytes':gbx.parse(p.read_bytes()).mem_len,'relocations':len(gbx.parse(p.read_bytes()).relocs)} for p in apps}
  manifest=json.loads((ROOT/'dist'/'ROM-MANIFEST.json').read_text())
  report['sram'].update(replacement_limit=224,replacement_journal_body_bytes=243,overlay_namespace_flag_bytes=FLAG_DIRECT+0x1dff-FLAG_SPILL,overlay_namespace_flags_addressed=FACTORY_END-N,overlay_flag_spill_start="BDD6",overlay_flag_probe_reserved="BDFF/BFFF",directory_binding_bytes=6,inline_redo_max_bytes=47,block_delta_redo_max_bytes=224,block_delta_redo_reserved_blocks=0,shared_redo_marker_address="BE05")
  report['rom']['unused_vfs_ids']=255-N-report['rom']['total_rom_vfs_nodes']

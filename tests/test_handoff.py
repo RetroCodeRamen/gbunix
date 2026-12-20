@@ -2,9 +2,9 @@
 from pathlib import Path
 import sys,tempfile
 from kernel.state import (INIT_REASON,INIT_EXIT,INIT_READY,INIT_SWITCH,INIT_CHAIN,
-    WORKSPACE_OWNER,WORKSPACE_EXTRA,TERMINAL_PID,FG_PENDING,PROC_UNREAPED,
-    GROUP_ACTIVE,HIST_COUNT,CURRENT_PID)
-from kernel.processes import SLOTS,fds
+    TERMINAL_PID,GROUP_ACTIVE,HIST_COUNT,CURRENT_PID)
+from kernel import proctable as T
+from tests.proctable_view import Table
 from c_sdk.sdcc_build import build
 from c_sdk.process_sdk import pack_leader
 from tools.benchmark_maintenance import Bench
@@ -22,11 +22,13 @@ def clean(c,running):
     for addr in (GROUP_ACTIVE,INIT_READY,CURRENT_PID,TERMINAL_PID):
         assert c.m[addr]==running,(hex(addr),c.m[addr])
     # Loader closes its descriptor by clearing byte zero of each 4-byte slot.
-    assert not any(c.m[0xc090:0xc0a0:4]) and not any(c.m[WORKSPACE_EXTRA:WORKSPACE_EXTRA+3])
-    assert not any(c.m[x] for x in (WORKSPACE_OWNER,FG_PENDING,PROC_UNREAPED))
-    assert not any(c.wram[6][fds(0)-0xd000:fds(0)-0xd000+64])
-    for state,sp,ex,mail,full,*_ in SLOTS[1:]:
-        assert not any(c.m[x] for x in (state,sp+1,mail,full))
+    t=Table(c)
+    assert not any(c.m[0xc090:0xc0a0:4]) and not any(t.bank_owners().values())
+    assert not any(c.wram[6][T.fds(0)-0xd000:T.fds(0)-0xd000+16*T.NDESC])
+    # Only the restarted shell (descriptor 0) may remain.
+    assert t.descriptors()==([0] if running else [])
+    for d in range(1,T.NDESC):
+        assert not any(c.m[a+d] for a in (T.STATE,T.SPL,T.MAIL,T.FULL,T.FLAGS))
     if running:
         assert c.m[INIT_REASON]==2 and c.m[HIST_COUNT]==0
     else:assert c.sp==0xd000
@@ -34,8 +36,8 @@ def clean(c,running):
 c=boot()
 sp=c.sp
 c.submit('cd /usr/bin')
-for i in range(3):c.submit('topworker &')
-assert all(c.m[r[0]] for r in SLOTS)
+for i in range(4):c.submit('topworker &')
+t=Table(c);assert len(t.live())==5 and not t.free_banks()
 for i in range(7):
     metrics=c.submit('restart' if i%2==0 else 'restart /usr/bin/gsh')
     clean(c,1)
@@ -104,7 +106,11 @@ with tempfile.TemporaryDirectory() as td:
     c.submit('status')
     assert c.text().endswith('17'),c.text()
     c.submit('denied &')
-    c.submit('wait 2')
+    # The job's PID is whatever the kernel assigned; read it back.
+    import re
+    job=re.findall(r'(\d+) started',c.text())[-1]
+    assert int(job)>2  # PID 2 was consumed by the foreground run
+    c.submit('wait '+job)
     c.submit('status')
     assert c.text().endswith('18'),c.text()
     root=native('root','''

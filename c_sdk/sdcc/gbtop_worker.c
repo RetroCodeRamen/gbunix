@@ -9,7 +9,7 @@ int main(void){
         /* Bounded synthetic workload so hardware time accounting is visible. */
         for(work=0;work<512;++work){}
         send(1,beat++);
-        if(sleep_ticks(24+getpid())<0)break;
+        if(sleep_ticks(24+(getpid()&15))<0)break;
     }
     if(fd>=0)close(fd);
     return 0;

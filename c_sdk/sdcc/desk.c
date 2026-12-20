@@ -39,14 +39,17 @@ static void desktop(void){
 }
 
 static void panels(void){
-    u8 i,n='0';
+    int i;u8 n='0';
     bar(0,0,6,menu==1," Apps");
     bar(0,6,7,menu==2,"Places");
     bar(0,13,7,menu==3,"System");
     line[0].tile=2;line[0].attr=8;gb_tile_row(0,0,1,line);
     bar(17,0,7,1," Desk");
-    bar(17,7,13,0," Tasks    /4");
-    for(i=1;i<=4;i++)if(proc_info(i,PROC_STATE)>0)n++;
+    bar(17,7,13,0," Tasks");
+    /* Live processes of any PID; no fixed task count. proc_next returns
+     * -1 at the end, so the cursor must be a signed int. */
+    for(i=proc_next(0);i>0;i=proc_next(i))if(proc_info(i,PROC_STATE)>0)n++;
+    if(n>'9')n='+';
     line[0].tile=n;line[0].attr=0;gb_tile_row(17,16,1,line);
 }
 

@@ -1,4 +1,6 @@
 """Optional full-emulator smoke test (PyBoy 2.9.0); no injected commands."""
+from tests.proctable_view import pyboy_table
+from kernel.state import BACKGROUND_ACTIVE
 from tools.capture_screenshots import boot_recovery
 from pathlib import Path
 import shutil,tempfile
@@ -63,14 +65,20 @@ with tempfile.TemporaryDirectory() as td:
   type_command(g,'procdemo');wait(g,lambda:shell_has(g,'P1: peer exit 7'),'two-task cooperative scheduler')
   assert shell_has(g,'P2: start') and shell_has(g,'P1: reply 43') and shell_has(g,'P2: exit')
   g.tick(30,False)
-  type_command(g,'gbtop');wait(g,lambda:tiles(g).startswith(b'GBTOP  LIVE TASKS'),'gbtop')
+  type_command(g,'gbtop');wait(g,lambda:tiles(g).startswith(b'GBTOP  PROCESSES'),'gbtop')
   def row(y):return tiles(g)[20*y:20*y+20]
   def attr(y):return bytes(g.memory[1,0x9800+32*y:0x9800+32*y+20])
-  def dispatches():return [int.from_bytes(bytes(g.memory[a:a+2]),'little') for a in (0xc692,0xc694,0xc6e8,0xc6f2)]
+  def dispatches(*pids):
+   t=pyboy_table(g);return [t.turns(t.by_pid(p)) for p in pids]
+  def held():
+   t=pyboy_table(g);return {t.pid(d):t.state(d) for d in t.descriptors()}
   def hold(key):
    g.button_press(key);g.tick(80,False);g.button_release(key);g.tick(80,False)
-  wait(g,lambda:row(6)[12:17]==b'gbtop' and all(b'free' in row(y) for y in (7,8,9)),'no auto-workers')
-  assert row(2).startswith(b'Free KB:16') and row(4).startswith(b'Owner R1----RR')
+  # One row per held identity: only the attached monitor itself (PID 1).
+  wait(g,lambda:row(6)[:7]==b'>00001 ' and row(6)[15:20]==b'gbtop' and all(row(y).strip(b' ')==b'' for y in (7,8,9)),'no auto-workers')
+  assert row(2).startswith(b'Free KB:16') and row(4).startswith(b'Owner R*----RR'),row(4)
+  assert held()=={1:2}
+  assert b'%' in row(5)  # opens in share view
   hold('start');wait(g,lambda:b'TICK' in row(5),'ticks view')
   hold('start');wait(g,lambda:b'TURN' in row(5),'dispatch view')
   hold('b');wait(g,lambda:shell_has(g,'Monitor closed.'),'gbtop return')
@@ -79,33 +87,34 @@ with tempfile.TemporaryDirectory() as td:
   type_command(g,'bg /usr/bin/topworker');wait(g,lambda:shell_has(g,'Started PID 2'),'background worker 2')
   g.tick(30,False)
   type_command(g,'bg /usr/bin/topworker');wait(g,lambda:shell_has(g,'Started PID 3'),'background worker 3')
-  g.tick(30,False);db=dispatches()
-  type_command(g,'ps');wait(g,lambda:shell_has(g,'PID S NAME') and shell_has(g,'topworker'),'live process table')
+  g.tick(30,False);db=dispatches(2,3)
+  type_command(g,'ps');wait(g,lambda:shell_has(g,'PID PPID S B NAME') and shell_has(g,'1 0 R 1 shell') and shell_has(g,'topworker'),'live process table')
   g.tick(30,False)
   type_command(g,'cat /proc/2/status');wait(g,lambda:shell_has(g,'Name: topworker') and shell_has(g,'Turns:'),'live status file')
   g.tick(30,False)
   type_command(g,'jobs');wait(g,lambda:shell_has(g,'PID S NAME') and shell_has(g,'topworker'),'jobs table')
   g.tick(30,False)
   type_command(g,'echo shell alive');wait(g,lambda:shell_has(g,'shell alive'),'shell while jobs run')
-  g.tick(30,False);da=dispatches();assert da[1]>db[1] and da[2]>db[2]
+  g.tick(30,False);da=dispatches(2,3);assert da[0]>db[0] and da[1]>db[1]
   type_command(g,'sdhello');wait(g,lambda:shell_has(g,'Hello from SDCC!'),'foreground app with jobs')
   g.tick(30,False)
-  type_command(g,'gbtop');wait(g,lambda:tiles(g).startswith(b'GBTOP  LIVE TASKS'),'attached gbtop')
-  wait(g,lambda:row(7)[12:20]==b'topworke' and row(8)[12:20]==b'topworke','existing jobs visible')
-  assert b'free' in row(9)
-  db=dispatches();g.tick(240,False);da=dispatches();assert da[1]>db[1] and da[2]>db[2] and da[3]==0
-  hold('down');wait(g,lambda:row(7).startswith(b'>2'),'select existing job')
-  hold('select');wait(g,lambda:b'Kill PID?' in row(13),'kill confirmation')
-  hold('a');wait(g,lambda:b'free' in row(7) and b'143' in row(10),'kill authorized peer')
-  assert g.memory[0xc686]==0 and g.memory[0xc6e2]!=0
+  type_command(g,'gbtop');wait(g,lambda:tiles(g).startswith(b'GBTOP  PROCESSES'),'attached gbtop')
+  wait(g,lambda:row(7)[1:6]==b'00002' and row(7)[15:20]==b'topwo' and row(8)[1:6]==b'00003' and row(8)[15:20]==b'topwo','existing jobs visible')
+  assert row(9).strip(b' ')==b'' and sorted(held())==[1,2,3]
+  db=dispatches(2,3);g.tick(240,False);da=dispatches(2,3);assert da[0]>db[0] and da[1]>db[1]
+  hold('down');wait(g,lambda:row(7).startswith(b'>00002'),'select existing job')
+  hold('select');wait(g,lambda:b'Kill? A confirms' in row(13),'kill confirmation')
+  # A finished parentless job stays listed as X with its status, bank freed.
+  hold('a');wait(g,lambda:row(7)[7:8]==b'X' and b'143' in row(10),'kill authorized peer')
+  h=held();assert h[2]==0 and h[3]!=0,h
   hold('b');wait(g,lambda:shell_has(g,'Monitor closed.'),'detach monitor')
-  g.tick(60,False);assert g.memory[0xc6d0]==1 and g.memory[0xc686]==0 and g.memory[0xc6e2]!=0
-  db=dispatches();g.tick(180,False);da=dispatches();assert da[1]==db[1] and da[2]>db[2]
+  g.tick(60,False);h=held();assert g.memory[BACKGROUND_ACTIVE]==1 and h[2]==0 and h[3]!=0,h
+  db=dispatches(2,3);g.tick(180,False);da=dispatches(2,3);assert da[0]==db[0] and da[1]>db[1]
   type_command(g,'kill 3');wait(g,lambda:shell_has(g,'Job terminated.'),'shell kill')
-  assert g.memory[0xc686]==0 and g.memory[0xc6e2]==0
+  assert not any(held().get(p) for p in (2,3)),held()
   g.tick(30,False)
   type_command(g,'bgstop');wait(g,lambda:shell_has(g,'Background stopped.'),'stop scheduler')
-  assert g.memory[0xc6d0]==0 and g.memory[0xff07]&4==0
+  assert g.memory[BACKGROUND_ACTIVE]==0 and g.memory[0xff07]&4==0
   g.tick(30,False)
   type_command(g,'sdstream');wait(g,lambda:shell_has(g,'SDCC stream OK'),'linked streams')
   g.tick(30,False)

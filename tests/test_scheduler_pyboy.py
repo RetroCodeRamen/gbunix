@@ -4,7 +4,12 @@ from tempfile import TemporaryDirectory
 from pyboy import PyBoy
 from tests.test import rom
 from kernel.state import (BREAK_HOLD, STACK_FAULT, GROUP_ACTIVE, CURRENT_PID,
-    NATIVE_ACTIVE, WORKSPACE_OWNER, TERMINAL_PID, PROC_UNREAPED)
+    NATIVE_ACTIVE, TERMINAL_PID)
+from kernel import proctable as T
+from tests.proctable_view import Table
+
+class Mem:
+    def __init__(self,g):self.m=g.memory;self.wram=None
 from tools.capture_screenshots import boot_recovery, wait, type_command, shell_has
 from tools.save_tool import import_file, inspect
 from tests.test import CPU
@@ -28,8 +33,14 @@ for nested in (False,True):
             g.tick(30,False);type_command(g,'spin')
             wait(g,lambda:g.memory[0xc090]!=0 and g.memory[NATIVE_ACTIVE],'native loop')
             g.tick(120,False)
-            assert g.memory[CURRENT_PID]==(2 if nested else 0)
-            if nested:assert g.memory[WORKSPACE_OWNER]==2
+            t=Table(Mem(g))
+            if nested:
+                # The spinning child runs from its own descriptor and bank
+                # and holds a workspace lease in a different pool bank.
+                d=t.current();assert d and t.pid(d)>=2 and t.parent(d)==0
+                leases=[b for b,o in t.bank_owners().items() if o==(d,True)]
+                assert len(leases)==1 and leases[0]!=t.bank(d),t.bank_owners()
+            else:assert g.memory[CURRENT_PID]==0
             assert not g.memory[STACK_FAULT] and not g.memory[BREAK_HOLD]
             buttons=('a','b','select','start')
             for k in buttons:g.button_press(k)
@@ -43,7 +54,8 @@ for nested in (False,True):
             for k in buttons:g.button_release(k)
             wait(g,lambda:shell_has(g,'User break'),'safe recovery')
             assert not any(g.memory[x] for x in (CURRENT_PID,GROUP_ACTIVE,NATIVE_ACTIVE,
-                TERMINAL_PID,WORKSPACE_OWNER,PROC_UNREAPED,0xffff,*range(0xc090,0xc0a0)))
+                TERMINAL_PID,0xffff,*range(0xc090,0xc0a0)))
+            assert not t.descriptors() and not any(t.bank_owners().values())
             assert g.memory[0xcb19]==1 and g.memory[0xff70]&7==1
             g.tick(30,False);type_command(g,'cat keep')
             wait(g,lambda:shell_has(g,'untouched'),'preserved user data')

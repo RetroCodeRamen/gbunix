@@ -1,6 +1,9 @@
 """Live, bounded virtual text files and null/zero character devices."""
 from kernel.state import GROUP_ACTIVE, CURRENT_PID, NATIVE_ACTIVE
-from kernel.processes import SLOTS,USED,IDLE,path
+from kernel.state import IDLE
+from kernel import proctable as T
+PS_LINE=5+1+5+1+1+1+1+1+11+1
+assert len('PID PPID S B NAME\n')+T.NDESC*PS_LINE<255  # CACHE producer bound
 def build_virtualfs(g):
  globals().update(g)
  label('do_ps');ld(PSINFO);call('data');jp('puts')
@@ -39,20 +42,29 @@ def build_virtual_producers(g):
  label('vrom');append('vrom_text');get(CAPBANKS);emit(0x6f,0x26,0);call('service_vnumber');char(10);jp('vfinish')
  label('vmem');append('vmem_text');get(CAPBANKS);emit(0x6f,0x26,0,0x29,0x29,0x29);call('service_vnumber');append('vmem_blocks');get(CAPEND);emit(0x3d,0x6f,0x26,0);call('service_vnumber');append('vmem_used');call('service_pool_count');put(VBLOCK);emit(0x6f,0x26,0);call('service_vnumber');append('vfree_text');get(VBLOCK);emit(0x47);get(CAPEND);emit(0x3d,0x90,0x6f,0x26,0);call('service_vnumber');append('vrecords_text');call('service_record_count');emit(0x6f,0x26,0);call('service_vnumber');char(10);label('service_vbank_report');append('vbanks_text');zero();put(VNUM)
  label('vbank_loop');get(VNUM);call('service_resource_role');emit(0x5f,0x16,0);hl('vbank_chars');emit(0x19,0x7e);call('vchar');get(VNUM);emit(0x3c);put(VNUM);cp(8);jc('vbank_loop')
- append('vowner_text');call('service_resource_owner');emit(0xc6,48);call('vchar');char(10);jp('vfinish')
+ append('vowner_text');ld(5);call('service_resource_owner');emit(0x62,0x6b);call('service_vnumber');char(10);jp('vfinish')
  label('vsched');append('vsched_text');get(GROUP_ACTIVE);emit(0xb7);jz('vsched_off');append('von');append('vidle');wordval(IDLE);call('service_vnumber');char(10);jp('vfinish')
  label('vsched_off');append('voff');append('vidle');hl(0);call('service_vnumber');char(10);jp('vfinish')
- label('vps');append('vps_text')
+ # One line per held descriptor (live, blocked, sleeping, zombie, exited),
+ # by logical PID; no fixed row count. Outside a group, the shell is PID 1.
+ label('vps');append('vps_text');get(GROUP_ACTIVE);emit(0xb7);jnz('vps_group')
+ hl(1);call('vnumber_short');char(32);hl(0);call('vnumber_short');append('vps_outside');ld(82);put(VSTATE);call('vpid_name');char(10);jp('vfinish')
+ label('vps_group');zero();put(VPID)
+ label('vps_loop');get(VPID);T.at(emit,T.FLAGS);emit(0x7e,0xe6,T.F_USED);jz('vps_next')
+ call('service_vpid_state');get(VPID);T.at2(emit,T.PID);emit(0x2a,0x66,0x6f);call('vnumber_short');char(32)
+ get(VPID);T.at(emit,T.PARENTS);emit(0x7e);hl(0);emit(0xb7);jz('vps_ppid');emit(0x3d);T.at2(emit,T.PID);emit(0x2a,0x66,0x6f)
+ label('vps_ppid');call('vnumber_short');char(32);get(VSTATE);call('vchar');char(32)
+ get(VPID);T.at(emit,T.BANK);emit(0x7e,0xc6,48);call('vchar');char(32);call('vpid_name');char(10)
+ label('vps_next');get(VPID);emit(0x3c);put(VPID);cp(T.NDESC);jc('vps_loop');jp('vfinish')
+ # /proc/N/status for the static ROM nodes N=1..4 names the literal PID N.
  for i in range(1,5):
-  ld(i);put(VPID);call('service_vpid_state');get(VPID);emit(0xc6,48);call('vchar');char(32);get(VSTATE);call('vchar');char(32);call('vpid_name');char(10)
- jp('vfinish')
- for i in range(1,5):
-  label('vstatus_'+str(i));ld(i);put(VPID);jp('vstatus')
- label('vstatus');call('service_vpid_state');append('vpid_text');get(VPID);emit(0xc6,48);call('vchar');append('vstate_text');get(VSTATE);call('vchar');append('vname_text');call('vpid_name');append('vticks_text');call('service_vpid_ticks');call('service_vnumber');append('vturns_text');call('service_vpid_turns');call('service_vnumber');char(10);jp('vfinish')
+  label('vstatus_'+str(i));hl(i);jp('vstatus')
+ label('vstatus');emit(0x7d);put(VNUM);zero();put(VNUM+1);ld(255);put(VPID);get(GROUP_ACTIVE);emit(0xb7);jz('vstatus_show')
+ get(VNUM);emit(0x5f,0x16,0);call('pid_lookup');jc('vstatus_show');put(VPID)
+ label('vstatus_show');call('service_vpid_state');append('vpid_text');get(VNUM);emit(0x6f,0x26,0);call('service_vnumber');append('vstate_text');get(VSTATE);call('vchar');append('vname_text');call('vpid_name');append('vticks_text');call('service_vpid_ticks');call('service_vnumber');append('vturns_text');call('service_vpid_turns');call('service_vnumber');char(10);jp('vfinish')
  # Names are 11-byte fixed fields; use actual basename from the saved path.
  label('vpid_name');get(VSTATE);cp(45);jz('vname_unused');get(GROUP_ACTIVE);emit(0xb7);jz('vname_shell')
- ldhget(0x70);emit(0xe6,7);put(VBANK);ld(6);ldhput(0x70);get(VPID);emit(0x3d);hl(path(0));de(38);emit(0xb7);jz('vname_scan')
- label('vname_addr');emit(0x19,0x3d);jnz('vname_addr')
+ ldhget(0x70);emit(0xe6,7);put(VBANK);ld(6);ldhput(0x70);get(VPID);call('ctx_path')
  label('vname_scan');emit(0x54,0x5d)
  label('vname_scanloop');emit(0x2a,0xb7);jz('vname_found');cp(47);jnz('vname_scanloop');emit(0x54,0x5d);jp('vname_scanloop')
  label('vname_found');emit(0x62,0x6b);call('vname_copy');get(VBANK);ldhput(0x70);ret()
@@ -74,7 +86,7 @@ def build_virtual_producers(g):
  'vrom_text':f'ROM: {ROM_SIZE//1024:05d} KiB\nBanks: {ROM_SIZE//16384:05d}\nMapper: MBC5\nRAM banks: ',
  'vsched_text':'Timer: 64 Hz\nGroup: ',
  'von':'active  \n','voff':'inactive\n','vidle':'Idle ticks: ',
- 'vps_text':'PID S NAME\n','vpid_text':'PID: ','vstate_text':'\nState: ','vname_text':'\nName: ','vticks_text':'\nTicks: ','vturns_text':'\nTurns: ',
+ 'vps_text':'PID PPID S B NAME\n','vps_outside':' R 1 ','vpid_text':'PID: ','vstate_text':'\nState: ','vname_text':'\nName: ','vticks_text':'\nTicks: ','vturns_text':'\nTurns: ',
  'vunused':'-','vshell':'shell','vnative':'native',
 
  }.items():string(n,s)
@@ -82,28 +94,25 @@ def build_virtual_producers(g):
 
 def build_virtualfs_service(g):
  globals().update(g)
- VPID=0xc6d4; VSTATE=0xc6d5
- def wordval(addr):
-  # Coherent read across timer rollover, without changing interrupt policy.
-  get(addr+1);emit(0x47);get(addr);emit(0x6f);get(addr+1);emit(0xb8);jz('vword_'+hex(addr)[2:]);get(addr);emit(0x6f);get(addr+1)
-  label('vword_'+hex(addr)[2:]);emit(0x67)
- string('vstates','XNSBWWWWL?BB')
- label('service_vpid_state');get(GROUP_ACTIVE);emit(0xb7);jz('vstate_outside');get(VPID)
- for i,(state,*_) in enumerate(SLOTS,1):cp(i);jz('vstate_'+str(i))
- jp('vstate_unused')
- for i,(state,*_) in enumerate(SLOTS,1):
-  label('vstate_'+str(i));get(USED);emit(0xe6,1<<(i-1));jz('vstate_unused')
-  get(CURRENT_PID);cp(i);jz('vstate_running')
-  get(state);emit(0x5f,0x16,0);hl('vstates');emit(0x19,0x7e);put(VSTATE);ret()
- label('vstate_outside');get(VPID);cp(1);jz('vstate_running')
+ VPID=0xc6d4; VSTATE=0xc6d5; VNUM=0xc6d7
+ string('vstates','XNSBW---L-BB')
+ # VPID = descriptor (255 = none). Z marks an exit still owed to its parent.
+ label('service_vpid_state');get(GROUP_ACTIVE);emit(0xb7);jz('vstate_outside');get(VPID);cp(T.NDESC);jnc('vstate_unused')
+ T.at(emit,T.FLAGS);emit(0x7e,0xe6,T.F_USED);jz('vstate_unused')
+ get(CURRENT_PID);emit(0x3d,0x47);get(VPID);emit(0xb8);jz('vstate_running')
+ get(VPID);T.at(emit,T.STATE);emit(0x7e,0xb7);jnz('vstate_lookup');get(VPID);T.at(emit,T.FLAGS);emit(0x7e,0xe6,T.F_OWNED);jz('vstate_lookup_zero')
+ ld(90);put(VSTATE);ret()
+ label('vstate_lookup_zero');zero()
+ label('vstate_lookup');emit(0x5f,0x16,0);hl('vstates');emit(0x19,0x7e);put(VSTATE);ret()
+ label('vstate_outside');get(VNUM);cp(1);jz('vstate_running')
  label('vstate_unused');ld(45);put(VSTATE);ret()
  label('vstate_running');ld(82);put(VSTATE);ret()
- for kind,idx in [('ticks',6),('turns',5)]:
-  label('service_vpid_'+kind);get(GROUP_ACTIVE);emit(0xb7);jz('vvalue_zero');get(VSTATE);cp(45);jz('vvalue_zero');get(VPID)
-  for i,slot in enumerate(SLOTS,1):cp(i);jz('v'+kind+str(i))
-  jp('vvalue_zero')
-  for i,slot in enumerate(SLOTS,1):
-   label('v'+kind+str(i));wordval(slot[idx]);ret()
+ # Coherent 16-bit read of TICK/TURN[VPID] across timer rollover, without
+ # changing interrupt policy: re-read the low byte if the high byte moved.
+ for kind,arr in [('ticks',T.TICK),('turns',T.TURN)]:
+  label('service_vpid_'+kind);get(GROUP_ACTIVE);emit(0xb7);jz('vvalue_zero');get(VSTATE);cp(45);jz('vvalue_zero');get(VPID);T.at2(emit,arr);jp('vword_indexed')
+ label('vword_indexed');emit(0x23,0x46,0x2b,0x5e,0x23,0x7e,0xb8);jz('vword_same');emit(0x2b,0x5e,0x23,0x7e)
+ label('vword_same');emit(0x67,0x6b);ret()
  label('vvalue_zero');hl(0);ret()
  # 5-digit unsigned decimal, fixed width so chunked read offsets remain meaningful.
  label('service_vnumber')
@@ -113,3 +122,12 @@ def build_virtualfs_service(g):
   label('vdigit_done_'+str(n));emit(0xe5,0x78);call('vchar');emit(0xe1)
  ret()
  label('vservice_cmp16');emit(0x7c,0xba,0xc0,0x7d,0xbb);ret()
+ # HL unsigned decimal without leading zeros (process listings).
+ label('vnumber_short');emit(0x0e,0)
+ for n in (10000,1000,100,10):
+  de(n);emit(0x06,48)
+  label('vshort_'+str(n));call('vservice_cmp16');jc('vshort_done_'+str(n));emit(0x7d,0x93,0x6f,0x7c,0x9a,0x67,0x04);jp('vshort_'+str(n))
+  label('vshort_done_'+str(n));emit(0x78);cp(48);jnz('vshort_emit_'+str(n));emit(0x79,0xb7);jz('vshort_skip_'+str(n))
+  label('vshort_emit_'+str(n));emit(0x0e,1,0xe5,0xc5,0x78);call('vchar');emit(0xc1,0xe1)
+  label('vshort_skip_'+str(n))
+ emit(0x7d,0xc6,48);jp('vchar')

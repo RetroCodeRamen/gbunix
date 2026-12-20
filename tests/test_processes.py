@@ -94,7 +94,7 @@ for addr in (0x307b,0x307e,0x3081,0x3084,0x3087,0x308a):
     assert fresh.command('outside')==''
 # Reset during a suspended group must enter factory mode.
 c=CPU(s).boot();c.m[0xc020:0xc029]=b'procdemo\0'
-c.push(0xff80);c.pc=sym['execute'];c.until(sym['switch_two'])
+c.push(0xff80);c.pc=sym['execute'];c.until(sym['switch_new'])
 assert c.sram[4]==0xa5
 r=CPU(c.sram).boot();assert 'Factory mode: ON.' in r.text();assert r.m[0xc680]==0 and r.sram[4]==0
 assert 'Native apps blocked.' in r.command('procdemo')

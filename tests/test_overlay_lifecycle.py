@@ -7,7 +7,7 @@ from tools.save_tool import inspect,import_file,DIRMAP,flag_offset,FACTORY_END,N
 from tests.test_replace import Trace,recover,replace
 from kernel.overlay import MARK
 from kernel.state import GROUP_ACTIVE,CURRENT_PID,TERMINAL_PID
-from kernel.processes import USED,SLOTS,cwd
+from kernel import proctable as T
 from kernel.streams import OUT as STREAM_OUT
 from tools.benchmark_maintenance import Bench
 
@@ -113,8 +113,11 @@ c=CPU(import_file(bytearray(blank),'note',b'abc')).boot()
 assert abi(c,0,path='note')==(0,0)
 assert call(c,0x311a,'note')==65535
 assert abi(c,3,fd=0)==(0,0)
-c.m[GROUP_ACTIVE]=1;c.m[CURRENT_PID]=2;c.m[TERMINAL_PID]=2;c.m[USED]=3;c.wbank=2;c.wram[6][0x500]=1
+# Descriptor 1 publishes while descriptor 0 holds an open saved FD.
+c.m[GROUP_ACTIVE]=1;c.m[CURRENT_PID]=2;c.m[TERMINAL_PID]=2;c.wbank=2
+c.m[T.FLAGS+0]=T.F_USED;c.m[T.FLAGS+1]=T.F_USED;c.m[T.BANK+1]=2;c.wram[6][T.fds(0)-0xd000]=1
 assert call(c,0x311a,'note')==65535 and c.wbank==2
+c.wram[6][T.fds(0)-0xd000]=0
 # A foreground child may remove an unrelated empty directory even while
 # ancestors wait, but never a live saved CWD, an unstarted peer, the
 # monitor return CWD or active CWD. Scan must restore app WRAM mapping.
@@ -122,17 +125,23 @@ c=CPU(bytearray(blank)).boot()
 assert c.command('mkdir locked')=='Saved.'
 locked=call(c,0x3078,'/home/locked')
 assert 0<=locked<112
-c.m[GROUP_ACTIVE]=1;c.m[CURRENT_PID]=4;c.m[TERMINAL_PID]=4;c.m[USED]=15
+# Descriptor 3 runs; 0..2 are suspended ancestors/peers. Every descriptor
+# is scanned, including ones beyond the historical four.
+c.m[GROUP_ACTIVE]=1;c.m[CURRENT_PID]=4;c.m[TERMINAL_PID]=4
 c.m[0xc684]=4;c.m[0xc00e]=4;c.wbank=4
-for i,slot in enumerate(SLOTS):
-    c.m[slot[0]]=i+5 if i<3 else 2
-    c.wram[6][cwd(i)-0xd000]=4
-c.wram[6][cwd(1)-0xd000]=locked
+for d,st in enumerate((T.S_WAIT,T.S_RECV,T.S_SLEEP,T.S_READY)):
+    c.m[T.FLAGS+d]=T.F_USED;c.m[T.STATE+d]=st
+for d in range(T.NDESC):c.wram[6][T.cwd(d)-0xd000]=4
+c.wram[6][T.cwd(1)-0xd000]=locked
 assert call(c,0x3126,'/home/locked')==65535 and c.wbank==4
-c.wram[6][cwd(1)-0xd000]=4
-c.m[SLOTS[1][0]]=1
+c.wram[6][T.cwd(1)-0xd000]=4
+far=T.NDESC-1
+c.m[T.FLAGS+far]=T.F_USED;c.m[T.STATE+far]=T.S_SLEEP;c.wram[6][T.cwd(far)-0xd000]=locked
 assert call(c,0x3126,'/home/locked')==65535 and c.wbank==4
-c.m[SLOTS[1][0]]=6;c.m[0xc684]=locked
+c.m[T.FLAGS+far]=0;c.m[T.STATE+far]=0;c.wram[6][T.cwd(far)-0xd000]=4
+c.m[T.STATE+1]=T.S_NEW
+assert call(c,0x3126,'/home/locked')==65535 and c.wbank==4
+c.m[T.STATE+1]=T.S_SLEEP;c.m[0xc684]=locked
 assert call(c,0x3126,'/home/locked')==65535 and c.wbank==4
 c.m[0xc684]=4;c.m[0xc00e]=locked
 assert call(c,0x3126,'/home/locked')==65535 and c.wbank==4

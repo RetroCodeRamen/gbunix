@@ -24,6 +24,7 @@ class ShellCPU(CPU):
                 assert self.lines,"Unexpected line input"
                 self.typed.append(self.text())
                 line=self.lines.pop(0);cur=self.m[0xc001];mode=self.m[0xc002]
+                if callable(line):line=line(self)  # computed from the screen
                 if line is None:self.keys=[160]
                 else:
                     for ch in line:
@@ -36,7 +37,12 @@ class ShellCPU(CPU):
                     self.keys.append(128)
             self.buttons=self.keys.pop(0)
         super().step()
-lines=['pwd','mkdir work','cd work','pwd','sdargs alpha beta','false','status','true','status','ls /home','cat /home/sample.txt','missing','status','true &','jobs','wait 2','exit']
+import re
+def job_pid(c):
+    return re.findall(r'(\d+) started',c.text())[-1]
+def wait_job(c):
+    return 'wait '+job_pid(c)
+lines=['pwd','mkdir work','cd work','pwd','sdargs alpha beta','false','status','true','status','ls /home','cat /home/sample.txt','missing','status','true &','jobs',wait_job,'wait 2','exit']
 s=import_file(CPU().boot().sram,'sample.txt',b'hello there')
 c=ShellCPU(s,lines).boot()
 result=c.command('gsh')
@@ -51,7 +57,11 @@ assert 'work/' in c.typed[10]
 assert c.typed[11].endswith('hello there')
 assert 'Command not found' in c.typed[12]
 assert c.typed[13].endswith('\n2')
-assert '2 started' in c.typed[14] and '2 done' in c.typed[15],c.typed
+# The job's PID is whatever the kernel assigned (earlier foreground runs
+# consumed identities); jobs and wait use it, multi-digit capable.
+job=re.findall(r'(\d+) started',c.typed[14])[-1]
+assert int(job)>2 and job+' done' in c.typed[15],c.typed
+assert c.typed[17].endswith('No such job'),c.typed[17]   # 'wait 2': not a job of this shell
 assert result=='G-Shell closed.',result
 assert c.command('pwd')=='/home' and not inspect(c.sram)[2]
 # An EOF is a normal exit; immutable recovery remains available.

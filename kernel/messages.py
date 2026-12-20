@@ -12,7 +12,7 @@ patchnone_msg patchcorrupt_msg df_head df_tail activated restored histhead
 histfactory histvalidtxt histemptytxt histinvalidtxt histrolled histnorevtxt
 normalbanner histstage histhistory histgctxt resetdone resetwarning
 largeunsupported_text unknown app_invalid_msg app_disabled_msg app_path_msg
-app_help_msg pages_legend coverlimit bg_started bg_bad bg_heading bg_stop_first
+app_help_msg pages_legend coverlimit bg_started bg_bad bg_stop_first
 bg_none_msg bg_killed bg_stopped
 init_bad_msg init_missing_msg init_return_msg
 """.split())

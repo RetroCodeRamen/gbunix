@@ -7,7 +7,7 @@ from tests.test_history import TraceCPU
 from tools.benchmark_maintenance import Bench
 from tools.save_tool import inspect,import_file
 from kernel.state import GROUP_ACTIVE,CURRENT_PID,TERMINAL_PID,RECOVERY_ACTIVE
-from kernel.processes import USED
+from kernel import proctable as T
 from c_sdk.app_sdk import App,PUTS
 
 def publish(c,src,dst):
@@ -88,8 +88,12 @@ for dst,original,payload in [('/usr/bin/sdhello',old,new),('/boot/version',b'GB/
 
 # A live peer with a descriptor refuses publication; no mapper/metadata change.
 c=CPU(import_file(bytearray(blank),'stage',new)).boot()
-c.m[GROUP_ACTIVE]=1;c.m[CURRENT_PID]=2;c.m[TERMINAL_PID]=2;c.m[USED]=3
-c.wbank=2;c.wram[6][0x500]=1
+# Descriptor 0 (PID 1, root) is a peer whose saved FD table holds an open
+# descriptor; descriptor 1 (PID 2, bank 2) is current and owns the terminal.
+c.m[GROUP_ACTIVE]=1;c.m[CURRENT_PID]=2;c.m[TERMINAL_PID]=2
+for d,pid,bank in ((0,1,1),(1,2,2)):
+    c.m[T.FLAGS+d]=T.F_USED;c.m[T.STATE+d]=T.S_READY;c.m[T.PID+2*d]=pid;c.m[T.BANK+d]=bank
+c.wbank=2;c.wram[6][T.fds(0)-0xd000]=1
 before=bytes(c.sram);assert publish(c,'stage','/usr/bin/sdhello')==65535
 assert bytes(c.sram)==before and (c.rombank,c.bank,c.wbank)==(1,0,2)
 

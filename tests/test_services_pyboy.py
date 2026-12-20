@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory() as td:
         g.hook_register(0,sym['clock_irq'],irq,None)
         wait(g,lambda:shell_has(g,'G-Shell ready.'),'G-Shell')
         g.tick(30,False);type_command(g,'gbtop')
-        wait(g,lambda:tiles(g).startswith(b'GBTOP  LIVE TASKS'),'GBTop')
+        wait(g,lambda:tiles(g).startswith(b'GBTOP  PROCESSES'),'GBTop')
         g.tick(300,False)
         assert state['renders']>1 and state['irq']>0,state
         assert b'gsh' in tiles(g) and b'gbtop' in tiles(g)

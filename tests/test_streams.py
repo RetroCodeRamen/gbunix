@@ -1,7 +1,8 @@
 """Native scripts, overlapping pipeline execution, EOF and resource cleanup."""
 from kernel.streams import WR,RD,IN,OUT,COUNT,CAP,READ_WAIT,WRITE_WAIT
-from kernel.processes import SLOTS
-from kernel.state import CURRENT_PID,TERMINAL_PID,FG_PENDING,PROC_UNREAPED
+from kernel import proctable as T
+from kernel.state import CURRENT_PID,TERMINAL_PID
+from tests.proctable_view import Table
 from tools.benchmark_maintenance import Bench
 from tests.test import CPU,sym
 from tools.save_tool import inspect,import_file
@@ -13,10 +14,10 @@ class Trace(Bench):
         if a==COUNT:
             assert v<=CAP
             self.peak=max(self.peak,v)
-        if a in (SLOTS[2][0],SLOTS[3][0]) and v in (READ_WAIT,WRITE_WAIT):
+        if T.STATE<=a<T.STATE+T.NDESC and v in (READ_WAIT,WRITE_WAIT):
             assert self.m[WR] and self.m[RD]
             self.events.append(v)
-        if a==SLOTS[2][2] and v:self.exits.append(v)
+        if T.EXIT<=a<T.EXIT+T.NDESC and v:self.exits.append(v)
         super().write(a,v)
 def files(c):
     f,_,errors=inspect(c.sram)
@@ -28,8 +29,8 @@ def check(c,cmd):
     result=c.submit(cmd)
     assert c.sp==sp and (c.rombank,c.wbank,c.bank)==(1,1,0)
     assert c.m[TERMINAL_PID]==c.m[CURRENT_PID]==1
-    assert not any(c.m[x] for x in (WR,RD,IN,OUT,FG_PENDING,PROC_UNREAPED))
-    assert not any(c.m[r[0]] for r in SLOTS[1:])
+    assert not any(c.m[x] for x in (WR,RD,IN,OUT))
+    t=Table(c);assert t.descriptors()==[0] and not any(t.bank_owners().values())
     assert not any(c.m[0xc090:0xc0a0:4])
     print(cmd,result['instructions'],result['peak_stack_bytes'],flush=True)
     return c.text()
@@ -72,13 +73,16 @@ for cmd in ('cat keep >keep','cat ./keep >>keep','cat <keep >./keep',
     assert not check(c,'status').endswith('\n0'),cmd
     assert files(c)['keep']==b'safe' and files(c)['again']==b'echo gone >again\n'
 assert check(c,'echo ok|wc').endswith('1 1 3')
-# No slot left for the reader. Reap the unstarted producer without truncation.
-c.submit('topworker &')
+# No bank left for the reader: three background jobs leave one free bank,
+# the writer takes it. Reap the unstarted producer without truncation.
+for n in range(3):c.submit('topworker &')
+t=Table(c);jobs=[d for d in t.descriptors() if d]
+assert len(jobs)==3 and len(t.free_banks())==1
 c.submit('echo lost | cat >keep')
 assert files(c)['keep']==b'safe' and c.m[TERMINAL_PID]==1
-assert c.m[SLOTS[1][0]] and not any(c.m[row[0]] for row in SLOTS[2:])
-assert not any(c.m[x] for x in (WR,RD,IN,OUT,FG_PENDING))
-print('PASS: ring wrap and backpressure, early close, binary, scripts, safe errors, slot exhaustion')
+assert [d for d in t.descriptors() if d]==jobs and all(t.state(d) for d in jobs) and len(t.free_banks())==1
+assert not any(c.m[x] for x in (WR,RD,IN,OUT))
+print('PASS: ring wrap and backpressure, early close, binary, scripts, safe errors, bank exhaustion')
 
 # Independently linked leader and an unstarted reader. On each pass reuse
 # exactly the same two slots and cancel a peer while the other end is asleep.
@@ -94,25 +98,26 @@ with TemporaryDirectory() as td:
 #include "streams.h"
 #include <unistd.h>
 int main(void){
- int a,b;
+ int a,b,pa,pb;
  a=spawn_writer("/usr/bin/cat","raw");
  b=spawn_fg("/usr/bin/topworker","");
- if(a!=2 || b!=3)return 10;
+ if(a<2 || b<2 || a==b)return 10;
  if(stream_bind(b,b,-1,-1)!=-1||stream_bind(a,b,3,-1)!=-1||
     stream_bind(a,b,256,-1)!=-1||stream_bind(a,b,-1,-1)||
-    stream_bind(a,b,-1,-1)!=-1)return 11;
+    stream_bind(a,b,-1,-1)!=-1||stream_bind(a,32000,-1,-1)!=-1)return 11;
  yield();
  if(proc_info(a,PROC_STATE)!=4||proc_kill(b)||waitpid(b)!=143||
     waitpid(a)!=141)return 12;
+ pa=a;pb=b;
  a=spawn_writer("/usr/bin/topworker","");
  b=spawn_fg("/usr/bin/cat","");
- if(a!=2||b!=3||stream_bind(a,b,-1,-1))return 13;
+ if(a<2||b<2||a==pa||a==pb||b==pa||b==pb||stream_bind(a,b,-1,-1))return 13;
  yield();
  if(proc_info(b,PROC_STATE)!=4||proc_kill(a)||waitpid(a)!=143||
     waitpid(b))return 14;
  a=spawn_writer("/usr/bin/true","");
  b=spawn_fg("/usr/bin/true","");
- if(a!=2||b!=3||stream_bind(a,b,-1,-1)||waitpid(b)||waitpid(a))return 15;
+ if(a<2||b<2||stream_bind(a,b,-1,-1)||waitpid(b)||waitpid(a))return 15;
  return 0;
 }
 ''')
@@ -121,4 +126,4 @@ int main(void){
     result=t.command('streamjob')
     assert not result,result
     assert not any(t.m[x] for x in (WR,RD,IN,OUT))
-print('PASS: independent leader, invalid/duplicate binds, blocked peer kills, EOF, broken pipe, PID reuse')
+print('PASS: independent leader, invalid/duplicate binds, blocked peer kills, EOF, broken pipe, fresh PIDs on descriptor reuse')

@@ -1,0 +1,80 @@
+{
+  "descriptors": 8,
+  "descriptor_limit_source": "bank 6 fixed-size contexts: (4096 - 1254 history) // 349 context bytes",
+  "context_bytes_per_descriptor": 349,
+  "fixed_wram_table_bytes": 158,
+  "fixed_wram_per_descriptor": 18,
+  "pool_banks": [
+    2,
+    3,
+    4,
+    5
+  ],
+  "root_bank": 1,
+  "pid_max": 32767,
+  "generation_max": 32767,
+  "states": {
+    "free": 0,
+    "new": 1,
+    "ready": 2,
+    "recv": 3,
+    "wait_child": 4,
+    "sleep": 8,
+    "pipe_read": 10,
+    "pipe_write": 11
+  },
+  "flags": {
+    "used": 1,
+    "dynamic": 2,
+    "owned_exit": 4,
+    "foreground": 8
+  },
+  "lease_bit": 128,
+  "fixed_wram": {
+    "BANK": "ccdc",
+    "BANKOWN": "ccec",
+    "BIRTH": "ccf6",
+    "EPOCH": "ccf8",
+    "EXIT": "ccb4",
+    "FLAGS": "cce4",
+    "FULL": "ccc4",
+    "GEN": "cc30",
+    "MAIL": "ccbc",
+    "NEXT_PID": "ccf4",
+    "PARENTS": "cccc",
+    "PID": "cc20",
+    "SLEEP": "cca4",
+    "SPL": "ccac",
+    "STATE": "cc9c",
+    "TICK": "cc10",
+    "TURN": "cc00",
+    "WAIT": "ccd4",
+    "YSAVE": "ccf0"
+  },
+  "array_bytes_per_descriptor": {
+    "STATE": 1,
+    "SLEEP": 1,
+    "SPL": 1,
+    "EXIT": 1,
+    "MAIL": 1,
+    "FULL": 1,
+    "PARENTS": 1,
+    "WAIT": 1,
+    "BANK": 1,
+    "FLAGS": 1,
+    "TURN": 2,
+    "TICK": 2,
+    "PID": 2,
+    "GEN": 2
+  },
+  "bank6": {
+    "stacks": "d000",
+    "fds": "d800",
+    "cwds": "d880",
+    "paths": "d888",
+    "args": "d9b8",
+    "history": "dae8",
+    "end": "dfce",
+    "free_bytes": 50
+  }
+}

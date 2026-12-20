@@ -8,14 +8,24 @@
 static char line[38],path[38];
 static int status;
 static unsigned char exiting;
-static int jobs[5];
-static int tracked(int p){
-    if(jobs[p] && jobs[p]!=proc_info(p,PROC_GENERATION))jobs[p]=0;
-    return jobs[p];
+static int me;
+static int error(const char *s){puts(s);return 2;}
+/* Background jobs are exactly this shell's own children (the kernel records
+   ownership); enumerate them by PID, with no job table or PID-range bound. */
+static int next_job(int p){
+    while((p=proc_next(p))>0)if(proc_info(p,PROC_PARENT)==me)return p;
+    return -1;
+}
+static int parse_pid(const char *s){
+    int v=0;if(!*s)return -1;
+    while(*s){if(*s<'0'||*s>'9'||v>3276)return -1;v=(v<<3)+(v<<1)+(*s++-'0');}
+    return v;
+}
+static int launch_error(int p){
+    return error(p==SPAWN_NOMEM?"Out of memory":p==SPAWN_NODESC?"Process table full":"Cannot launch");
 }
 static unsigned char restore_colors=1;
 static char catbuf[33];
-static int error(const char *s){puts(s);return 2;}
 static int execute(char *cmd){
     char *arg,*end;int p,i,rc,bg=0;
     while(*cmd==' ')++cmd;
@@ -68,35 +78,35 @@ static int execute(char *cmd){
             gb_raw_close(fd);putchar(10);if(!left)puts("Output limit");return n<0?error("read failed"):0;
         }
         if(!strcmp(cmd,"jobs")){
-            for(i=2;i<=PROC_MAX;++i)if(tracked(i)){
+            for(i=next_job(0);i>0;i=next_job(i)){
                 print_uint(i);puts(proc_info(i,PROC_STATE)?" running":" done");
             }
             return 0;
         }
         if(!strcmp(cmd,"wait")){
-            if(arg[0]<'2'||arg[0]>'4'||arg[1])return error("wait PID (2-4)");
-            p=arg[0]-'0';if(!tracked(p))return error("No such job");
-            rc=waitpid(p);jobs[p]=0;return rc<0?error("wait failed"):rc;
+            p=parse_pid(arg);if(p<0)return error("wait PID");
+            if(p<2||proc_info(p,PROC_PARENT)!=me)return error("No such job");
+            rc=waitpid(p);return rc<0?error("wait failed"):rc;
         }
     }
 external:
     if(!shell_path(cmd,path))return error("Command not found");
     /* Report completed jobs and release their slots before launching. */
-    for(i=2;i<=PROC_MAX;++i)if(tracked(i)&&!proc_info(i,PROC_STATE)){
-        rc=waitpid(i);jobs[i]=0;print_uint(i);print(" exit ");print_uint(rc);putchar(10);
+    for(i=next_job(0);i>0;i=next_job(i))if(!proc_info(i,PROC_STATE)){
+        rc=waitpid(i);print_uint(i);print(" exit ");print_uint(rc);putchar(10);
     }
     if(bg){
         if(*arg)return error("BG args unsupported");
-        p=spawn(path);if(p<0)return error(gb_raw_resolve(path)<0?"Command not found":"Cannot launch");
-        jobs[p]=proc_info(p,PROC_GENERATION);print_uint(p);puts(" started");yield();return 0;
+        p=spawn(path);if(p<0)return gb_raw_resolve(path)<0?error("Command not found"):launch_error(p);
+        print_uint(p);puts(" started");yield();return 0;
     }
-    p=spawn_fg(path,arg);if(p<0)return error(p==SPAWN_NOTFOUND?"Command not found":"Cannot launch");
+    p=spawn_fg(path,arg);if(p<0)return p==SPAWN_NOTFOUND?error("Command not found"):launch_error(p);
     restore_colors=1;
-    jobs[p]=0;rc=waitpid(p);return rc<0?error("wait failed"):rc;
+    rc=waitpid(p);return rc<0?error("wait failed"):rc;
 }
 int main(void){
-    unsigned char n;
-    gb_console_session(1);puts("G-Shell ready.");puts("help / exit");
+    int n;
+    me=getpid();gb_console_session(1);puts("G-Shell ready.");puts("help / exit");
     for(;;){
         if(gb_console_readline(line,"G-Shell  /usr/bin",restore_colors)<0)break;
         restore_colors=0;
@@ -105,6 +115,7 @@ int main(void){
         if(exiting)break;
         yield();
     }
-    for(n=2;n<=PROC_MAX;++n)if(tracked(n)){proc_kill_gen(n,jobs[n]);waitpid(n);}
+    /* Identity is read and used with no scheduling point in between. */
+    while((n=next_job(0))>0){proc_kill_gen(n,proc_info(n,PROC_GENERATION));waitpid(n);}
     gb_console_reset();puts("G-Shell closed.");return 0;
 }

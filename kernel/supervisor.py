@@ -1,8 +1,8 @@
 """Synchronous, non-returning init requests from a live native session."""
 from kernel.state import (INIT_READY, INIT_REASON, INIT_SWITCH, INIT_CHAIN,
     GROUP_ACTIVE, CURRENT_PID, BACKGROUND_ACTIVE, NATIVE_ACTIVE, TERMINAL_PID,
-    PARENT_PID, FG_PENDING, STACK_PROBE)
-from kernel.processes import SLOTS
+    STACK_PROBE)
+from kernel import proctable as T
 from kernel.stack import GUARD, IRQ
 
 def build_supervisor(g):
@@ -23,16 +23,14 @@ def build_supervisor(g):
     # Only a direct foreground child for whom the root is waiting may
     # request a configured restart. It cannot nominate a new executable.
     emit(0x79); cp(2); jnc('sd_fail')
-    for i in range(1,4):
-        emit(0x78); cp(i+1); jnz('init_next_'+str(i))
-        get(PARENT_PID+i); cp(1); jnz('sd_fail')
-        get(FG_PENDING); emit(0xe6,1<<i); jz('sd_fail')
-        get(SLOTS[0][0]); cp(4+i); jnz('sd_fail')
-        jp('init_authorized')
-        label('init_next_'+str(i))
-    jp('sd_fail')
+    # B = caller descriptor+1 (the terminal owner). Its parent must be the
+    # root, it must be a foreground child, and the root must be waiting on it.
+    emit(0x78,0x3d); T.at(emit,T.PARENTS); emit(0x7e); cp(1); jnz('sd_fail')
+    emit(0x78,0x3d); T.at(emit,T.FLAGS); emit(0x7e,0xe6,T.F_FG); jz('sd_fail')
+    get(T.STATE); cp(T.S_WAIT); jnz('sd_fail'); get(T.WAIT); emit(0xb8); jnz('sd_fail')
+    jp('init_authorized')
     label('init_root_request')
-    get(SLOTS[0][0]); emit(0x3d); cp(2); jnc('sd_fail')
+    get(T.STATE); emit(0x3d); cp(2); jnc('sd_fail')
     label('init_authorized')
     emit(0x79,0xb7); jz('sd_result')  # permission query, returns zero
     cp(2); jnz('init_commit_request')
@@ -49,7 +47,7 @@ def build_supervisor(g):
     # Discard this stack only after validating the saved native return.
     label('init_commit_request'); emit(0xf3,0x79); put(INIT_SWITCH)
     call('check_mapping'); call('check_slots'); call('stack_guard'); call('stack_parent')
-    emit(0xf9); call('patchclose'); zero(); put(SLOTS[0][2]); jp('proc_done')
+    emit(0xf9); call('patchclose'); zero(); put(T.EXIT); jp('proc_done')
 
     # Back on the original init frame with clock stopped and bank 1 mapped.
     # Turn a self-relaunch loop into recovery after three unattended reloads.

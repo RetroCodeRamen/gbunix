@@ -5,6 +5,7 @@ from pyboy import PyBoy
 from tools.capture_screenshots import tiles,wait,type_command,shell_has,boot_recovery
 from tools.save_tool import import_file,inspect
 from tests.test import CPU
+from tests.proctable_view import pyboy_table
 import shutil
 ROOT=Path(__file__).resolve().parents[1]
 def open_game(f):
@@ -12,7 +13,9 @@ def open_game(f):
  g.set_emulation_speed(0);return g
 def ready(g):
  wait(g,lambda:g.memory[0xc9de]==1 and g.memory[0xc9da]==2 and tiles(g).startswith(b'G-Shell'),'boot ready')
- assert g.memory[0xc680]==1 and g.memory[0xc685]==1 and not any(g.memory[a] for a in (0xc686,0xc6e2,0xc6ec))
+ # Only the session root (PID 1) is held once the shell is ready.
+ t=pyboy_table(g)
+ assert t.group_active() and t.descriptors()==[0] and t.pid(0)==1 and t.current()==0,t.descriptors()
  assert g.memory[0xa004]==0
 with TemporaryDirectory() as td:
  for profile in ('','-32k'):

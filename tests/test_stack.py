@@ -1,9 +1,11 @@
 """Run the emitted SM83 code at the limits, including damaged saved contexts."""
 from copy import deepcopy
 from tests.test import CPU,sym
-from kernel.processes import SLOTS,USED
+from kernel import proctable as T
 from kernel.state import (GROUP_ACTIVE,CURRENT_PID,TERMINAL_PID,NATIVE_ACTIVE,
-    STACK_FAULT,STACK_LOW,WORKSPACE_EXTRA,WORKSPACE_OWNER,STACK_PROBE)
+    STACK_FAULT,STACK_LOW,STACK_PROBE)
+PARENTSP=0xc682  # group parent stack pointer (kernel.processes), not a process slot
+from tests.proctable_view import Table
 from tools.save_tool import import_file,inspect
 from c_sdk.process_sdk import pack_group,pack_leader
 from c_sdk.app_sdk import App
@@ -56,16 +58,18 @@ def recovered(c):
     assert 'Stack fault' in c.text(),c.text()
     assert (c.bank,c.rombank,c.wbank,c.vbank)==(0,1,1,0)
     assert not any(c.m[a] for a in [GROUP_ACTIVE,CURRENT_PID,TERMINAL_PID,
-        NATIVE_ACTIVE,USED,WORKSPACE_OWNER,0xffff,0xff07,*range(WORKSPACE_EXTRA,WORKSPACE_EXTRA+3)])
+        NATIVE_ACTIVE,0xffff,0xff07])
+    t=Table(c)
     assert not any(c.m[0xc090:0xc0a0])
-    assert all(not c.m[s[0]] and not c.m[s[4]] for s in SLOTS)
+    assert not t.descriptors() and not any(t.bank_owners().values())
+    assert not any(c.m[T.STATE+d] or c.m[T.FULL+d] for d in range(T.NDESC))
     assert c.command('cat keep')=='original' and not inspect(c.sram)[2]
     assert c.m[0xcf00:0xcf04]==b'\xa5'*4
 
 if __name__=='__main__':
     base=Bench(fixture()).boot()
     assert query(base,9)==252 and query(base,15)==242
-    assert query(base,13)==query(base,16)==65535
+    assert query(base,13)==query(base,24)==65535  # 16..23 are bank owners
     for dist in [4,9,10,11,255]:
         c=deepcopy(base);c.sp=0xcf00+dist+4
         assert query(c,15)==max(dist-10,0)
@@ -78,20 +82,22 @@ if __name__=='__main__':
     for cmd in ('badret','guard'):
         c=deepcopy(base);start(c,cmd);recovered(c)
         c.command('patch normal');assert c.command('sdhello').strip()
-    snap=deepcopy(base);start(snap,'stacks');snap.until(sym['switch_two'])
-    sp=SLOTS[0][1];off=snap.m[sp]
-    for kind,idx in [('high',0xce),('high',0xd0),('low',0),('low',9),('low',249),
+    # The root's saved SP is one byte (page CF00 is implied); its bank-6
+    # snapshot page is the root descriptor's page.
+    snap=deepcopy(base);start(snap,'stacks');snap.until(sym['switch_new'])
+    sp=T.SPL+0;off=snap.m[sp];page=T.stk(0)-0xd000
+    for kind,idx in [('low',0),('low',9),('low',249),
                      ('low',off+1),('parent',0),('parent',1),('pc',0),('pc',1),
                      *[('guard',i) for i in range(4)],
                      *[('image',i) for i in (0,1,off,off+6,off+7,254,255)]]:
         c=deepcopy(snap)
-        if kind=='high':c.m[sp+1]=idx
         if kind=='low':c.m[sp]=idx
-        if kind=='parent':c.m[0xc682+idx]^=1
-        if kind=='pc':c.m[0xcf00+c.m[0xc682]+idx]^=1
+        if kind=='parent':c.m[PARENTSP+idx]^=1
+        if kind=='pc':c.m[0xcf00+c.m[PARENTSP]+idx]^=1
         if kind=='guard':c.m[0xcf00+idx]^=1
-        if kind=='image':c.wram[6][idx]^=1
-        c.m[WORKSPACE_OWNER]=1;c.m[WORKSPACE_EXTRA+2]=1
+        if kind=='image':c.wram[6][page+idx]^=1
+        # A live workspace lease of the root must also be released.
+        c.m[T.BANKOWN+T.POOL_BANKS.index(5)]=T.LEASE|1
         recovered(c)
     for sp in (0xcefe,0xcf00,0xcf0f,0xcfff,0xd000):
         c=deepcopy(base);c.sp=sp;c.pc=sym['yield_save']
@@ -99,8 +105,9 @@ if __name__=='__main__':
         assert c.sp==sp and before==c.m[0xce00:0xd000]
         assert int.from_bytes(c.m[STACK_PROBE:STACK_PROBE+2],'little')==sp
     for sp in (0xcf10,0xcffe):
-        c=deepcopy(base);c.sp=sp;c.m[CURRENT_PID]=1;c.pc=sym['yield_save']
-        c.until(sym['schedule_after']);assert c.sp==sp-6 and c.wram[6][0]==sp-6-0xcf00
+        # Descriptor 0 running from its recorded bank 1 (mapping check).
+        c=deepcopy(base);c.sp=sp;c.m[CURRENT_PID]=1;c.m[T.BANK+0]=1;c.pc=sym['yield_save']
+        c.until(sym['schedule_after']);assert c.sp==sp-6 and c.wram[6][T.stk(0)-0xd000]==sp-6-0xcf00
     # IRQ returns with all mappings intact at exactly 6 bytes above guard.
     c=deepcopy(base);c.sp=0xcf0a;c.rombank=15;c.wbank=6;c.bank=5
     c.runfunc('clock_irq')

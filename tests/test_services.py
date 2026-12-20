@@ -5,7 +5,7 @@ from tests.test import CPU,rom,sym
 from kernel.services import ENTRIES,validate_references
 from kernel.rompack import SERVICE_BANK,SERVICE_OFFSET,SERVICE_CAPACITY
 from kernel.state import GROUP_ACTIVE,CURRENT_PID,NATIVE_ACTIVE,TERMINAL_PID
-from kernel.processes import USED,SLOTS,path
+from kernel import proctable as T
 ROOT=Path(__file__).resolve().parents[1]
 layout=json.loads((ROOT/'dist/SERVICE-LAYOUT.json').read_text())
 assert layout['bank']==SERVICE_BANK and layout['offset']==SERVICE_OFFSET
@@ -47,7 +47,7 @@ class InterruptCPU(CPU):
             self.irq_count+=1
 c=InterruptCPU().boot()
 c.inject=True
-for a,v in ((GROUP_ACTIVE,1),(CURRENT_PID,1),(NATIVE_ACTIVE,1),(TERMINAL_PID,1),(USED,5)):
+for a,v in ((GROUP_ACTIVE,1),(CURRENT_PID,1),(NATIVE_ACTIVE,1),(TERMINAL_PID,1)):
     c.m[a]=v
 c.wbank=4;c.bank=13
 before=bytes(c.sram)
@@ -75,12 +75,15 @@ invoke('color_render')
 assert c.vbank==0 and c.vram1[0x1800+3*32:0x1800+3*32+2]==bytes([6,2])
 invoke('color_clear')
 assert not any(c.m[0xca00:0xcab4])
-ptr=path(2)-0xd000;c.wram[6][ptr:ptr+5]=b'hello'
-assert invoke('sd_namechar',3,1)==ord('e')
-for args in [(2,0),(0,0),(5,0),(256,0),(3,38),(3,256)]:
+# Names resolve by logical PID through the table: descriptor 2 holds PID 3000.
+ptr=T.path(2)-0xd000;c.wram[6][ptr:ptr+5]=b'hello'
+c.m[T.FLAGS+2]=T.F_USED|T.F_DYN;c.m[T.PID+4:T.PID+6]=(3000).to_bytes(2,'little')
+assert invoke('sd_namechar',3000,1)==ord('e')
+for args in [(2,0),(3,0),(0,0),(5,0),(256,0),(3000,38),(3000,256)]:
     assert invoke('sd_namechar',*args)==65535
 c.m[GROUP_ACTIVE]=0
-assert invoke('sd_namechar',3,0)==65535
+assert invoke('sd_namechar',3000,0)==65535
+c.m[T.FLAGS+2]=0;c.m[T.PID+4:T.PID+6]=b'\0\0'
 # New bounded numeric output is an interrupt-safe mapped leaf.
 c.runfunc('clearout')
 for value in (0,9,10,99,100,240,255):
@@ -134,22 +137,30 @@ start=c.irq_count
 before=bytes(c.sram)
 c.m[GROUP_ACTIVE]=1
 c.m[CURRENT_PID]=1
-c.m[USED]=5
-c.m[0xc6d4]=3
-c.m[SLOTS[2][0]]=3
-for addr,value in ((SLOTS[2][5],0x1357),(SLOTS[2][6],0x2468)):
-    c.m[addr:addr+2]=value.to_bytes(2,'little')
+# 0xc6d4 selects a descriptor (not a PID). Descriptor 2: blocked receiver;
+# descriptor 3: an uncollected zombie; descriptor 5: free.
+VPID=0xc6d4
+c.m[T.FLAGS+0]=T.F_USED;c.m[T.FLAGS+2]=T.F_USED|T.F_DYN|T.F_OWNED;c.m[T.STATE+2]=T.S_RECV
+c.m[T.FLAGS+3]=T.F_USED|T.F_DYN|T.F_OWNED
+c.m[T.TURN+4:T.TURN+6]=(0x1357).to_bytes(2,'little')
+c.m[T.TICK+4:T.TICK+6]=(0x2468).to_bytes(2,'little')
+c.m[VPID]=2
 invoke('vpid_state')
 assert c.m[0xc6d5]==ord('B')
 invoke('vpid_ticks')
 assert c.pair(2)==0x2468
 invoke('vpid_turns')
 assert c.pair(2)==0x1357
-c.m[0xc6d4]=2
+c.m[VPID]=3
+invoke('vpid_state')
+assert c.m[0xc6d5]==ord('Z')
+c.m[VPID]=5
 invoke('vpid_state')
 assert c.m[0xc6d5]==ord('-')
 invoke('vpid_ticks')
 assert c.pair(2)==0
+for d in (0,2,3):c.m[T.FLAGS+d]=0
+c.m[T.STATE+2]=0
 for value in (0,47,504,65535):
     c.runfunc('vinit')
     c.setpair(2,value)
@@ -182,7 +193,7 @@ print('PASS: forced IRQs during banked delta and prepared-cover validation:',del
 from tools.save_tool import ROMRECS,N
 c=InterruptCPU().boot()
 c.inject=True;c.wbank=4;c.bank=13
-for a,v in ((GROUP_ACTIVE,1),(CURRENT_PID,1),(NATIVE_ACTIVE,1),(TERMINAL_PID,1),(USED,5)):
+for a,v in ((GROUP_ACTIVE,1),(CURRENT_PID,1),(NATIVE_ACTIVE,1),(TERMINAL_PID,1)):
     c.m[a]=v
 c.wram[4][:16]=bytes(range(16))
 start=c.irq_count
@@ -195,9 +206,13 @@ c.m[0xc001]=0;c.m[0xc002]=0
 invoke('keyboard_draw')
 assert c.m[0xc100+220:0xc100+225]==b'[abc]'
 # Status producer reads the real bank-6 basename and restores former SVBK.
-c.m[SLOTS[2][0]]=3
-c.wram[6][path(2)-0xd000:path(2)-0xd000+9]=b'/bin/foo\0'
+# Descriptor 2 holds PID 4242, child of the root, running from bank 3.
+c.m[T.FLAGS+0]=T.F_USED;c.m[T.PID:T.PID+2]=b'\x01\x00';c.m[T.BANK+0]=1
+c.m[T.FLAGS+2]=T.F_USED|T.F_DYN|T.F_OWNED;c.m[T.STATE+2]=T.S_RECV;c.m[T.PARENTS+2]=1;c.m[T.BANK+2]=3
+c.m[T.PID+4:T.PID+6]=(4242).to_bytes(2,'little')
+c.wram[6][T.path(2)-0xd000:T.path(2)-0xd000+9]=b'/bin/foo\0'
 idx=next(N+i for i,r in enumerate(ROMRECS) if r[:12].split(b'\0')[0]==b'ps' and r[62]==N+7)
 c.m[0xcb02]=idx;invoke('virtual_data')
-assert b'3 B foo' in c.m[0xcd00:0xcdff] and c.wbank==4
+out=bytes(c.m[0xcd00:0xcdff])
+assert b'\n4242 1 B 3 foo' in out and b'\n1 0 R 1 ' in out and c.wbank==4,out
 print('PASS: relocated graphics, keyboard and full virtual process producer under forced timer IRQs:',c.irq_count-start)

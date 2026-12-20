@@ -29,6 +29,9 @@ for (name,data),(original,payload) in zip(factory(previous),factory(old)):
 # gb_startup_arg (312F) startup contract; all other entries stay identical.
 M1A_STARTUP=(b'cat',b'echo',b'edit',b'filecopy',b'fileops',b'files',b'fileview',b'install',b'ls',b'paint',
              b'sdargs',b'sdcmp',b'sdcp',b'sduniq',b'sdwc',b'sh',b'sort',b'sum')
+# V11 M1b intentionally recompiled the process-table clients: logical-PID
+# enumeration (desk, gbtop, gsh) and PID-agnostic helpers.
+M1B_PROCESS=(b'desk',b'diagpeer',b'gbtop',b'gsh',b'topworker',b'tracepool')
 # Require identical IDs and reproduce both compiler variants for changed GBX.
 sources={p.stem.encode():p for d in ('examples','ports') for p in (P/'c_sdk'/d).glob('*.c')}
 for (name,data),(original,payload) in zip(list(factory(rom))[:55],factory(previous),strict=True):
@@ -41,7 +44,7 @@ for (name,data),(original,payload) in zip(list(factory(rom))[:55],factory(previo
     elif name in sources:
         assert data==compile_file(sources[name]) and payload==compile_file(sources[name],relax=False)
         assert len(data)<=len(payload)
-    elif name in (b'gsh',b'sh',b'edit',b'sdcmp',b'sdcp',b'sdstream',b'sduniq',b'sdwc',b'sum',b'topworker',b'diagdisk',b'hwtest',b'tracepool')+M1A_STARTUP:
+    elif name in (b'gsh',b'sh',b'edit',b'sdcmp',b'sdcp',b'sdstream',b'sduniq',b'sdwc',b'sum',b'topworker',b'diagdisk',b'hwtest',b'tracepool')+M1A_STARTUP+M1B_PROCESS:
         # Intentional recompile against the writable-open SDK. Archive must
         # still contain exactly the current independently linked executable.
         assert data==(P/'apps'/name.decode()).read_bytes()
@@ -70,7 +73,7 @@ for i,rec in enumerate(ROMRECS):
         assert data==b'GB/UNIX 0.7.4'
     elif name=='abi' and prior[12:16]==b'CALL':
         # The factory ABI descriptor deliberately corrects the stale count.
-        assert data==b'CALL $3000; 102 entry points; ABI 4'
+        assert data==b'CALL $3000; 103 entry points; ABI 4'
     else:
         assert rec[12:60]==prior[12:60]
     ident=N+i

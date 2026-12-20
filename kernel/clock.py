@@ -2,7 +2,10 @@
 Counts are active wall-clock ticks, including synchronous I/O, modulo 32768.
 """
 from kernel.state import BREAK_HOLD, GROUP_ACTIVE, CURRENT_PID, NATIVE_ACTIVE
-from kernel.processes import SLOTS,NAMES,SLEEP,IDLE
+from kernel.state import IDLE
+from kernel.proctable import NDESC, STATE, SLEEP, TICK, S_SLEEP, S_READY
+K=SLEEP-STATE
+assert 0<K and STATE//256==(SLEEP+NDESC-1)//256 and TICK//256==(TICK+2*NDESC-1)//256
 def build_clock(g):
  globals().update(g)
  label('clock_start');emit(0xf3);zero();put(BREAK_HOLD);ldhput(7);ldhput(0x0f);ld(192);ldhput(6);ldhput(5);ld(4);ldhput(0xff);ldhput(7);ret()
@@ -11,16 +14,17 @@ def build_clock(g):
 def build_clock_irq(g):
  globals().update(g)
  label('clock_irq');emit(0xf5,0xe5);jp('stack_irq_check');label('stack_irq_ok');jp('break_sample')
- label('clock_account');get(GROUP_ACTIVE);emit(0xb7);jz('clock_return');# Decrement sleeping slots independently of the running PID.
- for i,(state,*_) in enumerate(SLOTS):
-  get(state);cp(8);jnz('clock_awake_'+str(i));hl(SLEEP+i);emit(0x35);jnz('clock_awake_'+str(i));ld(2);put(state)
-  label('clock_awake_'+str(i))
- get(CURRENT_PID);emit(0xb7);jz('clock_idle')
- for i,n in enumerate(NAMES):cp(i+1);jz('clock_'+n)
- jp('clock_return')
- for i,n in enumerate(NAMES):
-  label('clock_'+n);hl(SLOTS[i][6]);emit(0x34);jnz('clock_return');emit(0x23,0x34,0x7e,0xe6,127,0x77);jp('clock_return')
- label('clock_idle');hl(IDLE);emit(0x34);jnz('clock_return');emit(0x23,0x34,0x7e,0xe6,127,0x77)
+ # AF and HL only (the 6-byte IRQ stack allowance). Bounded by the generated
+ # descriptor storage NDESC, independent of how many processes are live.
+ label('clock_account');get(GROUP_ACTIVE);emit(0xb7);jz('clock_return');hl(STATE)
+ label('clock_sleep_loop');emit(0x7e);cp(S_SLEEP);jnz('clock_sleep_next')
+ emit(0x7d,0xc6,K,0x6f,0x35);jnz('clock_still');emit(0x7d,0xd6,K,0x6f,0x36,S_READY);jp('clock_sleep_next')
+ label('clock_still');emit(0x7d,0xd6,K,0x6f)
+ label('clock_sleep_next');emit(0x2c,0x7d);cp((STATE+NDESC)&255);jnz('clock_sleep_loop')
+ get(CURRENT_PID);emit(0xb7);jz('clock_idle');cp(NDESC+1);jnc('clock_return')
+ emit(0x3d,0x87,0xc6,TICK&255,0x6f,0x26,TICK>>8)
+ label('clock_tick');emit(0x34);jnz('clock_return');emit(0x23,0x34,0x7e,0xe6,127,0x77);jp('clock_return')
+ label('clock_idle');hl(IDLE);jp('clock_tick')
  label('clock_return');emit(0xe1,0xf1,0xd9)
 
 def build_break_sample(g):

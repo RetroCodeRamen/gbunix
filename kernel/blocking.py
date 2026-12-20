@@ -1,40 +1,31 @@
-"""Blocking receive, parent waitpid, timer sleep. No preemption."""
-from kernel.state import GROUP_ACTIVE, CURRENT_PID, PARENT_PID, FG_PENDING, PROC_UNREAPED
-from kernel.processes import SLOTS,NAMES,SLEEP,USED
+"""Blocking receive, parent waitpid, timer sleep. No preemption.
+Wait reason (STATE) and wait target (WAIT) are separate descriptor fields."""
+from kernel.state import GROUP_ACTIVE, CURRENT_PID
+from kernel import proctable as T
+from kernel.proctable import NDESC, STATE, SLEEP, WAIT, PARENTS, FLAGS, EXIT, F_OWNED, F_FG, S_READY, S_RECV, S_WAIT, S_SLEEP
 def build_blocking(g):
  globals().update(g)
- def choose(prefix):
-  get(CURRENT_PID)
-  for i,n in enumerate(NAMES):cp(i+1);jz(prefix+n)
-  jp('sd_fail')
- # Wake all waiters for a terminating PID (A = PID).
- label('wake_waiters');emit(0xc6,3,0x47)
- for i,(state,*_) in enumerate(SLOTS):
-  get(state);emit(0xb8);jnz('wake_skip_'+str(i));ld(2);put(state)
-  label('wake_skip_'+str(i))
- ret()
+ def at(b):T.at(emit,b)
+ def desc():get(CURRENT_PID);emit(0x3d)
+ # Wake every parent waiting on A = descriptor+1. Bounded by NDESC.
+ label('wake_waiters');emit(0x47,0x0e,0)
+ label('wake_loop');emit(0x79);at(STATE);emit(0x7e);cp(S_WAIT);jnz('wake_next')
+ emit(0x79);at(WAIT);emit(0x7e,0xb8);jnz('wake_next');emit(0x36,0,0x79);at(STATE);emit(0x36,S_READY)
+ label('wake_next');emit(0x0c,0x79);cp(NDESC);jc('wake_loop');ret()
  label('sd_recv_wait');get(GROUP_ACTIVE);emit(0xb7);jz('sd_fail');call('bg_root_guard');jc('sd_fail')
  label('recv_wait_retry');call('proc_recv');jnc('sd_result')
- choose('block_recv_')
- for i,n in enumerate(NAMES):
-  label('block_recv_'+n);ld(3);put(SLOTS[i][0]);call('yield_save');jc('sd_fail');jp('recv_wait_retry')
- # Wait only for an allocated child belonging to the caller.
- label('sd_waitpid');get(GROUP_ACTIVE);emit(0xb7);jz('sd_fail');
- hl(2);emit(0x39,0x2a,0x47,0x7e,0xb7);jnz('sd_fail');emit(0x78)
- for i,n in enumerate(NAMES[1:],1):
-  cp(i+1);jz('wait_'+n)
- jp('sd_fail')
- for i,n in enumerate(NAMES[1:],1):
-  label('wait_'+n);get(USED);emit(0xe6,1<<i);jz('sd_fail');get(PARENT_PID+i);emit(0x47);get(CURRENT_PID);emit(0xb8);jnz('sd_fail')
-  label('wait_check_'+n);get(SLOTS[i][0]);emit(0xb7);jz('wait_exit_'+n)
-  ld(i+4);call('wait_suspend');jp('wait_check_'+n)
-  label('wait_exit_'+n);get(FG_PENDING);emit(0xe6,255^(1<<i));put(FG_PENDING);get(PROC_UNREAPED);emit(0xe6,255^(1<<i));put(PROC_UNREAPED);get(SLOTS[i][2]);emit(0xb7);jp('sd_result')
- # Save the wait edge before switching. No polling loop can consume a
- # different instance because the parent owns the slot until collection.
- label('wait_suspend');emit(0x4f);choose('wait_suspend_')
- for i,n in enumerate(NAMES):
-  label('wait_suspend_'+n);emit(0x79);put(SLOTS[i][0]);jp('yield_save')
+ desc();at(STATE);emit(0x36,S_RECV);call('yield_save');jc('sd_fail');jp('recv_wait_retry')
+ # Wait only for a child descriptor belonging to the caller, by PID. The
+ # child cannot be reused while its exit is owned, so the edge is stable.
+ label('sd_waitpid');get(GROUP_ACTIVE);emit(0xb7);jz('sd_fail')
+ hl(2);emit(0x39,0x5e,0x23,0x56);call('pid_lookup');jc('sd_fail');emit(0xb7);jz('sd_fail');emit(0x4f)
+ at(PARENTS);get(CURRENT_PID);emit(0xbe);jnz('sd_fail')
+ label('wait_check');emit(0x79);at(STATE);emit(0x7e,0xb7);jz('wait_exit')
+ desc();at(WAIT);emit(0x79,0x3c,0x77);desc();at(STATE);emit(0x36,S_WAIT);call('yield_save');jp('wait_check')
+ # Reaping ends the identity: the descriptor is freed, its PID can no
+ # longer be named, enumerated, killed or waited for again.
+ label('wait_exit');emit(0x79);at(FLAGS);emit(0x36,0)
+ hl(T.EPOCH);emit(0x34);jnz('wait_epoch');emit(0x23,0x34)
+ label('wait_epoch');emit(0x79);at(EXIT);emit(0x7e,0xb7);jp('sd_result')
  label('sd_sleep');get(GROUP_ACTIVE);emit(0xb7);jz('sd_fail');hl(2);emit(0x39,0x2a,0x47,0x7e,0xb7);jnz('sd_fail');emit(0x78,0xb7);jz('sd_fail')
- choose('sleep_')
- for i,n in enumerate(NAMES):
-  label('sleep_'+n);emit(0xf3,0x78);put(SLEEP+i);ld(8);put(SLOTS[i][0]);call('yield_save');jp('sd_result')
+ emit(0xf3);desc();at(SLEEP);emit(0x70);desc();at(STATE);emit(0x36,S_SLEEP);call('yield_save');jp('sd_result')

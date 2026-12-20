@@ -57,8 +57,8 @@ File IDs are opaque. Use gb_raw_canwrite() rather than record-number assumptions
 ## Other native services
 
 - stdio.h: partial streams and formatting, not a complete hosted C environment.
-- process.h: cooperative spawn, foreground spawn, waitpid, yield, sleep and byte mailboxes; four slots, no interrupt-driven preemption. Bound each work unit and yield between units. Collect children with waitpid before reusing slots. Keep PROC_GENERATION with each retained PID and use proc_kill_gen(pid,generation) for delayed termination. The checked entry requires v0.6.5.8.2.6 or a kernel providing 30F6. See [process contracts](../docs/SCHEDULER.md).
-- memory.h: allocate/read/write/free banked workspace; up to four pages for a group when executable slots permit. Transfer buffers must be in the app arena, counts <=255, and offsets bounded to a 4096-byte bank.
+- process.h: cooperative spawn, foreground spawn, waitpid, yield, sleep and byte mailboxes; no interrupt-driven preemption. Bound each work unit and yield between units. PIDs are logical 15-bit identities, not bank numbers, and need not be small or consecutive. Walk them with proc_next(after), starting at 0. Admission is variable: spawn returns SPAWN_NODESC (-3) when the descriptor table is full and SPAWN_NOMEM (-4) when no executable bank is free. proc_info(0,PROC_SYS_CAPACITY) reports this build's descriptor storage limit. Collect each child once with waitpid; its zombie holds no bank. Keep PROC_GENERATION with each retained PID and use proc_kill_gen(pid,generation) for delayed termination. The checked entry requires v0.6.5.8.2.6 or a kernel providing 30F6. See [process contracts](../docs/SCHEDULER.md).
+- memory.h: allocate/read/write/free banked workspace; banks 2–5 are shared between executables (lowest first) and leases (highest first), never both at once. mem_info(MEM_BANK_OWNER+b) returns the owning PID. Transfer buffers must be in the app arena, counts <=255, and offsets bounded to a 4096-byte bank.
 - gbunix.h: console, key, init, color, ROM-reader and session calls. Do not manipulate bank registers directly. G-Shell is a native flag-3 program, not a kernel component.
 
 ## Validation

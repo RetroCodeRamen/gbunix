@@ -17,10 +17,10 @@ All 64 GBX files are provided at /usr/bin through GBUFS; writable shadows take p
 | cmp | Binary comparison | 3,286 | 1 | Normal |
 | diagdisk | Internal diagnostic orchestration | 1,774 | 1 | Compact |
 | diagfs | Internal filesystem diagnostic | 371 | 1 | Compact |
-| diagpeer | Internal IPC diagnostic peer | 123 | 1 | Compact |
+| diagpeer | Internal IPC diagnostic peer | 133 | 1 | Compact |
 | diagsram | Internal mapper diagnostic | 431 | 1 | Compact |
 | dirname | Path directory component | 1,158 | 1 | Normal |
-| desk | Panel desktop and shared input mouse | 3,801 | 1 | Group leader |
+| desk | Panel desktop and shared input mouse | 3,841 | 1 | Group leader |
 | files | Native graphical file browser and picker | 3,692 | 1 | Group leader |
 | fileview | Native bounded file preview and action dialog (Files helper) | 2,329 | 1 | Compact |
 | fileops | Native GBUI file-management helper | 3,671 | 1 | Compact |
@@ -31,9 +31,9 @@ All 64 GBX files are provided at /usr/bin through GBUFS; writable shadows take p
 | fardemo | Far-call demonstration | 8,217 | 3 | Normal |
 | filedemo | Native file example | 82 | 1 | Normal |
 | fmtdemo | Formatting example | 3,074 | 1 | Normal |
-| gbtop | Task manager and launcher | 4,016 | 1 | Group leader |
+| gbtop | Task manager and launcher | 4,090 | 1 | Group leader |
 | grep | Literal text search | 2,642 | 1 | Normal |
-| gsh | Independent G-Shell with user-first PATH | 3,555 | 1 | Group leader |
+| gsh | Independent G-Shell with user-first PATH | 3,659 | 1 | Group leader |
 | head | First N lines | 3,208 | 1 | Normal |
 | hello | Native hello world | 32 | 1 | Normal |
 | hwtest | Integrated hardware self-test | 3,963 | 1 | Group leader |
@@ -54,8 +54,8 @@ All 64 GBX files are provided at /usr/bin through GBUFS; writable shadows take p
 | sum | Rotating checksum | 2,936 | 1 | Compact |
 | tail | Last N lines | 3,727 | 1 | Normal |
 | termdemo | Full-screen terminal example | 834 | 1 | Compact |
-| topworker | Cooperative test worker | 1,269 | 1 | Compact |
-| tracepool | Internal full-pool diagnostic helper | 1,724 | 1 | Compact |
+| topworker | Cooperative test worker | 1,275 | 1 | Compact |
+| tracepool | Internal full-pool diagnostic helper | 1,731 | 1 | Compact |
 | true | Return success | 526 | 1 | Normal |
 | uniq | Adjacent-line utility | 3,900 | 1 | Normal |
 | cat | Binary stream copy | 470 | 1 | Compact |

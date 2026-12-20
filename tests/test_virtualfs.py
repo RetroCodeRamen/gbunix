@@ -55,14 +55,16 @@ assert bytes(c.sram)==before
 # Independent live status and process table, not cached SRAM text.
 s=import_file(c.sram,'topworker',Path('apps/topworker').read_bytes(),117)
 c=CPU(s).boot()
-assert '2 - -' in c.command('ps')
+# One line per held identity: PID PPID state bank name; no empty rows.
+assert c.command('ps')=='PID PPID S B NAME\n1 0 R 1 shell',c.text()
 assert c.command('bg /usr/bin/topworker')=='Started PID 2'
 c.runfunc('bg_tick')
-assert '2 L topworker' in c.command('ps')
+assert '2 0 L 2 topworker' in c.command('ps')
 assert 'State: L' in c.command('cat /proc/2/status') and 'Turns: 00001' in c.text()
 assert c.command('kill 2')=='Job terminated.'
 assert 'State: X' in c.command('cat /proc/2/status')
+assert '2 0 X 0 topworker' in c.command('ps')  # finished parentless job, bank released
 assert c.command('bgstop')=='Background stopped.'
-assert '2 - -' in c.command('cat /proc/ps')
+assert c.command('cat /proc/ps')=='PID PPID S B NAME\n1 0 R 1 shell',c.text()
 assert not inspect(c.sram)[2]
 print('PASS: compact font equivalence, live CPU/ROM/memory/process files, chunked native reads/EOF/seek, device permission probes, 600-byte zero/null I/O, shell safeguards, live status and unchanged SRAM.')

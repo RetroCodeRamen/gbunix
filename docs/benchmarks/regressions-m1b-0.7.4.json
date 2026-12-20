@@ -1,0 +1,854 @@
+{
+ "run": "single serial pass, clean tree (git archive dd3d0fb + M1b sources, all apps/ROM/saves rebuilt)",
+ "started_utc": "2026-12-20T13:00:53Z",
+ "finished_utc": "2026-12-20T13:19:29Z",
+ "toolchain": "SDCC (GBDK) 4.6.2 via c_sdk/sdcc_build; PyBoy; OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1",
+ "modules": 94,
+ "passed": 93,
+ "module_seconds": 1115.9,
+ "results": {
+  "test_043": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 12.7,
+   "tail": [
+    "PASS: 11 demo utility cases; deterministic C builds",
+    "PASS: initialized data, BSS, invalid section rejection (synthetic SDCC link)",
+    "PASS: 24,584-byte cover, 49 blocks, far call to bank 6, reboot, factory restore and rollback"
+   ]
+  },
+  "test_background": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 8.7,
+   "tail": [
+    "PASS: persistent background shell contexts, independent launch CWDs and file offsets, suppressed output, blocking workers, attached foreground app, exit/kill, mutation guard, reset recovery, stop and filesystem integrity."
+   ]
+  },
+  "test_banked": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 6.7,
+   "tail": [
+    "PASS: nested far calls, bank 1 re-entry, terminal hooks from overlays, 24 KiB image, code-bank protection, malformed images, allocation cleanup, reset recovery."
+   ]
+  },
+  "test_bankhooks": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 0.9,
+   "tail": [
+    "PASS: five zeroed data banks, page isolation and boundaries, exhaustion/free/reuse, fixed ABI calls, hook activation and rollback, native output, factory bypass, reset during hook and boot."
+   ]
+  },
+  "test_blocking": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 16.7,
+   "tail": [
+    "PASS: blocking receive, message 255, waitpid (collected once), explicit wait edge (PROC_WAITPID), timed sleep, idle tick accounting, wake on send/exit, kill sleeping/blocked tasks, fresh PIDs on descriptor reuse, deadlock abort and shell recovery."
+   ]
+  },
+  "test_blockredo": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 19.4,
+   "tail": [
+    "PASS 810 499 255 ['0xab', '0xab', '0xab'] 552 267 3",
+    "PASS 8010 8010 100 ['0xab', '0xac'] 184 62 2",
+    "PASS total [2370, 680, 15] (write cuts, replay cuts, full boots), full pool"
+   ]
+  },
+  "test_blockredo_pyboy": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 4.4,
+   "tail": [
+    "PASS PyBoy 32768 0xac 47 47 four cuts",
+    "PASS PyBoy 32768 0xab 300 80 four cuts",
+    "PASS PyBoy 32768 0xac 504 504 four cuts"
+   ]
+  },
+  "test_c": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 10.6,
+   "tail": [
+    "PASS: 9 independently compiled C GBX apps; 23 command cases; deterministic recompilation, arguments, file I/O and multi-block counts, binary roundtrip, heap allocation, status, cleanup, reboot, independent user C function, recursion rejection."
+   ]
+  },
+  "test_cbank": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 0.7,
+   "tail": [
+    "PASS: independently compiled 3-bank C application, deterministic output, argv in primary, nested far call status, invalid bank rejection, filesystem read in bank 3, hooks from C banks, cleanup and overlay signature validation."
+   ]
+  },
+  "test_chains": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 15.3,
+   "tail": [
+    "PASS: 8,286-byte binary chain, crossing banks, seek/overwrite/append, reboot, short-loader guards, recovery preserves chains, truncate with concurrent descriptors, partial writes/EOF, corruption rejection, legacy save refusal. Full 120,960-byte allocation across 240 blocks passed."
+   ]
+  },
+  "test_compact": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 2.6,
+   "tail": [
+    "PASS: 64 stable IDs, handler and base checks, record boundaries, malformed pointers, cover reboot, 72 banked messages"
+   ]
+  },
+  "test_console_readline": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 4.7,
+   "tail": [
+    "PASS: public line API blank/max-length input, bounded title, no overflow, no intermediate redraw, EOF, independent stdio stream."
+   ]
+  },
+  "test_console_service": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 0.1,
+   "tail": [
+    "PASS: console clear, output capacity, viewport bounds, tail and rendering."
+   ]
+  },
+  "test_console_session": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 0.2,
+   "tail": [
+    "PASS: 100-line ring, wrap/eviction, viewport bounds, exact-width output, 32-entry history, restored draft, context-bank isolation, child/stream history exclusion."
+   ]
+  },
+  "test_console_session_pyboy": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 15.3,
+   "tail": [
+    "PASS: PyBoy persistent terminal, scroll chords, history recall, draft, edit and submit, circular eviction, clear preserves history, recovery."
+   ]
+  },
+  "test_coverredo": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 1.8,
+   "tail": [
+    "PASS patch stage /boot/version new 540 write cuts 10 replay cuts",
+    "PASS patch discard /boot/version 17 write cuts 8 replay cuts",
+    "PASS exhausted stage preserves previous cover; new stage activates"
+   ]
+  },
+  "test_coverredo_pyboy": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 1.9,
+   "tail": [
+    "PASS: atomic replacement in all ordinary factory mounts; /rom refused.",
+    "PASS PyBoy cover stage 131072 four cuts",
+    "PASS PyBoy cover stage 32768 four cuts"
+   ]
+  },
+  "test_covers": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 6.8,
+   "tail": [
+    "PASS: 4,104-byte native cover, full 4 KiB execution with tail message, source independence, ABI cross-block reads/seek/EOF, write protection, 2-block rollback, oversized/hook/IR guards, corrupt tail/link fallback, factory reset, 17 multi-block eviction power-cut snapshots."
+   ]
+  },
+  "test_dense": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 2.2,
+   "tail": [
+    "PASS: 12 length boundaries, zero-length transfers, exact EOF, partial pool/file-cap writes, malformed 16-bit block length, offline integrity, stack/cache separation on boundary calls."
+   ]
+  },
+  "test_durability": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 2.8,
+   "tail": [
+    "PASS: 13 malformed A6 records and 4 damaged A5 sources refused without mutation",
+    "PASS: all 64 boot probe boundaries with 240 allocated blocks and live spill factory flag",
+    "PASS: 8/32/64/128 KiB geometries, including inline-only exhaustion"
+   ]
+  },
+  "test_editor": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 7.2,
+   "tail": [
+    "PASS: immutable/virtual/directory rejection, create, cancel, record and block exhaustion, size and text bounds",
+    "PASS: no stale save over concurrent creation or equal-checksum edits",
+    "PASS: editor at maximum text length"
+   ]
+  },
+  "test_editor_pyboy": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 3.1,
+   "tail": [
+    "PASS: PyBoy G-Shell high-record edit, cancellation, save and persisted SRAM."
+   ]
+  },
+  "test_factory_recovery": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 3.1,
+   "tail": [
+    "PASS: editable default, immutable factory option and trusted recovery despite writable shadow; corrupt index/payload; faulted journal immutability; bounded reads, restore/exit, explicit local install and both shell PATH resolvers."
+   ]
+  },
+  "test_five_resident": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 32.0,
+   "tail": [
+    "PASS: five resident independently compiled processes on banks 1..5 (66 audited yields): distinct mutable state, executable XOR lease, lease contention, fresh PID on descriptor reuse, stale generation rejected, blocked parent + orphan termination, terminal restored, full cleanup."
+   ]
+  },
+  "test_format": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 1.3,
+   "tail": [
+    "PASS: literal printf/sprintf/snprintf, signed/unsigned/hex formatting, truncation and zero-size buffer, exact return counts, unsupported formats rejected; stream access modes and clearerr; Intel HEX adapter round-trip and malformed image rejection."
+   ]
+  },
+  "test_four": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 10.6,
+   "tail": [
+    "PASS: four dynamic SDCC tasks on banks 2..5, per-task argv/FDs/stack/data/mailboxes, bank-exhaustion rejection (-4), selective kill releasing its bank, increasing non-reused PIDs, descriptor reuse, ISR register preservation and tick rollover."
+   ]
+  },
+  "test_gbtop_pyboy": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 12.3,
+   "tail": [
+    "gbtop-zombie.png: 160x144, 5 RGB colors, 2197 bytes",
+    "gbtop.png: 160x144, 5 RGB colors, 2049 bytes",
+    "PASS: five resident processes on banks 1..5 in PyBoy: GBTop paging over every identity, accurate bank owners, launch refused when memory is full, stale kill rejected, generation-confirmed kill to a bankless zombie, fresh PID in the freed bank, G-Shell reap and nonconsecutive identities, root restart cleanup."
+   ]
+  },
+  "test_gbui_copy_fail_pyboy": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 9.5,
+   "tail": [
+    "PASS partial staging on nearly full SRAM: source intact, no destination, no leaked block 128k",
+    "PASS partial staging on nearly full SRAM: source intact, no destination, no leaked block -32k"
+   ]
+  },
+  "test_gbui_pyboy": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 44.7,
+   "tail": [
+    "guidemo.png: 160x144, 5 RGB colors, 1148 bytes",
+    "PASS GBUI native windows/modal isolation, text entry/cancel, create/rename/rmdir, staged copy/conflicts, content association, readonly, CWD and return 128k",
+    "PASS GBUI native windows/modal isolation, text entry/cancel, create/rename/rmdir, staged copy/conflicts, content association, readonly, CWD and return -32k"
+   ]
+  },
+  "test_graphics": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 0.2,
+   "tail": [
+    "PASS graphics bounds, owner, LCD, VBK, STAT retries, interrupt guards and Desk assets"
+   ]
+  },
+  "test_graphics_pyboy": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 36.4,
+   "tail": [
+    "PASS Desk, Paint, Notes, Tasks, save, reboot and discard -32k",
+    "PASS implicit graphics teardown and malformed file preservation",
+    "PASS graphics owner emergency break into text recovery"
+   ]
+  },
+  "test_gsh": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 33.5,
+   "tail": [
+    "<function wait_job at 0x78ab57c3eac0> '> status\\n2\\n> true &\\n5 started\\n> jobs\\n5 done\\n> wait 5'",
+    "wait 2 '> true &\\n5 started\\n> jobs\\n5 done\\n> wait 5\\n> wait 2\\nNo such job'",
+    "PASS: independent interactive shell, argv, status, cwd, directory/file builtins, background, EOF, recovery, replaceable executable."
+   ]
+  },
+  "test_gsh_pyboy": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 2.5,
+   "tail": [
+    "PASS: PyBoy CGB boot, on-screen keyboard, G-Shell, native child args, recovery."
+   ]
+  },
+  "test_gui_pyboy": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 28.0,
+   "tail": [
+    "file-preview.png: 160x144, 5 RGB colors, 1187 bytes",
+    "PASS native Files: nested navigation, paging, held click, editor and executable launches at four slots, failed launch notice, read-only factory view, long path, independent picker controls/cancel and saved edit 128k",
+    "PASS native Files: nested navigation, paging, held click, editor and executable launches at four slots, failed launch notice, read-only factory view, long path, independent picker controls/cancel and saved edit -32k"
+   ]
+  },
+  "test_handoff": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 22.8,
+   "tail": [
+    "restart 5 {'instructions': 105000, 'snapshot_written': 0, 'snapshot_read': 0, 'wram_map_writes': 10, 'peak_stack_bytes': 32}",
+    "restart 6 {'instructions': 106022, 'snapshot_written': 0, 'snapshot_read': 0, 'wram_map_writes': 10, 'peak_stack_bytes': 32}",
+    "PASS: repeated full-group handoff, pre-ready reset, one-shot alternate, malformed GBX, child rights, unattended limit, bounds, workspace and FD reclamation"
+   ]
+  },
+  "test_history": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 3.3,
+   "tail": [
+    "PASS: retained history, rollback swap/factory/reboot, safe boot chord and ABI, invalid revision rejection, bounded history eviction and GC, corrupt-journal safe mode and explicit reset; 16 individual commit SRAM-write power-cut snapshots replayed."
+   ]
+  },
+  "test_hwtest": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 6.0,
+   "tail": [
+    "A:LCD OK B:LCD BAD  ",
+    "START: skip / exit  ",
+    "PASS: normal ROM boots without a supplied save, shell-launched hwtest passes 11 automatic and 2 simulated interactive checks, returns to shell, normal app works, repeat reports existing test files honestly and leaves valid GBUFS."
+   ]
+  },
+  "test_init": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 15.4,
+   "tail": [
+    "PASS: automatic G-Shell, no init slot, config path and CRLF, alternate shell, editable default, immutable factory override, malformed config/image, missing shell, exit status, reset and manual safe recovery, capability contract."
+   ]
+  },
+  "test_init_pyboy": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 30.0,
+   "tail": [
+    "PASS: PyBoy 128 KiB auto boot, ready power cycle, persistent config, missing shell fallback, manual recovery and relaunch.",
+    "PASS: PyBoy -32k auto boot, ready power cycle, persistent config, missing shell fallback, manual recovery and relaunch."
+   ]
+  },
+  "test_inline_atomic": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 2.2,
+   "tail": [
+    "PASS: atomic replacement in all ordinary factory mounts; /rom refused.",
+    "PASS: 243 ordinary inline-write cuts, 119 interrupted redo cuts, binary overwrite, append, full pool, invalid record and marker handling.",
+    "PASS: resident rmdir uses shared A8 redo at every byte cut."
+   ]
+  },
+  "test_inline_publish": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 24.3,
+   "tail": [
+    "PASS: inline 0..47-byte storage, promotion, concurrent offsets, full-pool preservation, checksum rejection, four publish combinations, 236 individual SRAM-write power-cut snapshots, invalid journal refusal and native SDCC publish ABI."
+   ]
+  },
+  "test_input_events": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 0.2,
+   "tail": [
+    "PASS: shared button edges/releases, held handoff suppression, raw wrappers, ASCII/control keyboard, pointer logical events/OAM, bounds, inactive owner and unchanged mappings."
+   ]
+  },
+  "test_input_events_pyboy": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 7.6,
+   "tail": [
+    "PASS independently compiled PAD/TEXT/POINTER client and real held/release input 128k",
+    "PASS independently compiled PAD/TEXT/POINTER client and real held/release input -32k",
+    "/tmp/tmpnjb0rp9v/eventprobe.c:13: warning 126: unreachable code"
+   ]
+  },
+  "test_ir_redo": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 6.9,
+   "tail": [
+    "PASS: atomic replacement in all ordinary factory mounts; /rom refused.",
+    "PASS IR 5 29 write cuts 8 replay cuts",
+    "PASS IR 255 282 write cuts 3 replay cuts"
+   ]
+  },
+  "test_libc043": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 0.5,
+   "tail": [
+    "PASS: 8 libc helpers; bounded copy, overlap in both directions, character boundaries, null search"
+   ]
+  },
+  "test_lifecycle": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 17.1,
+   "tail": [
+    "PASS: native parent/child/grandchild, bounded copied arguments, foreground handoff, status, invalid launch, descriptor cleanup, forced exit, bank exhaustion (-4) and shell recovery."
+   ]
+  },
+  "test_lookup": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 0.7,
+   "tail": [
+    "PASS: dense 112-record lookup, final-slot shadow and removal, first-byte collisions, prefix, case, iterator"
+   ]
+  },
+  "test_maintenance": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 1.7,
+   "tail": [
+    "PASS: all descriptor query fields/states by nonconsecutive PID, system fields, permissions and invalid arguments, full mapped bank clear, deep/shallow context canaries and stack restoration."
+   ]
+  },
+  "test_memory_inventory": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 42.7,
+   "tail": [
+    "Ran 33 tests in 42.635s",
+    "",
+    "OK"
+   ]
+  },
+  "test_native": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 1.6,
+   "tail": [
+    "PASS: independent GBX binaries, VFS PATH and explicit paths, arguments, file syscalls, heap bounds, chained and max-size native load, malformed image rejection, exit status and descriptor cleanup, executable ROM cover and factory restore, reset-during-app recovery, offline integrity."
+   ]
+  },
+  "test_overlay_foundation": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 9.5,
+   "tail": [
+    "PASS: 76 per-write publish cuts, 11 reset boundaries, factory-only traversal/read/seek, descriptor and mutation protection, grouped installer, canonical boot and explicit destructive recovery."
+   ]
+  },
+  "test_overlay_lifecycle": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 7.0,
+   "tail": [
+    "PASS: ordinary truncate 13 write cuts 6 redo cuts",
+    "PASS: 4253 A8 write boundaries, 73 repeated redo boundaries",
+    "PASS: real G-Shell redirect, rename, unlink and restore"
+   ]
+  },
+  "test_overlay_lifecycle_pyboy": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 58.7,
+   "tail": [
+    "PASS: PyBoy 128 KiB redirect copy-up, rename, deletion, restore and persisted reboot",
+    "PASS: PyBoy -32k redirect copy-up, rename, deletion, restore and persisted reboot"
+   ]
+  },
+  "test_overlay_pyboy": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 21.4,
+   "tail": [
+    "PASS: PyBoy 128 KiB native component install, factory view, confirmed reset and clean auto boot",
+    "PASS: PyBoy -32k native component install, factory view, confirmed reset and clean auto boot"
+   ]
+  },
+  "test_paint_storage": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 2.0,
+   "tail": [
+    "PASS Paint creation conflict, full block pool, live error, discard and replacing existing art"
+   ]
+  },
+  "test_processes": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 29.6,
+   "tail": [
+    "PASS: actual SDCC task groups, round-robin yields, private code/data/stack/descriptors and CWD, full/empty mailbox semantics, root/peer exit ordering, nested explicit exit, invalid outside calls, repeat launch, reset recovery."
+   ]
+  },
+  "test_pyboy": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 38.3,
+   "tail": [
+    "PASS: PyBoy recovery, native apps, standalone and attached live monitor, authorized kill, background jobs, editor and persisted reboot."
+   ]
+  },
+  "test_qualification": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 14.8,
+   "tail": [
+    "PASS sh qa {'root': True, 'blocks': 296, 'launches': 95}",
+    "PASS sh check {'root': True, 'blocks': 0, 'launches': 10}",
+    "128 2 {'version': '0.7.4', 'image_kib': 128, 'sha256': 'c8dda0e1434e55ff844c4711a8214e5be543896e55773fce638745c81a240525', 'passed': True, 'errors': [], 'rounds_completed': 8, 'blocks_used': 11, 'blocks_total': 240}"
+   ]
+  },
+  "test_recovery_native": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 1.0,
+   "tail": [
+    "PASS: automatic native failure recovery, editable GBUFS, protected /rom, CAS append, directory repair, confirmation and nondestructive reboot."
+   ]
+  },
+  "test_recovery_native_pyboy": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 12.3,
+   "tail": [
+    "PASS: native recovery/repair/reboot and G-Shell persistence, SRAM 128",
+    "PASS: native recovery/repair/reboot and G-Shell persistence, SRAM 32"
+   ]
+  },
+  "test_relax": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 0.0,
+   "tail": [
+    "PASS: JP/JR signed boundaries, relocated calls and pointers, literal opcodes, absolute syscalls"
+   ]
+  },
+  "test_replace": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 12.8,
+   "tail": [
+    "PASS: 1787 save cuts, 899 replay cuts, 36 full boots",
+    "PASS: conflict, invalid path, bounds, full volume, chained reclaim, corrupt old file",
+    "PASS: atomic replacement in all ordinary factory mounts; /rom refused."
+   ]
+  },
+  "test_replace_pyboy": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 1.4,
+   "tail": [
+    "PASS: atomic replacement in all ordinary factory mounts; /rom refused.",
+    "PASS: PyBoy 131072 bytes SRAM, old before marker, new at marker, mid-block and mid-reclaim",
+    "PASS: PyBoy 32768 bytes SRAM, old before marker, new at marker, mid-block and mid-reclaim"
+   ]
+  },
+  "test_resources": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 23.2,
+   "tail": [
+    "PASS: native SDCC five-bank allocation, bank 5 as executable or lease (never both), 255-byte copies and bounds, live bank roles and stack sample, dynamic task leases, cross-task rejection, kill/exit/foreground return/bgstop cleanup and zeroed reuse.",
+    "PASS: PyBoy real CGB mapping, native dynamic bank lease contention, shell inspection and release.",
+    "/tmp/tmp4vhj3mlt/wstest.c:9: warning 85: in function main unreferenced local variable : 'b'"
+   ]
+  },
+  "test_rombank": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 15.1,
+   "tail": [
+    "PASS: complete ROM payload via kernel reader, archive byte identity, bounds, exact and crossed bank edges, 9-bit MBC5 and independent SRAM/WRAM selection.",
+    "PASS: PyBoy release cartridge, actual SDCC reader, cross-bank bytes, timer progress during reads, idle wake and kernel restoration.",
+    "PASS: PyBoy high cartridge, actual SDCC reader, cross-bank bytes, timer progress during reads, idle wake and kernel restoration."
+   ]
+  },
+  "test_romfs": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 13.8,
+   "tail": [
+    "PASS: all factory files byte-for-byte via descriptors, every native loader entry and WRAM payload, 16-bit seeks/EOF/write rejection, user shadow and tombstone, malformed archive recovery, unchanged SRAM.",
+    "PASS: actual PyBoy blank cartridge boot, ROM-only SDCC and cooperative group, zero allocated blocks before first user write."
+   ]
+  },
+  "test_save_tool": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 0.6,
+   "tail": [
+    "PASS: offline import, 7,680-byte actual ROM ABI read, unchanged input, chain integrity/cycle detection."
+   ]
+  },
+  "test_scheduler": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 81.4,
+   "tail": [
+    "PASS: pair",
+    "PASS: attached deadlock, detach and 91 timer interleavings",
+    "PASS: scheduler fault recovery and IRQ exclusion"
+   ]
+  },
+  "test_scheduler_pyboy": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 2.9,
+   "tail": [
+    "PASS: native spin, nested False frames from renewed hold 60",
+    "PASS: native spin, nested True frames from renewed hold 60"
+   ]
+  },
+  "test_sdcc_bridge": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 0.6,
+   "tail": [
+    "'q\\nExit: 0x71'",
+    "PASS: synthetic SDCC-style linker output, actual CRT and stack argument bridge execution, status return, malformed entry/data/initialization checks. SDCC itself not run."
+   ]
+  },
+  "test_sdcc_fs": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 34.6,
+   "tail": [
+    "PASS: 16 SDCC utility cases, exact binary copy and reboot",
+    "PASS: independent SDCC 600-byte binary read/write, seek, EOF, bounds, access modes, append, truncate, ROM protection and descriptor exhaustion",
+    "PASS: upstream sum adaptation reads interactive stdin until EOF."
+   ]
+  },
+  "test_sdcc_real": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 8.2,
+   "tail": [
+    "PASS: actual SDCC compilation, linking, packaging, native execution, initialized and zero data."
+   ]
+  },
+  "test_sdcc_runtime": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 21.2,
+   "tail": [
+    "PASS: compact GBX flags and no-heap guard; actual linked streams and variadic formatting; migrated uniq; editor creation, reopening, cancellation, deletion, save and persistence; binary/oversize/ROM refusal."
+   ]
+  },
+  "test_services": {
+   "status": "FAIL",
+   "rc": 1,
+   "seconds": 11.8,
+   "tail": [
+    "    assert b'04242 00001 B 3 foo' in out and b'00001 00000 R 1' in out and c.wbank==4,out",
+    "           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+    "AssertionError: b'PID PPID S B NAME\\n1 0 R 1            \\n4242 1 B 3 foo        \\n\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00'"
+   ]
+  },
+  "test_services_pyboy": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 1.6,
+   "tail": [
+    "PASS: real PyBoy renders and fixed-bank timer IRQs during mapped service: {'active': False, 'renders': 20, 'irq': 38}"
+   ]
+  },
+  "test_slice": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 12.1,
+   "tail": [
+    "PASS: staged/persistent/binary covers, immutable factory reads, explicit activation, corrupted stage rejection, corrupted active fallback, slot reclamation, interrupted pointer alias, binary descriptor EOF, bank 15 / block 240, exhaustion.",
+    "PASS: digital IR loopback for empty, binary, 32-byte and 255-byte payloads, bounded LED pulses, CRC corruption rejection, no overwrite, receiver shutdown and RP diagnostic. Analog/physical timing unverified."
+   ]
+  },
+  "test_spawn": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 9.5,
+   "tail": [
+    "PASS: dynamic child argv, malformed/short/extra image rejection, repeated spawn with fresh PIDs, reaping ends identity, mailbox/descriptor inspection, permission checks, natural exit and kill, palette validation, per-cell permissions, actual launch names and restoration."
+   ]
+  },
+  "test_sram32": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 4.5,
+   "tail": [
+    "PASS: 32 KiB header, all 48 blocks, raw and filesystem trace, 32 KiB save and persisted reboot"
+   ]
+  },
+  "test_sram_capacity": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 1.7,
+   "tail": [
+    "PASS: 8 distinct banks, 112 allocations then ENOSPC, no out-of-range selects, reboot inline data retained",
+    "PASS: 16 distinct banks, 240 allocations then ENOSPC, no out-of-range selects, reboot inline data retained",
+    "PASS: capacity mismatch refuses mount"
+   ]
+  },
+  "test_sram_probe": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 0.6,
+   "tail": [
+    "RAM bank mask 03: 4c, bytes restored",
+    "RAM bank mask 00: 4f, bytes restored",
+    "PASS: direct mapper probe detects 16/8/4/1-bank alias fixtures, restores all sampled bytes and bank zero."
+   ]
+  },
+  "test_stack": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 2.7,
+   "tail": [
+    "Nested sleep/yield peak 218 bytes. Saved and restored 11926 11926",
+    "PASS: preflight, checksums, bounds, recovery, peak, IRQ headroom and mapped fail-stop."
+   ]
+  },
+  "test_stack_pyboy": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 2.3,
+   "tail": [
+    "PASS: real CGB timer, native deep/shallow tasks and ROM recovery. {'stack_irq_check': 37, 'stack_restore': 75} sampled depth 222"
+   ]
+  },
+  "test_startup_args": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 38.0,
+   "tail": [
+    "new: {'standalone': 'probe\\nrho\\nsigma\\nExit: 0x29', 'standalone_status': 41, 'leader': '211 102 120', 'pair': '60 60', 'script': '/usr/bin/probe\\nmu\\nnu\\nExit: 0xBC', 'bg_job': (0, 253), 'attached': 'probe\\ntau\\nupsilon\\nExit: 0x25', 'kernel_reads_by_app': 0}",
+    "old: {'standalone': 'probe\\nrho\\nsigma\\nExit: 0x29', 'standalone_status': 41, 'leader': '211 120 120', 'pair': '60 60', 'script': '/usr/bin/probe\\nmu\\nnu\\nExit: 0xBC', 'bg_job': (0, 253), 'attached': 'probe\\ntau\\nupsilon\\nExit: 0x25', 'kernel_reads_by_app': 150}",
+    "PASS: native new-vs-old startup equivalence (recovery standalone, bg job, attached foreground, leader foreground child, prelinked peer, sh script), no kernel WRAM reads by new SDK code, yield-then-sibling-spawn hazard fixed."
+   ]
+  },
+  "test_startup_args_pyboy": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 23.5,
+   "tail": [
+    "PASS: PyBoy CGB startup arguments: init G-Shell argv child, shell_args child, sh redirect, pipeline writer+reader, sh script, G-Shell job, recovery standalone, recovery bg job and attached foreground."
+   ]
+  },
+  "test_state": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 0.1,
+   "tail": [
+    "PASS: shared fixed WRAM ranges, boot ownership flags and terminal access matrix."
+   ]
+  },
+  "test_stdio": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 1.5,
+   "tail": [
+    "'B+START ends input\\nq\\nw\\nSaved.'",
+    "independent stream image 3180",
+    "PASS: C stream binary roundtrip, EOF and error flags, append, basename/dirname, real joypad line edit/case/backspace/submit, EOF reset, two-line capture and filesystem integrity."
+   ]
+  },
+  "test_storage_v9": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 1.8,
+   "tail": [
+    "Migrated user files into /tmp/tmp5oam5qt6/new.sav; original unchanged",
+    "PASS: v9 full directory and overlays coexist, slot reuse, v8 boot refusal byte-for-byte, explicit lossless ordinary-file migration, nested paths, ROM-parent relocation, recovery/overlay/corruption refusal, exclusive output and cycle detection."
+   ]
+  },
+  "test_storcheck": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 4.4,
+   "tail": [
+    "storcheck-fs.png: 160x144, 4 RGB colors, 1549 bytes",
+    "PASS: real PyBoy normal ROM raw bank tags and full-pool trace, both pages and shell return",
+    "PASS: mirrored mapper gives exact bank 00/address BDFF/expected 50/actual 58; sampled bytes restored"
+   ]
+  },
+  "test_streams": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 11.7,
+   "tail": [
+    "echo ok|wc 161989 72",
+    "PASS: ring wrap and backpressure, early close, binary, scripts, safe errors, bank exhaustion",
+    "PASS: independent leader, invalid/duplicate binds, blocked peer kills, EOF, broken pipe, fresh PIDs on descriptor reuse"
+   ]
+  },
+  "test_streams_pyboy": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 12.3,
+   "tail": [
+    "PASS: actual PyBoy input, binary pipe, saved output and script  {'done': True, 'waits': 6}",
+    "PASS: actual PyBoy input, binary pipe, saved output and script -32k {'done': True, 'waits': 6}"
+   ]
+  },
+  "test_supervision": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 16.3,
+   "tail": [
+    "PASS: unique birth generations stable across zombie state and new on reuse, root/foreground authority, denied background/self/parent, unreaped sibling protected, wait and reuse."
+   ]
+  },
+  "test_terminal": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 1.7,
+   "tail": [
+    "PASS: SDCC native menu navigation, inverse text, refresh, key input, shell restoration, bounds and active-app guard.",
+    "PASS: LCD row writes preserve caller IE, pending IF and mapper state."
+   ]
+  },
+  "test_virtualfs": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 5.5,
+   "tail": [
+    "PASS: compact font equivalence, live CPU/ROM/memory/process files, chunked native reads/EOF/seek, device permission probes, 600-byte zero/null I/O, shell safeguards, live status and unchanged SRAM."
+   ]
+  },
+  "tools.verify_reference": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 0.0,
+   "tail": [
+    "PASS: 103 compiled ABI jump slots and 64 compiled/cataloged factory executables"
+   ]
+  }
+ },
+ "targeted_rerun_after_fix": {
+  "test_services": {
+   "status": "PASS",
+   "rc": 0,
+   "seconds": 11.7,
+   "tail": [
+    "PASS: four diagnostic leaves; state, counters, decimal formatting and mapper/IRQ restoration; forced IRQs: 1451",
+    "PASS: forced IRQs during banked delta and prepared-cover validation: 7300 11890",
+    "PASS: relocated graphics, keyboard and full virtual process producer under forced timer IRQs: 3338"
+   ]
+  }
+ }
+}

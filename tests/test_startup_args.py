@@ -18,8 +18,17 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from tests.test import CPU, sym
-from kernel.state import GROUP_ACTIVE, CURRENT_PID, LAUNCH_ARGS, START_ARGS, DYNAMIC_SLOTS
-from kernel.processes import path, args, SLOTS
+from kernel.state import GROUP_ACTIVE, CURRENT_PID, LAUNCH_ARGS, START_ARGS
+from kernel import proctable as T
+from kernel.proctable import path, args
+from tests.proctable_view import Table
+NDESC = T.NDESC
+
+
+def dyn(c, *descs):
+    """Mark exactly these descriptors as dynamically spawned (F_DYN)."""
+    for d in range(NDESC):
+        c.m[T.FLAGS + d] = (T.F_USED | T.F_DYN) if d in descs else T.F_USED
 CMD = 0xc020
 FIRST = 0xc6eb
 LAUNCH_NAME = 0xc6a8
@@ -65,7 +74,7 @@ def fresh():
     c = CPU().boot()
     c.m[GROUP_ACTIVE] = 0
     c.m[CURRENT_PID] = 0
-    c.m[DYNAMIC_SLOTS] = 0
+    dyn(c)
     c.m[FIRST] = 0
     return c
 
@@ -100,8 +109,8 @@ def part1():
     c.m[LAUNCH_ARGS:LAUNCH_ARGS + 38] = b'decoy args'.ljust(38, b'\0')
     c.m[FIRST] = 1
     c.m[CURRENT_PID] = 3
-    c.m[DYNAMIC_SLOTS] = 0x0e
-    for slot in range(4):
+    dyn(c, *range(1, NDESC))
+    for slot in range(NDESC):
         put_slot(c, slot, b'/decoy/slot%d' % slot, b'slot%d args' % slot)
     # Standalone: GROUP_ACTIVE clear selects the launch command regardless.
     assert read_both(c) == [b'sdargs', b'alpha beta']
@@ -133,34 +142,35 @@ def part1():
     assert read_both(c)[1] == b'y' * 37
     put_root(c, b'gsh', b'root args')
 
-    # Group states. Dynamic children read their own saved bank-6 copy.
+    # Group states. Every dynamic descriptor (not just the historical
+    # four) reads its own saved bank-6 copy, whatever its PID or bank.
     c.m[GROUP_ACTIVE] = 1
-    for pid in (2, 3, 4):
-        slot = pid - 1
-        c.m[CURRENT_PID] = pid
-        put_slot(c, slot, b'/usr/bin/own%d' % pid, b'own args %d' % pid)
+    for slot in range(1, NDESC):
+        bank = 2 + slot % 4
+        c.m[CURRENT_PID] = slot + 1
+        put_slot(c, slot, b'/usr/bin/own%d' % slot, b'own args %d' % slot)
         for first in (0, 1):  # first dispatch, and after a yield/sibling spawn
             c.m[FIRST] = first
-            c.m[DYNAMIC_SLOTS] = 1 << slot
+            dyn(c, slot)
             bank6 = bytes(c.wram[6])
-            assert read_both(c, bank=pid) == [b'/usr/bin/own%d' % pid, b'own args %d' % pid]
+            assert read_both(c, bank=bank) == [b'/usr/bin/own%d' % slot, b'own args %d' % slot]
             assert bytes(c.wram[6]) == bank6  # buffer never lands in bank 6
-            c.m[DYNAMIC_SLOTS] = 0x0f ^ (1 << slot)  # other slots dynamic, not this one
-            assert read_both(c, bank=pid) == [b'gsh', b'root args'], pid
+            dyn(c, *(d for d in range(1, NDESC) if d != slot))  # others dynamic, not this one
+            assert read_both(c, bank=bank) == [b'gsh', b'root args'], slot
         # Full 37-byte slot data and a corrupted unterminated slot.
-        c.m[DYNAMIC_SLOTS] = 1 << slot
+        dyn(c, slot)
         put_slot(c, slot, b'/' + b'p' * 36, b'q' * 37)
-        assert read_both(c, bank=pid) == [b'/' + b'p' * 36, b'q' * 37]
+        assert read_both(c, bank=bank) == [b'/' + b'p' * 36, b'q' * 37]
         wput(c, 6, path(slot), b'r' * 38)
         wput(c, 6, args(slot), b's' * 38)
-        assert read_both(c, bank=pid) == [b'r' * 37, b's' * 37]
-    # Root, prelinked peer and impossible PIDs never consult bank 6.
-    c.m[DYNAMIC_SLOTS] = 0x0f
-    for pid in (0, 1, 5, 8, 255):
-        c.m[CURRENT_PID] = pid
-        assert read_both(c, bank=1) == [b'gsh', b'root args'], pid
+        assert read_both(c, bank=bank) == [b'r' * 37, b's' * 37]
+    # Root, prelinked peer and impossible descriptors never consult bank 6.
+    dyn(c, *range(NDESC))
+    for cur in (0, 1, NDESC + 1, NDESC + 4, 255):
+        c.m[CURRENT_PID] = cur
+        assert read_both(c, bank=1) == [b'gsh', b'root args'], cur
     c.m[CURRENT_PID] = 2
-    c.m[DYNAMIC_SLOTS] = 0x00
+    dyn(c)
     c.m[FIRST] = 0
     assert read_both(c, bank=2) == [b'gsh', b'root args']
 
@@ -183,7 +193,7 @@ def part1():
                 c.m[GROUP_ACTIVE] = group
                 c.m[CURRENT_PID] = pid
                 slot = max(pid - 1, 0)
-                c.m[DYNAMIC_SLOTS] = (1 << slot) if dynamic else 0
+                dyn(c, slot) if dynamic else dyn(c)
                 c.m[FIRST] = dynamic
                 put_slot(c, slot, b'/usr/bin/k%d' % pid, b'k args %d' % pid)
                 if dynamic:
@@ -193,7 +203,7 @@ def part1():
                 states += 1
     # Divergent state: a dynamic child resumed after a sibling's spawn
     # overwrote LAUNCH_ARGS (FIRST still 1). Only the contract stays own.
-    c.m[GROUP_ACTIVE] = 1; c.m[CURRENT_PID] = 2; c.m[DYNAMIC_SLOTS] = 0b110; c.m[FIRST] = 1
+    c.m[GROUP_ACTIVE] = 1; c.m[CURRENT_PID] = 2; dyn(c, 1, 2); c.m[FIRST] = 1
     put_slot(c, 1, b'/usr/bin/late', b'one')
     c.m[LAUNCH_NAME:LAUNCH_NAME + 38] = b'/usr/bin/late'.ljust(38, b'\0')
     c.m[LAUNCH_ARGS:LAUNCH_ARGS + 38] = b'two two'.ljust(38, b'\0')
@@ -204,7 +214,7 @@ def part1():
     put_slot(c, 1, b'/usr/bin/probe', b'alpha beta')
     costs = {}
     for label, group, mask in (('launch command', 0, 0), ('dynamic child', 1, 2)):
-        c.m[GROUP_ACTIVE] = group; c.m[CURRENT_PID] = 2; c.m[DYNAMIC_SLOTS] = mask
+        c.m[GROUP_ACTIVE] = group; c.m[CURRENT_PID] = 2; dyn(c, *([1] if mask else []))
         costs[label] = [call(c, w, 0xd400, 2)[1:] for w in (0, 1)]
     for label, rows in costs.items():
         assert all(depth <= 8 for _, depth in rows), costs
@@ -332,7 +342,7 @@ class Watch(CPU):
     """Counts reads of kernel argument state made by application code."""
     KERNEL = (set(range(CMD, CMD + 38)) | set(range(START_ARGS, START_ARGS + 38)) |
               set(range(LAUNCH_NAME, LAUNCH_NAME + 38)) | set(range(LAUNCH_ARGS, LAUNCH_ARGS + 38)) |
-              {GROUP_ACTIVE, CURRENT_PID, FIRST, DYNAMIC_SLOTS})
+              {GROUP_ACTIVE, CURRENT_PID, FIRST} | set(range(T.FLAGS, T.FLAGS + NDESC)))
     def __init__(self, *a):
         super().__init__(*a)
         self.at = 0
@@ -384,7 +394,9 @@ def part2(compiler):
         assert c.command('bg /usr/bin/probe') == 'Started PID 2', c.text()
         for _ in range(4):
             c.runfunc('bg_tick')
-        out['bg_job'] = (c.m[SLOTS[1][0]], c.m[SLOTS[1][2]])
+        # The finished parentless job keeps its identity and status.
+        t = Table(c); d = t.by_pid(2)
+        out['bg_job'] = (t.state(d), t.exit(d)) if d is not None else None
         out['attached'] = c.command('probe tau upsilon')
         assert c.command('bgstop') == 'Background stopped.'
         out['kernel_reads_by_app'] = c.app_reads
@@ -411,7 +423,7 @@ def part2(compiler):
 if __name__ == '__main__':
     states = part1()
     print('PASS: gb_startup_arg selectors, D000-DFDA buffer bounds, no stray writes, 0/37/unterminated lengths, '
-          'dynamic bank-6 sources for PIDs 2-4, root/peer/out-of-range fallback, SVBK/ROM restore, '
+          'dynamic bank-6 sources for every descriptor, root/peer/out-of-range fallback, SVBK/ROM restore, '
           f'{states} old-predicate states equivalent at entry, divergent resumed child.')
     compiler = sys.argv[1] if len(sys.argv) > 1 else 'sdcc'
     import shutil

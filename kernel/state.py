@@ -19,17 +19,14 @@ BACKGROUND_ACTIVE = 0xc6d0
 FOREGROUND_ATTACHED = 0xc6d1
 NATIVE_ACTIVE = 0xcb69
 RECOVERY_ACTIVE = 0xcb6e  # private trusted recovery entry, cleared on return/abort
-WORKSPACE_OWNER = 0xcb7d  # bank 5
-WORKSPACE_EXTRA = 0xc9e4  # banks 2, 3, 4
-PROC_GENERATION = 0xc9e7  # four little-endian 15-bit launch generations
-PROC_UNREAPED = 0xc9ef  # exit status ownership mask
-PARENT_PID = 0xc9a8
+# V11 M1b: per-process identity, generation, parent, wait, exit ownership,
+# bank ownership and workspace leases live in the generated descriptor table
+# (kernel/proctable.py). CURRENT_PID and TERMINAL_PID hold descriptor+1.
+IDLE = 0xc9a4  # idle tick counter (two bytes)
 TERMINAL_PID = 0xc9ac
 SPAWN_MODE = 0xc9ad
-FG_PENDING = 0xc9ae
 LAUNCH_ARGS = 0xc9b0
 START_ARGS = 0xcc40     # standalone/root launch arguments (kernel/native.py ARGS)
-DYNAMIC_SLOTS = 0xc6a5  # bit i: slot i was dynamically spawned (kernel/spawn.py)
 INIT_CAPS = 0xc9d8
 INIT_LAYOUT = 0xc9d9
 INIT_REASON = 0xc9da
@@ -42,8 +39,7 @@ CONSOLE_SESSION = 0xc9e0
 HIST_NEXT = 0xc9e1
 HIST_COUNT = 0xc9e2
 HIST_NAV = 0xc9e3
-HIST_BASE = 0xd700
-HIST_DRAFT = HIST_BASE + 32*38
+from kernel.proctable import HIST_BASE, HIST_DRAFT, REGIONS as PROCESS_REGIONS  # bank 6
 SCREEN = 0xc100
 SCROLL = 0xc400
 COLS = 20
@@ -61,12 +57,10 @@ REGIONS = (
     ("background flags", BACKGROUND_ACTIVE, FOREGROUND_ATTACHED + 1),
     ("native active", NATIVE_ACTIVE, NATIVE_ACTIVE + 1),
     ("trusted recovery entry", RECOVERY_ACTIVE, RECOVERY_ACTIVE + 1),
-    ("workspace owner", WORKSPACE_OWNER, WORKSPACE_OWNER + 1),
-    ("process lifecycle", PARENT_PID, LAUNCH_ARGS + 38),
+    ("idle ticks", IDLE, IDLE + 2),
+    ("process lifecycle", TERMINAL_PID, LAUNCH_ARGS + 38),
     ("init status", INIT_CAPS, INIT_READY + 1),
     ("console session", CONSOLE_HEAD, HIST_NAV + 1),
-    ("additional workspace owners", WORKSPACE_EXTRA, WORKSPACE_EXTRA + 3),
-    ("process generations", PROC_GENERATION, PROC_UNREAPED + 1),
     ("stack checks", STACK_PROBE, STACK_PARENT + 1),
     ("emergency chord", BREAK_HOLD, BREAK_HOLD + 1),
     ("init handoff", INIT_SWITCH, INIT_CHAIN + 1),
@@ -75,7 +69,7 @@ REGIONS = (
     ("pipe ring", PIPE_BUFFER, PIPE_BUFFER+64),
     ("stack guard", 0xcf00, 0xcf04),
     ("active stack", 0xcf04, 0xd000),
-)
+) + PROCESS_REGIONS
 
 def validate():
     for name, start, end in REGIONS:

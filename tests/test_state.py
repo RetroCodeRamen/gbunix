@@ -1,12 +1,13 @@
 """Shared ownership fields and console bounds, checked against the actual ROM."""
 from kernel import state as s
+from kernel import proctable as T
 from tests.test import CPU
 
 s.validate()
 assert s.COLS * s.OUTPUT_ROWS == 640
 assert s.COLS * s.SCREEN_ROWS == 360
 c=CPU().boot()
-for field in (s.GROUP_ACTIVE,s.BACKGROUND_ACTIVE,s.FOREGROUND_ATTACHED,s.NATIVE_ACTIVE,s.WORKSPACE_OWNER,s.WORKSPACE_EXTRA,s.WORKSPACE_EXTRA+1,s.WORKSPACE_EXTRA+2):
+for field in (s.GROUP_ACTIVE,s.BACKGROUND_ACTIVE,s.FOREGROUND_ATTACHED,s.NATIVE_ACTIVE,*range(T.BANKOWN,T.BANKOWN+len(T.POOL_BANKS))):
     assert c.m[field]==0,hex(field)
 # Exercise the shared terminal ownership policy across modes.
 for group,pid,active,owner,allowed in [(0,0,0,0,False),(0,0,1,0,True),(1,1,1,1,True),(1,2,1,1,False),(1,0,1,0,False),(1,1,0,1,False),(1,2,1,2,True),(1,1,1,2,False)]:

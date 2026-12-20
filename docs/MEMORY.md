@@ -17,7 +17,7 @@ GB/UNIX targets the Game Boy Color's 32 KiB WRAM, not a flat 32 KiB heap. The fi
 | 6 | Extra code or allocatable data | Task context snapshots |
 | 7 | Terminal hook reservation | Terminal hook reservation |
 
-Standalone programs retain the existing five-page allocator, minus extra code banks; compact SDCC images reserve the primary arena, so do not assume a primary bump heap. Group allocation searches banks 5, 4, 3, 2 in that order and skips live task images and existing leases. The workspace owner PID lives at CB7D for bank 5 and C9E4–C9E6 for banks 2–4 (zero means unleased). A process may hold multiple pages. A launch skips leased banks and returns -1 if no executable slot is available. Allocation clears the entire page. A task can read/write/free only its own lease, and must be mapped to its own code bank. Leases persist across yield/sleep/block and are released on exit, kill, group teardown, attached root return or bgstop. Root return does not release a worker's lease. Free does not erase bytes immediately; the next allocation clears them. No scheduling occurs inside a bank-copy API; the timer interrupt does not access banked WRAM. Bank 1 is restored for standalone copies, current PID bank for group copies. Bank 1 remains reserved for the root; banks 6 and 7 remain reserved in group mode. PIDs still equal executable banks. No live image or lease is relocated or evicted.
+Standalone programs retain the existing five-page allocator, minus extra code banks; compact SDCC images reserve the primary arena, so do not assume a primary bump heap. Group allocation searches banks 5, 4, 3, 2 in that order and skips live task images and existing leases. Since V11 M1b one ownership byte per pool bank (BANKOWN, see `dist/PROCESS-LAYOUT.json`) records the owning descriptor and whether the bank holds its executable or a workspace lease, so bank 5 can carry either, never both. Use mem_info(MEM_BANK_OWNER+b) for the owner PID. A process may hold multiple pages. A launch takes the lowest free bank and returns SPAWN_NOMEM (-4) if none is free. Allocation clears the entire page. A task can read/write/free only its own lease, and must be mapped to its own code bank. Leases persist across yield/sleep/block and are released on exit, kill, group teardown, attached root return or bgstop. Root return does not release a worker's lease. Free does not erase bytes immediately; the next allocation clears them. No scheduling occurs inside a bank-copy API; the timer interrupt does not access banked WRAM. Bank 1 is restored for standalone copies, current PID bank for group copies. Bank 1 remains reserved for the root; banks 6 and 7 remain reserved in group mode. PIDs are logical identities independent of executable banks (V11 M1b). No live image or lease is relocated or evicted.
 
 ## C interface
 
@@ -45,7 +45,7 @@ int example(void) {
 
 ## Live accounting
 
-`pages` displays eight role characters in bank order and bank-5 workspace owner. The same fields appear at the end of /proc/meminfo (scroll the shell to see them). Example idle map KS.....H. With persistent shell, one worker leasing banks 4 and 5: KST.DDXH.
+`pages` displays eight role characters in bank order and the PID owning bank 5 (executable or lease; 00000 when free). The same fields appear at the end of /proc/meminfo (scroll the shell to see them). Example idle map KS.....H. With persistent shell, one worker leasing banks 4 and 5: KST.DDXH.
 
 | Character | mem_info(bank) | Meaning |
 | --- | ---: | --- |

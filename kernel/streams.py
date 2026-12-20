@@ -1,6 +1,7 @@
 """One supervised, two-ended foreground byte stream. All addresses fixed WRAM."""
-from kernel.state import (CURRENT_PID, GROUP_ACTIVE, PARENT_PID, TERMINAL_PID,
+from kernel.state import (CURRENT_PID, GROUP_ACTIVE, TERMINAL_PID,
                           STREAM_BASE, PIPE_BUFFER, STREAM_CACHE)
+from kernel import proctable as T
 WR,RD,IN,OUT,HEAD,COUNT,BYTE,FIRST,LAST=range(STREAM_BASE,STREAM_BASE+9)
 SOURCE=STREAM_BASE+9
 SINK=SOURCE+4
@@ -20,24 +21,24 @@ def build_streams(g):
     label('stream_reset')
     hl(STREAM_BASE); emit(0x06,LEFT+1-STREAM_BASE); jp('patchcloseloop')
 
-    # bind(writer or 0, foreground PID, input raw fd or -1, output fd or -1).
+    # bind(writer PID or 0, foreground PID, input raw fd or -1, output fd or -1).
     # No child may have run yet. Validate everything before publishing routes.
     label('sd_bind')
     get(GROUP_ACTIVE); emit(0xb7); jz('sd_fail')
     for field in (WR,RD,IN,OUT):
         get(field); emit(0xb7); jnz('sd_fail')
+    # Endpoints are PIDs of the caller's own unstarted children; the route
+    # stores their descriptors. A PID of 0 means no writer stage.
     for off,bank in [(2,FIRST),(4,LAST)]:
-        hl(off); emit(0x39,0x2a); put(bank); emit(0x7e,0xb7); jnz('sd_fail')
-        get(bank)
+        hl(off); emit(0x39,0x5e,0x23,0x56)
         if bank==FIRST:
-            emit(0xb7); jz('no_writer')
-        cp(2); jc('sd_fail'); cp(5); jnc('sd_fail')
-        emit(0x47); get(TERMINAL_PID); emit(0xb8)
+            zero(); put(bank); emit(0x7a,0xb3); jz('no_writer')
+        call('pid_lookup'); jc('sd_fail'); emit(0xb7); jz('sd_fail')
+        emit(0x47,0x3c); put(bank); emit(0x4f); get(TERMINAL_PID); emit(0xb9)
         if bank==FIRST: jz('sd_fail')
         else: jnz('sd_fail')
-        emit(0x78,0x3d,0x5f,0x16,0); hl(PARENT_PID); emit(0x19)
-        get(CURRENT_PID); emit(0xbe); jnz('sd_fail')
-        emit(0x0e,0); call('info_ptr'); emit(0x7e); cp(1); jnz('sd_fail')
+        emit(0x78); T.at(emit,T.PARENTS); get(CURRENT_PID); emit(0xbe); jnz('sd_fail')
+        emit(0x78); T.at(emit,T.STATE); emit(0x7e); cp(T.S_NEW); jnz('sd_fail')
         if bank==FIRST: label('no_writer')
     for off,dest,suffix in [(6,SOURCE,'in'),(8,SINK,'out')]:
         zero(); put(dest)
@@ -78,7 +79,7 @@ def build_streams(g):
     emit(0xf1); ret()
 
     for name,field,state in [('wake_reader',RD,READ_WAIT),('wake_writer',WR,WRITE_WAIT)]:
-        label(name); get(field); emit(0xb7,0xc8,0x47,0x0e,0); call('info_ptr')
+        label(name); get(field); emit(0xb7,0xc8,0x3d); T.at(emit,T.STATE)
         emit(0x7e); cp(state); emit(0xc0,0x36,2); ret()
 
     # The only scheduling edges are empty/full waits. No file operation,
@@ -119,8 +120,8 @@ def build_streams(g):
     hl(PIPE_BUFFER); emit(0x19,0xf1,0x77,0xf5); hl(ring_count); emit(0x34)
     call('wake_reader'); emit(0xf1); ret()
     label('pipe_broken'); emit(0xf1); ld(141); jp('proc_exit')
-    label('stream_sleep'); emit(0xf3,0xf5); get(CURRENT_PID); emit(0x47,0x0e,0)
-    call('info_ptr'); emit(0xf1,0x77); jp('yield_save')
+    label('stream_sleep'); emit(0xf3,0xf5); get(CURRENT_PID); emit(0x3d); T.at(emit,T.STATE)
+    emit(0xf1,0x77); jp('yield_save')
 
     # Reuse the normal merged directory walker. In iterator mode it
     # returns one visible record to userspace, never yielding inside VFS.

@@ -1,0 +1,131 @@
+{
+ "note": "BASELINE_DIR is a `git archive dd3d0fb` (M1a) tree with its kernel built (`python -m kernel.build`), so it holds dist/gbunix-0.7.4.gbc, dist/symbols.txt and dist/KERNEL-LAYOUT.json. The current side is this tree.",
+ "baseline_m1a": {
+  "idle_prompt_timer_isr_instructions": 45,
+  "ring": {
+   "instructions": 147207,
+   "kernel_instructions": 146123,
+   "svbk_writes": 317,
+   "context_bank_bytes": 8862,
+   "proc_yield_calls": 96,
+   "stack_bytes": 34,
+   "timer_isr_instructions_at_4th_yield": 65,
+   "yield_round_trip": {
+    "count": 96,
+    "mean": 805.6,
+    "min": 767,
+    "max": 1066
+   }
+  },
+  "cycle": {
+   "instructions": 151739,
+   "kernel_instructions": 151506,
+   "svbk_writes": 98,
+   "context_bank_bytes": 2217,
+   "proc_yield_calls": 0,
+   "stack_bytes": 28,
+   "timer_isr_instructions_at_4th_yield": null,
+   "yield_round_trip": {
+    "count": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   }
+  },
+  "nap": {
+   "instructions": 45756,
+   "kernel_instructions": 45713,
+   "svbk_writes": 24,
+   "context_bank_bytes": 501,
+   "proc_yield_calls": 0,
+   "stack_bytes": 28,
+   "timer_isr_instructions_at_4th_yield": null,
+   "yield_round_trip": {
+    "count": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   }
+  },
+  "frames": {
+   "boot_to_gsh_prompt": 84,
+   "ring_frames_start_to_output": 19,
+   "cycle_frames_start_to_output": 20,
+   "nap_frames_start_to_output": 10
+  },
+  "rom": {
+   "fixed": {
+    "used": 14447,
+    "free": 1601
+   },
+   "mapped": {
+    "used": 15454,
+    "free": 930
+   }
+  }
+ },
+ "current_m1b": {
+  "idle_prompt_timer_isr_instructions": 45,
+  "ring": {
+   "instructions": 174867,
+   "kernel_instructions": 173783,
+   "svbk_writes": 317,
+   "context_bank_bytes": 8926,
+   "proc_yield_calls": 96,
+   "stack_bytes": 34,
+   "timer_isr_instructions_at_4th_yield": 114,
+   "yield_round_trip": {
+    "count": 96,
+    "mean": 1053.3,
+    "min": 970,
+    "max": 1306
+   }
+  },
+  "cycle": {
+   "instructions": 162568,
+   "kernel_instructions": 162335,
+   "svbk_writes": 98,
+   "context_bank_bytes": 2281,
+   "proc_yield_calls": 0,
+   "stack_bytes": 28,
+   "timer_isr_instructions_at_4th_yield": null,
+   "yield_round_trip": {
+    "count": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   }
+  },
+  "nap": {
+   "instructions": 50348,
+   "kernel_instructions": 50305,
+   "svbk_writes": 24,
+   "context_bank_bytes": 565,
+   "proc_yield_calls": 0,
+   "stack_bytes": 28,
+   "timer_isr_instructions_at_4th_yield": null,
+   "yield_round_trip": {
+    "count": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   }
+  },
+  "frames": {
+   "boot_to_gsh_prompt": 84,
+   "ring_frames_start_to_output": 22,
+   "cycle_frames_start_to_output": 21,
+   "nap_frames_start_to_output": 10
+  },
+  "rom": {
+   "fixed": {
+    "used": 13792,
+    "free": 2256
+   },
+   "mapped": {
+    "used": 13375,
+    "free": 3009
+   }
+  }
+ }
+}

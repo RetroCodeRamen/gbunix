@@ -1,6 +1,6 @@
 """Journaled publication of a completed ordinary file over an existing one."""
 from kernel.state import GROUP_ACTIVE, CURRENT_PID, TERMINAL_PID, BACKGROUND_ACTIVE
-from kernel.processes import SLOTS, fds, USED
+from kernel import proctable as T
 from kernel.streams import WR as STREAM_WR, RD as STREAM_RD, IN as STREAM_IN, OUT as STREAM_OUT
 from kernel.replace import OLD_HEAD
 def build_publish(g):
@@ -17,12 +17,13 @@ def build_publish(g):
  # Avoid collision with the builder's unrelated console OUT (C005).
  for addr in (STREAM_WR,STREAM_RD,STREAM_IN,STREAM_OUT):
   get(addr);emit(0xb7);jnz('mutation_busy')
- emit(0xf3);ldhget(0x70);emit(0xf5);ld(6);ldhput(0x70)
- for i in range(len(SLOTS)):
-  get(USED);emit(0xe6,1<<i);jz('pub_skip_'+str(i))
-  get(CURRENT_PID);cp(i+1);jz('pub_skip_'+str(i))
-  hl(fds(i));emit(0x06,4);de(4);label('pub_saved_'+str(i));emit(0x7e,0xb7);jnz('pub_group_busy');emit(0x19,0x05);jnz('pub_saved_'+str(i))
-  label('pub_skip_'+str(i))
+ # Every other held descriptor's saved FD snapshot must be closed.
+ emit(0xf3);ldhget(0x70);emit(0xf5);ld(6);ldhput(0x70);emit(0x0e,0)
+ label('pub_desc_loop');emit(0x79);T.at(emit,T.FLAGS);emit(0x7e,0xe6,T.F_USED);jz('pub_desc_next')
+ get(CURRENT_PID);emit(0x3d,0xb9);jz('pub_desc_next')
+ emit(0x79,0xcb,0x37,0xc6,T.SAVED_FDS&255,0x6f,0x26,T.SAVED_FDS>>8,0x06,4);de(4)
+ label('pub_saved');emit(0x7e,0xb7);jnz('pub_group_busy');emit(0x19,0x05);jnz('pub_saved')
+ label('pub_desc_next');emit(0x0c,0x79);cp(T.NDESC);jc('pub_desc_loop')
  emit(0xf1);ldhput(0x70);emit(0xfb);jp('mutation_ready')
  label('pub_group_busy');emit(0xf1);ldhput(0x70);emit(0xfb);jp('mutation_busy')
  # Closed descriptors retain stale bytes, so only check active flags (see below).

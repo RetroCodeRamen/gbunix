@@ -1,55 +1,29 @@
-"""Process inspection, foreground ownership, peer termination and pad polling."""
-from kernel.state import GROUP_ACTIVE, CURRENT_PID, NATIVE_ACTIVE, PARENT_PID, FG_PENDING, PROC_GENERATION
-from kernel.processes import SLOTS,NAMES,fds,IDLE,BG
+"""Process inspection, enumeration, termination and pad polling, by logical PID."""
+from kernel.state import GROUP_ACTIVE, CURRENT_PID, NATIVE_ACTIVE, IDLE, BACKGROUND_ACTIVE
+from kernel import proctable as T
+from kernel.proctable import (NDESC, STATE, EXIT, FULL, PARENTS, WAIT, BANK, FLAGS, TURN, TICK,
+    PID as DPID, GEN, EPOCH, BANKOWN, POOL_BANKS, F_USED, S_NEW, S_READY, S_RECV, S_WAIT, S_SLEEP)
+# proc_info fields. 0..9 are the historical fields (PARENT and GENERATION now
+# return logical PIDs and 15-bit birth stamps); 10..11 are new.
+F_STATE,F_COUNT,F_FDS,F_MAIL,F_EXIT,F_TICKS,F_PERSIST,F_PARENT,F_GEN,F_KILL,F_BANK,F_WAITPID=range(12)
+# proc_info(0, field): system accounting, never an application process.
+SYS_IDLE,SYS_BG,SYS_CAPACITY,SYS_LIVE,SYS_EPOCH,SYS_FREE_BANKS=5,6,10,11,12,13
+
 def build_monitor(g):
  globals().update(g)
- # int proc_info(pid, field); actual table state, not estimated CPU utilization.
- label('sd_info'); hl(2); emit(0x39,0x2a,0x47,0x2a,0xb7); jnz('sd_fail')
- emit(0x2a,0x4f,0x7e,0xb7); jnz('sd_fail')
- get(GROUP_ACTIVE); emit(0xb7); jz('sd_fail'); emit(0x78);emit(0xb7);jz('info_idle');cp(5);jnc('sd_fail');emit(0x79);cp(8);jz('info_generation');emit(0x78)
- # B=PID 1..4, C=field. A 16-byte table per slot replaces duplicated branches.
- cp(1);jc('sd_fail');emit(0x79);cp(9);jz('info_permission');cp(8);jnc('sd_fail');cp(6);jz('sd_fail')
- call('info_ptr');emit(0x79,0xb7);jz('info_state');cp(1);jz('info_count');cp(2);jz('info_fds');cp(4);jz('info_exit');cp(5);jz('info_ticks')
- emit(0x7e,0xb7);jp('sd_result')
- label('info_idle');emit(0x79);cp(6);jz('info_background');cp(5);jnz('sd_fail');hl(IDLE);jp('info_ticks')
- label('info_background');get(BG);emit(0xb7);jp('sd_result')
- label('info_ptr');emit(0x78,0x3d,0xcb,0x37,0x5f,0x79,0x87,0x83,0x5f,0x16,0);hl('info_table');emit(0x19,0x2a,0x66,0x6f);ret()
- label('info_table')
- for i,(state,sp,ex,mail,full,ctr,tick) in enumerate(SLOTS):
-  for ptr in (state,ctr,fds(i),full,ex,tick,0,PARENT_PID+i):word(ptr)
- label('info_state');emit(0x7e,0xb7);jz('sd_result');get(CURRENT_PID);emit(0xb8);jz('info_running')
- emit(0x7e);cp(1);jz('sd_result');cp(2);jz('info_saved');cp(3);jz('info_recv');cp(10);jnc('info_recv');cp(8);jz('info_sleep');ld(5);emit(0xb7);jp('sd_result')
- label('info_running');ld(2);jp('sd_result')
- label('info_saved');ld(3);jp('sd_result')
- label('info_recv');ld(4);jp('sd_result')
- label('info_sleep');ld(6);jp('sd_result')
- label('info_ticks');emit(0xf3,0x2a,0x5f,0x56);zero();emit(0xfb);ret()
- label('info_count');emit(0x2a,0x5f,0x56);zero();ret()
- # Read raw state while preserving the previously selected field pointer.
- label('info_rawstate');emit(0xe5,0x0e,0);call('info_ptr');emit(0x7e,0xe1,0xb7);ret()
- label('info_exit');call('info_rawstate');jnz('sd_fail');emit(0x7e,0xb7);jp('sd_result')
- label('info_fds');call('info_rawstate');jz('info_zero');emit(0x4f);get(CURRENT_PID);emit(0xb8);jz('info_livefds')
- emit(0x79);cp(1);jz('info_zero');ld(6);ldhput(0x70);call('info_countfds');emit(0x47);get(CURRENT_PID);ldhput(0x70);emit(0x78,0xb7);jp('sd_result')
- label('info_livefds');hl(FDS);call('info_countfds');emit(0xb7);jp('sd_result')
- label('info_zero');zero();jp('sd_result')
- label('info_countfds');emit(0x06,4,0x0e,0);de(4)
- label('info_fdloop');emit(0x7e,0xb7);jz('info_fdnext');emit(0x0c)
- label('info_fdnext');emit(0x19,0x05);jnz('info_fdloop');emit(0x79);ret()
- label('info_permission');emit(0x78);call('kill_check');jc('info_zero');ld(1);jp('sd_result')
- # A=target PID; shared live validation for permission query and kill.
- label('kill_check');cp(2);jc('kill_denied');cp(5);jnc('kill_denied');emit(0x47,0x0e,0);call('info_ptr');emit(0x7e,0xb7);jz('kill_denied');emit(0x78);jp('kill_policy')
- # Shared query and enforcement: root/parent, or foreground child of root targeting a sibling background job.
- # Compare both generation bytes without a scheduling point.
- label('sd_kill_gen');hl(2);emit(0x39,0x2a,0x47,0x2a,0xb7);jnz('sd_fail')
- emit(0x78,0x3d);cp(4);jnc('sd_fail')
- emit(0x3c,0xe5);call('generation_ptr');emit(0xd1,0x1a,0xbe);jnz('sd_fail')
- emit(0x13,0x23,0x1a,0xbe);jnz('sd_fail');jp('kill_validate')
- label('sd_kill');hl(2);emit(0x39,0x2a,0x47,0x7e,0xb7);jnz('sd_fail')
- label('kill_validate');get(GROUP_ACTIVE);emit(0xb7);jz('sd_fail')
- emit(0x78,0xc5);call('kill_check');emit(0xc1);jc('sd_fail')
- emit(0xf3);ld(143);call('stop_child');de(0);emit(0xfb);ret()
- # B target, A status. Shared with attached deadlock recovery.
- label('stop_child');emit(0xf5,0x0e,4);call('info_ptr');emit(0xf1,0x77,0x78);jp('lifecycle_exit')
+ def at(b):T.at(emit,b)
+ # Generation-checked kill: both PID and 15-bit birth stamp must match the
+ # same descriptor, compared without a scheduling point.
+ label('sd_kill_gen');get(GROUP_ACTIVE);emit(0xb7);jz('sd_fail')
+ hl(2);emit(0x39,0x5e,0x23,0x56,0x23,0x4e,0x23,0x46,0xc5);call('pid_lookup');emit(0xc1);jc('sd_fail')
+ emit(0xf5);T.at2(emit,GEN);emit(0x2a,0xb9);jnz('kill_gen_bad');emit(0x7e,0xb8);jnz('kill_gen_bad');emit(0xf1);jp('kill_have')
+ label('kill_gen_bad');emit(0xf1);jp('sd_fail')
+ label('sd_kill');hl(2);emit(0x39,0x5e,0x23,0x56)
+ label('kill_validate');get(GROUP_ACTIVE);emit(0xb7);jz('sd_fail');call('pid_lookup');jc('sd_fail')
+ label('kill_have');emit(0x47);call('kill_check');jc('sd_fail')
+ emit(0xf3,0x04);ld(143);call('stop_child');de(0);emit(0xfb);ret()
+ # B target descriptor+1, A status. Shared with attached deadlock recovery.
+ label('stop_child');emit(0xf5,0x78,0x3d);at(EXIT);emit(0xf1,0x77,0x78);jp('lifecycle_exit')
  # Count actual allocation-map entries, with SRAM bank zero restored.
  label('sd_storage');get(NATIVE_ACTIVE);emit(0xb7);jz('sd_fail');call('pool_count');jp('sd_result')
  # At most one frame wait; never waits for a button. Rising edges only.
@@ -57,19 +31,74 @@ def build_monitor(g):
  label('poll_owner'); call('stdin_frame'); call('input_sample'); emit(0x78,0xb7); jp('sd_result')
 
 
-def build_monitor_policy(g):
+def build_monitor_service(g):
+ """Bank-15 leaves: proc_info and the PID cursor. No yielding, no switching."""
  globals().update(g)
- # A target PID 2..4, live state checked by caller. Carry means denied.
- label('kill_policy');emit(0x47);get(CURRENT_PID);emit(0xb8);jz('kill_denied');cp(1);jz('kill_allowed')
- emit(0x78,0x3d,0x5f,0x16,0);hl(PARENT_PID);emit(0x19,0x7e,0x4f);get(CURRENT_PID);emit(0xb9);jz('kill_allowed')
- emit(0x79);cp(1);jnz('kill_denied');call('terminal_owner');jc('kill_denied')
- # Only background sibling (no pending foreground wait).
- emit(0x78,0x3d,0x4f);ld(1);label('kill_mask');emit(0x87,0x0d);jnz('kill_mask');emit(0x47);get(FG_PENDING);emit(0xa0);jnz('kill_denied')
- get(CURRENT_PID);emit(0x3d,0x5f,0x16,0);hl(PARENT_PID);emit(0x19,0x7e);cp(1);jnz('kill_denied')
- label('kill_allowed');zero();ret()
- label('kill_denied');emit(0x37);ret()
- label('info_generation');emit(0x78);call('generation_ptr');emit(0x2a,0x5f,0x56);ret()
-
+ def at(b):T.at(emit,b)
+ def at2(b):T.at2(emit,b)
+ def word16(): emit(0x5e,0x23,0x56,0xb7)   # DE=(HL) 16-bit, carry clear
+ # int proc_info(pid, field). Every PID is resolved through the table;
+ # no address, slot or bank is implied by the number.
+ label('service_sd_info');get(GROUP_ACTIVE);emit(0xb7);jz('sd_fail')
+ hl(4);emit(0x39,0x5e,0x23,0x56,0x23,0x2a,0x4f,0x7e,0xb7);jnz('sd_fail')
+ emit(0x7a,0xb3);jz('info_system');call('pid_lookup');jc('sd_fail');emit(0x47,0x79)
+ cp(F_STATE);jz('info_state');cp(F_COUNT);jz('info_count');cp(F_FDS);jz('info_fds');cp(F_MAIL);jz('info_mail')
+ cp(F_EXIT);jz('info_exit');cp(F_TICKS);jz('info_ticks');cp(F_PARENT);jz('info_parent');cp(F_GEN);jz('info_gen')
+ cp(F_KILL);jz('info_kill');cp(F_BANK);jz('info_bank');cp(F_WAITPID);jz('info_waitpid');jp('sd_fail')
+ # 0 exited, 1 new, 2 running, 3 ready, 4 blocked (mail/pipe), 5 waiting for a child, 6 sleeping.
+ label('info_state');emit(0x78);at(STATE);emit(0x7e,0xb7);jz('info_a');get(CURRENT_PID);emit(0x3d,0xb8);jz('info_running')
+ emit(0x7e);cp(S_NEW);jz('info_a');cp(S_READY);jz('info_ready');cp(S_WAIT);jz('info_waiting');cp(S_SLEEP);jz('info_sleeping')
+ ld(4);jp('info_a')
+ label('info_running');ld(2);jp('info_a')
+ label('info_ready');ld(3);jp('info_a')
+ label('info_waiting');ld(5);jp('info_a')
+ label('info_sleeping');ld(6);jp('info_a')
+ label('info_count');emit(0x78);at2(TURN);word16();ret()
+ label('info_mail');emit(0x78);at(FULL);jp('info_byte')
+ label('info_bank');emit(0x78);at(BANK);jp('info_byte')
+ label('info_exit');emit(0x78);at(STATE);emit(0x7e,0xb7);jnz('sd_fail');emit(0x78);at(EXIT)
+ label('info_byte');emit(0x7e)
+ label('info_a');emit(0x5f,0x16,0,0xb7);ret()
+ label('info_ticks');emit(0x78);at2(TICK);emit(0xf3);word16();emit(0xfb);ret()
+ label('info_gen');emit(0x78);at2(GEN);word16();ret()
+ label('info_parent');emit(0x78);at(PARENTS);emit(0x7e)
+ label('info_desc_pid');emit(0xb7);jz('info_a');emit(0x3d);at2(DPID);word16();ret()
+ label('info_waitpid');emit(0x78);at(STATE);emit(0x7e);cp(S_WAIT);ld(0);jnz('info_a');emit(0x78);at(WAIT);emit(0x7e);jp('info_desc_pid')
+ label('info_kill');call('kill_check');ld(0);jc('info_a');ld(1);jp('info_a')
+ # Saved descriptors are counted from bank 6 with the caller's SVBK restored.
+ label('info_fds');emit(0x78);at(STATE);emit(0x7e,0xb7);jz('info_a');get(CURRENT_PID);emit(0x3d,0xb8);jz('info_livefds')
+ emit(0x7e);cp(S_NEW);ld(0);jz('info_a');emit(0x78,0xcb,0x37,0xc6,T.SAVED_FDS&255,0x6f,0x26,T.SAVED_FDS>>8)
+ ldhget(0x70);emit(0xf5);ld(6);ldhput(0x70);call('info_countfds');emit(0x47,0xf1);ldhput(0x70);emit(0x78);jp('info_a')
+ label('info_livefds');hl(FDS);call('info_countfds');jp('info_a')
+ label('info_countfds');emit(0x06,4,0x0e,0);de(4)
+ label('info_fdloop');emit(0x7e,0xb7);jz('info_fdnext');emit(0x0c)
+ label('info_fdnext');emit(0x19,0x05);jnz('info_fdloop');emit(0x79);ret()
+ label('info_system');emit(0x79);cp(SYS_IDLE);jz('info_idle');cp(SYS_BG);jz('info_background');cp(SYS_CAPACITY);jz('info_capacity')
+ cp(SYS_LIVE);jz('info_live');cp(SYS_EPOCH);jz('info_epoch');cp(SYS_FREE_BANKS);jz('info_free_banks');jp('sd_fail')
+ label('info_idle');hl(IDLE);emit(0xf3);word16();emit(0xfb);ret()
+ label('info_epoch');hl(EPOCH);emit(0xf3);word16();emit(0xfb);ret()
+ label('info_background');get(BACKGROUND_ACTIVE);jp('info_a')
+ label('info_capacity');ld(NDESC);jp('info_a')
+ label('info_live');hl(FLAGS);emit(0x06,NDESC,0x0e,0)
+ label('info_live_loop');emit(0x2a,0xe6,F_USED);jz('info_live_next');emit(0x0c)
+ label('info_live_next');emit(0x05);jnz('info_live_loop');emit(0x79);jp('info_a')
+ label('info_free_banks');hl(BANKOWN);emit(0x06,len(POOL_BANKS),0x0e,0)
+ label('info_free_loop');emit(0x2a,0xb7);jnz('info_free_next');emit(0x0c)
+ label('info_free_next');emit(0x05);jnz('info_free_loop');emit(0x79);jp('info_a')
+ # int proc_next(after): smallest PID greater than `after` held by any
+ # descriptor (live, blocked, sleeping, zombie or exited-unreused), or -1.
+ # Cursor order is by PID, so concurrent exits/spawns never repeat or skip
+ # a process that stays alive; validate identity with PROC_GENERATION.
+ label('service_sd_proc_next');get(GROUP_ACTIVE);emit(0xb7);jz('sd_fail')
+ hl(4);emit(0x39,0x4e,0x23,0x46);de(0xffff);emit(0x3e,0)
+ label('next_pid_loop');emit(0xf5);at(FLAGS);emit(0x7e,0xe6,F_USED);jz('next_pid_skip')
+ emit(0xf1,0xf5);at2(DPID);emit(0x2a,0x66,0x6f)          # HL = candidate PID
+ # candidate > after (BC) and candidate < best (DE)?
+ emit(0x79,0x95,0x78,0x9c);jnc('next_pid_skip')        # after - cand: no borrow -> cand <= after
+ emit(0x7d,0x93,0x7c,0x9a);jnc('next_pid_skip')        # cand - best: no borrow -> cand >= best
+ emit(0x54,0x5d)
+ label('next_pid_skip');emit(0xf1,0x3c);cp(NDESC);jc('next_pid_loop')
+ emit(0x7a,0xa3,0x3c);jz('sd_fail');emit(0xb7);ret()
 def build_counts(g):
  globals().update(g)
  # Shared diagnostics: bank zero, A=count, carry clear. No scheduling.

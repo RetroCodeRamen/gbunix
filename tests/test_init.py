@@ -53,7 +53,7 @@ with TemporaryDirectory() as td:
 #include "process.h"
 #include "gbunix.h"
 int main(void){
- if(getpid()!=1||proc_info(2,PROC_STATE)!=0||gb_init_info(INIT_REASON)!=INIT_RUNNING
+ if(getpid()!=1||proc_info(2,PROC_STATE)!=-1||proc_next(1)!=-1||gb_init_info(INIT_REASON)!=INIT_RUNNING
  ||gb_init_info(INIT_CAPS)||gb_init_info(INIT_LAYOUT)||gb_init_info(INIT_EXIT)!=255
  ||gb_init_info(INIT_READY)!=0||gb_init_info(5)!=-1||gb_init_info(256)!=-1)return 99;
  if(gb_init_ready()||gb_init_info(INIT_READY)!=1||gb_init_ready())return 98;

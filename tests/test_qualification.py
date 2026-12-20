@@ -11,7 +11,8 @@ from pyboy import PyBoy
 from tools.capture_screenshots import shell_has, tiles, type_command, wait
 from tools.qualify import DIST, VERSION, ROUNDS, generate, report
 from tools.save_tool import inspect, addr, REC
-from kernel.state import TERMINAL_PID, CURRENT_PID, PROC_UNREAPED
+from kernel.state import TERMINAL_PID, CURRENT_PID
+from kernel import proctable as T
 from kernel.streams import RD, WR, IN, OUT
 from tests.test import sym
 
@@ -45,7 +46,8 @@ def session(path, command, message):
         wait(g, lambda: events['root'], command, frames=30000)
         assert shell_has(g, message), (command, tiles(g), events)
         assert g.memory[CURRENT_PID] == g.memory[TERMINAL_PID] == 1
-        assert not any(g.memory[x] for x in (RD, WR, IN, OUT, PROC_UNREAPED))
+        assert not any(g.memory[x] for x in (RD, WR, IN, OUT))
+        assert [d for d in range(T.NDESC) if g.memory[T.FLAGS + d] & T.F_USED] == [0]
         if command == 'sh qa':
             assert events['blocks'] >= 2 * ROUNDS and events['launches'] >= 10 * ROUNDS
         g.tick(20, False)

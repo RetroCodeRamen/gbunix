@@ -1,49 +1,54 @@
-"""Resident non-recursive cleanup. Enter with interrupts masked."""
-from kernel.state import PARENT_PID, TERMINAL_PID, FG_PENDING, PROC_UNREAPED, CURRENT_PID
-from kernel.processes import SLOTS, SLEEP, fds
+"""Resident non-recursive cleanup over the descriptor table. Enter with IME off."""
+from kernel.state import TERMINAL_PID, CURRENT_PID
+from kernel import proctable as T
+from kernel.proctable import (NDESC, STATE, SLEEP, SPL, EXIT, MAIL, FULL, PARENTS, WAIT, BANK,
+    FLAGS, EPOCH, F_DYN, F_OWNED, F_FG, S_READY)
 
 def build_lifecycle(g):
  globals().update(g)
- # A = exiting PID, status already recorded. Every exit invalidates
- # saved handles, even if the last live FD table was already closed.
+ def at(b):T.at(emit,b)
+ # A = exiting descriptor+1, status already recorded. Every exit invalidates
+ # saved handles and releases every bank the descriptor owned. An owned
+ # exit keeps its descriptor (PID, generation, status, name) as a zombie.
  label('lifecycle_exit');emit(0xf5);call('release_slot')
- # Restart only after removing a parent link. At most three removals,
- # independent of allocation order. No recursion on the native stack.
- label('orphan_scan')
- for i in range(1,4):
-  skip='orphan_skip_'+str(i)
-  get(PARENT_PID+i);emit(0xb7);jz(skip);call('slot_state');jnz(skip)
-  zero();put(PARENT_PID+i)
-  for mask in (FG_PENDING,PROC_UNREAPED):
-   hl(mask);emit(0x7e,0xe6,255^(1<<i),0x77)
-  if i==1:
-   # The legacy prelinked peer has an independent lifetime.
-   get(0xc6a5);emit(0xe6,2);jz(skip)
-  get(SLOTS[i][0]);emit(0xb7);jz(skip)
-  ld(143);put(SLOTS[i][2]);ld(i+1);call('release_slot');jp('orphan_scan')
-  label(skip)
+ # Orphans: any child whose parent is no longer live loses its parent link
+ # and reaping obligation; a live dynamic orphan is terminated (143).
+ # Restart after each termination; at most NDESC-1 restarts of NDESC probes.
+ # No recursion on the native stack.
+ label('orphan_scan');emit(0x0e,1)
+ label('orphan_loop');emit(0x79);at(PARENTS);emit(0x7e,0xb7);jz('orphan_next')
+ emit(0x3d);at(STATE);emit(0x7e,0xb7);jnz('orphan_next')
+ emit(0x79);at(PARENTS);emit(0x36,0)
+ emit(0x79);at(FLAGS);emit(0x7e,0xe6,255^(F_OWNED|F_FG),0x77,0x47)
+ # An uncollected zombie of the dead parent can never be collected: free it.
+ emit(0x79);at(STATE);emit(0x7e,0xb7);jnz('orphan_live')
+ emit(0x79);at(FLAGS);emit(0x36,0);jp('orphan_next')
+ # The legacy prelinked peer has an independent lifetime.
+ label('orphan_live');emit(0x78,0xe6,F_DYN);jz('orphan_next')
+ # A live dynamic orphan is terminated and, with no parent to collect it,
+ # its identity ends at once.
+ emit(0x79);at(EXIT);emit(0x36,143);emit(0xc5,0x79,0x3c);call('release_slot');emit(0xc1)
+ emit(0x79);at(FLAGS);emit(0x36,0);jp('orphan_scan')
+ label('orphan_next');emit(0x0c,0x79);cp(NDESC);jc('orphan_loop')
  # The original parent is the nearest surviving terminal owner even
  # when a grandchild was holding it. Leave unrelated owners alone.
- get(TERMINAL_PID);call('slot_state');emit(0xc1);jnz('lifecycle_done')
- emit(0x78,0x3d,0x5f,0x16,0);hl(PARENT_PID);emit(0x19,0x7e,0xb7);jnz('owner_set');ld(1)
+ get(TERMINAL_PID);emit(0x3d);cp(NDESC);jnc('scheduler_fault');at(STATE);emit(0x7e,0xb7,0xc1);jnz('lifecycle_done')
+ emit(0x78,0x3d);at(PARENTS);emit(0x7e,0xb7);jnz('owner_set');ld(1)
  label('owner_set');put(TERMINAL_PID);call('gfx_console');jp('stdin_reset')
  label('lifecycle_done');ret()
 
- # A PID -> Z if vacant. Never index past the resident slot table.
- label('slot_state');emit(0x3d);cp(4);jnc('scheduler_fault')
- emit(0x3c,0x47,0x0e,0);call('info_ptr');emit(0x7e);cp(9);jz('scheduler_fault');cp(12);jnc('scheduler_fault');emit(0xb7);ret()
-
- label('release_slot');call('stream_release');call('workspace_release');emit(0xf5)
- for i,(state,sp,ex,mail,full,ctr,tick) in enumerate(SLOTS):
-  if i<3:cp(i+1);jnz('release_next_'+str(i))
-  zero()
-  for a in (state,mail,full,SLEEP+i,sp+1):put(a)
-  hl(fds(i));jp('release_fds')
-  label('release_next_'+str(i))
- label('release_fds');ld(6);ldhput(0x70);emit(0x06,16);call('patchcloseloop')
- get(CURRENT_PID);ldhput(0x70);emit(0xf1);jp('wake_waiters')
+ # A=descriptor+1. Clear run state, close saved handles, release banks,
+ # wake waiters. Root keeps bank 1 (its attachment may resume).
+ label('release_slot');call('stream_release');call('workspace_release');emit(0xf5,0x3d,0x4f)
+ for arr in (STATE,MAIL,FULL,SLEEP,SPL,WAIT):
+  emit(0x79);at(arr);emit(0x36,0)
+ emit(0x79,0xb7);jz('release_root_bank');at(BANK);emit(0x36,0)
+ label('release_root_bank');emit(0x79,0xcb,0x37,0xc6,T.SAVED_FDS&255,0x6f,0x26,T.SAVED_FDS>>8)
+ ld(6);ldhput(0x70);emit(0x06,16);call('patchcloseloop')
+ call('resource_restore');hl(EPOCH);emit(0x34);jnz('release_epoch');emit(0x23,0x34)
+ label('release_epoch');emit(0xf1);jp('wake_waiters')
 
  # Leave parentless persistent jobs untouched. The ROM shell reclaims
- # PID 1 after disposing of everything owned by the attachment.
+ # descriptor 0 after disposing of everything owned by the attachment.
  label('lifecycle_detach_root');emit(0xf3);ld(1);call('lifecycle_exit')
- ld(2);put(SLOTS[0][0]);ld(1);call('launch_generation');emit(0xfb);ret()
+ ld(S_READY);put(STATE);zero();call('birth_take');emit(0xfb);ret()

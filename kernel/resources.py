@@ -1,21 +1,34 @@
-"""WRAM ownership and bounded task workspace leasing."""
-from kernel.state import GROUP_ACTIVE, CURRENT_PID, BACKGROUND_ACTIVE, FOREGROUND_ATTACHED, NATIVE_ACTIVE, WORKSPACE_OWNER, WORKSPACE_EXTRA
-from kernel.processes import SLOTS
-OWNER=WORKSPACE_OWNER
+"""WRAM ownership: one bank-owner table for child executables and workspace leases.
+
+BANKOWN[b-2] for pool banks 2..5: 0 free, descriptor+1 for a primary
+executable, LEASE|descriptor+1 for a workspace lease. A bank is either an
+executable or a workspace, never both. Bank 1 is the root's executable.
+Standalone (non-group) native programs keep their own bank mask allocator.
+"""
+from kernel.state import GROUP_ACTIVE, CURRENT_PID, BACKGROUND_ACTIVE, FOREGROUND_ATTACHED, NATIVE_ACTIVE
+from kernel import proctable as T
+from kernel.proctable import NDESC, STATE, BANK, BANKOWN, PID as DPID, POOL_BANKS, LEASE
+P0=POOL_BANKS[0]; PN=POOL_BANKS[-1]
 def build_resources(g):
  globals().update(g)
+ def at(b):T.at(emit,b)
  # Dynamic group lease routines live in permanently mapped ROM bank 1.
- label('workspace_context');get(NATIVE_ACTIVE);emit(0xb7);jz('syserr');get(CURRENT_PID);emit(0xb7);jz('syserr');cp(5);jnc('syserr');emit(0x4f);ldhget(0x70);emit(0xe6,7,0xb9);jnz('syserr');zero();ret()
- label('resource_restore');get(GROUP_ACTIVE);emit(0xb7);jz('resource_restore_one');get(CURRENT_PID);jp('resource_map')
- label('resource_restore_one');ld(1)
- label('resource_map');ldhput(0x70);ret()
+ label('workspace_context');get(NATIVE_ACTIVE);emit(0xb7);jz('syserr');get(CURRENT_PID);emit(0xb7);jz('syserr');cp(NDESC+1);jnc('syserr')
+ emit(0x3d);at(BANK);ldhget(0x70);emit(0xe6,7,0xbe);jnz('syserr');zero();ret()
+ # Map the running descriptor's own bank (bank 1 outside a group or while idle).
+ label('resource_restore');emit(0xe5);get(GROUP_ACTIVE);emit(0xb7);jz('resource_one');get(CURRENT_PID);emit(0xb7);jz('resource_one')
+ emit(0x3d);at(BANK);emit(0x7e,0xb7);jnz('resource_map')
+ label('resource_one');ld(1)
+ label('resource_map');emit(0xe1);ldhput(0x70);ret()
 def build_resource_abi(g):
  globals().update(g)
- # SDCC memory query: role 0..7, owner 8 (bank5), stack margin 9.
- label('sd_meminfo');hl(2);emit(0x39,0x2a,0x47,0x7e,0xb7);jnz('sd_fail');emit(0x78);cp(8);jc('mem_role');jz('mem_owner');cp(9);jnz('mem_extra_owner')
+ # SDCC memory query: role 0..7, owner 8 (bank 5), stack margin 9,
+ # owners 10..12 (banks 2..4), stack 14/15, owner PID of bank 0..7 at 16..23.
+ label('sd_meminfo');hl(2);emit(0x39,0x2a,0x47,0x7e,0xb7);jnz('sd_fail');emit(0x78);cp(8);jc('mem_role');jz('mem_owner_five');cp(9);jnz('mem_extra_owner')
  hl(0);emit(0x39);de(0xcf00);call('cmp16');jc('sd_fail');emit(0x7c);cp(0xd0);jnc('sd_fail');emit(0x5d,0x16,0);ret()
- label('mem_extra_owner');emit(0x78);cp(13);jnc('stack_query');emit(0xd6,8,0x47);jp('workspace_query')
- label('mem_owner');call('resource_owner');jp('sd_result')
+ label('mem_extra_owner');emit(0x78);cp(16);jnc('mem_bank_owner');cp(13);jnc('stack_query');emit(0xd6,8);jp('resource_owner')
+ label('mem_bank_owner');cp(24);jnc('sd_fail');emit(0xd6,16);jp('resource_owner')
+ label('mem_owner_five');ld(5);jp('resource_owner')
  label('mem_role');call('resource_role');jp('sd_result')
  # SDCC wrappers for the established bank ABI.
  label('sd_bankalloc');call('sys_bank_alloc');jp('sd_result')
@@ -29,56 +42,42 @@ def build_resource_abi(g):
 
 def build_dynamic_resources(g):
  globals().update(g)
- label('workspace_reset');zero()
- for addr in (OWNER,WORKSPACE_EXTRA,WORKSPACE_EXTRA+1,WORKSPACE_EXTRA+2):put(addr)
- ret()
- # Bank 5 first; borrow vacant physical task slots only, no relocation.
- label('workspace_alloc');call('workspace_context');jc('syserr')
- for bank in (5,4,3,2):
-  if bank!=5:
-   get(SLOTS[bank-1][0]);emit(0xb7);jnz('lease_next_'+str(bank))
-  ld(bank);emit(0x47);call('workspace_owner_ptr');emit(0x7e,0xb7);jz('workspace_claim')
-  if bank!=5:label('lease_next_'+str(bank))
- jp('syserr')
- label('workspace_claim');get(CURRENT_PID);emit(0x77,0x78);put(0xcb71);ldhput(0x70);jp('bank_clear')
- label('workspace_require');emit(0x78);cp(2);jc('syserr');cp(6);jnc('syserr');call('workspace_context');jc('syserr');call('workspace_owner_ptr');emit(0x7e,0xb9);jnz('syserr');zero();ret()
- label('workspace_free');get(0xcb71);emit(0x47);call('workspace_owner_ptr');zero();emit(0x77);ret()
- label('workspace_release');emit(0xf5,0x47)
- for bank,addr in ((5,OWNER),(2,WORKSPACE_EXTRA),(3,WORKSPACE_EXTRA+1),(4,WORKSPACE_EXTRA+2)):
-  get(addr);emit(0xb8);jnz('workspace_keep_'+str(bank));zero();put(addr);label('workspace_keep_'+str(bank))
- emit(0xf1);ret()
- # Extended mem_info fields 10..12: workspace owner for banks 2..4.
- label('workspace_query');get(GROUP_ACTIVE);emit(0xb7);jz('workspace_query_single');call('workspace_owner_ptr');emit(0x7e,0xb7);jp('sd_result')
- label('workspace_query_single');emit(0x78);call('resource_role');cp(3);jz('workspace_query_one');zero();jp('sd_result')
- label('workspace_query_one');ld(1);emit(0xb7);jp('sd_result')
+ def at(b):T.at(emit,b)
+ label('workspace_reset');hl(BANKOWN);emit(0x06,len(POOL_BANKS));jp('patchcloseloop')   # A=0
+ # Highest free pool bank first (children allocate from the lowest), so
+ # leases and executables meet in the middle. No relocation, no eviction.
+ label('workspace_alloc');call('workspace_context');jc('syserr');hl(BANKOWN+len(POOL_BANKS)-1);emit(0x06,PN)
+ label('lease_loop');emit(0x7e,0xb7);jz('workspace_claim');emit(0x2b,0x05,0x78);cp(P0);jnc('lease_loop');jp('syserr')
+ label('workspace_claim');get(CURRENT_PID);emit(0xf6,LEASE,0x77,0x78);put(0xcb71);ldhput(0x70);jp('bank_clear')
+ label('workspace_require');emit(0x78);cp(P0);jc('syserr');cp(PN+1);jnc('syserr');call('workspace_context');jc('syserr')
+ emit(0x78,0xd6,P0);at(BANKOWN);get(CURRENT_PID);emit(0xf6,LEASE,0xbe);jnz('syserr');zero();ret()
+ label('workspace_free');get(0xcb71);emit(0xd6,P0);at(BANKOWN);zero();emit(0x77);ret()
+ # A=descriptor+1 (preserved): drop its executable bank and every lease.
+ label('workspace_release');emit(0xf5,0x47);hl(BANKOWN);emit(0x0e,len(POOL_BANKS))
+ label('workspace_release_loop');emit(0x7e,0xe6,0x7f,0xb8);jnz('workspace_keep');emit(0x36,0)
+ label('workspace_keep');emit(0x23,0x0d);jnz('workspace_release_loop');emit(0xf1);ret()
 
 def build_resource_query(g):
  globals().update(g)
+ def at(b):T.at(emit,b)
+ def at2(b):T.at2(emit,b)
  # Raw query A=bank. 0 free, 1 kernel, 2 code, 3 data workspace,
  # 4 context, 5 hook, 6 task, 7 shell, 8 reserved root slot.
  label('service_resource_role');emit(0xb7);jz('role_kernel');cp(8);jnc('syserr');cp(7);jz('role_hook');emit(0x47);get(GROUP_ACTIVE);emit(0xb7);jnz('role_group')
  emit(0x78);cp(1);jz('role_primary');get(NATIVE_ACTIVE);emit(0xb7);jz('role_free');call('bank_bit');emit(0x47);get(0xcb6c);emit(0xa0);jnz('role_code');get(0xcb70);emit(0xa0);jnz('role_data');jp('role_free')
  label('role_primary');get(NATIVE_ACTIVE);emit(0xb7);jnz('role_code');jp('role_shell')
- label('role_group');emit(0x78);cp(6);jz('role_context');cp(5);jz('role_workspace')
- for i,slot in enumerate(SLOTS,1):
-  cp(i);jz('role_task_'+str(i))
- jp('syserr')
- for i,slot in enumerate(SLOTS,1):
-  label('role_task_'+str(i))
-  if i==1:
-   get(BACKGROUND_ACTIVE);emit(0xb7);jz('role_root_state');get(FOREGROUND_ATTACHED);emit(0xb7);jz('role_shell');label('role_root_state');get(slot[0]);emit(0xb7);jz('role_reserved');jp('role_task_live')
-  if i>1:
-   ld(i);emit(0x47);call('workspace_owner_ptr');emit(0x7e,0xb7);jnz('role_data')
-  get(slot[0]);emit(0xb7);jz('role_free');jp('role_task_live')
- label('role_workspace');get(OWNER);emit(0xb7);jz('role_free');jp('role_data')
+ label('role_group');emit(0x78);cp(6);jz('role_context');cp(1);jz('role_root');cp(PN+1);jnc('syserr')
+ emit(0xd6,P0);at(BANKOWN);emit(0x7e,0xb7);jz('role_free');emit(0xe6,LEASE);jnz('role_data');jp('role_task_live')
+ label('role_root');get(BACKGROUND_ACTIVE);emit(0xb7);jz('role_root_state');get(FOREGROUND_ATTACHED);emit(0xb7);jz('role_shell')
+ label('role_root_state');get(STATE);emit(0xb7);jz('role_reserved');jp('role_task_live')
  for name,v in [('free',0),('kernel',1),('code',2),('data',3),('context',4),('hook',5),('task_live',6),('shell',7),('reserved',8)]:
   label('role_'+name);ld(v);emit(0xb7);ret()
- label('service_resource_owner');get(GROUP_ACTIVE);emit(0xb7);jz('mem_owner_single');get(OWNER);emit(0xb7);ret()
- label('mem_owner_single');ld(5);call('service_resource_role');cp(3);jz('mem_owner_yes');zero();ret()
- label('mem_owner_yes');ld(1);emit(0xb7);ret()
-
-def build_workspace_pointer(g):
- globals().update(g)
- # B=bank 2..5, return HL pointing to owner; B and C preserved.
- label('workspace_owner_ptr');emit(0x78);cp(5);jz('workspace_owner_five');emit(0xd6,2,0x5f,0x16,0);hl(WORKSPACE_EXTRA);emit(0x19);ret()
- label('workspace_owner_five');hl(OWNER);ret()
+ # A=bank -> DE = owning logical PID (executable or lease), 0 if none.
+ # Outside a group a standalone program (PID 1) owns its code/data banks.
+ label('service_resource_owner');emit(0xf5);get(GROUP_ACTIVE);emit(0xb7);jz('owner_single');emit(0xf1);cp(1);jz('owner_root')
+ cp(P0);jc('owner_none');cp(PN+1);jnc('owner_none');emit(0xd6,P0);at(BANKOWN);emit(0x7e,0xe6,0x7f);jz('owner_none')
+ emit(0x3d);at2(DPID);emit(0x5e,0x23,0x56,0xb7);ret()
+ label('owner_root');get(DPID);emit(0x5f);get(DPID+1);emit(0x57,0xb7);ret()
+ label('owner_single');emit(0xf1);call('service_resource_role');cp(2);jz('owner_one');cp(3);jz('owner_one')
+ label('owner_none');de(0);emit(0xb7);ret()
+ label('owner_one');de(1);emit(0xb7);ret()

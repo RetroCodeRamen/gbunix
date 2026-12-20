@@ -354,7 +354,8 @@ class Catalog(unittest.TestCase):
     def test_committed_report(self):
         # CURRENT_REPORT describes today's apps/. Older reports are kept as
         # historical baselines (M0 = 0.7.4 checkpoint, before M1a rebuilt
-        # the startup-header users) and are checked for consistency only.
+        # the startup-header users; M1a, before M1b rebuilt the process-table
+        # clients) and are checked for consistency only.
         for name in (mi.CURRENT_REPORT, *mi.BASELINE_REPORTS):
             self.check_report(ROOT / 'docs' / 'benchmarks' / name, current=name == mi.CURRENT_REPORT)
 

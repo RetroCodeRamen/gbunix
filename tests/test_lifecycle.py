@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys,tempfile
 from tests.test import CPU
+from tests.proctable_view import Table
 from tools.save_tool import import_file,inspect
 from c_sdk.sdcc_build import build
 from c_sdk.process_sdk import pack_leader
@@ -14,7 +15,7 @@ root=r"""
 #include "gbunix.h"
 static char arg[38]="alpha beta";
 int main(void){
- int fd,p,i;char ch;
+ int fd,p,q=0,i,k[4];char ch;
  if(getpid()!=1||proc_info(1,PROC_PARENT)!=0)return 1;
  fd=open("sample",O_RDONLY);if(fd!=3)return 2;
  if(spawn("/usr/bin/grand")!=-1)return 19;
@@ -22,16 +23,21 @@ int main(void){
  if(spawn_fg("/usr/bin/child","12345678901234567890123456789012345678")!=-1)return 4;
  for(i=0;i<2;i++){
   arg[0]='a';p=spawn_fg("/usr/bin/child",arg);
-  if(p!=2||proc_info(p,PROC_PARENT)!=1||gb_rowcolor(0,1)!=-1)return 5;
+  if(p<2||p==q||proc_info(p,PROC_PARENT)!=1||gb_rowcolor(0,1)!=-1)return 5;
   arg[0]='z';
-  if(waitpid(p)!=42||gb_rowcolor(0,1)||proc_info(p,PROC_FDS)!=0)return 6;
+  /* Collected: descriptors closed and the identity no longer resolves. */
+  if(waitpid(p)!=42||gb_rowcolor(0,1)||proc_info(p,PROC_FDS)!=-1||proc_next(1)!=-1)return 6;
+  q=p;
  }
  if(read(fd,&ch,1)!=1||ch!='A'||close(fd))return 7;
  p=spawn_fg("/usr/bin/child","alpha beta");
- if(p!=2||proc_kill(p)||waitpid(p)!=143||gb_rowcolor(0,1))return 8;
- if(spawn("/usr/bin/idle")!=2||spawn("/usr/bin/idle")!=3||spawn("/usr/bin/idle")!=4)return 9;
- if(spawn_fg("/usr/bin/child","alpha beta")!=-1||gb_rowcolor(0,1))return 10;
- for(i=2;i<=4;i++)if(proc_kill(i)||waitpid(i)!=143)return 11;
+ if(p<2||p==q||proc_kill(p)||waitpid(p)!=143||gb_rowcolor(0,1))return 8;
+ /* Fill every free executable bank; the foreground launch is then refused
+    for memory, not for a fixed process count. */
+ for(i=0;i<4;i++)if((k[i]=spawn("/usr/bin/idle"))<2)return 9;
+ if(proc_info(0,PROC_SYS_FREE_BANKS)!=0)return 9;
+ if(spawn_fg("/usr/bin/child","alpha beta")!=SPAWN_NOMEM||gb_rowcolor(0,1))return 10;
+ for(i=0;i<4;i++)if(proc_kill(k[i])||waitpid(k[i])!=143)return 11;
  puts("Parent resumed OK");return 0;
 }
 """
@@ -48,7 +54,7 @@ int main(int argc,char **argv){
  fd=open("sample",O_RDONLY);if(fd!=3)return 14;
  if(spawn_fg("missing","nested")!=SPAWN_NOTFOUND||gb_rowcolor(0,2))return 15;
  p=spawn_fg("/usr/bin/grand","nested");
- if(p!=3||gb_rowcolor(0,2)!=-1||waitpid(p)!=23||gb_rowcolor(0,2))return 16;
+ if(p<=getpid()||gb_rowcolor(0,2)!=-1||waitpid(p)!=23||gb_rowcolor(0,2))return 16;
  if(proc_info(getpid(),PROC_FDS)!=1)return 17;
  puts("Child resumed");return 42;
 }
@@ -58,7 +64,8 @@ grand=r"""
 #include "process.h"
 #include "gbunix.h"
 int main(int argc,char **argv){
- if(argc!=2||strcmp(argv[1],"nested")||proc_info(getpid(),PROC_PARENT)!=2||gb_rowcolor(0,3))return 18;
+ int pp=proc_info(getpid(),PROC_PARENT);
+ if(argc!=2||strcmp(argv[1],"nested")||pp<2||proc_info(pp,PROC_PARENT)!=1||proc_info(pp,PROC_WAITPID)!=getpid()||gb_rowcolor(0,3))return 18;
  return 23;
 }
 """
@@ -74,7 +81,7 @@ with tempfile.TemporaryDirectory() as td:
   s=import_file(s,name,b,par)
 c=CPU(s).boot()
 got=c.command('leader');assert got=='Child resumed\nChild resumed\nParent resumed OK',got
-assert c.sp==0xd000 and c.wbank==1 and not c.m[0xc680] and not c.m[0xc9ac] and not c.m[0xc9ae] and not any(c.m[0xc090:0xc0a0])
+t=Table(c);assert c.sp==0xd000 and c.wbank==1 and not t.group_active() and t.terminal() is None and not t.descriptors() and not t.any_saved_fds() and not any(t.bank_owners().values())
 assert not inspect(c.sram)[2]
 assert c.command('echo recovered')=='recovered'
-print('PASS: native parent/child/grandchild, bounded copied arguments, foreground handoff, status, invalid launch, descriptor cleanup, forced exit, full slots and shell recovery.')
+print('PASS: native parent/child/grandchild, bounded copied arguments, foreground handoff, status, invalid launch, descriptor cleanup, forced exit, bank exhaustion (-4) and shell recovery.')

@@ -798,20 +798,27 @@ def simulate(records, pool_banks=(1, 2, 3, 4, 5), seed=74, churn_ops=4000):
 
 
 def context_budget():
-    """Bank-6 arithmetic from kernel/processes.py and kernel/state.py layout."""
-    from kernel.processes import stk, fds, cwd, path, args
+    """Bank-6 arithmetic from the generated process table (kernel/proctable.py)."""
+    from kernel import proctable as T
+    from kernel.proctable import stk, fds, cwd, path, args
     from kernel.state import HIST_BASE, HIST_DRAFT
-    per_task = 256 + 16 + 1 + 38 + 38
+    per_task = T.CONTEXT_BYTES
+    assert per_task == 256 + 16 + 1 + 38 + 38
     hist = HIST_DRAFT + 38 - HIST_BASE
-    layout = {'stack_snapshots': [hex(stk(0)), hex(stk(3) + 256)], 'fds': [hex(fds(0)), hex(fds(3) + 16)],
-              'cwd': [hex(cwd(0)), hex(cwd(3) + 1)], 'paths': [hex(path(0)), hex(path(3) + 38)],
-              'args': [hex(args(0)), hex(args(3) + 38)], 'history': [hex(HIST_BASE), hex(HIST_DRAFT + 38)]}
+    n = T.NDESC
+    layout = {'stack_snapshots': [hex(stk(0)), hex(stk(n - 1) + 256)], 'fds': [hex(fds(0)), hex(fds(n - 1) + 16)],
+              'cwd': [hex(cwd(0)), hex(cwd(n - 1) + 1)], 'paths': [hex(path(0)), hex(path(n - 1) + 38)],
+              'args': [hex(args(0)), hex(args(n - 1) + 38)], 'history': [hex(HIST_BASE), hex(HIST_DRAFT + 38)]}
     return {
         'layout_bank6': layout,
         'per_task_reserved_bytes': per_task,
         'history_bytes': hist,
-        'current_slots': 4,
-        'current_used_bytes': 4 * per_task + hist,
+        'current_slots': n,
+        'descriptor_storage_limit': n,
+        'descriptor_limit_basis': '(4096 - history) // per-descriptor context, kernel/proctable.context_capacity()',
+        'current_used_bytes': n * per_task + hist,
+        'bank6_free_bytes': BANK_BYTES - (n * per_task + hist),
+        'fixed_wram_table_bytes': T.TABLE_BYTES,
         'contexts_349_fit_with_history': (BANK_BYTES - hist) // per_task,
         'contexts_349_fit_without_history': BANK_BYTES // per_task,
         'eight_contexts_bytes': 8 * per_task, 'sixteen_contexts_bytes': 16 * per_task,
@@ -970,15 +977,15 @@ def markdown_table(report):
 
 M0_LABEL = 'v0.7.4 local checkpoint (GBX 4 / GBUFS 10), apps/ and dist/ROM-MANIFEST.json'
 # The report that must match today's apps/; earlier ones are frozen baselines.
-CURRENT_REPORT = 'memory-m1a-0.7.4.json'
-BASELINE_REPORTS = ('memory-m0-0.7.4.json',)
+CURRENT_REPORT = 'memory-m1b-0.7.4.json'
+BASELINE_REPORTS = ('memory-m0-0.7.4.json', 'memory-m1a-0.7.4.json')
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     p.add_argument('--sdcc', default='sdcc')
     p.add_argument('--out', type=Path, default=ROOT / 'docs' / 'benchmarks' / CURRENT_REPORT)
-    p.add_argument('--label', default='v0.7.4 + V11 M1a startup contract (GBX 4 / GBUFS 10), apps/ and dist/ROM-MANIFEST.json')
+    p.add_argument('--label', default='v0.7.4 + V11 M1a startup contract + M1b process table (GBX 4 / GBUFS 10), apps/ and dist/ROM-MANIFEST.json')
     p.add_argument('--markdown', action='store_true', help='print the per-executable table')
     a = p.parse_args()
     report = inventory(a.sdcc, a.label)

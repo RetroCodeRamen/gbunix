@@ -259,7 +259,7 @@ The raw descriptor entry is four bytes: state, VFS ID, offset low, offset high. 
 - Writes preserve the suffix unless truncated and may return a short count on exhaustion after partial progress. Callers must check counts.
 - Truncate resets the calling descriptor; other descriptors can retain offsets that now exceed EOF.
 - /dev/null returns EOF on reads; /dev/zero returns the requested number of zero bytes on bounded reads. Both discard writes. The shell refuses an unbounded cat of /dev/zero.
-- /proc/cpuinfo, meminfo, rominfo, schedstat, ps and per-slot status files generate live text. Multi-read results are not atomic snapshots.
+- /proc/cpuinfo, meminfo, rominfo, schedstat and ps generate live text. ps lists one row per held identity (PID, PPID, state, bank, name). /proc/1/status–/proc/4/status are static directory entries for literal PIDs 1–4; other PIDs appear only in ps. Multi-read results are not atomic snapshots.
 
 Refer to [ABI.md](ABI.md) for calling conventions and [the C SDK](../c_sdk/README.md) for native APIs.
 

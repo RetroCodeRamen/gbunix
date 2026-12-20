@@ -179,7 +179,7 @@ def build_truncate(g):
 def build_rmdir(g):
  globals().update(g)
  from kernel.state import GROUP_ACTIVE,CURRENT_PID
- from kernel.processes import SLOTS,cwd
+ from kernel import proctable as T
  # Only an empty effective directory, not root/home/live virtual mounts.
  # Protect the active CWD, monitor return CWD and each live saved CWD.
  label('sd_rmdir');emit(0xf8,2,0x2a,0x66,0x6f);call('overlay_rmdir');jp('sd_result')
@@ -192,10 +192,11 @@ def build_rmdir(g):
  # active descriptors. Cooperative peers cannot change CWD during this
  # bounded scan. Refuse unstarted peers (prelinked CWD not initialized).
  emit(0xf3);ldhget(0x70);emit(0xf5);ld(6);ldhput(0x70)
- for i,slot in enumerate(SLOTS):
-  skip='rmdir_skip_'+str(i);get(CURRENT_PID);cp(i+1);jz(skip)
-  get(slot[0]);emit(0xb7);jz(skip);cp(1);jz('rmdir_group_busy')
-  get(cwd(i));emit(0xb8);jz('rmdir_group_busy');label(skip)
+ emit(0x0e,0)
+ label('rmdir_desc_loop');get(CURRENT_PID);emit(0x3d,0xb9);jz('rmdir_desc_next')
+ emit(0x79);T.at(emit,T.STATE);emit(0x7e,0xb7);jz('rmdir_desc_next');cp(T.S_NEW);jz('rmdir_group_busy')
+ emit(0x79);T.at(emit,T.CWDS);emit(0x7e,0xb8);jz('rmdir_group_busy')
+ label('rmdir_desc_next');emit(0x0c,0x79);cp(T.NDESC);jc('rmdir_desc_loop')
  emit(0xf1);ldhput(0x70);emit(0xfb);jp('rmdir_scan')
  label('rmdir_group_busy');emit(0xf1);ldhput(0x70);emit(0xfb);jp('rmdir_busy')
  label('rmdir_scan');get(RS);put(PARENT);zero();put(IDX);ld(255);put(COUNT);call('lsloop');jnc('rmdir_nonempty')

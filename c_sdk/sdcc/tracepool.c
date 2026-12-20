@@ -58,7 +58,7 @@ static int full_test(void){
 }
 static void msg(unsigned char v){while(send(1,v)<0)yield();}
 int main(void){
- int ok; if(getpid()!=2)return 1; ok=full_test();
+ int ok; if(getpid()<2)return 1; ok=full_test();
  if(ok){phase=part=block=0;offset=expected=actual=0;}
  msg(phase);msg(part);msg(block);msg(offset);msg(offset>>8);msg(expected);msg(expected>>8);msg(actual);msg(actual>>8);
  return ok?0:1;

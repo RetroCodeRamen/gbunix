@@ -1,14 +1,17 @@
 #include "gbunix.h"
 #include "process.h"
 #include "memory.h"
-/* Native monitor: foreground child or standalone group leader. No demo tasks. */
-static unsigned int previous[5],delta[5],generation[5],confirmed;
-static unsigned char share[5];
-static unsigned char live[5],sampled,mode=2,selected=1,sort,confirm,self;
-static int result=-3;
+/* Native monitor over every held process identity: running, ready, blocked,
+ * sleeping and uncollected (zombie). Identities come from the proc_next PID
+ * cursor; only the visible rows are sampled and named, so the working set is
+ * fixed by the screen, not by the size of the process table. */
+#define ROWS 4
+struct slotview{int pid,gen;unsigned int prev;unsigned char share,live;char name[6];};  /* 5 visible columns */
+static struct slotview v[ROWS];
+static unsigned int idle_prev,sum_prev,epoch;
+static unsigned char idle_share,sampled,mode=2,confirm;
+static int sel,top,self,confirmed,result=-99; /* -99: nothing run yet (spawn errors are -1..-4) */
 static char input[38];
-static unsigned char order[4]={1,2,3,4};
-static char names[5][12];
 static void text(unsigned char y,unsigned char x,const char *s){
     while(*s && x<20)gb_cell(y,x++,(unsigned char)*s++);
 }
@@ -35,55 +38,76 @@ static unsigned char percent(unsigned int n,unsigned int total){
     }
     return result;
 }
-static void getname(unsigned char pid){
+/* Largest held PID below x, or -1. */
+static int prev(int x){
+    int p=0,q=-1;
+    while((p=proc_next(p))>0 && p<x)q=p;
+    return q;
+}
+static void getname(struct slotview *r){
     unsigned char i,j=0;int c;
     for(i=0;i<38;++i){
-        c=proc_namechar(pid,i);if(c<=0)break;
-        if(c==47)j=0;else if(j<11)names[pid][j++]=c;
+        c=proc_namechar(r->pid,i);if(c<=0)break;
+        if(c==47)j=0;else if(j<5)r->name[j++]=c;
     }
-    names[pid][j]=0;
+    r->name[j]=0;
 }
-static void sample(void){
-    unsigned int n,total=0,gen;
-    unsigned char i,j,k,active;
-    for(i=0;i<=PROC_MAX;++i){
-        active=i?proc_info(i,PROC_STATE):1;
-        n=active?proc_info(i,PROC_TICKS):0;gen=i?proc_info(i,PROC_GENERATION):0;
-        delta[i]=sampled && active && live[i] && gen==generation[i]?((n-previous[i])&32767u):0;
-        if(i){
-            if(!active)names[i][0]=0;
-            else if(!sampled || !live[i] || gen!=generation[i])getname(i);
+/* Keep the cursor on a held identity and inside the visible page. */
+static void layout(void){
+    int p,g;unsigned char k;struct slotview *r;
+    if(proc_info(sel,PROC_STATE)<0){p=proc_next(sel);sel=p>0?p:prev(sel);}
+    if(sel<top)top=sel;
+    /* sel is held and >= top, so advancing top always terminates. */
+    for(;;){
+        for(p=top-1,k=ROWS;k;--k)if((p=proc_next(p))==sel)goto shown;
+        top=proc_next(top);
+    }
+shown:
+    p=proc_next(top-1);
+    for(r=v;r<v+ROWS;++r){
+        if(p<0)p=0;
+        g=p?proc_info(p,PROC_GENERATION):0;
+        if(p!=r->pid || g!=r->gen){
+            r->pid=p;r->gen=g;r->live=0;r->share=0;r->name[0]=0;
+            if(p)getname(r);
         }
-        previous[i]=n;generation[i]=gen;live[i]=active;
-        if(total<=32767u)total=delta[i]>32767u-total?32768u:total+delta[i];
+        if(p)p=proc_next(p);
     }
-    for(i=0;i<=PROC_MAX;++i)share[i]=total<=32767u?percent(delta[i],total):0;
-    sampled=1;
-    for(i=0;i<PROC_MAX;++i)order[i]=i+1;
-    if(sort)for(i=0;i<PROC_MAX;++i)for(j=i+1;j<PROC_MAX;++j)
-        if(share[order[j]]>share[order[i]]){k=order[i];order[i]=order[j];order[j]=k;}
 }
-static void row(unsigned char pid,unsigned char y){
-    unsigned char st=live[pid];
-    static const char state[]="XNRSBWL";
-    if(pid==selected)gb_rowcolor(y,2);
-    gb_cell(y,0,pid==selected?'>':' ');gb_cell(y,1,'0'+pid);
-    if(st<=0){text(y,3,"-  --  free");return;}
-    gb_cell(y,3,'0'+proc_info(pid,PROC_PARENT));
-    gb_cell(y,5,st<=6?state[st]:'?');
-    if(mode==2){num(y,7,share[pid],3);gb_cell(y,10,37);}
-    else num(y,6,proc_info(pid,mode?PROC_DISPATCHES:PROC_TICKS),5);
-    text(y,12,names[pid]);
+/* The interval total is the change in idle plus every held process's
+ * ticks. Any spawn, exit or reap changes the table epoch and that interval
+ * is not used, so no per-process history is needed off screen. */
+static void sample(void){
+    unsigned int now,sum,total,idle;int p=0,e;struct slotview *r;
+    e=proc_info(0,PROC_SYS_EPOCH);
+    now=proc_info(0,PROC_SYS_IDLE);idle=(now-idle_prev)&32767u;idle_prev=now;sum=now;
+    while((p=proc_next(p))>0)sum+=proc_info(p,PROC_TICKS);
+    total=(sum-sum_prev)&32767u;sum_prev=sum;
+    if(!sampled || e!=epoch)total=0;
+    epoch=e;sampled=1;
+    idle_share=percent(idle,total);
+    for(r=v;r<v+ROWS;++r)if(r->pid){
+        now=proc_info(r->pid,PROC_TICKS);
+        r->share=r->live?percent((now-r->prev)&32767u,total):0;
+        r->prev=now;r->live=1;
+    }
 }
-static unsigned char owner(unsigned char bank){
-    int role=mem_info(bank);
-    if(role==MEM_TASK || role==MEM_SHELL)return bank;
-    if(role==MEM_WORKSPACE)return mem_info(bank==5?MEM_BANK5_OWNER:bank+8);
-    return 0;
+static void row(struct slotview *r,unsigned char y){
+    static const char state[]="ZNRSBWL";
+    int pid=r->pid,st;unsigned char c=' ';
+    if(!pid)return;
+    st=proc_info(pid,PROC_STATE);
+    if(pid==sel){gb_rowcolor(y,2);c='>';}
+    gb_cell(y,0,c);num(y,1,pid,5);
+    /* Exited: Z owes its status to a parent, X has none (parentless job). */
+    gb_cell(y,7,!st && !proc_info(pid,PROC_PARENT)?'X':(unsigned)st<=6?state[st]:'?');
+    if(mode==2){num(y,9,r->share,3);gb_cell(y,12,37);}
+    else num(y,9,proc_info(pid,mode?PROC_DISPATCHES:PROC_TICKS),5);
+    text(y,15,r->name);
 }
-static unsigned char can_control(unsigned char pid){
-    if(pid==1)return self!=1 && gb_init_switch(INIT_CAN_RESTART,0)==0;
-    return proc_info(pid,PROC_CAN_KILL)==1;
+static unsigned char can_control(void){
+    if(sel==1)return self!=1 && gb_init_switch(INIT_CAN_RESTART,0)==0;
+    return proc_info(sel,PROC_CAN_KILL)==1;
 }
 static void launch(void){
     char *p=input,*arg;
@@ -98,58 +122,68 @@ static void launch(void){
     result=pid<0?pid:waitpid(pid);
     sampled=0;
 }
-static void showpath(unsigned char pid){
+static void showpath(void){
     unsigned char i;int c;
     for(i=0;i<37;++i){
-        c=proc_namechar(pid,i);if(c<=0)break;
+        c=proc_namechar(sel,i);if(c<=0)break;
         gb_cell(i<20?11:12,i<20?i:i-20,c);
     }
 }
 int main(void){
-    int key,i,j,free,leases,st;
-    selected=self=getpid();
-    if(selected<1 || selected>PROC_MAX)return 2;
+    int key,p,i,j,free,leases,st;
+    sel=self=getpid();top=1;
+    if(self<1)return 2;
     for(;;){
-        sample();gb_clear();
+        layout();sample();gb_clear();
         gb_rowcolor(0,1);gb_rowcolor(5,2);
-        text(0,0,"GBTOP  LIVE TASKS");
-        text(1,0,"Idle");num(1,5,share[0],3);gb_cell(1,8,37);
-        text(1,11,sort?"CPU sort":"PID sort");
+        text(0,0,"GBTOP  PROCESSES");
+        text(1,0,"Idle");num(1,5,idle_share,3);gb_cell(1,8,37);
+        text(1,10,"Proc");num(1,15,proc_info(0,PROC_SYS_LIVE),2);gb_cell(1,17,'/');num(1,18,proc_info(0,PROC_SYS_CAPACITY),2);
         free=0;leases=0;
         for(i=0;i<8;++i){st=mem_info(i);if(st==MEM_FREE)++free;if(st==MEM_WORKSPACE)++leases;}
         text(2,0,"Free KB:");num(2,8,free*4,2);text(2,11,"WS:");num(2,14,leases*4,2);
+        /* Owner row: '*' selected process, '+' another process, '-' free,
+         * 'R' kernel/context/hook. Exact owner PIDs: mem_info(16+bank). */
         text(3,0,"Banks 01234567");
         text(4,0,"Owner ");
-        for(i=0;i<8;++i){j=owner(i);gb_cell(4,6+i,j?'0'+j:(mem_info(i)==MEM_FREE?'-':'R'));}
-        text(5,0,mode==2?" ID P S   % NAME":(mode?" ID P S TURN NAME":" ID P S TICK NAME"));
-        for(i=0;i<PROC_MAX;++i)row(order[i],6+i);
-        st=proc_info(selected,PROC_STATE);
-        if(st>0){
-            text(10,0,names[selected]);showpath(selected);
-        }else if(proc_namechar(selected,0)>0){
-            text(10,0,"Exited status:");num(10,15,proc_info(selected,PROC_EXIT),3);
-        }else text(10,0,"No active task");
-        if(confirm==1 && (!can_control(selected)||confirmed!=generation[selected]))confirm=2;
+        for(i=0;i<8;++i){
+            j=mem_info(MEM_BANK_OWNER+i);
+            gb_cell(4,6+i,j==sel?'*':j>0?'+':mem_info(i)==MEM_FREE?'-':'R');
+        }
+        text(5,0,mode==2?"   PID S    %  NAME":(mode?"   PID S  TURN NAME":"   PID S  TICK NAME"));
+        for(i=0;i<ROWS;++i)row(v+i,6+i);
+        st=proc_info(sel,PROC_STATE);
+        if(st==0){text(10,0,"Zombie exit");num(10,12,proc_info(sel,PROC_EXIT),3);}
+        else{
+            text(10,0,"PPID");num(10,5,proc_info(sel,PROC_PARENT),5);
+            if(st==5){text(10,11,"Wait");num(10,15,proc_info(sel,PROC_WAITPID),5);}
+        }
+        showpath();
+        if(confirm==1 && (!can_control()||confirmed!=proc_info(sel,PROC_GENERATION)))confirm=2;
         if(confirm==2)text(13,0,"Target changed");
-        else if(confirm){gb_rowcolor(13,5);text(13,0,selected==1?"Restart? Ends jobs A":"Kill PID? A confirms");}
+        else if(confirm){gb_rowcolor(13,5);text(13,0,sel==1?"Restart? Ends jobs A":"Kill? A confirms");}
         else if(result>=0){text(13,0,"Run exit:");num(13,10,result,3);}
         else if(result==-2)text(13,0,"Path not found");
-        else if(result==-1)text(13,0,"Launch/wait failed");
-        else text(13,0,"P parent R reserved");
-        text(14,0,can_control(selected)?(selected==1?"SELECT restart":"SELECT kill"):"N/R/S/B/W/L states");
-        text(15,0,"UP/DOWN select");
-        text(16,0,"LEFT sort START mode");
+        else if(result==-99)text(13,0,"* = selected");
+        else text(13,0,"Launch failed");
+        text(14,0,can_control()?(sel==1?"SELECT restart":"SELECT kill"):"Z/X/N/R/S/B/W/L");
+        text(15,0,"UP/DOWN LEFT/RIGHT");
+        text(16,0,"START mode");
         text(17,0,"A run path B return");
         gb_refresh();key=poll_key();
         if(key&GB_B)break;
-        for(j=0;j<PROC_MAX && order[j]!=selected;++j){}
-        if(key&GB_UP){selected=order[j?j-1:PROC_MAX-1];confirm=0;}
-        if(key&GB_DOWN){selected=order[j+1<PROC_MAX?j+1:0];confirm=0;}
-        if(key&GB_LEFT){sort=!sort;confirm=0;}
+        if(key&(GB_UP|GB_DOWN|GB_LEFT|GB_RIGHT)){
+            confirm=0;
+            for(i=key&(GB_LEFT|GB_RIGHT)?ROWS:1;i;--i){
+                p=key&(GB_DOWN|GB_RIGHT)?proc_next(sel):prev(sel);
+                if(p>0)sel=p;
+            }
+        }
         if(key&GB_START){if(++mode==3)mode=0;}
-        if((key&GB_SELECT) && can_control(selected)){confirm=confirm==1?0:1;confirmed=generation[selected];}
-        if((key&GB_A) && !(key&(GB_UP|GB_DOWN|GB_LEFT|GB_SELECT))){
-            if(confirm){if(confirm==1 && (selected==1?gb_init_switch(INIT_RESTART,0):proc_kill_gen(selected,confirmed))<0){confirm=2;continue;}confirm=0;}
+        /* Arm with the generation seen now; the kernel re-checks it. */
+        if((key&GB_SELECT) && can_control()){confirm=confirm==1?0:1;confirmed=proc_info(sel,PROC_GENERATION);}
+        if((key&GB_A) && !(key&(GB_UP|GB_DOWN|GB_LEFT|GB_RIGHT|GB_SELECT))){
+            if(confirm){if(confirm==1 && (sel==1?gb_init_switch(INIT_RESTART,0):proc_kill_gen(sel,confirmed))<0){confirm=2;continue;}confirm=0;}
             else launch();
         }
         if(sleep_ticks(12)<0)return 2;

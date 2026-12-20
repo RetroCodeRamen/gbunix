@@ -4,7 +4,7 @@ shell_args child, sh redirect stage, pipeline writer (spawn_writer) plus
 foreground reader, sh script, G-Shell background job, then ROM recovery
 standalone, persistent-recovery background job and attached foreground."""
 from pathlib import Path
-import tempfile, shutil
+import re, tempfile, shutil
 from pyboy import PyBoy
 from tools.capture_screenshots import tiles, wait, type_command, shell_has
 from kernel.state import INIT_REASON, GROUP_ACTIVE, BACKGROUND_ACTIVE
@@ -38,8 +38,12 @@ with tempfile.TemporaryDirectory() as td:
         gsh(g, 'sdargs kappa lambda | sduniq', 'kappa', 'lambda')
         gsh(g, 'echo sdargs gamma delta > /home/s1')
         gsh(g, 'sh /home/s1', 'gamma', 'delta')
-        gsh(g, 'sdargs &', '2 started')
-        gsh(g, 'wait 2')
+        gsh(g, 'sdargs &', ' started')
+        # PIDs are logical and not reused: the job's number follows the
+        # earlier foreground children, so read it from the screen.
+        job = re.findall(rb'(\d+) started', tiles(g))[-1].decode()
+        assert int(job) > 2, job
+        gsh(g, 'wait ' + job)
         gsh(g, 'status', '0')
         g.tick(30, False)
         type_command(g, 'exit')

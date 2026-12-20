@@ -5,11 +5,11 @@ import sys
 from tempfile import TemporaryDirectory
 from c_sdk.sdcc_build import build
 from c_sdk.process_sdk import pack_leader, pack_group, unpack
-from kernel.processes import SLOTS, SLEEP, fds
+from kernel import proctable as T
 from kernel.state import (GROUP_ACTIVE, CURRENT_PID, BREAK_HOLD, NATIVE_ACTIVE,
-    PARENT_PID, TERMINAL_PID, FG_PENDING, PROC_UNREAPED, PROC_GENERATION,
-    STACK_FAULT, WORKSPACE_OWNER, WORKSPACE_EXTRA)
+    TERMINAL_PID, STACK_FAULT)
 from tests.test import CPU, sym
+from tests.proctable_view import Table
 from tests.test_stack import start
 from tools.save_tool import import_file, inspect
 
@@ -22,60 +22,81 @@ header='''
 '''
 leaders={
 'cycles':'''
- int i,p,g;
+ int i,p,g,lp=0,lg=0;
  for(i=1;i<=32;i++){
   p=spawn("/usr/bin/dirty");g=proc_info(p,PROC_GENERATION);
-  if(p!=2||g!=i||proc_info(2,PROC_MAIL)||proc_info(2,PROC_FDS))return 1;
+  if(p<2||p==lp||g<=lg||proc_info(p,PROC_MAIL)||proc_info(p,PROC_FDS))return 1;
   if(proc_kill_gen(p,g-1)!=-1||proc_kill_gen(p,g+256)!=-1)return 2;
-  if(send(2,255)||yield()||proc_info(2,PROC_FDS)!=4||proc_info(2,PROC_MAIL)!=1)return 3;
+  if(send(p,255)||yield()||proc_info(p,PROC_FDS)!=4||proc_info(p,PROC_MAIL)!=1)return 3;
+  if(mem_info(8)!=p)return 3;
   if(i&1){if(proc_kill_gen(p,g))return 4;}else if(yield())return 5;
-  if(proc_info(2,PROC_MAIL)||proc_info(2,PROC_FDS)||mem_info(8))return 6;
+  if(proc_info(p,PROC_MAIL)||proc_info(p,PROC_FDS)||proc_info(p,PROC_BANK)||mem_info(8))return 6;
   if(proc_kill_gen(p,g)!=-1||waitpid(p)!=((i&1)?143:13))return 7;
+  lp=p;lg=g;
  }
  return 0;
 ''',
 'reserve':'''
- int i;
- for(i=2;i<=4;i++)if(spawn("/usr/bin/shorty")!=i||yield())return 8;
- if(spawn("/usr/bin/shorty")!=-1||spawn_fg("/usr/bin/shorty","")!=-1)return 9;
- if(waitpid(3)!=37||spawn("/usr/bin/shorty")!=3)return 10;
- for(i=2;i<=4;i++)if(waitpid(i)!=37)return 11;
+ /* Zombies hold a descriptor but no bank: fill every descriptor with
+    uncollected exits, then admission fails for descriptors, not memory. */
+ int i,n=proc_info(0,PROC_SYS_CAPACITY)-1,k[16],q;
+ if(n<4||n>16)return 8;
+ for(i=0;i<n;i++)if((k[i]=spawn("/usr/bin/shorty"))<2||yield()||proc_info(k[i],PROC_EXIT)!=37)return 8;
+ if(proc_info(0,PROC_SYS_FREE_BANKS)!=4||proc_info(0,PROC_SYS_LIVE)!=n+1)return 9;
+ if(spawn("/usr/bin/shorty")!=SPAWN_NODESC||spawn_fg("/usr/bin/shorty","")!=SPAWN_NODESC)return 9;
+ if(waitpid(k[2])!=37||(q=spawn("/usr/bin/shorty"))<2)return 10;
+ for(i=0;i<n;i++)if(q==k[i])return 10;
+ k[2]=q;
+ for(i=0;i<n;i++)if(waitpid(k[i])!=37)return 11;
  return 0;
 ''',
 'roll':'''
- int p=spawn("/usr/bin/sink");
- if(p!=2||proc_info(2,PROC_GENERATION)!=32767||proc_kill_gen(2,1)!=-1)return 12;
- if(proc_kill_gen(2,32767)||waitpid(2)!=143||spawn("/usr/bin/sink")!=3)return 13;
- if(proc_info(2,PROC_GENERATION)!=32767||proc_info(3,PROC_GENERATION)!=1)return 14;
+ /* The harness starts PIDs at 32766 and births just below the budget. */
+ int a,b,c,ga;
+ a=spawn("/usr/bin/sink");b=spawn("/usr/bin/sink");ga=proc_info(a,PROC_GENERATION);
+ if(a!=32766||b!=32767||ga!=32509||proc_info(b,PROC_GENERATION)!=32510)return 12;
+ if(proc_kill_gen(a,1)!=-1||proc_kill_gen(a,ga)||waitpid(a)!=143)return 13;
+ /* PID space wraps to the lowest free identity, skipping the root. */
+ c=spawn("/usr/bin/sink");
+ if(c!=2||proc_info(c,PROC_GENERATION)!=32511)return 14;
+ /* Generation budget exhausted: refused, never wrapped. */
+ if(spawn("/usr/bin/sink")!=SPAWN_NODESC||proc_info(a,PROC_STATE)!=-1)return 14;
+ if(proc_kill(b)||waitpid(b)!=143||proc_kill(c)||waitpid(c)!=143)return 14;
  return 0;
 ''',
 'branch':'''
- if(spawn_fg("/usr/bin/leaf","")!=3)return 15;
+ if(spawn_fg("/usr/bin/leaf","")<2)return 15;
  if(yield())return 16;
  return 19;
 ''',
 'tree':'''
- int i,p;
+ int i,p,q,leaf;
  for(i=0;i<2;i++){
-  p=spawn_fg("/usr/bin/branch","");if(p!=2)return 17;
+  p=spawn_fg("/usr/bin/branch","");if(p<2)return 17;
+  leaf=0;
   if(i){
-   if(yield()||proc_info(3,PROC_STATE)!=4||proc_info(3,PROC_FDS)!=1)return 18;
-   if(proc_kill_gen(p,2))return 20;
+   if(yield())return 18;
+   for(q=proc_next(0);q>0;q=proc_next(q))if(proc_info(q,PROC_PARENT)==p)leaf=q;
+   if(!leaf||proc_info(leaf,PROC_STATE)!=4||proc_info(leaf,PROC_FDS)!=1)return 18;
+   if(proc_kill_gen(p,proc_info(p,PROC_GENERATION)))return 20;
   }
   if(waitpid(p)!=(i?143:19)||gb_rowcolor(0,1)||mem_info(8))return 21;
-  if(proc_info(3,PROC_STATE)||proc_info(3,PROC_PARENT)||waitpid(3)!=-1)return 22;
+  /* The orphaned grandchild was terminated and its identity ended. */
+  if(proc_next(1)!=-1||(leaf&&(proc_info(leaf,PROC_STATE)!=-1||waitpid(leaf)!=-1)))return 22;
  }
- if(spawn_fg("/usr/bin/shorty","")!=2||waitpid(2)!=37)return 23;
+ if((p=spawn_fg("/usr/bin/shorty",""))<2||waitpid(p)!=37)return 23;
  return 0;
 ''',
-'waiting':'if(spawn_fg("/usr/bin/leaf","")!=3)return 24;return waitpid(3);',
-'detach':'if(spawn("/usr/bin/leaf")!=3||yield())return 25;return 0;',
-'leaver':'if(spawn("/usr/bin/spin")!=2)return 26;return 0;',
-'dead':'if(spawn("/usr/bin/leaf")!=2)return 27;return recv_wait();',
+'waiting':'int p=spawn_fg("/usr/bin/leaf","");if(p<2)return 24;return waitpid(p);',
+'detach':'if(spawn("/usr/bin/leaf")<2||yield())return 25;return 0;',
+'leaver':'if(spawn("/usr/bin/spin")<2)return 26;return 0;',
+'dead':'if(spawn("/usr/bin/leaf")<2)return 27;return recv_wait();',
 'race':'''
- if(spawn("/usr/bin/napping")!=2||yield())return 28;
- if(proc_kill_gen(2,1)||waitpid(2)!=143)return 29;
- if(spawn("/usr/bin/sink")!=2||yield()||send(2,91)||waitpid(2)!=91)return 30;
+ int p,g,q;
+ if((p=spawn("/usr/bin/napping"))<2||yield())return 28;
+ g=proc_info(p,PROC_GENERATION);
+ if(proc_kill_gen(p,g)||waitpid(p)!=143)return 29;
+ if((q=spawn("/usr/bin/sink"))<2||q==p||yield()||send(q,91)||waitpid(q)!=91)return 30;
  return 0;
 ''',
 }
@@ -103,9 +124,10 @@ with TemporaryDirectory() as td:
     # A prelinked peer's status must also survive a dynamic spawn.
     f.write_text(header+'''
 int main(void){
+ int p,q;
  if(yield()||peer_status()!=37)return 40;
- if(spawn("/usr/bin/shorty")!=3||waitpid(2)!=37||waitpid(3)!=37)return 41;
- if(spawn("/usr/bin/shorty")!=2||waitpid(2)!=37)return 42;
+ if((p=spawn("/usr/bin/shorty"))<3||waitpid(2)!=37||waitpid(p)!=37)return 41;
+ if((q=spawn("/usr/bin/shorty"))<2||q==p||q==2||waitpid(q)!=37)return 42;
  return 0;
 }
 ''')
@@ -114,69 +136,80 @@ int main(void){
     s=import_file(s,'pair',pack_group(root,unpack(build(f,compiler))),117)
 
 class Audit(CPU):
+    # After every exit: a zombie keeps only its identity and status.
+    zombies=0
     def step(self):
         if self.pc==sym['lifecycle_done'] and self.m[CURRENT_PID]:
-            for i,slot in enumerate(SLOTS):
-                if not self.m[slot[0]] and self.m[PROC_UNREAPED]&(1<<i):
-                    off=fds(i)-0xd000
-                    assert not any(self.wram[6][off:off+16])
-                    assert not any(self.m[a] for a in (slot[3],slot[4],SLEEP+i))
+            t=Table(self)
+            for d in t.descriptors():
+                if t.state(d)==0:
+                    self.zombies+=1
+                    assert t.zombie(d) or d==0,(d,t.flags(d))
+                    assert not any(t.saved_fds(d)[i] for i in range(0,16,4))
+                    assert not (self.m[T.MAIL+d] or self.m[T.FULL+d] or self.m[T.SLEEP+d] or self.m[T.WAIT+d])
+                    assert (t.bank(d)==0 or d==0) and all(o is None or o[0]!=d for o in t.bank_owners().values())
         super().step()
 
 def fresh():return Audit(bytearray(s)).boot()
 def clean(c):
+    t=Table(c)
     assert c.sp==0xd000 and (c.wbank,c.bank,c.rombank)==(1,0,1)
-    assert not any(c.m[x] for x in (GROUP_ACTIVE,CURRENT_PID,NATIVE_ACTIVE,
-        WORKSPACE_OWNER,TERMINAL_PID,FG_PENDING,PROC_UNREAPED,0xffff,0xff07,
-        *range(PARENT_PID,PARENT_PID+4),*range(WORKSPACE_EXTRA,WORKSPACE_EXTRA+3),
-        *range(SLEEP,SLEEP+4),*range(0xc090,0xc0a0)))
-    assert not any(c.wram[6][0x500:0x540])
+    assert not any(c.m[x] for x in (GROUP_ACTIVE,CURRENT_PID,NATIVE_ACTIVE,TERMINAL_PID,0xffff,0xff07))
+    assert not t.descriptors() and not any(t.bank_owners().values()) and not t.any_saved_fds()
+    assert not any(c.m[T.SLEEP+d] or c.m[T.PARENTS+d] or c.m[T.WAIT+d] for d in range(T.NDESC))
     assert not inspect(c.sram)[2] and c.command('cat keep')=='original'
 
+def set16(c,a,v):c.m[a]=v&255;c.m[a+1]=v>>8
+zombies=0
 for name in ('reserve','tree','leaver','dead','cycles','roll','pair'):
     c=fresh();start(c,name)
     if name=='roll':
         c.until(sym['sd_spawn'])
-        c.m[PROC_GENERATION+2:PROC_GENERATION+4]=b'\xfe\x7f'
-    c.until(0xff80,maxsteps=15000000)
+        set16(c,T.NEXT_PID,32766);set16(c,T.BIRTH,32509)
+    c.until(0xff80,maxsteps=30000000)
     assert c.text()==('Exit: 0x7D' if name=='dead' else ''),(name,c.text())
-    clean(c);print('PASS:',name,flush=True)
+    clean(c);zombies+=c.zombies;print('PASS:',name,flush=True)
+assert zombies>20
 
 c=fresh();assert c.command('bg /usr/bin/sink')=='Started PID 2'
+t=Table(c);sink=t.by_pid(2);assert sink is not None and t.parent(sink) is None
 for name,out in [('detach',''),('waiting','Exit: 0x7D')]:
     assert c.command(name)==out,(name,c.text())
-    assert c.sp==0xd000 and c.m[TERMINAL_PID]==1 and c.m[SLOTS[1][0]]==3
-    assert not any(c.m[a] for a in (SLOTS[2][0],FG_PENDING,PROC_UNREAPED,WORKSPACE_OWNER))
-    assert not any(c.wram[6][0x520:0x530])
+    assert c.sp==0xd000 and t.terminal()==0 and t.state(sink)==3 and t.pid(sink)==2
+    assert t.descriptors()==[0,sink] and [b for b,o in t.bank_owners().items() if o]==[t.bank(sink)]
+    assert not any(t.saved_fds(d)[i] for d in range(T.NDESC) if d!=sink for i in range(0,16,4))
 assert c.command('bgstop')=='Background stopped.'
 clean(c)
 
-# At each pre-DI instruction in a real kill, race the last sleep tick
-# against permission checks and then reuse the same physical PID.
-c=fresh();start(c,'race');c.until(sym['kill_validate'])
-assert c.m[SLOTS[1][0]]==8 and c.m[SLEEP+1]==1
+# At each pre-DI instruction in a real generation-checked kill, race the
+# last sleep tick against permission checks, then reuse the descriptor.
+c=fresh();start(c,'race');c.until(sym['sd_kill_gen'])
+t=Table(c);kid=[d for d in t.descriptors() if d][0]
+assert t.state(kid)==T.S_SLEEP and c.m[T.SLEEP+kid]==1
 count=0
 while c.read(c.pc)!=0xf3:
     d=deepcopy(c);pc=d.pc;d.push(pc);d.pc=0x50;d.until(pc)
-    assert not d.m[SLEEP+1] and d.m[SLOTS[1][0]]==2
+    assert not d.m[T.SLEEP+kid] and d.m[T.STATE+kid]==T.S_READY
     d.until(0xff80);assert d.text()=='',d.text()
-    count+=1;c.step();assert count<100
+    count+=1;c.step();assert count<200
 c.until(0xff80);clean(c);assert count>10
 print('PASS: attached deadlock, detach and',count,'timer interleavings',flush=True)
 
-# A corrupt PID used to select slot 4. A saved frame mislabelled NEW
-# must never restart the image. Invalid waits and sleeps cannot hang idle.
+# A corrupt current descriptor, an unused descriptor marked live, a wait or
+# sleep edge without its target, or a NEW frame with a saved SP must fault.
 c=fresh();start(c,'reserve');c.until(sym['proc_yield'])
-for addr,value in ((CURRENT_PID,0),(CURRENT_PID,2),(CURRENT_PID,5),(SLOTS[2][0],9),
-                   (SLOTS[2][0],4),(SLOTS[2][0],6),(SLOTS[2][0],8),
-                   (SLEEP+1,1),(SLOTS[1][1]+1,0xcf)):
+t=Table(c);kid=[d for d in t.descriptors() if d][0];free=[d for d in range(T.NDESC) if not t.used(d)][0]
+assert t.state(kid)==T.S_NEW
+for addr,value in ((CURRENT_PID,0),(CURRENT_PID,kid+1),(CURRENT_PID,T.NDESC+1),(T.STATE+free,9),
+                   (T.STATE+free,4),(T.STATE+free,6),(T.STATE+free,8),(T.STATE+kid,T.S_WAIT),
+                   (T.SLEEP+kid,1),(T.SPL+kid,0x40)):
     d=deepcopy(c);d.m[addr]=value;d.until(sym['main'])
     assert d.m[STACK_FAULT]==4 and 'Scheduler fault' in d.text(),(hex(addr),value,d.text())
     clean(d)
 
 d=fresh();start(d,'reserve');d.until(sym['proc_finish'])
-assert d.m[CURRENT_PID]==2 and d.m[SLOTS[0][1]+1]==0xcf
-d.m[SLOTS[0][0]]=1
+t=Table(d);assert t.current()!=0 and d.m[T.SPL+0]!=0
+d.m[T.STATE+0]=T.S_NEW
 d.until(sym['main'])
 assert d.m[STACK_FAULT]==4 and 'Scheduler fault' in d.text()
 clean(d)

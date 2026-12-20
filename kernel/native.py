@@ -1,11 +1,11 @@
 """SM83 native process loader, VFS command dispatch and per-process arena."""
-from kernel.state import PROC_GENERATION, GROUP_ACTIVE, BACKGROUND_ACTIVE, FOREGROUND_ATTACHED, NATIVE_ACTIVE, WORKSPACE_OWNER, PARENT_PID, TERMINAL_PID, FG_PENDING, CONSOLE_SESSION, RECOVERY_ACTIVE
+from kernel.state import GROUP_ACTIVE, BACKGROUND_ACTIVE, FOREGROUND_ATTACHED, NATIVE_ACTIVE, TERMINAL_PID, CONSOLE_SESSION, RECOVERY_ACTIVE
 def build_native(g):
  globals().update(g)
  AID=0xcb60; AFD=0xcb61; REMN=0xcb62; DEST=0xcb64; HEAP=0xcb66; REQ=0xcb68; ACTIVE=NATIVE_ACTIVE; STATUS=0xcb6a; HDR=0xcc80; ARGS=0xcc40; PENDING=0xa004; LOADBANK=0xcb6b; CODEMASK=0xcb6c; FARRET=0xcb6d
  def load16(a):get(a);emit(0x6f);get(a+1);emit(0x67)
  def store16(a):emit(0x7d);put(a);emit(0x7c);put(a+1)
- label('app_boot'); call('stream_reset'); zero(); put(GROUP_ACTIVE); put(BACKGROUND_ACTIVE); put(FOREGROUND_ATTACHED); call('workspace_reset'); put(TERMINAL_PID); put(FG_PENDING); put(ACTIVE); put(RECOVERY_ACTIVE); put(CODEMASK); put(CONSOLE_SESSION); get(PENDING); cp(0xa5); jnz('app_boot_done'); ld(1); put(SAFE); zero(); put(PENDING); label('app_boot_done'); ret()
+ label('app_boot'); call('stream_reset'); zero(); put(GROUP_ACTIVE); put(BACKGROUND_ACTIVE); put(FOREGROUND_ATTACHED); call('workspace_reset'); put(TERMINAL_PID); put(ACTIVE); put(RECOVERY_ACTIVE); put(CODEMASK); put(CONSOLE_SESSION); get(PENDING); cp(0xa5); jnz('app_boot_done'); ld(1); put(SAFE); zero(); put(PENDING); label('app_boot_done'); ret()
  # Bare names use /bin then /usr/bin; explicit path names use the resolver.
  label('vfs_dispatch'); hl(CMD); emit(0x7e,0xb7); jz('do_help'); label('app_scan'); emit(0x2a,0xb7); jz('app_bare'); cp(47); jnz('app_scan'); hl(CMD); call('resolve'); jc('app_unknown'); jp('app_found')
  label('app_bare'); hl(CMD); emit(0x7e); cp(114); jnz('app_bare_normal'); de('init_recovery'); call('strcmp'); jz('recovery_load'); label('app_bare_normal'); hl(CMD); call('strlen'); cp(12); jnc('app_unknown'); hl(CMD); de(NAME); call('copyz'); ld(BIN); put(PARENT); call('lookup'); cp(ROOT); jnz('app_found'); ld(USRBIN); put(PARENT); call('lookup'); cp(ROOT); jz('app_unknown')
@@ -19,8 +19,8 @@ def build_native(g):
  for i,v in enumerate(b'GBX\x04'):get(HDR+i); cp(v); jnz('app_bad_close')
  # Header byte 6 is number of additional code banks (0..5); byte 7: 0 normal, 1 compact single bank, 2 cooperative two-task group.
  get(HDR+7); cp(4); jnc('app_bad_close'); emit(0xb7); jz('app_flag_ok'); cp(2); jz('app_group_flag'); get(HDR+6); emit(0xb7); jnz('app_bad_close'); jp('app_flag_ok'); label('app_group_flag'); get(HDR+6); cp(1); jnz('app_bad_close'); label('app_flag_ok'); get(BACKGROUND_ACTIVE);emit(0xb7);jz('app_bg_ok');get(HDR+6);emit(0xb7);jnz('app_bad_close')
- # PID 1 advances on both attachment and return.
- get(PROC_GENERATION+1);cp(127);jnz('app_bg_ok');get(PROC_GENERATION);cp(254);jnc('app_bad_close')
+ # The root generation advances on both attachment and return.
+ call('birth_check');jc('app_bad_close')
  label('app_bg_ok'); get(HDR+6); cp(6); jnc('app_bad_close')
  get(HDR+5); cp(0x60); jc('app_size_ok'); jnz('app_bad_close'); get(HDR+4); emit(0xb7); jnz('app_bad_close')
  label('app_size_ok'); get(HDR+4); emit(0x47); get(HDR+5); emit(0xb0); jz('app_bad_close')

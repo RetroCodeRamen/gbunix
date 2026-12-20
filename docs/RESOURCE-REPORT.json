@@ -1,25 +1,26 @@
 {
-  "version": "0.7.3",
+  "version": "0.7.4",
   "rom": {
     "bytes": 262144,
     "banks": 16,
     "mapper": "MBC5",
-    "sha256": "f699b0dd2c803635f7955a60795ec512af37231d5192c8f32de9d58fb34f45c2",
+    "sha256": "bfe82ad32094c05a61718af541943dcbbb22650b13fc37a300bc02f180e413bf",
     "legacy_directory_nodes": 64,
     "legacy_directory_capacity": 64,
-    "factory_directory_nodes": 61,
+    "factory_directory_nodes": 64,
     "factory_view_alias_directories": 9,
-    "total_rom_vfs_nodes": 134,
+    "total_rom_vfs_nodes": 137,
+    "unused_vfs_ids": 6,
     "resident_layout": {
       "fixed": {
         "capacity_bytes": 16048,
-        "emitted_bytes": 14330,
-        "free_bytes": 1718,
+        "emitted_bytes": 14435,
+        "free_bytes": 1613,
         "gaps": [
           {
-            "start": "0x2a11",
+            "start": "0x2a6e",
             "end_exclusive": "0x3000",
-            "bytes": 1519
+            "bytes": 1426
           },
           {
             "start": "0x312f",
@@ -27,9 +28,9 @@
             "bytes": 17
           },
           {
-            "start": "0x3f4a",
+            "start": "0x3f56",
             "end_exclusive": "0x4000",
-            "bytes": 182
+            "bytes": 170
           }
         ]
       },
@@ -49,10 +50,10 @@
     },
     "archive": {
       "format": "RFS1",
-      "index_bytes": 1228,
-      "payload_bytes": 127725,
-      "padding_bytes": 83015,
-      "font_offset": 163840,
+      "index_bytes": 1288,
+      "payload_bytes": 137060,
+      "padding_bytes": 73620,
+      "font_offset": 180224,
       "font_bytes": 1024
     },
     "banked_service_layout": {
@@ -379,8 +380,8 @@
     }
   },
   "factory_app_source": {
-    "count": 61,
-    "bytes": 127725,
+    "count": 64,
+    "bytes": 137060,
     "location": "GBUFS merged /usr/bin; /rom/usr/bin factory view; no duplicate payload"
   },
   "sram": {
@@ -398,7 +399,10 @@
     "inline_file_bytes": 47,
     "replacement_limit": 224,
     "replacement_journal_body_bytes": 243,
-    "overlay_namespace_flag_bytes": 128,
+    "overlay_namespace_flag_bytes": 168,
+    "overlay_namespace_flags_addressed": 128,
+    "overlay_flag_spill_start": "BDD6",
+    "overlay_flag_probe_reserved": "BDFF/BFFF",
     "directory_binding_bytes": 6,
     "inline_redo_max_bytes": 47,
     "block_delta_redo_max_bytes": 224,
@@ -408,7 +412,7 @@
   "saves": {
     "demo": {
       "files": 9,
-      "factory_executable_entries": 61,
+      "factory_executable_entries": 64,
       "sram_executable_entries": 0,
       "blocks_used": 2,
       "blocks_free": 238,
@@ -420,7 +424,7 @@
     },
     "full": {
       "files": 9,
-      "factory_executable_entries": 61,
+      "factory_executable_entries": 64,
       "sram_executable_entries": 0,
       "blocks_used": 2,
       "blocks_free": 238,
@@ -494,7 +498,7 @@
     "Shared marker protects bounded replacement, publication, namespace, inline/delta block writes, promotion/link and cover stage/discard; larger writes may expose a committed prefix"
   ],
   "blank_save": {
-    "factory_executable_entries": 61,
+    "factory_executable_entries": 64,
     "blocks_used": 0,
     "blocks_free": 240,
     "free_block_payload_bytes": 120960,

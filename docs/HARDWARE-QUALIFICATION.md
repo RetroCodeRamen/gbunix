@@ -1,4 +1,4 @@
-# GB/UNIX v0.7.3 hardware qualification
+# GB/UNIX v0.7.4 hardware qualification
 
 This is a disposable test kit. Back up the cartridge and saves first. Use a new folder and a fresh copy of the kit for each trial. Never overwrite an existing save, including a previous GBUQ trial. Leave the flashcart firmware unchanged.
 
@@ -35,7 +35,24 @@ A successful report verifies the saved bytes. It cannot establish which device r
 
 ## Test graphics separately
 
-A fresh blank save supports `desk` and `paint` without the QA scripts. Use a disposable save and enter `desk` from G-Shell. Check the landscape and all three icons. Move the arrow with the D-pad and click with A. Check single-pixel taps, held acceleration and diagonal movement. Press B on the desktop and confirm it stays open. Open Places and click Programs. Test Next and Prev, choose a file and click Open to preview; exit the preview with Back/B. Navigate Root and /rom, check read-only originals, and click Close to return to Desk. In Home, use a disposable text file to test Edit, save, reopen and cold-boot persistence. Test B on Files as Up, not exit. Check Notes and Tasks, then open Paint. Draw across the center in three tones using A and Select. Confirm the small preview matches. Press Start then A. Click System, then Exit to shell. Type `exit` in G-Shell before powering down normally. Check the picture after a cold boot with `paint`. Change it and press Start then B. Reopen it to check discard. Record any missing tiles, palette errors, flicker, stuck controls or failure to restore the shell.
+A fresh blank save supports `desk` and `paint` without the QA scripts. Use a disposable save and enter `desk` from G-Shell. Check the landscape and all three icons. Move the arrow with the D-pad and click with A. Check single-pixel taps, held acceleration and diagonal movement. Press B on the desktop and confirm it stays open. Open Places and click Programs. Test Next and Prev, choose a file and click Open to preview; exit the preview with Close/B. Navigate Root and /rom, check read-only originals, and click Close to return to Desk. In Home, use a disposable text file to test Edit, save, reopen and cold-boot persistence. Test B on Files as Up, not exit. Check Notes and Tasks, then open Paint. Draw across the center in three tones using A and Select. Confirm the small preview matches. Press Start then A. Click System, then Exit to shell. Type `exit` in G-Shell before powering down normally. Check the picture after a cold boot with `paint`. Change it and press Start then B. Reopen it to check discard. Record any missing tiles, palette errors, flicker, stuck controls or failure to restore the shell.
+
+## GBUI toolkit and file management
+
+In Desk → Places → Home, click Tools with no selection. Create a new
+folder and file through the shared text keyboard. Open the folder, select
+a file, use Tools → Rename, then copy it to a new absolute path. Attempt
+the same copy again; it must refuse the existing target. Delete an empty
+disposable folder only after confirming; click outside the confirmation
+and verify no action, then cancel with B. Check that the ordinary system
+namespace is editable and /rom originals remain read-only. Create an
+art file through Paint, open the GBP1 preview and select Paint. Return
+to Desk with Close, then deliberately choose System → Exit to shell.
+Run guidemo from G-Shell; test the disabled Print item, About modal,
+outside click/B cancellation, Edit input and B+Start to cancel. Close
+returns to G-Shell. Record any lost input, unexpected exit, orphaned
+stage, files changed after cancellation or color/pointer artifacts.
+Repeat with the 32 KiB header where supported.
 
 ## Other checks
 

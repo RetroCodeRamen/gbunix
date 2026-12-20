@@ -3,11 +3,12 @@ from pathlib import Path
 from tests.test import CPU
 from tests.test_slice import abi
 from tests.test_chains import read,seek
-from tools.save_tool import inspect,import_file,DIRMAP,MASK
+from tools.save_tool import inspect,import_file,DIRMAP,flag_offset,FACTORY_END,N
 from tests.test_replace import Trace,recover,replace
 from kernel.overlay import MARK
 from kernel.state import GROUP_ACTIVE,CURRENT_PID,TERMINAL_PID
-from kernel.processes import USED
+from kernel.processes import USED,SLOTS,cwd
+from kernel.streams import OUT as STREAM_OUT
 from tools.benchmark_maintenance import Bench
 
 def call(c,slot,path,second=None):
@@ -35,7 +36,7 @@ def valid(c):
     assert not inspect(c.sram)[2],inspect(c.sram)[2]
 
 old=Path('apps/gsh').read_bytes()
-version=b'GB/UNIX 0.7.3'
+version=b'GB/UNIX 0.7.4'
 blank=bytes(CPU().boot().sram)
 c=CPU(bytearray(blank)).boot()
 assert call(c,0x3120,'/usr/bin/gsh',0)==0
@@ -64,6 +65,14 @@ assert call(c,0x3123,'/usr','rom')==65535
 assert call(c,0x311a,'/dev/zero')==65535
 assert call(c,0x3123,'/proc','system')==65535
 valid(c);c=CPU(c.sram).boot();assert content(c,'/usr/bin/gsh')==old
+# Last factory entry spills into BDD6; BFFF remains probe scratch. Boot and factory-view reads must respect
+# the same persistent visibility flag without using it as probe scratch.
+assert call(c,0x311a,'/usr/bin/guidemo')==0 and c.sram[flag_offset(FACTORY_END-1)]==1
+c=CPU(c.sram).boot()
+assert c.sram[flag_offset(FACTORY_END-1)]==1 and content(c,'/usr/bin/guidemo') is None
+assert content(c,'/rom/usr/bin/guidemo')==Path('apps/guidemo').read_bytes()
+assert call(c,0x311d,'/usr/bin/guidemo')==0 and c.sram[flag_offset(FACTORY_END-1)]==2
+valid(c)
 assert replace(c,'/boot/version',b'wrong',b'not same')==65533
 assert replace(c,'/boot/version',b'edited',version)==0
 assert content(c,'/boot/version')==b'edited'
@@ -106,6 +115,37 @@ assert call(c,0x311a,'note')==65535
 assert abi(c,3,fd=0)==(0,0)
 c.m[GROUP_ACTIVE]=1;c.m[CURRENT_PID]=2;c.m[TERMINAL_PID]=2;c.m[USED]=3;c.wbank=2;c.wram[6][0x500]=1
 assert call(c,0x311a,'note')==65535 and c.wbank==2
+# A foreground child may remove an unrelated empty directory even while
+# ancestors wait, but never a live saved CWD, an unstarted peer, the
+# monitor return CWD or active CWD. Scan must restore app WRAM mapping.
+c=CPU(bytearray(blank)).boot()
+assert c.command('mkdir locked')=='Saved.'
+locked=call(c,0x3078,'/home/locked')
+assert 0<=locked<112
+c.m[GROUP_ACTIVE]=1;c.m[CURRENT_PID]=4;c.m[TERMINAL_PID]=4;c.m[USED]=15
+c.m[0xc684]=4;c.m[0xc00e]=4;c.wbank=4
+for i,slot in enumerate(SLOTS):
+    c.m[slot[0]]=i+5 if i<3 else 2
+    c.wram[6][cwd(i)-0xd000]=4
+c.wram[6][cwd(1)-0xd000]=locked
+assert call(c,0x3126,'/home/locked')==65535 and c.wbank==4
+c.wram[6][cwd(1)-0xd000]=4
+c.m[SLOTS[1][0]]=1
+assert call(c,0x3126,'/home/locked')==65535 and c.wbank==4
+c.m[SLOTS[1][0]]=6;c.m[0xc684]=locked
+assert call(c,0x3126,'/home/locked')==65535 and c.wbank==4
+c.m[0xc684]=4;c.m[0xc00e]=locked
+assert call(c,0x3126,'/home/locked')==65535 and c.wbank==4
+c.m[0xc00e]=4
+# Redirect endpoint must block mutation; unrelated console output position
+# must not. This catches globals().update(g) shadowing streams.OUT with C005.
+c.m[STREAM_OUT]=4;c.m[0xc005]=0
+assert call(c,0x3126,'/home/locked')==65535 and c.wbank==4
+c.m[STREAM_OUT]=0;c.m[0xc005]=6
+assert call(c,0x3126,'/home/locked')==0 and c.wbank==4
+assert call(c,0x3078,'/home/locked')==65535 and c.wbank==4
+valid(c)
+print('PASS: nested rmdir live/saved CWD, unstarted peers and WRAM restoration',flush=True)
 # A deleted factory target can be installed again without a ROM rebuild.
 new=Path('apps/hello').read_bytes()
 c=CPU(import_file(bytearray(blank),'stage',new)).boot()
@@ -121,7 +161,7 @@ print('PASS: copy-up, suffix preservation, deletion, restore, stable directory i
 
 def snapshot(s):
     files,blocks,errors=inspect(s);assert not errors,errors
-    return ({(name,parent):data for name,parent,data in files.values()},set(blocks),bytes(s[DIRMAP:DIRMAP+6]),bytes(s[MASK:MASK+128]))
+    return ({(name,parent):data for name,parent,data in files.values()},set(blocks),bytes(s[DIRMAP:DIRMAP+6]),bytes(s[flag_offset(i)] for i in range(N,FACTORY_END)))
 
 def cuts(s,fn,label):
     c=Trace(bytearray(s)).boot();start=bytearray(c.sram);before=snapshot(start);c.trace=[]
@@ -151,6 +191,7 @@ for label,s,fn in [
     ('multi-block copy up',blank,lambda c:call(c,0x3120,'/usr/bin/gsh',0)),
     ('factory truncate',blank,lambda c:call(c,0x3120,'/usr/bin/gsh',1)),
     ('factory unlink',blank,lambda c:call(c,0x311a,'/boot/version')),
+    ('spill flag unlink',blank,lambda c:call(c,0x311a,'/usr/bin/guidemo')),
     ('shadow unlink',import_file(bytearray(blank),'version',b'x'*900,113),lambda c:call(c,0x311a,'/boot/version')),
     ('factory rename',blank,lambda c:call(c,0x3123,'/usr/bin/sdhello','renamed')),
     ('directory rename',blank,lambda c:call(c,0x3123,'/boot','startup')),

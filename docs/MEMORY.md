@@ -1,6 +1,6 @@
-# WRAM ownership and workspaces — Alpha 0.7.3
+# WRAM ownership and workspaces — Alpha 0.7.4
 
-[Graphics](GRAPHICS.md) reserves 4,096 pattern bytes and 2,048 map and attribute bytes in VRAM. Application buffers live in existing executable arenas. [Input](INPUT.md) reuses C003/C004 for the shared previous/current button sample; a ten-byte native event lives in caller WRAM. The former independent C696 poll byte is unused. Graphics itself reserves no additional fixed WRAM. The trusted recovery entry reserves one byte at CB6E. The resident ROM has 1,718 fixed and 928 mapped bytes free. See the [current inventory](RESOURCE-REPORT.json).
+[Graphics](GRAPHICS.md) reserves 4,096 pattern bytes and 2,048 map and attribute bytes in VRAM. Application buffers live in existing executable arenas. [Input](INPUT.md) reuses C003/C004 for the shared previous/current button sample; a ten-byte native event lives in caller WRAM. The former independent C696 poll byte is unused. Graphics itself reserves no additional fixed WRAM. The trusted recovery entry reserves one byte at CB6E. The resident ROM has 1,613 fixed and 930 mapped bytes free. See the [current inventory](RESOURCE-REPORT.json).
 
 See [stack safety](STACK-SAFETY.md) for the current fixed WRAM map. CB80–CB84 holds the SP probe, lowest sample, fault code and parent SP mirror. CF00–CF03 holds the guard. Bank 6 reserves bytes 0 and 1 of each 256-byte snapshot for integrity data. CB85 holds the emergency chord counter. [Streams](STREAMS.md) use CB88–CB9A for 19 bytes of endpoint state, CBA0–CBBF for a 32-byte read cache and CBC0–CBFF for a 64-byte ring. CB86–CB87 hold the handoff request and launch count. See the [handoff measurements](SHELL-HANDOFF.md). Bounded replacement reuses chain scratch and the CD00 cache. The editor keeps a separate 200-byte original in its own WRAM bank. The [scheduler](SCHEDULER.md) reserves uncollected exit identities independently of the physical workspace pool. Earlier release measurements below are historical.
 
@@ -104,3 +104,7 @@ No added WRAM, data block reservation, process slot or arena. AB and AC use the 
 ## Desktop pivot 0.7.3
 
 No additional fixed WRAM or kernel syscall. File selection retains path, nine names, pagination and row staging in the native application bank. The independent preview holds a 160-byte read buffer in its own bank. Files reaps preview before spawning the editor or chosen executable, retaining four cooperative slots and their existing stack/guard reservations. See [desktop guide](DESKTOP-0.7.3.md).
+
+## GBUI 0.7.4
+
+All UI data remains in application banks: common window/menu/modal routines link only when referenced. The file copy stage uses a 128-byte buffer, and prompt uses a 38-byte private buffer. The existing four process slots, 256-byte stack reservation, no added fixed WRAM, and foreground canvas ownership are unchanged. The empty-directory guard reads bank-6 saved CWDs under DI and restores the caller mapping before filesystem mutation. See [GBUI](GBUI.md) and the [current report](RESOURCE-REPORT.json).

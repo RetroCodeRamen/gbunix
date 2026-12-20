@@ -32,7 +32,7 @@ group=pack_group(root,peer)
 print('procdemo',len(group),'bytes')
 
 from c_sdk.process_sdk import pack_leader
-for src,dst,argv in [('recovery.c','recovery',False),('install.c','install',True),('desk.c','desk',False),('files.c','files',False),('fileview.c','fileview',False),('paint.c','paint',False),('sort.c','sort',False),('sh.c','sh',False),('ls.c','ls',False),('pwd.c','pwd',False),('cat.c','cat',False),('echo.c','echo',False),('gsh.c','gsh',False),('gbtop.c','gbtop',False),('gbtop_worker.c','topworker',False)]:
+for src,dst,argv in [('recovery.c','recovery',False),('install.c','install',True),('desk.c','desk',False),('files.c','files',False),('fileview.c','fileview',False),('fileops.c','fileops',False),('filecopy.c','filecopy',False),('guidemo.c','guidemo',False),('paint.c','paint',False),('sort.c','sort',False),('sh.c','sh',False),('ls.c','ls',False),('pwd.c','pwd',False),('cat.c','cat',False),('echo.c','echo',False),('gsh.c','gsh',False),('gbtop.c','gbtop',False),('gbtop_worker.c','topworker',False)]:
     data=build(ROOT/'sdcc'/src,args.sdcc,argv)
     if dst in ('gbtop','gsh','sh','desk','files'):data=pack_leader(data)
     (ROOT.parent/'apps'/dst).write_bytes(data)

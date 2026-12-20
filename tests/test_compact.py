@@ -18,8 +18,8 @@ from c_sdk.cc import compile_file
 from c_sdk.app_sdk import pack_banked
 previous=(P/'dist/gbunix-0.6.5.9.gbc').read_bytes()
 def factory(image):
-    assert image[0x8000:0x8008]==b'RFS1'+struct.pack('<HH',49 if image is old else 61 if image is rom else 55,20)
-    for i in range(49 if image is old else 61 if image is rom else 55):
+    assert image[0x8000:0x8008]==b'RFS1'+struct.pack('<HH',49 if image is old else 64 if image is rom else 55,20)
+    for i in range(49 if image is old else 64 if image is rom else 55):
         name,offset,size,_=struct.unpack_from('<12sIHH',image,0x8008+i*20)
         yield name.rstrip(b'\0'),image[offset:offset+size]
 for (name,data),(original,payload) in zip(factory(previous),factory(old)):
@@ -43,7 +43,7 @@ for (name,data),(original,payload) in zip(list(factory(rom))[:55],factory(previo
         assert data==(P/'apps'/name.decode()).read_bytes()
     else:
         assert data==payload,name
-assert [n for n,_ in list(factory(rom))[55:]]==[b'desk',b'paint',b'recovery',b'install',b'files',b'fileview']
+assert [n for n,_ in list(factory(rom))[55:]]==[b'desk',b'paint',b'recovery',b'install',b'files',b'fileview',b'fileops',b'filecopy',b'guidemo']
 font=json.loads((P/'dist/ROM-MANIFEST.json').read_text())['font_offset']
 assert rom[font:font+1024]==old[0x24000:0x24400]
 assert rom[font+1024:SERVICE_OFFSET]==bytes([255])*(SERVICE_OFFSET-font-1024)
@@ -63,7 +63,7 @@ for i,rec in enumerate(ROMRECS):
     assert handler==(sym['do_'+name] if any(prior[60:62]) else 0)
     data=rec[12:60].split(b'\0')[0]
     if name=='version':
-        assert data==b'GB/UNIX 0.7.3'
+        assert data==b'GB/UNIX 0.7.4'
     elif name=='abi' and prior[12:16]==b'CALL':
         # The factory ABI descriptor deliberately corrects the stale count.
         assert data==b'CALL $3000; 101 entry points; ABI 4'
@@ -82,7 +82,7 @@ for i,rec in enumerate(ROMRECS):
     assert invoke('legacy_text',ident)==ptr+2
     invoke('basecheck',ident)
     assert c.r[7]==sum(data)&255
-for ident in [0,N-1,*range(N+64,N+64+61)]:
+for ident in [0,N-1,*range(N+64,N+64+64)]:
     c.setpair(0,0x59cc)
     invoke('record',ident)
     assert c.pair(1)==62 and c.pair(0)==0x59cc

@@ -1,7 +1,7 @@
 """Journaled publication of a completed ordinary file over an existing one."""
 from kernel.state import GROUP_ACTIVE, CURRENT_PID, TERMINAL_PID, BACKGROUND_ACTIVE
 from kernel.processes import SLOTS, fds, USED
-from kernel.streams import WR, RD, IN, OUT
+from kernel.streams import WR as STREAM_WR, RD as STREAM_RD, IN as STREAM_IN, OUT as STREAM_OUT
 from kernel.replace import OLD_HEAD
 def build_publish(g):
  globals().update(g)
@@ -14,7 +14,8 @@ def build_publish(g):
  # may run as a normal G-Shell child. Exclude the active slot's stale snapshot.
  get(GROUP_ACTIVE);emit(0xb7);jz('mutation_ready')
  get(CURRENT_PID);emit(0x47);get(TERMINAL_PID);emit(0xb8);jnz('mutation_busy')
- for addr in (WR,RD,IN,OUT):
+ # Avoid collision with the builder's unrelated console OUT (C005).
+ for addr in (STREAM_WR,STREAM_RD,STREAM_IN,STREAM_OUT):
   get(addr);emit(0xb7);jnz('mutation_busy')
  emit(0xf3);ldhget(0x70);emit(0xf5);ld(6);ldhput(0x70)
  for i in range(len(SLOTS)):

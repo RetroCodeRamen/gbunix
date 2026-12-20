@@ -80,7 +80,7 @@ static void about(void){
     bar(3,2,16,1,"About Desk");
     bar(3,16,2,5," X");
     bar(4,2,16,0,"");
-    bar(5,2,16,0," GB/UNIX 0.7.3");
+    bar(5,2,16,0," GB/UNIX 0.7.4");
     bar(6,2,16,0," Native desktop");
     bar(7,2,16,0," A Click B Back");
     bar(8,2,16,0,"");

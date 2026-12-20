@@ -1,5 +1,5 @@
 """Ordinary overlay namespace flags and bounded metadata redo (A8).
-BF80 + (factory ID - N): 0 normal, 1 hidden, 2 force original legacy bytes.
+BF80..BFFE for indices 0..126; BDD6..BDFE for indices 127 onward: 0 normal, 1 hidden, 2 force original legacy bytes.
 No name or payload is duplicated for a factory-only deletion.
 """
 MARK=0xbe05
@@ -12,12 +12,16 @@ SUM=0xbe0b
 CM=0xc0a0; CF=0xc0a1; CI=0xc0a2; CH=0xc0a3; CL=0xc0a4; CN=0xc0a5; LL=0xc0a6; LH=0xc0a7; CS=0xc0a8; RS=0xc0a9; RB=0xc0aa
 NEWNAME=0xbe0c
 DIRMAP=0xbdd0
+FLAG_SPILL=DIRMAP+6
+FLAG_DIRECT=127
 
 def build_overlay_fixed(g):
  globals().update(g)
- assert TOTAL-N<=128
+ assert TOTAL-N<=FLAG_DIRECT+0xbdff-FLAG_SPILL
  # A=immutable ID. A is not a directory alias. Preserve BC/DE.
- label('overlay_addr');emit(0xd6,N,0xf6,0x80,0x6f,0x26,0xbf);ret()
+ label('overlay_addr');emit(0xd6,N);cp(FLAG_DIRECT);jnc('overlay_addr_spill')
+ emit(0xf6,0x80,0x6f,0x26,0xbf);ret()
+ label('overlay_addr_spill');emit(0xd6,FLAG_DIRECT,0xc6,FLAG_SPILL&255,0x6f,0x26,FLAG_SPILL>>8);ret()
  label('overlay_flag');call('overlay_addr');emit(0x7e);ret()
  # SRAM binding record retains the original directory ID for all children.
  label('dir_binding');emit(0xd6,BIN,0xc6,DIRMAP&255,0x6f,0x26,DIRMAP>>8,0x7e,0xb7);ret()
@@ -174,18 +178,26 @@ def build_truncate(g):
 
 def build_rmdir(g):
  globals().update(g)
- from kernel.state import GROUP_ACTIVE
- from kernel.processes import SLOTS
+ from kernel.state import GROUP_ACTIVE,CURRENT_PID
+ from kernel.processes import SLOTS,cwd
  # Only an empty effective directory, not root/home/live virtual mounts.
- # Conservative group exclusion also protects the monitor's saved CWD.
+ # Protect the active CWD, monitor return CWD and each live saved CWD.
  label('sd_rmdir');emit(0xf8,2,0x2a,0x66,0x6f);call('overlay_rmdir');jp('sd_result')
  # Shared kernel/monitor path; HL=path. Carry with A=reason on failure.
  label('overlay_rmdir');emit(0xe5);call('mutation_guard');emit(0xe1);jc('rmdir_busy');get(JFAULT);emit(0xb7);jnz('syserr');get(MARK);emit(0xb7);jnz('syserr')
  call('resolve');jc('rmdir_missing');cp(ROOT);jz('rmdir_busy');cp(4);jz('rmdir_busy');cp(USRBIN+1);jnc('syserr');put(RS)
  call('type');cp(2);jnz('rmdir_notdir');get(RS);emit(0x47);get(CWD);emit(0xb8);jz('rmdir_busy')
- get(GROUP_ACTIVE);emit(0xb7);jz('rmdir_scan');get(0xc684);emit(0xb8);jz('rmdir_busy');get(0xc681);cp(1);jnz('rmdir_busy')
- for slot in SLOTS[1:]:
-  get(slot[0]);emit(0xb7);jnz('rmdir_busy')
+ get(GROUP_ACTIVE);emit(0xb7);jz('rmdir_scan');get(0xc684);emit(0xb8);jz('rmdir_busy')
+ # mutation_guard already excludes background, pipes, non-owner and
+ # active descriptors. Cooperative peers cannot change CWD during this
+ # bounded scan. Refuse unstarted peers (prelinked CWD not initialized).
+ emit(0xf3);ldhget(0x70);emit(0xf5);ld(6);ldhput(0x70)
+ for i,slot in enumerate(SLOTS):
+  skip='rmdir_skip_'+str(i);get(CURRENT_PID);cp(i+1);jz(skip)
+  get(slot[0]);emit(0xb7);jz(skip);cp(1);jz('rmdir_group_busy')
+  get(cwd(i));emit(0xb8);jz('rmdir_group_busy');label(skip)
+ emit(0xf1);ldhput(0x70);emit(0xfb);jp('rmdir_scan')
+ label('rmdir_group_busy');emit(0xf1);ldhput(0x70);emit(0xfb);jp('rmdir_busy')
  label('rmdir_scan');get(RS);put(PARENT);zero();put(IDX);ld(255);put(COUNT);call('lsloop');jnc('rmdir_nonempty')
  ld(ROOT);put(BASE);get(RS);cp(N);jc('rmdir_prepare')
  put(BASE);call('dir_binding');emit(0xb7);jz('rmdir_nobind');emit(0x3d);jp('rmdir_prepare')

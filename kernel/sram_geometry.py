@@ -1,11 +1,18 @@
 """Structural audit: extracted ROM emitter; layout and ABI unchanged."""
+# The two independent samples must be reserved in BOTH bank-zero metadata
+# and every data bank. BFFF is reserved: overlay flags spill into BDD6..BDFE.
+PROBE_LO=0xbdff
+PROBE_HI=0xbfff
+assert 0xbdd6<=PROBE_LO<=0xbdff and PROBE_HI==0xbfff
+assert PROBE_LO%512==PROBE_HI%512==511
+
 def build_sram_probe(g):
  globals().update(g)
  # Boot-only SRAM geometry detection. Tags and originals in fixed WRAM; interrupts off.
  # BDFF and BFFF are reserved in metadata and byte 511 in data blocks.
  # Both probes must agree; no writes to filesystem metadata until probe restores them.
- label('service_sram_detect'); hl(0xbdff); call('sram_probe'); jc('sram_bad'); put(CAPBANKS)
- hl(0xbfff); call('sram_probe'); jc('sram_bad'); emit(0x47); get(CAPBANKS); emit(0xb8); jnz('sram_bad')
+ label('service_sram_detect'); hl(PROBE_LO); call('sram_probe'); jc('sram_bad'); put(CAPBANKS)
+ hl(PROBE_HI); call('sram_probe'); jc('sram_bad'); emit(0x47); get(CAPBANKS); emit(0xb8); jnz('sram_bad')
  # Header caps the usable capacity because flashcart save export may honor it.
  get(0x0149); cp(3); jnz('sram_header_full'); get(CAPBANKS); cp(5); jc('sram_header_full'); ld(4); put(CAPBANKS)
  label('sram_header_full'); get(CAPBANKS); emit(0x3d,0xcb,0x37,0x3c); put(CAPEND); zero(); ret()

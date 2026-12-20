@@ -114,3 +114,22 @@ Run tests.test_input_events for raw ABI validation, shared sampling, normalizati
 ## Chained durability (0.7.2.4)
 
 Run tests.test_blockredo for every byte cut of promotion, existing-block updates, in-block extension and cross-block append/overwrite; includes malformed checksummed redo, unrelated payload corruption, repeat replay, full pool and large chains. tests.test_blockredo_pyboy boots the real ROM from interrupted AB/AC across both SRAM headers. tests.test_coverredo and tests.test_coverredo_pyboy test AD/AE stage/discard, allocation, reclaim, active visibility, descriptor lifetime and reboot. tests.test_ir_redo interrupts the actual digital loopback receive writes. tests.test_services forces timer IRQs during the new bank-15 leaves. Run python -m tools.benchmark_blockredo 0.7.2.3 0.7.2.4 --output results.json for instruction, SRAM-store, stack, context and real CGB frame comparisons.
+
+
+## GBUI native desktop toolkit (0.7.4)
+
+Run tests.test_gbui_pyboy /path/to/sdcc for two actual cartridge profiles:
+native nested CWD protection, modal isolation and cancellation, creation,
+rename, delete, staged copy and collisions, GBP1 Paint association,
+read-only originals, standalone GBUI menus and unified text prompts.
+Run tests.test_gbui_copy_fail_pyboy for both profiles with exactly one
+free block: partial stage write must be reclaimed, original source
+unchanged, no destination, and clean allocation check. Run existing
+tests.test_gui_pyboy for the original native browser workflows and
+independent picker. The expanded tests.test_overlay_lifecycle exercises
+saved CWDs, unstarted peers, redirected-output guard, new spill flag and
+byte-cut replay; tests.test_durability checks both SRAM probe locations
+with the entire pool allocated and the last factory overlay flag set.
+Use tools.benchmark_desktop 0.7.3 0.7.4 --baseline-modern --gbui --output
+PATH for matched native pointer interactions (three actual PyBoy repeats).
+See [measured results](../docs/GBUI-RESULTS-0.7.4.md).

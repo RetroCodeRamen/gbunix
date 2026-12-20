@@ -1,6 +1,6 @@
 # Desk in GB/UNIX 0.7.1
 
-**Current 0.7.3:** See [Files and reusable desktop controls](DESKTOP-0.7.3.md). Places now launches the independent Files picker rather than opening the historical embedded listing. Desk remains a native panel launcher and occupies 3,801 bytes; the prototype screenshots and measurements below are historical.
+**Current 0.7.4:** See [GBUI and graphical file management](GBUI.md). Places now launches the independent Files picker rather than opening the historical embedded listing. Desk remains a native panel launcher and occupies 3,801 bytes; the prototype screenshots and measurements below are historical.
 
 ![Desk](screenshots/0.7.1/desk.png) ![Programs](screenshots/0.7.1/places.png) ![System](screenshots/0.7.1/system.png)
 

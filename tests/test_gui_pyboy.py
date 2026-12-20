@@ -75,6 +75,7 @@ def text(g,pid,marker):
     g.tick(30,False)
 def submit(g,cmd):
     g.tick(30,False);type_command(g,cmd)
+(P/'docs/screenshots/0.7.4').mkdir(parents=True,exist_ok=True)
 with TemporaryDirectory() as td:
     td=Path(td);p=td/'pickprobe.c';p.write_text(probe)
     app=build(p,compiler)
@@ -87,7 +88,7 @@ with TemporaryDirectory() as td:
         s=import_file(s,name,data)
     assert not inspect(s)[2]
     for suffix in ('','-32k'):
-        f=td/('gui'+suffix+'.gbc');f.write_bytes((P/f'dist/gbunix-0.7.3{suffix}.gbc').read_bytes())
+        f=td/('gui'+suffix+'.gbc');f.write_bytes((P/f'dist/gbunix-0.7.4{suffix}.gbc').read_bytes())
         ram=Path(str(f)+'.ram');save=bytearray(s[:32768] if suffix else s)
         if suffix:save[6]=49
         assert not inspect(save)[2];ram.write_bytes(save)
@@ -96,14 +97,14 @@ with TemporaryDirectory() as td:
             wait(g,lambda:shell_has(g,'G-Shell ready.'),'shell')
             submit(g,'desk');screen(g,2,b'\x02Apps Places System')
             click(g,64,4);click(g,66,20);screen(g,3,b'Files');path(g,b'/home')
-            if not suffix:capture(g,P/'docs/screenshots/0.7.3','files',lambda:True)
+            if not suffix:capture(g,P/'docs/screenshots/0.7.4','files',lambda:True)
             choose(g,b'note.txt')
             # Hold A while moving to Open; no new action until release/repress.
             g.button_press('a');g.tick(15,False)
             point(g,38,124);assert g.memory[TERMINAL_PID]==3
             g.button_release('a');g.tick(10,False);tap(g,'a')
             screen(g,4,b'File preview');assert b'hello' in row(g,3) and b'world' in row(g,4)
-            if not suffix:capture(g,P/'docs/screenshots/0.7.3','file-preview',lambda:True)
+            if not suffix:capture(g,P/'docs/screenshots/0.7.4','file-preview',lambda:True)
             click(g,35,124);text(g,4,b'GB/UNIX EDIT')
             tap(g,'a');tap(g,'start');screen(g,3,b'Files');path(g,b'/home')
             go(g,b'binary');screen(g,4,b'File preview')
@@ -120,7 +121,7 @@ with TemporaryDirectory() as td:
             choose(g,b'z11');click(g,20,108);assert b'z11' not in b''.join(row(g,j) for j in range(4,13))
             click(g,132,12);path(g,b'/');go(g,b'rom/');path(g,b'/rom')
             go(g,b'boot/');path(g,b'/rom/boot');go(g,b'version');screen(g,4,b'File preview')
-            assert b'GB/UNIX 0.7.3' in row(g,3) and (g.memory[1,0x9c00+32*15]&7)==0
+            assert b'GB/UNIX 0.7.4' in row(g,3) and (g.memory[1,0x9c00+32*15]&7)==0
             tap(g,'b');screen(g,3,b'Files');path(g,b'/rom/boot')
             close(g);screen(g,2,b'\x02Apps Places System')
             tap(g,'b');assert g.memory[TERMINAL_PID]==2

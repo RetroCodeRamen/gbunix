@@ -110,4 +110,4 @@ if __name__=='__main__':
             data[name].setdefault('frames',[]).append(value)
             data[name].setdefault('sampled_session_peak',[]).append(peak)
     for name,item in data.items():print(name,item)
-    (P/'docs/benchmarks/graphics-0.7.3.json').write_text(json.dumps(data,indent=2)+'\n')
+    (P/'docs/benchmarks/graphics-0.7.4.json').write_text(json.dumps(data,indent=2)+'\n')

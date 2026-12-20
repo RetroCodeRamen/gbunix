@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 SIZE=131072; MAP=0x1c10; REC=16; N=112; PATCH=0x1f00; HIST=0x1d10; J=0x1d00
-ROM=(Path(__file__).resolve().parents[1]/'dist'/'gbunix-0.7.3.gbc').read_bytes()
+ROM=(Path(__file__).resolve().parents[1]/'dist'/'gbunix-0.7.4.gbc').read_bytes()
 def decode_rom_records(rom):
  # Rebuild the historical record view for cover checks without changing SRAM.
  records=[]
@@ -23,7 +23,11 @@ def decode_rom_records(rom):
   records.append(entry[:12]+rom[ptr+2:end].ljust(48,b'\0')+rom[ptr:ptr+2]+entry[14:])
  return records
 ROMRECS=decode_rom_records(ROM)
-DIRMAP=0x1dd0; MASK=0x1f80
+DIRMAP=0x1dd0; MASK=0x1f80; FLAG_SPILL=DIRMAP+6; FLAG_DIRECT=127
+def flag_offset(base):
+ i=base-N
+ if not 0<=i<FLAG_DIRECT+0x1dff-FLAG_SPILL:raise ValueError('Invalid overlay flag ID')
+ return MASK+i if i<FLAG_DIRECT else FLAG_SPILL+i-FLAG_DIRECT
 FACTORY_END=N+len(ROMRECS)+int.from_bytes(ROM[32772:32774],'little')
 VSTART=next(N+i for i,r in enumerate(ROMRECS) if r[:12].split(b'\0')[0]==b'null')
 def addr(i):return (1+(i-1)//16)*8192+((i-1)%16)*512
@@ -59,7 +63,7 @@ def inspect(s):
  bindings={}
  for base in range(N,N+6):
   slot=s[DIRMAP+base-N]
-  flag=s[MASK+base-N]
+  flag=s[flag_offset(base)]
   if flag not in (0,1,3) or bool(slot)!=(flag==3):errors.append(f'directory {base}: invalid binding/flag')
   if slot:
    i=slot-1;r=records.get(i,b'')
@@ -67,7 +71,7 @@ def inspect(s):
     errors.append(f'directory {base}: invalid binding record {i}')
    else:bindings[i]=base
  for base in range(N+6,FACTORY_END):
-  flag=s[MASK+base-N]
+  flag=s[flag_offset(base)]
   virtual=N<=base<N+len(ROMRECS) and (ROMRECS[base-N][63]==2 or base>=VSTART)
   if flag not in (0,1,2) or virtual and flag:errors.append(f'factory {base}: invalid overlay flag {flag}')
  for i,r in records.items():

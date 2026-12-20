@@ -1,6 +1,6 @@
 # GB/UNIX native developer SDK — 0.7.2.5
 
-Use [ui.h](sdcc/ui.h) for reusable native tile labels, buttons, pointer session, modal messages and a 38-byte absolute-path file picker; see the [desktop SDK guide](../docs/DESKTOP-0.7.3.md). Use [input.h](sdcc/input.h) and [mouse.h](sdcc/mouse.h) for shared foreground input; see the [input contract](../docs/INPUT.md).
+Use [gbui.h](sdcc/gbui.h) for standard full-screen application windows, bounded menu items, small modal dialogs, text entry and the [GBUI SDK guide](../docs/GBUI.md); [guidemo.c](sdcc/guidemo.c) is an independently compiled example. The lower-level [ui.h](sdcc/ui.h) retains reusable labels, buttons, pointer session and a 38-byte absolute-path picker. Use [input.h](sdcc/input.h) and [mouse.h](sdcc/mouse.h) for shared foreground input; see the [input contract](../docs/INPUT.md).
 
 The SDK builds SM83 machine code for the Game Boy Color, not host executables or interpreted scripts. See the [ABI](../docs/ABI.md), [architecture](../docs/ARCHITECTURE.md), [memory map](../docs/MEMORY.md) and [historical SDK notes](SDK-HISTORY.md).
 

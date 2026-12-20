@@ -1,0 +1,135 @@
+# GBUI — native desktop toolkit, alpha 1 (GB/UNIX 0.7.4)
+
+A small GTK-inspired programming contract, not a GTK port. The owner
+chose a single full-screen application window, consistent title bars and
+menus, and smaller modal dialogs on the 160 x 144 LCD. Desk remains the
+native panel/application launcher. It is not a multitasking window
+compositor. One foreground terminal owner draws at a time; background
+native processes remain cooperative. No kernel framebuffer, toolkit
+dispatcher, new syscall or fixed WRAM is introduced.
+
+![Demonstration](screenshots/0.7.4/guidemo.png)
+![File tools](screenshots/0.7.4/file-tools-modal.png)
+
+## Development
+
+Include c_sdk/sdcc/gbui.h. Build the independent example with a real
+SM83 SDCC toolchain:
+
+    python -m c_sdk.sdcc_build c_sdk/sdcc/guidemo.c guidemo.gbx --sdcc /path/to/sdcc
+
+The build adapter links only the referenced archive modules at D000;
+separately compiled code, initialized data and zero static storage must
+fit a 4 KiB application bank. A native GBX is not a stand-alone ROM.
+Install a compatible GBX into the editable GBUFS namespace or run a
+factory application from G-Shell. Source/API compatibility is alpha-only.
+
+The factory guidemo demonstrates the same API as independent third-party
+C programs: a menu bar with a disabled item, a modal message and editable
+text. See the actual built [example](../c_sdk/sdcc/guidemo.c). The separate
+file picker is available to any native program through ui.h without
+depending on Desk.
+
+## API contract
+
+- ui_start(): initialize hardware pointer and show the foreground canvas.
+  ui_poll() samples the unified input contract and cooperatively yields,
+  returning edges, not held buttons. ui_x/ui_y are visible hotspot tile
+  coordinates. ui_end() restores text mode. Terminal ownership belongs
+  to the existing kernel lifecycle, not a toolkit-global manager.
+- gbui_window(title): paint the standard row-0 title (columns 0..13)
+  and Close (14..19). Caller must be the active canvas owner and paint
+  all content. gbui_close(event) resolves the Close click; B is the
+  application's Back/Cancel policy. Closing a desktop app returns to
+  its caller, not directly to G-Shell. Desk exits only through System.
+- gbui_item: row, col, width, nonzero action ID, enabled, text. Rectangles
+  are one tile high; gbui_menu validates and draws clipped/padded labels.
+  gbui_action resolves enabled, in-bounds items on a primary-click
+  event only; 0 means none. Disabled items cannot invoke their actions.
+  IDs are app-owned; no hidden callbacks or dynamic allocation.
+- gbui_dialog(title,message,accept,cancel): 18 x 7 tile overlay at
+  rows 5..11, columns 1..18, title and message clipped. Supply NULL for
+  single-button notice. Only modal buttons or B end it; clicks outside
+  cannot propagate to underlying controls. 0 accept, 1 cancel, -1 input
+  or render failure. Caller must redraw covered content; no saved VRAM
+  buffer. ui_notice is a compact standalone one-button equivalent.
+- gbui_prompt(title,out,max): switches to the existing text-console
+  keyboard, so the native joypad keyboard and future external producer
+  share the same event contract. Destination must have max+1 bytes;
+  1..37 supported. 0 accept, 1 cancel/input EOF, -1 invalid bound or
+  oversized input; unchanged destination on cancellation/error. Restart
+  and redraw graphics after return. This text-entry modal temporarily
+  uses the complete text screen; it is not an in-canvas keyboard.
+- ui_label/ui_button/ui_draw/ui_hit: bounded existing controls; use
+  gbui_action for menu enablement. ui_pick(start,out) is read-only,
+  preserves caller CWD and returns an absolute path (38-byte buffer).
+  gbui_browse(start,out) is the Files variant: 2 selects Tools with the
+  current resolved item or current folder, 0 selects a file, 1 close,
+  -1 error. Pass an absolute start initially; NULL resumes the last
+  displayed directory within that process. Cancel/error leave out
+  unchanged. The picker is not reentrant; do not invoke two concurrent
+  sessions in a process or depend on a saved canvas after another session.
+- gfx.h remains available for artwork/games requiring their own
+  foreground canvas; Paint uses the pad for individual pixel editing.
+  Raw native programs can continue using kernel graphics/input directly.
+
+Menus and modal layout are explicit tile rectangles, not a dynamic
+layout engine. Scrolling lists/picker are bounded; checkboxes, radio
+controls, editable-in-canvas text widgets, more flexible layout/theme
+and a configurable association registry are follow-on toolkit work.
+
+## Files workflow and durability
+
+From Desk choose Places -> Home, or G-Shell 'files /home'. Open selects
+a directory or previews a file; Tools (bottom left) acts on the selected
+item or on the displayed folder when nothing is selected. File tools
+offers New file/New folder on directories; Rename (same parent), Delete
+(empty directories only) and Copy (files) according to the path/type.
+Text uses the on-screen keyboard; Start submits, B+Start cancels.
+Delete is explicitly confirmed; outside clicks are ignored. Folder
+creation and empty files use native mkdir and compare-and-replace.
+The file helper re-resolves the named entry and checks its current
+identity/type before destructive use, but record IDs are not permanent
+generation handles. The kernel still makes all final namespace checks.
+Root, home anchor, virtual roots and /rom retain existing protections.
+Copy from a readable ROM original is permitted; mutation of /rom is not.
+
+Filecopy prompts for a new absolute destination (37 bytes max, 11-byte
+basename), refuses existing targets and any collision with .gbcopy in
+the destination parent. It stages a new ordinary file at that name,
+checks every read/write, closes both descriptors and publishes by a
+journaled same-parent rename. It yields between bounded 128-byte
+chunks; the source is a trusted native read stream, not a locked
+snapshot. A failed live copy attempts removal of its own stage. Reset
+or a refused cleanup can leave .gbcopy, never a partially published
+destination. Remove abandoned stages deliberately after inspecting them.
+Copy is no overwrite and no automatic deletion; cross-directory move
+is not atomic in the current kernel and is not offered in this slice.
+
+Content associations are explicit and bounded: valid-looking GBX
+header offers Run (loader validates full executable); writable textual
+prefix offers Edit (editor validates full text); writable 68-byte GBP1
+icon offers Paint (Paint validates full image and conditionally saves
+at that exact path). Binary/virtual/read-only targets disable edit
+actions. The standalone Paint command defaults to /home/paint.gfx
+but accepts an absolute artwork path. No dynamic associations yet.
+
+Files runs as a group leader and reaps fileview/fileops before spawning
+editor/Paint/copier/selected app. G-Shell -> Desk -> Files -> helper
+still fits four cooperative slots. Native helper statuses 10 Edit,
+11 Run, 12 Copy, 13 Paint are interpreted by Files, never a fifth
+nested program. All are ordinary overlayable factory GBX files.
+
+The former rmdir guard rejected all nested live tasks even when none
+used the target directory. It now checks active/monitor CWD plus each
+other live, initialized saved CWD in bank 6. Unstarted peers are refused;
+mapping and interrupt allowance are restored on both paths. Existing
+mutation_guard now correctly checks the redirected-output endpoint instead of the unrelated console output position; it rejects background, stream routing, nonforeground
+and open descriptors. Empty-directory checks, A8 redo and root/virtual
+restrictions are unchanged. This is a narrowly justified kernel fix,
+not another kernel-space consolidation phase.
+
+The new catalog reaches the former flag/probe collision at BFFF. Overlay indices 127 onward now spill into BDD6..BDFE; BDFF and BFFF remain reserved for boot and diagnostic probes at byte 511 of data banks. Every probe write boundary is checked on fully allocated SRAM with a live spill flag. Six VFS IDs remain before the root sentinel; further growth will need namespace planning.
+
+Physical handheld acceptance is still required. See the
+[engineering results](GBUI-RESULTS-0.7.4.md).

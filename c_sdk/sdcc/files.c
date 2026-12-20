@@ -1,16 +1,12 @@
 /* Native browser: picker -> preview -> optional explicit native app.
  * Reap preview before launching a child, even inside Desk's group. */
-#include "ui.h"
+#include "gbui.h"
 #include "process.h"
 #include "shell_args.h"
 #include <string.h>
 typedef gfx_u8 u8;
-static char folder[38],chosen[38];
-static void parent(void){
-    u8 n=strlen(chosen);
-    while(n>1 && chosen[n-1]!='/')n--;
-    memcpy(folder,chosen,n);folder[n>1?n-1:1]=0;
-}
+static char chosen[38];
+static const char *const handlers[]={ "/usr/bin/edit",0,"/usr/bin/filecopy","/usr/bin/paint" };
 static int launch(const char *path,const char *args){
     int child=spawn_fg(path,args);
     return child<0?-1:waitpid(child);
@@ -18,14 +14,16 @@ static int launch(const char *path,const char *args){
 int main(void){
     const char *arg=shell_args();
     int k;
-    strcpy(folder,"/home");
-    if(*arg){if(*arg!='/'||strlen(arg)>UI_PATH_MAX){gb_puts("files [DIR]\n");return 2;}strcpy(folder,arg);}
-    while((k=ui_pick(folder,chosen))==0){
-        parent();
-        k=launch("/usr/bin/fileview",chosen);
-        if(k==10)k=launch("/usr/bin/edit",chosen);
-        else if(k==11)k=launch(chosen,"");
+    if(!*arg)arg="/home";
+    for(;;){
+        k=gbui_browse(arg,chosen);
+        arg=0;
+        /* Dispatch only enumerated success actions. Explicit branches also
+         * avoid an observed SDCC 16-bit combined-condition register reuse. */
+        if(k==0)k=launch("/usr/bin/fileview",chosen);
+        else if(k==GBUI_MANAGE)k=launch("/usr/bin/fileops",chosen);
+        else return k==GBUI_CANCEL?0:2;
+        if(k>=10&&k<=13)k=k==11?launch(chosen,""):launch(handlers[k-10],chosen);
         if(k)ui_notice(" Files"," Unable to open");
     }
-    return k<0?2:0;
 }

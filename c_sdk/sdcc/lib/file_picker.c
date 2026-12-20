@@ -1,19 +1,18 @@
-#include "ui.h"
+#include "gbui.h"
 #include "streams.h"
 #include <unistd.h>
 #include <string.h>
 #define ROWS 9
 typedef gfx_u8 u8;
-static char folder[38],names[ROWS][13],next_name[13],dest[38];
-static u8 starts[28],page,count,selected;
+static char folder[38],names[ROWS][13],dest[38];
+static u8 starts[28],page,count,selected,manage;
 static int next;
 static const char *message;
 static const ui_control chrome[]={
- {0,0,14,1," Files"},{0,14,6,2," Close"},
  {1,6,7,2," Home"},{1,13,7,2," Root"},
  {3,0,20,2," Name  (/ = folder)"},
  {13,7,6,2,"Refresh"},{14,0,20,0," Select a file"},
- {15,10,10,2,"  Cancel"},{17,0,20,1," A Click B Up"}
+ {15,10,10,2,"  Cancel"}
 };
 static void list_row(u8 n){
     ui_label(n+4,0,20,n<count?names[n]:"",selected==n?UI_ACTIVE:UI_NORMAL);
@@ -28,9 +27,11 @@ static void listing(void){
             if(idx<0)break;
             idx++;count++;
         }
-        if(count==ROWS)next=dir_next(id,idx,next_name);
+        if(count==ROWS)next=dir_next(id,idx,dest);
     }
+    gbui_window(" Files");
     UI_DRAW(chrome);
+    ui_label(17,0,20,manage?" Tools  A Click B Up":" A Click B Up",manage?2:1);
     ui_button(1,0,6,"  Up",folder[1]!=0);
     n=strlen(folder);
     if(n>20){ui_label(2,0,1,"<",UI_PANEL);ui_label(2,1,19,folder+n-19,UI_PANEL);}
@@ -59,14 +60,16 @@ static int join(void){
     memcpy(dest+n,names[selected],m+1);
     return 0;
 }
-int ui_pick(const char *start,char *out){
+int gbui_pick_core(const char *start,char *out,u8 tools){
     int k,id,kind;
-    u8 n;
-    if(start[0]!='/' || strlen(start)>UI_PATH_MAX)return -1;
-    strcpy(folder,start);
-    n=strlen(folder);
-    while(n>1 && folder[n-1]=='/')folder[--n]=0;
-    page=starts[0]=0;message=0;
+    u8 n,action;
+    if(start){
+        if(start[0]!='/' || strlen(start)>UI_PATH_MAX)return -1;
+        strcpy(folder,start);
+        n=strlen(folder);
+        while(n>1 && folder[n-1]=='/')folder[--n]=0;
+    }else if(!tools||!folder[0])return -1;
+    page=starts[0]=0;message=0;manage=tools;
     if(ui_start())return -1;
     listing();
     for(;;){
@@ -74,7 +77,8 @@ int ui_pick(const char *start,char *out){
         if(k<0){ui_end();return -1;}
         if(k&GB_POINTER_SECONDARY){parent();listing();continue;}
         if(!(k&GB_POINTER_PRIMARY))continue;
-        if(ui_hit(0,14,6,1)||ui_hit(15,10,10,1)){ui_end();return 1;}
+        if(gbui_close(k)||ui_hit(15,10,10,1)){ui_end();return 1;}
+        action=manage&&ui_hit(17,0,7,1);
         if(ui_y==1){
             if(ui_x<6)parent();
             else {strcpy(folder,ui_x<13?"/home":"/");page=0;}
@@ -89,15 +93,17 @@ int ui_pick(const char *start,char *out){
             if(ui_x<7){if(!page)continue;page--;}
             else if(ui_x<13)page=0;
             else {if(next<0||page==27)continue;starts[++page]=next;}
-        }else if(ui_hit(15,0,10,1) && selected<count){
-            kind=join();
+        }else if(action||(ui_hit(15,0,10,1)&&selected<count)){
+            if(selected<count)kind=join();
+            else {strcpy(dest,folder);kind=1;}
             if(kind<0){message=" Path too long";}
             else {
                 id=gb_raw_resolve(dest);
-                if(id<0)message=" File changed";
+                if(id<0)message=" Entry changed";
+                else if(action){strcpy(out,dest);ui_end();return GBUI_MANAGE;}
                 else {
                     /* Revalidate by name, not a potentially reused record ID. */
-                    k=dir_next(id,0,next_name);
+                    k=dir_next(id,0,names[0]);
                     if(kind && k!=-2){strcpy(folder,dest);page=0;}
                     else if(!kind && k==-2){strcpy(out,dest);ui_end();return 0;}
                     else message=" Entry changed";
@@ -107,3 +113,5 @@ int ui_pick(const char *start,char *out){
         listing();
     }
 }
+
+int gbui_browse(const char *start,char *out){return gbui_pick_core(start,out,1);}

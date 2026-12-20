@@ -60,12 +60,14 @@ The raw save image is 131,072 bytes, with no emulator-specific header or trailer
 | 1D09–1D0F | BD09–BD0F | 7 | Reserved |
 | 1D10–1DCF | BD10–BDCF | 192 | Three history pointers per legacy ROM/VFS ID |
 | 1DD0–1DD5 | BDD0–BDD5 | 6 | Factory directory binding record ID + 1 (zero = none) |
-| 1DD6–1DFF | BDD6–BDFF | 42 | Reserved |
+| 1DD6–1DFE | BDD6–BDFE | 41 | Overlay flag spill (indices 127..167; unused entries reserved) |
+| 1DFF | BDFF | 1 | Reserved geometry probe |
 | 1E00–1E05 | BE00–BE05 | 6 | Publication body and shared redo marker |
 | 1E06–1EF8 | BE06–BEF8 | 243 | Shared redo body (A6 replacement, A7 publication, A8 namespace, A9 cover, AA inline, AB block delta, AC allocation/link, AD/AE cover stage/discard; marker at BE05) |
 | 1EF9–1EFF | BEF9–BEFF | 7 | Reserved |
 | 1F00–1F7F | BF00–BF7F | 128 | Active and staged cover pointers |
-| 1F80–1FFF | BF80–BFFF | 128 | Ordinary factory visibility/restore flags (unused entries reserved; BFFF probe) |
+| 1F80–1FFE | BF80–BFFE | 127 | Ordinary factory visibility/restore flags (indices 0..126) |
+| 1FFF | BFFF | 1 | Reserved geometry probe |
 | 2000–1FFFF | A000–BFFF, banks 1–15 | 122,880 | 240 physical data blocks |
 
 Reserved bytes must not be interpreted as free file space. Some reset routines clear reserved portions of the metadata bank.
@@ -314,7 +316,7 @@ The following release implements [ordinary namespace lifecycle](OVERLAY-LIFECYCL
 
 ## 0.7.2.2 ordinary overlay lifecycle
 
-Factory-backed ordinary paths are writable through copy-up: read-only opens still refer to immutable bytes, while writable-open mode 0 preserves the current bytes and mode 1 creates an empty inline shadow. An existing SRAM file keeps its identity on atomic truncate. Factory-only unlink needs no writable record: flags indexed at BF80+(factory ID - 112) allow 0 default visibility, 1 hidden, 2 force original (ignore legacy active cover), 3 stable directory binding. A shadow may override the mask; deleting that shadow again hides the factory file. /rom ignores all masks, covers and bindings. Generated virtual nodes remain protected.
+Factory-backed ordinary paths are writable through copy-up: read-only opens still refer to immutable bytes, while writable-open mode 0 preserves the current bytes and mode 1 creates an empty inline shadow. An existing SRAM file keeps its identity on atomic truncate. Factory-only unlink needs no writable record: flags indexed at BF80+(factory ID - 112) for indices 0..126, and BDD6+(factory ID - 239) from index 127 onward allow 0 default visibility, 1 hidden, 2 force original (ignore legacy active cover), 3 stable directory binding. A shadow may override the mask; deleting that shadow again hides the factory file. /rom ignores all masks, covers and bindings. Generated virtual nodes remain protected.
 
 For the six ordinary factory directories, BDD0–BDD5 hold binding record ID + 1. A type-2 binding record stores the original directory identity at byte 12; normal user directories keep byte 12 zero. Binding records are omitted from the ordinary SRAM enumeration; the canonical factory ID appears under the replacement name. Child parent IDs and active CWD therefore do not change on rename. Directory restore removes the binding, refusing collisions with the original name. Rmdir requires an empty effective directory and rejects conflicting active CWDs and groups.
 

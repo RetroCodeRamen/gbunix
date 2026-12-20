@@ -1,0 +1,510 @@
+{
+  "0.7.3": {
+    "raw": {
+      "inline append": {
+        "instructions": 2012,
+        "snapshot_written": 0,
+        "snapshot_read": 0,
+        "wram_map_writes": 0,
+        "peak_stack_bytes": 8,
+        "sram_byte_stores": 101,
+        "sram_bank_writes": 0,
+        "rom_bank_writes": 0
+      },
+      "promotion": {
+        "instructions": 1802,
+        "snapshot_written": 0,
+        "snapshot_read": 0,
+        "wram_map_writes": 0,
+        "peak_stack_bytes": 10,
+        "sram_byte_stores": 63,
+        "sram_bank_writes": 5,
+        "rom_bank_writes": 0
+      },
+      "new 255-byte file": {
+        "instructions": 5565,
+        "snapshot_written": 0,
+        "snapshot_read": 0,
+        "wram_map_writes": 0,
+        "peak_stack_bytes": 10,
+        "sram_byte_stores": 270,
+        "sram_bank_writes": 5,
+        "rom_bank_writes": 0
+      },
+      "single byte overwrite": {
+        "instructions": 12225,
+        "snapshot_written": 0,
+        "snapshot_read": 0,
+        "wram_map_writes": 0,
+        "peak_stack_bytes": 12,
+        "sram_byte_stores": 16,
+        "sram_bank_writes": 6,
+        "rom_bank_writes": 4
+      },
+      "224-byte overwrite": {
+        "instructions": 16462,
+        "snapshot_written": 0,
+        "snapshot_read": 0,
+        "wram_map_writes": 0,
+        "peak_stack_bytes": 12,
+        "sram_byte_stores": 462,
+        "sram_bank_writes": 6,
+        "rom_bank_writes": 4
+      },
+      "255-byte overwrite": {
+        "instructions": 21366,
+        "snapshot_written": 0,
+        "snapshot_read": 0,
+        "wram_map_writes": 0,
+        "peak_stack_bytes": 12,
+        "sram_byte_stores": 538,
+        "sram_bank_writes": 8,
+        "rom_bank_writes": 8
+      },
+      "in-block extension": {
+        "instructions": 6659,
+        "snapshot_written": 0,
+        "snapshot_read": 0,
+        "wram_map_writes": 0,
+        "peak_stack_bytes": 12,
+        "sram_byte_stores": 36,
+        "sram_bank_writes": 6,
+        "rom_bank_writes": 4
+      },
+      "new tail": {
+        "instructions": 13374,
+        "snapshot_written": 0,
+        "snapshot_read": 0,
+        "wram_map_writes": 0,
+        "peak_stack_bytes": 12,
+        "sram_byte_stores": 271,
+        "sram_bank_writes": 14,
+        "rom_bank_writes": 0
+      },
+      "cross-block extension": {
+        "instructions": 17584,
+        "snapshot_written": 0,
+        "snapshot_read": 0,
+        "wram_map_writes": 0,
+        "peak_stack_bytes": 12,
+        "sram_byte_stores": 299,
+        "sram_bank_writes": 12,
+        "rom_bank_writes": 4
+      },
+      "cross-block overwrite": {
+        "instructions": 27286,
+        "snapshot_written": 0,
+        "snapshot_read": 0,
+        "wram_map_writes": 0,
+        "peak_stack_bytes": 12,
+        "sram_byte_stores": 552,
+        "sram_bank_writes": 14,
+        "rom_bank_writes": 12
+      }
+    },
+    "shell": {
+      "echo x >>promote": {
+        "instructions": 106831,
+        "snapshot_written": 86,
+        "snapshot_read": 86,
+        "wram_map_writes": 24,
+        "peak_stack_bytes": 72,
+        "sram_byte_stores": 79,
+        "sram_bank_writes": 11,
+        "rom_bank_writes": 304,
+        "frames": [
+          16,
+          16,
+          16
+        ],
+        "sampled_stack_peak_bytes": [
+          72,
+          72,
+          70
+        ],
+        "storage_timer_irqs": [],
+        "median_frames": 16
+      },
+      "echo abcdef >>tail": {
+        "instructions": 169612,
+        "snapshot_written": 86,
+        "snapshot_read": 86,
+        "wram_map_writes": 24,
+        "peak_stack_bytes": 72,
+        "sram_byte_stores": 113,
+        "sram_bank_writes": 62,
+        "rom_bank_writes": 324,
+        "frames": [
+          23,
+          23,
+          23
+        ],
+        "sampled_stack_peak_bytes": [
+          72,
+          72,
+          70
+        ],
+        "storage_timer_irqs": [],
+        "median_frames": 23
+      },
+      "echo more >>full": {
+        "instructions": 122092,
+        "snapshot_written": 86,
+        "snapshot_read": 86,
+        "wram_map_writes": 24,
+        "peak_stack_bytes": 72,
+        "sram_byte_stores": 81,
+        "sram_bank_writes": 58,
+        "rom_bank_writes": 316,
+        "frames": [
+          18,
+          18,
+          18
+        ],
+        "sampled_stack_peak_bytes": [
+          72,
+          72,
+          70
+        ],
+        "storage_timer_irqs": [],
+        "median_frames": 18
+      },
+      "cat src >dest": {
+        "instructions": 249525,
+        "snapshot_written": 86,
+        "snapshot_read": 86,
+        "wram_map_writes": 24,
+        "peak_stack_bytes": 72,
+        "sram_byte_stores": 1306,
+        "sram_bank_writes": 133,
+        "rom_bank_writes": 372,
+        "frames": [
+          31,
+          31,
+          31
+        ],
+        "sampled_stack_peak_bytes": [
+          72,
+          72,
+          70
+        ],
+        "storage_timer_irqs": [],
+        "median_frames": 31
+      }
+    },
+    "covers": {
+      "replace stage": {
+        "instructions": 46284,
+        "snapshot_written": 0,
+        "snapshot_read": 0,
+        "wram_map_writes": 0,
+        "peak_stack_bytes": 18,
+        "sram_byte_stores": 634,
+        "sram_bank_writes": 36,
+        "rom_bank_writes": 8
+      },
+      "discard stage": {
+        "instructions": 10607,
+        "snapshot_written": 0,
+        "snapshot_read": 0,
+        "wram_map_writes": 0,
+        "peak_stack_bytes": 18,
+        "sram_byte_stores": 17,
+        "sram_bank_writes": 4,
+        "rom_bank_writes": 4
+      },
+      "stage again": {
+        "instructions": 46178,
+        "snapshot_written": 0,
+        "snapshot_read": 0,
+        "wram_map_writes": 0,
+        "peak_stack_bytes": 18,
+        "sram_byte_stores": 633,
+        "sram_bank_writes": 34,
+        "rom_bank_writes": 8
+      },
+      "activate": {
+        "instructions": 27021,
+        "snapshot_written": 0,
+        "snapshot_read": 0,
+        "wram_map_writes": 0,
+        "peak_stack_bytes": 18,
+        "sram_byte_stores": 15,
+        "sram_bank_writes": 12,
+        "rom_bank_writes": 8
+      },
+      "open and read cover": {
+        "instructions": 28748,
+        "snapshot_written": 0,
+        "snapshot_read": 0,
+        "wram_map_writes": 0,
+        "peak_stack_bytes": 14,
+        "sram_byte_stores": 0,
+        "sram_bank_writes": 16,
+        "rom_bank_writes": 4
+      }
+    }
+  },
+  "0.7.4": {
+    "raw": {
+      "inline append": {
+        "instructions": 2012,
+        "snapshot_written": 0,
+        "snapshot_read": 0,
+        "wram_map_writes": 0,
+        "peak_stack_bytes": 8,
+        "sram_byte_stores": 101,
+        "sram_bank_writes": 0,
+        "rom_bank_writes": 0
+      },
+      "promotion": {
+        "instructions": 1802,
+        "snapshot_written": 0,
+        "snapshot_read": 0,
+        "wram_map_writes": 0,
+        "peak_stack_bytes": 10,
+        "sram_byte_stores": 63,
+        "sram_bank_writes": 5,
+        "rom_bank_writes": 0
+      },
+      "new 255-byte file": {
+        "instructions": 5565,
+        "snapshot_written": 0,
+        "snapshot_read": 0,
+        "wram_map_writes": 0,
+        "peak_stack_bytes": 10,
+        "sram_byte_stores": 270,
+        "sram_bank_writes": 5,
+        "rom_bank_writes": 0
+      },
+      "single byte overwrite": {
+        "instructions": 12225,
+        "snapshot_written": 0,
+        "snapshot_read": 0,
+        "wram_map_writes": 0,
+        "peak_stack_bytes": 12,
+        "sram_byte_stores": 16,
+        "sram_bank_writes": 6,
+        "rom_bank_writes": 4
+      },
+      "224-byte overwrite": {
+        "instructions": 16462,
+        "snapshot_written": 0,
+        "snapshot_read": 0,
+        "wram_map_writes": 0,
+        "peak_stack_bytes": 12,
+        "sram_byte_stores": 462,
+        "sram_bank_writes": 6,
+        "rom_bank_writes": 4
+      },
+      "255-byte overwrite": {
+        "instructions": 21366,
+        "snapshot_written": 0,
+        "snapshot_read": 0,
+        "wram_map_writes": 0,
+        "peak_stack_bytes": 12,
+        "sram_byte_stores": 538,
+        "sram_bank_writes": 8,
+        "rom_bank_writes": 8
+      },
+      "in-block extension": {
+        "instructions": 6659,
+        "snapshot_written": 0,
+        "snapshot_read": 0,
+        "wram_map_writes": 0,
+        "peak_stack_bytes": 12,
+        "sram_byte_stores": 36,
+        "sram_bank_writes": 6,
+        "rom_bank_writes": 4
+      },
+      "new tail": {
+        "instructions": 13374,
+        "snapshot_written": 0,
+        "snapshot_read": 0,
+        "wram_map_writes": 0,
+        "peak_stack_bytes": 12,
+        "sram_byte_stores": 271,
+        "sram_bank_writes": 14,
+        "rom_bank_writes": 0
+      },
+      "cross-block extension": {
+        "instructions": 17584,
+        "snapshot_written": 0,
+        "snapshot_read": 0,
+        "wram_map_writes": 0,
+        "peak_stack_bytes": 12,
+        "sram_byte_stores": 299,
+        "sram_bank_writes": 12,
+        "rom_bank_writes": 4
+      },
+      "cross-block overwrite": {
+        "instructions": 27286,
+        "snapshot_written": 0,
+        "snapshot_read": 0,
+        "wram_map_writes": 0,
+        "peak_stack_bytes": 12,
+        "sram_byte_stores": 552,
+        "sram_bank_writes": 14,
+        "rom_bank_writes": 12
+      }
+    },
+    "shell": {
+      "echo x >>promote": {
+        "instructions": 106851,
+        "snapshot_written": 86,
+        "snapshot_read": 86,
+        "wram_map_writes": 24,
+        "peak_stack_bytes": 72,
+        "sram_byte_stores": 79,
+        "sram_bank_writes": 11,
+        "rom_bank_writes": 304,
+        "frames": [
+          16,
+          16,
+          16
+        ],
+        "sampled_stack_peak_bytes": [
+          72,
+          72,
+          68
+        ],
+        "storage_timer_irqs": [
+          0,
+          0,
+          0
+        ],
+        "median_frames": 16
+      },
+      "echo abcdef >>tail": {
+        "instructions": 169632,
+        "snapshot_written": 86,
+        "snapshot_read": 86,
+        "wram_map_writes": 24,
+        "peak_stack_bytes": 72,
+        "sram_byte_stores": 113,
+        "sram_bank_writes": 62,
+        "rom_bank_writes": 324,
+        "frames": [
+          23,
+          23,
+          23
+        ],
+        "sampled_stack_peak_bytes": [
+          72,
+          72,
+          68
+        ],
+        "storage_timer_irqs": [
+          3,
+          2,
+          2
+        ],
+        "median_frames": 23
+      },
+      "echo more >>full": {
+        "instructions": 122112,
+        "snapshot_written": 86,
+        "snapshot_read": 86,
+        "wram_map_writes": 24,
+        "peak_stack_bytes": 72,
+        "sram_byte_stores": 81,
+        "sram_bank_writes": 58,
+        "rom_bank_writes": 316,
+        "frames": [
+          18,
+          18,
+          18
+        ],
+        "sampled_stack_peak_bytes": [
+          72,
+          72,
+          68
+        ],
+        "storage_timer_irqs": [
+          0,
+          0,
+          0
+        ],
+        "median_frames": 18
+      },
+      "cat src >dest": {
+        "instructions": 249543,
+        "snapshot_written": 86,
+        "snapshot_read": 86,
+        "wram_map_writes": 24,
+        "peak_stack_bytes": 72,
+        "sram_byte_stores": 1306,
+        "sram_bank_writes": 133,
+        "rom_bank_writes": 372,
+        "frames": [
+          31,
+          31,
+          31
+        ],
+        "sampled_stack_peak_bytes": [
+          72,
+          72,
+          68
+        ],
+        "storage_timer_irqs": [
+          1,
+          3,
+          4
+        ],
+        "median_frames": 31
+      }
+    },
+    "covers": {
+      "replace stage": {
+        "instructions": 46292,
+        "snapshot_written": 0,
+        "snapshot_read": 0,
+        "wram_map_writes": 0,
+        "peak_stack_bytes": 18,
+        "sram_byte_stores": 634,
+        "sram_bank_writes": 36,
+        "rom_bank_writes": 8
+      },
+      "discard stage": {
+        "instructions": 10615,
+        "snapshot_written": 0,
+        "snapshot_read": 0,
+        "wram_map_writes": 0,
+        "peak_stack_bytes": 18,
+        "sram_byte_stores": 17,
+        "sram_bank_writes": 4,
+        "rom_bank_writes": 4
+      },
+      "stage again": {
+        "instructions": 46186,
+        "snapshot_written": 0,
+        "snapshot_read": 0,
+        "wram_map_writes": 0,
+        "peak_stack_bytes": 18,
+        "sram_byte_stores": 633,
+        "sram_bank_writes": 34,
+        "rom_bank_writes": 8
+      },
+      "activate": {
+        "instructions": 27031,
+        "snapshot_written": 0,
+        "snapshot_read": 0,
+        "wram_map_writes": 0,
+        "peak_stack_bytes": 18,
+        "sram_byte_stores": 15,
+        "sram_bank_writes": 12,
+        "rom_bank_writes": 8
+      },
+      "open and read cover": {
+        "instructions": 28754,
+        "snapshot_written": 0,
+        "snapshot_read": 0,
+        "wram_map_writes": 0,
+        "peak_stack_bytes": 14,
+        "sram_byte_stores": 0,
+        "sram_bank_writes": 16,
+        "rom_bank_writes": 4
+      }
+    }
+  }
+}

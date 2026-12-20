@@ -1,15 +1,16 @@
-#include "ui.h"
-/* Bounded one-button full-screen notice. A only works on the button. */
+#include "gbui.h"
+/* Compact standalone acknowledgement: simpler than the two-button modal
+ * so cramped applications need not link the complete dialog renderer. */
 int ui_notice(const char *title,const char *message){
     int k;
-    gfx_u8 n;
+    gfx_u8 row;
     if(ui_start())return -1;
-    for(n=0;n<18;n++)ui_label(n,0,20,"",0);
-    ui_label(0,0,20,title,1);
-    ui_label(7,0,20,message,0);
+    gbui_window(title);
+    for(row=1;row<18;row++)ui_label(row,0,20,"",0);
+    ui_label(5,1,18," Notice",1);
+    ui_label(7,1,18,message,0);
     ui_button(10,6,8,"   OK",1);
-    do {k=ui_poll();}while(k>=0 && !(k&GB_POINTER_SECONDARY) &&
-                         !((k&GB_POINTER_PRIMARY)&&ui_hit(10,6,8,1)));
-    ui_end();
-    return k<0?-1:0;
+    do{k=ui_poll();}while(k>=0&&!(k&GB_POINTER_SECONDARY)&&
+       !((k&GB_POINTER_PRIMARY)&&ui_hit(10,6,8,1)));
+    ui_end();return k<0?-1:0;
 }

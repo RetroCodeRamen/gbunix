@@ -1,9 +1,10 @@
 /* A native 16x16, four-tone icon editor. Preserve the last committed image
  * for conditional replacement. A malformed or unreadable file is read-only. */
 #include "gfx.h"
+#include "shell_args.h"
 #include <unistd.h>
 #include <string.h>
-#define PATH "/home/paint.gfx"
+static char path[38]="/home/paint.gfx";
 #define SIZE 68
 #define BITMAP (file+4)
 static gfx_u8 file[SIZE],original[SIZE+1],tile[16],x=7,y=7,ink;
@@ -13,12 +14,12 @@ static const gfx_u8 preview[]={8,9,10,11};
 
 static int load(void){
     int fd,n;
-    if(gb_raw_resolve(PATH)<0){
+    if(gb_raw_resolve(path)<0){
         memcpy(file,"GBP1",4);
         memset(BITMAP,255,64);
         return 0;
     }
-    fd=gb_raw_open(PATH);
+    fd=gb_raw_open(path);
     if(fd<0)return -1;
     n=gb_raw_read(fd,original,SIZE+1);
     gb_raw_close(fd);
@@ -76,6 +77,8 @@ static void draw(void){
 }
 int main(void){
     int key;
+    const char *arg=shell_args();
+    if(*arg){if(*arg!='/'||strlen(arg)>37)return 2;strcpy(path,arg);}
     if(load()){
         gb_puts("Cannot open art\n");return 2;
     }
@@ -89,7 +92,7 @@ int main(void){
             key=gb_key();
             if(key&GB_B)break;
             if(key&GB_A){
-                if(gb_replace_if(PATH,file,SIZE,original,expected)==0)break;
+                if(gb_replace_if(path,file,SIZE,original,expected)==0)break;
                 footer("Save failed! ST Menu",5);
                 continue;
             }

@@ -10,7 +10,7 @@ from tests.test_slice import abi
 for profile,size,cap in [('',131072,0),('-32k',32768,49)]:
     s=bytearray(seed(b'O'*515));s[6]=cap
     # Initialize monitor UI through instruction harness; keep actual capacity marker.
-    c=Trace(bytearray(s));c.rom=Path('dist/gbunix-0.7.3'+profile+'.gbc').read_bytes();c.m[:32768]=c.rom[:32768]
+    c=Trace(bytearray(s));c.rom=Path('dist/gbunix-0.7.4'+profile+'.gbc').read_bytes();c.m[:32768]=c.rom[:32768]
     c.boot();c.trace=[];assert c.command('patch stage '+PATH+' new')=='Patch staged.'
     rid,_=abi(c,6,path=PATH);ptr=0x1f00+2*(rid-112)
     at=c.trace.index((MARK,0xad))

@@ -1,0 +1,219 @@
+{
+  "0.7.2.5": {
+    "desk": {
+      "gbx_bytes": 4021,
+      "code_bytes": 3951,
+      "static_data_bytes": 68,
+      "high_water_bytes": 4084,
+      "bytes_free_at_bank_tail": 12,
+      "areas": {
+        "_CODE": [
+          "0xd040",
+          3951
+        ],
+        "_DATA": [
+          "0xdfb0",
+          68
+        ]
+      }
+    }
+  },
+  "0.7.3": {
+    "desk": {
+      "gbx_bytes": 3801,
+      "code_bytes": 3731,
+      "static_data_bytes": 55,
+      "high_water_bytes": 3863,
+      "bytes_free_at_bank_tail": 233,
+      "areas": {
+        "_CODE": [
+          "0xd040",
+          3731
+        ],
+        "_DATA": [
+          "0xdee0",
+          55
+        ]
+      }
+    },
+    "files": {
+      "gbx_bytes": 3395,
+      "code_bytes": 3323,
+      "static_data_bytes": 373,
+      "high_water_bytes": 3765,
+      "bytes_free_at_bank_tail": 331,
+      "areas": {
+        "_CODE": [
+          "0xd040",
+          3323
+        ],
+        "_DATA": [
+          "0xdd40",
+          373
+        ]
+      }
+    },
+    "fileview": {
+      "gbx_bytes": 1972,
+      "code_bytes": 1900,
+      "static_data_bytes": 275,
+      "high_water_bytes": 2243,
+      "bytes_free_at_bank_tail": 1853,
+      "areas": {
+        "_CODE": [
+          "0xd040",
+          1900
+        ],
+        "_DATA": [
+          "0xd7b0",
+          275
+        ]
+      }
+    }
+  },
+  "0.7.4": {
+    "desk": {
+      "gbx_bytes": 3801,
+      "code_bytes": 3731,
+      "static_data_bytes": 55,
+      "high_water_bytes": 3863,
+      "bytes_free_at_bank_tail": 233,
+      "areas": {
+        "_CODE": [
+          "0xd040",
+          3731
+        ],
+        "_DATA": [
+          "0xdee0",
+          55
+        ]
+      }
+    },
+    "files": {
+      "gbx_bytes": 3703,
+      "code_bytes": 3631,
+      "static_data_bytes": 323,
+      "high_water_bytes": 4019,
+      "bytes_free_at_bank_tail": 77,
+      "areas": {
+        "_CODE": [
+          "0xd040",
+          3631
+        ],
+        "_DATA": [
+          "0xde70",
+          323
+        ]
+      }
+    },
+    "fileview": {
+      "gbx_bytes": 2340,
+      "code_bytes": 2268,
+      "static_data_bytes": 275,
+      "high_water_bytes": 2611,
+      "bytes_free_at_bank_tail": 1485,
+      "areas": {
+        "_CODE": [
+          "0xd040",
+          2268
+        ],
+        "_DATA": [
+          "0xd920",
+          275
+        ]
+      }
+    },
+    "fileops": {
+      "gbx_bytes": 3633,
+      "code_bytes": 3324,
+      "static_data_bytes": 233,
+      "high_water_bytes": 3660,
+      "bytes_free_at_bank_tail": 436,
+      "areas": {
+        "_CODE": [
+          "0xd040",
+          3324
+        ],
+        "_DATA": [
+          "0xdd40",
+          198
+        ],
+        "_INITIALIZED": [
+          "0xde06",
+          35
+        ],
+        "_INITIALIZER": [
+          "0xde29",
+          35
+        ]
+      }
+    },
+    "filecopy": {
+      "gbx_bytes": 2718,
+      "code_bytes": 2646,
+      "static_data_bytes": 338,
+      "high_water_bytes": 3058,
+      "bytes_free_at_bank_tail": 1038,
+      "areas": {
+        "_CODE": [
+          "0xd040",
+          2646
+        ],
+        "_DATA": [
+          "0xdaa0",
+          338
+        ]
+      }
+    },
+    "guidemo": {
+      "gbx_bytes": 2190,
+      "code_bytes": 2005,
+      "static_data_bytes": 106,
+      "high_water_bytes": 2198,
+      "bytes_free_at_bank_tail": 1898,
+      "areas": {
+        "_CODE": [
+          "0xd040",
+          2005
+        ],
+        "_DATA": [
+          "0xd820",
+          94
+        ],
+        "_INITIALIZED": [
+          "0xd87e",
+          12
+        ],
+        "_INITIALIZER": [
+          "0xd88a",
+          12
+        ]
+      }
+    },
+    "paint": {
+      "gbx_bytes": 2628,
+      "code_bytes": 2276,
+      "static_data_bytes": 268,
+      "high_water_bytes": 2662,
+      "bytes_free_at_bank_tail": 1434,
+      "areas": {
+        "_CODE": [
+          "0xd040",
+          2276
+        ],
+        "_DATA": [
+          "0xd930",
+          226
+        ],
+        "_INITIALIZED": [
+          "0xda12",
+          42
+        ],
+        "_INITIALIZER": [
+          "0xda3c",
+          42
+        ]
+      }
+    }
+  }
+}

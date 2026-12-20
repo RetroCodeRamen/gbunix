@@ -1,0 +1,278 @@
+{
+  "0.7.3": {
+    "open_programs": {
+      "instructions": 126869,
+      "snapshot_written": 33,
+      "snapshot_read": 0,
+      "wram_map_writes": 7,
+      "peak_stack_bytes": 72,
+      "frames": [
+        19,
+        19,
+        19
+      ],
+      "sampled_session_peak": [
+        74,
+        74,
+        74
+      ]
+    },
+    "next_page": {
+      "instructions": 58090,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 72,
+      "frames": [
+        9,
+        9,
+        9
+      ],
+      "sampled_session_peak": [
+        74,
+        74,
+        74
+      ]
+    },
+    "return_desk": {
+      "instructions": 52104,
+      "snapshot_written": 0,
+      "snapshot_read": 33,
+      "wram_map_writes": 4,
+      "peak_stack_bytes": 53,
+      "frames": [
+        11,
+        11,
+        11
+      ],
+      "sampled_session_peak": [
+        74,
+        74,
+        74
+      ]
+    },
+    "select_file": {
+      "instructions": 5533,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 59,
+      "frames": [
+        2,
+        2,
+        2
+      ],
+      "sampled_session_peak": [
+        74,
+        74,
+        74
+      ]
+    },
+    "open_preview": {
+      "instructions": 94616,
+      "snapshot_written": 33,
+      "snapshot_read": 0,
+      "wram_map_writes": 7,
+      "peak_stack_bytes": 67,
+      "frames": [
+        14,
+        14,
+        14
+      ],
+      "sampled_session_peak": [
+        74,
+        74,
+        74
+      ]
+    },
+    "return_files": {
+      "instructions": 65832,
+      "snapshot_written": 0,
+      "snapshot_read": 33,
+      "wram_map_writes": 4,
+      "peak_stack_bytes": 72,
+      "frames": [
+        11,
+        11,
+        11
+      ],
+      "sampled_session_peak": [
+        76,
+        76,
+        76
+      ]
+    }
+  },
+  "0.7.4": {
+    "open_programs": {
+      "instructions": 130476,
+      "snapshot_written": 33,
+      "snapshot_read": 0,
+      "wram_map_writes": 7,
+      "peak_stack_bytes": 81,
+      "frames": [
+        19,
+        19,
+        19
+      ],
+      "sampled_session_peak": [
+        83,
+        83,
+        83
+      ]
+    },
+    "next_page": {
+      "instructions": 57967,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 81,
+      "frames": [
+        9,
+        9,
+        9
+      ],
+      "sampled_session_peak": [
+        83,
+        83,
+        83
+      ]
+    },
+    "return_desk": {
+      "instructions": 52139,
+      "snapshot_written": 0,
+      "snapshot_read": 33,
+      "wram_map_writes": 4,
+      "peak_stack_bytes": 53,
+      "frames": [
+        11,
+        11,
+        11
+      ],
+      "sampled_session_peak": [
+        83,
+        83,
+        83
+      ]
+    },
+    "select_file": {
+      "instructions": 5582,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 68,
+      "frames": [
+        2,
+        2,
+        2
+      ],
+      "sampled_session_peak": [
+        83,
+        83,
+        83
+      ]
+    },
+    "open_preview": {
+      "instructions": 99219,
+      "snapshot_written": 34,
+      "snapshot_read": 0,
+      "wram_map_writes": 7,
+      "peak_stack_bytes": 68,
+      "frames": [
+        15,
+        15,
+        15
+      ],
+      "sampled_session_peak": [
+        83,
+        83,
+        83
+      ]
+    },
+    "return_files": {
+      "instructions": 65522,
+      "snapshot_written": 0,
+      "snapshot_read": 34,
+      "wram_map_writes": 4,
+      "peak_stack_bytes": 81,
+      "frames": [
+        11,
+        11,
+        11
+      ],
+      "sampled_session_peak": [
+        83,
+        83,
+        83
+      ]
+    },
+    "open_file_tools": {
+      "instructions": 127710,
+      "snapshot_written": 34,
+      "snapshot_read": 0,
+      "wram_map_writes": 7,
+      "peak_stack_bytes": 73,
+      "frames": [
+        19,
+        19,
+        19
+      ],
+      "sampled_session_peak": [
+        83,
+        83,
+        83
+      ]
+    },
+    "open_delete_modal": {
+      "instructions": 14479,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 67,
+      "frames": [
+        4,
+        4,
+        4
+      ],
+      "sampled_session_peak": [
+        83,
+        83,
+        83
+      ]
+    },
+    "cancel_delete_modal": {
+      "instructions": 60289,
+      "snapshot_written": 0,
+      "snapshot_read": 0,
+      "wram_map_writes": 0,
+      "peak_stack_bytes": 73,
+      "frames": [
+        10,
+        10,
+        10
+      ],
+      "sampled_session_peak": [
+        83,
+        83,
+        83
+      ]
+    },
+    "return_from_tools": {
+      "instructions": 45048,
+      "snapshot_written": 0,
+      "snapshot_read": 34,
+      "wram_map_writes": 4,
+      "peak_stack_bytes": 81,
+      "frames": [
+        10,
+        10,
+        10
+      ],
+      "sampled_session_peak": [
+        85,
+        85,
+        85
+      ]
+    }
+  }
+}

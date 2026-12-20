@@ -8,7 +8,7 @@
 
 Part of [Retro Code Ramen](https://retrocodera.men/), my little workshop for technology from timelines that never quite happened.
 
-[Download the current alpha](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.7.3) · [User manual](docs/USER-MANUAL.md) · [Documentation](docs/README.md) · [Roadmap](docs/ROADMAP.md) · [Develop applications](c_sdk/README.md)
+[Download the current alpha](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.7.4) · [User manual](docs/USER-MANUAL.md) · [Documentation](docs/README.md) · [Roadmap](docs/ROADMAP.md) · [Develop applications](c_sdk/README.md)
 
 ## The little computer hiding inside the Game Boy
 
@@ -26,7 +26,7 @@ GB/UNIX boots to G-Shell. A desktop is one command away.
 
 ## What works today
 
-**Alpha 0.7.3** pivots to the native desktop: [Files, previews, reusable UI controls and file picker](docs/DESKTOP-0.7.3.md) run as independently compiled native applications. Type `desk` in G-Shell, choose Places, and click Home, Programs or Processes. Navigate folders, select Open to preview a file, and explicitly choose Edit or Run when available. D-pad controls the pointer; A clicks. B on the bare desktop does not exit: choose **System → Exit to shell**. The [unified input contract](docs/INPUT.md), [durable writes](docs/BLOCK-DURABILITY.md), [editable GBUFS overlays](docs/OVERLAY-LIFECYCLE.md), read-only /rom, in-cart component publication and deliberate factory reset remain intact. Kernel development remains open as we prioritize the desktop.
+**Alpha 0.7.4** introduces [GBUI, the native desktop toolkit](docs/GBUI.md): standardized full-screen windows, title bars, bounded menus, modal dialogs and unified text entry. Type desk in G-Shell, choose Places and Home. Files now offers Tools for creating files/folders, renaming, deleting and staged copying; preview offers Edit, Run or Paint as appropriate. Try guidemo for the independent toolkit example. D-pad moves the pointer; A clicks. Choose **System → Exit to shell** to leave Desk. Writable GBUFS overlays, original read-only /rom, in-cart component publication and deliberate factory reset remain intact. Kernel development remains open as desktop requirements justify it.
 
 G-Shell supports [scripts, native byte pipes and file redirection](docs/STREAMS.md). Try `echo hello | wc` on a new save. On the demo save try `sh demo.sh` or `sort repeat.txt | uniq > unique.txt`. See [benchmarks and tests](docs/STREAM-RESULTS.md).
 
@@ -34,7 +34,7 @@ G-Shell supports [scripts, native byte pipes and file redirection](docs/STREAMS.
 
 | Component | Current capabilities |
 | --- | --- |
-| Kernel and applications | Native system calls, GBX executable loader, banked code and data; 61 factory executables in ROM under /usr/bin. |
+| Kernel and applications | Native system calls, GBX executable loader, banked code and data; 64 factory executables in ROM under /usr/bin. |
 | Shell | Independent G-Shell native executable; verified native recovery plus the ROM repair monitor; local-first PATH lookup, joypad keyboard and 32-line per-command output buffer. |
 | Processes | Up to four cooperative task contexts, background jobs, timed sleep, blocking receive, parent/child relationships, foreground execution with arguments, exit status, terminal ownership handoff and byte-mailbox IPC. |
 | Storage | [GBUFS](docs/GBUFS.md), a hierarchical filesystem combining immutable ROM resources and writable SRAM; binary files, inline data, chained blocks and journaled file publication, replacement and bounded ordinary writes. |
@@ -48,12 +48,16 @@ The scheduler is cooperative, not preemptive. Native code is trusted and has no 
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/0.7.3/desk.png" alt="Desk with landscape and three app icons" width="320"><br>Desk</td>
-    <td align="center"><img src="docs/screenshots/0.7.3/paint.png" alt="Paint with a four-tone face and live preview" width="320"><br>Paint</td>
+    <td align="center"><img src="docs/screenshots/0.7.4/desk.png" alt="Desk with landscape and three app icons" width="320"><br>Desk</td>
+    <td align="center"><img src="docs/screenshots/0.7.4/paint.png" alt="Paint with a four-tone face and live preview" width="320"><br>Paint</td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/0.7.3/files.png" alt="Files graphical browser" width="320"><br>Files browser</td>
+    <td align="center"><img src="docs/screenshots/0.7.4/files.png" alt="Files graphical browser" width="320"><br>Files browser</td>
     <td align="center"><img src="docs/screenshots/0.7.1/gbtop.png" alt="GBTop process monitor" width="320"><br>GBTop process monitor</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/0.7.4/guidemo.png" alt="Native GBUI demo with modal message" width="320"><br>GBUI toolkit demo</td>
+    <td align="center"><img src="docs/screenshots/0.7.4/file-tools-modal.png" alt="File tools with delete confirmation" width="320"><br>File operations</td>
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/0.6.0/editor.png" alt="Native text editor" width="320"><br>Native editor</td>
@@ -61,7 +65,7 @@ The scheduler is cooperative, not preemptive. Native code is trusted and has no 
   </tr>
 </table>
 
-Actual 160 × 144 LCD frames captured in PyBoy from versions 0.6.0, 0.7.1 and 0.7.3. See the [full screenshot archive](docs/screenshots).
+Actual 160 × 144 LCD frames captured in PyBoy from versions 0.6.0, 0.7.1 and 0.7.4. See the [full screenshot archive](docs/screenshots).
 
 ## Run it
 
@@ -69,24 +73,27 @@ GB/UNIX targets the **Game Boy Color**, in CGB mode, with a non-rumble MBC5 cart
 
 | Download | When to use it |
 | --- | --- |
-| [Hardware kit](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.3/gbunix-0.7.3-hardware.zip) | Isolated 32 and 128 KiB test pairs, instructions and offline save reader. |
-| [Standard ROM](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.3/gbunix-0.7.3.gbc) | Default 128 KiB SRAM header; detects supported smaller mappings at boot. |
-| [32 KiB ROM](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.3/gbunix-0.7.3-32k.gbc) | Flashcarts that require a 32 KiB save header. |
-| [Desk GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.3/desk-0.7.3.gbx) | Desktop for the matching pointer-enabled kernel. |
-| [Files GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.3/files-0.7.3.gbx) | Graphical browser and picker; use with fileview. |
-| [File preview GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.3/fileview-0.7.3.gbx) | Native Files preview/action helper. |
-| [Paint GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.3/paint-0.7.3.gbx) | Native 16 × 16 icon editor. |
-| [Editor GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.3/edit-0.7.3.gbx) | Journaled text editor for this kernel. |
-| [Installer GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.3/install-0.7.3.gbx) | Validates a staged GBX and publishes it to the canonical path. |
-| [Recovery GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.3/recovery-0.7.3.gbx) | Compact factory recovery for this kernel; the trusted copy is already mounted in ROM. |
-| [G-Shell GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.3/gsh-0.7.3.gbx) | Use with the matching kernel and /usr/bin/sh. Older writable overlays can hide updated programs. |
-| [Script runner GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.3/sh-0.7.3.gbx) | Native script and pipeline runner. |
-| [GBTop GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.3/gbtop-0.7.3.gbx) | Native live monitor and launcher; requires the 30FC syscall. |
-| [Demo save](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.3/gbunix-0.7.3-demo.sav) | Optional sample files, for full 128 KiB geometry only. |
-| [All factory GBX executables](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.3/gbunix-0.7.3-gbx.zip) | 61 applications, each independently packaged. |
-| [SHA-256 checksums](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.3/gbunix-0.7.3-SHA256SUMS.txt) | Verify the downloaded release assets. |
+| [Hardware kit](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.4/gbunix-0.7.4-hardware.zip) | Isolated 32 and 128 KiB test pairs, instructions and offline save reader. |
+| [Standard ROM](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.4/gbunix-0.7.4.gbc) | Default 128 KiB SRAM header; detects supported smaller mappings at boot. |
+| [32 KiB ROM](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.4/gbunix-0.7.4-32k.gbc) | Flashcarts that require a 32 KiB save header. |
+| [Desk GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.4/desk-0.7.4.gbx) | Desktop for the matching pointer-enabled kernel. |
+| [Files GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.4/files-0.7.4.gbx) | Graphical browser; use with fileview, fileops and filecopy. |
+| [File preview GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.4/fileview-0.7.4.gbx) | Native Files preview/action helper. |
+| [File tools GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.4/fileops-0.7.4.gbx) | Native file management helper. |
+| [File copy GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.4/filecopy-0.7.4.gbx) | Native staged file copy helper. |
+| [GBUI demo GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.4/guidemo-0.7.4.gbx) | Standard window, menu and dialog example. |
+| [Paint GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.4/paint-0.7.4.gbx) | Native 16 × 16 icon editor. |
+| [Editor GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.4/edit-0.7.4.gbx) | Journaled text editor for this kernel. |
+| [Installer GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.4/install-0.7.4.gbx) | Validates a staged GBX and publishes it to the canonical path. |
+| [Recovery GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.4/recovery-0.7.4.gbx) | Compact factory recovery for this kernel; the trusted copy is already mounted in ROM. |
+| [G-Shell GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.4/gsh-0.7.4.gbx) | Use with the matching kernel and /usr/bin/sh. Older writable overlays can hide updated programs. |
+| [Script runner GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.4/sh-0.7.4.gbx) | Native script and pipeline runner. |
+| [GBTop GBX](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.4/gbtop-0.7.4.gbx) | Native live monitor and launcher; requires the 30FC syscall. |
+| [Demo save](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.4/gbunix-0.7.4-demo.sav) | Optional sample files, for full 128 KiB geometry only. |
+| [All factory GBX executables](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.4/gbunix-0.7.4-gbx.zip) | 64 applications, each independently packaged. |
+| [SHA-256 checksums](https://github.com/RetroCodeRamen/gbunix/releases/download/v0.7.4/gbunix-0.7.4-SHA256SUMS.txt) | Verify the downloaded release assets. |
 
-All factory programs are already in the ROM. A fresh save is enough to get started. To use the demo save in an emulator, close it and place a copy beside the standard ROM, renamed to match its battery-save naming convention (often gbunix-0.7.3.sav).
+All factory programs are already in the ROM. A fresh save is enough to get started. To use the demo save in an emulator, close it and place a copy beside the standard ROM, renamed to match its battery-save naming convention (often gbunix-0.7.4.sav).
 
 Back up existing saves. Use a fresh save for a different SRAM geometry and do not reuse old emulator save states. A mismatched signed filesystem is refused rather than silently reformatted.
 
@@ -97,7 +104,7 @@ G-Shell launches automatically. From the ROM recovery prompt, type `gsh` (or `/u
 The factory G-Shell is a flag-3 leader. Native install STAGE TARGET atomically replaces an existing component; /rom is the read-only original factory view. Install alternatives into /usr/local/bin and choose their explicit path in /etc/init.conf using the native editor or offline import. Default init follows the editable /usr/bin/gsh; choose shell=factory to bypass shadows. With a matching development save and the standalone release GBX:
 
 ```sh
-python3 -m tools.save_tool import old.sav gsh-0.7.3.gbx gsh new.sav --local-bin
+python3 -m tools.save_tool import old.sav gsh-0.7.4.gbx gsh new.sav --local-bin
 ```
 
 The import creates a new save and refuses to overwrite an existing output. The package needs the 0.6.5.7 console session ABI; installing it on an older kernel is unsupported.
@@ -191,7 +198,7 @@ From the repository root:
 
 ```sh
 python3 -m c_sdk.sdcc_build hello.c hello.gbx --sdcc /path/to/sdcc
-python3 -m tools.save_tool import dist/gbunix-0.7.3-demo.sav hello.gbx myhello new.sav --local-bin
+python3 -m tools.save_tool import dist/gbunix-0.7.4-demo.sav hello.gbx myhello new.sav --local-bin
 ```
 
 Close the emulator, install new.sav under the standard ROM's battery-save filename, then boot and run `myhello`. The program is native machine code loaded by the OS, with no kernel rebuild.

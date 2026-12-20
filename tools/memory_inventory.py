@@ -63,14 +63,14 @@ SDCC_PLAIN = {
     'gsh': 'sdcc/gsh.c', 'gbtop': 'sdcc/gbtop.c', 'topworker': 'sdcc/gbtop_worker.c',
     'diagdisk': 'sdcc/diagdisk.c', 'diagpeer': 'sdcc/diagpeer.c', 'diagfs': 'sdcc/diagfs.c',
     'diagsram': 'sdcc/diagsram.c', 'hwtest': 'sdcc/hwtest.c', 'storcheck': 'sdcc/storcheck.c',
-    'tracepool': 'sdcc/tracepool.c',
+    'tracepool': 'sdcc/tracepool.c', 'procdemo': 'sdcc/procdemo.c',
 }
 SDCC_ARGV = {
     'sdargs': 'sdcc/args.c', 'sdcp': 'sdcc/copy.c', 'sdwc': 'ports/wc.c', 'sdcmp': 'ports/cmp.c',
     'sum': 'sdcc/ports/sum.c', 'edit': 'sdcc/edit.c', 'sduniq': 'ports/uniq.c', 'install': 'sdcc/install.c',
 }
-LEADERS = {'gbtop', 'gsh', 'sh', 'desk', 'files', 'hwtest', 'storcheck'}
-SDCC_GROUP = {'procdemo': ('sdcc/proc_root.c', 'sdcc/proc_peer.c')}
+LEADERS = {'gbtop', 'gsh', 'sh', 'desk', 'files', 'hwtest', 'storcheck', 'procdemo'}
+SDCC_GROUP = {}
 CC_SUBSET = {p.stem: p for p in sorted([*(ROOT / 'c_sdk' / 'examples').glob('*.c'),
                                          *(ROOT / 'c_sdk' / 'ports').glob('*.c')])}
 CC_BANKED = {'cbank': ('banked_examples/main.c', 'banked_examples/second.c', 'banked_examples/third.c')}
@@ -726,7 +726,7 @@ def simulate(records, pool_banks=(1, 2, 3, 4, 5), seed=74, churn_ops=4000):
         'An extent never spans banks; no compaction of live extents; free extents coalesce per bank.',
         'Per-instance resident bytes = loaded high water (bridge+code+initialized+BSS; SDCC dead initializer shadow excluded) rounded to granularity.',
         'Images with unmeasured bump-heap demand are simulated with heap 0 and flagged; their true need may be larger.',
-        'Multi-bank images (fardemo, cbank) and the flag-2 procdemo pair are excluded from extent workloads (need cooperative multi-segment support).',
+        'Multi-bank images (fardemo, cbank) are excluded from extent workloads (need multi-segment extent support).',
         'Context storage is accounted separately (bank 6), not from this pool.',
         'Arithmetic over measured sizes only; no timing, SRAM traffic or hardware behaviour is implied.'],
         'unknown_heap_images': sorted(n for n, (_, known) in needs.items() if not known)}
@@ -995,16 +995,16 @@ def markdown_table(report):
 M0_LABEL = 'v0.7.4 local checkpoint (GBX 4 / GBUFS 10), apps/ and dist/ROM-MANIFEST.json'
 # The report that must match today's apps/; earlier ones are frozen baselines.
 # M2d rebuilt diagsram and storcheck (IME off around their raw SRAM mapper use).
-CURRENT_REPORT = 'memory-m2d-0.7.4.json'
+CURRENT_REPORT = 'memory-m2d1-0.7.4.json'
 BASELINE_REPORTS = ('memory-m0-0.7.4.json', 'memory-m1a-0.7.4.json', 'memory-m1b-0.7.4.json',
-                    'memory-m2c2-0.7.4.json')
+                    'memory-m2c2-0.7.4.json', 'memory-m2d-0.7.4.json')
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     p.add_argument('--sdcc', default='sdcc')
     p.add_argument('--out', type=Path, default=ROOT / 'docs' / 'benchmarks' / CURRENT_REPORT)
-    p.add_argument('--label', default='v0.7.4 V11 M2d (GBX 5 / GBUFS 10), apps/ and dist/ROM-MANIFEST.json')
+    p.add_argument('--label', default='v0.7.4 V11 M2d.1 (GBX 5 / GBUFS 10), apps/ and dist/ROM-MANIFEST.json')
     p.add_argument('--markdown', action='store_true', help='print the per-executable table')
     a = p.parse_args()
     report = inventory(a.sdcc, a.label)

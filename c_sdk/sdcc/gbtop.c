@@ -12,15 +12,17 @@ static unsigned int idle_prev,sum_prev,epoch;
 static unsigned char idle_share,sampled,mode=2,confirm;
 static int sel,top,self,confirmed,result=-99; /* -99: nothing run yet (spawn errors are -1..-4) */
 static char input[38];
+/* Narrow cell coordinates locally; the ABI bridge widens them once. */
+static void cell(unsigned char y,unsigned char x,unsigned char c){gb_cell(y,x,c);}
 static void text(unsigned char y,unsigned char x,const char *s){
-    while(*s && x<20)gb_cell(y,x++,(unsigned char)*s++);
+    while(*s && x<20)cell(y,x++,(unsigned char)*s++);
 }
 static void num(unsigned char y,unsigned char x,unsigned int n,unsigned char width){
     static const unsigned int divs[]={10000,1000,100,10,1};
     unsigned char i,d;
     for(i=0;i<5;i++){
         d=0;while(n>=divs[i]){n-=divs[i];d++;}
-        if(i>=5-width)gb_cell(y,x++,'0'+d);
+        if(i>=5-width)cell(y,x++,'0'+d);
     }
 }
 /* Exact floor(100*n/total), no 32-bit multiply or divide. Seven binary
@@ -98,10 +100,10 @@ static void row(struct slotview *r,unsigned char y){
     if(!pid)return;
     st=proc_info(pid,PROC_STATE);
     if(pid==sel){gb_rowcolor(y,2);c='>';}
-    gb_cell(y,0,c);num(y,1,pid,5);
+    cell(y,0,c);num(y,1,pid,5);
     /* Exited: Z owes its status to a parent, X has none (parentless job). */
-    gb_cell(y,7,!st && !proc_info(pid,PROC_PARENT)?'X':(unsigned)st<=6?state[st]:'?');
-    if(mode==2){num(y,9,r->share,3);gb_cell(y,12,37);}
+    cell(y,7,!st && !proc_info(pid,PROC_PARENT)?'X':(unsigned)st<=6?state[st]:'?');
+    if(mode==2){num(y,9,r->share,3);cell(y,12,37);}
     else num(y,9,proc_info(pid,mode==3?PROC_BYTES:mode?PROC_DISPATCHES:PROC_TICKS),5);
     text(y,15,r->name);
 }
@@ -126,19 +128,19 @@ static void showpath(void){
     unsigned char i;int c;
     for(i=0;i<37;++i){
         c=proc_namechar(sel,i);if(c<=0)break;
-        gb_cell(i<20?11:12,i<20?i:i-20,c);
+        cell(i<20?11:12,i<20?i:i-20,c);
     }
 }
 int main(void){
-    int key,p,i,j,free,leases,st;
+    int key,p,j,st;unsigned char i,free,leases;
     sel=self=getpid();top=1;
     if(self<1)return 2;
     for(;;){
         layout();sample();gb_clear();
         gb_rowcolor(0,1);gb_rowcolor(5,2);
         text(0,0,"GBTOP  PROCESSES");
-        text(1,0,"Idle");num(1,5,idle_share,3);gb_cell(1,8,37);
-        text(1,10,"Proc");num(1,15,proc_info(0,PROC_SYS_LIVE),2);gb_cell(1,17,'/');num(1,18,proc_info(0,PROC_SYS_CAPACITY),2);
+        text(1,0,"Idle");num(1,5,idle_share,3);cell(1,8,37);
+        text(1,10,"Proc");num(1,15,proc_info(0,PROC_SYS_LIVE),2);cell(1,17,'/');num(1,18,proc_info(0,PROC_SYS_CAPACITY),2);
         free=proc_info(0,PROC_SYS_FREE_BYTES)>>10;leases=0;
         for(i=0;i<8;++i){st=mem_info(i);if(st==MEM_WORKSPACE)++leases;}
         text(2,0,"Free KB:");num(2,8,free,2);text(2,11,"WS:");num(2,14,leases*4,2);
@@ -148,7 +150,7 @@ int main(void){
         text(4,0,"Owner ");
         for(i=0;i<8;++i){
             j=mem_info(MEM_BANK_OWNER+i);
-            gb_cell(4,6+i,(j==sel||i==proc_info(sel,PROC_BANK)&&i)?'*':j>0?'+':mem_info(i)==MEM_FREE?'-':'R');
+            cell(4,6+i,(j==sel||i==proc_info(sel,PROC_BANK)&&i)?'*':j>0?'+':mem_info(i)==MEM_FREE?'-':'R');
         }
         text(5,0,mode==2?"   PID S    %  NAME":(mode==3?"   PID S BYTES NAME":mode?"   PID S  TURN NAME":"   PID S  TICK NAME"));
         for(i=0;i<ROWS;++i)row(v+i,6+i);

@@ -110,3 +110,9 @@ No additional fixed WRAM or kernel syscall. File selection retains path, nine na
 ## GBUI 0.7.4
 
 All UI data remains in application banks: common window/menu/modal routines link only when referenced. The file copy stage uses a 128-byte buffer, and prompt uses a 38-byte private buffer. The existing four process slots, 256-byte stack reservation, no added fixed WRAM, and foreground canvas ownership are unchanged. The empty-directory guard reads bank-6 saved CWDs under DI and restores the caller mapping before filesystem mutation. See [GBUI](GBUI.md) and the [current report](RESOURCE-REPORT.json).
+
+### M2d.1: ordinary child bump allocation
+
+An ordinary relocatable native image can grow the high end of its own executable extent using raw sys_alloc. The allocator reserves and zeroes whole 16-byte granules, does not cross a neighbor or bank boundary, and updates the existing descriptor extent atomically. No live address moves. Admission checks reject compact and leader children, inactive processes, mismatched mappings and leased banks. Memory is reclaimed with the complete extent at process exit or kill. This is a bounded contiguous arena, not a malloc/free or cross-bank heap.
+
+The factory procdemo now uses runtime IPC between two relocatable instances, rather than a hardcoded PID pair. The independently compiled legacy pair remains a regression fixture. cbank and fardemo retain their fixed multi-bank calling convention; they cannot yet be admitted into a scheduled group. Multi-segment descriptors and a scheduler-safe far-call ABI are separate outstanding work.

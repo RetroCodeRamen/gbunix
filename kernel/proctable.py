@@ -62,6 +62,7 @@ STATES = (S_FREE, S_NEW, S_READY, S_RECV, S_WAIT, S_SLEEP, S_READ, S_WRITE, S_ST
 
 # FLAGS bits.
 F_USED, F_DYN, F_OWNED, F_FG = 1, 2, 4, 8
+F_HEAP = 16  # ordinary native image; may grow its pinned primary extent
 
 
 def context_capacity(hist=0):
@@ -183,7 +184,7 @@ def layout():
         'states': {'free': S_FREE, 'new': S_NEW, 'staged': S_STAGED, 'ready': S_READY, 'recv': S_RECV,
                    'wait_child': S_WAIT, 'sleep': S_SLEEP, 'pipe_read': S_READ,
                    'pipe_write': S_WRITE},
-        'flags': {'used': F_USED, 'dynamic': F_DYN, 'owned_exit': F_OWNED, 'foreground': F_FG},
+        'flags': {'used': F_USED, 'dynamic': F_DYN, 'owned_exit': F_OWNED, 'foreground': F_FG, 'heap': F_HEAP},
         'lease_bit': LEASE,
         'extent_granule_bytes': GRANULE,
         'extent_granules_per_bank': GRANULES,

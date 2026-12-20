@@ -1,0 +1,848 @@
+{
+  "started_utc": "2026-12-20T22:31:20.152187+00:00",
+  "results": {
+    "tests.test_043": {
+      "rc": 0,
+      "seconds": 19.52,
+      "tail": [
+        "PASS: 11 demo utility cases; deterministic C builds",
+        "PASS: initialized data, BSS, inconsistent linker metadata rejection",
+        "PASS: 24,592-byte cover, 49 blocks, far call to bank 6, reboot, factory restore and rollback"
+      ]
+    },
+    "tests.test_background": {
+      "rc": 0,
+      "seconds": 11.42,
+      "tail": [
+        "PASS: persistent background shell contexts, independent launch CWDs and file offsets, suppressed output, blocking workers, attached foreground app, exit/kill, mutation guard, reset recovery, stop and filesystem integrity."
+      ]
+    },
+    "tests.test_banked": {
+      "rc": 0,
+      "seconds": 6.84,
+      "tail": [
+        "PASS: nested far calls, bank 1 re-entry, terminal hooks from overlays, 24 KiB image, code-bank protection, malformed images, allocation cleanup, reset recovery."
+      ]
+    },
+    "tests.test_bankhooks": {
+      "rc": 0,
+      "seconds": 0.95,
+      "tail": [
+        "PASS: five zeroed data banks, page isolation and boundaries, exhaustion/free/reuse, fixed ABI calls, hook activation and rollback, native output, factory bypass, reset during hook and boot."
+      ]
+    },
+    "tests.test_blocking": {
+      "rc": 0,
+      "seconds": 19.8,
+      "tail": [
+        "PASS: blocking receive, message 255, waitpid (collected once), explicit wait edge (PROC_WAITPID), timed sleep, idle tick accounting, wake on send/exit, kill sleeping/blocked tasks, fresh PIDs on descriptor reuse, deadlock abort and shell recovery."
+      ]
+    },
+    "tests.test_blockredo": {
+      "rc": 0,
+      "seconds": 13.66,
+      "tail": [
+        "PASS 810 499 255 ['0xab', '0xab', '0xab'] 552 267 3",
+        "PASS 8010 8010 100 ['0xab', '0xac'] 184 62 2",
+        "PASS total [2370, 680, 15] (write cuts, replay cuts, full boots), full pool"
+      ]
+    },
+    "tests.test_blockredo_pyboy": {
+      "rc": 0,
+      "seconds": 2.7,
+      "tail": [
+        "pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency \"Pillow\".",
+        "pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency \"Pillow\". Screenshots disabled",
+        "PASS PyBoy 32768 0xac 504 504 four cuts"
+      ]
+    },
+    "tests.test_c": {
+      "rc": 0,
+      "seconds": 7.61,
+      "tail": [
+        "PASS: 9 independently compiled C GBX apps; 23 command cases; deterministic recompilation, arguments, file I/O and multi-block counts, binary roundtrip, heap allocation, status, cleanup, reboot, independent user C function, recursion rejection."
+      ]
+    },
+    "tests.test_cbank": {
+      "rc": 0,
+      "seconds": 0.72,
+      "tail": [
+        "PASS: independently compiled 3-bank C application, deterministic output, argv in primary, nested far call status, invalid bank rejection, filesystem read in bank 3, hooks from C banks, cleanup and overlay signature validation."
+      ]
+    },
+    "tests.test_chains": {
+      "rc": 0,
+      "seconds": 14.9,
+      "tail": [
+        "PASS: 8,286-byte binary chain, crossing banks, seek/overwrite/append, reboot, short-loader guards, recovery preserves chains, truncate with concurrent descriptors, partial writes/EOF, corruption rejection, legacy save refusal. Full 120,960-byte allocation across 240 blocks passed."
+      ]
+    },
+    "tests.test_compact": {
+      "rc": 0,
+      "seconds": 1.73,
+      "tail": [
+        "PASS: 64 stable IDs, handler and base checks, record boundaries, malformed pointers, cover reboot, 72 banked messages"
+      ]
+    },
+    "tests.test_console_readline": {
+      "rc": 0,
+      "seconds": 7.34,
+      "tail": [
+        "PASS: public line API blank/max-length input, bounded title, no overflow, no intermediate redraw, EOF, independent stdio stream."
+      ]
+    },
+    "tests.test_console_service": {
+      "rc": 0,
+      "seconds": 0.14,
+      "tail": [
+        "PASS: console clear, output capacity, viewport bounds, tail and rendering."
+      ]
+    },
+    "tests.test_console_session": {
+      "rc": 0,
+      "seconds": 0.23,
+      "tail": [
+        "PASS: 100-line ring, wrap/eviction, viewport bounds, exact-width output, 32-entry history, restored draft, context-bank isolation, child/stream history exclusion."
+      ]
+    },
+    "tests.test_console_session_pyboy": {
+      "rc": 0,
+      "seconds": 15.26,
+      "tail": [
+        "pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency \"Pillow\".",
+        "pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency \"Pillow\". Screenshots disabled",
+        "PASS: PyBoy persistent terminal, scroll chords, history recall, draft, edit and submit, circular eviction, clear preserves history, recovery."
+      ]
+    },
+    "tests.test_coverredo": {
+      "rc": 0,
+      "seconds": 1.73,
+      "tail": [
+        "PASS patch stage /boot/version new 540 write cuts 10 replay cuts",
+        "PASS patch discard /boot/version 17 write cuts 8 replay cuts",
+        "PASS exhausted stage preserves previous cover; new stage activates"
+      ]
+    },
+    "tests.test_coverredo_pyboy": {
+      "rc": 0,
+      "seconds": 1.89,
+      "tail": [
+        "pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency \"Pillow\".",
+        "pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency \"Pillow\". Screenshots disabled",
+        "PASS PyBoy cover stage 32768 four cuts"
+      ]
+    },
+    "tests.test_covers": {
+      "rc": 0,
+      "seconds": 7.08,
+      "tail": [
+        "PASS: 4,104-byte native cover, full 4 KiB execution with tail message, source independence, ABI cross-block reads/seek/EOF, write protection, 2-block rollback, oversized/hook/IR guards, corrupt tail/link fallback, factory reset, 17 multi-block eviction power-cut snapshots."
+      ]
+    },
+    "tests.test_dense": {
+      "rc": 0,
+      "seconds": 2.15,
+      "tail": [
+        "PASS: 12 length boundaries, zero-length transfers, exact EOF, partial pool/file-cap writes, malformed 16-bit block length, offline integrity, stack/cache separation on boundary calls."
+      ]
+    },
+    "tests.test_durability": {
+      "rc": 0,
+      "seconds": 2.71,
+      "tail": [
+        "PASS: 13 malformed A6 records and 4 damaged A5 sources refused without mutation",
+        "PASS: all 64 boot probe boundaries with 240 allocated blocks and live spill factory flag",
+        "PASS: 8/32/64/128 KiB geometries, including inline-only exhaustion"
+      ]
+    },
+    "tests.test_editor": {
+      "rc": 0,
+      "seconds": 7.5,
+      "tail": [
+        "PASS: immutable/virtual/directory rejection, create, cancel, record and block exhaustion, size and text bounds",
+        "PASS: no stale save over concurrent creation or equal-checksum edits",
+        "PASS: editor at maximum text length"
+      ]
+    },
+    "tests.test_editor_pyboy": {
+      "rc": 0,
+      "seconds": 3.07,
+      "tail": [
+        "pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency \"Pillow\".",
+        "pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency \"Pillow\". Screenshots disabled",
+        "PASS: PyBoy G-Shell high-record edit, cancellation, save and persisted SRAM."
+      ]
+    },
+    "tests.test_eight_resident_pyboy": {
+      "rc": 0,
+      "seconds": 14.06,
+      "tail": [
+        "pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency \"Pillow\".",
+        "pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency \"Pillow\". Screenshots disabled",
+        "PASS -32k eight resident tasks; extents {1: [(0, 4096, 1)], 2: [(0, 1248, 2), (1248, 2496, 3), (2496, 3744, 4)], 3: [(0, 1248, 5), (1248, 2496, 6), (2496, 3744, 7)], 4: [(0, 3984, 8)]}"
+      ]
+    },
+    "tests.test_extent_heap": {
+      "rc": 0,
+      "seconds": 11.35,
+      "tail": [
+        "PASS: actual heap rounds, clears, checks contiguous capacity, mode, mapping, leases, overflow and bank end; no failure writes",
+        "PASS: native ordinary child allocates during first dispatch, preserves heap across yield, compact refusal and exit reclamation",
+        "PASS: growing child extent survives real timer ISR preemption without leaks"
+      ]
+    },
+    "tests.test_extents": {
+      "rc": 0,
+      "seconds": 0.56,
+      "tail": [
+        "PASS: actual extent first-fit, fragmentation despite aggregate free bytes, coalesced holes, workspace exclusion, owner-range boundaries and invalid descriptor rejection.",
+        "PASS: scheduler detects overlapping, inverted and lease-conflicting live extents.",
+        "PASS: actual loader rejects malformed record kind/site/target/entry, truncation and buffered trailing bytes."
+      ]
+    },
+    "tests.test_factory_recovery": {
+      "rc": 0,
+      "seconds": 2.82,
+      "tail": [
+        "PASS: editable default, immutable factory option and trusted recovery despite writable shadow; corrupt index/payload; faulted journal immutability; bounded reads, restore/exit, explicit local install and both shell PATH resolvers."
+      ]
+    },
+    "tests.test_five_resident": {
+      "rc": 0,
+      "seconds": 34.27,
+      "tail": [
+        "PASS: five resident independently compiled processes on banks 1..5 (66 audited yields): distinct mutable state, executable XOR lease, lease contention, fresh PID on descriptor reuse, stale generation rejected, blocked parent + orphan termination, terminal restored, full cleanup."
+      ]
+    },
+    "tests.test_format": {
+      "rc": 0,
+      "seconds": 1.34,
+      "tail": [
+        "PASS: literal printf/sprintf/snprintf, signed/unsigned/hex formatting, truncation and zero-size buffer, exact return counts, unsupported formats rejected; stream access modes and clearerr; Intel HEX adapter round-trip and malformed image rejection."
+      ]
+    },
+    "tests.test_four": {
+      "rc": 0,
+      "seconds": 13.25,
+      "tail": [
+        "PASS: four dynamic SDCC tasks on banks 2..5, per-task argv/FDs/stack/data/mailboxes, bank-exhaustion rejection (-4), selective kill releasing its bank, increasing non-reused PIDs, descriptor reuse, ISR register preservation and tick rollover."
+      ]
+    },
+    "tests.test_gbtop_pyboy": {
+      "rc": 0,
+      "seconds": 12.4,
+      "tail": [
+        "gbtop-zombie.png: 160x144, 5 RGB colors, 2130 bytes",
+        "gbtop.png: 160x144, 5 RGB colors, 1956 bytes",
+        "PASS: passive GBTop and five resident processes with shared executable banks in PyBoy: paging over identities, actual bank ownership, explicit launch, stale kill rejected, generation-confirmed kill to a bankless zombie, fresh PID in the freed bank, G-Shell reap and nonconsecutive identities, root restart cleanup."
+      ]
+    },
+    "tests.test_gbui_copy_fail_pyboy": {
+      "rc": 0,
+      "seconds": 8.67,
+      "tail": [
+        "pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency \"Pillow\".",
+        "pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency \"Pillow\". Screenshots disabled",
+        "PASS partial staging on nearly full SRAM: source intact, no destination, no leaked block -32k"
+      ]
+    },
+    "tests.test_gbui_pyboy": {
+      "rc": 0,
+      "seconds": 43.12,
+      "tail": [
+        "pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency \"Pillow\".",
+        "pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency \"Pillow\". Screenshots disabled",
+        "PASS GBUI native windows/modal isolation, text entry/cancel, create/rename/rmdir, staged copy/conflicts, content association, readonly, CWD and return -32k"
+      ]
+    },
+    "tests.test_graphics": {
+      "rc": 0,
+      "seconds": 0.2,
+      "tail": [
+        "PASS graphics bounds, owner, LCD, VBK, STAT retries, interrupt guards and Desk assets"
+      ]
+    },
+    "tests.test_graphics_pyboy": {
+      "rc": 0,
+      "seconds": 32.95,
+      "tail": [
+        "pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency \"Pillow\".",
+        "pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency \"Pillow\". Screenshots disabled",
+        "PASS graphics owner emergency break into text recovery"
+      ]
+    },
+    "tests.test_gsh": {
+      "rc": 0,
+      "seconds": 34.98,
+      "tail": [
+        "<function wait_job at 0x7cdcb68379c0> '> status\\n2\\n> true &\\n5 started\\n> jobs\\n5 done\\n> wait 5'",
+        "wait 2 '> true &\\n5 started\\n> jobs\\n5 done\\n> wait 5\\n> wait 2\\nNo such job'",
+        "PASS: independent interactive shell, argv, status, cwd, directory/file builtins, background, EOF, recovery, replaceable executable."
+      ]
+    },
+    "tests.test_gsh_pyboy": {
+      "rc": 0,
+      "seconds": 2.42,
+      "tail": [
+        "pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency \"Pillow\".",
+        "pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency \"Pillow\". Screenshots disabled",
+        "PASS: PyBoy CGB boot, on-screen keyboard, G-Shell, native child args, recovery."
+      ]
+    },
+    "tests.test_gui_pyboy": {
+      "rc": 0,
+      "seconds": 30.65,
+      "tail": [
+        "pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency \"Pillow\".",
+        "pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency \"Pillow\". Screenshots disabled",
+        "PASS native Files: nested navigation, paging, held click, editor and executable launches at four slots, failed launch notice, read-only factory view, long path, independent picker controls/cancel and saved edit -32k"
+      ]
+    },
+    "tests.test_handoff": {
+      "rc": 0,
+      "seconds": 26.95,
+      "tail": [
+        "restart 5 {'instructions': 137560, 'snapshot_written': 16, 'snapshot_read': 0, 'wram_map_writes': 10, 'peak_stack_bytes': 36}",
+        "restart 6 {'instructions': 137576, 'snapshot_written': 16, 'snapshot_read': 0, 'wram_map_writes': 10, 'peak_stack_bytes': 32}",
+        "PASS: repeated full-group handoff, pre-ready reset, one-shot alternate, malformed GBX, child rights, unattended limit, bounds, workspace and FD reclamation"
+      ]
+    },
+    "tests.test_history": {
+      "rc": 0,
+      "seconds": 3.28,
+      "tail": [
+        "PASS: retained history, rollback swap/factory/reboot, safe boot chord and ABI, invalid revision rejection, bounded history eviction and GC, corrupt-journal safe mode and explicit reset; 16 individual commit SRAM-write power-cut snapshots replayed."
+      ]
+    },
+    "tests.test_hwtest": {
+      "rc": 0,
+      "seconds": 5.53,
+      "tail": [
+        "A:LCD OK B:LCD BAD  ",
+        "START: skip / exit  ",
+        "PASS: normal ROM boots without a supplied save, shell-launched hwtest passes 11 automatic and 2 simulated interactive checks, returns to shell, normal app works, repeat reports existing test files honestly and leaves valid GBUFS."
+      ]
+    },
+    "tests.test_init": {
+      "rc": 0,
+      "seconds": 18.08,
+      "tail": [
+        "PASS: automatic G-Shell, no init slot, config path and CRLF, alternate shell, editable default, immutable factory override, malformed config/image, missing shell, exit status, reset and manual safe recovery, capability contract."
+      ]
+    },
+    "tests.test_init_pyboy": {
+      "rc": 0,
+      "seconds": 30.12,
+      "tail": [
+        "pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency \"Pillow\".",
+        "pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency \"Pillow\". Screenshots disabled",
+        "PASS: PyBoy -32k auto boot, ready power cycle, persistent config, missing shell fallback, manual recovery and relaunch."
+      ]
+    },
+    "tests.test_inline_atomic": {
+      "rc": 0,
+      "seconds": 2.14,
+      "tail": [
+        "PASS: atomic replacement in all ordinary factory mounts; /rom refused.",
+        "PASS: 243 ordinary inline-write cuts, 119 interrupted redo cuts, binary overwrite, append, full pool, invalid record and marker handling.",
+        "PASS: resident rmdir uses shared A8 redo at every byte cut."
+      ]
+    },
+    "tests.test_inline_publish": {
+      "rc": 0,
+      "seconds": 27.05,
+      "tail": [
+        "PASS: inline 0..47-byte storage, promotion, concurrent offsets, full-pool preservation, checksum rejection, four publish combinations, 236 individual SRAM-write power-cut snapshots, invalid journal refusal and native SDCC publish ABI."
+      ]
+    },
+    "tests.test_input_events": {
+      "rc": 0,
+      "seconds": 0.17,
+      "tail": [
+        "PASS: shared button edges/releases, held handoff suppression, raw wrappers, ASCII/control keyboard, pointer logical events/OAM, bounds, inactive owner and unchanged mappings."
+      ]
+    },
+    "tests.test_input_events_pyboy": {
+      "rc": 0,
+      "seconds": 10.44,
+      "tail": [
+        "pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency \"Pillow\".",
+        "pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency \"Pillow\". Screenshots disabled",
+        "PASS independently compiled PAD/TEXT/POINTER client and real held/release input -32k"
+      ]
+    },
+    "tests.test_ir_redo": {
+      "rc": 0,
+      "seconds": 7.07,
+      "tail": [
+        "PASS: atomic replacement in all ordinary factory mounts; /rom refused.",
+        "PASS IR 5 29 write cuts 8 replay cuts",
+        "PASS IR 255 282 write cuts 3 replay cuts"
+      ]
+    },
+    "tests.test_libc043": {
+      "rc": 0,
+      "seconds": 0.5,
+      "tail": [
+        "PASS: 8 libc helpers; bounded copy, overlap in both directions, character boundaries, null search"
+      ]
+    },
+    "tests.test_lifecycle": {
+      "rc": 0,
+      "seconds": 20.12,
+      "tail": [
+        "PASS: native parent/child/grandchild, bounded copied arguments, foreground handoff, status, invalid launch, descriptor cleanup, forced exit, bank exhaustion (-4) and shell recovery."
+      ]
+    },
+    "tests.test_lookup": {
+      "rc": 0,
+      "seconds": 0.71,
+      "tail": [
+        "PASS: dense 112-record lookup, final-slot shadow and removal, first-byte collisions, prefix, case, iterator"
+      ]
+    },
+    "tests.test_maintenance": {
+      "rc": 0,
+      "seconds": 1.7,
+      "tail": [
+        "PASS: all descriptor query fields/states by nonconsecutive PID, system fields, permissions and invalid arguments, full mapped bank clear, deep/shallow context canaries and stack restoration."
+      ]
+    },
+    "tests.test_memory_inventory": {
+      "rc": 0,
+      "seconds": 55.31,
+      "tail": [
+        "----------------------------------------------------------------------",
+        "Ran 33 tests in 55.259s",
+        "OK"
+      ]
+    },
+    "tests.test_native": {
+      "rc": 0,
+      "seconds": 1.64,
+      "tail": [
+        "PASS: independent GBX binaries, VFS PATH and explicit paths, arguments, file syscalls, heap bounds, chained and max-size native load, malformed image rejection, exit status and descriptor cleanup, executable ROM cover and factory restore, reset-during-app recovery, offline integrity."
+      ]
+    },
+    "tests.test_nine_resident_pyboy": {
+      "rc": 0,
+      "seconds": 16.06,
+      "tail": [
+        "pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency \"Pillow\".",
+        "pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency \"Pillow\". Screenshots disabled",
+        "PASS -32k nine resident tasks; extents {1: [(0, 4096, 1)], 2: [(0, 1248, 2), (1248, 2496, 3), (2496, 3744, 4)], 3: [(0, 1248, 5), (1248, 2496, 6), (2496, 3744, 7)], 4: [(0, 1248, 8)], 5: [(0, 3984, 9)]}"
+      ]
+    },
+    "tests.test_overlay_foundation": {
+      "rc": 0,
+      "seconds": 10.01,
+      "tail": [
+        "PASS: 76 per-write publish cuts, 11 reset boundaries, factory-only traversal/read/seek, descriptor and mutation protection, grouped installer, canonical boot and explicit destructive recovery."
+      ]
+    },
+    "tests.test_overlay_lifecycle": {
+      "rc": 0,
+      "seconds": 7.79,
+      "tail": [
+        "PASS: ordinary truncate 13 write cuts 6 redo cuts",
+        "PASS: 4664 A8 write boundaries, 74 repeated redo boundaries",
+        "PASS: real G-Shell redirect, rename, unlink and restore"
+      ]
+    },
+    "tests.test_overlay_lifecycle_pyboy": {
+      "rc": 0,
+      "seconds": 55.73,
+      "tail": [
+        "pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency \"Pillow\".",
+        "pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency \"Pillow\". Screenshots disabled",
+        "PASS: PyBoy -32k redirect copy-up, rename, deletion, restore and persisted reboot"
+      ]
+    },
+    "tests.test_overlay_pyboy": {
+      "rc": 0,
+      "seconds": 18.81,
+      "tail": [
+        "pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency \"Pillow\".",
+        "pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency \"Pillow\". Screenshots disabled",
+        "PASS: PyBoy -32k native component install, factory view, confirmed reset and clean auto boot"
+      ]
+    },
+    "tests.test_paint_storage": {
+      "rc": 0,
+      "seconds": 1.66,
+      "tail": [
+        "PASS Paint creation conflict, full block pool, live error, discard and replacing existing art"
+      ]
+    },
+    "tests.test_pinned_contexts": {
+      "rc": 0,
+      "seconds": 3.33,
+      "tail": [
+        "Pinned save instructions: SP 10 (246 live bytes) = 1999, SP 246 (8 bytes) = 111",
+        "Pinned restore instructions: SP 10 = 2115, SP 246 = 227",
+        "PASS: nine alternating shallow/deep pages, first/last, unchanged/grow/shrink, 200 seeded save/restore, SP/descriptor/header/checksum corruption, release and group clear, neighbours unchanged, IME off, no CALLs"
+      ]
+    },
+    "tests.test_preemption": {
+      "rc": 0,
+      "seconds": 188.97,
+      "tail": [
+        "emergency break: session abandoned to the ROM prompt while two infinite loops were preempted 61 times during the hold",
+        "test_preemption ok in 189s",
+        "tests/native/spin.gbx matches the SDK build of preempt_sources spin"
+      ]
+    },
+    "tests.test_preemption_pyboy": {
+      "rc": 0,
+      "seconds": 14.22,
+      "tail": [
+        "pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency \"Pillow\". Screenshots disabled",
+        "PASS -32k {'spin_started': True, 'echo_frames': 0, 'spin_ticks': 2323, 'worker_turns_240_frames': 9, 'echo_frames_after': 0, 'passed': True}",
+        "PASS: infinite-loop GBX preempted under real G-Shell; GBTop killed it on both SRAM profiles."
+      ]
+    },
+    "tests.test_proc_ps_max": {
+      "rc": 0,
+      "seconds": 11.84,
+      "tail": [
+        "PASS: /proc/ps with all 9 descriptors, PIDs 32760-32767, 9-column names in 212 bytes; full names via proc_namechar"
+      ]
+    },
+    "tests.test_processes": {
+      "rc": 0,
+      "seconds": 26.45,
+      "tail": [
+        "/tmp/tmpsi96goig/peer.c:11: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG",
+        "/tmp/tmpsi96goig/peer.c:11: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG",
+        "PASS: actual SDCC task groups, round-robin yields, private code/data/stack/descriptors and CWD, full/empty mailbox semantics, root/peer exit ordering, nested explicit exit, invalid outside calls, repeat launch, reset recovery."
+      ]
+    },
+    "tests.test_pyboy": {
+      "rc": 0,
+      "seconds": 34.01,
+      "tail": [
+        "pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency \"Pillow\".",
+        "pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency \"Pillow\". Screenshots disabled",
+        "PASS: PyBoy recovery, native apps, standalone and attached live monitor, authorized kill, background jobs, editor and persisted reboot."
+      ]
+    },
+    "tests.test_qualification": {
+      "rc": 0,
+      "seconds": 15.25,
+      "tail": [
+        "pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency \"Pillow\". Screenshots disabled",
+        "PASS sh check {'root': True, 'blocks': 0, 'launches': 10}",
+        "128 2 {'version': '0.7.4', 'image_kib': 128, 'sha256': 'c8dda0e1434e55ff844c4711a8214e5be543896e55773fce638745c81a240525', 'passed': True, 'errors': [], 'rounds_completed': 8, 'blocks_used': 11, 'blocks_total': 240}"
+      ]
+    },
+    "tests.test_recovery_native": {
+      "rc": 0,
+      "seconds": 0.99,
+      "tail": [
+        "PASS: automatic native failure recovery, editable GBUFS, protected /rom, CAS append, directory repair, confirmation and nondestructive reboot."
+      ]
+    },
+    "tests.test_recovery_native_pyboy": {
+      "rc": 0,
+      "seconds": 12.02,
+      "tail": [
+        "pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency \"Pillow\".",
+        "pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency \"Pillow\". Screenshots disabled",
+        "PASS: native recovery/repair/reboot and G-Shell persistence, SRAM 32"
+      ]
+    },
+    "tests.test_relax": {
+      "rc": 0,
+      "seconds": 0.06,
+      "tail": [
+        "PASS: JP/JR signed boundaries, relocated calls and pointers, literal opcodes, absolute syscalls"
+      ]
+    },
+    "tests.test_relocation": {
+      "rc": 0,
+      "seconds": 242.36,
+      "tail": [
+        "----------------------------------------------------------------------",
+        "Ran 11 tests in 242.311s",
+        "OK"
+      ]
+    },
+    "tests.test_replace": {
+      "rc": 0,
+      "seconds": 13.01,
+      "tail": [
+        "PASS: 1787 save cuts, 899 replay cuts, 36 full boots",
+        "PASS: conflict, invalid path, bounds, full volume, chained reclaim, corrupt old file",
+        "PASS: atomic replacement in all ordinary factory mounts; /rom refused."
+      ]
+    },
+    "tests.test_replace_pyboy": {
+      "rc": 0,
+      "seconds": 1.43,
+      "tail": [
+        "pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency \"Pillow\".",
+        "pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency \"Pillow\". Screenshots disabled",
+        "PASS: PyBoy 32768 bytes SRAM, old before marker, new at marker, mid-block and mid-reclaim"
+      ]
+    },
+    "tests.test_resources": {
+      "rc": 0,
+      "seconds": 26.86,
+      "tail": [
+        "pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency \"Pillow\".",
+        "pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency \"Pillow\". Screenshots disabled",
+        "PASS: PyBoy real CGB mapping, native dynamic bank lease contention, shell inspection and release."
+      ]
+    },
+    "tests.test_rombank": {
+      "rc": 0,
+      "seconds": 18.37,
+      "tail": [
+        "pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency \"Pillow\".",
+        "pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency \"Pillow\". Screenshots disabled",
+        "PASS: PyBoy high cartridge, actual SDCC reader, cross-bank bytes, timer progress during reads, idle wake and kernel restoration."
+      ]
+    },
+    "tests.test_romfs": {
+      "rc": 0,
+      "seconds": 14.52,
+      "tail": [
+        "pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency \"Pillow\".",
+        "pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency \"Pillow\". Screenshots disabled",
+        "PASS: actual PyBoy blank cartridge boot, ROM-only SDCC and cooperative group, zero allocated blocks before first user write."
+      ]
+    },
+    "tests.test_save_tool": {
+      "rc": 0,
+      "seconds": 0.55,
+      "tail": [
+        "PASS: offline import, 7,680-byte actual ROM ABI read, unchanged input, chain integrity/cycle detection."
+      ]
+    },
+    "tests.test_scheduler": {
+      "rc": 0,
+      "seconds": 85.88,
+      "tail": [
+        "PASS: pair",
+        "PASS: attached deadlock, detach and 91 timer interleavings",
+        "PASS: scheduler fault recovery and IRQ exclusion"
+      ]
+    },
+    "tests.test_scheduler_pyboy": {
+      "rc": 0,
+      "seconds": 3.04,
+      "tail": [
+        "pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency \"Pillow\".",
+        "pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency \"Pillow\". Screenshots disabled",
+        "PASS: native spin, nested True frames from renewed hold 60"
+      ]
+    },
+    "tests.test_sdcc_bridge": {
+      "rc": 0,
+      "seconds": 14.69,
+      "tail": [
+        "PASS: actual SDCC GBX5 CRT, independent relink, puts, putchar, getchar, status and invalid entry rejection."
+      ]
+    },
+    "tests.test_sdcc_fs": {
+      "rc": 0,
+      "seconds": 39.95,
+      "tail": [
+        "PASS: 16 SDCC utility cases, exact binary copy and reboot",
+        "PASS: independent SDCC 600-byte binary read/write, seek, EOF, bounds, access modes, append, truncate, ROM protection and descriptor exhaustion",
+        "PASS: upstream sum adaptation reads interactive stdin until EOF."
+      ]
+    },
+    "tests.test_sdcc_hlcheck": {
+      "rc": 0,
+      "seconds": 22.45,
+      "tail": [
+        "hstatic eight spawns, all 9 descriptors live, all collected",
+        "hlocal eight spawns, all 9 descriptors live, all collected",
+        "sdcc hl check ok"
+      ]
+    },
+    "tests.test_sdcc_real": {
+      "rc": 0,
+      "seconds": 10.78,
+      "tail": [
+        "PASS: actual SDCC compilation, linking, packaging, native execution, initialized and zero data."
+      ]
+    },
+    "tests.test_sdcc_runtime": {
+      "rc": 0,
+      "seconds": 26.01,
+      "tail": [
+        "PASS: compact GBX flags and no-heap guard; actual linked streams and variadic formatting; migrated uniq; editor creation, reopening, cancellation, deletion, save and persistence; binary/oversize/ROM refusal."
+      ]
+    },
+    "tests.test_services": {
+      "rc": 0,
+      "seconds": 16.74,
+      "tail": [
+        "PASS: four diagnostic leaves; state, counters, decimal formatting and mapper/IRQ restoration; forced IRQs: 1451",
+        "PASS: forced IRQs during banked delta and prepared-cover validation: 7300 11890",
+        "PASS: relocated graphics, keyboard and full virtual process producer under forced timer IRQs: 3414"
+      ]
+    },
+    "tests.test_services_pyboy": {
+      "rc": 0,
+      "seconds": 1.61,
+      "tail": [
+        "pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency \"Pillow\".",
+        "pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency \"Pillow\". Screenshots disabled",
+        "PASS: real PyBoy renders and fixed-bank timer IRQs during mapped service: {'active': False, 'renders': 20, 'irq': 22}"
+      ]
+    },
+    "tests.test_slice": {
+      "rc": 0,
+      "seconds": 12.42,
+      "tail": [
+        "PASS: staged/persistent/binary covers, immutable factory reads, explicit activation, corrupted stage rejection, corrupted active fallback, slot reclamation, interrupted pointer alias, binary descriptor EOF, bank 15 / block 240, exhaustion.",
+        "PASS: digital IR loopback for empty, binary, 32-byte and 255-byte payloads, bounded LED pulses, CRC corruption rejection, no overwrite, receiver shutdown and RP diagnostic. Analog/physical timing unverified."
+      ]
+    },
+    "tests.test_spawn": {
+      "rc": 0,
+      "seconds": 12.55,
+      "tail": [
+        "PASS: dynamic child argv, malformed/short/extra image rejection, repeated spawn with fresh PIDs, reaping ends identity, mailbox/descriptor inspection, permission checks, natural exit and kill, palette validation, per-cell permissions, actual launch names and restoration."
+      ]
+    },
+    "tests.test_sram32": {
+      "rc": 0,
+      "seconds": 4.66,
+      "tail": [
+        "pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency \"Pillow\".",
+        "pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency \"Pillow\". Screenshots disabled",
+        "PASS: 32 KiB header, all 48 blocks, raw and filesystem trace, 32 KiB save and persisted reboot"
+      ]
+    },
+    "tests.test_sram_capacity": {
+      "rc": 0,
+      "seconds": 1.7,
+      "tail": [
+        "PASS: 8 distinct banks, 112 allocations then ENOSPC, no out-of-range selects, reboot inline data retained",
+        "PASS: 16 distinct banks, 240 allocations then ENOSPC, no out-of-range selects, reboot inline data retained",
+        "PASS: capacity mismatch refuses mount"
+      ]
+    },
+    "tests.test_sram_probe": {
+      "rc": 0,
+      "seconds": 0.57,
+      "tail": [
+        "RAM bank mask 03: 4c, bytes restored",
+        "RAM bank mask 00: 4f, bytes restored",
+        "PASS: direct mapper probe detects 16/8/4/1-bank alias fixtures, restores all sampled bytes and bank zero."
+      ]
+    },
+    "tests.test_stack": {
+      "rc": 0,
+      "seconds": 3.02,
+      "tail": [
+        "Nested sleep/yield peak 220 bytes. Saved and restored 12140 12120",
+        "PASS: preflight, checksums, bounds, recovery, peak, IRQ headroom and mapped fail-stop."
+      ]
+    },
+    "tests.test_stack_pyboy": {
+      "rc": 0,
+      "seconds": 2.35,
+      "tail": [
+        "pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency \"Pillow\".",
+        "pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency \"Pillow\". Screenshots disabled",
+        "PASS: real CGB timer, native deep/shallow tasks and ROM recovery. {'stack_irq_check': 37, 'stack_restore': 75} sampled depth 224"
+      ]
+    },
+    "tests.test_startup_args": {
+      "rc": 0,
+      "seconds": 41.72,
+      "tail": [
+        "new: {'standalone': 'probe\\nrho\\nsigma\\nExit: 0x29', 'standalone_status': 41, 'leader': '211 102 120', 'pair': '60 60', 'script': '/usr/bin/probe\\nmu\\nnu\\nExit: 0xBC', 'bg_job': (0, 253), 'attached': 'probe\\ntau\\nupsilon\\nExit: 0x25', 'kernel_reads_by_app': 0}",
+        "old: {'standalone': 'probe\\nrho\\nsigma\\nExit: 0x29', 'standalone_status': 41, 'leader': '211 120 120', 'pair': '60 60', 'script': '/usr/bin/probe\\nmu\\nnu\\nExit: 0xBC', 'bg_job': (0, 253), 'attached': 'probe\\ntau\\nupsilon\\nExit: 0x25', 'kernel_reads_by_app': 150}",
+        "PASS: native new-vs-old startup equivalence (recovery standalone, bg job, attached foreground, leader foreground child, prelinked peer, sh script), no kernel WRAM reads by new SDK code, yield-then-sibling-spawn hazard fixed."
+      ]
+    },
+    "tests.test_startup_args_pyboy": {
+      "rc": 0,
+      "seconds": 23.71,
+      "tail": [
+        "pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency \"Pillow\".",
+        "pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency \"Pillow\". Screenshots disabled",
+        "PASS: PyBoy CGB startup arguments: init G-Shell argv child, shell_args child, sh redirect, pipeline writer+reader, sh script, G-Shell job, recovery standalone, recovery bg job and attached foreground."
+      ]
+    },
+    "tests.test_state": {
+      "rc": 0,
+      "seconds": 0.14,
+      "tail": [
+        "PASS: shared fixed WRAM ranges, boot ownership flags and terminal access matrix."
+      ]
+    },
+    "tests.test_stdio": {
+      "rc": 0,
+      "seconds": 1.74,
+      "tail": [
+        "'B+START ends input\\nq\\nw\\nSaved.'",
+        "independent stream image 3529",
+        "PASS: C stream binary roundtrip, EOF and error flags, append, basename/dirname, real joypad line edit/case/backspace/submit, EOF reset, two-line capture and filesystem integrity."
+      ]
+    },
+    "tests.test_storage_v9": {
+      "rc": 0,
+      "seconds": 1.72,
+      "tail": [
+        "Migrated user files into /tmp/tmplipftu2f/new.sav; original unchanged",
+        "PASS: v9 full directory and overlays coexist, slot reuse, v8 boot refusal byte-for-byte, explicit lossless ordinary-file migration, nested paths, ROM-parent relocation, recovery/overlay/corruption refusal, exclusive output and cycle detection."
+      ]
+    },
+    "tests.test_storcheck": {
+      "rc": 0,
+      "seconds": 4.94,
+      "tail": [
+        "storcheck-fs.png: 160x144, 4 RGB colors, 1549 bytes",
+        "PASS: real PyBoy normal ROM raw bank tags and full-pool trace, both pages and shell return",
+        "PASS: mirrored mapper gives exact bank 00/address BDFF/expected 50/actual 58; sampled bytes restored"
+      ]
+    },
+    "tests.test_streams": {
+      "rc": 0,
+      "seconds": 16.66,
+      "tail": [
+        "echo ok|wc 215107 72",
+        "PASS: ring wrap and backpressure, early close, binary, scripts, safe errors, bank exhaustion",
+        "PASS: independent leader, invalid/duplicate binds, blocked peer kills, EOF, broken pipe, fresh PIDs on descriptor reuse"
+      ]
+    },
+    "tests.test_streams_pyboy": {
+      "rc": 0,
+      "seconds": 12.46,
+      "tail": [
+        "pyboy.api.screen               WARNING  Cannot generate screen image. Missing dependency \"Pillow\".",
+        "pyboy.plugins.screenshot_recorder WARNING  pyboy.plugins.screenshot_recorder: Missing dependency \"Pillow\". Screenshots disabled",
+        "PASS: actual PyBoy input, binary pipe, saved output and script -32k {'done': True, 'waits': 3}"
+      ]
+    },
+    "tests.test_supervision": {
+      "rc": 0,
+      "seconds": 19.46,
+      "tail": [
+        "PASS: unique birth generations stable across zombie state and new on reuse, root/foreground authority, denied background/self/parent, unreaped sibling protected, wait and reuse."
+      ]
+    },
+    "tests.test_terminal": {
+      "rc": 0,
+      "seconds": 1.68,
+      "tail": [
+        "PASS: SDCC native menu navigation, inverse text, refresh, key input, shell restoration, bounds and active-app guard.",
+        "PASS: LCD row writes preserve caller IE, pending IF and mapper state."
+      ]
+    },
+    "tests.test_virtualfs": {
+      "rc": 0,
+      "seconds": 8.65,
+      "tail": [
+        "PASS: compact font equivalence, live CPU/ROM/memory/process files, chunked native reads/EOF/seek, device permission probes, 600-byte zero/null I/O, shell safeguards, live status and unchanged SRAM."
+      ]
+    }
+  }
+}

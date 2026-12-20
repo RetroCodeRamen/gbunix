@@ -35,7 +35,8 @@
     "used": 1,
     "dynamic": 2,
     "owned_exit": 4,
-    "foreground": 8
+    "foreground": 8,
+    "heap": 16
   },
   "lease_bit": 128,
   "extent_granule_bytes": 16,

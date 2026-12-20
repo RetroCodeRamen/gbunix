@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT.parent))
 from c_sdk.sdcc_build import build
 from c_sdk.process_sdk import pack_group, pack_leader, unpack
 
-LEADERS = ('gbtop', 'gsh', 'sh', 'desk', 'files', 'hwtest', 'storcheck')
+LEADERS = ('gbtop', 'gsh', 'sh', 'desk', 'files', 'hwtest', 'storcheck', 'procdemo')
 # (source relative to c_sdk, factory name, argv startup)
 SDCC_APPS = [
     ('sdcc/hello.c', 'sdhello', False), ('sdcc/initialized.c', 'sddata', False),
@@ -32,9 +32,10 @@ SDCC_APPS = [
     ('sdcc/diagdisk.c', 'diagdisk', False), ('sdcc/diagpeer.c', 'diagpeer', False),
     ('sdcc/diagfs.c', 'diagfs', False), ('sdcc/diagsram.c', 'diagsram', False),
     ('sdcc/hwtest.c', 'hwtest', False), ('sdcc/storcheck.c', 'storcheck', False),
+    ('sdcc/procdemo.c', 'procdemo', False),
     ('sdcc/tracepool.c', 'tracepool', False),
 ]
-GROUPS = [('procdemo', 'sdcc/proc_root.c', 'sdcc/proc_peer.c')]
+GROUPS = []  # legacy fixed-pair support is retained in build_group
 
 
 def build_one(src, dst, argv, compiler, inspect=None):

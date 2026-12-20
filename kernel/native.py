@@ -1,5 +1,5 @@
 """SM83 native process loader, VFS command dispatch and per-process arena."""
-from kernel.state import GROUP_ACTIVE, BACKGROUND_ACTIVE, FOREGROUND_ATTACHED, NATIVE_ACTIVE, TERMINAL_PID, CONSOLE_SESSION, RECOVERY_ACTIVE
+from kernel.state import GROUP_ACTIVE, CURRENT_PID, BACKGROUND_ACTIVE, FOREGROUND_ATTACHED, NATIVE_ACTIVE, TERMINAL_PID, CONSOLE_SESSION, RECOVERY_ACTIVE
 from kernel.proctable import LHDR,LBASE
 def build_native(g):
  globals().update(g)
@@ -59,7 +59,7 @@ def build_native(g):
  label('recovery_sum'); emit(0x2a,0x80,0x47,0x81,0x4f,0x1b,0x7a,0xb3); jnz('recovery_sum')
  emit(0x78); cp(RECOVERY_SUM1); jnz('verify_factory_bad'); emit(0x79); cp(RECOVERY_SUM2); jnz('verify_factory_bad'); zero(); ret()
  # BC size -> HL pointer. Zero size and allocation outside active process fail.
- label('sys_alloc'); ldhget(0x70); emit(0xe6,7); cp(1); jnz('app_alloc_fail'); get(ACTIVE); emit(0xb7); jz('app_alloc_fail'); emit(0x78,0xb1); jz('app_alloc_fail'); load16(HEAP); emit(0xe5,0x09); jc('app_alloc_pop'); emit(0x7c); cp(0xe0); jc('app_alloc_ok'); jnz('app_alloc_pop'); emit(0x7d,0xb7); jnz('app_alloc_pop'); label('app_alloc_ok'); store16(HEAP); emit(0xe1); zero(); ret(); label('app_alloc_pop'); emit(0xe1); label('app_alloc_fail'); hl(0); jp('syserr')
+ label('sys_alloc'); get(GROUP_ACTIVE);emit(0xb7);jz('app_alloc_root');get(CURRENT_PID);cp(1);jnz('extent_heap_alloc');label('app_alloc_root'); ldhget(0x70); emit(0xe6,7); cp(1); jnz('app_alloc_fail'); get(ACTIVE); emit(0xb7); jz('app_alloc_fail'); emit(0x78,0xb1); jz('app_alloc_fail'); load16(HEAP); emit(0xe5,0x09); jc('app_alloc_pop'); emit(0x7c); cp(0xe0); jc('app_alloc_ok'); jnz('app_alloc_pop'); emit(0x7d,0xb7); jnz('app_alloc_pop'); label('app_alloc_ok'); store16(HEAP); emit(0xe1); zero(); ret(); label('app_alloc_pop'); emit(0xe1); label('app_alloc_fail'); hl(0); jp('syserr')
  # B=target code bank (1..6), HL=entry in D000-DFFF. A=return byte, carry clear on success.
  # Callee may call other code banks; previous mapping lives on the fixed kernel stack.
  label('app_code_masks'); emit(0,1,3,7,15,31)

@@ -87,7 +87,9 @@ def build_spawn(g):
  # Persistent-shell background jobs have no waiter.
  get(BACKGROUND_ACTIVE);emit(0xb7);jz('spawn_parent');get(FOREGROUND_ATTACHED);emit(0xb7);jnz('spawn_parent');get(CURRENT_PID);cp(1);jnz('spawn_parent');emit(0x06,0)
  label('spawn_parent');get(SDESC);at(PARENTS);emit(0x70);ld(F_USED|F_DYN);emit(0x4f,0x78,0xb7);jz('spawn_unowned');emit(0x79,0xf6,F_OWNED,0x4f)
- label('spawn_unowned');get(SPAWN_MODE);emit(0xe6,1);jz('spawn_no_fg');emit(0x79,0xf6,F_FG,0x4f,0xc5)
+ # Only ordinary kind-0 images have a raw bump heap (compact and leaders do not).
+ label('spawn_unowned');get(HEAD+7);emit(0xe6,3);jnz('spawn_no_heap');emit(0x79,0xf6,T.F_HEAP,0x4f)
+ label('spawn_no_heap');get(SPAWN_MODE);emit(0xe6,1);jz('spawn_no_fg');emit(0x79,0xf6,F_FG,0x4f,0xc5)
  get(SDESC);emit(0x3c);put(TERMINAL_PID);call('gfx_console');call('stdin_reset');emit(0xc1)
  label('spawn_no_fg');emit(0xf3);get(SDESC);at(FLAGS);emit(0x71)
  for arr in (EXIT,SPL,MAIL,FULL,SLEEP,WAIT):

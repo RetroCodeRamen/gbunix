@@ -31,13 +31,13 @@ All 64 GBX files are provided at /usr/bin through GBUFS; writable shadows take p
 | fardemo | Far-call demonstration | 8,225 | 3 | Normal |
 | filedemo | Native file example | 101 | 1 | Normal |
 | fmtdemo | Formatting example | 3,613 | 1 | Normal |
-| gbtop | Task manager and launcher | 4,538 | 1 | Group leader |
+| gbtop | Task manager and launcher | 4,457 | 1 | Group leader |
 | grep | Literal text search | 2,961 | 1 | Normal |
-| gsh | Independent G-Shell with user-first PATH | 4,094 | 1 | Group leader |
+| gsh | Independent G-Shell with user-first PATH | 4,078 | 1 | Group leader |
 | head | First N lines | 3,593 | 1 | Normal |
 | hello | Native hello world | 41 | 1 | Normal |
 | hwtest | Integrated hardware self-test | 4,312 | 1 | Group leader |
-| procdemo | Prelinked cooperative IPC demonstration | 4,268 | 2 | Prelinked pair |
+| procdemo | Relocatable runtime IPC demonstration | 408 | 1 | Group leader |
 | readline | Interactive input example | 1,208 | 1 | Normal |
 | sdargs | SDCC arguments example | 608 | 1 | Compact |
 | sdcmp | SDCC binary comparison | 2,271 | 1 | Compact |

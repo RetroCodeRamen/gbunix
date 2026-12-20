@@ -54,7 +54,7 @@ for f in manifest['files']:
 assert bytes(c.sram)==baseline
 assert c.command('hello')=='Hello from GBX!'
 assert c.command('sdhello')=='Hello from SDCC!'
-assert c.command('procdemo')=='P1: start\nP2: start\nP1: reply 43\nP2: exit\nP1: peer exit 7'
+assert c.command('procdemo')=='P1: start\nP2: start\nP2: exit\nP1: reply 43\nP1: peer exit 7'
 assert c.command('write /rom/usr/bin/hello x')=='Read-only ROM.'
 assert c.command('rm /rom/usr/bin/hello')=='Read-only ROM.'
 assert c.command('patch status /usr/bin/hello').startswith('Invalid patch')

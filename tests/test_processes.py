@@ -3,7 +3,7 @@ from pathlib import Path
 import sys,tempfile
 from tests.test import CPU,sym
 from tools.save_tool import import_file,inspect
-from c_sdk.process_sdk import pack_group,unpack
+from c_sdk.process_sdk import pack_group,pack_leader,unpack
 from c_sdk.sdcc_build import build
 from c_sdk.app_sdk import App,pack
 P=Path(__file__).resolve().parent.parent
@@ -13,7 +13,10 @@ def group(a,b):
         p=Path(td)/'root.c';q=Path(td)/'peer.c';p.write_text(a);q.write_text(b)
         return pack_group(unpack(build(p,compiler)),unpack(build(q,compiler)))
 demo=pack_group(*(unpack(build(P/'c_sdk/sdcc'/f'proc_{n}.c',compiler)) for n in ('root','peer')))
-assert demo==(P/'apps/procdemo').read_bytes()
+assert pack_leader(build(P/'c_sdk/sdcc/procdemo.c',compiler))==(P/'apps/procdemo').read_bytes()
+fresh=CPU().boot()
+assert fresh.command('procdemo')=='P1: start\nP2: start\nP2: exit\nP1: reply 43\nP1: peer exit 7',fresh.text()
+# The fixed pair remains a separately compiled compatibility/regression fixture.
 s=import_file(CPU().boot().sram,'procdemo',demo,117)
 c=CPU(s).boot()
 assert c.command('procdemo')=='P1: start\nP2: start\nP1: reply 43\nP2: exit\nP1: peer exit 7'

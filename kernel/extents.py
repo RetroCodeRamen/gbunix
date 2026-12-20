@@ -19,7 +19,7 @@ never holds an extent. Extents are pinned for the lifetime of the image.
   while streaming them from the open file; any invalid record fails the
   launch before anything is published.
 """
-from kernel.state import GROUP_ACTIVE, CURRENT_PID
+from kernel.state import GROUP_ACTIVE, CURRENT_PID, NATIVE_ACTIVE
 from kernel import proctable as T
 from kernel.proctable import (NDESC, BANK, XBASE, XLAST, LEASES, POOL_BANKS, XI, XS, XE, XBEST,
                               XFOUND, LHDR, LBASE, LPAY, LNEXT)
@@ -97,6 +97,36 @@ def build_extents_resident(g):
     # HL = base, B = granules (0 = 256): zero the extent in the mapped bank.
     label('ext_clear'); zero()
     label('ext_clear_loop'); emit(*([0x22] * 16), 0x05); jnz('ext_clear_loop'); ret()
+
+    # BC=request, HL=base, A=0/carry clear on success; failure HL=0/carry.
+    # Child heap is a pinned, monotonically growing extent. Round to 16 bytes
+    # and clear the complete new allocation before publishing XLAST. No
+    # relocation, no whole-bank lease, no per-task pointer in shared scratch.
+    # Kernel code is non-preemptible; the timer cannot switch while this runs.
+    label('extent_heap_alloc'); get(NATIVE_ACTIVE);emit(0xb7);jz('app_alloc_fail');emit(0x78,0xb1); jz('app_alloc_fail')
+    emit(0x78); cp(0x10); jnc('app_alloc_fail')  # impossible to append 4096+ bytes
+    emit(0x60,0x69); de(15); emit(0x19,0x7d,0xcb,0x37,0xe6,0x0f,0x47,0x7c,0xcb,0x37,0xe6,0xf0,0xb0)
+    put(XFOUND)  # requested granules (1..256; 256 overflows -> refuse)
+    emit(0xb7); jz('app_alloc_fail')
+    get(CURRENT_PID); emit(0x3d); cp(NDESC); jnc('app_alloc_fail'); emit(0xb7); jz('app_alloc_fail'); put(XI)
+    at(T.FLAGS); emit(0x7e,0xe6,T.F_HEAP); jz('app_alloc_fail')
+    get(XI); at(T.STATE); emit(0x7e,0x3d); cp(2); jnc('app_alloc_fail')  # NEW or READY
+    get(XI); at(XLAST); emit(0x7e,0x3c); jz('app_alloc_fail'); put(XS); emit(0x47)
+    get(XFOUND); emit(0x3d,0x80); jc('app_alloc_fail'); put(XE)
+    get(XI); at(BANK); emit(0x46,0x78); cp(P0); jc('app_alloc_fail'); cp(PN+1); jnc('app_alloc_fail')
+    ldhget(0x70); emit(0xe6,7,0xb8); jnz('app_alloc_fail')
+    emit(0x78,0xd6,P0); at(LEASES); emit(0x7e,0xb7); jnz('app_alloc_fail')
+    # Check both ends against every descriptor in this bank (including own
+    # existing extent, which ends immediately before the growth range).
+    emit(0x1e,1)
+    label('heap_neighbour'); emit(0x7b); at(BANK); emit(0x7e,0xb8); jnz('heap_next')
+    emit(0x7b); at(XBASE); get(XE); emit(0xbe); jc('heap_next')
+    get(XS); emit(0x57,0x7b); at(XLAST); emit(0x7e,0xba); jc('heap_next')
+    jp('app_alloc_fail')
+    label('heap_next'); emit(0x1c,0x7b); cp(NDESC); jc('heap_neighbour')
+    get(XS); emit(0x6f,0x26,0,0x29,0x29,0x29,0x29,0x3e,0xd0,0x84,0x67,0xe5)
+    get(XFOUND); emit(0x47); call('ext_clear')
+    get(XI); at(XLAST); get(XE); emit(0x77,0xe1); zero(); ret()
 
     # A = open GBX5 fd. LBASE = load address, LPAY = payload bytes (already
     # loaded at LBASE), LHDR+0/1 = memory length, LHDR+4/5 = record count.

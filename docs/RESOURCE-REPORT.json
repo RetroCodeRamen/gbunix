@@ -4,7 +4,7 @@
     "bytes": 262144,
     "banks": 16,
     "mapper": "MBC5",
-    "sha256": "9dddd66c516769b42b5ca7fdef1c2148241c591435cda9885425b99078715c49",
+    "sha256": "ee516c51b5efcec404a5a181fe07a0d1343ef3b6ce6d538a83085f51eceef2a6",
     "legacy_directory_nodes": 64,
     "legacy_directory_capacity": 64,
     "factory_directory_nodes": 64,
@@ -36,13 +36,13 @@
       },
       "mapped": {
         "capacity_bytes": 16384,
-        "emitted_bytes": 14434,
-        "free_bytes": 1950,
+        "emitted_bytes": 14697,
+        "free_bytes": 1687,
         "gaps": [
           {
-            "start": "0x7862",
+            "start": "0x7969",
             "end_exclusive": "0x8000",
-            "bytes": 1950
+            "bytes": 1687
           }
         ],
         "legacy_directory_bytes": 1873
@@ -51,9 +51,9 @@
     "archive": {
       "format": "RFS1",
       "index_bytes": 1288,
-      "payload_bytes": 149368,
-      "padding_bytes": 61312,
-      "font_offset": 196608,
+      "payload_bytes": 145411,
+      "padding_bytes": 65269,
+      "font_offset": 180224,
       "font_bytes": 1024
     },
     "banked_service_layout": {
@@ -472,7 +472,7 @@
   },
   "factory_app_source": {
     "count": 64,
-    "bytes": 149368,
+    "bytes": 145411,
     "location": "GBUFS merged /usr/bin; /rom/usr/bin factory view; no duplicate payload",
     "runtime_images": {
       "diagsram": {
@@ -516,9 +516,9 @@
         "relocations": 9
       },
       "procdemo": {
-        "file_bytes": 4268,
-        "primary_runtime_bytes": 4096,
-        "relocations": 0
+        "file_bytes": 408,
+        "primary_runtime_bytes": 400,
+        "relocations": 15
       },
       "cfile": {
         "file_bytes": 2662,
@@ -731,14 +731,14 @@
         "relocations": 52
       },
       "gsh": {
-        "file_bytes": 4094,
-        "primary_runtime_bytes": 3656,
-        "relocations": 208
+        "file_bytes": 4078,
+        "primary_runtime_bytes": 3648,
+        "relocations": 204
       },
       "gbtop": {
-        "file_bytes": 4538,
-        "primary_runtime_bytes": 4088,
-        "relocations": 213
+        "file_bytes": 4457,
+        "primary_runtime_bytes": 3981,
+        "relocations": 224
       },
       "recovery": {
         "file_bytes": 3420,

@@ -23,13 +23,13 @@
   },
   "mapped": {
     "capacity_bytes": 16384,
-    "emitted_bytes": 14434,
-    "free_bytes": 1950,
+    "emitted_bytes": 14697,
+    "free_bytes": 1687,
     "gaps": [
       {
-        "start": "0x7862",
+        "start": "0x7969",
         "end_exclusive": "0x8000",
-        "bytes": 1950
+        "bytes": 1687
       }
     ],
     "legacy_directory_bytes": 1873

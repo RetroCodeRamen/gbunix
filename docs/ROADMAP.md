@@ -54,5 +54,5 @@ Safe application preemption (non-preemptible kernel) is required for 1.0. Comple
 | M2c2 | [Context fast paths, nine descriptors, scheduler validation, full qualification](M2C2-FAST-CONTEXTS.md) | Development branch |
 | M2c3 | [Pinned 256-byte context page per descriptor; no compaction on any scheduler path; declared stack budgets evaluated and not adopted](M2C3-PINNED-CONTEXTS.md) | Development branch |
 | M2d | [Fixed-IRQ application preemption at validated application boundaries, non-reentrant kernel; SDCC six-spawn defect root-caused and guarded](M2D-PREEMPTION.md) | Development branch; software-qualified, physical validation pending |
-| M2d.1 | Application memory migration: pinned native bump heap, relocated IPC demo, app size reduction; scheduler-aware multi-bank executables outstanding | Software-qualified (103 modules); clean artifact verification and multi-segment support pending |
+| M2d.1 | Application memory migration: pinned native bump heap, relocated IPC demo, app size reduction; scheduler-aware multi-bank executables outstanding | Software-qualified (103 modules), 76 independently rebuilt artifacts matched; multi-segment support pending |
 | M2e | Scheduling fairness/accounting, process interruption | Next; address documented M2d deferred-delivery and timing limitations |

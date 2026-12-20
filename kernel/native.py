@@ -1,12 +1,12 @@
 """SM83 native process loader, VFS command dispatch and per-process arena."""
 from kernel.state import GROUP_ACTIVE, CURRENT_PID, BACKGROUND_ACTIVE, FOREGROUND_ATTACHED, NATIVE_ACTIVE, TERMINAL_PID, CONSOLE_SESSION, RECOVERY_ACTIVE
-from kernel.proctable import LHDR,LBASE
+from kernel.proctable import LHDR,LBASE,SEGLOAD
 def build_native(g):
  globals().update(g)
  AID=0xcb60; AFD=0xcb61; REMN=0xcb62; DEST=0xcb64; HEAP=0xcb66; REQ=0xcb68; ACTIVE=NATIVE_ACTIVE; STATUS=0xcb6a; HDR=0xcc80; ARGS=0xcc40; PENDING=0xa004; LOADBANK=0xcb6b; CODEMASK=0xcb6c; FARRET=0xcb6d
  def load16(a):get(a);emit(0x6f);get(a+1);emit(0x67)
  def store16(a):emit(0x7d);put(a);emit(0x7c);put(a+1)
- label('app_boot'); call('stream_reset'); zero(); put(GROUP_ACTIVE); put(BACKGROUND_ACTIVE); put(FOREGROUND_ATTACHED); call('workspace_reset'); put(TERMINAL_PID); put(ACTIVE); put(RECOVERY_ACTIVE); put(CODEMASK); put(CONSOLE_SESSION); get(PENDING); cp(0xa5); jnz('app_boot_done'); ld(1); put(SAFE); zero(); put(PENDING); label('app_boot_done'); ret()
+ label('app_boot'); call('stream_reset'); zero(); put(SEGLOAD); put(GROUP_ACTIVE); put(BACKGROUND_ACTIVE); put(FOREGROUND_ATTACHED); call('workspace_reset'); put(TERMINAL_PID); put(ACTIVE); put(RECOVERY_ACTIVE); put(CODEMASK); put(CONSOLE_SESSION); get(PENDING); cp(0xa5); jnz('app_boot_done'); ld(1); put(SAFE); zero(); put(PENDING); label('app_boot_done'); ret()
  # Bare names use /bin then /usr/bin; explicit path names use the resolver.
  label('vfs_dispatch'); hl(CMD); emit(0x7e,0xb7); jz('do_help'); label('app_scan'); emit(0x2a,0xb7); jz('app_bare'); cp(47); jnz('app_scan'); hl(CMD); call('resolve'); jc('app_unknown'); jp('app_found')
  label('app_bare'); hl(CMD); emit(0x7e); cp(114); jnz('app_bare_normal'); de('init_recovery'); call('strcmp'); jz('recovery_load'); label('app_bare_normal'); hl(CMD); call('strlen'); cp(12); jnc('app_unknown'); hl(CMD); de(NAME); call('copyz'); ld(BIN); put(PARENT); call('lookup'); cp(ROOT); jnz('app_found'); ld(USRBIN); put(PARENT); call('lookup'); cp(ROOT); jz('app_unknown')
@@ -18,7 +18,7 @@ def build_native(g):
  label('app_load'); get(SAFE); emit(0xb7); jnz('app_disabled'); get(JFAULT); emit(0xb7); jnz('app_disabled'); label('app_load_checked'); get(ACTIVE); emit(0xb7); jnz('app_disabled'); call('getarg'); de(ARGS); call('copyz'); get(AID); call('openindex'); jc('app_invalid'); put(AFD)
  get(AFD); emit(0x47); hl(HDR); emit(0x0e,8); call('sys_read'); jc('app_bad_close'); cp(8); jnz('app_bad_close')
  for i,v in enumerate(b'GBX'):get(HDR+i); cp(v); jnz('app_bad_close')
- get(HDR+3);cp(4);jnz('app_header5');get(HDR+7);cp(4);jnc('app_bad_close');jp('app_header_ok');label('app_header5');cp(5);jnz('app_bad_close');get(HDR+4);emit(0x5f);get(HDR+5);emit(0x57);get(HDR+7);emit(0x47);get(AFD);call('gbx_header2');jc('app_bad_close');get(HDR+7);emit(0xe6,0x80);jz('app_header_ok');get(HDR+6);emit(0xb7);jnz('app_bad_close');get(HDR+7);emit(0xe6,3);cp(2);jz('app_bad_close');label('app_header_ok')
+ get(HDR+3);cp(4);jnz('app_header5');get(HDR+7);cp(4);jnc('app_bad_close');jp('app_header_ok');label('app_header5');cp(6);jz('seg_shell_launch');cp(5);jnz('app_bad_close');get(HDR+4);emit(0x5f);get(HDR+5);emit(0x57);get(HDR+7);emit(0x47);get(AFD);call('gbx_header2');jc('app_bad_close');get(HDR+7);emit(0xe6,0x80);jz('app_header_ok');get(HDR+6);emit(0xb7);jnz('app_bad_close');get(HDR+7);emit(0xe6,3);cp(2);jz('app_bad_close');label('app_header_ok')
  # Header byte 6 is number of additional code banks (0..5); byte 7: 0 normal, 1 compact single bank, 2 cooperative two-task group.
  get(HDR+7); emit(0xe6,0x7f); cp(4); jnc('app_bad_close'); emit(0xb7); jz('app_flag_ok'); cp(2); jz('app_group_flag'); get(HDR+6); emit(0xb7); jnz('app_bad_close'); jp('app_flag_ok'); label('app_group_flag'); get(HDR+6); cp(1); jnz('app_bad_close'); label('app_flag_ok'); get(BACKGROUND_ACTIVE);emit(0xb7);jz('app_bg_ok');get(HDR+6);emit(0xb7);jnz('app_bad_close')
  # The root generation advances on both attachment and return.
@@ -63,7 +63,7 @@ def build_native(g):
  # B=target code bank (1..6), HL=entry in D000-DFFF. A=return byte, carry clear on success.
  # Callee may call other code banks; previous mapping lives on the fixed kernel stack.
  label('app_code_masks'); emit(0,1,3,7,15,31)
- label('sys_farcall'); get(GROUP_ACTIVE); emit(0xb7); jnz('syserr'); get(ACTIVE); emit(0xb7); jz('syserr'); emit(0x7c); cp(0xd0); jc('syserr'); cp(0xe0); jnc('syserr'); emit(0x78); cp(1); jc('syserr'); cp(7); jnc('syserr'); cp(1); jz('far_valid'); emit(0xe5,0xc5); call('bank_bit'); emit(0x47); get(CODEMASK); emit(0xa0,0xc1,0xe1); jz('syserr')
+ label('sys_farcall'); get(GROUP_ACTIVE); emit(0xb7); jnz('seg_farcall'); get(ACTIVE); emit(0xb7); jz('syserr'); emit(0x7c); cp(0xd0); jc('syserr'); cp(0xe0); jnc('syserr'); emit(0x78); cp(1); jc('syserr'); cp(7); jnc('syserr'); cp(1); jz('far_valid'); emit(0xe5,0xc5); call('bank_bit'); emit(0x47); get(CODEMASK); emit(0xa0,0xc1,0xe1); jz('syserr')
  label('far_valid'); emit(0x48); ldhget(0x70); emit(0xe6,7,0x47,0xc5,0x79); ldhput(0x70); call('far_jump'); put(FARRET); emit(0xc1,0x78); ldhput(0x70); get(FARRET); emit(0xb7); ret()
  label('far_jump'); emit(0xe9)
  label('do_path'); printstr('app_path_msg'); ret(); label('do_help5'); printstr('app_help_msg'); ret()

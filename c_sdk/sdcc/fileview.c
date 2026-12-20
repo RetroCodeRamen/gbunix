@@ -16,7 +16,7 @@ static int viewer(void){
     n=fd<0?-1:gb_raw_read(fd,preview,160);
     if(fd>=0 && gb_raw_close(fd))n=-1;
     if(n>=0){
-        run=n>=8 && preview[0]=='G' && preview[1]=='B' && preview[2]=='X' && ((n>=16 && preview[3]==5)||(n>=8 && preview[3]==4));
+        run=n>=8 && preview[0]=='G' && preview[1]=='B' && preview[2]=='X' && ((n>=16 && preview[3]==5)||(n>=8 && (preview[3]==4||preview[3]==6)));
         id=gb_raw_resolve(chosen);
         edit=!run && gb_raw_canwrite(chosen)==1 && id!=gb_raw_resolve("/dev/null") && id!=gb_raw_resolve("/dev/zero");
         art=n==68 && !memcmp(preview,"GBP1",4) && edit;

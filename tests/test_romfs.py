@@ -46,11 +46,23 @@ for f in manifest['files']:
  cmd=('/usr/bin/'+name).encode()+b'\0';d.m[0xc020:0xc020+len(cmd)]=cmd
  d.push(0xff80);d.pc=sym['execute'];d.until(0xd000,maxsteps=4000000)
  assert d.m[0xcb69]==1 and d.sram[4]==0xa5
- payload=gbx.parse(data).payload
- for i in range((len(payload)+4095)//4096):
-  chunk=payload[i*4096:(i+1)*4096]
-  assert d.wram[i+1][:len(chunk)]==chunk,(name,i)
- assert d.rombank==1 and d.wbank==1
+ if data[:4]==b'GBX\x06':
+  from c_sdk import segmented
+  from kernel import proctable as T
+  members=segmented.parse(data)
+  for i,member in enumerate(members,1):
+   slot=1 if i==1 else next(k for k in range(2,T.NDESC) if d.m[T.MAIL+k]==i*32 and d.m[T.WAIT+k]==2)
+   bank=d.m[T.BANK+slot];base=d.m[T.XBASE+slot]*16
+   expected=gbx.load(member,0xd000+base)
+   assert d.wram[bank][base:base+len(expected)]==expected,(name,i)
+  assert d.wbank==d.m[T.BANK+1]
+ else:
+  payload=gbx.parse(data).payload
+  for i in range((len(payload)+4095)//4096):
+   chunk=payload[i*4096:(i+1)*4096]
+   assert d.wram[i+1][:len(chunk)]==chunk,(name,i)
+  assert d.wbank==1
+ assert d.rombank==1
 assert bytes(c.sram)==baseline
 assert c.command('hello')=='Hello from GBX!'
 assert c.command('sdhello')=='Hello from SDCC!'
@@ -90,6 +102,7 @@ with tempfile.TemporaryDirectory() as td:
   g.set_emulation_speed(0);boot_recovery(g);wait(g,lambda:tiles(g).startswith(b'GB/UNIX 0.7.4'),'blank boot')
   g.tick(30,False);type_command(g,'sdhello');wait(g,lambda:shell_has(g,'Hello from SDCC!'),'ROM SDCC executable')
   g.tick(30,False);type_command(g,'procdemo');wait(g,lambda:shell_has(g,'P1: peer exit 7'),'ROM cooperative group')
+  g.tick(30,False);type_command(g,'fardemo');wait(g,lambda:shell_has(g,'Bank 1 restored'),'ROM segmented far calls')
   g.tick(30,False);type_command(g,'df');wait(g,lambda:shell_has(g,'0/240'),'zero SRAM data allocation')
   g.tick(30,False);type_command(g,'write note hello');wait(g,lambda:shell_has(g,'Saved.'),'user data')
  finally:g.stop(save=True)

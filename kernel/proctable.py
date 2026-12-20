@@ -138,7 +138,7 @@ ARRAYS = (  # name, bytes per descriptor; every array stays inside one page
 GLOBALS = (('NEXT_PID', 2), ('BIRTH', 2), ('EPOCH', 2), ('LEASES', len(POOL_BANKS)), ('YSAVE', 4),
            ('XI', 1), ('XS', 1), ('XE', 1), ('XBEST', 1), ('XFOUND', 1),
            ('LHDR', 8), ('LBASE', 2), ('LPAY', 2), ('LNEXT', 2), ('LTGT', 2),
-           ('QLEFT', 1), ('PREEMPT', 1), ('ISCR', 1))
+           ('QLEFT', 1), ('PREEMPT', 1), ('ISCR', 1), ('SEGLOAD', 8))
 
 
 def _place():

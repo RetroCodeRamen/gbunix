@@ -25,7 +25,7 @@ def build_resource_abi(g):
  def at(b):T.at(emit,b)
  label('extent_owner');emit(0xc5,0x47,0x0e,0)
  label('extent_owner_loop');emit(0x79);at(BANK);emit(0x7e,0xb8);jz('extent_owner_found');emit(0x0c,0x79);cp(NDESC);jc('extent_owner_loop');zero();emit(0xc1);ret()
- label('extent_owner_found');emit(0x79,0x3c,0xc1,0xb7);ret()
+ label('extent_owner_found');emit(0x79);at(T.FLAGS);emit(0x7e);cp(0x20);jnz('extent_owner_process');emit(0x79);at(T.WAIT);emit(0x7e,0xc1,0xb7);ret();label('extent_owner_process');emit(0x79,0x3c,0xc1,0xb7);ret()
  # SDCC memory query: role 0..7, owner 8 (bank 5), stack margin 9,
  # owners 10..12 (banks 2..4), stack 14/15, owner PID of bank 0..7 at 16..23.
  label('sd_meminfo');hl(2);emit(0x39,0x2a,0x47,0x7e,0xb7);jnz('sd_fail');emit(0x78);cp(8);jc('mem_role');jz('mem_owner_five');cp(9);jnz('mem_extra_owner')

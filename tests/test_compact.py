@@ -33,10 +33,17 @@ sources={p.stem.encode():p for d in ('examples','ports') for p in (P/'c_sdk'/d).
 for (name,data),(original,payload) in zip(list(factory(rom))[:55],factory(previous),strict=True):
     assert name==original
     assert data==(P/'apps'/name.decode()).read_bytes()
-    gbx.parse(data)
-    if name==b'cbank':
-        assert data==pack_banked([gbx.load(compile_file(P/'c_sdk/banked_examples'/(n+'.c'),overlay=i!=0)) for i,n in enumerate(('main','second','third'))])
-    elif name in sources:
+    if name in (b'cbank',b'fardemo'):
+        from c_sdk import segmented
+        segmented.parse(data)
+        if name==b'cbank':
+            from c_sdk.banked_cc import compile_banked
+            assert data==compile_banked([P/'c_sdk/banked_examples'/(n+'.c') for n in ('main','second','third')],True)
+        else:
+            from c_sdk.banked_sdk import demo
+            assert data==demo(True)
+    else:gbx.parse(data)
+    if name in sources:
         assert data==compile_file(sources[name])
 assert [n for n,_ in list(factory(rom))[55:]]==[b'desk',b'paint',b'recovery',b'install',b'files',b'fileview',b'fileops',b'filecopy',b'guidemo']
 font=json.loads((P/'dist/ROM-MANIFEST.json').read_text())['font_offset']

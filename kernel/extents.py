@@ -77,7 +77,7 @@ def build_extents_resident(g):
     # C = span (granules - 1). Carry clear: B = bank, A = first granule.
     # Carry set: no unleased pool bank has span+1 contiguous free granules.
     label('ext_fit'); emit(0x06, P0)
-    label('xf_bank'); emit(0x78, 0xd6, P0); at(LEASES); emit(0x7e, 0xb7); jnz('xf_next_bank')
+    label('ext_fit_start'); label('xf_bank'); emit(0x78, 0xd6, P0); at(LEASES); emit(0x7e, 0xb7); jnz('xf_next_bank')
     zero(); put(XFOUND); ld(NDESC); put(XI)
     label('xf_cand'); get(XI); cp(NDESC); jz('xf_s0')
     at(BANK); emit(0x7e, 0xb8); jnz('xf_cand_next')
@@ -161,8 +161,8 @@ def build_extents_resident(g):
     # and let the caller's usual EOF read catch any subsequent bytes.
     assert IOBUF == 0xc700
     label('rel_get'); emit(0xe5); get(XS); emit(0xb7); jnz('rel_cached')
-    emit(0xc5,0xd5); get(LHDR+2); emit(0x47); hl(IOBUF); emit(0x0e,255)
-    call('sys_read'); emit(0xd1,0xc1); jc('rel_get_bad'); emit(0xb7); jz('rel_get_bad')
+    emit(0xc5,0xd5); get(LHDR+2); emit(0x47); hl(IOBUF); emit(0x0e,255); call('seg_prefetch')
+    call('segment_read'); emit(0xd1,0xc1); jc('rel_get_bad'); emit(0xb7); jz('rel_get_bad')
     put(XS); zero(); put(XI)
     label('rel_cached'); get(XS); emit(0x3d); put(XS); get(XI); emit(0x6f,0x3c); put(XI)
     emit(0x26,IOBUF>>8,0x7e,0xe1,0xb7); ret()
@@ -175,7 +175,7 @@ def build_extents_resident(g):
     # Relocatable: payload <= memory <= 4096. Fixed: memory = whole bank
     # (or the payload length for multi-bank images), no records.
     # Entry offset and reserved word must be zero.
-    label('gbx_header2'); emit(0xc5, 0xd5); emit(0x47); hl(LHDR); emit(0x0e, 8); call('sys_read')
+    label('gbx_header2'); emit(0xc5, 0xd5); emit(0x47); hl(LHDR); emit(0x0e, 8); call('segment_read')
     emit(0xd1, 0xc1); jc('rel_bad'); cp(8); jnz('rel_bad')
     emit(0x7b); put(LPAY); emit(0x7a); put(LPAY + 1)
     for a in (LHDR + 2, LHDR + 3, LHDR + 6, LHDR + 7):

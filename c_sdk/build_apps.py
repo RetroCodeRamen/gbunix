@@ -15,5 +15,5 @@ for p in sorted([*ROOT.joinpath('examples').glob('*.c'),*ROOT.joinpath('ports').
 
 from banked_cc import compile_banked
 from c_sdk.banked_sdk import demo
-(OUT/"fardemo").write_bytes(demo())
-(OUT/"cbank").write_bytes(compile_banked([ROOT/"banked_examples"/n for n in ("main.c","second.c","third.c")]))
+(OUT/"fardemo").write_bytes(demo(True))
+(OUT/"cbank").write_bytes(compile_banked([ROOT/"banked_examples"/n for n in ("main.c","second.c","third.c")],segmented=True))

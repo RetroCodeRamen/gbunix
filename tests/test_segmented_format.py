@@ -17,7 +17,7 @@ def reject(fn, *args, **kwargs):
 for name, data in images.items():
     members=s.parse(data)
     assert len(members)==3 and s.pack(members)==data
-    assert len(data)<(ROOT/'apps'/name).stat().st_size
+    assert data==(ROOT/'apps'/name).read_bytes()
     for n in range(len(data)):
         reject(s.parse,data[:n])
     reject(s.parse,data+b'\0')
@@ -34,6 +34,7 @@ for name, data in images.items():
         assert e.start>0 and e.bank in (2,3,4)
         assert mem==gbx.load(member,e.address).ljust(e.granules*16,b'\0')
         assert s.target(data,extents,i,gbx.BASE)==(e.bank,e.address)
+        reject(s.target,data,extents,i,gbx.BASE+1)
         reject(s.target,data,extents,i,gbx.BASE+len(gbx.parse(member).payload))
     for i in (0,4,258):
         reject(s.target,data,extents,i,gbx.BASE)

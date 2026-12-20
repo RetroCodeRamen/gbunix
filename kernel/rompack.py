@@ -21,6 +21,9 @@ def plan(directory):
         if b[3]==5:
             from c_sdk.gbx import parse
             parse(b)
+        elif b[3]==6:
+            from c_sdk.segmented import parse
+            parse(b)
         else:
             assert b[:4]==b'GBX\x04' and 9<=len(b)<=24584
             assert int.from_bytes(b[4:6],'little')==len(b)-8

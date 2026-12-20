@@ -132,15 +132,15 @@ def load(data, **kwargs):
 def target(data, extents, logical, address):
     """Translate raw FAR_CALL's D000-based logical entry to the active extent.
 
-    Offsets must be in actual stored bytes; BSS/rounded pad aren't entries.
-    This bounds ownership, not instruction decoding (native code is trusted).
+    GBX6 calls the independently linked member entry (D000) only.
+    GBX5 retains its separate physical-bank arbitrary-entry ABI.
     """
     members = parse(data)
     if not 1 <= logical <= len(members) or len(extents) != len(members):
         raise gbx.GBXError('invalid logical segment')
     i = logical - 1
     off = address - gbx.BASE
-    if not 0 <= off < len(gbx.parse(members[i]).payload):
-        raise gbx.GBXError('far target outside payload')
+    if off != 0:
+        raise gbx.GBXError('far target is not the segment entry')
     e = extents[i]
     return e.bank, e.address+off

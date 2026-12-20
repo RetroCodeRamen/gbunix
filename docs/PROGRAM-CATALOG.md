@@ -1,6 +1,6 @@
 # Factory program catalog — v0.7.4
 
-All 64 GBX files are provided at /usr/bin through GBUFS; writable shadows take precedence. Original files remain visible at /rom/usr/bin. Sizes include the 16-byte GBX5 header and stored relocation records (these records do not occupy executable WRAM). The catalog is derived from the actual tracked binaries; no separate installation is needed. Multi-bank images and prelinked pairs require standalone recovery (stop background mode first). Single-bank flag 3 can attach as foreground in an existing group; ordinary background spawn accepts flags 0/1 only. Internal diagnostic helpers are not standalone user commands. See [manual](USER-MANUAL.md) and [ABI](ABI.md).
+All 64 GBX files are provided at /usr/bin through GBUFS; writable shadows take precedence. Original files remain visible at /rom/usr/bin. Sizes include the 16-byte GBX5 header and stored relocation records (these records do not occupy executable WRAM). The catalog is derived from the actual tracked binaries; no separate installation is needed. GBX6 segmented images use relocatable extents and schedule as one process; legacy fixed multi-bank images and prelinked pairs require standalone recovery. Single-bank flag 3 can attach as foreground in an existing group; ordinary background spawn accepts flags 0/1 only. Internal diagnostic helpers are not standalone user commands. See [manual](USER-MANUAL.md) and [ABI](ABI.md).
 
 | Name | Purpose | GBX bytes | Code banks | Header mode |
 |---|---|---:|---:|---|
@@ -10,7 +10,7 @@ All 64 GBX files are provided at /usr/bin through GBUFS; writable shadows take p
 | basename | Path basename | 1,674 | 1 | Normal |
 | bigdemo | Large banked image demonstration | 644 | 1 | Normal |
 | capture | Console-to-file capture | 2,921 | 1 | Normal |
-| cbank | Multi-bank C demonstration | 9,400 | 3 | Normal |
+| cbank | Multi-bank C demonstration | 2,527 | 3 | Segmented |
 | cblock | Block I/O demonstration | 2,921 | 1 | Normal |
 | cfile | File I/O demonstration | 2,662 | 1 | Normal |
 | chello | Hello world, host C subset | 785 | 1 | Normal |
@@ -22,13 +22,13 @@ All 64 GBX files are provided at /usr/bin through GBUFS; writable shadows take p
 | dirname | Path directory component | 1,303 | 1 | Normal |
 | desk | Panel desktop and shared input mouse | 4,178 | 1 | Group leader |
 | files | Native graphical file browser and picker | 4,275 | 1 | Group leader |
-| fileview | Native bounded file preview and action dialog (Files helper) | 2,575 | 1 | Compact |
+| fileview | Native bounded file preview and action dialog (Files helper) | 2,579 | 1 | Compact |
 | fileops | Native GBUI file-management helper | 4,103 | 1 | Compact |
 | filecopy | Staged non-overwriting graphical copy | 3,014 | 1 | Compact |
 | guidemo | Independent GBUI window/menu/modal/text example | 2,376 | 1 | Compact |
 | edit | Text editor | 4,033 | 1 | Compact |
 | false | Return failure | 602 | 1 | Normal |
-| fardemo | Far-call demonstration | 8,225 | 3 | Normal |
+| fardemo | Far-call demonstration | 211 | 3 | Segmented |
 | filedemo | Native file example | 101 | 1 | Normal |
 | fmtdemo | Formatting example | 3,613 | 1 | Normal |
 | gbtop | Task manager and launcher | 4,457 | 1 | Group leader |
@@ -66,5 +66,5 @@ All 64 GBX files are provided at /usr/bin through GBUFS; writable shadows take p
 | sh | G-Shell script and pipeline runner, shared PATH | 3,104 | 1 | Group leader |
 | sort | Bytewise text line sort | 852 | 1 | Compact |
 | wc | Line, word and byte count | 3,392 | 1 | Normal |
-| install | Validate and atomically publish a staged component | 2,195 | 1 | Compact |
+| install | Validate and atomically publish a staged component | 2,617 | 1 | Compact |
 | recovery | Native factory repair, bounded file editing, diagnostics, reboot and full reset | 3,420 | 1 | Compact |

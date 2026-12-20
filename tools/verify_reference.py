@@ -13,7 +13,7 @@ for i,(address,name) in enumerate(rows):
     a=int(address,16)
     assert a==0x3000+3*i and rom[a]==0xc3,(a,name)
     assert int.from_bytes(rom[a+1:a+3],'little')==symbols[name],(a,name)
-modes={'Normal':0,'Compact':1,'Prelinked pair':2,'Group leader':3}
+modes={'Normal':0,'Compact':1,'Prelinked pair':2,'Group leader':3,'Segmented':0}
 catalog={}
 for l in (ROOT/'docs/PROGRAM-CATALOG.md').read_text().splitlines():
     cells=[x.strip() for x in l.strip('|').split('|')]
@@ -21,8 +21,13 @@ for l in (ROOT/'docs/PROGRAM-CATALOG.md').read_text().splitlines():
     name,_,size,banks,mode=cells
     data=(ROOT/'apps'/name).read_bytes()
     from c_sdk.gbx import parse
-    image=parse(data)
-    assert len(data)==int(size.replace(',','')) and image.extra_banks+1==int(banks) and image.kind==modes[mode],name
+    if mode=='Segmented':
+        from c_sdk.segmented import parse as segments
+        assert len(segments(data))==int(banks),name
+    else:
+        image=parse(data)
+        assert image.extra_banks+1==int(banks) and image.kind==modes[mode],name
+    assert len(data)==int(size.replace(',','')),name
     catalog[name]=len(data)
 assert set(catalog)=={f['name'] for f in manifest['files']}
 assert verify(rom,manifest,ROOT/'apps')==len(catalog)==64

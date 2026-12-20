@@ -361,6 +361,14 @@ def gbx_header(blob):
     flag 2 exactly one extra bank, extra banks < 6, 1..0x6000 payload,
     extra == (length-1) >> 12, no bytes after the payload) and records the
     stricter kernel/spawn.py child rules separately."""
+    if blob[:4] == b'GBX\x06':
+        from c_sdk import gbx,segmented
+        members=[gbx.parse(m) for m in segmented.parse(blob)]
+        return {'payload_bytes':sum(len(m.payload) for m in members),'extra_banks':len(members)-1,
+                'flag':0,'mem_len':members[0].mem_len,'relocatable':True,
+                'segment_memory_bytes':[m.mem_len for m in members],
+                'relocation_count':sum(len(m.relocs) for m in members),
+                'spawnable_child':True,'spawnable_foreground':True}
     if blob[:4] == b'GBX\x05':
         from c_sdk import gbx
         img = gbx.parse(blob)
@@ -402,6 +410,8 @@ def current_reservation(hdr):
     kernel/native.py and kernel/spawn.py clear and own whole 4 KiB banks:
     one per code bank, two for a flag-2 group."""
     banks = 2 if hdr['flag'] == 2 else 1 + hdr['extra_banks']
+    if 'segment_memory_bytes' in hdr:
+        return banks,sum((n+15)//16*16 for n in hdr['segment_memory_bytes'])
     if hdr.get('relocatable') and banks==1:
         return banks, (hdr['mem_len']+15)//16*16
     return banks, banks * BANK_BYTES
@@ -596,7 +606,8 @@ def build_all(compiler):
     for name, srcs in CC_BANKED.items():
         parts = build_cc([ROOT / 'c_sdk' / s for s in srcs], overlay_from=1)
         from c_sdk import gbx
-        data = app_sdk.pack_banked([gbx.load(b) for b, _ in parts])
+        from c_sdk.segmented import pack
+        data = pack([b for b, _ in parts])
         res[name] = (data, 'cc-banked', cc_record(data, parts))
     with capture_apps() as seen:
         examples = app_sdk.examples()
@@ -605,7 +616,7 @@ def build_all(compiler):
     for (name, data), app in zip(examples.items(), seen):
         res[name] = (data, 'asm-app_sdk', asm_record(data, [app], 'app_sdk.examples'))
     with capture_apps() as seen:
-        data = banked_sdk.demo()
+        data = banked_sdk.demo(True)
     res['fardemo'] = (data, 'asm-banked', asm_record(data, seen, 'banked_sdk.demo'))
     return res
 
@@ -726,7 +737,7 @@ def simulate(records, pool_banks=(1, 2, 3, 4, 5), seed=74, churn_ops=4000):
         'An extent never spans banks; no compaction of live extents; free extents coalesce per bank.',
         'Per-instance resident bytes = loaded high water (bridge+code+initialized+BSS; SDCC dead initializer shadow excluded) rounded to granularity.',
         'Images with unmeasured bump-heap demand are simulated with heap 0 and flagged; their true need may be larger.',
-        'Multi-bank images (fardemo, cbank) are excluded from extent workloads (need multi-segment extent support).',
+        'Segmented images (fardemo, cbank) are excluded from single-extent simulation; actual member reservations are reported separately.',
         'Context storage is accounted separately (bank 6), not from this pool.',
         'Arithmetic over measured sizes only; no timing, SRAM traffic or hardware behaviour is implied.'],
         'unknown_heap_images': sorted(n for n, (_, known) in needs.items() if not known)}
@@ -995,16 +1006,16 @@ def markdown_table(report):
 M0_LABEL = 'v0.7.4 local checkpoint (GBX 4 / GBUFS 10), apps/ and dist/ROM-MANIFEST.json'
 # The report that must match today's apps/; earlier ones are frozen baselines.
 # M2d rebuilt diagsram and storcheck (IME off around their raw SRAM mapper use).
-CURRENT_REPORT = 'memory-m2d1-0.7.4.json'
+CURRENT_REPORT = 'memory-m2d2-0.7.4.json'
 BASELINE_REPORTS = ('memory-m0-0.7.4.json', 'memory-m1a-0.7.4.json', 'memory-m1b-0.7.4.json',
-                    'memory-m2c2-0.7.4.json', 'memory-m2d-0.7.4.json')
+                    'memory-m2c2-0.7.4.json', 'memory-m2d-0.7.4.json', 'memory-m2d1-0.7.4.json')
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     p.add_argument('--sdcc', default='sdcc')
     p.add_argument('--out', type=Path, default=ROOT / 'docs' / 'benchmarks' / CURRENT_REPORT)
-    p.add_argument('--label', default='v0.7.4 V11 M2d.1 (GBX 5 / GBUFS 10), apps/ and dist/ROM-MANIFEST.json')
+    p.add_argument('--label', default='v0.7.4 V11 M2d.2 (GBX 5/6 / GBUFS 10), apps/ and dist/ROM-MANIFEST.json')
     p.add_argument('--markdown', action='store_true', help='print the per-executable table')
     a = p.parse_args()
     report = inventory(a.sdcc, a.label)

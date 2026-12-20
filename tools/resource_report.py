@@ -23,7 +23,12 @@ def main():
  for key in ('lifecycle_fixed_wram_bytes','process_identity_fixed_wram_bytes','launch_arg_context_bytes','group_workspace_min_at_four_tasks_bytes','workspace_owner_fixed_wram_bytes','additional_workspace_owner_bytes'):
   w.pop(key,None)
  w.update(group_reservations={'0':'fixed kernel and active stack','1':'root / foreground','2-5':'pinned executable extents or exclusive whole-bank workspace','6':'pinned 256-byte context page per descriptor, saved FDs/CWD/paths/args','7':'hook reservation and shell history'},maximum_group_tasks=T.NDESC,context_page_bytes=T.STACK_PAGE,context_pages_bytes=T.STACK_PAGE*T.NDESC,process_table_fixed_bytes=T.TABLE_BYTES,context_bytes_per_descriptor=T.CONTEXT_BYTES,context_bank_free_bytes=0xe000-T.CTX_END,extent_granule_bytes=T.GRANULE)
- report['factory_app_source']['runtime_images']={p.name:{'file_bytes':p.stat().st_size,'primary_runtime_bytes':gbx.parse(p.read_bytes()).mem_len,'relocations':len(gbx.parse(p.read_bytes()).relocs)} for p in apps}
+ from c_sdk import segmented
+ def runtime_image(p):
+  blob=p.read_bytes();members=segmented.parse(blob) if blob[:4]==segmented.MAGIC else (blob,)
+  imgs=[gbx.parse(m) for m in members]
+  return {'file_bytes':len(blob),'primary_runtime_bytes':imgs[0].mem_len,'relocations':sum(len(i.relocs) for i in imgs),**({'segment_runtime_bytes':[i.mem_len for i in imgs],'extent_reservation_bytes':sum((i.mem_len+15)//16*16 for i in imgs)} if len(imgs)>1 else {})}
+ report['factory_app_source']['runtime_images']={p.name:runtime_image(p) for p in apps}
  manifest=json.loads((ROOT/'dist'/'ROM-MANIFEST.json').read_text())
  report['sram'].update(replacement_limit=224,replacement_journal_body_bytes=243,overlay_namespace_flag_bytes=FLAG_DIRECT+0x1dff-FLAG_SPILL,overlay_namespace_flags_addressed=FACTORY_END-N,overlay_flag_spill_start="BDD6",overlay_flag_probe_reserved="BDFF/BFFF",directory_binding_bytes=6,inline_redo_max_bytes=47,block_delta_redo_max_bytes=224,block_delta_redo_reserved_blocks=0,shared_redo_marker_address="BE05")
  report['rom']['unused_vfs_ids']=255-N-report['rom']['total_rom_vfs_nodes']

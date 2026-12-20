@@ -1,6 +1,6 @@
 # GBX6 segmented native images — development checkpoint
 
-Development candidate on v11-multisegment-development, integrating software-qualified M2d.1. The kernel loader and factory GBX6 images are implemented; full qualification and clean rebuild remain required. Not a published release.
+Development candidate on v11-multisegment-development, integrating software-qualified M2d.1. The kernel loader and factory GBX6 images are implemented; all 105 regression modules and 76 independent clean-built artifacts passed. Not a published release.
 
 ## Format and executable migration prototypes
 

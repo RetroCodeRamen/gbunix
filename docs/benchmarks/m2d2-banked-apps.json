@@ -1,0 +1,41 @@
+{
+  "method": "instruction-level CPU harness; command dispatch through complete application return, same demo save workload; counts are instructions, not CGB cycles",
+  "before": {
+    "fardemo": {
+      "command_instructions": 155541,
+      "file_bytes": 8225,
+      "output": "Bank 2\nBank 3\nBank 2 restored\nBank 1 restored"
+    },
+    "cbank": {
+      "command_instructions": 172004,
+      "file_bytes": 9400,
+      "output": "hello\nC bank 2\nC bank 3 read OK\nC bank 2 restored\nC bank 1 restored"
+    },
+    "kernel_free_rom_bytes": {
+      "fixed": 1651,
+      "mapped": 1687
+    }
+  },
+  "after": {
+    "fardemo": {
+      "command_instructions": 45570,
+      "file_bytes": 211,
+      "output": "Bank 2\nBank 3\nBank 2 restored\nBank 1 restored"
+    },
+    "cbank": {
+      "command_instructions": 93320,
+      "file_bytes": 2527,
+      "output": "hello\nC bank 2\nC bank 3 read OK\nC bank 2 restored\nC bank 1 restored"
+    },
+    "kernel_free_rom_bytes": {
+      "fixed": 1521,
+      "mapped": 462
+    }
+  },
+  "legacy_executable_reservation_bytes": 12288,
+  "segmented_child_reservation_bytes": {
+    "fardemo": 160,
+    "cbank": 2240
+  },
+  "root_bank_reserved_separately": true
+}

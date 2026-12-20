@@ -1,6 +1,9 @@
 {
   "descriptors": 8,
-  "descriptor_limit_source": "bank 6 fixed-size contexts: (4096 - 1254 history) // 349 context bytes",
+  "stack_pool_bytes": 2048,
+  "stack_record_header_bytes": 2,
+  "stack_storage": "packed by descriptor, worst-case admission reservation",
+  "descriptor_limit_source": "bank 6 worst-case context reservation: (4096 - 1254 history) // 349 context bytes",
   "context_bytes_per_descriptor": 349,
   "fixed_wram_table_bytes": 195,
   "fixed_wram_per_descriptor": 20,

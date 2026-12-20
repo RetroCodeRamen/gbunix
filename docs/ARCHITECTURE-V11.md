@@ -6,7 +6,7 @@
 
 ## 1. Product and design invariants
 
-GB/UNIX is a standalone, native, Unix-flavored Game Boy Color OS, not a monolithic application. Preserve G-Shell, scripts, real byte streams, independently built GBX, replaceable applications, GBUFS-editable system paths, /rom read-only factory originals, deliberate factory reset, in-cart update capability and the original GNOME-2-inspired Desk/GBUI design. The desktop is a genuine application platform, not an overlapping compositor. It can remain a priority alongside the shell. The owner explicitly rejected dropping overlays and treating /usr/bin as permanently read-only. No pre-1.0 migration, ABI stability or save preservation is required; historical tags remain immutable. Keep trusted native applications, cooperative scheduling, fixed-bank ISR, stack guards and banked-service non-reentrancy.
+GB/UNIX is a standalone, native, Unix-flavored Game Boy Color OS, not a monolithic application. Preserve G-Shell, scripts, real byte streams, independently built GBX, replaceable applications, GBUFS-editable system paths, /rom read-only factory originals, deliberate factory reset, in-cart update capability and the original GNOME-2-inspired Desk/GBUI design. The desktop is a genuine application platform, not an overlapping compositor. It can remain a priority alongside the shell. The owner explicitly rejected dropping overlays and treating /usr/bin as permanently read-only. No pre-1.0 migration, ABI stability or save preservation is required; historical tags remain immutable. Keep trusted native applications, fixed-bank ISR, stack guards and banked-service non-reentrancy. Cooperative scheduling is the transition model; safe timer-driven application preemption is a 1.0 requirement.
 
 ### Assessment of Claude's review
 
@@ -98,7 +98,7 @@ Also create/mkdir = new record; cross-directory mv = parent/name update plus rep
 
 A v0.7.3 fact: GBX4 already permits up to six banks for standalone hand-built images with farcall, but compact SDCC and dynamic cooperative spawn limit an app to one bank. PID currently doubles as WRAM bank. Do not confuse loading larger standalone images with cooperative multi-bank support.
 
-**Recommend removing the four-process design ceiling**, not merely increasing a hardcoded constant. Implement exec in a fixed-bank trampoline and decouple logical PID/identity from process-table index, current mapped bank and physical bank ownership. A process owns a primary bank and optionally additional code/data/workspace banks; a completed unreaped child owns an exit identity, not an executable bank. Maintain a generation-checked handle for parent/wait, terminal, mailbox, stream, kill and GBTop operations. Use table-driven state transitions, runnable selection, context addressing, ownership and cleanup; eliminate four-wide bitmasks, state encodings that embed a slot number, unrolled slot branches, hardcoded PID-to-SVBK checks and SDK/UI assumptions. Audit timer wakeups, blocked group recovery and every resource owner independently. Keep bounded cooperative scheduling and fixed-bank interrupt safety; no unsafe periodic preemption.
+**Recommend removing the four-process design ceiling**, not merely increasing a hardcoded constant. Implement exec in a fixed-bank trampoline and decouple logical PID/identity from process-table index, current mapped bank and physical bank ownership. A process owns a primary bank and optionally additional code/data/workspace banks; a completed unreaped child owns an exit identity, not an executable bank. Maintain a generation-checked handle for parent/wait, terminal, mailbox, stream, kill and GBTop operations. Use table-driven state transitions, runnable selection, context addressing, ownership and cleanup; eliminate four-wide bitmasks, state encodings that embed a slot number, unrolled slot branches, hardcoded PID-to-SVBK checks and SDK/UI assumptions. Audit timer wakeups, blocked group recovery and every resource owner independently. Keep bounded cooperative scheduling during migration. Add safe application-only timer preemption; defer a pending dispatch while kernel transactions, mapper transitions, banked services or hooks are active. The fixed-bank interrupt path and non-reentrant kernel remain protected.
 
 Bank 0 fixed/stack, bank 6 snapshots, bank 7 hook, banks 1–5 executable/workspace pool. With those reservations unchanged, five single-bank resident tasks (including the shell, if resident) are the physical ceiling when there are no workspace leases, staging banks or extra code pages. A multi-bank program reduces that capacity. Make bank 5 usable for an executable as well as workspace. Initially keep existing reservations, then measure whether history migration to G-Shell and hook removal/replacement can safely reclaim capacity; do not count reserved banks twice. Logical entries must not be rejected solely because PID exceeds the number of WRAM banks. Each launch must preflight actual executable, context, workspace and descriptor resources and report the exhausted resource. Never silently evict a live lease or discard an unreaped exit.
 
@@ -192,4 +192,42 @@ Result template: build/tag/hash | GBC/cart/header | first boot time | normal boo
 6. Confirm official release requires owner physical pass for storage/timing/process changes, with development ROM candidates available beforehand.
 7. Confirm V11 record/filename and geometry sizing tradeoff (initially 11-byte names, 32/64/96/128 records, full 504-byte pages; measure small-file overhead before freeze). Other limits adjusted only after measurements.
 
-Stop here for owner review. The process-capacity direction incorporates AJ's follow-up about the four-slot ceiling; numerical targets are design/acceptance goals, not implemented results. No code or roadmap has been changed on main by this draft.
+The original draft stopped here for owner review. Implementation now proceeds on the V11 development branch; numerical targets remain acceptance goals until measured. See [M2b](M2B-EXECUTABLE-EXTENTS.md) and [M2c checkpoint 1](M2C-PACKED-CONTEXTS.md).
+
+
+## Scheduling architecture — approved direction (2026-12-20)
+
+FUZIX is a useful functional reference, not an ABI or UI target. Native GB/UNIX
+already executes independent programs; cooperative yield-only scheduling is
+a development constraint, not a fundamental SM83 hardware requirement.
+Safe preemptive application execution is a GB/UNIX 1.0 acceptance requirement,
+before returning to major desktop feature work.
+
+- M2c: measured variable-length saved contexts, descriptor storage and memory
+  admission; preserve stack checks, complete register snapshots and lifecycle
+  cleanup. Increase descriptor capacity only from verified available storage.
+- M2d: fixed-bank timer interrupt captures full application context, including
+  AF, BC, DE, HL, SP, PC and required mapper state. Software tracks kernel
+  entry/exit and critical regions; defer scheduling until the outermost safe
+  boundary. No interrupt-driven filesystem writes or swapping. Cover every
+  raw/SDCC syscall, nested kernel call, hook, mapping transition, init and
+  recovery path. An IRQ that interrupted a trusted native application may
+  request dispatch without waiting for its next syscall or yield.
+- M2e: bounded round-robin quantum, fairness/CPU accounting, priority policy
+  if justified, generation-safe interruption/termination; GBTop observes
+  real identities and cannot create demonstration workers. Keep emergency
+  recovery. No privileged mode or isolation is claimed.
+- M3: optional SRAM-backed process suspension after durable GBUFS allocation
+  and preemption invariants pass. Storage copying remains synchronous at safe
+  kernel boundaries. Preserve overlays and editable system paths.
+- M4: supervision, Unix-style signal semantics and resource objects; validate
+  physical CGB and publish only fully qualified matching artifacts.
+
+Acceptance: independently compiled infinite-loop user task does not freeze
+G-Shell; GBTop can terminate it and other runnable tasks make progress. Force
+IRQ at every critical boundary, validate mapper state and complete registers
+after arbitrary instruction-boundary resumes, exercise guard headroom, sleep
+wakeups, filesystem fault cuts, launch/exit/orphan/kill, real 32/128 KiB
+PyBoy profiles and physical GBC. Measure quantum, wake latency, ISR cost,
+context traffic, stack and ROM, not assumed benefits. Trusted native code
+can still disable IRQs or corrupt shared memory; no MMU or privileged mode.

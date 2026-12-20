@@ -25,14 +25,18 @@ Identity, descriptor storage and physical banks are independent:
 
 NDESC is not a process policy. It is the number of context records that
 fit in bank 6 next to the 1,254-byte shell history with the current
-fixed-size (page-aligned, 349-byte) context format; see context_capacity().
-M2 replaces this with stored-size contexts; the arrays are sized from
-NDESC only, so a larger NDESC needs no code change, just storage.
+worst-case 349-byte admission reservation; see context_capacity().
+M2c packs actual saved stack bytes but retains the reservation so every
+admitted task can grow to the proven stack bound. The arrays are sized
+from NDESC; enlarging them requires verification of layout constraints.
 """
 
 BANK_BYTES = 4096
 CTX_BANK = 6
-STACK_PAGE = 256          # snapshot keeps the CF00 low-byte offsets
+STACK_PAGE = 256          # worst-case reservation per descriptor
+STACK_HEADER = 2
+STACK_MIN_SP = 10
+STACK_MAX_SP = 248
 FD_BYTES = 16
 CWD_BYTES = 1
 NAME_BYTES = 38
@@ -57,14 +61,14 @@ F_USED, F_DYN, F_OWNED, F_FG = 1, 2, 4, 8
 
 
 def context_capacity(hist=HIST_BYTES):
-    """Descriptors whose fixed-format contexts fit in bank 6 with history."""
+    """Descriptors whose worst-case contexts fit in bank 6 with history."""
     n = (BANK_BYTES - hist) // CONTEXT_BYTES
     return min(n, BANK_BYTES // STACK_PAGE)
 
 
 NDESC = context_capacity()
 
-# Bank 6: NDESC stack pages, then descriptor arrays, then history.
+# Bank 6: packed stack pool, then descriptor arrays, then history.
 STACKS = 0xd000
 SAVED_FDS = STACKS + STACK_PAGE * NDESC
 CWDS = SAVED_FDS + FD_BYTES * NDESC
@@ -78,7 +82,17 @@ assert SAVED_FDS % 256 + FD_BYTES * NDESC <= 256  # fds(d) needs no carry
 assert CWDS // 256 == (CWDS + NDESC - 1) // 256
 
 
-def stk(d): return STACKS + STACK_PAGE * d
+assert NDESC * (256 - STACK_MIN_SP + STACK_HEADER) <= STACK_PAGE * NDESC
+
+def stack_record_bytes(sp):
+    if not sp:
+        return 0
+    if not STACK_MIN_SP <= sp <= STACK_MAX_SP:
+        raise ValueError('invalid saved SP')
+    return 256 - sp + STACK_HEADER
+
+def stack_record_offset(sps, d):
+    return sum(stack_record_bytes(sp) for sp in sps[:d])
 def fds(d): return SAVED_FDS + FD_BYTES * d
 def cwd(d): return CWDS + d
 def path(d): return PATHS + NAME_BYTES * d
@@ -138,7 +152,10 @@ def layout():
     """Machine-readable layout for dist/PROCESS-LAYOUT.json and tests."""
     return {
         'descriptors': NDESC,
-        'descriptor_limit_source': 'bank 6 fixed-size contexts: (4096 - %d history) // %d context bytes' % (HIST_BYTES, CONTEXT_BYTES),
+        'stack_pool_bytes': STACK_PAGE * NDESC,
+        'stack_record_header_bytes': STACK_HEADER,
+        'stack_storage': 'packed by descriptor, worst-case admission reservation',
+        'descriptor_limit_source': 'bank 6 worst-case context reservation: (4096 - %d history) // %d context bytes' % (HIST_BYTES, CONTEXT_BYTES),
         'context_bytes_per_descriptor': CONTEXT_BYTES,
         'fixed_wram_table_bytes': TABLE_BYTES,
         'fixed_wram_per_descriptor': sum(w for _, w in ARRAYS),

@@ -3,8 +3,8 @@
   "index_offset": 32768,
   "index_bytes": 1288,
   "rom_bytes": 262144,
-  "payload_bytes": 149289,
-  "padding_bytes": 61391,
+  "payload_bytes": 149306,
+  "padding_bytes": 61374,
   "service_bank": 15,
   "service_offset": 245760,
   "service_capacity": 16384,
@@ -496,30 +496,30 @@
       "offset": 171294,
       "bank": 10,
       "bank_offset": 7454,
-      "bytes": 2558,
-      "sha256": "5c672acd52c1d549ea5a77237e03503e1164d3002749730516fe7717d761adc0"
+      "bytes": 2575,
+      "sha256": "5dc2487186ac696e32446d2172c399fd1b9caf31d75c3fafedc596d6aa76068c"
     },
     {
       "name": "fileops",
-      "offset": 173852,
+      "offset": 173869,
       "bank": 10,
-      "bank_offset": 10012,
+      "bank_offset": 10029,
       "bytes": 4103,
       "sha256": "4132086a1f85ad03d6468d318157832721ce05b47cb8ee4b9510b6dde5215a12"
     },
     {
       "name": "filecopy",
-      "offset": 177955,
+      "offset": 177972,
       "bank": 10,
-      "bank_offset": 14115,
+      "bank_offset": 14132,
       "bytes": 3014,
       "sha256": "791777615bfbd4e56d6b150382f18de9cc8c2b1b5fe9446b9eb8cf079d0c47ef"
     },
     {
       "name": "guidemo",
-      "offset": 180969,
+      "offset": 180986,
       "bank": 11,
-      "bank_offset": 745,
+      "bank_offset": 762,
       "bytes": 2376,
       "sha256": "fe9e9b4a926ce2ca8de66a16c446b983c4da10589349f8ded76542040648c050"
     }

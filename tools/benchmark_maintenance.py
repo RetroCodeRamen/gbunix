@@ -19,10 +19,10 @@ class Bench(t.CPU):
         super().step()
         self.min_sp=min(self.min_sp,self.sp)
     def read(self,a):
-        if 0xd000<=a<0xd400 and self.wbank==6:self.stack_restored+=1
+        if 0xd000<=a<0xd800 and self.wbank==6:self.stack_restored+=1
         return super().read(a)
     def write(self,a,v):
-        if 0xd000<=a<0xd400 and self.wbank==6:self.stack_saved+=1
+        if 0xd000<=a<0xd800 and self.wbank==6:self.stack_saved+=1
         if a==0xff70:self.bank_writes+=1
         super().write(a,v)
     def metrics(self):

@@ -51,7 +51,7 @@ def build_processes(g):
         if not allow_top: cp(255); jnc('stack_fault')
     def fold(name):
         # Copy [SP,D000), rotating the running XOR into C after each byte.
-        # Both pointers end exactly one page above their starting pages.
+        # Count is derived from SP, independent of the packed record address.
         emit(0x2f, 0x3c, 0x47, 0x0e, 0)
         label(name); emit(0x2a, 0x12, 0xa9, 0x07, 0x4f, 0x13, 0x05); jnz(name)
     def bank6(): ld(6); ldhput(0x70)
@@ -113,15 +113,16 @@ def build_processes(g):
     label('yield_save'); emit(0xf3); preflight(GUARD+IRQ+REGS)
     call('check_mapping'); call('stack_guard'); emit(0xc5, 0xd5, 0xe5); hl(0); emit(0x39)
     get(STACK_LOW); emit(0xbd); jc('yield_sampled'); emit(0x7d); put(STACK_LOW)
-    label('yield_sampled'); emit(0x45); desc(); emit(0x4f); at(SPL); emit(0x70)  # SPL[d]=SP low
+    label('yield_sampled'); emit(0x45); desc(); emit(0x4f)  # B = new SP low, C = descriptor
     emit(0x79); at(STATE); emit(0x7e); cp(S_RECV); jnc('save_state_kept'); emit(0x36, S_READY)
-    label('save_state_kept'); bank6(); emit(0x79, 0xc6, T.STACKS >> 8, 0x57, 0x1e, 0, 0x78); call('stack_save')
+    label('save_state_kept'); bank6(); emit(0x78); call('stack_resize'); call('stack_save')
     desc(); emit(0xcb, 0x37, 0xc6, T.SAVED_FDS & 255, 0x5f, 0x16, T.SAVED_FDS >> 8); hl(FDS); emit(0x06, 16)
     call('context_copy'); desc(); at(T.CWDS); get(CWD); emit(0x77); jp('schedule_after')
-    # The first two bytes of each reserved bank-6 page are never live.
-    # Store the low SP mirror and check byte there, outside the copy range.
-    label('stack_save'); emit(0x12, 0x5f, 0x6f, 0x26, 0xcf)
-    fold('save_stack_loop'); emit(0x15, 0x1c, 0x79, 0x12); ret()
+    # Record header: SP mirror, checksum, followed by live bytes only.
+    def record_start():
+        get(T.LHDR); emit(0x6f); get(T.LHDR+1); emit(0x67)
+    label('stack_save'); emit(0x70,0x23,0x23,0x54,0x5d,0x68,0x26,0xcf,0x78)
+    fold('save_stack_loop'); record_start(); emit(0x23,0x71); ret()
     label('schedule_after'); call('check_slots'); desc(); call('next_runnable'); jnc('switch_to')
     # No runnable peer: either sleep until hardware wakes one, finish normally,
     # or terminate an entirely deadlocked group with root status 125.
@@ -146,11 +147,9 @@ def build_processes(g):
     label('switch_to'); emit(0xf3, 0x47); at2(TURN); call('dispatch_count'); emit(0x78, 0x3c); put(CUR)
     call('bg_active'); desc(); at(STATE); emit(0x7e); cp(S_NEW); jz('switch_new')
     # Integrity-checked restore of a saved stack (one per resumed switch).
-    label('stack_restore'); bank6(); desc(); emit(0x4f); at(SPL); emit(0x46)
-    emit(0x78); cp(GUARD+IRQ); jc('stack_fault'); cp(255-REGS); jnc('stack_fault')
-    emit(0x79, 0xc6, T.STACKS >> 8, 0x57, 0x1e, 0, 0x1a, 0xb8); jnz('stack_fault')
-    emit(0x62, 0x6f, 0x5f, 0x16, 0xcf)
-    fold('restore_stack_loop'); emit(0x25, 0x2c, 0x7e, 0xb9); jnz('stack_fault')
+    label('stack_restore'); bank6(); desc(); emit(0x4f); call('stack_locate')
+    emit(0x23,0x23,0x58,0x16,0xcf,0x78)
+    fold('restore_stack_loop'); record_start(); emit(0x23,0x7e,0xb9); jnz('stack_fault')
     desc(); emit(0xcb, 0x37, 0xc6, T.SAVED_FDS & 255, 0x6f, 0x26, T.SAVED_FDS >> 8); de(FDS); emit(0x06, 16)
     label('restore_fds'); emit(0x2a, 0x12, 0x13, 0x05); jnz('restore_fds')
     desc(); at(T.CWDS); emit(0x7e); put(CWD)

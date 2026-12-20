@@ -83,13 +83,13 @@ if __name__=='__main__':
         c=deepcopy(base);start(c,cmd);recovered(c)
         c.command('patch normal');assert c.command('sdhello').strip()
     # The root's saved SP is one byte (page CF00 is implied); its bank-6
-    # snapshot page is the root descriptor's page.
+    # packed snapshot starts at the beginning of the pool.
     snap=deepcopy(base);start(snap,'stacks');snap.until(sym['switch_new'])
-    sp=T.SPL+0;off=snap.m[sp];page=T.stk(0)-0xd000
+    sp=T.SPL+0;off=snap.m[sp];page=0
     for kind,idx in [('low',0),('low',9),('low',249),
                      ('low',off+1),('parent',0),('parent',1),('pc',0),('pc',1),
                      *[('guard',i) for i in range(4)],
-                     *[('image',i) for i in (0,1,off,off+6,off+7,254,255)]]:
+                     *[('image',i) for i in (0,1,2,8,9,2+254-off,2+255-off)]]:
         c=deepcopy(snap)
         if kind=='low':c.m[sp]=idx
         if kind=='parent':c.m[PARENTSP+idx]^=1
@@ -107,7 +107,7 @@ if __name__=='__main__':
     for sp in (0xcf10,0xcffe):
         # Descriptor 0 running from its recorded bank 1 (mapping check).
         c=deepcopy(base);c.sp=sp;c.m[CURRENT_PID]=1;c.m[T.BANK+0]=1;c.pc=sym['yield_save']
-        c.until(sym['schedule_after']);assert c.sp==sp-6 and c.wram[6][T.stk(0)-0xd000]==sp-6-0xcf00
+        c.until(sym['schedule_after']);assert c.sp==sp-6 and c.wram[6][0]==sp-6-0xcf00
     # IRQ returns with all mappings intact at exactly 6 bytes above guard.
     c=deepcopy(base);c.sp=0xcf0a;c.rombank=15;c.wbank=6;c.bank=5
     c.runfunc('clock_irq')

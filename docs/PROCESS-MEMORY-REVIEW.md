@@ -101,9 +101,15 @@ M1 — decouple identities and physical ownership with one table-driven schedule
 
 M2 — relocation, image extent allocator and dynamic context footprint. Prototype relocation extraction/validation and linked equivalence before switching format. Pack several small independently compiled images in one bank; co-resident globals/heap and cleanup tested. Move shell history policy as appropriate, measure hook migration/reservation and metadata cost. Report free-span fragmentation, including failures despite ample aggregate bytes. Add multibank cooperative segments, far-call mapping and exec preservation with atomic staging/refusal. Rebuild entire catalog.
 
+M2c — variable-size context store and memory-derived descriptor storage.
+
+M2d — safe timer-driven application preemption with a non-preemptible kernel; defer dispatch across critical regions, complete context preservation and mapper integrity; adversarial native spin and forced IRQ tests.
+
+M2e — scheduling fairness, quantum/CPU accounting, generation-safe process interruption and GBTop visibility. See [approved scheduling architecture](ARCHITECTURE-V11.md#scheduling-architecture--approved-direction-2026-12-20).
+
 M3 — V11 backing integration after physical redo, derived free allocation and reservation accounting are proven. Swap prototype with configurable budget/off, suspend/restore/kill, same logical addresses, failures and reset at every copy/allocator boundary. Compare storage-backed suspension, compact resident alternatives and optional XIP. Do not make backing necessary for baseline boot or correctness. Add process-aware memory statistics and all-process GBTop paging/detail. First operational goal >=8 live independent native tasks in a representative workload (prefer resident if possible); stretch >=16 on an appropriate geometry and workload, not a permanent process limit. If not achievable, present measured limitation for owner review. Verify 32 and 128 KiB cart profiles independently, with 8/64 geometry in harness.
 
-M4 — consolidate workspace/FD/IPC resource objects, prove multiprogram shell and busy desktop scenarios. No hidden cap attributed to process count; existing single pipe and FD budget accounted separately, expand only with measured bounded memory. Tests demonstrate concurrent pipelines where resources permit. Preserve transaction safety, no ordinary destructive writes on failed launch, and recovery under pressure. Full physical qualification and reproducible release with docs/SDK/catalog/syscall verification.
+M4 — supervised Unix-style signal semantics and consolidate workspace/FD/IPC resource objects, prove multiprogram shell and busy desktop scenarios. No hidden cap attributed to process count; existing single pipe and FD budget accounted separately, expand only with measured bounded memory. Tests demonstrate concurrent pipelines where resources permit. Preserve transaction safety, no ordinary destructive writes on failed launch, and recovery under pressure. Full physical qualification and reproducible release with docs/SDK/catalog/syscall verification.
 
 ## 8. Tests and performance gates
 

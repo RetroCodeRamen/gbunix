@@ -36,7 +36,7 @@ python -m tools.save_tool import dist/gbunix-0.7.2.5-demo.sav hello.gbx myhello 
 python -m tools.save_tool check new.sav
 ```
 
-Back up existing SRAM and close the emulator before installing a save. Boot with the new save and run myhello. Use --argv for main(int argc,char **argv). Arguments are split on spaces; shell command input is limited to 37 characters. No general quote parsing yet.
+Back up existing SRAM and close the emulator before installing a save. Boot with the new save and run myhello. Use --argv for main(int argc,char **argv). Arguments are split on spaces; shell command input is limited to 37 characters. No general quote parsing yet. The --argv startup and sdcc/shell_args.h obtain the launch name and raw argument text only through gb_startup_arg(which,buf) (gbunix.h, jump slot 312F). It copies a stable per-process value into a static 38-byte arena buffer, and the value does not change when the process yields or spawns. No SDK startup code reads kernel WRAM, PIDs or banks. Call gb_startup_arg directly from a non-argv program with your own static buffer (not a stack local; SDCC locals live in CF00–CFFF and are rejected).
 
 ## Executable profiles and resource rules
 
@@ -73,7 +73,7 @@ Use gb_init_switch(INIT_CAN_RESTART,0) to query permission. A zero result allows
 
 For filters, read gb_getchar() into an int and test for a negative result before converting to a byte. Write through gb_putc() or libc character output. Direct screen writes bypass redirection. See [cat](sdcc/cat.c) for checked bulk writes and [sort](sdcc/sort.c) for a bounded text filter.
 
-For launchers, see [streams.h](sdcc/streams.h) and [the runner](sdcc/sh.c). Copy the incoming argument string before spawning. A successful stream_bind copies the supplied raw descriptors. Close your own handles and wait for both children. Always cancel and collect any unstarted children on setup failure. See [the ABI](../docs/ABI.md) and [stream limits](../docs/STREAMS.md).
+For launchers, see [streams.h](sdcc/streams.h) and [the runner](sdcc/sh.c). shell_args() returns a private copy that survives spawning; HL-based raw entry arguments must still be copied before spawning. A successful stream_bind copies the supplied raw descriptors. Close your own handles and wait for both children. Always cancel and collect any unstarted children on setup failure. See [the ABI](../docs/ABI.md) and [stream limits](../docs/STREAMS.md).
 
 ### Short branches in the subset compiler
 

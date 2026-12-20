@@ -1,18 +1,14 @@
 /* Included once by the SDK-generated startup translation unit. */
+#include "gbunix.h"
+/* Static, inside the cleared arena: the only gb_startup_arg failures are a
+ * bad selector or buffer, so both copies always succeed here. */
 static char gb_cmdname[38],gb_argtext[38];
 static char *gb_argv[21];
 int main(void) {
-    unsigned int i,n=1;
-    const char *name=(const char *)0xc020u;
-    const char *args=(const char *)0xcc40u;
+    unsigned int n=1;
     char *p=gb_argtext;
-    if (*(const unsigned char *)0xc680u && *(const unsigned char *)0xc681u>1 && *(const unsigned char *)0xc6ebu) {
-        name=(const char *)0xc6a8u;args=(const char *)0xc9b0u;
-    }
-    for(i=0;i<37 && name[i];++i) gb_cmdname[i]=name[i];
-    gb_cmdname[i]=0;
-    for(i=0;i<37 && args[i];++i) gb_argtext[i]=args[i];
-    gb_argtext[i]=0;
+    gb_startup_arg(GB_START_NAME,gb_cmdname);
+    gb_startup_arg(GB_START_ARGS,gb_argtext);
     gb_argv[0]=gb_cmdname;
     while(*p && n<20) {
         while(*p==' ') ++p;

@@ -1,0 +1,216 @@
+{
+ "schema": "gbunix-startup-m1a/1",
+ "harness": "tests/test.py instruction harness; instructions, not cycles or frames",
+ "rom_sha256": {
+  "baseline": "bfe82ad32094c05a61718af541943dcbbb22650b13fc37a300bc02f180e413bf",
+  "current": "6539ae9041a159e2cb1029c55d85210c7936f8e1b31fb5d4b906ebee42956bab"
+ },
+ "kernel_layout": {
+  "baseline": {
+   "fixed": {
+    "emitted_bytes": 14435,
+    "free_bytes": 1613
+   },
+   "mapped": {
+    "emitted_bytes": 15454,
+    "free_bytes": 930
+   }
+  },
+  "current": {
+   "fixed": {
+    "emitted_bytes": 14447,
+    "free_bytes": 1601
+   },
+   "mapped": {
+    "emitted_bytes": 15454,
+    "free_bytes": 930
+   }
+  }
+ },
+ "service_bank": {
+  "baseline": {
+   "emitted_bytes": 6984,
+   "free_bytes": 9400
+  },
+  "current": {
+   "emitted_bytes": 7146,
+   "free_bytes": 9238
+  }
+ },
+ "apps_changed": {
+  "cat": {
+   "baseline_bytes": 481,
+   "current_bytes": 470
+  },
+  "echo": {
+   "baseline_bytes": 133,
+   "current_bytes": 122
+  },
+  "edit": {
+   "baseline_bytes": 3838,
+   "current_bytes": 3694
+  },
+  "filecopy": {
+   "baseline_bytes": 2718,
+   "current_bytes": 2707
+  },
+  "fileops": {
+   "baseline_bytes": 3633,
+   "current_bytes": 3671
+  },
+  "files": {
+   "baseline_bytes": 3703,
+   "current_bytes": 3692
+  },
+  "fileview": {
+   "baseline_bytes": 2340,
+   "current_bytes": 2329
+  },
+  "install": {
+   "baseline_bytes": 1178,
+   "current_bytes": 1039
+  },
+  "ls": {
+   "baseline_bytes": 226,
+   "current_bytes": 215
+  },
+  "paint": {
+   "baseline_bytes": 2628,
+   "current_bytes": 2650
+  },
+  "sdargs": {
+   "baseline_bytes": 712,
+   "current_bytes": 573
+  },
+  "sdcmp": {
+   "baseline_bytes": 2251,
+   "current_bytes": 2112
+  },
+  "sdcp": {
+   "baseline_bytes": 1953,
+   "current_bytes": 1814
+  },
+  "sduniq": {
+   "baseline_bytes": 2421,
+   "current_bytes": 2282
+  },
+  "sdwc": {
+   "baseline_bytes": 2208,
+   "current_bytes": 2069
+  },
+  "sh": {
+   "baseline_bytes": 2727,
+   "current_bytes": 2749
+  },
+  "sort": {
+   "baseline_bytes": 758,
+   "current_bytes": 747
+  },
+  "sum": {
+   "baseline_bytes": 3064,
+   "current_bytes": 2936
+  }
+ },
+ "scenarios": {
+  "baseline": {
+   "sdargs_gb_user_main": "0xd040",
+   "recovery_standalone_sdargs": {
+    "instructions": 35340,
+    "svbk_writes": 3,
+    "stack_bytes": 45,
+    "startup": {
+     "instructions": 930,
+     "svbk_writes": 0
+    }
+   },
+   "leader_spawn_fg_sdargs": {
+    "instructions": 55699,
+    "svbk_writes": 21,
+    "stack_bytes": 47,
+    "startup": {
+     "instructions": 1196,
+     "svbk_writes": 0
+    }
+   },
+   "recovery_standalone_cat_shell_args": {
+    "instructions": 38397,
+    "svbk_writes": 3,
+    "stack_bytes": 35
+   },
+   "gsh_foreground_sdargs": {
+    "instructions": 48554,
+    "svbk_writes": 13,
+    "stack_bytes": 55,
+    "startup": {
+     "instructions": 1196,
+     "svbk_writes": 0
+    }
+   },
+   "gsh_builtin_cat": {
+    "instructions": 11951,
+    "svbk_writes": 2,
+    "stack_bytes": 43
+   },
+   "gsh_foreground_cat_shell_args": {
+    "instructions": 46114,
+    "svbk_writes": 13,
+    "stack_bytes": 51
+   },
+   "prelinked_pair_64_yields_each": {
+    "instructions": 492785,
+    "svbk_writes": 401,
+    "stack_bytes": 24
+   }
+  },
+  "current": {
+   "sdargs_gb_user_main": "0xd040",
+   "recovery_standalone_sdargs": {
+    "instructions": 33065,
+    "svbk_writes": 3,
+    "stack_bytes": 44,
+    "startup": {
+     "instructions": 515,
+     "svbk_writes": 0
+    }
+   },
+   "leader_spawn_fg_sdargs": {
+    "instructions": 53438,
+    "svbk_writes": 75,
+    "stack_bytes": 46,
+    "startup": {
+     "instructions": 790,
+     "svbk_writes": 54
+    }
+   },
+   "recovery_standalone_cat_shell_args": {
+    "instructions": 38455,
+    "svbk_writes": 3,
+    "stack_bytes": 35
+   },
+   "gsh_foreground_sdargs": {
+    "instructions": 46293,
+    "svbk_writes": 67,
+    "stack_bytes": 55,
+    "startup": {
+     "instructions": 790,
+     "svbk_writes": 54
+    }
+   },
+   "gsh_builtin_cat": {
+    "instructions": 11951,
+    "svbk_writes": 2,
+    "stack_bytes": 43
+   },
+   "gsh_foreground_cat_shell_args": {
+    "instructions": 46191,
+    "svbk_writes": 27,
+    "stack_bytes": 51
+   },
+   "prelinked_pair_64_yields_each": {
+    "instructions": 492785,
+    "svbk_writes": 401,
+    "stack_bytes": 24
+   }
+  }
+ }
+}

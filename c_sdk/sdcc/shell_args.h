@@ -1,6 +1,9 @@
-/* Copy these loader arguments before any nested spawn. */
+/* Raw launch argument text through the stable startup contract. Returns a
+ * private 38-byte copy, refreshed on every call; it never aliases kernel
+ * scratch, so it stays valid across yields and nested spawns. */
+#include "gbunix.h"
+static char gb_shell_argbuf[38];
 static const char *shell_args(void){
-    if(*(unsigned char *)0xc680u && *(unsigned char *)0xc681u>1 && *(unsigned char *)0xc6ebu)
-        return (const char *)0xc9b0u;
-    return (const char *)0xcc40u;
+    gb_startup_arg(GB_START_ARGS,gb_shell_argbuf);
+    return gb_shell_argbuf;
 }

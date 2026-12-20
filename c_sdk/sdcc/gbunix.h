@@ -61,4 +61,14 @@
 #define INIT_SAFE_RECOVERY 8
 /* Enable root console session, ring output and 32-entry history. */
 #define gb_console_session ((int (*)(unsigned int))0x30f3u)
+/* Startup contract: copy this process's own launch name or raw argument
+ * text into a 38-byte buffer that lies wholly in the application arena
+ * (D000-DFFF, so static storage, never an SDCC stack local). Returns the
+ * length 0..37, NUL written; -1 for a bad selector or buffer, nothing
+ * written. The source is stable for the process lifetime: it does not
+ * change when siblings are spawned or the process yields. */
+#define gb_startup_arg ((int (*)(unsigned int,char *))0x312fu)
+#define GB_START_NAME 0
+#define GB_START_ARGS 1
+#define GB_START_MAX 37
 #endif

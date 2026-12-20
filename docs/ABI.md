@@ -1,12 +1,12 @@
 # GB/UNIX native ABI — current reference
 
-**Release v0.7.4 · GBX ABI 4 · 101 fixed jump-table entries · GBUFS 10**
+**Release v0.7.4 · GBX ABI 4 · 102 fixed jump-table entries · GBUFS 10**
 
 This is the original GB/UNIX ABI, not Unix/FUZIX binary compatibility. Prior alpha contracts are preserved in [ABI history](ABI-HISTORY.md). The current source, headers and tagged binary are authoritative; compatibility before 1.0 is not guaranteed.
 
 ## Calling conventions
 
-Native code executes on SM83 at normal CGB speed. CALL a fixed three-byte JP slot at 3000–312C. Raw assembly arguments are register-based; carry signals errors unless noted. File/byte operations usually return A=FF with carry set on failure, and A with carry clear on success (FF can be valid). Registers and flags are volatile unless documented. SDCC uses --sdcccall 0: stack arguments are 16-bit words, first at SP+2, result in DE, -1 denotes error unless specified. The compiler runtime supplies the bridge at D010/D020/D030 for gb_puts/gb_putc/gb_getchar. See [SDK](../c_sdk/README.md) for the public C headers.
+Native code executes on SM83 at normal CGB speed. CALL a fixed three-byte JP slot at 3000–312F. Raw assembly arguments are register-based; carry signals errors unless noted. File/byte operations usually return A=FF with carry set on failure, and A with carry clear on success (FF can be valid). Registers and flags are volatile unless documented. SDCC uses --sdcccall 0: stack arguments are 16-bit words, first at SP+2, result in DE, -1 denotes error unless specified. The compiler runtime supplies the bridge at D010/D020/D030 for gb_puts/gb_putc/gb_getchar. See [SDK](../c_sdk/README.md) for the public C headers.
 
 Kernel calls expect SRAM enabled and mapped to bank zero, ROM bank 1 mapped at 4000–7FFF, a valid stack, and correct WRAM arena. Do not directly manipulate mapper or interrupt state, invoke OS calls from interrupts, or rely on pointer validation. No hardware isolation. Calls are synchronous; some block and explicitly schedule other tasks. Keep fixed stack within CF00–CFFF, including call frames and IRQ headroom. Internal bank-15 services add one return address (two bytes) and transient register saves; the fixed public ABI and calling convention are unchanged. Large buffers should be static in D000–DFFF.
 
@@ -20,7 +20,7 @@ Kernel calls expect SRAM enabled and mapped to bank zero, ROM bank 1 mapped at 4
 | 6 | Number of additional 4 KiB code banks (0–5) |
 | 7 | Image mode (see below) |
 
-File size must equal 8 + payload length; extra-bank count equals (length-1)//4096. Each bank is cleared before load. Entry at D000, HL points to NUL-terminated raw arguments, return via RET with A=8-bit status. Copy arguments before yielding or spawning; launch strings may be shared scratch. No relocations. GBX is not an emulator ROM.
+File size must equal 8 + payload length; extra-bank count equals (length-1)//4096. Each bank is cleared before load. Entry at D000, HL points to NUL-terminated raw arguments, return via RET with A=8-bit status. HL may point at shared launch scratch: copy it before yielding or spawning, or use the stable startup contract (312F, below), which any image may call at any time. No relocations. GBX is not an emulator ROM.
 
 | Flag | Mode | Restrictions |
 |---|---|---|
@@ -138,6 +138,11 @@ The complete address map below uses current source labels. All numeric addresses
 | 3126 | sd_rmdir | gb_rmdir(path) | 0 / -1 |
 | 3129 | sd_input_read | gb_input_read(mode,event) | 0 / -1 |
 | 312C | sd_keyboard_show | gb_keyboard_show() | 0 / -1 |
+| 312F | sd_startup | gb_startup_arg(which,buf) | 0–37 / -1 |
+
+## Startup contract
+
+gb_startup_arg(which,buf) copies the calling process's own launch name (which 0, GB_START_NAME) or raw argument text (1, GB_START_ARGS) into buf and returns its length 0–37. At most 37 bytes and a NUL are written. The whole 38-byte buffer must lie in the caller's D000–DFFF arena, so it must be static or arena storage and not an SDCC stack local in CF00–CFFF. A selector other than 0 or 1, or any other buffer, returns -1 and writes nothing. The kernel selects the source: a dynamically spawned group child (spawn, spawn_fg, spawn_writer) reads the copy the kernel saved when it spawned that PID. That copy does not change when the child yields or when siblings spawn. Every other native context (standalone or recovery launch, init-selected shell, session root, prelinked peer, foreground attached to persistent recovery) reads its launch command exactly as SDK startup did before 312F. Legacy spawn passes empty argument text. The call does not yield, block, or change the mapper or interrupt state. It maps context bank 6 transiently, as proc_namechar does. The SDK startup headers argv_start.h and shell_args.h use only this call; no shipped SDK header reads kernel WRAM for arguments. See [M1a results](M1A-STARTUP-ARGS.md).
 
 ## Unified input
 

@@ -884,7 +884,7 @@ def toolchain(compiler):
     return {'sdcc': first[0] if first else None, 'python': platform.python_version()}
 
 
-def inventory(compiler):
+def inventory(compiler, label=None):
     built = build_all(compiler)
     manifest = json.loads((ROOT / 'dist' / 'ROM-MANIFEST.json').read_text())
     shas = {f['name']: f['sha256'] for f in manifest['files']}
@@ -937,7 +937,7 @@ def inventory(compiler):
     }
     return {
         'schema': 'gbunix-memory-m0/1',
-        'baseline': 'v0.7.4 local checkpoint (GBX 4 / GBUFS 10), apps/ and dist/ROM-MANIFEST.json',
+        'baseline': label or M0_LABEL,
         'toolchain': toolchain(compiler),
         'totals': totals,
         'executables': records,
@@ -968,13 +968,20 @@ def markdown_table(report):
     return '\n'.join(rows)
 
 
+M0_LABEL = 'v0.7.4 local checkpoint (GBX 4 / GBUFS 10), apps/ and dist/ROM-MANIFEST.json'
+# The report that must match today's apps/; earlier ones are frozen baselines.
+CURRENT_REPORT = 'memory-m1a-0.7.4.json'
+BASELINE_REPORTS = ('memory-m0-0.7.4.json',)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     p.add_argument('--sdcc', default='sdcc')
-    p.add_argument('--out', type=Path, default=ROOT / 'docs' / 'benchmarks' / 'memory-m0-0.7.4.json')
+    p.add_argument('--out', type=Path, default=ROOT / 'docs' / 'benchmarks' / CURRENT_REPORT)
+    p.add_argument('--label', default='v0.7.4 + V11 M1a startup contract (GBX 4 / GBUFS 10), apps/ and dist/ROM-MANIFEST.json')
     p.add_argument('--markdown', action='store_true', help='print the per-executable table')
     a = p.parse_args()
-    report = inventory(a.sdcc)
+    report = inventory(a.sdcc, a.label)
     a.out.write_text(json.dumps(report, indent=1, sort_keys=False) + '\n')
     t = report['totals']
     print(f"{t['gbx_executables']} GBX + {t['hooks']} hook; committed match {t['all_match_committed']}; manifest match {t['all_match_rom_manifest']}")

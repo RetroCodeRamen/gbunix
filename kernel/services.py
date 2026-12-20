@@ -7,7 +7,7 @@ The builder checks labeled references against this whitelist.
 """
 from kernel.rompack import SERVICE_BANK
 
-ENTRIES=('color_init','color_clear','color_render','sd_rowcolor','sd_cellcolor','sd_namechar','txn_apply','message','vpid_state','vpid_ticks','vpid_turns','vnumber','printnum8','blockredo_commit','blockredo_apply','blockredo_sum','cover_validate','virtual_data','vinit','vbank_report','resource_role','resource_owner','pool_count','record_count','sd_tiles','sd_tile_row','sd_gfx_show','drawui','keyboard_char','sram_detect','keyboard_draw')
+ENTRIES=('color_init','color_clear','color_render','sd_rowcolor','sd_cellcolor','sd_namechar','txn_apply','message','vpid_state','vpid_ticks','vpid_turns','vnumber','printnum8','blockredo_commit','blockredo_apply','blockredo_sum','cover_validate','virtual_data','vinit','vbank_report','resource_role','resource_owner','pool_count','record_count','sd_tiles','sd_tile_row','sd_gfx_show','drawui','keyboard_char','sram_detect','keyboard_draw','sd_startup')
 FIXED_LEAVES=frozenset(('terminal_owner','sd_result','sd_fail','checkcache','txn_saveblock','puts','putc','blockaddr','capcheck','mapaddr','loadblock','load_staged_block','emptyblock','chain_next','copyz','viewrender','bank_bit','workspace_owner_ptr','syserr'))
 
 def build_service_thunks(g):

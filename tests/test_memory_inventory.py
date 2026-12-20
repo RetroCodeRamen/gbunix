@@ -352,12 +352,20 @@ class Catalog(unittest.TestCase):
             self.assertEqual((ROOT / 'apps' / n).read_bytes()[7], flag, n)
 
     def test_committed_report(self):
-        path = ROOT / 'docs' / 'benchmarks' / 'memory-m0-0.7.4.json'
+        # CURRENT_REPORT describes today's apps/. Older reports are kept as
+        # historical baselines (M0 = 0.7.4 checkpoint, before M1a rebuilt
+        # the startup-header users) and are checked for consistency only.
+        for name in (mi.CURRENT_REPORT, *mi.BASELINE_REPORTS):
+            self.check_report(ROOT / 'docs' / 'benchmarks' / name, current=name == mi.CURRENT_REPORT)
+
+    def check_report(self, path, current):
         r = json.loads(path.read_text())
         self.assertTrue(r['totals']['all_match_committed'])
         self.assertTrue(r['totals']['all_match_rom_manifest'])
+        self.assertEqual(r['totals']['gbx_executables'], 64)
         for n, rec in r['executables'].items():
-            self.assertEqual(hashlib.sha256((ROOT / 'apps' / n).read_bytes()).hexdigest(), rec['sha256'], n)
+            if current:
+                self.assertEqual(hashlib.sha256((ROOT / 'apps' / n).read_bytes()).hexdigest(), rec['sha256'], n)
             self.assertLessEqual(rec['footprint']['disk_payload_bytes'], rec['current_runtime_reservation_bytes'], n)
             if rec['family'].startswith('sdcc') and 'members' not in rec:
                 fp = rec['footprint']

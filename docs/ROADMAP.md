@@ -39,6 +39,17 @@ See [design direction](DESIGN-DIRECTION.md) for the rationale, constraints and m
 | 0.9 | Offline native SM83 assembler, linker and GBX writer; feasibility study for a lightweight Lua subset vs structured BASIC; incremental native C-subset compiler | Planned |
 | 1.0 | Standalone validation, native development workflow, optional dock and compatibility review | Planned |
 
+### Portability and GB Dock expansion (owner direction, 2026-12-21)
+
+Plan a native independently bootable 32-bit x86 GB/UNIX PC target (IBM ThinkPad
+380ED), sharing SDK semantics, source-portable applications, documents and
+architecture-tagged packages with GBC, followed by PC-side SM83 GBX
+compatibility. Expand optional 0.8 GB Dock with an active RS-232 DE-9 interface
+for old-PC file transfer and authorized field console work.
+See [portable platform and Dock milestones](PORTABILITY-PC-DOCK.md).
+Finish V11 and GBC desktop qualification first; documentation and hardware
+research can proceed independently.
+
 Preserve the 1.0 standalone native C development goal and document the interpreted language subset and measured limits; Forth is not the planned language. C-subset implementation follows the assembler/linker foundation, independently of the interpreted language choice. No host compiler or dock is required for the standalone acceptance workflow.
 
 **Alpha compatibility policy (confirmed 2026-12-19):** No backward compatibility or cross-build save preservation is required before 1.0. Development saves are disposable: incompatible saves may be discarded and regenerated, and no migration or legacy reader is required. Freely change ABI, syscall numbering, GBX, GBUFS, VFS IDs, directory layout and tools when justified. Document incompatible changes, rebuild all current components together, test on fresh matching saves and clearly identify incompatible images so they are not misinterpreted. Historical release tags and published artifacts remain intact; the compatibility review starts at 1.0. Trusted native code, no MMU. No unsafe preemption or flashcart firmware modification. Publish matching source and binaries, benchmark, and checksum downloaded assets. See [known issues](KNOWN-ISSUES.md).

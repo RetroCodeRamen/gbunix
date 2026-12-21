@@ -68,7 +68,7 @@ for i,rec in enumerate(ROMRECS):
         assert data==b'GB/UNIX 0.7.4'
     elif name=='abi' and prior[12:16]==b'CALL':
         # The factory ABI descriptor deliberately corrects the stale count.
-        assert data==b'CALL $3000; 105 entry points; ABI 5'
+        assert data==b'CALL $3000; 106 entry points; ABI 5'
     elif name=='kernel.info':
         assert data==b'SM83 ROM kernel; ABI 5'
     else:

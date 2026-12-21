@@ -84,7 +84,7 @@ def build_processes(g):
     ld(S_NEW); put(STATE+1); put(PARENTS+1); ld(F_USED | F_OWNED); put(FLAGS+1)
     ld(2); put(BANK+1); put(DPID+2); put(GEN+2); ld(0xff); put(XLAST+1)
     ld(3); put(NEXT_PID); put(BIRTH)
-    label('proc_start_clock'); bank6(); hl(path(0)); emit(0x06, 38)
+    label('proc_start_clock'); bank6(); hl(T.SIGS); emit(0x06, NDESC); call('patchcloseloop'); hl(path(0)); emit(0x06, 38)
     label('root_name_zero'); zero(); emit(0x22, 0x05); jnz('root_name_zero'); hl(CMD); de(path(0)); call('copyz')
     hl(path(1)); emit(0x06, 38); label('peer_name_zero'); zero(); emit(0x22, 0x05); jnz('peer_name_zero')
     hl('proc_peer_name'); de(path(1)); call('copyz'); ld(1); ldhput(0x70); call('clock_start')

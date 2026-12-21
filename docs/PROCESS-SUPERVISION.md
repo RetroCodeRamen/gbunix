@@ -10,6 +10,9 @@ A without a kill confirmation opens the existing 37-byte line editor. Enter an e
 ## Terminate
 SELECT toggles confirmation for a kernel-authorized live target and records the generation seen at that moment; A confirms through proc_kill_gen with that generation, so a PID that was reaped and reissued meanwhile shows Target changed and is not killed. PID 1 and self are always protected. Root and direct parents retain prior authority. A direct child of PID 1 that owns the terminal may terminate sibling background jobs of PID 1 (no pending foreground wait). Background workers cannot kill siblings, and nonroot callers cannot kill parents. The kernel checks permission, live state and the retained launch generation together using proc_kill_gen. Exit 143 is retained for the owning parent. An uncollected child keeps its PID, generation and status as a zombie but releases its WRAM bank. Its descriptor is released when the parent collects it with waitpid. Dynamic descendants of a dying parent are cancelled and their reservations released. Launches are refused with -3 once the session generation counter nears exhaustion; start a new session.
 
+## Signals (V11 M4a)
+GBTop termination is unchanged: proc_kill_gen is forced termination with status 143, and catch masks do not affect it. Programs and supervisors can use proc_signal(pid, generation, sig). It applies the same generation and authority checks. Probe 0 checks without delivering anything. SIGINT (130), SIGKILL (137) and SIGTERM (143) take their default actions. A program may catch SIGINT/SIGTERM and poll for them; a second identical signal while one is still pending, or SIGKILL, ends it anyway. Start+Select is SIGINT to the terminal owner. See [M4a](M4A-SIGNALS.md).
+
 ## Resources and limits
 V11 M1b: GBTop is 4,090 bytes (one 4 KiB bank; 14 bytes of arena spare) and G-Shell 3,659. The paragraph below is historical.
 

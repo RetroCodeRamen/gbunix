@@ -1,5 +1,7 @@
 # Known issues and limitations
 
+**V11 M4a development:** Signals are polled, never called back. A caught SIGINT/SIGTERM does not wake or interrupt a blocked call (`recv_wait`, `waitpid`, sleep, pipe or input waits). The program sees it at its next `sig_pending()`; a second identical signal, SIGKILL, GBTop or the emergency chord ends it. Only SIGINT, SIGKILL, SIGTERM and the probe exist; there is no stop/continue and there are no process groups. `proc_kill`/`proc_kill_gen` remain forced 143. G-Shell has no `kill` built-in and GBTop does not show signal state. ABI slot space is exhausted at 313B. See [M4a](M4A-SIGNALS.md).
+
 **V11 M3b development:** Root-controlled opt-in automatic suspension is limited to one provably sufficient victim per failed ordinary spawn. Pinned addresses may delay restoration indefinitely if occupied; M3c adds workspace-release notification and root G-Shell swap control; no GBTop policy toggle. No GBX6 backing. See [M3b](M3B-AUTOMATIC-BACKING.md).
 
 **V11 M3a development:** Explicit suspend/resume; eligible single-extent processes, no segmented or workspace leases, no terminal owner or ancestors. Resume requires the original extent to be free. Four filesystem blocks are reserved from backing use. Suspended processes are lost on cold boot and do not increase the nine-descriptor limit. GBTop retains five runtime bytes of headroom; detailed backing counters are ABI-only. See [M3a](M3-BACKING-DEVELOPMENT.md).

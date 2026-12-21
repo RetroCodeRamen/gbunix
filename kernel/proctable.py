@@ -96,6 +96,12 @@ SWAP_MAX_BLOCKS = 9        # ceil(4096 / 504): a whole-bank image
 SWAPS = (CTX_END + 15) & ~15
 SWAPS_END = SWAPS + SWAP_REC * NDESC
 assert SWAPS_END <= 0xd000 + BANK_BYTES and SWAPS // 256 == (SWAPS_END - 1) // 256
+# V11 M4a: one signal byte per descriptor (kernel/signals.py), bank 6, after
+# the suspension records: bits 0-1 pending SIGINT/SIGTERM, bits 4-5 caught.
+# Cleared for all descriptors at group start and for each spawned descriptor.
+SIGS = SWAPS_END
+SIGS_END = SIGS + NDESC
+assert SIGS_END <= 0xd000 + BANK_BYTES and SIGS // 256 == (SIGS_END - 1) // 256
 HIST_BANK = 7
 HIST_BASE = 0xd100
 HIST_DRAFT = HIST_BASE + 32 * 38
@@ -211,7 +217,8 @@ def layout():
                   'end': '%04x' % CTX_END,
                   'swap_records': '%04x' % SWAPS,
                   'swap_record_bytes': SWAP_REC,
-                  'free_bytes': 0xe000 - SWAPS_END},
+                  'signals': '%04x' % SIGS,
+                  'free_bytes': 0xe000 - SIGS_END},
         'bank7': {'hook': 'd000', 'history': '%04x' % HIST_BASE, 'history_end': '%04x' % (HIST_BASE+HIST_BYTES)},
     }
 

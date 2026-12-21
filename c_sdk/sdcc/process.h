@@ -92,4 +92,29 @@
    docs/M3C-BACKING-INTEGRATION.md). */
 #define PROC_SWAP_POLICY 3
 #define proc_swap_policy(on) proc_swap(0,(on),PROC_SWAP_POLICY)
+/* V11 M4a (docs/M4A-SIGNALS.md): generation-checked signals. No handler is
+   ever called by the kernel. proc_signal(pid, generation, sig) checks PID
+   and generation against the same process and the proc_kill_gen authority
+   (never PID 1 or the caller). sig 0 only probes. Default actions end the
+   process with status 128+sig: SIGINT 130, SIGKILL 137, SIGTERM 143.
+   SIGINT and SIGTERM can be caught: the kernel then only records them, and
+   the process reads them with sig_pending() when it chooses. The same
+   signal arriving again while still pending takes its default action;
+   SIGKILL is never caught. Start+Select sends SIGINT to the terminal owner.
+   Catch masks and pending bits start empty in every new process. */
+#define proc_signal ((int (*)(int,int,int))0x313bu)
+#define SIGINT 2
+#define SIGKILL 9
+#define SIGTERM 15
+#define SIGF_INT 1               /* mask/pending bit for SIGINT */
+#define SIGF_TERM 2              /* mask/pending bit for SIGTERM */
+#define SIG_CATCH 0x40
+#define SIG_PENDING 0x41
+#define sig_catch(mask) proc_signal(0,(mask),SIG_CATCH)  /* previous mask */
+#define sig_pending() proc_signal(0,0,SIG_PENDING)       /* read and clear */
+#define SIG_INVALID (-1)         /* unknown signal/op/mask, or outside a group */
+#define SIG_NOPROC (-2)          /* no such PID/generation */
+#define SIG_DENIED (-3)          /* kill policy refuses (root, self, unrelated) */
+#define SIG_EXITED (-4)          /* identity held, but the process already ended */
+#define PROC_SIGNALS 16          /* pending (bits 0-1) | caught (bits 4-5), 0 once exited */
 #endif

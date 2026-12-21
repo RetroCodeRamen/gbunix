@@ -88,7 +88,7 @@ def build_spawn(g):
  get(FD);emit(0x47);call('sys_close')
  # Publish: context strings, parent, flags, identity, bank ownership.
  ld(6);ldhput(0x70);get(SDESC);call('ctx_path');emit(0x54,0x5d);hl(0xc6a8);emit(0x06,38);call('context_copy')
- get(SDESC);at(T.CWDS);get(CWD);emit(0x77)
+ get(SDESC);at(T.CWDS);get(CWD);emit(0x77);get(SDESC);at(T.SIGS);emit(0x36,0)
  get(SDESC);call('ctx_args');emit(0x54,0x5d);hl(LAUNCH_ARGS);emit(0x06,38);call('context_copy')
  call('resource_restore');get(CURRENT_PID);emit(0x47)
  # Persistent-shell background jobs have no waiter.

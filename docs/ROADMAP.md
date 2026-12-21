@@ -56,7 +56,7 @@ Preserve the 1.0 standalone native C development goal and document the interpret
 
 ## V11 scheduling pivot
 
-Safe application preemption (non-preemptible kernel) is required for 1.0. Complete M2c dynamic contexts, M2d safe preemption, M2e scheduling fairness/accounting and process interruption, then M3 optional backing and M4 supervision/signals. Finish qualification before major new desktop features. See [V11 architecture](ARCHITECTURE-V11.md).
+Safe application preemption (non-preemptible kernel) is required for 1.0. Complete M2c dynamic contexts, M2d safe preemption, M2e scheduling fairness/accounting and process interruption, then M3 optional backing and M4 supervision/signals (M4a: signal semantics; later M4 slices: supervision policy and resource objects, each grounded in measured need). Finish qualification before major new desktop features. See [V11 architecture](ARCHITECTURE-V11.md).
 
 | V11 checkpoint | Scope | Status |
 |---|---|---|
@@ -71,3 +71,4 @@ Safe application preemption (non-preemptible kernel) is required for 1.0. Comple
 | M3a | [Explicit SRAM-backed suspension](M3-BACKING-DEVELOPMENT.md) | Software-qualified (111 modules), 76 reproducible artifacts; physical GBC after desktop GUI |
 | M3b | [Opt-in automatic backing policy](M3B-AUTOMATIC-BACKING.md): one provable victim per failed spawn, exact-range restore at syscall boundaries; multi-bank/GBX6 and leases deferred | Software-qualified (113 modules), 76 reproducible artifacts; physical GBC after desktop GUI |
 | M3c | [G-Shell integration](M3C-BACKING-INTEGRATION.md): `swap [on\|off]` session-root control (no new ABI), `jobs` shows swapped, lease release requests a restore pass | In development: built, focused tests pass on real PyBoy 128K and 32K; awaiting review and qualification |
+| M4a | [Generation-checked signals](M4A-SIGNALS.md): `proc_signal` (slot 313B) with SIGINT 130 / SIGKILL 137 / SIGTERM 143 default actions and probe 0, polled catch with escalation (no kernel-invoked handlers), Start+Select as SIGINT; authority, zombies, orphans and reclamation unchanged | In development: focused tests pass on 128K and 32K; full serial suite 117/117; awaiting independent clean-build qualification |

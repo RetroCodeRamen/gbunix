@@ -171,7 +171,7 @@ Use > to create or replace a file and >> to append. Back up important files firs
 
 ## 6. Jobs and GBTop
 
-**Interrupt a foreground job** — Press Start+Select together without A or B. In M2e this ends the non-root terminal-owning job with status 130 and returns to its waiting parent; unrelated background jobs continue. Unsaved job data is lost.
+**Interrupt a foreground job** — Press Start+Select together without A or B. In M2e this ends the non-root terminal-owning job with status 130 and returns to its waiting parent; unrelated background jobs continue. Unsaved job data is lost. Since V11 M4a this is SIGINT. A program that catches SIGINT is only notified and may finish its own way; press the chord again (after releasing it) to end it anyway.
 
 **Emergency break** — If a native program spins, hold A+B+Select+Start together for about a second, then release when “User break” appears. GB/UNIX discards the whole session and returns to the safe ROM prompt. Unsaved work is lost. The timer needs 64 eligible native samples, so this may take longer during system calls. If the prompt never returns, reset while holding B. Back up your save before further changes.
 

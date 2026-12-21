@@ -250,6 +250,15 @@ before returning to major desktop feature work.
   [M3c](M3C-BACKING-INTEGRATION.md).
 - M4: supervision, Unix-style signal semantics and resource objects; validate
   physical CGB and publish only fully qualified matching artifacts.
+  *M4a (development):* `proc_signal(pid, generation, sig)` (slot 313B)
+  checks PID, generation and the existing kill authority in one system
+  call. Probe 0; SIGINT 130, SIGKILL 137 and SIGTERM 143 terminate through
+  the ordinary lifecycle. SIGINT and SIGTERM may be caught, which only
+  sets a pending bit that the process polls (`sig_pending`). The kernel
+  never calls a handler from the IRQ or scheduler. A repeat while pending
+  escalates to the default action. Start+Select is SIGINT to the terminal
+  owner. One bank-6 byte per descriptor; no fixed WRAM, ISR or
+  context-switch change. See [M4a](M4A-SIGNALS.md).
 
 Acceptance: independently compiled infinite-loop user task does not freeze
 G-Shell; GBTop can terminate it and other runnable tasks make progress. Force
@@ -264,3 +273,4 @@ Current M2e candidate: [scheduler accounting and foreground interruption](M2E-SC
 Current M3 stage: [M3a explicit SRAM-backed suspension prototype](M3-BACKING-DEVELOPMENT.md);
 M3b [automatic policy](M3B-AUTOMATIC-BACKING.md) and M3c
 [G-Shell integration](M3C-BACKING-INTEGRATION.md) in development.
+Current M4 stage: [M4a generation-checked signals](M4A-SIGNALS.md).

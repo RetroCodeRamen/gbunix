@@ -106,7 +106,8 @@
     "end": "dc45",
     "swap_records": "dc50",
     "swap_record_bytes": 16,
-    "free_bytes": 800
+    "signals": "dce0",
+    "free_bytes": 791
   },
   "bank7": {
     "hook": "d000",

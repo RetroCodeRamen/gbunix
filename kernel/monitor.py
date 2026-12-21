@@ -8,6 +8,8 @@ from kernel.proctable import (NDESC, STATE, EXIT, FULL, PARENTS, WAIT, BANK, FLA
 F_STATE,F_COUNT,F_FDS,F_MAIL,F_EXIT,F_TICKS,F_PERSIST,F_PARENT,F_GEN,F_KILL,F_BANK,F_WAITPID,F_BASE,F_BYTES=range(14)
 # V11 M3 (kernel/swap.py): backing blocks held and suspended image bytes.
 F_BACKING,F_IMAGE=14,15
+# V11 M4a (kernel/signals.py): pending/caught signal byte of a live process.
+F_SIGNALS=16
 # proc_info(0, field): system accounting, never an application process.
 SYS_IDLE,SYS_BG,SYS_CAPACITY,SYS_LIVE,SYS_EPOCH,SYS_FREE_BANKS,SYS_FREE_BYTES,SYS_LARGEST=5,6,10,11,12,13,14,15
 SYS_BACKING,SYS_SUSPENDED=17,18
@@ -32,7 +34,7 @@ def build_monitor(g):
  # cleared before termination; a released descriptor also clears its request.
  label('interrupt_service');get(T.INTERRUPT);emit(0xe6,15,0x47);hl(T.INTERRUPT);emit(0x7e,0xe6,128,0x77)
  emit(0x78);cp(2);emit(0xd8);cp(NDESC+1);emit(0xd0);get(TERMINAL_PID);emit(0xb8,0xc0)
- emit(0x78,0x3d);at(STATE);emit(0x7e,0xb7,0xc8);ld(130);jp('stop_child')
+ emit(0x78,0x3d);at(STATE);emit(0x7e,0xb7,0xc8);jp('sig_chord')  # V11 M4a: SIGINT
  # Count actual allocation-map entries, with SRAM bank zero restored.
  label('sd_storage');get(NATIVE_ACTIVE);emit(0xb7);jz('sd_fail');call('pool_count');jp('sd_result')
  # At most one frame wait; never waits for a button. Rising edges only.
@@ -54,7 +56,7 @@ def build_monitor_service(g):
  cp(F_STATE);jz('info_state');cp(F_COUNT);jz('info_count');cp(F_FDS);jz('info_fds');cp(F_MAIL);jz('info_mail')
  cp(F_EXIT);jz('info_exit');cp(F_TICKS);jz('info_ticks');cp(F_PARENT);jz('info_parent');cp(F_GEN);jz('info_gen')
  cp(F_KILL);jz('info_kill');cp(F_BANK);jz('info_bank');cp(F_WAITPID);jz('info_waitpid');cp(F_BASE);jz('info_base');cp(F_BYTES);jz('info_bytes')
- cp(F_BACKING);jz('info_backing');cp(F_IMAGE);jz('sw_info_image');jp('sd_fail')
+ cp(F_BACKING);jz('info_backing');cp(F_IMAGE);jz('sw_info_image');cp(F_SIGNALS);jz('info_signals');jp('sd_fail')
  label('info_backing');call('sw_info_blocks');jp('info_a')
  # 0 exited, 1 new, 2 running, 3 ready, 4 blocked (mail/pipe), 5 waiting for a child, 6 sleeping,
  # 7 suspended (image in SRAM backing, any wait reason).

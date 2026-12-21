@@ -32,10 +32,15 @@ static void vga_scroll(void)
 
 void vga_init(void)
 {
+    vga_attr = VGA_ATTR;
+    vga_clear();
+}
+
+void vga_clear(void)
+{
     unsigned i;
     vga_row = 0;
     vga_col = 0;
-    vga_attr = VGA_ATTR;
     for (i = 0; i < VGA_ROWS * VGA_COLS; i++)
         VGA_BASE[i] = (uint16_t)(' ' | (VGA_ATTR << 8));
     vga_update_cursor();
@@ -48,6 +53,18 @@ void vga_putc(char c)
         vga_row++;
     } else if (c == '\r') {
         vga_col = 0;
+    } else if (c == '\b') {
+        if (vga_col > 0) {
+            vga_col--;
+        } else if (vga_row > 0) {
+            vga_row--;
+            vga_col = VGA_COLS - 1;
+        } else {
+            vga_update_cursor();
+            return;
+        }
+        VGA_BASE[vga_row * VGA_COLS + vga_col] =
+            (uint16_t)(' ' | (vga_attr << 8));
     } else if (c == '\t') {
         vga_col = (vga_col + 8u) & ~7u;
     } else {

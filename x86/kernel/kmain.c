@@ -7,15 +7,14 @@
 #include "pit.h"
 #include "pmm.h"
 #include "serial.h"
+#include "shell.h"
 #include "vga.h"
 
 #include <stdint.h>
 
 #define QEMU_DEBUG_EXIT 0xF4
-#define SMOKE_OK 0x10
 #define SMOKE_FAIL 0x11
 #define GREETING "TanuX PC 32-bit i386"
-#define KBD_WAIT_TICKS 500u
 
 static void both_puts(const char *s)
 {
@@ -63,7 +62,7 @@ static int vga_row0_matches(const char *expect)
     return row[i] == 0 || row[i] == ' ';
 }
 
-static void smoke_fail(const char *why)
+static void boot_fail(const char *why)
 {
     cpu_cli();
     serial_puts("smoke-fail: ");
@@ -74,36 +73,6 @@ static void smoke_fail(const char *why)
     outb(QEMU_DEBUG_EXIT, SMOKE_FAIL);
     for (;;)
         cpu_hlt();
-}
-
-static int wait_smoke_keys(void)
-{
-    uint32_t start;
-    unsigned got = 0;
-    char keys[2];
-
-    both_puts("kbd: wait\n");
-    start = pit_ticks();
-    while (got < 2) {
-        int ch = kbd_getchar();
-        if (ch >= 0) {
-            keys[got++] = (char)ch;
-            serial_puts("kbd: key ");
-            serial_putc((char)ch);
-            serial_puts("\n");
-            vga_puts("kbd: key ");
-            vga_putc((char)ch);
-            vga_puts("\n");
-        } else if ((pit_ticks() - start) > KBD_WAIT_TICKS) {
-            return -1;
-        } else {
-            cpu_sti();
-            cpu_hlt();
-        }
-    }
-    if (kbd_drops() != 0)
-        return -1;
-    return (keys[0] == 'a' && keys[1] == 'b') ? 0 : -1;
 }
 
 void kernel_main(void)
@@ -127,7 +96,7 @@ void kernel_main(void)
         vga_puts("serial: COM1 unavailable\n");
 
     if (mmap_init() != 0)
-        smoke_fail("mmap");
+        boot_fail("mmap");
     if (mmap_e820_ok()) {
         both_puts("mmap: e820 entries ");
         both_putu32(mmap_entry_count());
@@ -140,13 +109,13 @@ void kernel_main(void)
     }
 
     if (pmm_init() != 0)
-        smoke_fail("pmm");
+        boot_fail("pmm");
     both_puts("pmm: free_pages ");
     both_putu32(pmm_free_count());
     both_puts(" max_phys 0x04000000\n");
 
     if (pmm_selftest() != 0)
-        smoke_fail("pmm-selftest");
+        boot_fail("pmm-selftest");
     both_puts("pmm: selftest ok\n");
     both_puts("pmm: free_pages ");
     both_putu32(pmm_free_count());
@@ -168,18 +137,14 @@ void kernel_main(void)
     pit_wait_ticks(5);
     ticks = pit_ticks();
     if (ticks < 5)
-        smoke_fail("pit");
+        boot_fail("pit");
     both_puts("pit: ticks observed\n");
-
-    if (wait_smoke_keys() != 0)
-        smoke_fail("keyboard");
-    both_puts("kbd: ab\n");
 
     idt_arm_breakpoint_test();
     both_puts("exc: raising breakpoint\n");
     __asm__ volatile ("int3");
     if (!idt_breakpoint_seen())
-        smoke_fail("breakpoint");
+        boot_fail("breakpoint");
     both_puts("exc: breakpoint handled\n");
 
     vga_copy_row(0, row0, sizeof row0);
@@ -187,16 +152,10 @@ void kernel_main(void)
     serial_puts(row0);
     serial_puts("\n");
 
-    if (serial_ok == 0 && vga_row0_matches(GREETING)) {
-        serial_puts("SMOKE:OK\n");
-        vga_puts("SMOKE:OK\n");
-        outb(QEMU_DEBUG_EXIT, SMOKE_OK);
-    } else {
-        smoke_fail("greeting");
-    }
+    if (!vga_row0_matches(GREETING))
+        boot_fail("greeting");
 
-    for (;;) {
-        cpu_sti();
-        cpu_hlt();
-    }
+    /* Normal path: interactive shell. No debug-exit success code;
+     * the QEMU harness terminates the owned emulator after transcript. */
+    shell_run();
 }

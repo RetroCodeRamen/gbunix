@@ -26,11 +26,12 @@ LDFLAGS  := -m elf_i386 -nostdlib --build-id=none -z noexecstack
 KERNEL_HDRS := $(ROOT)/kernel/io.h $(ROOT)/kernel/serial.h $(ROOT)/kernel/vga.h \
                $(ROOT)/kernel/cpu.h $(ROOT)/kernel/idt.h $(ROOT)/kernel/pic.h \
                $(ROOT)/kernel/pit.h $(ROOT)/kernel/kbd.h $(ROOT)/kernel/mmap.h \
-               $(ROOT)/kernel/pmm.h
+               $(ROOT)/kernel/pmm.h $(ROOT)/kernel/shell.h
 
 KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/kmain.o $(BUILD)/vga.o \
                $(BUILD)/serial.o $(BUILD)/kstring.o $(BUILD)/idt.o $(BUILD)/pic.o \
-               $(BUILD)/pit.o $(BUILD)/kbd.o $(BUILD)/mmap.o $(BUILD)/pmm.o
+               $(BUILD)/pit.o $(BUILD)/kbd.o $(BUILD)/mmap.o $(BUILD)/pmm.o \
+               $(BUILD)/shell.o
 
 STAGE2_SECTORS := 4
 KERNEL_LBA := 5

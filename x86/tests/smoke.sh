@@ -1,6 +1,7 @@
 #!/bin/sh
-# Deterministic headless QEMU smoke test for the TanuX P1c BIOS image.
+# Deterministic headless QEMU smoke test for the TanuX P1d floppy shell.
 # Writes only under x86/build. Does not touch physical disks or the network.
+# Terminates only the owned emulator after the serial transcript checks pass.
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
@@ -24,7 +25,7 @@ fi
 rm -f "$SERIAL" "$QEMU_LOG" "$MONITOR"
 
 set +e
-timeout -k 2 16 "$QEMU" \
+timeout -k 2 45 "$QEMU" \
     -machine pc \
     -cpu pentium \
     -m 32 \
@@ -52,14 +53,21 @@ trap cleanup EXIT
 set +e
 python3 "$ROOT/tests/inject-keys.py" "$MONITOR" "$SERIAL"
 inject_status=$?
-wait "$qpid"
-status=$?
 set -e
-qpid=""
 
-# isa-debug-exit status is (value << 1) | 1. Success writes 0x10 -> 33.
-# timeout returns 124 if the debug-exit device is unavailable; accept that
-# only when the serial transcript is complete.
+if [ -n "${qpid:-}" ] && kill -0 "$qpid" 2>/dev/null; then
+    kill "$qpid" 2>/dev/null || true
+    set +e
+    wait "$qpid"
+    status=$?
+    set -e
+else
+    set +e
+    wait "$qpid"
+    status=$?
+    set -e
+fi
+qpid=""
 
 if [ ! -f "$SERIAL" ]; then
     echo "QEMU produced no serial log" >&2
@@ -90,14 +98,22 @@ need "idt: 256 protected-mode gates loaded"
 need "pic: remapped IRQ0-15 to 0x20-0x2F"
 need "irq: PIT 100 Hz and PS/2 keyboard unmasked"
 need "pit: ticks observed"
-need "kbd: wait"
-need "kbd: key a"
-need "kbd: key b"
-need "kbd: ab"
 need "exc: raising breakpoint"
 need "exc: breakpoint handled"
 need "vga-row0: TanuX PC 32-bit i386"
-need "SMOKE:OK"
+need "shell: ready"
+need "tanux> "
+need "commands: help echo clear mem uptime version"
+need "hello p1d"
+need "mem: e820 entries "
+need "mem: map available"
+need "mem: free_pages "
+need "uptime: ticks "
+need "uint32 wrap"
+need "TanuX PC P1d"
+need "unknown command"
+need "edit-ok"
+need "UCASE1"
 
 if grep -F -q "SMOKE:FAIL" "$SERIAL"; then
     echo "kernel reported SMOKE:FAIL" >&2
@@ -106,18 +122,20 @@ if grep -F -q "SMOKE:FAIL" "$SERIAL"; then
 fi
 
 if [ "$inject_status" -ne 0 ]; then
-    echo "keyboard injection failed" >&2
+    echo "shell keyboard injection failed" >&2
     cat "$SERIAL" >&2
     exit 1
 fi
 
-if [ "$status" -ne 33 ] && [ "$status" -ne 0 ] && [ "$status" -ne 124 ]; then
-    echo "unexpected QEMU exit status $status" >&2
+# Success no longer uses isa-debug-exit. Accept normal kill/timeout statuses
+# after a complete transcript; reject the old smoke-fail exit (35).
+if [ "$status" -eq 35 ]; then
+    echo "QEMU exited with smoke-fail status $status" >&2
     cat "$QEMU_LOG" >&2 || true
     exit 1
 fi
 
-echo "PASS: TanuX P1c BIOS boot, E820, allocator, IDT, PIT, keyboard, breakpoint"
+echo "PASS: TanuX P1d BIOS boot, allocator, IRQ path, interactive shell"
 echo "qemu_status=$status"
 echo "----- serial -----"
 cat "$SERIAL"

@@ -1,6 +1,7 @@
 #!/bin/sh
-# Boot the TanuX floppy in QEMU at 16/32/64 MiB and require distinct
-# E820-derived free-page counts. Writes only under x86/build.
+# Boot the TanuX P1d floppy in QEMU at 16/32/64 MiB and require distinct
+# E820-derived free-page counts. Writes only under x86/build. Kills the
+# owned emulator after allocator lines; does not drive the interactive shell.
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
@@ -113,4 +114,4 @@ if [ "$pages16" -ge "$pages32" ] || [ "$pages32" -ge "$pages64" ]; then
     exit 1
 fi
 
-echo "PASS: TanuX P1c E820 free pages 16MiB=$pages16 32MiB=$pages32 64MiB=$pages64"
+echo "PASS: TanuX P1d E820 free pages 16MiB=$pages16 32MiB=$pages32 64MiB=$pages64"

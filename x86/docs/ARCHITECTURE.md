@@ -1,10 +1,12 @@
-# TanuX PC architecture — P1/P1b/P1c foundation
+# TanuX PC architecture — P1/P1b/P1c/P1d foundation
 
 Native 32-bit i386 kernel, independently BIOS-bootable, implemented in
 freestanding C and x86 assembly. This layer is deliberately independent of
 the GBC jump table, GBX loader, and cartridge memory map.
 
-P1c allocator and E820 passed clean build and QEMU tests; see RESULTS.md.
+P1c allocator and E820 passed clean build and QEMU tests earlier. P1d adds
+the first interactive keyboard shell; measured P1d results are recorded
+coordinator verification — see RESULTS.md.
 
 ## What exists now
 
@@ -12,15 +14,16 @@ P1c allocator and E820 passed clean build and QEMU tests; see RESULTS.md.
 - Bounded real-mode stage2 with INT 15h E820 collection and INT 12h fallback
 - Flat protected-mode GDT (null, kernel code, kernel data)
 - Kernel stack, BSS clear, and C entry `kernel_main`
-- VGA text console at `0xB8000`, 80×25
+- VGA text console at `0xB8000`, 80×25, with clear and backspace
 - COM1 16550A diagnostics at `0x3F8`, 115200 8N1
 - 256-entry protected-mode IDT and CPU exception stubs
 - Remapped 8259 PIC with spurious IRQ7/IRQ15 checks and correct EOI
-- PIT channel 0 tick counter at 100 Hz
-- Interrupt-driven PS/2 keyboard, set-1 make codes, 32-entry bounded queue
+- PIT channel 0 tick counter at 100 Hz (`uint32_t`, wraps)
+- Interrupt-driven PS/2 keyboard, set-1 make codes, Shift/Caps, 32-entry queue
 - Checked physical page allocator for verified usable pages above 1 MiB
+- Interactive shell with `tanux> ` prompt mirrored on VGA and COM1
 - Repeatable `make -C x86` image build
-- Headless QEMU smoke test with timer wait and keyboard injection
+- Headless QEMU smoke test with monitor `sendkey` command injection
 - Headless QEMU 16/32/64 MiB free-page comparison
 
 The kernel is linked as ELF32 i386 and converted to a flat binary. Host
@@ -54,14 +57,25 @@ No paging is enabled. Addresses above are physical.
 
 CPU exceptions 0–31 use dedicated stubs. Vectors that push an error code
 are 8, 10–14, 17, 21, 29 and 30. Unexpected exceptions print a short
-serial/VGA diagnostic and halt. The smoke path arms vector 3, executes
-`int3`, and requires the handler to return.
+serial/VGA diagnostic and halt. The boot path arms vector 3, executes
+`int3`, and requires the handler to return before entering the shell.
 
 Hardware IRQs are remapped away from the exception vectors. IRQ handlers
 only update kernel state: the PIT increments a tick counter, and the
-keyboard enqueues translated make codes. The C mainline prints those
-events. Unused IRQs are still acknowledged. A full keyboard queue drops
-the newest character and increments a drop counter.
+keyboard enqueues translated make codes. The shell mainline consumes the
+queue and idles with `hlt` while interrupts remain enabled. Unused IRQs
+are still acknowledged. A full keyboard queue drops the newest character
+and increments a drop counter.
+
+## Shell
+
+`shell_run` never returns. Built-ins are `help`, `echo`, `clear`, `mem`,
+`uptime`, and `version`. Output always appears on VGA and mirrors to COM1 when present. `mem`
+reports whether the validated E820 map is available and prints the live
+free-page count from the allocator. `uptime` prints `pit_ticks()` and
+documents uint32 wrap at 100 Hz. Line editing supports Backspace, a
+72-byte buffer (71 printable characters plus terminator) with overflow discard through Enter, and repeated prompts. There is
+no shell exit/debug-exit command on the normal path.
 
 ## Privilege and isolation
 
@@ -100,9 +114,8 @@ because the BIOS map changes.
 
 ## Next hardware, not in this checkpoint
 
-The next slice is a first real interactive keyboard shell on this floppy
-image in QEMU. Physical ThinkPad testing waits until that shell works.
-P2 still adds paging, ring-3 programs, descriptors, and a scalable
+Physical ThinkPad testing waits until the coordinator verifies this shell
+in QEMU. P2 still adds paging, ring-3 programs, descriptors, and a scalable
 filesystem whose logical namespace can later import GBUFS without
 inheriting cartridge geometry.
 

@@ -1,0 +1,231 @@
+#include "cpu.h"
+#include "kbd.h"
+#include "mmap.h"
+#include "pit.h"
+#include "pmm.h"
+#include "serial.h"
+#include "shell.h"
+#include "vga.h"
+
+#include <stdint.h>
+
+#define SHELL_PROMPT "tanux> "
+#define SHELL_LINE_MAX 72u
+#define SHELL_VERSION "TanuX PC P1d"
+
+static void both_putc(char c)
+{
+    if (c == '\b') {
+        vga_putc('\b');
+        serial_putc('\b');
+        serial_putc(' ');
+        serial_putc('\b');
+        return;
+    }
+    vga_putc(c);
+    serial_putc(c);
+}
+
+static void both_puts(const char *s)
+{
+    while (*s)
+        both_putc(*s++);
+}
+
+static void u32_dec(uint32_t value, char *out)
+{
+    char tmp[11];
+    unsigned n = 0;
+    unsigned i;
+
+    if (value == 0) {
+        out[0] = '0';
+        out[1] = 0;
+        return;
+    }
+    while (value != 0) {
+        tmp[n++] = (char)('0' + (value % 10u));
+        value /= 10u;
+    }
+    for (i = 0; i < n; i++)
+        out[i] = tmp[n - 1u - i];
+    out[n] = 0;
+}
+
+static void both_putu32(uint32_t value)
+{
+    char buf[11];
+    u32_dec(value, buf);
+    both_puts(buf);
+}
+
+static int token_eq(const char *line, const char *cmd, const char **rest)
+{
+    while (*cmd) {
+        if (*line != *cmd)
+            return 0;
+        line++;
+        cmd++;
+    }
+    if (*line != 0 && *line != ' ')
+        return 0;
+    while (*line == ' ')
+        line++;
+    *rest = line;
+    return 1;
+}
+
+static void cmd_help(void)
+{
+    both_puts("commands: help echo clear mem uptime version\n");
+}
+
+static void cmd_echo(const char *args)
+{
+    both_puts(args);
+    both_puts("\n");
+}
+
+static void cmd_clear(void)
+{
+    vga_clear();
+    serial_puts("\n");
+}
+
+static void cmd_mem(void)
+{
+    if (mmap_e820_ok()) {
+        both_puts("mem: e820 entries ");
+        both_putu32(mmap_entry_count());
+        both_puts("\n");
+        both_puts("mem: map available\n");
+    } else {
+        both_puts("mem: e820 unavailable\n");
+        both_puts("mem: int12 kb ");
+        both_putu32(mmap_int12_kb());
+        both_puts("\n");
+        both_puts("mem: map unavailable\n");
+    }
+    both_puts("mem: free_pages ");
+    both_putu32(pmm_free_count());
+    both_puts("\n");
+}
+
+static void cmd_uptime(void)
+{
+    both_puts("uptime: ticks ");
+    both_putu32(pit_ticks());
+    both_puts(" (100 Hz, uint32 wrap)\n");
+}
+
+static void cmd_version(void)
+{
+    both_puts(SHELL_VERSION "\n");
+}
+
+static void dispatch(char *line)
+{
+    const char *args;
+
+    while (*line == ' ')
+        line++;
+    if (*line == 0)
+        return;
+
+    if (token_eq(line, "help", &args)) {
+        cmd_help();
+        return;
+    }
+    if (token_eq(line, "echo", &args)) {
+        cmd_echo(args);
+        return;
+    }
+    if (token_eq(line, "clear", &args)) {
+        if (*args == 0)
+            cmd_clear();
+        else
+            both_puts("unknown command\n");
+        return;
+    }
+    if (token_eq(line, "mem", &args)) {
+        if (*args == 0)
+            cmd_mem();
+        else
+            both_puts("unknown command\n");
+        return;
+    }
+    if (token_eq(line, "uptime", &args)) {
+        if (*args == 0)
+            cmd_uptime();
+        else
+            both_puts("unknown command\n");
+        return;
+    }
+    if (token_eq(line, "version", &args)) {
+        if (*args == 0)
+            cmd_version();
+        else
+            both_puts("unknown command\n");
+        return;
+    }
+    both_puts("unknown command\n");
+}
+
+static void prompt(void)
+{
+    both_puts(SHELL_PROMPT);
+}
+
+static int read_line(char *buf, unsigned cap)
+{
+    unsigned len = 0;
+
+    for (;;) {
+        int ch = kbd_getchar();
+        if (ch < 0) {
+            cpu_sti();
+            cpu_hlt();
+            continue;
+        }
+
+        if (ch == '\n') {
+            buf[len] = 0;
+            both_putc('\n');
+            return 0;
+        }
+        if (ch == '\b') {
+            if (len > 0) {
+                len--;
+                both_putc('\b');
+            }
+            continue;
+        }
+        if (ch < 32 || ch > 126)
+            continue;
+
+        if (len + 1u >= cap) {
+            both_puts("\nshell: line too long\n");
+            /* Discard the entire overlong line, including any suffix. */
+            while ((ch = kbd_getchar()) != '\n') {
+                if (ch < 0) { cpu_sti(); cpu_hlt(); }
+            }
+            buf[0] = 0;
+            return 1;
+        }
+        buf[len++] = (char)ch;
+        both_putc((char)ch);
+    }
+}
+
+void shell_run(void)
+{
+    char line[SHELL_LINE_MAX];
+
+    both_puts("shell: ready\n");
+    for (;;) {
+        prompt();
+        if (read_line(line, sizeof line) != 0)
+            continue;
+        dispatch(line);
+    }
+}

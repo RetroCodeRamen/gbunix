@@ -66,5 +66,5 @@ All 64 GBX files are provided at /usr/bin through GBUFS; writable shadows take p
 | sh | G-Shell script and pipeline runner, shared PATH | 3,104 | 1 | Group leader |
 | sort | Bytewise text line sort | 852 | 1 | Compact |
 | wc | Line, word and byte count | 3,392 | 1 | Normal |
-| install | Validate and atomically publish a staged component | 2,617 | 1 | Compact |
+| install | Validate and atomically publish a staged component | 2,621 | 1 | Compact |
 | recovery | Native factory repair, bounded file editing, diagnostics, reboot and full reset | 3,420 | 1 | Compact |

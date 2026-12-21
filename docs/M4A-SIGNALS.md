@@ -165,6 +165,9 @@ The field is readable by anyone, like the other `proc_info` fields.
 **Slot space.** 313B is the last slot that fits below 3140. The table now
 ends at 313E, with 2 spare bytes. Further signal or supervision operations
 must reuse slots (as `pid == 0` does here) or move the table.
+*Superseded by [system-call ABI 6](ABI-EXPANSION.md):* the direct tier
+stays at 106 slots, and new services (from M4b on) take numbered extended
+IDs through the gate at 313E.
 
 ## Resources (vs M3c `d41e429`)
 

@@ -117,4 +117,15 @@
 #define SIG_DENIED (-3)          /* kill policy refuses (root, self, unrelated) */
 #define SIG_EXITED (-4)          /* identity held, but the process already ended */
 #define PROC_SIGNALS 16          /* pending (bits 0-1) | caught (bits 4-5), 0 once exited */
+#define PROC_SIGNALS_WAITING 0x80 /* bit 7: blocked in sig_wait (ABI 6) */
+/* System-call ABI 6 (docs/ABI.md): stable logical IDs, extended services
+   reached through the numbered gate. sig_wait(ticks), ID 108: sleep until
+   a caught signal is pending or `ticks` (1..255) timer ticks pass; returns
+   the pending mask (not cleared, read it with sig_pending) or 0 on timeout;
+   SIG_INVALID outside a group, for bad ticks, or if nothing is caught.
+   A signal recorded while waiting wakes the caller at once. sys_abi(field),
+   ID 107: SYS_ABI_VERSION 6, SYS_ABI_DIRECT 106, SYS_ABI_FIRST_EXT 107,
+   SYS_ABI_LIMIT (one past the highest ID this kernel dispatches),
+   SYS_ABI_CAPACITY 235; -1 otherwise. An undispatched ID returns GB_ENOSYS. */
+#include "gbsys.h"
 #endif

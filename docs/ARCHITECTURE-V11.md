@@ -259,6 +259,15 @@ before returning to major desktop feature work.
   escalates to the default action. Start+Select is SIGINT to the terminal
   owner. One bank-6 byte per descriptor; no fixed WRAM, ISR or
   context-switch change. See [M4a](M4A-SIGNALS.md).
+  *ABI expansion (development):* system-call ABI 6. The 106 direct slots
+  are kept as the hot path. A numbered gate at `$313E` (A = ID, entered by
+  JP, so resident handlers keep the direct-call stack) dispatches extended
+  IDs 107–234 from a 2-byte-per-ID fixed-ROM table. Bank-15 services need
+  no thunk. Undispatched IDs return ENOSYS (−38) with carry. Stable logical
+  IDs live in `c_sdk/syscalls.py`, the portable contract for the planned
+  x86 SDK. New: `sys_abi` (107) and the blocking `sig_wait` (108), which
+  wakes on a recorded signal. +16/+17 instructions per gate call; fixed
+  ROM −213 B. See [ABI expansion](ABI-EXPANSION.md).
 
 Acceptance: independently compiled infinite-loop user task does not freeze
 G-Shell; GBTop can terminate it and other runnable tasks make progress. Force
@@ -273,4 +282,4 @@ Current M2e candidate: [scheduler accounting and foreground interruption](M2E-SC
 Current M3 stage: [M3a explicit SRAM-backed suspension prototype](M3-BACKING-DEVELOPMENT.md);
 M3b [automatic policy](M3B-AUTOMATIC-BACKING.md) and M3c
 [G-Shell integration](M3C-BACKING-INTEGRATION.md) in development.
-Current M4 stage: [M4a generation-checked signals](M4A-SIGNALS.md).
+Current M4 stage: [M4a generation-checked signals](M4A-SIGNALS.md); M4b and later services use the [ABI 6 extended tier](ABI-EXPANSION.md).

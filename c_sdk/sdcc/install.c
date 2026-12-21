@@ -1,5 +1,6 @@
 /* Validate a complete staged GBX before atomic publication. */
 #include "gbunix.h"
+#include "gbsys.h"
 #include <unistd.h>
 #include <stdio.h>
 #include <string.h>
@@ -16,7 +17,8 @@ static int member(int fd,unsigned int base,unsigned int end,unsigned char seg){
         mode&=127;
         if(mode>3||(reloc&&(banks||mode==2))||(mode==2&&banks!=1)||((mode==1||mode==3)&&banks))return -1;
         if(end-base<16||payload>end-base-16)return -1;
-        if(gb_raw_read(fd,b,8)!=8||b[2]||b[3]||b[6]||b[7])return -1;
+        /* byte 14 (b[6]): system-call ABI, 0 (ABI 5) or GB_SYSCALL_ABI */
+        if(gb_raw_read(fd,b,8)!=8||b[2]||b[3]||(b[6]&&b[6]!=GB_SYSCALL_ABI)||b[7])return -1;
         mem=b[0]|((unsigned int)b[1]<<8);count=b[4]|((unsigned int)b[5]<<8);
         if(mem>4096u||mem<(banks?4096u:payload)||count>payload||(!reloc&&count))return -1;
         start=base+16;pos=start+payload;

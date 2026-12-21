@@ -18,6 +18,16 @@ Tests are executable modules, not a pytest-discovery suite: several have top-lev
 assertions or share helpers. Keep new tests here and run them from the root.
 Historical results are in [TEST-RESULTS.txt](../docs/TEST-RESULTS.txt).
 
+Use `python -m tools.test_profiles [PROFILE] [--sdcc PATH]` to run an explicit, serial
+tier (quick by default; full only at boundaries). See [tiered validation](../docs/TESTING.md).
+
+## System-call ABI 6
+
+`tests.test_abi_gate` (no SDCC), `tests.test_abi_gate_native <sdcc>` and
+`tests.test_abi_gate_pyboy <sdcc>`: registry vs ROM, the numbered gate, ENOSYS,
+`sys_abi`, blocking `sig_wait`, IRQs and preemption, both profiles. Shared programs
+are in `tests/abi_sources.py`. See [ABI expansion](../docs/ABI-EXPANSION.md).
+
 ## Init and automatic shell startup (0.6.5.6)
 
 Run `python -m tests.test_init /path/to/sdcc` for the instruction-level boot supervisor tests and `python -m tests.test_init_pyboy` with PyBoy installed for real joypad, battery-save and both cartridge profile boot tests. `tests.test_gsh_pyboy` exercises the automatic G-Shell path. Recovery-specific tests hold B at boot; the CPU harness boot() intentionally does the same. For normal startup, step the CPU directly to stdin_poll (or main for expected recovery).

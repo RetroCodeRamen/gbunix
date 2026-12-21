@@ -11,7 +11,9 @@ Header, 16 bytes, little endian:
          plus zero-filled data/BSS. A RELOC image occupies exactly M bytes.
   10 u16 entry offset from the base (must be zero)
   12 u16 relocation record count R (0 unless RELOC)
-  14 u16 reserved, zero
+  14 u8  system-call ABI the image was built for (c_sdk/syscalls.py):
+         6, or 0 for an ABI-5 image (direct tier only, still loadable)
+  15 u8  reserved, zero
   16 P payload bytes, then R relocation records.
 
 The primary segment is linked at D000. A RELOC image may be loaded at any
@@ -28,6 +30,10 @@ not RELOC (multi-bank, cooperative groups, raw images without fixups) load
 only at D000 in a whole bank of their own.
 """
 import struct
+try:
+    from .syscalls import SYSCALL_ABI, LEGACY_ABI
+except ImportError:
+    from syscalls import SYSCALL_ABI, LEGACY_ABI
 
 MAGIC = b'GBX\x05'
 HEADER = 16
@@ -57,7 +63,7 @@ def encode_relocs(relocs):
     return bytes(out)
 
 
-def pack(payload, mem_len=None, relocs=None, kind=0, extra_banks=0, entry=0, reloc=None):
+def pack(payload, mem_len=None, relocs=None, kind=0, extra_banks=0, entry=0, reloc=None, abi=SYSCALL_ABI):
     """Build a GBX5 file. relocs: [(offset, kind, target)] sorted by offset.
 
     reloc defaults to True for single-bank images given a relocation list
@@ -76,7 +82,7 @@ def pack(payload, mem_len=None, relocs=None, kind=0, extra_banks=0, entry=0, rel
     if not reloc and relocs:
         raise GBXError('relocations on a fixed image')
     data = MAGIC + struct.pack('<HBBHHHH', len(payload), extra_banks, flags, mem_len, entry,
-                               len(relocs) if reloc else 0, 0) + payload + body
+                               len(relocs) if reloc else 0, abi) + payload + body
     parse(data)
     return data
 
@@ -91,8 +97,10 @@ def parse(data):
     if len(data) < HEADER or data[:4] != MAGIC:
         raise GBXError('not a GBX5 image')
     plen, extra, flags, mem_len, entry, count, resv = struct.unpack('<HBBHHHH', data[4:16])
-    if resv or flags & 0x7c:
+    if resv >> 8 or flags & 0x7c:
         raise GBXError('reserved header bits set')
+    if resv not in (LEGACY_ABI, SYSCALL_ABI):
+        raise GBXError('unsupported system-call ABI %d' % resv)
     kind, reloc = flags & KIND_MASK, bool(flags & RELOC)
     if not 1 <= plen <= 6 * BANK:
         raise GBXError('payload length')
@@ -143,7 +151,7 @@ def parse(data):
     if pos != len(data):
         raise GBXError('trailing bytes after image')
     return Image(payload=payload, extra_banks=extra, kind=kind, reloc=reloc, mem_len=mem_len,
-                 entry=entry, relocs=relocs, size=len(data))
+                 entry=entry, relocs=relocs, size=len(data), abi=resv)
 
 
 def load(data, base=BASE):

@@ -163,7 +163,7 @@ GBTop changes (compiled and tested):
 - SELECT arms the existing generation-checked confirmation. Press START
   separately to suspend/resume, or A to kill; SELECT again cancels.
   Unarmed START still cycles monitoring metrics.
-- The result displays Swap done or Refused. A suspended process can be
+- A successful action updates the state; a refused action displays Refused. A suspended process can be
   killed directly (status 143; backing freed immediately).
 - GBTop fits in 4,091 of 4,096 runtime bytes (4,599 packed bytes). Detailed
   per-process and system backing counters remain available through the ABI,

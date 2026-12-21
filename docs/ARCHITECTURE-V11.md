@@ -240,3 +240,5 @@ wakeups, filesystem fault cuts, launch/exit/orphan/kill, real 32/128 KiB
 PyBoy profiles and physical GBC. Measure quantum, wake latency, ISR cost,
 context traffic, stack and ROM, not assumed benefits. Trusted native code
 can still disable IRQs or corrupt shared memory; no MMU or privileged mode.
+
+Current M2e candidate: [scheduler accounting and foreground interruption](M2E-SCHEDULING.md).

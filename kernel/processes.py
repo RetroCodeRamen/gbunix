@@ -6,7 +6,7 @@ running descriptor is CURRENT_PID-1 (the byte keeps its historical address;
 it holds descriptor+1, 0 while idle). Every loop is bounded by NDESC.
 """
 from kernel.state import (BREAK_HOLD, STACK_PROBE, STACK_LOW, STACK_PARENT, GROUP_ACTIVE,
-    CURRENT_PID, BACKGROUND_ACTIVE, FOREGROUND_ATTACHED, TERMINAL_PID, LAUNCH_ARGS, IDLE,
+    CURRENT_PID, BACKGROUND_ACTIVE, FOREGROUND_ATTACHED, TERMINAL_PID, LAUNCH_ARGS, IDLE, SWITCH_TICKS,
     SPAWN_MODE)
 from kernel import proctable as T
 from kernel.proctable import (NDESC, STATE, SLEEP, SPL, EXIT, MAIL, FULL, PARENTS, WAIT, BANK,
@@ -21,7 +21,7 @@ def zero_spans():
     """Contiguous fixed-WRAM runs cleared at every group start/clear."""
     runs = sorted([(T.ADDR[n], w * NDESC) for n, w in T.ARRAYS] +
                   [(T.ADDR[n], s) for n, s in T.GLOBALS])
-    runs += [(IDLE, 2), (TERMINAL_PID, SPAWN_MODE + 1 - TERMINAL_PID)]
+    runs += [(IDLE, 2), (SWITCH_TICKS, 2), (TERMINAL_PID, SPAWN_MODE + 1 - TERMINAL_PID)]
     runs.sort()
     merged = []
     for a, n in runs:
@@ -87,7 +87,7 @@ def build_processes(g):
     hl('proc_peer_name'); de(path(1)); call('copyz'); ld(1); ldhput(0x70); call('clock_start')
     label('proc_first'); call('stack_parent'); emit(0xf9); desc(); at(BANK); emit(0x7e); ldhput(0x70)
     hl('proc_finish'); emit(0xe5); desc(); at(XBASE); emit(0x6e,0x26,0,0x29,0x29,0x29,0x29,0x3e,0xd0,0x84,0x67,0xe5); get(0xc6eb); emit(0xb7); jz('proc_original_args'); hl(LAUNCH_ARGS)
-    jp('proc_enter'); label('proc_original_args'); hl(0xcc40); label('proc_enter'); emit(0xfb); ret()
+    jp('proc_enter'); label('proc_original_args'); hl(0xcc40); label('proc_enter'); ldhget(0x0f); emit(0xe6,4,0x28,5); ld(2); put(T.PREEMPT); emit(0xfb); ret()
     # Raw getpid: DE = logical PID, A = its low byte, carry clear.
     label('proc_pid'); get(GROUP); emit(0xb7); jz('proc_fail'); desc(); at2(DPID)
     emit(0x5e, 0x23, 0x56, 0x7b, 0xb7); ret()
@@ -137,10 +137,14 @@ def build_processes(g):
     emit(0x79); at(SPL); emit(0x70)
     emit(0x79, 0xc6, T.STACKS >> 8, 0x57, 0x1e, 0, 0x78, 0x12, 0x5f, 0x6f, 0x26, 0xcf)
     fold('save_stack_loop'); emit(0x15, 0x1c, 0x79, 0x12); ret()
-    label('schedule_after'); call('check_slots'); label('schedule_audited'); desc(); call('next_runnable'); jnc('switch_to')
+    label('schedule_after'); call('check_slots'); label('schedule_audited'); get(T.INTERRUPT); emit(0xe6,15); jz('schedule_choose')
+    call('stack_parent'); emit(0xf9); call('interrupt_service')
+    label('schedule_choose'); desc(); call('next_runnable'); jnc('switch_to')
     # No runnable peer: either sleep until hardware wakes one, finish normally,
     # or terminate an entirely deadlocked group with root status 125.
-    label('schedule_idle'); emit(0xf3); call('check_slots'); hl(STATE); emit(0x06, 0)
+    label('schedule_idle'); emit(0xf3); get(T.INTERRUPT); emit(0xe6,15); jz('idle_checked')
+    call('stack_parent'); emit(0xf9); call('interrupt_service')
+    label('idle_checked'); call('check_slots'); hl(STATE); emit(0x06, 0)
     label('idle_scan'); emit(0x2a, 0x3d); cp(2); jc('idle_found'); emit(0x04, 0x78); cp(NDESC); jc('idle_scan')
     hl(STATE); emit(0x06, NDESC); label('idle_sleep'); emit(0x2a); cp(S_SLEEP); jz('idle_halt'); emit(0x05)
     jnz('idle_sleep')
@@ -197,7 +201,7 @@ def build_processes(g):
     # dispatch, so the resumed task still gets QUANTUM whole ticks and
     # cannot be livelocked by its own switch cost. A and HL are restored
     # from the frame below.
-    label('proc_resume'); ldhget(0x0f); emit(0xe6, 4, 0x28, 4); hl(T.QLEFT); emit(0x34)
+    label('proc_resume'); ldhget(0x0f); emit(0xe6, 4, 0x28, 5); ld(2); put(T.PREEMPT)
     label('proc_pop'); emit(0xd1, 0xc1, 0xe1, 0xf1, 0xd9)
     label('proc_new'); call('stack_parent'); emit(0xf9); call('patchclose'); call('stream_install')
     call('bg_childcwd'); jp('proc_first')

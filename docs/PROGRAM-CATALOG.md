@@ -31,7 +31,7 @@ All 64 GBX files are provided at /usr/bin through GBUFS; writable shadows take p
 | fardemo | Far-call demonstration | 211 | 3 | Segmented |
 | filedemo | Native file example | 101 | 1 | Normal |
 | fmtdemo | Formatting example | 3,613 | 1 | Normal |
-| gbtop | Task manager and launcher | 4,457 | 1 | Group leader |
+| gbtop | Task manager and launcher | 4,489 | 1 | Group leader |
 | grep | Literal text search | 2,961 | 1 | Normal |
 | gsh | Independent G-Shell with user-first PATH | 4,078 | 1 | Group leader |
 | head | First N lines | 3,593 | 1 | Normal |

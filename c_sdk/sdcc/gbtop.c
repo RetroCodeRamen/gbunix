@@ -76,13 +76,13 @@ shown:
         if(p)p=proc_next(p);
     }
 }
-/* The interval total is the change in idle plus every held process's
+/* The interval total is the change in idle, observed switch ticks, plus every held process's
  * ticks. Any spawn, exit or reap changes the table epoch and that interval
  * is not used, so no per-process history is needed off screen. */
 static void sample(void){
     unsigned int now,sum,total,idle;int p=0,e;struct slotview *r;
     e=proc_info(0,PROC_SYS_EPOCH);
-    now=proc_info(0,PROC_SYS_IDLE);idle=(now-idle_prev)&32767u;idle_prev=now;sum=now;
+    now=proc_info(0,PROC_SYS_IDLE);idle=(now-idle_prev)&32767u;idle_prev=now;sum=now+proc_info(0,PROC_SYS_SWITCH_TICKS);
     while((p=proc_next(p))>0)sum+=proc_info(p,PROC_TICKS);
     total=(sum-sum_prev)&32767u;sum_prev=sum;
     if(!sampled || e!=epoch)total=0;

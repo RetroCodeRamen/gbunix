@@ -133,7 +133,7 @@ ARRAYS = (  # name, bytes per descriptor; every array stays inside one page
 # LHDR..LTGT: GBX5 loader scratch (second header half, base, payload length,
 # next legal relocation site, record word).
 # QLEFT: timer ticks left in the running task's quantum (M2d), PREEMPT: a
-# due dispatch deferred because the tick interrupted the kernel, ISCR:
+# due dispatch (1), or a real timer IRQ observed pending at dispatch (2). ISCR:
 # interrupt-private scratch (the ISR is not reentrant).
 GLOBALS = (('NEXT_PID', 2), ('BIRTH', 2), ('EPOCH', 2), ('LEASES', len(POOL_BANKS)), ('YSAVE', 4),
            ('XI', 1), ('XS', 1), ('XE', 1), ('XBEST', 1), ('XFOUND', 1),
@@ -159,6 +159,8 @@ def _place():
 
 ADDR = _place()
 globals().update(ADDR)
+# Byte 7 of segment-loader reservation is not used by the loader.
+INTERRUPT = SEGLOAD + 7  # bit 7: chord held; low nibble: pending terminal descriptor+1
 TABLE_BYTES = sum(w * NDESC for _, w in ARRAYS) + sum(s for _, s in GLOBALS)
 REGIONS = tuple(sorted(
     (('process table ' + n.lower(), ADDR[n], ADDR[n] + w * NDESC) for n, w in ARRAYS)

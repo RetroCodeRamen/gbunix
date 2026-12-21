@@ -1,5 +1,7 @@
 # Scheduler robustness and process identity · 0.6.5.8.2.5
 
+Historical review; for the current V11 design see [M2e scheduling](M2E-SCHEDULING.md).
+
 ## Findings and corrections
 
 Baseline v0.6.5.8.2.4 (48f80e2) passed all 57 existing modules. The review used native GBX programs and instruction-harness fault injection.

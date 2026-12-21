@@ -56,4 +56,4 @@ Safe application preemption (non-preemptible kernel) is required for 1.0. Comple
 | M2d | [Fixed-IRQ application preemption at validated application boundaries, non-reentrant kernel; SDCC six-spawn defect root-caused and guarded](M2D-PREEMPTION.md) | Development branch; software-qualified, physical validation pending |
 | M2d.1 | Application memory migration: pinned native bump heap, relocated IPC demo, app size reduction | Software-qualified (103 modules), 76 independently rebuilt artifacts matched |
 | M2d.2 | GBX6 segmented loader, scheduler-safe far calls and last two factory migrations | Software-qualified (105 modules), 76 reproducible artifacts; physical GBC after desktop GUI |
-| M2e | Scheduling fairness/accounting, process interruption | Next; address documented M2d deferred-delivery and timing limitations |
+| M2e | Scheduling fairness/accounting, process interruption | Implementation candidate; targeted scheduler tests pass, full qualification pending |

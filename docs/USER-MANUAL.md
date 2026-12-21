@@ -171,6 +171,8 @@ Use > to create or replace a file and >> to append. Back up important files firs
 
 ## 6. Jobs and GBTop
 
+**Interrupt a foreground job** — Press Start+Select together without A or B. In M2e this ends the non-root terminal-owning job with status 130 and returns to its waiting parent; unrelated background jobs continue. Unsaved job data is lost.
+
 **Emergency break** — If a native program spins, hold A+B+Select+Start together for about a second, then release when “User break” appears. GB/UNIX discards the whole session and returns to the safe ROM prompt. Unsaved work is lost. The timer needs 64 eligible native samples, so this may take longer during system calls. If the prompt never returns, reset while holding B. Back up your save before further changes.
 
 G-Shell occupies one of four cooperative task slots. Each child occupies one 4 KiB executable bank; workspace leases also reduce available slots. Background tasks must yield, sleep or block to let others run.
@@ -183,7 +185,7 @@ gbtop
 
 ![GBTop on v0.7.1](screenshots/0.7.1/gbtop.png)
 
-GBTop displays real PIDs, parents, states, names, sampled CPU share/ticks/dispatches, memory roles and selected path or exit status. A worker continues running while G-Shell waits for input.
+GBTop displays real PIDs, parents, states, names, sampled CPU share/ticks/dispatches (CPU-share denominator includes observed scheduler-switch overhead), memory roles and selected path or exit status. A worker continues running while G-Shell waits for input.
 
 | Button | Action |
 |---|---|
@@ -353,7 +355,7 @@ Other installed names are developer examples or internal diagnostic helpers; not
 | Stack fault! RESET | Timer detected an unsafe stack. The CPU stopped. Reset, hold B for recovery and preserve the save before further writes. An interrupted write may be incomplete. |
 | Scheduler fault | GB/UNIX rejected inconsistent task state and returned to safe mode. Preserve the save and record the last program and actions. |
 | Status 125 | Every live task was blocked. Check child waits and mailbox senders. |
-| Worker appears stuck | A task may be blocked or another program may not yield. Try the emergency break in section 6. GBTop needs the worker to cooperate. |
+| Worker appears stuck | A task may be blocked or interrupt delivery may be deferred. Try Start+Select for the foreground job, then the emergency break in section 6 if necessary. |
 | No input response | Wait for the current operation; if truly hung, reset after backing up whenever possible, then hold B or factory chord. |
 | Storage diagnostic FAIL | Photograph both trace pages and final hex status; retain ROM version, cart model, save geometry and reproduction steps. |
 

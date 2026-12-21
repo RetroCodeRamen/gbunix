@@ -1,5 +1,5 @@
 """Process inspection, enumeration, termination and pad polling, by logical PID."""
-from kernel.state import GROUP_ACTIVE, CURRENT_PID, NATIVE_ACTIVE, IDLE, BACKGROUND_ACTIVE
+from kernel.state import GROUP_ACTIVE, CURRENT_PID, NATIVE_ACTIVE, IDLE, SWITCH_TICKS, BACKGROUND_ACTIVE, TERMINAL_PID
 from kernel import proctable as T
 from kernel.proctable import (NDESC, STATE, EXIT, FULL, PARENTS, WAIT, BANK, FLAGS, TURN, TICK,
     PID as DPID, GEN, EPOCH, LEASES, XBASE, XLAST, POOL_BANKS, F_USED, S_NEW, S_READY, S_RECV, S_WAIT, S_SLEEP)
@@ -24,6 +24,11 @@ def build_monitor(g):
  emit(0xf3,0x04);ld(143);call('stop_child');de(0);emit(0xfb);ret()
  # B target descriptor+1, A status. Shared with attached deadlock recovery.
  label('stop_child');emit(0xf5,0x78,0x3d);at(EXIT);emit(0xf1,0x77,0x78);jp('lifecycle_exit')
+ # Scheduler-only, on a fresh parent stack with IME off. The latch is
+ # cleared before termination; a released descriptor also clears its request.
+ label('interrupt_service');get(T.INTERRUPT);emit(0xe6,15,0x47);hl(T.INTERRUPT);emit(0x7e,0xe6,128,0x77)
+ emit(0x78);cp(2);emit(0xd8);cp(NDESC+1);emit(0xd0);get(TERMINAL_PID);emit(0xb8,0xc0)
+ emit(0x78,0x3d);at(STATE);emit(0x7e,0xb7,0xc8);ld(130);jp('stop_child')
  # Count actual allocation-map entries, with SRAM bank zero restored.
  label('sd_storage');get(NATIVE_ACTIVE);emit(0xb7);jz('sd_fail');call('pool_count');jp('sd_result')
  # At most one frame wait; never waits for a button. Rising edges only.
@@ -84,8 +89,10 @@ def build_monitor_service(g):
  label('info_fdloop');emit(0x7e,0xb7);jz('info_fdnext');emit(0x0c)
  label('info_fdnext');emit(0x19,0x05);jnz('info_fdloop');emit(0x79);ret()
  label('info_system');emit(0x79);cp(SYS_IDLE);jz('info_idle');cp(SYS_BG);jz('info_background');cp(SYS_CAPACITY);jz('info_capacity')
- cp(SYS_LIVE);jz('info_live');cp(SYS_EPOCH);jz('info_epoch');cp(SYS_FREE_BANKS);jz('info_free_banks');cp(SYS_FREE_BYTES);jz('info_free_bytes');cp(SYS_LARGEST);jz('service_ext_largest');jp('sd_fail')
- label('info_idle');hl(IDLE);emit(0xf3);word16();emit(0xfb);ret()
+ cp(SYS_LIVE);jz('info_live');cp(SYS_EPOCH);jz('info_epoch');cp(SYS_FREE_BANKS);jz('info_free_banks');cp(SYS_FREE_BYTES);jz('info_free_bytes');cp(SYS_LARGEST);jz('service_ext_largest');cp(16);jz('info_switch');jp('sd_fail')
+ label('info_idle');hl(IDLE);jp('info_tick_word')
+ label('info_switch');hl(SWITCH_TICKS)
+ label('info_tick_word');emit(0xf3);word16();emit(0xfb);ret()
  label('info_epoch');hl(EPOCH);emit(0xf3);word16();emit(0xfb);ret()
  label('info_background');get(BACKGROUND_ACTIVE);jp('info_a')
  label('info_capacity');ld(NDESC);jp('info_a')

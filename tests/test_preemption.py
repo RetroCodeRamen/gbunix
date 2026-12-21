@@ -15,7 +15,7 @@ Every image is an independently compiled SDCC GBX5 (tests/preempt_sources).
    using only the 6-byte PC/AF/HL frame and no CALL. A dispatch must build
    exactly the 10-byte [PC][AF][HL][BC][DE] frame of the interrupted
    registers, with IME off and no CALL before context_save.
-   The same check samples a run with real preemption (kick paths and
+   The same check samples a run with real preemption (dispatch-credit paths and
    resumed preempted contexts included).
 2. State mutations at an application boundary: wrong SVBK, VBK 1, ROM bank
    15/0, PC outside the extent, non-runnable state, invalid CURRENT_PID,
@@ -134,7 +134,7 @@ assert stats['preempt'] > 500 and stats['kernel'] > 10000, stats
 print('shadow (every IME-on boundary): %d instructions, %d probes, %d would dispatch, %d declined (%d in kernel ROM)'
       % (n, stats['shadow'], stats['preempt'], stats['decline'], stats['kernel']))
 
-# Same check sampled over a run with real preemption and kicks.
+# Same check sampled over a run with real preemption and dispatch-credit ticks.
 k = [0]
 def sampled(c):
     k[0] += 1

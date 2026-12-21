@@ -36,7 +36,7 @@ class IrqCPU(t.CPU):
         self.preempts = []      # interrupted PCs of ISR dispatches
         self.kicks = 0          # interrupts taken at sd_kick_pc
         self.ctx = t.sym['context_save']
-        self.kick_pc = t.sym['sd_kick_pc']
+        self.kick_pc = -1  # no synthetic timer IRQs in M2e
 
     # -- interrupts -------------------------------------------------------
     def take_irq(self):
@@ -134,6 +134,7 @@ class IrqCPU(t.CPU):
         if0 = self.m[IF]
         if force_due:
             self.write(T.QLEFT, 0)
+            self.write(T.PREEMPT, 0)  # force an ordinary, not dispatch-credit, tick
         self.m[IF] |= 4
         self.take_irq()
         ctx, flt = t.sym['context_save'], (t.sym['stack_fault'], t.sym['stack_reset'], t.sym['scheduler_fault'])

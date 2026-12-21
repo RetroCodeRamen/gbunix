@@ -23,6 +23,7 @@ RECOVERY_ACTIVE = 0xcb6e  # private trusted recovery entry, cleared on return/ab
 # bank ownership and workspace leases live in the generated descriptor table
 # (kernel/proctable.py). CURRENT_PID and TERMINAL_PID hold descriptor+1.
 IDLE = 0xc9a4  # idle tick counter (two bytes)
+SWITCH_TICKS = 0xc9a8  # observed timer IRQs pending at masked dispatch completion
 TERMINAL_PID = 0xc9ac
 SPAWN_MODE = 0xc9ad
 LAUNCH_ARGS = 0xc9b0
@@ -58,6 +59,7 @@ REGIONS = (
     ("native active", NATIVE_ACTIVE, NATIVE_ACTIVE + 1),
     ("trusted recovery entry", RECOVERY_ACTIVE, RECOVERY_ACTIVE + 1),
     ("idle ticks", IDLE, IDLE + 2),
+    ("switch ticks", SWITCH_TICKS, SWITCH_TICKS + 2),
     ("process lifecycle", TERMINAL_PID, LAUNCH_ARGS + 38),
     ("init status", INIT_CAPS, INIT_READY + 1),
     ("console session", CONSOLE_HEAD, HIST_NAV + 1),

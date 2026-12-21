@@ -37,6 +37,7 @@
 #define PROC_SYS_EPOCH 12      /* changes whenever the table changes */
 #define PROC_SYS_FREE_BANKS 13 /* entirely unowned executable/workspace banks */
 #define PROC_SYS_FREE_BYTES 14 /* free executable extent bytes in pool */
+#define PROC_SYS_SWITCH_TICKS 16 /* sampled timer ticks pending at dispatch completion */
 #define PROC_SYS_LARGEST 15    /* largest contiguous pool hole, in bytes */
 /* Smallest held PID greater than `after` (live, blocked, zombie or not yet
    reused), or -1. Start with 0. Stable across concurrent exits/spawns. */

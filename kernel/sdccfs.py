@@ -15,16 +15,8 @@ def build_sdccfs(g):
 
 def build_sdcc_result(g):
  globals().update(g)
- from kernel.proctable import PREEMPT
  label('sd_result'); jc('sd_fail'); emit(0x5f,0x16,0); jp('sd_exit')
  label('sd_fail'); de(0xffff)
- # Common SDCC result exit (M2d). A dispatch that came due while this call ran
- # in the kernel is requested here: raise the timer IF bit and let the
- # hardware decide. If IME is on, the interrupt is taken exactly at
- # sd_kick_pc, where only POP AF and RET remain. clock_irq recognises that PC
- # and performs those two instructions itself, so the preemption predicate
- # then sees the caller's return address as the interrupted PC. A, F and DE
- # are returned unchanged on every path.
- label('sd_exit'); emit(0xf5); get(PREEMPT); emit(0xb7); jnz('sd_kick'); emit(0xf1); ret()
- label('sd_kick'); ldhget(0x0f); emit(0xf6,4); ldhput(0x0f)
- label('sd_kick_pc'); emit(0xf1); ret()
+ # M2e: never manufacture a timer IF request at a syscall return.
+ # A pending quantum is retried on the next real timer interrupt.
+ label('sd_exit'); ret()

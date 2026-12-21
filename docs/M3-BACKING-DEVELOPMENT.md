@@ -1,7 +1,7 @@
 # V11 M3 — SRAM-backed process suspension: development log
 
-**Status:** M3a, an **explicit** suspension implementation candidate on the
-development branch; full qualification pending. **M3 is not complete.** There is no automatic eviction,
+**Status:** M3a, an **explicit** suspension software-qualified implementation on the
+development branch. **M3 is not complete.** There is no automatic eviction,
 no extra process admission and no claim of more descriptor capacity (still 9).
 Baseline: d27eb7e (qualified M2e). Alpha policy: format additions are allowed
 and no save migration is needed (backing never persists across a cold boot).
@@ -233,7 +233,7 @@ after resume, exactly the image size.
    features. Both cartridge profiles pass the new joypad test and the
    existing GBTop regression. Added map-type checks to file reads and chain
    cleanup; direct emitted helper tests pass on both profiles.
-6. Full regression and independent artifact qualification pending.
+6. All 111 regression modules and 76 independently rebuilt artifacts passed.
 
 ## Not done / next stage (M3b+)
 

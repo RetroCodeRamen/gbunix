@@ -57,5 +57,5 @@ Safe application preemption (non-preemptible kernel) is required for 1.0. Comple
 | M2d.1 | Application memory migration: pinned native bump heap, relocated IPC demo, app size reduction | Software-qualified (103 modules), 76 independently rebuilt artifacts matched |
 | M2d.2 | GBX6 segmented loader, scheduler-safe far calls and last two factory migrations | Software-qualified (105 modules), 76 reproducible artifacts; physical GBC after desktop GUI |
 | M2e | Scheduling fairness/accounting, process interruption | Software-qualified (107 modules), 76 reproducible artifacts; physical GBC after desktop GUI; syscall-boundary timing limitation documented |
-| M3a | [Explicit SRAM-backed suspension](M3-BACKING-DEVELOPMENT.md) | Implementation candidate; full qualification pending |
+| M3a | [Explicit SRAM-backed suspension](M3-BACKING-DEVELOPMENT.md) | Software-qualified (111 modules), 76 reproducible artifacts; physical GBC after desktop GUI |
 | M3b | Automatic backing policy and additional eligibility | Planned; after M3a qualification |

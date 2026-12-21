@@ -4,7 +4,9 @@
 
 [M3a](M3-BACKING-DEVELOPMENT.md) adds explicit SRAM-backed suspension and same-address resume, with generation-checked GBTop controls and file/backing isolation; all 111 software regression modules and 76 independent clean-built artifacts passed. At M3a, no automatic eviction or larger descriptor count.
 
-[M3b](M3B-AUTOMATIC-BACKING.md) implements opt-in automatic one-victim admission and exact-range restoration at safe syscall boundaries; focused tests passed on both cartridge profiles, independent qualification pending. No automatic policy for multi-bank processes or workspace leases.
+[M3b](M3B-AUTOMATIC-BACKING.md) implements opt-in automatic one-victim admission and exact-range restoration at safe syscall boundaries; focused tests passed on both cartridge profiles, all 113 software regression modules and 76 independent clean-built artifacts passed. At M3b, no automatic policy for multi-bank processes or workspace leases.
+
+[M3c](M3C-BACKING-INTEGRATION.md) adds root G-Shell swap control, swapped job visibility and restore notification on workspace release. Focused tests passed on both profiles; independent qualification pending.
 
 0.7.4 introduces [GBUI alpha 1](GBUI.md), standard full-screen window chrome, menus, small modals and unified text-entry; fileops, filecopy and guidemo are independent native GBX. Files supports create, rename, delete, staged copy and GBP1 Paint association. A bounded saved-CWD check permits safe nested empty-directory removal; the mutation guard checks the real redirected-output owner, and flag spill preserves both SRAM probe bytes. See [measured results](GBUI-RESULTS-0.7.4.md). 101 syscalls, 64 factory executables, 2,543 resident free (1,613 fixed + 930 mapped), 9,400 free service bytes, no new fixed WRAM. GBX 4/GBUFS 10. Next: richer widgets, app metadata/association registration, graphical editor and physical validation.
 

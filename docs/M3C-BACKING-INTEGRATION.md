@@ -1,7 +1,6 @@
 # V11 M3c — automatic backing from the G-Shell session: progress
 
-**Status:** implemented on `v11-m3c-development` (from 1121b68, M3b), not
-committed. Built and focused-tested on 2026-12-21. The full regression suite
+**Status:** implemented on `v11-m3c-development` (from 1121b68, M3b), candidate committed. Built and focused-tested on 2026-12-21. The full regression suite
 was **not** run; the M3b gate was qualifying at the same time in another
 worktree. GPT reviews, qualifies and publishes.
 
@@ -203,8 +202,7 @@ on the 1121b68 kernel and passes with the change.
    report, but that file is not committed, so `test_committed_report` fails at
    1121b68.
    - M3c makes `memory-m3c-0.7.4.json` current.
-   - If the M3b gate commits `memory-m3b-0.7.4.json`, add it to
-     `BASELINE_REPORTS` when merging.
+   - M3b qualification succeeded; the report is now committed and both M3a/M3b are preserved as baseline reports.
 2. **Process limit.** In this environment the cgroup allows 32 tasks,
    including the agent's threads. SDCC builds work only without shell pipes
    (`exec python ... > log`).

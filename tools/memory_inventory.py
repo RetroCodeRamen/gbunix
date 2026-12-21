@@ -1006,11 +1006,10 @@ def markdown_table(report):
 M0_LABEL = 'v0.7.4 local checkpoint (GBX 4 / GBUFS 10), apps/ and dist/ROM-MANIFEST.json'
 # The report that must match today's apps/; earlier ones are frozen baselines.
 # M2d rebuilt diagsram and storcheck (IME off around their raw SRAM mapper use).
-# M3c rebuilt gsh (swap [on|off] built-in, jobs shows swapped). memory-m3b-0.7.4.json
-# was named here at 1121b68 but not committed; add it to BASELINE_REPORTS once it is.
+# M3c rebuilt gsh (swap [on|off] built-in, jobs shows swapped).
 CURRENT_REPORT = 'memory-m3c-0.7.4.json'
 BASELINE_REPORTS = ('memory-m0-0.7.4.json', 'memory-m1a-0.7.4.json', 'memory-m1b-0.7.4.json',
-                    'memory-m2c2-0.7.4.json', 'memory-m2d-0.7.4.json', 'memory-m2d1-0.7.4.json')
+                    'memory-m2c2-0.7.4.json', 'memory-m2d-0.7.4.json', 'memory-m2d1-0.7.4.json', 'memory-m3a-0.7.4.json', 'memory-m3b-0.7.4.json')
 
 
 def main():

@@ -1,6 +1,6 @@
 # Known issues and limitations
 
-**V11 M3b development:** Root-controlled opt-in automatic suspension is limited to one provably sufficient victim per failed ordinary spawn. Pinned addresses may delay restoration indefinitely if occupied; workspace release does not itself request automatic restoration. No G-Shell or GBTop policy toggle yet; use the SDK in the session root. No GBX6 backing. See [M3b](M3B-AUTOMATIC-BACKING.md).
+**V11 M3b development:** Root-controlled opt-in automatic suspension is limited to one provably sufficient victim per failed ordinary spawn. Pinned addresses may delay restoration indefinitely if occupied; M3c adds workspace-release notification and root G-Shell swap control; no GBTop policy toggle. No GBX6 backing. See [M3b](M3B-AUTOMATIC-BACKING.md).
 
 **V11 M3a development:** Explicit suspend/resume; eligible single-extent processes, no segmented or workspace leases, no terminal owner or ancestors. Resume requires the original extent to be free. Four filesystem blocks are reserved from backing use. Suspended processes are lost on cold boot and do not increase the nine-descriptor limit. GBTop retains five runtime bytes of headroom; detailed backing counters are ABI-only. See [M3a](M3-BACKING-DEVELOPMENT.md).
 

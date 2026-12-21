@@ -19,14 +19,15 @@ The tanuki reference connects TanuX to Retro Code Ramen and its spirit of tinker
 
 These are working palette references, not measured color specifications. The supplied PNG is the current artwork master. A vector master remains future work. The first Game Boy pixel-art adaptation is the generated 160 × 144 boot splash in `kernel/splash_art.py` (cream F4ECD4, copper AD673B, forest 23463A, deep green 12261F).
 
-## Transition for the next qualified release
+## Public identity now, runtime branding at the next qualified release
 
 - [x] Introduce the brand, approved artwork and history in the root README and documentation index.
+- [x] Separate the public project identity from runtime and release qualification.
 - [ ] Integrate the branding commit with the next qualified Game Boy development baseline and coordinate the PC branch.
-- [ ] Review user-visible boot, version and About screens; adapt the artwork to each target's display and ROM budget. Game Boy boot splash: implemented on `v11-tanux-splash-development`, awaiting build, tests and physical validation; see [TanuX splash](TANUX-SPLASH.md). Version and About screens remain.
+- [ ] Review user-visible boot, version and About screens; adapt the artwork to each target's display and ROM budget. Game Boy boot splash: merged into the `v11-gbc-desktop-integration` development branch with focused emulator tests passing on both SRAM profiles; full qualification and physical validation are pending; see [TanuX splash](TANUX-SPLASH.md). Version and About screens remain.
 - [ ] Run target-specific tests after runtime branding changes and include them in the next release qualification.
 - [ ] Update release notes, public-facing download labels and the Retro Code Ramen project page, distinguishing shipped features from plans.
 
-Existing GB/UNIX releases, tags, package identifiers, ABI names, tool paths and repository links are historical or technical identifiers. Keep them intact until a deliberate, separately tested migration is appropriate. A GitHub repository rename is not part of this documentation change. The next release notes should make the lineage explicit so users can still find old downloads.
+Existing GB/UNIX releases, tags, package identifiers, ABI names and tool paths are historical or technical identifiers. Keep them intact until a deliberate, separately tested migration is appropriate. The public repository is transitioning from `RetroCodeRamen/gbunix` to `RetroCodeRamen/tanux`; historical release assets are not renamed. The next release notes should make the lineage explicit so users can still find old downloads.
 
 Do not claim an x86 release or cross-target application compatibility before those are demonstrated. One OS. Many Machines. is the project's direction, not a claim that every program already runs everywhere.

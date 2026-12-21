@@ -11,6 +11,24 @@ or sluggish interfaces when useful graphical workstations once fit in tens
 of megabytes? Reclaim that responsiveness without confusing resource
 efficiency with the removal of features people actually use.
 
+## The larger mission: give computing power back to the user
+
+TanuX is not solely a retro-hardware preservation project. The owner wants a
+modern computer running TanuX to feel substantially more capable because the
+operating system and everyday tools spend fewer resources on overhead. A late
+1990s graphical workstation is a useful reference for how much could be done
+with modest hardware; the aim is to combine that responsiveness with useful
+modern capabilities, not to recreate the limitations of 1998.
+
+Treat faster CPUs, additional RAM, and graphics acceleration as resources for
+the user's work rather than an allowance for mandatory complexity. Keep the
+base system modest, scale up when applications genuinely benefit, and make
+heavier features optional where practical. Compare repeatable real productivity
+workloads and responsiveness, not just idle memory or a tiny kernel. Protect
+correctness, accessibility, security, and usability; efficiency does not
+justify removing necessary safeguards. Modern hardware support is a later
+goal, distinct from the first legacy BIOS i386 milestone.
+
 ## Design principles
 
 - Native, independently launched programs, preemptive process scheduling,
@@ -64,3 +82,6 @@ need; they must not block a fast, usable base system.
 The Game Boy remains the original TanuX target. The desktop should demonstrate
 what the same operating-system ideas can accomplish on a more capable machine,
 not replace the handheld edition.
+
+Long-term browser, productivity, developer and multimedia goals are tracked in
+[LONG-TERM-APPLICATIONS.md](LONG-TERM-APPLICATIONS.md).

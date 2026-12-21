@@ -1,6 +1,6 @@
 # TanuX documentation
 
-Formerly GB/UNIX. Historic documentation and releases retain their original identifiers. See the [branding transition](BRANDING.md).
+Formerly GB/UNIX. Historic documentation and releases retain their original identifiers. See the [branding transition](BRANDING.md), the [TanuX boot splash](TANUX-SPLASH.md) (development) and the [desktop workstation vision](DESKTOP-VISION.md).
 
 Current: [GBUI toolkit and graphical file management](GBUI.md), [native desktop foundation](DESKTOP-0.7.3.md), [kernel consolidation and unified input](INPUT.md), [block write and cover durability](BLOCK-DURABILITY.md), [recovery consolidation and inline durability](RECOVERY-CONSOLIDATION.md), [overlay lifecycle](OVERLAY-LIFECYCLE.md), [consolidation phase 1](CONSOLIDATION.md), [Desk and the mouse](DESK.md), [graphics](GRAPHICS.md), [scripts and pipes](STREAMS.md), [User manual](USER-MANUAL.md), [architecture](ARCHITECTURE.md), [ABI and executable specification](ABI.md), [developer SDK](../c_sdk/README.md), [memory map](MEMORY.md), [filesystem](GBUFS.md), [SRAM geometry](SRAM-GEOMETRY.md), [program catalog](PROGRAM-CATALOG.md), [known issues](KNOWN-ISSUES.md), [roadmap](ROADMAP.md), [development state](DEVELOPMENT_STATE.md).
 

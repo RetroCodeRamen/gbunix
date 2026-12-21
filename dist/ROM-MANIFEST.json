@@ -4,12 +4,15 @@
   "index_bytes": 1288,
   "rom_bytes": 262144,
   "payload_bytes": 131633,
-  "padding_bytes": 79047,
+  "padding_bytes": 77287,
   "service_bank": 15,
   "service_offset": 245760,
   "service_capacity": 16384,
   "font_offset": 180224,
   "font_bytes": 1024,
+  "splash_offset": 181248,
+  "splash_bytes": 1760,
+  "splash_tiles": 73,
   "files": [
     {
       "name": "allocdemo",

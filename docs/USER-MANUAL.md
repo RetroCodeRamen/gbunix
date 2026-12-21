@@ -29,6 +29,8 @@ Download from the [release page](https://github.com/RetroCodeRamen/gbunix/releas
 
 A normal boot starts G-Shell in /home on a fresh volume. If you see recovery instead, consult section 8.
 
+**TanuX start screen (V11 development builds, not in the 0.7.4 release):** after power-on and the kernel's safe start-up checks, the cream TanuX screen shows the copper leaf, the TanuX wordmark and PRESS A TO START. It waits as long as needed; there is no timeout. Press and release A to continue to G-Shell. If A was already held at power-on, release it and press it again. The A press is consumed by the start screen and never types into the shell. Recovery is unchanged: hold B at power-on for one-boot recovery or Start + Select for factory recovery, and the start screen is skipped. It is also skipped when the system has already selected safe recovery (for example after an interrupted start). Turning the Game Boy off at the start screen is safe: nothing has been launched or written.
+
 ## 2. The screen and keyboard
 
 The 160 × 144 LCD provides 20 columns × 18 text rows. G-Shell displays output, input and an on-screen keyboard. The input limit is 37 characters including spaces.
@@ -226,7 +228,7 @@ The offline tool can explicitly migrate intact old v8/v9 ordinary files to a new
 
 | Boot action | Result |
 |---|---|
-| Normal | Init selects configured shell or effective /usr/bin/gsh; shell=factory bypasses shadows |
+| Normal | Init selects configured shell or effective /usr/bin/gsh; shell=factory bypasses shadows. V11 development builds first show the TanuX start screen: press and release A |
 | Hold B at power-on | Skip automatic native shell for this boot |
 | Hold Start + Select at power-on | Verified native factory recovery; ordinary native execution and covers blocked |
 | G-Shell exit or B+Start | Return to ROM recovery |

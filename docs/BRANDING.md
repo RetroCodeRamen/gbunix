@@ -17,13 +17,13 @@ The tanuki reference connects TanuX to Retro Code Ramen and its spirit of tinker
 | Forest green | `#23463A` |
 | Copper | `#AD673B` |
 
-These are working palette references, not measured color specifications. The supplied PNG is the current artwork master. A vector master and reduced monochrome/pixel-art variants for the Game Boy display remain future work.
+These are working palette references, not measured color specifications. The supplied PNG is the current artwork master. A vector master remains future work. The first Game Boy pixel-art adaptation is the generated 160 × 144 boot splash in `kernel/splash_art.py` (cream F4ECD4, copper AD673B, forest 23463A, deep green 12261F).
 
 ## Transition for the next qualified release
 
 - [x] Introduce the brand, approved artwork and history in the root README and documentation index.
 - [ ] Integrate the branding commit with the next qualified Game Boy development baseline and coordinate the PC branch.
-- [ ] Review user-visible boot, version and About screens; adapt the artwork to each target's display and ROM budget.
+- [ ] Review user-visible boot, version and About screens; adapt the artwork to each target's display and ROM budget. Game Boy boot splash: implemented on `v11-tanux-splash-development`, awaiting build, tests and physical validation; see [TanuX splash](TANUX-SPLASH.md). Version and About screens remain.
 - [ ] Run target-specific tests after runtime branding changes and include them in the next release qualification.
 - [ ] Update release notes, public-facing download labels and the Retro Code Ramen project page, distinguishing shipped features from plans.
 

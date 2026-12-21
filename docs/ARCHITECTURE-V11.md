@@ -268,6 +268,15 @@ before returning to major desktop feature work.
   x86 SDK. New: `sys_abi` (107) and the blocking `sig_wait` (108), which
   wakes on a recorded signal. +16/+17 instructions per gate call; fixed
   ROM −213 B. See [ABI expansion](ABI-EXPANSION.md).
+  *M4b (development, TanuX):* userspace supervision with no kernel change.
+  G-Shell `kill [-INT|-TERM|-KILL|-N] PID` passes the generation it reads to
+  `proc_signal`. Plain kill is SIGKILL (137, uncatchable). Authority is
+  entirely the kernel's. PIDs are never reissued within a session (births
+  stop before PID_MAX), so a stale PID is refused. `jobs` shows `done N` and
+  `pending`. GBTop shows signal state (`!` pending, `c` catching) and keeps
+  its forced kill (143). Both programs stay in one bank each: GBX6 migration
+  was measured as unnecessary and deferred. G-Shell has 11 B spare, GBTop
+  23 B. See [M4b](M4B-SUPERVISION.md).
 
 Acceptance: independently compiled infinite-loop user task does not freeze
 G-Shell; GBTop can terminate it and other runnable tasks make progress. Force
@@ -282,4 +291,4 @@ Current M2e candidate: [scheduler accounting and foreground interruption](M2E-SC
 Current M3 stage: [M3a explicit SRAM-backed suspension prototype](M3-BACKING-DEVELOPMENT.md);
 M3b [automatic policy](M3B-AUTOMATIC-BACKING.md) and M3c
 [G-Shell integration](M3C-BACKING-INTEGRATION.md) in development.
-Current M4 stage: [M4a generation-checked signals](M4A-SIGNALS.md); M4b and later services use the [ABI 6 extended tier](ABI-EXPANSION.md).
+Current M4 stage: [M4b userspace supervision](M4B-SUPERVISION.md) on [M4a signals](M4A-SIGNALS.md); later kernel services use the [ABI 6 extended tier](ABI-EXPANSION.md).

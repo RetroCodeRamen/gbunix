@@ -13,8 +13,11 @@ SELECT toggles confirmation for a kernel-authorized live target and records the 
 ## Signals (V11 M4a)
 GBTop termination is unchanged: proc_kill_gen is forced termination with status 143, and catch masks do not affect it. Programs and supervisors can use proc_signal(pid, generation, sig). It applies the same generation and authority checks. Probe 0 checks without delivering anything. SIGINT (130), SIGKILL (137) and SIGTERM (143) take their default actions. A program may catch SIGINT/SIGTERM and poll for them; a second identical signal while one is still pending, or SIGKILL, ends it anyway. Start+Select is SIGINT to the terminal owner. See [M4a](M4A-SIGNALS.md).
 
+## Shell supervision (TanuX V11 M4b, development)
+G-Shell has a `kill [-INT|-TERM|-KILL|-N] PID` built-in. Plain `kill` is SIGKILL, the uncatchable force-stop (137); -TERM (143) and -INT (130) can be caught, and -0 probes. The shell passes the generation it reads to `proc_signal`, so the kernel checks identity and authority against one descriptor in the same call. PIDs are never reissued within a session, so a stale PID gives "No such job" and never reaches another process. Refusals print the kernel's reason: No such job, Already done, Not permitted. `jobs` shows `done N` with the exit status of a finished job, and `pending` while a caught signal is outstanding. GBTop marks signal state after the state letter: `!` pending, `c` catching. GBTop's forced kill (proc_kill_gen, 143) and G-Shell's exit cleanup are unchanged and uncatchable. See [M4b](M4B-SUPERVISION.md).
+
 ## Resources and limits
-V11 M1b: GBTop is 4,090 bytes (one 4 KiB bank; 14 bytes of arena spare) and G-Shell 3,659. The paragraph below is historical.
+V11 M4b: GBTop loads 4,073 bytes (23 spare in its 4 KiB bank) and G-Shell 4,085 (11 spare). V11 M1b: GBTop was 4,090 bytes and G-Shell 3,659. The paragraph below is historical.
 
 GBTop was 4,016 bytes and G-Shell is 2,931 bytes, including their 8-byte headers. Each occupies one 4 KiB bank. The nine identity bytes at C9E7–C9EF and the four process slots remain unchanged. CB85 holds the additional emergency-break counter. Checked termination remains at 30F6. The 84th entry at 30F9 supports atomic replacement. Identities are scoped to one group session. Native software is trusted and has no hardware isolation. See [scheduler engineering report](SCHEDULER.md).
 

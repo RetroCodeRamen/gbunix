@@ -17,12 +17,60 @@ static int next_job(int p){
     return -1;
 }
 static int parse_pid(const char *s){
-    int v=0;if(!*s)return -1;
-    while(*s){if(*s<'0'||*s>'9'||v>3276)return -1;v=(v<<3)+(v<<1)+(*s++-'0');}
+    unsigned int v=0;unsigned char c;if(!*s)return -1;
+    while(c=*s++){c-='0';if(c>9||v>3276)return -1;v=(v<<3)+(v<<1)+c;}
     return v;
 }
 static int launch_error(int p){
     return error(p==SPAWN_NOMEM?"Out of memory":p==SPAWN_NODESC?"Process table full":p==SPAWN_FRAGMENTED?"Memory fragmented":"Cannot launch");
+}
+/* V11 M4b: kill [-INT|-TERM|-KILL|-N] PID. Plain kill is SIGKILL: the
+   uncatchable force-stop (status 137). One proc_signal call reads nothing
+   twice: the generation is read and checked against the same descriptor by
+   the kernel, so a stale PID is refused and never reaches a different process
+   (within a session PIDs are never reissued: births stop before PID_MAX).
+   -0 probes identity and authority only. The kernel alone decides authority
+   and which numbers are signals; PID 1 and the shell itself are refused.
+   Statics, not locals: SDCC's SM83 frame code would be far larger. */
+static char *ka;
+static int ks,kp,kc;
+static const char *const killerr[4]={"kill failed","No such job","Not permitted","Already done"};
+static int kill_cmd(void){
+    char *n;
+    ks=SIGKILL;
+    if(*ka=='-'){
+        n=++ka;
+        while(*ka>' ')++ka;
+        if(*ka)*ka++=0;
+        ks=!strcmp(n,"INT")?SIGINT:!strcmp(n,"TERM")?SIGTERM:!strcmp(n,"KILL")?SIGKILL:parse_pid(n);
+        while(*ka==' ')++ka;
+        if(ks<0)*ka=0;
+    }
+    if((kp=parse_pid(ka))<1)return error("kill [-SIG] PID");
+    kc=proc_signal(kp,proc_info(kp,PROC_GENERATION),ks);
+    return kc?error(killerr[~kc&3]):0;
+}
+/* V11 M4b: a finished job shows the status wait will return; a live one
+   shows whether a caught signal is still pending (the next one escalates). */
+static void jobs(void){
+    int i,st;
+    for(i=next_job(0);i>0;i=next_job(i)){
+        print_uint(i);st=proc_info(i,PROC_STATE);
+        print(st==PROC_STATE_SUSPENDED?" swapped":st?" running":" done ");
+        if(!st)print_uint(proc_info(i,PROC_EXIT));
+        else if(proc_info(i,PROC_SIGNALS)&(SIGF_INT|SIGF_TERM))print(" pending");
+        putchar(10);
+    }
+}
+/* Built-in names in B_* order: one lookup instead of a strcmp per name. */
+static const char builtins[]="help\0echo\0clear\0exit\0restart\0status\0cd\0pwd\0ls\0rename\0rmdir\0rm\0"
+    "restore\0mkdir\0cat\0jobs\0swap\0kill\0wait\0";
+enum{B_HELP,B_ECHO,B_CLEAR,B_EXIT,B_RESTART,B_STATUS,B_CD,B_PWD,B_LS,B_RENAME,B_RMDIR,B_RM,
+     B_RESTORE,B_MKDIR,B_CAT,B_JOBS,B_SWAP,B_KILL,B_WAIT};
+static unsigned char builtin(const char *c){
+    const char *t=builtins;unsigned char k=0;
+    for(;*t;++k){if(!strcmp(c,t))break;while(*t++);}
+    return k;
 }
 static unsigned char restore_colors=1;
 /* V11 M3c: mirror of this session's automatic backing policy. The kernel
@@ -47,59 +95,50 @@ static int execute(char *cmd){
     arg=cmd;while(*arg && *arg!=' ')++arg;
     if(*arg)*arg++=0;
     while(*arg==' ')++arg;
-    if(!bg){
-        if(!strcmp(cmd,"help")){puts("cd pwd ls mkdir cat\nrm rmdir rename\nrestore\nstatus\necho clear\njobs wait exit\nswap [on|off]\nrestart [/path]\nsh FILE | < > >>\nPATH: /usr/local/bin\n      /usr/bin\ncmd & (no args)");return 0;}
-        if(!strcmp(cmd,"echo")){puts(arg);return 0;}
-        if(!strcmp(cmd,"clear")){gb_console_reset();return 0;}
-        if(!strcmp(cmd,"exit") && !*arg){exiting=1;return 0;}
-        if(!strcmp(cmd,"restart")){
-            gb_init_switch(*arg?INIT_REPLACE:INIT_RESTART,arg);
-            return error("Restart denied");
+    if(!bg)switch(builtin(cmd)){
+    case B_HELP:puts("cd pwd ls mkdir cat\nrm rmdir rename\nrestore\nstatus\necho clear\njobs wait kill exit\nswap [on|off]\nrestart [/path]\nsh FILE | < > >>\nPATH: /usr/local/bin\n      /usr/bin\ncmd & (no args)");return 0;
+    case B_ECHO:puts(arg);return 0;
+    case B_CLEAR:gb_console_reset();return 0;
+    case B_EXIT:if(*arg)break;exiting=1;return 0;
+    case B_RESTART:
+        gb_init_switch(*arg?INIT_REPLACE:INIT_RESTART,arg);
+        return error("Restart denied");
+    case B_STATUS:print_uint(status);putchar(10);return status;
+    case B_CD:return chdir(*arg?arg:"/home")?error("cd failed"):0;
+    case B_PWD:gb_console_pwd();putchar(10);return 0;
+    case B_LS:return gb_console_list(*arg?arg:".")?error("ls failed"):0;
+    case B_RENAME:
+        end=arg;while(*end && *end!=' ')++end;
+        if(!*end)return error("rename PATH NAME");
+        *end++=0;while(*end==' ')++end;
+        return *arg&&*end&&!gb_rename(arg,end)?0:error("rename failed");
+    case B_RMDIR:return *arg&&!gb_rmdir(arg)?0:error("rmdir failed");
+    case B_RM:return *arg&&!gb_unlink(arg)?0:error("rm failed");
+    case B_RESTORE:return *arg&&!gb_restore(arg)?0:error("restore failed");
+    case B_MKDIR:return *arg&&!mkdir(arg)?0:error("mkdir failed");
+    case B_CAT:{
+        int fd,n=0,j;unsigned int left=608;
+        if(!*arg)return error("cat FILE");
+        fd=gb_raw_open(arg);if(fd<0)return error("open failed");
+        while(left && (n=gb_raw_read(fd,catbuf,left<32?left:32))>0){
+            for(j=0;j<n;++j)if((catbuf[j]<32 || catbuf[j]>=127) && catbuf[j]!=10)catbuf[j]='.';
+            catbuf[n]=0;gb_puts(catbuf);
+            left-=n;
         }
-        if(!strcmp(cmd,"status")){print_uint(status);putchar(10);return status;}
-        if(!strcmp(cmd,"cd"))return chdir(*arg?arg:"/home")?error("cd failed"):0;
-        if(!strcmp(cmd,"pwd")){gb_console_pwd();putchar(10);return 0;}
-        if(!strcmp(cmd,"ls"))return gb_console_list(*arg?arg:".")?error("ls failed"):0;
-        if(!strcmp(cmd,"rename")){
-            end=arg;while(*end && *end!=' ')++end;
-            if(!*end)return error("rename PATH NAME");
-            *end++=0;while(*end==' ')++end;
-            return *arg&&*end&&!gb_rename(arg,end)?0:error("rename failed");
-        }
-        if(!strcmp(cmd,"rmdir"))return *arg&&!gb_rmdir(arg)?0:error("rmdir failed");
-        if(!strcmp(cmd,"rm"))return *arg&&!gb_unlink(arg)?0:error("rm failed");
-        if(!strcmp(cmd,"restore"))return *arg&&!gb_restore(arg)?0:error("restore failed");
-        if(!strcmp(cmd,"mkdir"))return *arg&&!mkdir(arg)?0:error("mkdir failed");
-        if(!strcmp(cmd,"cat")){
-            int fd,n=0,j;unsigned int left=608;
-            if(!*arg)return error("cat FILE");
-            fd=gb_raw_open(arg);if(fd<0)return error("open failed");
-            while(left && (n=gb_raw_read(fd,catbuf,left<32?left:32))>0){
-                for(j=0;j<n;++j)if((catbuf[j]<32 || catbuf[j]>=127) && catbuf[j]!=10)catbuf[j]='.';
-                catbuf[n]=0;gb_puts(catbuf);
-                left-=n;
-            }
-            gb_raw_close(fd);putchar(10);if(!left)puts("Output limit");return n<0?error("read failed"):0;
-        }
-        if(!strcmp(cmd,"jobs")){
-            for(i=next_job(0);i>0;i=next_job(i)){
-                print_uint(i);rc=proc_info(i,PROC_STATE);
-                puts(rc==PROC_STATE_SUSPENDED?" swapped":rc?" running":" done");
-            }
-            return 0;
-        }
-        if(!strcmp(cmd,"swap")){
-            /* Re-asserting the mirror reads the kernel mode without changing it. */
-            i=autoswap;
-            if(*arg){i=!strcmp(arg,"on");if(!i&&strcmp(arg,"off"))return error("swap [on|off]");}
-            if(proc_swap_policy(i)<0)return error("Swap denied");
-            autoswap=i;puts(i?"Auto swap on":"Auto swap off");return 0;
-        }
-        if(!strcmp(cmd,"wait")){
-            p=parse_pid(arg);if(p<0)return error("wait PID");
-            if(p<2||proc_info(p,PROC_PARENT)!=me)return error("No such job");
-            rc=waitpid(p);return rc<0?error("wait failed"):rc;
-        }
+        gb_raw_close(fd);putchar(10);if(!left)puts("Output limit");return n<0?error("read failed"):0;
+    }
+    case B_JOBS:jobs();return 0;
+    case B_SWAP:
+        /* Re-asserting the mirror reads the kernel mode without changing it. */
+        i=autoswap;
+        if(*arg){i=!strcmp(arg,"on");if(!i&&strcmp(arg,"off"))return error("swap [on|off]");}
+        if(proc_swap_policy(i)<0)return error("Swap denied");
+        autoswap=i;puts(i?"Auto swap on":"Auto swap off");return 0;
+    case B_KILL:ka=arg;return kill_cmd();
+    case B_WAIT:
+        p=parse_pid(arg);if(p<0)return error("wait PID");
+        if(p<2||proc_info(p,PROC_PARENT)!=me)return error(killerr[1]);
+        rc=waitpid(p);return rc<0?error("wait failed"):rc;
     }
 external:
     if(!shell_path(cmd,path))return error("Command not found");
@@ -127,7 +166,9 @@ int main(void){
         if(exiting)break;
         yield();
     }
-    /* Identity is read and used with no scheduling point in between. */
+    /* Only this shell reaps its children, so the generation read here still
+       names the same job when proc_kill_gen checks it, even if the shell is
+       preempted in between (V11 M4b audit). Forced stop: 143, uncatchable. */
     while((n=next_job(0))>0){proc_kill_gen(n,proc_info(n,PROC_GENERATION));waitpid(n);}
     gb_console_reset();puts("G-Shell closed.");return 0;
 }

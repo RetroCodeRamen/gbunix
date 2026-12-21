@@ -198,11 +198,13 @@ GBTop displays real PIDs, parents, states, names, sampled CPU share/ticks/dispat
 
 At the launch prompt enter an exact path and optional arguments, e.g. /usr/bin/sdargs alpha beta. Start submits; empty input or B+Start cancels. Only compatible single-bank programs fit. GBTop waits for the launched child and displays its result. PID 1 and GBTop itself are protected. A stale confirmation is dismissed safely. Killing a permitted sibling sets status 143; return to G-Shell and enter wait PID (e.g. wait 2) to collect it. Unreaped exits may prevent PID reuse even when a bank is free.
 
+**M4b development ROM:** the character after the state letter is signal state: `!` a caught signal is pending (the next one ends the process), `c` the process catches signals. GBTop's kill is unchanged: it cannot be caught (status 143).
+
 **M3a development ROM:** Select an eligible task, press and release Select, then press Start to suspend it into SRAM (state T); repeat to resume. Do not press both buttons together. A still confirms kill. Resume can be refused if the original memory range is in use. The terminal owner, its ancestors, segmented apps and workspace leases cannot be suspended. Suspension is not persistent across power-off, and preserves at least four free filesystem blocks.
 
 **Save your work before restarting.** In an init-launched G-Shell, type `restart` to reload the configured shell. Use `restart /usr/bin/alt` to try a different installed native shell once. In GBTop, select PID 1, press Select, then A. Select again cancels. Restart ends all jobs and clears command history. A missing or invalid target leaves you at ROM recovery. A manually launched shell lacks this permission. See [init](INIT.md).
 
-Jobs lists known background PIDs; wait PID waits for a child and collects its result. G-Shell reports completed jobs and collects their status before a new external launch. Exiting G-Shell ends its jobs. In recovery use bg /usr/bin/topworker, jobs, kill 2, bgstop (ends the group). See [process supervision](PROCESS-SUPERVISION.md).
+Jobs lists known background PIDs with their state, or the exit status of a finished job; wait PID waits for a child and collects its result. On the TanuX M4b development ROM, `kill -TERM PID` asks a job to stop; if it catches the signal, `jobs` shows `pending` and a second `kill -TERM` ends it. Plain `kill PID` always ends it (status 137). G-Shell never signals PID 1 or itself, and `kill -0 PID` checks that a job exists and may be signalled. See [M4b supervision](M4B-SUPERVISION.md). G-Shell reports completed jobs and collects their status before a new external launch. Exiting G-Shell ends its jobs. In recovery use bg /usr/bin/topworker, jobs, kill 2, bgstop (ends the group). See [process supervision](PROCESS-SUPERVISION.md).
 
 ## 7. Installing applications
 
@@ -285,8 +287,9 @@ Notation: PATH and FILE are arguments, [ ] means optional (do not type brackets)
 | echo TEXT | Print text |
 | clear | Clear output, preserve history |
 | status | Previous exit status |
-| jobs | Known jobs |
+| jobs | Known jobs: running, swapped, done N (exit status); "pending" when a caught signal waits (TanuX M4b development) |
 | wait PID | Collect child status |
+| kill [-INT\|-TERM\|-KILL\|-0] PID | Signal a process (M4b development). Plain kill is the uncatchable force-stop (SIGKILL, 137); -TERM (143) and -INT (130) may be caught; -0 only checks. Errors: No such job, Already done, Not permitted |
 | sh FILE | Run a line-oriented script in a separate process |
 | restart [ABSOLUTE_PATH] | End session and reload configuration or try one shell once |
 | exit | End shell session |

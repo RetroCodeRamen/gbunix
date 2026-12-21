@@ -7,7 +7,7 @@ per candidate at a boundary, not after every edit. Run everything serially.
 | Tier | When | Command |
 |---|---|---|
 | Quick | After every rebuild during development | `python -m tools.test_profiles` (verify_reference, ABI gate, state, compact; ~3 s, no SDCC) |
-| Focused (changed area) | While developing a slice | `python -m tools.test_profiles <area> --sdcc PATH`, where area is `abi`, `signals`, `scheduler`, `swap`, `storage`, `gbui` or `sdk` |
+| Focused (changed area) | While developing a slice | `python -m tools.test_profiles <area> --sdcc PATH`, where area is `abi`, `signals`, `supervision`, `scheduler`, `swap`, `storage`, `gbui`, `install` or `sdk` |
 | Integration | Risky changes that cross subsystems (scheduler, signals, swap, ABI, shell) | `python -m tools.test_profiles integration --sdcc PATH` |
 | Full + reproducibility | Major section boundaries, release or publication gates, cross-cutting changes (ABI, image format, scheduler contract), and the final candidate of such a change | `python -m tools.test_profiles full --sdcc PATH --prepare --progress P.json --budget 330 --record docs/benchmarks/<name>.json`, then an independent clean rebuild of all tracked artifacts |
 
@@ -54,3 +54,9 @@ six budgeted calls. Longest: `test_relocation` 224 s, `test_preemption`
 [abi6-full-regressions.json](benchmarks/abi6-full-regressions.json). The
 quick tier takes about 3 s. The `abi` profile is about 8 min, mostly
 `test_preemption`.
+
+M4b (2026-12-21, userspace only): the `supervision` profile (9 modules) took
+4.7 min and the `signals` profile 3.6 min. `test_gsh_signals_pyboy` takes
+about 119 s for both profiles; set `GBUNIX_SDCC_CACHE` to reuse its compiled
+workers. The full suite was not rerun: no kernel, ABI, format or scheduler
+contract changed, and 62 of 64 executables are byte-identical.

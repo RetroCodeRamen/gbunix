@@ -65,7 +65,9 @@ The V11 Game Boy development branch is ahead of the public alpha. The last quali
 - 117/117 regression modules and 76/76 independently rebuilt artifacts matched, with 106 system-call slots and 64 compiled factory executables at M4a. The next ABI expansion is in development; these are historical checkpoint measurements, not an unverified claim about a later candidate.
 - Physical Game Boy validation is still pending for this development line.
 
-See [development state](docs/DEVELOPMENT_STATE.md), [V11 architecture](docs/ARCHITECTURE-V11.md) and [M4a signals](docs/M4A-SIGNALS.md) for the details. Current development checkpoints are not public release downloads.
+The newest TanuX development checkpoint, M4b, builds on system-call ABI 6. It makes those signals usable from userspace. G-Shell gains `kill [-INT|-TERM|-KILL|-0] PID`: the generation is checked in the same call, the kernel decides authority, and plain kill is the uncatchable force-stop. `jobs` shows exit statuses and pending signals. GBTop marks pending and catching processes and keeps its forced kill. There is no kernel change. Focused tests pass on both cartridge profiles; full qualification and physical testing are pending. See [M4b supervision](docs/M4B-SUPERVISION.md).
+
+See [development state](docs/DEVELOPMENT_STATE.md), [V11 architecture](docs/ARCHITECTURE-V11.md) [M4a signals](docs/M4A-SIGNALS.md) and [M4b supervision](docs/M4B-SUPERVISION.md) for the details. Current development checkpoints are not public release downloads.
 
 The Game Boy is still doing a frankly unreasonable amount of work. On the PC side, we are going to find out what the same idea looks like with a few more bytes to spare.
 

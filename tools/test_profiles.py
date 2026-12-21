@@ -43,7 +43,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SDCC = {
     'test_043', 'test_abi_gate_native', 'test_abi_gate_pyboy', 'test_background', 'test_blocking',
     'test_console_readline', 'test_extent_heap', 'test_five_resident', 'test_four', 'test_gbui_pyboy',
-    'test_graphics_pyboy', 'test_gsh', 'test_gsh_swap_pyboy', 'test_gui_pyboy', 'test_handoff', 'test_init',
+    'test_graphics_pyboy', 'test_gsh', 'test_gsh_signals_pyboy', 'test_gsh_swap_pyboy', 'test_gui_pyboy', 'test_handoff', 'test_init',
     'test_inline_publish', 'test_input_events_pyboy', 'test_lifecycle', 'test_m2e_scheduler',
     'test_memory_inventory', 'test_preemption', 'test_proc_ps_max', 'test_processes', 'test_relocation',
     'test_resources', 'test_rombank', 'test_scheduler', 'test_sdcc_bridge', 'test_sdcc_fs',
@@ -62,7 +62,7 @@ FULL = [
     'test_eight_resident_pyboy', 'test_extent_heap', 'test_extents', 'test_factory_recovery',
     'test_five_resident', 'test_format', 'test_four', 'test_gbtop_pyboy', 'test_gbui_copy_fail_pyboy',
     'test_gbui_pyboy', 'test_graphics', 'test_graphics_pyboy', 'test_gsh', 'test_gsh_pyboy',
-    'test_gsh_swap_pyboy', 'test_gui_pyboy', 'test_handoff', 'test_history', 'test_hwtest', 'test_init',
+    'test_gsh_signals_pyboy', 'test_gsh_swap_pyboy', 'test_gui_pyboy', 'test_handoff', 'test_history', 'test_hwtest', 'test_init',
     'test_init_pyboy', 'test_inline_atomic', 'test_inline_publish', 'test_input_events',
     'test_input_events_pyboy', 'test_ir_redo', 'test_libc043', 'test_lifecycle', 'test_lookup',
     'test_m2e_interrupt_pyboy', 'test_m2e_scheduler', 'test_maintenance', 'test_memory_inventory',
@@ -89,7 +89,9 @@ PROFILES = {
             'test_signals_native', 'test_services', 'test_startup_args', 'test_sdcc_bridge', 'test_compact',
             'test_segmented_format', 'test_overlay_foundation', 'test_memory_inventory', 'test_preemption'],
     'signals': ['test_signals', 'test_signals_native', 'test_abi_gate', 'test_abi_gate_native', 'test_m2e_scheduler',
-                'test_m2e_interrupt_pyboy'],
+                'test_m2e_interrupt_pyboy', 'test_gsh_signals_pyboy'],
+    'supervision': ['test_gsh', 'test_gsh_pyboy', 'test_gsh_signals_pyboy', 'test_gbtop_pyboy', 'test_gsh_swap_pyboy',
+                    'test_supervision', 'test_swap_pyboy', 'test_signals', 'test_signals_native'],
     'scheduler': ['test_scheduler', 'test_scheduler_pyboy', 'test_preemption', 'test_preemption_pyboy',
                   'test_m2e_scheduler', 'test_pinned_contexts', 'test_blocking', 'test_lifecycle', 'test_stack'],
     'swap': ['test_swap', 'test_swap_auto', 'test_swap_auto_direct', 'test_swap_faults', 'test_swap_lease_release',
@@ -105,7 +107,7 @@ PROFILES = {
 }
 PROFILES['integration'] = list(dict.fromkeys(
     PROFILES['abi'] + PROFILES['signals'] + PROFILES['scheduler'] + PROFILES['swap'] +
-    ['test_gsh', 'test_gsh_pyboy', 'test_supervision', 'test_gbtop_pyboy', 'test_init_pyboy',
+    ['test_gsh', 'test_gsh_pyboy', 'test_gsh_signals_pyboy', 'test_supervision', 'test_gbtop_pyboy', 'test_init_pyboy',
      'test_recovery_native_pyboy', 'test_stack_pyboy', 'test_qualification']))
 PROFILES['full'] = FULL
 

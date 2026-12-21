@@ -43,6 +43,8 @@ M4a adds:
 - No wakeup or EINTR for blocked calls.
 - No stop/continue signals, process groups or broad resource-object changes.
 - No G-Shell `kill` built-in, and no GBTop change (it has 5 bytes free).
+  *Later:* [M4b](M4B-SUPERVISION.md) adds the G-Shell `kill` built-in and a
+  GBTop signal column, in userspace only.
 
 ## Semantics
 

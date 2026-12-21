@@ -1,0 +1,120 @@
+{
+ "schema": "m4b-supervision-1",
+ "method": "real SDCC link, SM83 instruction harness (tests/test.py), call to return, image at D000",
+ "old": "ABI 6 G-Shell: one strcmp per built-in name, 18 names",
+ "new": "M4b G-Shell builtin(): one strcmp site over a packed table, 19 names (kill added)",
+ "code_bytes": {
+  "old_dispatch_incl_strings": 491,
+  "new_builtin_incl_name_table": 138,
+  "new_name_table": 101
+ },
+ "note": "Code bytes here are the standalone functions; in G-Shell the old chain was inline in execute(), whose size fell from 2,707 to 2,193 bytes (measured from the SDCC listing).",
+ "commands": {
+  "help": {
+   "old_instructions": 82,
+   "old_unmatched_instructions": null,
+   "new_instructions": 90
+  },
+  "echo": {
+   "old_instructions": 116,
+   "old_unmatched_instructions": null,
+   "new_instructions": 154
+  },
+  "clear": {
+   "old_instructions": 162,
+   "old_unmatched_instructions": null,
+   "new_instructions": 230
+  },
+  "exit": {
+   "old_instructions": 196,
+   "old_unmatched_instructions": null,
+   "new_instructions": 298
+  },
+  "restart": {
+   "old_instructions": 254,
+   "old_unmatched_instructions": null,
+   "new_instructions": 386
+  },
+  "status": {
+   "old_instructions": 276,
+   "old_unmatched_instructions": null,
+   "new_instructions": 450
+  },
+  "cd": {
+   "old_instructions": 274,
+   "old_unmatched_instructions": null,
+   "new_instructions": 486
+  },
+  "pwd": {
+   "old_instructions": 308,
+   "old_unmatched_instructions": null,
+   "new_instructions": 542
+  },
+  "ls": {
+   "old_instructions": 330,
+   "old_unmatched_instructions": null,
+   "new_instructions": 590
+  },
+  "rename": {
+   "old_instructions": 436,
+   "old_unmatched_instructions": null,
+   "new_instructions": 718
+  },
+  "rmdir": {
+   "old_instructions": 458,
+   "old_unmatched_instructions": null,
+   "new_instructions": 778
+  },
+  "rm": {
+   "old_instructions": 478,
+   "old_unmatched_instructions": null,
+   "new_instructions": 832
+  },
+  "restore": {
+   "old_instructions": 622,
+   "old_unmatched_instructions": null,
+   "new_instructions": 998
+  },
+  "mkdir": {
+   "old_instructions": 536,
+   "old_unmatched_instructions": null,
+   "new_instructions": 954
+  },
+  "cat": {
+   "old_instructions": 570,
+   "old_unmatched_instructions": null,
+   "new_instructions": 1022
+  },
+  "jobs": {
+   "old_instructions": 592,
+   "old_unmatched_instructions": null,
+   "new_instructions": 1070
+  },
+  "swap": {
+   "old_instructions": 638,
+   "old_unmatched_instructions": null,
+   "new_instructions": 1146
+  },
+  "kill": {
+   "old_instructions": null,
+   "old_unmatched_instructions": 615,
+   "new_instructions": 1198
+  },
+  "wait": {
+   "old_instructions": 659,
+   "old_unmatched_instructions": null,
+   "new_instructions": 1262
+  },
+  "external": {
+   "old_instructions": null,
+   "old_unmatched_instructions": 651,
+   "new_instructions": 1277
+  },
+  "x": {
+   "old_instructions": null,
+   "old_unmatched_instructions": 615,
+   "new_instructions": 1241
+  }
+ },
+ "external_command_delta": 626
+}

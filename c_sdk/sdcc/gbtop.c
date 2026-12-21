@@ -16,8 +16,10 @@ static char input[38];
 /* Narrow cell coordinates locally; the ABI bridge widens them once. */
 static void cell(unsigned char y,unsigned char x,unsigned char c){gb_cell(y,x,c);}
 static void text(unsigned char y,unsigned char x,const char *s){
-    /* All strings are screen-width literals or the bounded 5-byte row name. */
-    while(*s)cell(y,x++,(unsigned char)*s++);
+    /* All strings are screen-width literals or the bounded 5-byte row name.
+       A newline continues at column 0 of the next row (one call per block). */
+    unsigned char c;
+    while(c=*s++)if(c==10){++y;x=0;}else cell(y,x++,c);
 }
 static void num(unsigned char y,unsigned char x,unsigned int n,unsigned char width){
     static const unsigned int divs[]={10000,1000,100,10,1};
@@ -105,6 +107,9 @@ static void row(struct slotview *r,unsigned char y){
     cell(y,0,c);num(y,1,pid,5);
     /* Exited: Z owes its status to a parent, X has none (parentless job). */
     cell(y,7,!st && !proc_info(pid,PROC_PARENT)?'X':(unsigned)st<=7?state[st]:'?');
+    /* V11 M4b: column 8 is signal state: '!' a caught signal is pending (the
+       next identical one takes the default action), 'c' it catches signals. */
+    st=proc_info(pid,PROC_SIGNALS);if(st)cell(y,8,st&(SIGF_INT|SIGF_TERM)?'!':'c');
     if(mode==2){num(y,9,r->share,3);cell(y,12,37);}
     else num(y,9,proc_info(pid,mode==3?PROC_BYTES:mode?PROC_DISPATCHES:PROC_TICKS),5);
     text(y,15,r->name);
@@ -141,22 +146,20 @@ int main(void){
     for(;;){
         layout();sample();gb_clear();
         gb_rowcolor(0,1);gb_rowcolor(5,2);
-        text(0,0,"GBTOP  PROCESSES");
-        text(1,0,"Idle");num(1,5,idle_share,3);cell(1,8,37);
+        text(0,0,"GBTOP  PROCESSES\nIdle");num(1,5,idle_share,3);cell(1,8,37);
         text(1,10,"Proc");num(1,15,proc_info(0,PROC_SYS_LIVE),2);cell(1,17,'/');num(1,18,proc_info(0,PROC_SYS_CAPACITY),2);
         free=proc_info(0,PROC_SYS_FREE_BYTES)>>10;leases=0;
         for(i=0;i<8;++i){st=mem_info(i);if(st==MEM_WORKSPACE)++leases;}
         text(2,0,"Free KB:");num(2,8,free,2);text(2,11,"WS:");num(2,14,leases*4,2);
         /* Owner row: '*' selected process, '+' another process, '-' free,
          * 'R' kernel/context/hook. Exact owner PIDs: mem_info(16+bank). */
-        text(3,0,"Banks 01234567");
-        text(4,0,"Owner ");
+        text(3,0,"Banks 01234567\nOwner ");
         selbank=proc_info(sel,PROC_BANK);
         for(i=0;i<8;++i){
             j=mem_info(MEM_BANK_OWNER+i);
             cell(4,6+i,(j==sel||i==selbank&&i)?'*':j>0?'+':mem_info(i)==MEM_FREE?'-':'R');
         }
-        text(5,0,mode==2?"   PID S    %  NAME":(mode==3?"   PID S BYTES NAME":mode?"   PID S  TURN NAME":"   PID S  TICK NAME"));
+        text(5,0,"   PID S");text(5,9,mode==2?"   %  NAME":(mode==3?"BYTES NAME":mode?" TURN NAME":" TICK NAME"));
         for(i=0;i<ROWS;++i)row(v+i,6+i);
         st=proc_info(sel,PROC_STATE);
         if(st==0){text(10,0,"Zombie exit");num(10,12,proc_info(sel,PROC_EXIT),3);}
@@ -175,9 +178,7 @@ int main(void){
         else if(result==-2)text(13,0,"Path not found");
         else if(result!=-99)text(13,0,"Launch failed");
         text(14,0,ctl?(sel==1?"SELECT restart":(confirm==1?"START swap":"SELECT kill")):"ZNR SBWLT");
-        text(15,0,"D-pad move");
-        text(16,0,"START mode");
-        text(17,0,"A run B back");
+        text(15,0,"D-pad move\nSTART mode\nA run B back");
         gb_refresh();key=poll_key();
         if(key&GB_B)break;
         if(key&(GB_UP|GB_DOWN|GB_LEFT|GB_RIGHT)){

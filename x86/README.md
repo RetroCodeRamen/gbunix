@@ -30,6 +30,25 @@ duplicate the evolving ABI registry. Keep the initial PC boot layer independent
 of the final ABI implementation. Source portability comes before GBX
 compatibility; do not pretend SM83 binaries run natively on i386.
 
+## Current tree
+
+P0 audit: [docs/P0-PORTABILITY.md](docs/P0-PORTABILITY.md).
+P1 boot and architecture: [docs/BOOT.md](docs/BOOT.md),
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Measured checkpoint results: [docs/RESULTS.md](docs/RESULTS.md).
+
+Build and smoke-test from this worktree root:
+
+```sh
+make -C x86
+make -C x86 test
+```
+
+The image is `x86/build/gbunix.img`. The build uses installed `as`/`ld`/
+`objcopy` and a freestanding i386 C compiler: `gcc -m32` when that works,
+otherwise already-installed `clang` targeting `i386-unknown-none-elf`.
+No packages are installed by the build.
+
 ## Coordination
 
 Cursor owns x86/ in this isolated worktree. Claude owns GBC work in

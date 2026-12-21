@@ -3,7 +3,7 @@
 **Status:** implemented on `v11-m4-development` (from M3c `d41e429`, which
 includes the validated warm-boot test-only fixes). Development checkpoint,
 not a release. All 117 regression modules pass (see [Tests](#tests)); the
-independent clean-build comparison and physical GBC validation are pending. GPT reviews,
+independent clean-build comparison passed (76 byte-identical artifacts); physical GBC validation remains pending. GPT reviews,
 qualifies and publishes.
 
 ## Goal and scope
@@ -265,3 +265,5 @@ Commands:
    ABI.md, SDK header, resource report and documentation. Ran the full
    serial suite in a separate copy of the working tree: 117/117 passed.
 10. Measured instruction counts (table above).
+
+Independent qualification: all 117 regression modules passed, and a clean checkout of 4b718f7 rebuilt 76 byte-identical artifacts (106 verified ABI slots, 64 cataloged executables). See [suite results](benchmarks/m4a-full-regressions.json) and [reproducibility](benchmarks/m4a-reproducibility.json). Physical GBC validation remains deferred.

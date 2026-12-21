@@ -237,9 +237,9 @@ after resume, exactly the image size.
 
 ## Not done / next stage (M3b+)
 
-- **No automatic policy.** Choosing a victim, admission-driven eviction and
-  fair service of swapped runnable tasks (anti-thrash) are not implemented.
-  The kernel never suspends on its own.
+- **No automatic policy in M3a.** M3b adds an opt-in, bounded policy on
+  top of this mechanism: see [M3B-AUTOMATIC-BACKING.md](M3B-AUTOMATIC-BACKING.md).
+  With the policy off (the default), everything above is unchanged.
 - **No relocation.** Resume needs the original bank and address; -7 means
   retry later. A relocating resume would need a relocation table kept with
   the image and no raw cross-image pointers.

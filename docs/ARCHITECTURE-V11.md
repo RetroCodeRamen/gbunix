@@ -235,6 +235,14 @@ before returning to major desktop feature work.
   tagged, verified before the WRAM extent is released) and resumes it to
   the same bank and address. No automatic eviction, IRQ-time copying or
   extra descriptor capacity. See [M3 work log](M3-BACKING-DEVELOPMENT.md).
+  *M3b (development):* an opt-in, root-controlled policy (`proc_swap(0,1,3)`,
+  off by default and at every group start). A spawn with no fitting extent
+  may suspend at most one eligible victim whose removal provably makes the
+  image fit; automatic suspensions (record origin byte) are restored to
+  their exact original range at SDCC yield/sleep/recv/waitpid boundaries
+  once it is free. Explicit suspensions are never resumed automatically.
+  No relocation, no GBX6 or lease backing, no new descriptor. See
+  [M3b](M3B-AUTOMATIC-BACKING.md).
 - M4: supervision, Unix-style signal semantics and resource objects; validate
   physical CGB and publish only fully qualified matching artifacts.
 
@@ -248,4 +256,5 @@ context traffic, stack and ROM, not assumed benefits. Trusted native code
 can still disable IRQs or corrupt shared memory; no MMU or privileged mode.
 
 Current M2e candidate: [scheduler accounting and foreground interruption](M2E-SCHEDULING.md).
-Current M3 stage: [M3a explicit SRAM-backed suspension prototype](M3-BACKING-DEVELOPMENT.md).
+Current M3 stage: [M3a explicit SRAM-backed suspension prototype](M3-BACKING-DEVELOPMENT.md);
+M3b [automatic policy](M3B-AUTOMATIC-BACKING.md) in development.

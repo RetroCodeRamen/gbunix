@@ -1,5 +1,5 @@
 """Resident non-recursive cleanup over the descriptor table. Enter with IME off."""
-from kernel.state import TERMINAL_PID, CURRENT_PID
+from kernel.state import TERMINAL_PID, CURRENT_PID, SWAP_POLICY
 from kernel import proctable as T
 from kernel.proctable import (NDESC, STATE, SLEEP, SPL, EXIT, MAIL, FULL, PARENTS, WAIT, BANK, XBASE, XLAST,
     FLAGS, EPOCH, F_DYN, F_OWNED, F_FG, S_READY)
@@ -46,6 +46,10 @@ def build_lifecycle(g):
  # suspended state first so the sweep no longer counts its record, then free it.
  emit(0x79);at(STATE);emit(0xcb,0x7e);jz('release_resident');emit(0x36,0,0xc5);ld(1);call('swap_sweep');emit(0xc1)
  label('release_resident')
+ # V11 M3b: an extent or a backing record was released. If auto-suspended
+ # images may exist, request one bounded restore pass at the next safe
+ # syscall boundary (kernel/swap.py). No SRAM work here (IME is off).
+ hl(SWAP_POLICY);emit(0xcb,0x6e,0x28,2,0xcb,0xf6)
  for arr in (STATE,MAIL,FULL,SLEEP,WAIT):
   emit(0x79);at(arr);emit(0x36,0)
  emit(0x79,0xb7);jz('release_root_bank');at(BANK);emit(0x36,0);emit(0x79);at(XBASE);emit(0x36,0);emit(0x79);at(XLAST);emit(0x36,0)

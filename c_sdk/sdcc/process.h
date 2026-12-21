@@ -81,4 +81,14 @@
 #define PROC_IMAGE 15          /* suspended image bytes, 0 if resident */
 #define PROC_SYS_BACKING 17    /* GBUFS blocks currently held as backing */
 #define PROC_SYS_SUSPENDED 18  /* suspended processes */
+/* V11 M3b, experimental (docs/M3B-AUTOMATIC-BACKING.md): opt-in automatic
+   policy for the current task group. Session root only; off by default and
+   at every group start. When on, a spawn that finds no free extent may
+   auto-suspend one eligible process whose removal makes the new image fit;
+   auto-suspended processes are restored to their original range when it is
+   free, at yield/sleep_ticks/recv_wait/waitpid. Explicit suspensions are
+   never auto-resumed. Returns the previous mode (0/1) or SWAP_INVALID /
+   SWAP_DENIED. */
+#define PROC_SWAP_POLICY 3
+#define proc_swap_policy(on) proc_swap(0,(on),PROC_SWAP_POLICY)
 #endif

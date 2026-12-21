@@ -68,7 +68,11 @@ def build_spawn(g):
  get(LHDR);emit(0x6f);get(LHDR+1);emit(0x67,0x2b,0x7d,0xcb,0x37,0xe6,0x0f,0x4f,0x7c,0xcb,0x37,0xe6,0xf0,0xb1,0x4f)
  label('spawn_span');emit(0x79);put(SSPAN);call('seg_fit');jnc('spawn_fit')
  # No span: -5 if enough free granules exist in total (fragmented), else -4.
- get(SEGCOUNT);emit(0xb7);jnz('seg_fit_fail');call('ext_free');get(FD);emit(0x47,0xe5);call('sys_close');emit(0xe1)
+ # V11 M3b (opt-in): an ordinary unsegmented spawn may auto-suspend one
+ # victim whose removal provably makes this span fit, then retries once.
+ get(SEGCOUNT);emit(0xb7);jnz('seg_fit_fail');call('swap_evict');jc('spawn_nofit')
+ get(SSPAN);emit(0x4f);call('seg_fit');jnc('spawn_fit')
+ label('spawn_nofit');call('ext_free');get(FD);emit(0x47,0xe5);call('sys_close');emit(0xe1)
  emit(0x7c,0xb7);jnz('spawn_frag');get(SSPAN);emit(0xbd);jc('spawn_frag');de(NO_BANK);ret()
  label('spawn_frag');de(NO_SPAN);ret()
  label('spawn_fit');put(SSTART);emit(0x6f,0x26,0,0x29,0x29,0x29,0x29,0x3e,0xd0,0x84,0x67);emit(0x7d);put(LBASE);emit(0x7c);put(LBASE+1)

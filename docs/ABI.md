@@ -147,7 +147,7 @@ The complete address map below uses current source labels. All numeric addresses
 | 312F | sd_startup | gb_startup_arg(which,buf) | 0–37 / -1 |
 | 3132 | sd_proc_next | proc_next(after) | next held PID / -1 |
 | 3135 | sd_spawn_stage | spawn_stage(path,args,foreground) | staged PID or spawn error |
-| 3138 | sd_swap | proc_swap(pid,generation,op) | 0 or -1..-9 (V11 M3 prototype; see [M3](M3-BACKING-DEVELOPMENT.md)) |
+| 3138 | sd_swap | proc_swap(pid,generation,op) | 0 or -1..-9 (V11 M3 prototype; see [M3](M3-BACKING-DEVELOPMENT.md)). M3b op 3: proc_swap(0,mode,3) sets the opt-in automatic policy (root only), returns the previous mode 0/1; see [M3b](M3B-AUTOMATIC-BACKING.md). No new slot. |
 
 ## Startup contract
 

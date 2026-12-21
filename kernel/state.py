@@ -26,6 +26,12 @@ IDLE = 0xc9a4  # idle tick counter (two bytes)
 SWITCH_TICKS = 0xc9a8  # observed timer IRQs pending at masked dispatch completion
 TERMINAL_PID = 0xc9ac
 SPAWN_MODE = 0xc9ad
+# V11 M3b automatic backing policy (kernel/swap.py). The former FG_PENDING
+# byte, unused since M1b (docs/M1B-PROCESS-TABLE.md section 3), inside the
+# audited process-lifecycle region and cleared at every group start/teardown.
+# bit 7: policy enabled (root opt-in), bit 6: restore pass pending,
+# bit 5: auto-suspended images may exist, bits 0-3: last victim descriptor.
+SWAP_POLICY = 0xc9ae
 LAUNCH_ARGS = 0xc9b0
 START_ARGS = 0xcc40     # standalone/root launch arguments (kernel/native.py ARGS)
 INIT_CAPS = 0xc9d8

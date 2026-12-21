@@ -58,4 +58,4 @@ Safe application preemption (non-preemptible kernel) is required for 1.0. Comple
 | M2d.2 | GBX6 segmented loader, scheduler-safe far calls and last two factory migrations | Software-qualified (105 modules), 76 reproducible artifacts; physical GBC after desktop GUI |
 | M2e | Scheduling fairness/accounting, process interruption | Software-qualified (107 modules), 76 reproducible artifacts; physical GBC after desktop GUI; syscall-boundary timing limitation documented |
 | M3a | [Explicit SRAM-backed suspension](M3-BACKING-DEVELOPMENT.md) | Software-qualified (111 modules), 76 reproducible artifacts; physical GBC after desktop GUI |
-| M3b | Automatic backing policy and additional eligibility | Planned; after M3a qualification |
+| M3b | [Opt-in automatic backing policy](M3B-AUTOMATIC-BACKING.md): one provable victim per failed spawn, exact-range restore at syscall boundaries; multi-bank/GBX6 and leases deferred | In development: built, focused tests pass on 128K and 32K; awaiting independent qualification |

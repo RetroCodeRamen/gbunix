@@ -7,7 +7,7 @@ it holds descriptor+1, 0 while idle). Every loop is bounded by NDESC.
 """
 from kernel.state import (BREAK_HOLD, STACK_PROBE, STACK_LOW, STACK_PARENT, GROUP_ACTIVE,
     CURRENT_PID, BACKGROUND_ACTIVE, FOREGROUND_ATTACHED, TERMINAL_PID, LAUNCH_ARGS, IDLE, SWITCH_TICKS,
-    SPAWN_MODE)
+    SPAWN_MODE, SWAP_POLICY)
 from kernel import proctable as T
 from kernel.proctable import (NDESC, STATE, SLEEP, SPL, EXIT, MAIL, FULL, PARENTS, WAIT, BANK,
     FLAGS, TURN, PID as DPID, GEN, NEXT_PID, BIRTH, EPOCH, XBASE, XLAST, path, F_USED, F_DYN,
@@ -21,7 +21,10 @@ def zero_spans():
     """Contiguous fixed-WRAM runs cleared at every group start/clear."""
     runs = sorted([(T.ADDR[n], w * NDESC) for n, w in T.ARRAYS] +
                   [(T.ADDR[n], s) for n, s in T.GLOBALS])
-    runs += [(IDLE, 2), (SWITCH_TICKS, 2), (TERMINAL_PID, SPAWN_MODE + 1 - TERMINAL_PID)]
+    # SWAP_POLICY (V11 M3b) directly follows SPAWN_MODE: the automatic
+    # backing policy is off at every group start and teardown.
+    assert SWAP_POLICY == SPAWN_MODE + 1
+    runs += [(IDLE, 2), (SWITCH_TICKS, 2), (TERMINAL_PID, SWAP_POLICY + 1 - TERMINAL_PID)]
     runs.sort()
     merged = []
     for a, n in runs:
@@ -148,10 +151,15 @@ def build_processes(g):
     label('idle_scan'); emit(0x2a, 0x3d); cp(2); jc('idle_found'); emit(0x04, 0x78); cp(NDESC); jc('idle_scan')
     hl(STATE); emit(0x06, NDESC); label('idle_sleep'); emit(0x2a); cp(S_SLEEP); jz('idle_halt'); emit(0x05)
     jnz('idle_sleep')
-    hl(STATE); emit(0x06, NDESC); label('idle_block'); emit(0x2a, 0xb7); jnz('group_deadlock'); emit(0x05)
+    hl(STATE); emit(0x06, NDESC); label('idle_block'); emit(0x2a, 0xb7); jnz('idle_stuck'); emit(0x05)
     jnz('idle_block'); jp('proc_done')
     label('idle_found'); emit(0x78); jp('switch_to')
     label('idle_halt'); zero(); put(CUR); emit(0xfb, 0x76, 0xf3); jp('schedule_idle')
+    # V11 M3b: before declaring a deadlock, a pending automatic restore may
+    # be what everyone waits for. Wake one RECV/WAIT task once per request
+    # (STATE write only; kernel/swap.py swap_idle_wake); its syscall loop
+    # re-tests and runs the restore at its boundary. Otherwise 125 as before.
+    label('idle_stuck'); call('swap_idle_wake'); jnc('switch_to')
     label('group_deadlock'); get(BG); emit(0xb7); jnz('attached_deadlock')
     ld(125); put(EXIT); jp('proc_done')
     # A persistent shell has no native_return frame at D000. Its saved
@@ -240,7 +248,11 @@ def build_processes(g):
     emit(0x7e, 0xb7); ret()
     label('proc_ok'); zero(); ret()
     label('proc_fail'); ld(255); emit(0x37); ret()
-    for name, target in [('sd_yield', 'proc_yield'), ('sd_recv', 'proc_recv'), ('sd_status', 'proc_status')]:
+    # V11 M3b: SDCC yield() is a safe syscall boundary for the automatic
+    # restore pass (one flag test unless a restore is pending; kernel/swap.py).
+    # The raw proc_yield ABI is unchanged.
+    label('sd_yield'); call('swap_boundary')
+    for name, target in [('sd_yield_raw', 'proc_yield'), ('sd_recv', 'proc_recv'), ('sd_status', 'proc_status')]:
         label(name); call(target); jp('sd_result')
     label('sd_pid'); call('proc_pid'); jc('sd_fail'); ret()
     label('sd_send'); hl(2); emit(0x39, 0x2a, 0x5f, 0x2a, 0x57, 0x2a, 0x47, 0x7e, 0xb7); jnz('sd_fail')

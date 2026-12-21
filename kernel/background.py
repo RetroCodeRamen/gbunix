@@ -68,7 +68,8 @@ def build_jobs_service(g):
  label('service_jobs_list');hl('jobs_heading');call('puts');ld(1);put(JD)
  label('jobs_loop');get(JD);at(T.FLAGS);emit(0x7e,0xe6,T.F_USED);jz('jobs_next')
  get(JD);at2(T.PID);emit(0x2a,0x66,0x6f);call('service_printnum16');ld(32);call('putc')
- get(JD);at(STATE);emit(0x7e,0x5f,0x16,0);hl('jobs_states');emit(0x19,0x7e);call('putc');ld(32);call('putc')
+ get(JD);at(STATE);emit(0x7e);cp(T.S_SUSPENDED);ld(84);jnc('jobs_state_out')  # T: image in SRAM backing
+ get(JD);at(STATE);emit(0x7e,0x5f,0x16,0);hl('jobs_states');emit(0x19,0x7e);label('jobs_state_out');call('putc');ld(32);call('putc')
  ld(6);ldhput(0x70);get(JD);call('ctx_path')
  label('jobs_base');emit(0x54,0x5d)
  label('jobs_scan');emit(0x2a,0xb7);jz('jobs_name');cp(47);jnz('jobs_scan');emit(0x54,0x5d);jp('jobs_scan')

@@ -29,7 +29,8 @@
     "wait_child": 4,
     "sleep": 8,
     "pipe_read": 10,
-    "pipe_write": 11
+    "pipe_write": 11,
+    "suspended_bit": 128
   },
   "flags": {
     "used": 1,
@@ -103,7 +104,9 @@
     "paths": "d999",
     "args": "daef",
     "end": "dc45",
-    "free_bytes": 955
+    "swap_records": "dc50",
+    "swap_record_bytes": 16,
+    "free_bytes": 800
   },
   "bank7": {
     "hook": "d000",

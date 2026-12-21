@@ -229,6 +229,12 @@ before returning to major desktop feature work.
 - M3: optional SRAM-backed process suspension after durable GBUFS allocation
   and preemption invariants pass. Storage copying remains synchronous at safe
   kernel boundaries. Preserve overlays and editable system paths.
+  *M3a prototype (development branch, not M3 completion):* explicit,
+  generation-checked `proc_swap` (ABI 3138) suspends one live, non-root,
+  unsegmented, lease-free process to ephemeral GBUFS blocks (map value 2,
+  tagged, verified before the WRAM extent is released) and resumes it to
+  the same bank and address. No automatic eviction, IRQ-time copying or
+  extra descriptor capacity. See [M3 work log](M3-BACKING-DEVELOPMENT.md).
 - M4: supervision, Unix-style signal semantics and resource objects; validate
   physical CGB and publish only fully qualified matching artifacts.
 
@@ -242,3 +248,4 @@ context traffic, stack and ROM, not assumed benefits. Trusted native code
 can still disable IRQs or corrupt shared memory; no MMU or privileged mode.
 
 Current M2e candidate: [scheduler accounting and foreground interruption](M2E-SCHEDULING.md).
+Current M3 stage: [M3a explicit SRAM-backed suspension prototype](M3-BACKING-DEVELOPMENT.md).

@@ -55,4 +55,30 @@
 #define waitpid ((int (*)(int))0x30b1u)
 #define sleep_ticks ((int (*)(int))0x30b4u)
 #define proc_namechar ((int (*)(int,int))0x30bau)
+/* V11 M3 prototype: explicit SRAM-backed suspension (docs/M3-BACKING-DEVELOPMENT.md).
+   proc_swap(pid, generation, op) copies a live, non-root, unsegmented,
+   lease-free process image to ephemeral GBUFS backing and frees its WRAM
+   (PROC_SUSPEND), or copies it back to the same bank and address
+   (PROC_RESUME). Same permission as proc_kill_gen. Never automatic; never
+   the caller, the terminal owner or its ancestors. Suspended processes do
+   not survive a reboot or group teardown. proc_info(pid,PROC_STATE) is 7. */
+#define proc_swap ((int (*)(int,int,int))0x3138u)
+#define PROC_SUSPEND 1
+#define PROC_RESUME 2
+#define proc_suspend(p,g) proc_swap((p),(g),PROC_SUSPEND)
+#define proc_resume(p,g) proc_swap((p),(g),PROC_RESUME)
+#define SWAP_INVALID (-1)     /* bad op, or outside a task group */
+#define SWAP_NOPROC (-2)      /* no such PID/generation */
+#define SWAP_DENIED (-3)      /* kill policy refuses (root, self, unrelated) */
+#define SWAP_UNSUPPORTED (-4) /* segments, leases, terminal owner/ancestor, staged */
+#define SWAP_BUSY (-5)        /* already in that state, or volume write-blocked */
+#define SWAP_NOSPACE (-6)     /* too few free GBUFS blocks (4 are always kept) */
+#define SWAP_ADDRINUSE (-7)   /* original bank/address now occupied: retry later */
+#define SWAP_WRITEFAIL (-8)   /* backing verify failed; process left resident */
+#define SWAP_LOST (-9)        /* backing invalid; process terminated (status 139) */
+#define PROC_STATE_SUSPENDED 7
+#define PROC_BACKING 14        /* backing blocks held, 0 if resident */
+#define PROC_IMAGE 15          /* suspended image bytes, 0 if resident */
+#define PROC_SYS_BACKING 17    /* GBUFS blocks currently held as backing */
+#define PROC_SYS_SUSPENDED 18  /* suspended processes */
 #endif

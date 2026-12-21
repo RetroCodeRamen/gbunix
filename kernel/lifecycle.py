@@ -42,6 +42,10 @@ def build_lifecycle(g):
  label('release_slot');emit(0x47);get(T.INTERRUPT);emit(0xe6,15,0xb8);jnz('release_interrupt_done');get(T.INTERRUPT);emit(0xe6,128);put(T.INTERRUPT)
  label('release_interrupt_done');emit(0x78);call('seg_release');call('stream_release');call('workspace_release');emit(0xf5,0x3d,0x4f)
  ld(6);ldhput(0x70);call('stack_release')
+ # V11 M3: a suspended process owns SRAM backing, not an extent. Clear the
+ # suspended state first so the sweep no longer counts its record, then free it.
+ emit(0x79);at(STATE);emit(0xcb,0x7e);jz('release_resident');emit(0x36,0,0xc5);ld(1);call('swap_sweep');emit(0xc1)
+ label('release_resident')
  for arr in (STATE,MAIL,FULL,SLEEP,WAIT):
   emit(0x79);at(arr);emit(0x36,0)
  emit(0x79,0xb7);jz('release_root_bank');at(BANK);emit(0x36,0);emit(0x79);at(XBASE);emit(0x36,0);emit(0x79);at(XLAST);emit(0x36,0)

@@ -105,8 +105,13 @@ def inspect(s):
    if 1<=i<=cap and s[addr(i)+3]!=(sum(r[12:62].split(b'\0')[0])&255):errors.append(f'cover {k+N}/{j}: base mismatch')
  for i,v in enumerate(s[MAP:MAP+240],1):
   if i>cap and v:errors.append(f'block {i}: outside detected capacity')
-  if v not in (0,1):errors.append(f'block {i}: bad allocation flag {v}')
-  if v and i not in claimed:errors.append(f'block {i}: allocated but unreachable')
+  if v not in (0,1,2):errors.append(f'block {i}: bad allocation flag {v}')
+  # V11 M3: 2 is ephemeral process backing, owned by no file and tagged
+  # [53 'S', descriptor+1, generation, sequence]; reclaimed at boot.
+  elif v==2:
+   if i in claimed:errors.append(f'block {i}: process backing reachable from a file')
+   elif i<=cap and not (s[addr(i)]==0x53 and 1<=s[addr(i)+1]<=9):errors.append(f'block {i}: untagged process backing')
+  elif v and i not in claimed:errors.append(f'block {i}: allocated but unreachable')
  return files,claimed,errors
 
 def import_file(s,name,data,parent=4):

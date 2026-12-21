@@ -238,7 +238,7 @@ def build(source, compiler, argv=False, inspect=None, kind=1):
         probe = map_areas(tc.link(BASE, END)[1])
         code_end = max(a + n for k, (a, n) in probe.items() if n and k not in DATA_AREAS + ('_INITIALIZER',))
         if not BASE < code_end < END:
-            raise ValueError('code exceeds application bank')
+            raise ValueError('code exceeds application bank: %d bytes' % (code_end - BASE))
         linked, mt, ihx = tc.package_at(BASE, code_end)
         result = linked.gbx(kind)
         if inspect is not None:

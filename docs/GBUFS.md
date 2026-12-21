@@ -141,7 +141,7 @@ mappedAddress = 0xA000 + bankOffset
 mapOffset = 0x1C10 + (b - 1)
 ```
 
-The allocation map stores one byte per physical block: zero free, one allocated. Other values are invalid to the offline checker. Allocation uses the first available block, not contiguous extents; chains may span arbitrary SRAM banks.
+The allocation map stores one byte per physical block: zero free, one allocated, two ephemeral process backing (V11 M3 prototype, [M3 work log](M3-BACKING-DEVELOPMENT.md)). A backing block belongs to no file: allocators take only zero and every chain walk requires one, so it is never handed to or reachable from a file. It carries the tag `53 'S', descriptor+1, generation lo, generation hi, sequence` at bytes 0–4; an ordinary block has owner byte 0 or a ROM ID ≥112 at byte 1, so the tag cannot match file data. Backing never survives a cold boot: boot (after journal replay) and group teardown return every tagged two to zero, and a write-blocked volume is never swept. Other values are invalid to the offline checker, which also rejects an untagged two and a two reachable from a file. Allocation uses the first available block, not contiguous extents; chains may span arbitrary SRAM banks.
 
 ### Physical block layout
 

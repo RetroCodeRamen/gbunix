@@ -6,8 +6,12 @@ from kernel.proctable import (NDESC, STATE, EXIT, FULL, PARENTS, WAIT, BANK, FLA
 # proc_info fields. 0..9 are the historical fields (PARENT and GENERATION now
 # return logical PIDs and 15-bit birth stamps); 10..11 are new.
 F_STATE,F_COUNT,F_FDS,F_MAIL,F_EXIT,F_TICKS,F_PERSIST,F_PARENT,F_GEN,F_KILL,F_BANK,F_WAITPID,F_BASE,F_BYTES=range(14)
+# V11 M3 (kernel/swap.py): backing blocks held and suspended image bytes.
+F_BACKING,F_IMAGE=14,15
 # proc_info(0, field): system accounting, never an application process.
 SYS_IDLE,SYS_BG,SYS_CAPACITY,SYS_LIVE,SYS_EPOCH,SYS_FREE_BANKS,SYS_FREE_BYTES,SYS_LARGEST=5,6,10,11,12,13,14,15
+SYS_BACKING,SYS_SUSPENDED=17,18
+STATE_SUSPENDED=7  # proc_info(pid, PROC_STATE) of a process held in SRAM backing
 
 def build_monitor(g):
  globals().update(g)
@@ -49,11 +53,15 @@ def build_monitor_service(g):
  emit(0x7a,0xb3);jz('info_system');call('pid_lookup');jc('sd_fail');emit(0x47,0x79)
  cp(F_STATE);jz('info_state');cp(F_COUNT);jz('info_count');cp(F_FDS);jz('info_fds');cp(F_MAIL);jz('info_mail')
  cp(F_EXIT);jz('info_exit');cp(F_TICKS);jz('info_ticks');cp(F_PARENT);jz('info_parent');cp(F_GEN);jz('info_gen')
- cp(F_KILL);jz('info_kill');cp(F_BANK);jz('info_bank');cp(F_WAITPID);jz('info_waitpid');cp(F_BASE);jz('info_base');cp(F_BYTES);jz('info_bytes');jp('sd_fail')
- # 0 exited, 1 new, 2 running, 3 ready, 4 blocked (mail/pipe), 5 waiting for a child, 6 sleeping.
- label('info_state');emit(0x78);at(STATE);emit(0x7e,0xb7);jz('info_a');get(CURRENT_PID);emit(0x3d,0xb8);jz('info_running')
+ cp(F_KILL);jz('info_kill');cp(F_BANK);jz('info_bank');cp(F_WAITPID);jz('info_waitpid');cp(F_BASE);jz('info_base');cp(F_BYTES);jz('info_bytes')
+ cp(F_BACKING);jz('info_backing');cp(F_IMAGE);jz('sw_info_image');jp('sd_fail')
+ label('info_backing');call('sw_info_blocks');jp('info_a')
+ # 0 exited, 1 new, 2 running, 3 ready, 4 blocked (mail/pipe), 5 waiting for a child, 6 sleeping,
+ # 7 suspended (image in SRAM backing, any wait reason).
+ label('info_state');emit(0x78);at(STATE);emit(0x7e,0xb7);jz('info_a');emit(0xcb,0x7f);jnz('info_suspended');get(CURRENT_PID);emit(0x3d,0xb8);jz('info_running')
  emit(0x7e);cp(S_NEW);jz('info_a');cp(S_READY);jz('info_ready');cp(S_WAIT);jz('info_waiting');cp(S_SLEEP);jz('info_sleeping')
  ld(4);jp('info_a')
+ label('info_suspended');ld(STATE_SUSPENDED);jp('info_a')
  label('info_running');ld(2);jp('info_a')
  label('info_ready');ld(3);jp('info_a')
  label('info_waiting');ld(5);jp('info_a')
@@ -61,9 +69,12 @@ def build_monitor_service(g):
  label('info_count');emit(0x78);at2(TURN);word16();ret()
  label('info_mail');emit(0x78);at(FULL);jp('info_byte')
  label('info_bank');emit(0x78);at(BANK);jp('info_byte')
- label('info_base');emit(0x78);at(STATE);emit(0x7e,0xb7);jz('info_a')
+ # A suspended process has no resident executable: base and bytes are 0
+ # (PROC_IMAGE reports the bytes held in backing).
+ label('info_base');emit(0x78);at(STATE);emit(0x7e,0xb7);jz('info_a');emit(0xcb,0x7f);jnz('info_none')
  emit(0x78);at(XBASE);emit(0x6e,0x26,0,0x29,0x29,0x29,0x29,0x3e,0xd0,0x84,0x67,0x54,0x5d,0xb7);ret()
- label('info_bytes');emit(0x78);at(STATE);emit(0x7e,0xb7);jz('info_a')
+ label('info_none');zero();jp('info_a')
+ label('info_bytes');emit(0x78);at(STATE);emit(0x7e,0xb7);jz('info_a');emit(0xcb,0x7f);jnz('info_none')
  emit(0x78);at(XBASE);emit(0x4e,0x78);at(XLAST);emit(0x7e,0x91,0x5f,0x16,0,0x13,0x0e,1)
  label('info_segments');emit(0x79);at(FLAGS);emit(0x7e);cp(0x20);jnz('info_segment_next')
  emit(0x79);at(WAIT);emit(0x78,0x3c,0xbe);jnz('info_segment_next')
@@ -89,7 +100,10 @@ def build_monitor_service(g):
  label('info_fdloop');emit(0x7e,0xb7);jz('info_fdnext');emit(0x0c)
  label('info_fdnext');emit(0x19,0x05);jnz('info_fdloop');emit(0x79);ret()
  label('info_system');emit(0x79);cp(SYS_IDLE);jz('info_idle');cp(SYS_BG);jz('info_background');cp(SYS_CAPACITY);jz('info_capacity')
- cp(SYS_LIVE);jz('info_live');cp(SYS_EPOCH);jz('info_epoch');cp(SYS_FREE_BANKS);jz('info_free_banks');cp(SYS_FREE_BYTES);jz('info_free_bytes');cp(SYS_LARGEST);jz('service_ext_largest');cp(16);jz('info_switch');jp('sd_fail')
+ cp(SYS_LIVE);jz('info_live');cp(SYS_EPOCH);jz('info_epoch');cp(SYS_FREE_BANKS);jz('info_free_banks');cp(SYS_FREE_BYTES);jz('info_free_bytes');cp(SYS_LARGEST);jz('service_ext_largest');cp(16);jz('info_switch')
+ cp(SYS_BACKING);jz('info_sys_backing');cp(SYS_SUSPENDED);jz('info_sys_suspended');jp('sd_fail')
+ label('info_sys_backing');call('sw_info_backing');jp('info_a')
+ label('info_sys_suspended');call('sw_info_count');jp('info_a')
  label('info_idle');hl(IDLE);jp('info_tick_word')
  label('info_switch');hl(SWITCH_TICKS)
  label('info_tick_word');emit(0xf3);word16();emit(0xfb);ret()

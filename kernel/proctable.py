@@ -59,6 +59,12 @@ S_FREE, S_NEW, S_READY, S_RECV, S_WAIT, S_SLEEP = 0, 1, 2, 3, 4, 8
 S_STAGED = 5              # loaded, not eligible until stream binding commits
 S_READ, S_WRITE = 10, 11   # kernel/streams READ_WAIT / WRITE_WAIT
 STATES = (S_FREE, S_NEW, S_READY, S_RECV, S_WAIT, S_SLEEP, S_READ, S_WRITE, S_STAGED)
+# V11 M3: bit 7 of STATE marks a live process whose image is held in SRAM
+# backing (kernel/swap.py). The low bits keep its wait reason. Every
+# runnable test (STATE-1 < 2) and every exact wake comparison therefore
+# skips it with no added scheduler or ISR work.
+S_SUSPENDED = 0x80
+SUSPENDABLE = (S_NEW, S_READY, S_RECV, S_WAIT, S_SLEEP, S_READ, S_WRITE)
 
 # FLAGS bits.
 F_USED, F_DYN, F_OWNED, F_FG = 1, 2, 4, 8
@@ -82,6 +88,14 @@ CWDS = SAVED_FDS + FD_BYTES * NDESC
 PATHS = CWDS + CWD_BYTES * NDESC
 ARGS = PATHS + NAME_BYTES * NDESC
 CTX_END = ARGS + ARG_BYTES * NDESC
+# V11 M3: one 16-byte suspension record per descriptor, also in bank 6,
+# after the descriptor arrays (kernel/swap.py). Only meaningful while the
+# descriptor's STATE has S_SUSPENDED set.
+SWAP_REC = 16
+SWAP_MAX_BLOCKS = 9        # ceil(4096 / 504): a whole-bank image
+SWAPS = (CTX_END + 15) & ~15
+SWAPS_END = SWAPS + SWAP_REC * NDESC
+assert SWAPS_END <= 0xd000 + BANK_BYTES and SWAPS // 256 == (SWAPS_END - 1) // 256
 HIST_BANK = 7
 HIST_BASE = 0xd100
 HIST_DRAFT = HIST_BASE + 32 * 38
@@ -185,7 +199,7 @@ def layout():
         'generation_max': GEN_MAX,
         'states': {'free': S_FREE, 'new': S_NEW, 'staged': S_STAGED, 'ready': S_READY, 'recv': S_RECV,
                    'wait_child': S_WAIT, 'sleep': S_SLEEP, 'pipe_read': S_READ,
-                   'pipe_write': S_WRITE},
+                   'pipe_write': S_WRITE, 'suspended_bit': S_SUSPENDED},
         'flags': {'used': F_USED, 'dynamic': F_DYN, 'owned_exit': F_OWNED, 'foreground': F_FG, 'heap': F_HEAP},
         'lease_bit': LEASE,
         'extent_granule_bytes': GRANULE,
@@ -195,7 +209,9 @@ def layout():
         'bank6': {'stacks': '%04x' % STACKS, 'fds': '%04x' % SAVED_FDS, 'cwds': '%04x' % CWDS,
                   'paths': '%04x' % PATHS, 'args': '%04x' % ARGS,
                   'end': '%04x' % CTX_END,
-                  'free_bytes': 0xe000 - CTX_END},
+                  'swap_records': '%04x' % SWAPS,
+                  'swap_record_bytes': SWAP_REC,
+                  'free_bytes': 0xe000 - SWAPS_END},
         'bank7': {'hook': 'd000', 'history': '%04x' % HIST_BASE, 'history_end': '%04x' % (HIST_BASE+HIST_BYTES)},
     }
 

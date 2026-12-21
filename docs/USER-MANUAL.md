@@ -191,12 +191,14 @@ GBTop displays real PIDs, parents, states, names, sampled CPU share/ticks/dispat
 |---|---|
 | Up / Down | Select task |
 | Left | Toggle sorting |
-| Start | Cycle share, ticks and dispatches |
-| Select | Toggle termination confirmation, or restart confirmation on PID 1 |
+| Start | Cycle share, ticks and dispatches; when a non-root task action is armed, suspend/resume (M3a) |
+| Select | Arm/cancel task action, or restart confirmation on PID 1 |
 | A | Confirm the pending action or open the launch prompt |
 | B | Return to shell |
 
 At the launch prompt enter an exact path and optional arguments, e.g. /usr/bin/sdargs alpha beta. Start submits; empty input or B+Start cancels. Only compatible single-bank programs fit. GBTop waits for the launched child and displays its result. PID 1 and GBTop itself are protected. A stale confirmation is dismissed safely. Killing a permitted sibling sets status 143; return to G-Shell and enter wait PID (e.g. wait 2) to collect it. Unreaped exits may prevent PID reuse even when a bank is free.
+
+**M3a development ROM:** Select an eligible task, press and release Select, then press Start to suspend it into SRAM (state T); repeat to resume. Do not press both buttons together. A still confirms kill. Resume can be refused if the original memory range is in use. The terminal owner, its ancestors, segmented apps and workspace leases cannot be suspended. Suspension is not persistent across power-off, and preserves at least four free filesystem blocks.
 
 **Save your work before restarting.** In an init-launched G-Shell, type `restart` to reload the configured shell. Use `restart /usr/bin/alt` to try a different installed native shell once. In GBTop, select PID 1, press Select, then A. Select again cancels. Restart ends all jobs and clears command history. A missing or invalid target leaves you at ROM recovery. A manually launched shell lacks this permission. See [init](INIT.md).
 

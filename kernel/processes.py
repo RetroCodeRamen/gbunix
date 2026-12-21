@@ -219,6 +219,7 @@ def build_processes(g):
     label('group_clear'); call('reset_slots'); bank6(); hl(T.SAVED_FDS); emit(0x06, 16 * NDESC)
     call('patchcloseloop'); hl(T.STACKS); emit(0x06, NDESC)
     label('group_clear_pages'); emit(0x36, 0, 0x2c, 0x36, 0, 0x2d, 0x24, 0x05); jnz('group_clear_pages')
+    zero(); call('swap_sweep')  # V11 M3: no process survives teardown
     ld(1); ldhput(0x70); zero(); put(GROUP); put(CUR); ret()
     # Raw send: A=value, DE=target PID.
     # Raw ABI 3081 keeps its register contract: B = PID (so only PIDs
@@ -287,7 +288,18 @@ def build_slot_checks(g, start):
     from kernel.streams import RD, WR
     def at(b): T.at(emit, b)
     label('check_slots'); emit(0x0e, 0)
-    label('chk_loop'); emit(0x79); at(STATE); emit(0x7e, 0xb7); jnz('audit_extent'); emit(0x79); at(FLAGS); emit(0x7e); cp(0x20); jnz('chk_awake'); jp('audit_extent'); label('chk_after_extent'); emit(0x79);at(STATE);emit(0x7e,0xb7);jz('chk_segment')
+    label('chk_loop'); emit(0x79); at(STATE); emit(0x7e, 0xb7); jz('chk_idle'); emit(0xcb, 0x7f); jnz('chk_suspended'); jp('audit_extent')
+    label('chk_idle'); emit(0x79); at(FLAGS); emit(0x7e); cp(0x20); jnz('chk_awake'); jp('audit_extent')
+    # V11 M3: a suspended process owns no extent, is dynamic, has no
+    # segments, and keeps a valid wait reason (kernel/swap.py).
+    label('chk_suspended'); emit(0x79); at(FLAGS); emit(0x7e, 0xe6, F_USED | F_DYN | 0xe0); cp(F_USED | F_DYN); jnz('scheduler_fault')
+    for arr in (BANK, XBASE, XLAST):
+        emit(0x79); at(arr); emit(0x7e, 0xb7); jnz('scheduler_fault')
+    emit(0x79); at(STATE); emit(0x7e, 0xe6, 0x7f); cp(S_SLEEP); jz('chk_sleep')
+    for s in (S_NEW, S_READY, S_RECV, S_WAIT, S_READ, S_WRITE):
+        cp(s); jz('chk_awake')
+    jp('scheduler_fault')
+    label('chk_after_extent'); emit(0x79);at(STATE);emit(0x7e,0xb7);jz('chk_segment')
     emit(0x47, 0x79); at(FLAGS); emit(0x7e, 0xe6, F_USED); jz('scheduler_fault'); emit(0x78)
     cp(S_NEW); jz('chk_new'); cp(T.S_STAGED); jz('chk_new'); cp(S_READY); jz('chk_awake'); cp(S_RECV); jz('chk_awake')
     cp(S_WAIT); jz('chk_wait'); cp(S_SLEEP); jz('chk_sleep'); cp(S_READ); jz('chk_read')

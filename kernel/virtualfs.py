@@ -104,7 +104,8 @@ def build_virtualfs_service(g):
  get(VPID);T.at(emit,T.STATE);emit(0x7e,0xb7);jnz('vstate_lookup');get(VPID);T.at(emit,T.FLAGS);emit(0x7e,0xe6,T.F_OWNED);jz('vstate_lookup_zero')
  ld(90);put(VSTATE);ret()
  label('vstate_lookup_zero');zero()
- label('vstate_lookup');emit(0x5f,0x16,0);hl('vstates');emit(0x19,0x7e);put(VSTATE);ret()
+ label('vstate_lookup');cp(T.S_SUSPENDED);jc('vstate_index');ld(84);put(VSTATE);ret()  # T: suspended
+ label('vstate_index');emit(0x5f,0x16,0);hl('vstates');emit(0x19,0x7e);put(VSTATE);ret()
  label('vstate_outside');get(VNUM);cp(1);jz('vstate_running')
  label('vstate_unused');ld(45);put(VSTATE);ret()
  label('vstate_running');ld(82);put(VSTATE);ret()

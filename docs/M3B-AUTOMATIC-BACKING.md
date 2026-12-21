@@ -1,11 +1,10 @@
 # V11 M3b — automatic SRAM backing policy: progress
 
 **Status:** implemented on `v11-m3b-development` (from software-qualified
-07f242c), not committed. Built and focused-tested on 2026-12-21 (second
+07f242c), software-qualified development checkpoint. Built and focused-tested on 2026-12-21 (second
 session): the build succeeds, the M3b direct and native tests pass on 128K and
 32K, the M3a focused regressions pass, and `tools.verify_reference` passes
-(105 ABI slots, 64 executables). The full suite was **not** run; GPT runs the
-independent regression, benchmark and qualification
+(105 ABI slots, 64 executables). Independent qualification passed all 113 regression modules and 76 clean-built artifacts
 ([commands](#commands-for-independent-execution), [measured](#measured-results-2026-12-21)).
 
 ## Goal and scope
@@ -393,3 +392,5 @@ Not run here: the full suite, `test_swap_pyboy`, and non-measure `test_swap` at 
    - The M3a focused regressions and `verify_reference` passed. I measured the
      baseline in a `git archive` copy and dynamically confirmed C9AE is unused.
    - No kernel code changed in this session.
+
+Independent software qualification: all 113 modules passed; 76 byte-identical clean-built artifacts. Physical GBC validation remains deferred.

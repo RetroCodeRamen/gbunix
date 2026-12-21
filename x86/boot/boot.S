@@ -1,14 +1,23 @@
-/* BIOS boot sector for TanuX PC P1.
- * Real mode at 0x7C00: load the kernel from a 1.44 MiB floppy image,
- * enable A20, enter 32-bit protected mode, jump to 0x00010000.
+/* BIOS boot sector for TanuX PC P1/P1c.
+ * Real mode at 0x7C00: load bounded stage2 and the kernel from a 1.44 MiB
+ * floppy image, then jump to stage2. Stage2 collects E820, enables A20,
+ * and enters protected mode.
+ *
+ * Image layout:
+ *   LBA 0          stage1, 512 bytes
+ *   LBA 1-4        stage2, 4 sectors at 0x00008000
+ *   LBA 5-68       kernel, 64 sectors at 0x00010000
  */
     .code16
     .global _start
 
+    .equ STAGE2_LOAD_SEG, 0x0800
+    .equ STAGE2_LBA_START, 1
+    .equ STAGE2_SECTORS, 4
     .equ KERNEL_LOAD_SEG, 0x1000
-    .equ KERNEL_LBA_START, 1
+    .equ KERNEL_LBA_START, 5
     .equ KERNEL_SECTORS, 64
-    .equ KERNEL_ENTRY, 0x00010000
+    .equ STAGE2_ENTRY, 0x00008000
 
 _start:
     jmp     start
@@ -37,6 +46,7 @@ _start:
 
 start:
     cli
+    cld
     xorw    %ax, %ax
     movw    %ax, %ds
     movw    %ax, %ss
@@ -47,15 +57,17 @@ start:
     movw    $msg_boot, %si
     call    print
 
-    call    load_kernel
-    call    enable_a20
+    movw    $STAGE2_LOAD_SEG, load_seg
+    movw    $STAGE2_LBA_START, load_lba
+    movw    $STAGE2_SECTORS, load_count
+    call    load_sectors
 
-    cli
-    lgdt    gdt_desc
-    movl    %cr0, %eax
-    orl     $1, %eax
-    movl    %eax, %cr0
-    ljmp    $0x08, $pm_entry
+    movw    $KERNEL_LOAD_SEG, load_seg
+    movw    $KERNEL_LBA_START, load_lba
+    movw    $KERNEL_SECTORS, load_count
+    call    load_sectors
+
+    ljmp    $0x0000, $STAGE2_ENTRY
 
 print:
     lodsb
@@ -76,13 +88,13 @@ halt16:
     hlt
     jmp     halt16
 
-/* SI = current LBA, DI = remaining sectors, ES:BX = destination. */
-load_kernel:
-    movw    $KERNEL_LOAD_SEG, %ax
+/* Load load_count sectors from load_lba to load_seg:0000. */
+load_sectors:
+    movw    load_seg, %ax
     movw    %ax, %es
     xorw    %bx, %bx
-    movw    $KERNEL_LBA_START, %si
-    movw    $KERNEL_SECTORS, %di
+    movw    load_lba, %si
+    movw    load_count, %di
 
 load_next:
     testw   %di, %di
@@ -137,71 +149,15 @@ load_done:
     movw    %ax, %es
     ret
 
-enable_a20:
-    inb     $0x92, %al
-    orb     $0x02, %al
-    andb    $0xFE, %al
-    outb    %al, $0x92
-
-    call    wait_kbd
-    movb    $0xAD, %al
-    outb    %al, $0x64
-    call    wait_kbd
-    movb    $0xD0, %al
-    outb    %al, $0x64
-    call    wait_kbd_out
-    inb     $0x60, %al
-    pushw   %ax
-    call    wait_kbd
-    movb    $0xD1, %al
-    outb    %al, $0x64
-    call    wait_kbd
-    popw    %ax
-    orb     $0x02, %al
-    outb    %al, $0x60
-    call    wait_kbd
-    movb    $0xAE, %al
-    outb    %al, $0x64
-    call    wait_kbd
-    ret
-
-wait_kbd:
-    inb     $0x64, %al
-    testb   $0x02, %al
-    jnz     wait_kbd
-    ret
-
-wait_kbd_out:
-    inb     $0x64, %al
-    testb   $0x01, %al
-    jz      wait_kbd_out
-    ret
-
-    .code32
-pm_entry:
-    movw    $0x10, %ax
-    movw    %ax, %ds
-    movw    %ax, %es
-    movw    %ax, %fs
-    movw    %ax, %gs
-    movw    %ax, %ss
-    movl    $0x00090000, %esp
-    movl    $KERNEL_ENTRY, %eax
-    jmpl    *%eax
-
-    .code16
-    .align  8
-gdt:
-    .quad   0x0000000000000000
-    .quad   0x00CF9A000000FFFF     /* 0x08 kernel code, 32-bit, 4 GiB */
-    .quad   0x00CF92000000FFFF     /* 0x10 kernel data, 32-bit, 4 GiB */
-gdt_desc:
-    .word   gdt_desc - gdt - 1
-    .long   gdt
-
 boot_drive:
     .byte   0
 retry:
+    .word   0
+load_seg:
+    .word   0
+load_lba:
+    .word   0
+load_count:
     .word   0
 msg_boot:
     .asciz  "TanuX PC boot\r\n"

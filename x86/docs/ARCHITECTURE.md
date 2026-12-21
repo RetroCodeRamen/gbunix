@@ -1,12 +1,15 @@
-# TanuX PC architecture — P1/P1b foundation
+# TanuX PC architecture — P1/P1b/P1c foundation
 
 Native 32-bit i386 kernel, independently BIOS-bootable, implemented in
 freestanding C and x86 assembly. This layer is deliberately independent of
 the GBC jump table, GBX loader, and cartridge memory map.
 
+P1c allocator and E820 passed clean build and QEMU tests; see RESULTS.md.
+
 ## What exists now
 
 - 16-bit BIOS boot sector and CHS floppy loader
+- Bounded real-mode stage2 with INT 15h E820 collection and INT 12h fallback
 - Flat protected-mode GDT (null, kernel code, kernel data)
 - Kernel stack, BSS clear, and C entry `kernel_main`
 - VGA text console at `0xB8000`, 80×25
@@ -15,8 +18,10 @@ the GBC jump table, GBX loader, and cartridge memory map.
 - Remapped 8259 PIC with spurious IRQ7/IRQ15 checks and correct EOI
 - PIT channel 0 tick counter at 100 Hz
 - Interrupt-driven PS/2 keyboard, set-1 make codes, 32-entry bounded queue
+- Checked physical page allocator for verified usable pages above 1 MiB
 - Repeatable `make -C x86` image build
 - Headless QEMU smoke test with timer wait and keyboard injection
+- Headless QEMU 16/32/64 MiB free-page comparison
 
 The kernel is linked as ELF32 i386 and converted to a flat binary. Host
 libc is not linked. Compiler builtins that GCC may still emit are provided
@@ -31,8 +36,10 @@ paging yet.
 
 | Range | Use |
 |---|---|
-| `0x00007C00` | Boot sector |
-| `0x00010000` | Kernel text/rodata/data/BSS, IDT, queues |
+| `0x00005000` | Stage2 E820/INT 12h boot map block |
+| `0x00007C00` | Stage1 boot sector |
+| `0x00008000` | Stage2 real-mode stub, 4 sectors |
+| `0x00010000` | Kernel text/rodata/data/BSS, IDT, queues, allocator bitmaps |
 | after BSS | 16 KiB kernel stack |
 | `0x00090000` | Temporary protected-mode stack used only by the boot trampoline |
 | `0x000B8000` | VGA text buffer |
@@ -62,26 +69,42 @@ The CPU stays in ring 0. There is no user mode, no syscall gate, and no
 process table. Those belong to later P2 work. The current GBC ABI uses a
 fixed SM83 jump table; that mechanism is not reused here.
 
-## Allocator deferred
+## Physical page allocator
 
-A checked physical allocator is not in this slice. The boot sector does
-not yet collect a BIOS memory map (INT 12h conventional size or INT 15h
-E820). Hard-coding QEMU `-m 32` as free RAM would be unsafe on the
-ThinkPad 380ED and could overlap the BIOS, VGA hole, or EBDA. The next
-allocator step is:
+The allocator is intentionally simple.
 
-1. Collect a bounded E820 map in real mode, or a conservative conventional
-   fallback if E820 is unavailable.
-2. Pass that map to the protected-mode kernel.
-3. Reserve boot, kernel, stack, VGA and other occupied ranges.
-4. Only then hand out checked physical pages.
+1. Stage2 stores a bounded E820 map, or an INT 12h fallback, at
+   `0x00005000`.
+2. The kernel copies that block, checks the `PMM1` magic, and re-validates
+   entry count, record size, type, and 64-bit base+length overflow; valid out-of-window ranges are ignored or clipped.
+3. A page is allocatable only when it is page-aligned, at least
+   `0x00100000`, below the 64 MiB cap `0x04000000`, fully contained in an
+   E820 type-1 usable range, and not overlapping any non-usable E820
+   range.
+4. Additional reservations cover IVT/BDA, EBDA through `0x9FFFF`, VGA/ROM
+   `0xA0000`–`0xFFFFF`, the boot map block, stage1, stage2, the trampoline
+   stack page, and the full kernel including BSS and stack.
+5. If E820 is missing or invalid, the allocator reports conventional INT
+   12h size when present and hands out **no** pages. It never treats the
+   QEMU `-m` size as free RAM.
+
+`pmm_alloc` returns a physical page address or 0. `pmm_free` rejects null,
+unaligned, out-of-range, reserved, and double frees. Allocation and free
+only update in-kernel bitmaps; they do not write the returned page. The
+self-test checks uniqueness, reserved addresses, invalid and double frees,
+reuse, exhaustion, and synthetic malformed or overlapping maps.
+
+The free-page count is deterministic for a given E820 map and reservation
+set. Different QEMU `-m` values are expected to produce different counts
+because the BIOS map changes.
 
 ## Next hardware, not in this checkpoint
 
-P1 still needs that memory-map probe and allocator before the portable
-core can host files or processes. P2 adds paging, ring-3 programs,
-descriptors, and a scalable filesystem whose logical namespace can later
-import GBUFS without inheriting cartridge geometry.
+The next slice is a first real interactive keyboard shell on this floppy
+image in QEMU. Physical ThinkPad testing waits until that shell works.
+P2 still adds paging, ring-3 programs, descriptors, and a scalable
+filesystem whose logical namespace can later import GBUFS without
+inheriting cartridge geometry.
 
 ## Portability rule
 

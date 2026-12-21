@@ -25,13 +25,17 @@ LDFLAGS  := -m elf_i386 -nostdlib --build-id=none -z noexecstack
 
 KERNEL_HDRS := $(ROOT)/kernel/io.h $(ROOT)/kernel/serial.h $(ROOT)/kernel/vga.h \
                $(ROOT)/kernel/cpu.h $(ROOT)/kernel/idt.h $(ROOT)/kernel/pic.h \
-               $(ROOT)/kernel/pit.h $(ROOT)/kernel/kbd.h
+               $(ROOT)/kernel/pit.h $(ROOT)/kernel/kbd.h $(ROOT)/kernel/mmap.h \
+               $(ROOT)/kernel/pmm.h
 
 KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/kmain.o $(BUILD)/vga.o \
                $(BUILD)/serial.o $(BUILD)/kstring.o $(BUILD)/idt.o $(BUILD)/pic.o \
-               $(BUILD)/pit.o $(BUILD)/kbd.o
+               $(BUILD)/pit.o $(BUILD)/kbd.o $(BUILD)/mmap.o $(BUILD)/pmm.o
 
-.PHONY: all image kernel boot check-toolchain test smoke clean
+STAGE2_SECTORS := 4
+KERNEL_LBA := 5
+
+.PHONY: all image kernel boot stage2 check-toolchain test smoke memory clean
 
 all: image
 
@@ -56,6 +60,17 @@ $(BUILD)/boot.bin: $(BUILD)/boot.elf
 	@test $$(wc -c < $@) -eq 512 || { echo "boot sector is not 512 bytes"; exit 1; }
 	@python3 -c "import pathlib; b=pathlib.Path('$@').read_bytes(); assert b[510]==0x55 and b[511]==0xAA, 'missing boot signature'"
 
+$(BUILD)/stage2.o: $(ROOT)/boot/stage2.S | $(BUILD)
+	$(AS) $(ASFLAGS) -o $@ $<
+
+$(BUILD)/stage2.elf: $(BUILD)/stage2.o $(ROOT)/boot/stage2.ld
+	$(LD) $(LDFLAGS) -T $(ROOT)/boot/stage2.ld -o $@ $<
+
+$(BUILD)/stage2.bin: $(BUILD)/stage2.elf
+	$(OBJCOPY) -O binary $< $@
+	@python3 -c "import pathlib; n=pathlib.Path('$@').stat().st_size; assert 0<n<=$(STAGE2_SECTORS)*512, f'stage2 {n} exceeds $(STAGE2_SECTORS)-sector window'"
+	@python3 -c "import pathlib; p=pathlib.Path('$@'); b=p.read_bytes(); p.write_bytes(b + bytes($(STAGE2_SECTORS)*512 - len(b)))"
+
 $(BUILD)/entry.o: $(ROOT)/kernel/entry.S | $(BUILD)
 	$(AS) $(ASFLAGS) -o $@ $<
 
@@ -74,19 +89,25 @@ $(BUILD)/kernel.bin: $(BUILD)/kernel.elf
 	$(OBJCOPY) -O binary $< $@
 	@python3 -c "import pathlib; n=pathlib.Path('$@').stat().st_size; assert n<=64*512, f'kernel {n} exceeds 64-sector load window'"
 
-image: check-toolchain $(BUILD)/boot.bin $(BUILD)/kernel.bin
+image: check-toolchain $(BUILD)/boot.bin $(BUILD)/stage2.bin $(BUILD)/kernel.bin
 	python3 -c "import pathlib; p=pathlib.Path('$(BUILD)/gbunix.img'); p.write_bytes(bytes(512*2880))"
 	dd if=$(BUILD)/boot.bin of=$(BUILD)/gbunix.img conv=notrunc status=none
-	dd if=$(BUILD)/kernel.bin of=$(BUILD)/gbunix.img seek=1 conv=notrunc status=none
+	dd if=$(BUILD)/stage2.bin of=$(BUILD)/gbunix.img seek=1 conv=notrunc status=none
+	dd if=$(BUILD)/kernel.bin of=$(BUILD)/gbunix.img seek=$(KERNEL_LBA) conv=notrunc status=none
+	@python3 -c "import pathlib; p=pathlib.Path('$(BUILD)/gbunix.img'); b=p.read_bytes(); assert len(b)==512*2880; assert b[510]==0x55 and b[511]==0xAA; k=pathlib.Path('$(BUILD)/kernel.bin').read_bytes(); s=pathlib.Path('$(BUILD)/stage2.bin').read_bytes(); assert b[512:512+len(s)]==s; assert b[$(KERNEL_LBA)*512:$(KERNEL_LBA)*512+len(k)]==k; assert $(KERNEL_LBA)==1+$(STAGE2_SECTORS)"
 	@echo "built $(BUILD)/gbunix.img"
 
 boot: $(BUILD)/boot.bin
+stage2: $(BUILD)/stage2.bin
 kernel: $(BUILD)/kernel.elf $(BUILD)/kernel.bin
 
 smoke: image
 	$(ROOT)/tests/smoke.sh
 
-test: smoke
+memory: image
+	sh $(ROOT)/tests/memory.sh
+
+test: smoke memory
 
 clean:
 	rm -rf $(BUILD)

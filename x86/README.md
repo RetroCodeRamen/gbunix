@@ -4,7 +4,7 @@ Development branch: x86-platform-development. Initial qualified GBC reference:
 c5c32b9. The GBC ABI extension is in a separate worktree and must not be
 overwritten. See docs/PORTABILITY-PC-DOCK.md and docs/ABI.md.
 
-TanuX is the native 32-bit PC edition. The handheld product remains GB/UNIX.
+TanuX is the shared project identity; this tree is the native 32-bit PC edition. Historical GB/UNIX identifiers are preserved.
 The floppy image path stays `x86/build/gbunix.img` for this checkpoint.
 
 ## First implementation slice: P0/P1
@@ -21,6 +21,8 @@ Acceptance:
 - VGA text greeting and serial diagnostic log; deterministic headless smoke test.
 - P1b: protected-mode IDT, remapped 8259 PIC, PIT ticks, interrupt-driven
   PS/2 keyboard with a bounded queue, and a breakpoint exception path.
+- P1c: bounded BIOS INT 15h E820 map in real-mode stage2, INT 12h
+  fallback, and a checked physical page allocator. P1c tests passed.
 - Clear architecture and boot documentation, including how to reproduce.
 - Prefer existing toolchain and 32-bit legacy BIOS hardware; no UEFI dependency.
 - No writes to physical disks; image files only.
@@ -38,9 +40,10 @@ compatibility; do not pretend SM83 binaries run natively on i386.
 ## Current tree
 
 P0 audit: [docs/P0-PORTABILITY.md](docs/P0-PORTABILITY.md).
-P1/P1b boot and architecture: [docs/BOOT.md](docs/BOOT.md),
+P1/P1b/P1c boot and architecture: [docs/BOOT.md](docs/BOOT.md),
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 Measured checkpoint results: [docs/RESULTS.md](docs/RESULTS.md).
+P1c clean build and QEMU tests passed.
 
 Build and smoke-test from this worktree root:
 
@@ -54,11 +57,11 @@ The image is `x86/build/gbunix.img`. The build uses installed `as`/`ld`/
 otherwise already-installed `clang` targeting `i386-unknown-none-elf`.
 No packages are installed by the build.
 
-P1b passed the clean build and QEMU smoke test; see [results](docs/RESULTS.md). QEMU success is not ThinkPad validation.
+P1b passed the clean build and QEMU smoke test; see [results](docs/RESULTS.md). P1c also passed the clean build, allocator self-test and QEMU 16/32/64 MiB checks. QEMU success is not ThinkPad validation.
 
 ## First hardware checkpoint: floppy shell
 
-Owner direction (2026-12-21): keep the initial x86 edition bootable from a standard 1.44 MB BIOS floppy image. Delay the first physical IBM ThinkPad 380ED test until a usable keyboard-driven shell is accessible from the image in QEMU. The shell must accept commands, display output and return to its prompt; the first physical check is booting from removable media only. Do not install to or modify the internal hard drive. BIOS memory detection, a checked allocator and a minimal interactive shell are the immediate path to that checkpoint. Later desktop/storage expansion may introduce other boot media; do not make them a prerequisite for this first checkpoint.
+Owner direction (2026-12-21): keep the initial x86 edition bootable from a standard 1.44 MB BIOS floppy image. Delay the first physical IBM ThinkPad 380ED test until a usable keyboard-driven shell is accessible from the image in QEMU. The shell must accept commands, display output and return to its prompt; the first physical check is booting from removable media only. Do not install to or modify the internal hard drive. BIOS memory detection and a checked allocator are the P1c step; the next slice is the first real interactive shell in QEMU. Later desktop/storage expansion may introduce other boot media; do not make them a prerequisite for this first checkpoint.
 
 ## Coordination
 

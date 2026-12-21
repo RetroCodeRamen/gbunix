@@ -2,8 +2,10 @@
 #include "idt.h"
 #include "io.h"
 #include "kbd.h"
+#include "mmap.h"
 #include "pic.h"
 #include "pit.h"
+#include "pmm.h"
 #include "serial.h"
 #include "vga.h"
 
@@ -19,6 +21,33 @@ static void both_puts(const char *s)
 {
     vga_puts(s);
     serial_puts(s);
+}
+
+static void u32_dec(uint32_t value, char *out)
+{
+    char tmp[11];
+    unsigned n = 0;
+    unsigned i;
+
+    if (value == 0) {
+        out[0] = '0';
+        out[1] = 0;
+        return;
+    }
+    while (value != 0) {
+        tmp[n++] = (char)('0' + (value % 10u));
+        value /= 10u;
+    }
+    for (i = 0; i < n; i++)
+        out[i] = tmp[n - 1u - i];
+    out[n] = 0;
+}
+
+static void both_putu32(uint32_t value)
+{
+    char buf[11];
+    u32_dec(value, buf);
+    both_puts(buf);
 }
 
 static int vga_row0_matches(const char *expect)
@@ -96,6 +125,32 @@ void kernel_main(void)
         both_puts("serial: COM1 16550A ready\n");
     else
         vga_puts("serial: COM1 unavailable\n");
+
+    if (mmap_init() != 0)
+        smoke_fail("mmap");
+    if (mmap_e820_ok()) {
+        both_puts("mmap: e820 entries ");
+        both_putu32(mmap_entry_count());
+        both_puts("\n");
+    } else {
+        both_puts("mmap: e820 unavailable, int12 kb ");
+        both_putu32(mmap_int12_kb());
+        both_puts("\n");
+        both_puts("mmap: no allocatable pages above 1MiB\n");
+    }
+
+    if (pmm_init() != 0)
+        smoke_fail("pmm");
+    both_puts("pmm: free_pages ");
+    both_putu32(pmm_free_count());
+    both_puts(" max_phys 0x04000000\n");
+
+    if (pmm_selftest() != 0)
+        smoke_fail("pmm-selftest");
+    both_puts("pmm: selftest ok\n");
+    both_puts("pmm: free_pages ");
+    both_putu32(pmm_free_count());
+    both_puts("\n");
 
     idt_init();
     both_puts("idt: 256 protected-mode gates loaded\n");

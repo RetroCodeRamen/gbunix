@@ -1,5 +1,5 @@
 #!/bin/sh
-# Deterministic headless QEMU smoke test for the TanuX P1b BIOS image.
+# Deterministic headless QEMU smoke test for the TanuX P1c BIOS image.
 # Writes only under x86/build. Does not touch physical disks or the network.
 set -eu
 
@@ -83,6 +83,9 @@ need "boot: BIOS floppy -> protected mode"
 need "gdt: flat kernel code/data selectors 0x08/0x10"
 need "stack: kernel C entry reached"
 need "serial: COM1 16550A ready"
+need "mmap: e820 entries "
+need "pmm: free_pages "
+need "pmm: selftest ok"
 need "idt: 256 protected-mode gates loaded"
 need "pic: remapped IRQ0-15 to 0x20-0x2F"
 need "irq: PIT 100 Hz and PS/2 keyboard unmasked"
@@ -114,7 +117,7 @@ if [ "$status" -ne 33 ] && [ "$status" -ne 0 ] && [ "$status" -ne 124 ]; then
     exit 1
 fi
 
-echo "PASS: TanuX P1b BIOS boot, IDT, PIT, keyboard injection, breakpoint"
+echo "PASS: TanuX P1c BIOS boot, E820, allocator, IDT, PIT, keyboard, breakpoint"
 echo "qemu_status=$status"
 echo "----- serial -----"
 cat "$SERIAL"

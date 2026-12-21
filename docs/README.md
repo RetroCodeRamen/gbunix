@@ -6,7 +6,7 @@ Current: [GBUI toolkit and graphical file management](GBUI.md), [native desktop 
 
 Validation: [GBUI results](GBUI-RESULTS-0.7.4.md), [consolidation measurements](CONSOLIDATION.md), [graphics results](GRAPHICS-RESULTS.md), [hardware kit](HARDWARE-QUALIFICATION.md), [optimization and qualification results](QUALIFICATION-RESULTS.md), [stream measurements](STREAM-RESULTS.md), [supervised shell transitions](SHELL-HANDOFF.md), [resident ROM optimization](ROM-OPTIMIZATION.md), [durability and power cuts](DURABILITY.md), [scheduler and identity review](SCHEDULER.md), [tests](../tests/README.md), [stack audit and slice 3 results](STACK-SAFETY.md), [hardware diagnostics](HARDWARE-TEST.md), [banked services and slice 2 report](KERNEL-SERVICES.md), [slice 1 stabilization report](STABILIZATION-0.6.5.8.2.2.md), [resource inventory](RESOURCE-REPORT.json).
 
-Plans: [agreed design direction](DESIGN-DIRECTION.md), [resource plan](RESOURCE-PLAN.md), [native toolchain and interpreter](NATIVE-TOOLCHAIN.md).
+Plans: [desktop round-trip slice](DESKTOP-ROUNDTRIP.md), [agreed design direction](DESIGN-DIRECTION.md), [resource plan](RESOURCE-PLAN.md), [native toolchain and interpreter](NATIVE-TOOLCHAIN.md).
 
 Subsystems: [init](INIT.md), [console](CONSOLE-SESSION.md), [process supervision](PROCESS-SUPERVISION.md), [storage trace](STORAGE-TRACE.md).
 

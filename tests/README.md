@@ -134,7 +134,12 @@ rename, delete, staged copy and collisions, GBP1 Paint association,
 read-only originals, standalone GBUI menus and unified text prompts.
 Run tests.test_gbui_copy_fail_pyboy for both profiles with exactly one
 free block: partial stage write must be reclaimed, original source
-unchanged, no destination, and clean allocation check. Run existing
+unchanged, no destination, and clean allocation check. Run
+tests.test_desk_edit_pyboy for the desktop round trip on both profiles:
+G-Shell, Desk, Places > Home, Files, preview, Edit, save, back to Files,
+Desk and System > Exit to shell with the edit persisted; with no free
+blocks (128 KiB) Files must say Not saved and the file stays unchanged.
+Run existing
 tests.test_gui_pyboy for the original native browser workflows and
 independent picker. The expanded tests.test_overlay_lifecycle exercises
 saved CWDs, unstarted peers, redirected-output guard, new spill flag and

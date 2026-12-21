@@ -145,7 +145,7 @@ The native editor (edit FILE) handles up to 200 bytes of printable ASCII and LF 
 
 The editor accepts writable text across all 112 record IDs and rejects directories, immutable resources and virtual devices. Start saves through the [replacement journal](DURABILITY.md). After an interruption, boot this release again to finish recovery. A new file may need a free record. Expanding past 47 bytes may require a free data block. An existing block can be reused even on a full volume.
 
-If another program changes the file while you edit it, the editor reports File changed, preserves the current file and exits. Your unsaved buffer is lost. Reopen the file before trying again. The comparison checks the bytes, so an identical replacement is treated as unchanged. Save failed and No free blocks also exit without saving. Keep backups, especially before changing ROMs.
+If another program changes the file while you edit it, the editor reports File changed, preserves the current file and exits. Your unsaved buffer is lost. Reopen the file before trying again. The comparison checks the bytes, so an identical replacement is treated as unchanged. Save failed and No free blocks also exit without saving; the editor then exits with status 3 (2 means it refused to open the file), and when it was started from Files a Not saved notice appears. Keep backups, especially before changing ROMs.
 
 Capture lines using capture notes until B+Start (truncates existing file). With the optional demo save, try:
 

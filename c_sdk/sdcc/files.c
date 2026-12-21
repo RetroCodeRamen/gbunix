@@ -24,6 +24,8 @@ int main(void){
         else if(k==GBUI_MANAGE)k=launch("/usr/bin/fileops",chosen);
         else return k==GBUI_CANCEL?0:2;
         if(k>=10&&k<=13)k=k==11?launch(chosen,""):launch(handlers[k-10],chosen);
-        if(k)ui_notice(" Files"," Unable to open");
+        /* edit exits 3 when the save failed: say so, not "Unable to open". */
+        if(k==3)ui_notice(" Files"," Not saved");
+        else if(k)ui_notice(" Files"," Unable to open");
     }
 }

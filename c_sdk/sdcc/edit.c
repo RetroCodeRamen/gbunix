@@ -67,7 +67,7 @@ int main(int argc,char **argv){
         if(n==-2)puts("No free blocks");
         else if(n==-3)puts("File changed");
         else puts("Save failed");
-        return 2;
+        return 3; /* 2 = refused before editing; 3 = edits not saved */
     }
     puts("Saved.");return 0;
 }

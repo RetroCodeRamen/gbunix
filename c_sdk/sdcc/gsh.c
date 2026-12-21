@@ -25,6 +25,10 @@ static int launch_error(int p){
     return error(p==SPAWN_NOMEM?"Out of memory":p==SPAWN_NODESC?"Process table full":p==SPAWN_FRAGMENTED?"Memory fragmented":"Cannot launch");
 }
 static unsigned char restore_colors=1;
+/* V11 M3c: mirror of this session's automatic backing policy. The kernel
+   clears the policy at every group start, and only the session root may set
+   it, so the mirror starts off and changes only after the kernel accepts. */
+static unsigned char autoswap;
 static char catbuf[33];
 static int execute(char *cmd){
     char *arg,*end;int p,i,rc,bg=0;
@@ -44,7 +48,7 @@ static int execute(char *cmd){
     if(*arg)*arg++=0;
     while(*arg==' ')++arg;
     if(!bg){
-        if(!strcmp(cmd,"help")){puts("cd pwd ls mkdir cat\nrm rmdir rename\nrestore\nstatus\necho clear\njobs wait exit\nrestart [/path]\nsh FILE | < > >>\nPATH: /usr/local/bin\n      /usr/bin\ncmd & (no args)");return 0;}
+        if(!strcmp(cmd,"help")){puts("cd pwd ls mkdir cat\nrm rmdir rename\nrestore\nstatus\necho clear\njobs wait exit\nswap [on|off]\nrestart [/path]\nsh FILE | < > >>\nPATH: /usr/local/bin\n      /usr/bin\ncmd & (no args)");return 0;}
         if(!strcmp(cmd,"echo")){puts(arg);return 0;}
         if(!strcmp(cmd,"clear")){gb_console_reset();return 0;}
         if(!strcmp(cmd,"exit") && !*arg){exiting=1;return 0;}
@@ -79,9 +83,17 @@ static int execute(char *cmd){
         }
         if(!strcmp(cmd,"jobs")){
             for(i=next_job(0);i>0;i=next_job(i)){
-                print_uint(i);puts(proc_info(i,PROC_STATE)?" running":" done");
+                print_uint(i);rc=proc_info(i,PROC_STATE);
+                puts(rc==PROC_STATE_SUSPENDED?" swapped":rc?" running":" done");
             }
             return 0;
+        }
+        if(!strcmp(cmd,"swap")){
+            /* Re-asserting the mirror reads the kernel mode without changing it. */
+            i=autoswap;
+            if(*arg){i=!strcmp(arg,"on");if(!i&&strcmp(arg,"off"))return error("swap [on|off]");}
+            if(proc_swap_policy(i)<0)return error("Swap denied");
+            autoswap=i;puts(i?"Auto swap on":"Auto swap off");return 0;
         }
         if(!strcmp(cmd,"wait")){
             p=parse_pid(arg);if(p<0)return error("wait PID");

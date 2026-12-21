@@ -88,7 +88,8 @@
    auto-suspended processes are restored to their original range when it is
    free, at yield/sleep_ticks/recv_wait/waitpid. Explicit suspensions are
    never auto-resumed. Returns the previous mode (0/1) or SWAP_INVALID /
-   SWAP_DENIED. */
+   SWAP_DENIED. G-Shell exposes it as `swap [on|off]` (V11 M3c,
+   docs/M3C-BACKING-INTEGRATION.md). */
 #define PROC_SWAP_POLICY 3
 #define proc_swap_policy(on) proc_swap(0,(on),PROC_SWAP_POLICY)
 #endif

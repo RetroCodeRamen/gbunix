@@ -243,6 +243,11 @@ before returning to major desktop feature work.
   once it is free. Explicit suspensions are never resumed automatically.
   No relocation, no GBX6 or lease backing, no new descriptor. See
   [M3b](M3B-AUTOMATIC-BACKING.md).
+  *M3c (development):* G-Shell, the session root, exposes the policy as
+  `swap [on|off]` over the same op (no new ABI; default off; a non-root shell
+  is denied), and `jobs` shows suspended jobs as `swapped`. Freeing a
+  workspace lease with `bank_free` now also requests a restore pass. See
+  [M3c](M3C-BACKING-INTEGRATION.md).
 - M4: supervision, Unix-style signal semantics and resource objects; validate
   physical CGB and publish only fully qualified matching artifacts.
 
@@ -257,4 +262,5 @@ can still disable IRQs or corrupt shared memory; no MMU or privileged mode.
 
 Current M2e candidate: [scheduler accounting and foreground interruption](M2E-SCHEDULING.md).
 Current M3 stage: [M3a explicit SRAM-backed suspension prototype](M3-BACKING-DEVELOPMENT.md);
-M3b [automatic policy](M3B-AUTOMATIC-BACKING.md) in development.
+M3b [automatic policy](M3B-AUTOMATIC-BACKING.md) and M3c
+[G-Shell integration](M3C-BACKING-INTEGRATION.md) in development.

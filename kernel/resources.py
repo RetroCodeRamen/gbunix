@@ -5,7 +5,7 @@ executable, LEASE|descriptor+1 for a workspace lease. A bank is either an
 executable or a workspace, never both. Bank 1 is the root's executable.
 Standalone (non-group) native programs keep their own bank mask allocator.
 """
-from kernel.state import GROUP_ACTIVE, CURRENT_PID, BACKGROUND_ACTIVE, FOREGROUND_ATTACHED, NATIVE_ACTIVE
+from kernel.state import GROUP_ACTIVE, CURRENT_PID, BACKGROUND_ACTIVE, FOREGROUND_ATTACHED, NATIVE_ACTIVE, SWAP_POLICY
 from kernel import proctable as T
 from kernel.proctable import NDESC, STATE, BANK, LEASES, PID as DPID, POOL_BANKS, LEASE
 P0=POOL_BANKS[0]; PN=POOL_BANKS[-1]
@@ -55,7 +55,13 @@ def build_dynamic_resources(g):
  label('workspace_claim');get(CURRENT_PID);emit(0xf6,LEASE,0x77,0x78);put(0xcb71);ldhput(0x70);jp('bank_clear')
  label('workspace_require');emit(0x78);cp(P0);jc('syserr');cp(PN+1);jnc('syserr');call('workspace_context');jc('syserr')
  emit(0x78,0xd6,P0);at(LEASES);get(CURRENT_PID);emit(0xf6,LEASE,0xbe);jnz('syserr');zero();ret()
- label('workspace_free');get(0xcb71);emit(0xd6,P0);at(LEASES);zero();emit(0x77);ret()
+ # V11 M3c: a freed lease may be the only thing keeping an auto-suspended
+ # image out of its exact range (sw_range refuses leased banks). Request one
+ # bounded restore pass, exactly as release_resident does: a flag write only
+ # (BIT 5 / SET 6 on SWAP_POLICY, C unaffected), never SRAM work. The final
+ # XOR A keeps the old A=0, Z, NC result.
+ label('workspace_free');hl(SWAP_POLICY);emit(0xcb,0x6e,0x28,2,0xcb,0xf6)
+ get(0xcb71);emit(0xd6,P0);at(LEASES);zero();emit(0x77);ret()
  # A=descriptor+1 (preserved): drop its executable bank and every lease.
  label('workspace_release');emit(0xf5,0x47);hl(LEASES);emit(0x0e,len(POOL_BANKS))
  label('workspace_release_loop');emit(0x7e,0xe6,0x7f,0xb8);jnz('workspace_keep');emit(0x36,0)

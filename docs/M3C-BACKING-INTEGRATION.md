@@ -1,8 +1,6 @@
 # V11 M3c — automatic backing from the G-Shell session: progress
 
-**Status:** implemented on `v11-m3c-development` (from 1121b68, M3b), candidate committed. Built and focused-tested on 2026-12-21. The full regression suite
-was **not** run; the M3b gate was qualifying at the same time in another
-worktree. GPT reviews, qualifies and publishes.
+**Status:** implemented on `v11-m3c-development` (from 1121b68, M3b), software-qualified development checkpoint. Built and focused-tested on 2026-12-21. Independent qualification: 112 of 115 modules passed initially; three warm-boot fixture timing corrections passed targeted retests on byte-identical ROMs. All 115 modules qualified; 76 byte-identical artifacts.
 
 ## Goal and scope
 
@@ -250,3 +248,5 @@ Commands (serial):
    still pass.
 5. Rolled the memory inventory to M3c (found the missing m3b report), updated
    the catalog, ran `verify_reference`, and updated the docs.
+
+Independent software qualification: all 115 modules passed, 76 byte-identical clean-built artifacts. Physical GBC validation remains deferred.

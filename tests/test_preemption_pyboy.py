@@ -25,9 +25,12 @@ from kernel import proctable as T
 from tests.proctable_view import pyboy_table
 from tools.capture_screenshots import tiles, wait, type_command, shell_has
 from tools.save_tool import import_file
+from kernel.state import INIT_READY
 
 ROOT = Path(__file__).resolve().parents[1]
 SPIN = ROOT / 'tests/native/spin.gbx'
+# SRAM A004 (bank 0): live startup marker, cleared by init_mark_ready.
+LIVE_MARKER = 0xa004 - 0xa000
 
 
 def boot(rom, ram=None):
@@ -44,12 +47,16 @@ def session(prefix, suffix, spin):
         rom = Path(td) / 'p.gbc'
         shutil.copyfile(str(prefix) + suffix + '.gbc', rom)
         # First boot formats a blank cartridge for this header's geometry.
+        # Save only after readline acknowledged readiness (INIT_READY), which
+        # clears the SRAM live-app marker; G-Shell prints its banner before
+        # that, and a save taken in between boots into factory recovery.
         g = boot(rom)
         try:
-            wait(g, lambda: shell_has(g, 'G-Shell ready.'), 'format boot')
+            wait(g, lambda: shell_has(g, 'G-Shell ready.') and g.memory[INIT_READY], 'format boot')
         finally:
             g.stop(save=True)
         ram = Path(str(rom) + '.ram').read_bytes()
+        assert ram[LIVE_MARKER] == 0, 'live-app marker still set in saved SRAM'
         ram = import_file(bytearray(ram), 'spin', spin, 117)
         g = boot(rom, bytes(ram))
         t = pyboy_table(g)

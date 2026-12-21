@@ -2,19 +2,21 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import shutil
-from tests.test_preemption_pyboy import boot, ROOT, SPIN
+from tests.test_preemption_pyboy import boot, ROOT, SPIN, LIVE_MARKER
 from tests.proctable_view import pyboy_table
 from tools.capture_screenshots import tiles, wait, type_command, shell_has
 from tools.save_tool import import_file
-from kernel.state import TERMINAL_PID, STACK_FAULT
+from kernel.state import TERMINAL_PID, STACK_FAULT, INIT_READY
 
 for suffix in ('','-32k'):
  with TemporaryDirectory() as td:
   rom=Path(td)/'m2e.gbc';shutil.copyfile(ROOT/('dist/gbunix-0.7.4'+suffix+'.gbc'),rom)
   g=boot(rom)
-  try:wait(g,lambda:shell_has(g,'G-Shell ready.'),'format')
+  # Save only after readline cleared the live-app marker (INIT_READY).
+  try:wait(g,lambda:shell_has(g,'G-Shell ready.') and g.memory[INIT_READY],'format')
   finally:g.stop(save=True)
-  ram=import_file(bytearray(Path(str(rom)+'.ram').read_bytes()),'spin',SPIN.read_bytes(),117)
+  ram=Path(str(rom)+'.ram').read_bytes();assert ram[LIVE_MARKER]==0,'live-app marker still set in saved SRAM'
+  ram=import_file(bytearray(ram),'spin',SPIN.read_bytes(),117)
   g=boot(rom,bytes(ram));t=pyboy_table(g)
   try:
    wait(g,lambda:shell_has(g,'G-Shell ready.'),'boot')

@@ -5,8 +5,9 @@ from pyboy import PyBoy
 from tools.capture_screenshots import tiles,type_command,wait,shell_has
 from tools.save_tool import inspect,import_file
 from kernel.streams import COUNT,WR,RD
-from kernel.state import CURRENT_PID,TERMINAL_PID
+from kernel.state import CURRENT_PID,TERMINAL_PID,INIT_READY
 from tests.test import sym
+LIVE_MARKER=0xa004-0xa000  # SRAM bank 0 live startup marker
 for suffix in ('','-32k'):
     with TemporaryDirectory() as td:
         f=Path(td)/'pipe.gbc'
@@ -15,9 +16,12 @@ for suffix in ('','-32k'):
         def start():
             g=PyBoy(str(f),window='null',cgb=True,sound_emulated=False)
             g.set_emulation_speed(0)
-            wait(g,lambda:shell_has(g,'G-Shell ready.'),'G-Shell')
+            # INIT_READY: readline cleared the live-app marker; saving earlier
+            # boots the imported image into factory recovery.
+            wait(g,lambda:shell_has(g,'G-Shell ready.') and g.memory[INIT_READY],'G-Shell')
             return g
         g=start();g.stop(save=True)
+        assert ram.read_bytes()[LIVE_MARKER]==0,'live-app marker still set in saved SRAM'
         data=import_file(ram.read_bytes(),'raw',bytes(range(256)))
         ram.write_bytes(import_file(data,'demo',b'echo start >out\necho more >>out\nwc <out\n'))
         g=start()

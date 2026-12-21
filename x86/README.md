@@ -1,0 +1,40 @@
+# GB/UNIX PC — native i386 development
+
+Development branch: x86-platform-development. Initial qualified GBC reference:
+c5c32b9. The GBC ABI extension is in a separate worktree and must not be
+overwritten. See docs/PORTABILITY-PC-DOCK.md and docs/ABI.md.
+
+## First implementation slice: P0/P1
+
+Build a native 32-bit BIOS-bootable PC foundation, initially for QEMU i386,
+with the IBM ThinkPad 380ED as the eventual physical target. Use freestanding
+C and x86 assembly; do not implement a host OS simulation. Use existing
+GCC/binutils if appropriate, verify generated 32-bit code and avoid host libc.
+If a cross compiler is necessary, report rather than silently installing it.
+
+Acceptance:
+- Repeatable make/build command producing a bootable image confined to x86/.
+- BIOS boot in QEMU, protected-mode entry, valid GDT, stack and C kernel entry.
+- VGA text greeting and serial diagnostic log; deterministic headless smoke test.
+- Clear architecture and boot documentation, including how to reproduce.
+- Prefer existing toolchain and 32-bit legacy BIOS hardware; no UEFI dependency.
+- No writes to physical disks; image files only.
+- Do not claim physical ThinkPad validation from QEMU.
+
+## Compatibility
+
+Audit shared SDK semantics, types, errors, process and file behavior; identify
+the boundary between platform-independent semantic IDs and machine-specific
+calling sequences. Do not freeze the current GBC jump-table addresses or
+duplicate the evolving ABI registry. Keep the initial PC boot layer independent
+of the final ABI implementation. Source portability comes before GBX
+compatibility; do not pretend SM83 binaries run natively on i386.
+
+## Coordination
+
+Cursor owns x86/ in this isolated worktree. Claude owns GBC work in
+v11-abi-expansion. Changes proposed to shared SDK or docs outside x86/ must be
+coordinated with the manager before editing. Do not touch the user's dirty main
+checkout, other worktrees, or production disks. Keep builds self-contained,
+avoid concurrent large suites on Kitsune, run focused tests for this checkpoint,
+and commit only verified work locally. No push or merge until reviewed.

@@ -1,4 +1,9 @@
+#include "cpu.h"
+#include "idt.h"
 #include "io.h"
+#include "kbd.h"
+#include "pic.h"
+#include "pit.h"
 #include "serial.h"
 #include "vga.h"
 
@@ -7,6 +12,8 @@
 #define QEMU_DEBUG_EXIT 0xF4
 #define SMOKE_OK 0x10
 #define SMOKE_FAIL 0x11
+#define GREETING "TanuX PC 32-bit i386"
+#define KBD_WAIT_TICKS 500u
 
 static void both_puts(const char *s)
 {
@@ -18,6 +25,7 @@ static int vga_row0_matches(const char *expect)
 {
     char row[81];
     unsigned i;
+
     vga_copy_row(0, row, sizeof row);
     for (i = 0; expect[i]; i++) {
         if (row[i] != expect[i])
@@ -26,15 +34,60 @@ static int vga_row0_matches(const char *expect)
     return row[i] == 0 || row[i] == ' ';
 }
 
+static void smoke_fail(const char *why)
+{
+    cpu_cli();
+    serial_puts("smoke-fail: ");
+    serial_puts(why);
+    serial_puts("\n");
+    serial_puts("SMOKE:FAIL\n");
+    vga_puts("SMOKE:FAIL\n");
+    outb(QEMU_DEBUG_EXIT, SMOKE_FAIL);
+    for (;;)
+        cpu_hlt();
+}
+
+static int wait_smoke_keys(void)
+{
+    uint32_t start;
+    unsigned got = 0;
+    char keys[2];
+
+    both_puts("kbd: wait\n");
+    start = pit_ticks();
+    while (got < 2) {
+        int ch = kbd_getchar();
+        if (ch >= 0) {
+            keys[got++] = (char)ch;
+            serial_puts("kbd: key ");
+            serial_putc((char)ch);
+            serial_puts("\n");
+            vga_puts("kbd: key ");
+            vga_putc((char)ch);
+            vga_puts("\n");
+        } else if ((pit_ticks() - start) > KBD_WAIT_TICKS) {
+            return -1;
+        } else {
+            cpu_sti();
+            cpu_hlt();
+        }
+    }
+    if (kbd_drops() != 0)
+        return -1;
+    return (keys[0] == 'a' && keys[1] == 'b') ? 0 : -1;
+}
+
 void kernel_main(void)
 {
     int serial_ok;
     char row0[81];
+    uint32_t ticks;
 
+    cpu_cli();
     serial_ok = serial_init();
     vga_init();
 
-    both_puts("GB/UNIX PC 32-bit i386\n");
+    both_puts(GREETING "\n");
     both_puts("boot: BIOS floppy -> protected mode\n");
     both_puts("gdt: flat kernel code/data selectors 0x08/0x10\n");
     both_puts("stack: kernel C entry reached\n");
@@ -44,21 +97,51 @@ void kernel_main(void)
     else
         vga_puts("serial: COM1 unavailable\n");
 
+    idt_init();
+    both_puts("idt: 256 protected-mode gates loaded\n");
+
+    pic_init();
+    both_puts("pic: remapped IRQ0-15 to 0x20-0x2F\n");
+
+    pit_init();
+    kbd_init();
+    pic_unmask(0);
+    pic_unmask(1);
+    cpu_sti();
+    both_puts("irq: PIT 100 Hz and PS/2 keyboard unmasked\n");
+
+    pit_wait_ticks(5);
+    ticks = pit_ticks();
+    if (ticks < 5)
+        smoke_fail("pit");
+    both_puts("pit: ticks observed\n");
+
+    if (wait_smoke_keys() != 0)
+        smoke_fail("keyboard");
+    both_puts("kbd: ab\n");
+
+    idt_arm_breakpoint_test();
+    both_puts("exc: raising breakpoint\n");
+    __asm__ volatile ("int3");
+    if (!idt_breakpoint_seen())
+        smoke_fail("breakpoint");
+    both_puts("exc: breakpoint handled\n");
+
     vga_copy_row(0, row0, sizeof row0);
     serial_puts("vga-row0: ");
     serial_puts(row0);
     serial_puts("\n");
 
-    if (serial_ok == 0 && vga_row0_matches("GB/UNIX PC 32-bit i386")) {
+    if (serial_ok == 0 && vga_row0_matches(GREETING)) {
         serial_puts("SMOKE:OK\n");
         vga_puts("SMOKE:OK\n");
         outb(QEMU_DEBUG_EXIT, SMOKE_OK);
     } else {
-        serial_puts("SMOKE:FAIL\n");
-        vga_puts("SMOKE:FAIL\n");
-        outb(QEMU_DEBUG_EXIT, SMOKE_FAIL);
+        smoke_fail("greeting");
     }
 
-    for (;;)
-        __asm__ volatile ("cli; hlt");
+    for (;;) {
+        cpu_sti();
+        cpu_hlt();
+    }
 }

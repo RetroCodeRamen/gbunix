@@ -20,8 +20,8 @@ summarizes what `x86/` must not duplicate or contradict.
 | Foreground ownership of display/input | 20×18 CGB tiles vs PC VGA/VBE |
 | Architecture-tagged executables later | GBX5/GBX6 headers, SM83 relocation, D000 entry |
 
-The P1 PC boot layer implements none of the GBC call mechanism. It only
-establishes a native i386 kernel that can later host a PC calling
+The TanuX P1 PC boot layer implements none of the GBC call mechanism. It
+only establishes a native i386 kernel that can later host a PC calling
 sequence for the same logical operations.
 
 ## Types

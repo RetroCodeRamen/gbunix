@@ -1,4 +1,4 @@
-/* BIOS boot sector for GB/UNIX PC P1.
+/* BIOS boot sector for TanuX PC P1.
  * Real mode at 0x7C00: load the kernel from a 1.44 MiB floppy image,
  * enable A20, enter 32-bit protected mode, jump to 0x00010000.
  */
@@ -32,7 +32,7 @@ _start:
     .byte   0
     .byte   0x29
     .long   0x20261221
-    .ascii  "GBUNIX PC  "
+    .ascii  "TANUX PC   "
     .ascii  "FAT12   "
 
 start:
@@ -204,6 +204,6 @@ boot_drive:
 retry:
     .word   0
 msg_boot:
-    .asciz  "GB/UNIX PC boot\r\n"
+    .asciz  "TanuX PC boot\r\n"
 msg_disk:
     .asciz  "disk error\r\n"

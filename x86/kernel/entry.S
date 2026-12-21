@@ -40,3 +40,5 @@ gdt:
 gdt_desc:
     .word   gdt_desc - gdt - 1
     .long   gdt
+
+    .section .note.GNU-stack,"",@progbits

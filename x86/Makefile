@@ -1,4 +1,4 @@
-# GB/UNIX PC P0/P1 — confined to x86/. No host libc, no physical disks.
+# TanuX PC P0/P1 — confined to x86/. No host libc, no physical disks.
 
 ROOT     := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 BUILD    := $(ROOT)/build
@@ -21,10 +21,15 @@ CFLAGS   := $(CC_TARGET) -march=i386 -std=gnu11 -ffreestanding -fno-pie -fno-pic
             -fno-stack-protector -fno-asynchronous-unwind-tables -fno-unwind-tables \
             -fno-builtin -fno-common -Wall -Wextra -Werror -O2 -I$(ROOT)/kernel
 ASFLAGS  := --32
-LDFLAGS  := -m elf_i386 -nostdlib --build-id=none
+LDFLAGS  := -m elf_i386 -nostdlib --build-id=none -z noexecstack
 
-KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/kmain.o $(BUILD)/vga.o \
-               $(BUILD)/serial.o $(BUILD)/kstring.o
+KERNEL_HDRS := $(ROOT)/kernel/io.h $(ROOT)/kernel/serial.h $(ROOT)/kernel/vga.h \
+               $(ROOT)/kernel/cpu.h $(ROOT)/kernel/idt.h $(ROOT)/kernel/pic.h \
+               $(ROOT)/kernel/pit.h $(ROOT)/kernel/kbd.h
+
+KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/kmain.o $(BUILD)/vga.o \
+               $(BUILD)/serial.o $(BUILD)/kstring.o $(BUILD)/idt.o $(BUILD)/pic.o \
+               $(BUILD)/pit.o $(BUILD)/kbd.o
 
 .PHONY: all image kernel boot check-toolchain test smoke clean
 
@@ -54,7 +59,10 @@ $(BUILD)/boot.bin: $(BUILD)/boot.elf
 $(BUILD)/entry.o: $(ROOT)/kernel/entry.S | $(BUILD)
 	$(AS) $(ASFLAGS) -o $@ $<
 
-$(BUILD)/%.o: $(ROOT)/kernel/%.c $(ROOT)/kernel/io.h $(ROOT)/kernel/serial.h $(ROOT)/kernel/vga.h | $(BUILD)
+$(BUILD)/isr.o: $(ROOT)/kernel/isr.S | $(BUILD)
+	$(AS) $(ASFLAGS) -o $@ $<
+
+$(BUILD)/%.o: $(ROOT)/kernel/%.c $(KERNEL_HDRS) | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/kernel.elf: $(KERNEL_OBJS) $(ROOT)/kernel/linker.ld

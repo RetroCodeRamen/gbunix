@@ -80,5 +80,8 @@ readback, and `SMOKE:OK`.
 - A BIOS E820/INT 12h memory map is not collected yet, so a checked
   physical allocator is deferred. See [ARCHITECTURE.md](ARCHITECTURE.md).
 - Paging is still later P1/P2 work.
-- The ThinkPad 380ED remains the eventual hardware target; QEMU success is
-  not physical validation.
+- The ThinkPad 380ED remains the physical target. Per owner direction,
+  wait until an interactive keyboard-driven shell works from the 1.44 MB
+  floppy image in QEMU before the first hardware boot. Use removable floppy
+  media; do not write to the internal drive. QEMU success is not physical
+  validation.

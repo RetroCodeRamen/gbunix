@@ -54,13 +54,16 @@ The image is `x86/build/gbunix.img`. The build uses installed `as`/`ld`/
 otherwise already-installed `clang` targeting `i386-unknown-none-elf`.
 No packages are installed by the build.
 
-P1b results are **UNVERIFIED** until the coordinator builds and runs the
-smoke test. QEMU success is not ThinkPad validation.
+P1b passed the clean build and QEMU smoke test; see [results](docs/RESULTS.md). QEMU success is not ThinkPad validation.
+
+## First hardware checkpoint: floppy shell
+
+Owner direction (2026-12-21): keep the initial x86 edition bootable from a standard 1.44 MB BIOS floppy image. Delay the first physical IBM ThinkPad 380ED test until a usable keyboard-driven shell is accessible from the image in QEMU. The shell must accept commands, display output and return to its prompt; the first physical check is booting from removable media only. Do not install to or modify the internal hard drive. BIOS memory detection, a checked allocator and a minimal interactive shell are the immediate path to that checkpoint. Later desktop/storage expansion may introduce other boot media; do not make them a prerequisite for this first checkpoint.
 
 ## Coordination
 
 Cursor owns x86/ in this isolated worktree. Claude owns GBC work in
-v11-abi-expansion. Changes proposed to shared SDK or docs outside x86/ must be
+v11-m4b. Changes proposed to shared SDK or docs outside x86/ must be
 coordinated with the manager before editing. Do not touch the user's dirty main
 checkout, other worktrees, or production disks. Keep builds self-contained,
 avoid concurrent large suites on Kitsune, run focused tests for this checkpoint,

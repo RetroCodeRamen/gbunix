@@ -48,7 +48,10 @@ for (name,data),(original,payload) in zip(list(factory(rom))[:55],factory(previo
 assert [n for n,_ in list(factory(rom))[55:]]==[b'desk',b'paint',b'recovery',b'install',b'files',b'fileview',b'fileops',b'filecopy',b'guidemo']
 font=json.loads((P/'dist/ROM-MANIFEST.json').read_text())['font_offset']
 assert rom[font:font+1024]==old[0x24000:0x24400]
-assert rom[font+1024:SERVICE_OFFSET]==bytes([255])*(SERVICE_OFFSET-font-1024)
+from kernel.splash_art import BLOB
+splash = font+1024
+assert rom[splash:splash+len(BLOB)] == BLOB
+assert rom[splash+len(BLOB):SERVICE_OFFSET] == bytes([255])*(SERVICE_OFFSET-splash-len(BLOB))
 c=CPU().boot()
 def invoke(name,ident):
     c.r[7]=ident

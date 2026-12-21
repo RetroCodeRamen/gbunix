@@ -74,7 +74,7 @@ FULL = [
     'test_romfs', 'test_save_tool', 'test_scheduler', 'test_scheduler_pyboy', 'test_sdcc_bridge',
     'test_sdcc_fs', 'test_sdcc_hlcheck', 'test_sdcc_real', 'test_sdcc_runtime', 'test_segmented_format',
     'test_segmented_runtime', 'test_services', 'test_services_pyboy', 'test_signals', 'test_signals_native',
-    'test_slice', 'test_spawn', 'test_sram32', 'test_sram_capacity', 'test_sram_probe', 'test_stack',
+    'test_slice', 'test_splash', 'test_splash_pyboy', 'test_spawn', 'test_sram32', 'test_sram_capacity', 'test_sram_probe', 'test_stack',
     'test_stack_pyboy', 'test_startup_args', 'test_startup_args_pyboy', 'test_state', 'test_stdio',
     'test_storage_v9', 'test_storcheck', 'test_streams', 'test_streams_pyboy', 'test_supervision',
     'test_swap', 'test_swap_auto', 'test_swap_auto_direct', 'test_swap_faults', 'test_swap_lease_release',
@@ -106,7 +106,7 @@ PROFILES = {
 PROFILES['integration'] = list(dict.fromkeys(
     PROFILES['abi'] + PROFILES['signals'] + PROFILES['scheduler'] + PROFILES['swap'] +
     ['test_gsh', 'test_gsh_pyboy', 'test_supervision', 'test_gbtop_pyboy', 'test_init_pyboy',
-     'test_recovery_native_pyboy', 'test_stack_pyboy', 'test_qualification']))
+     'test_recovery_native_pyboy', 'test_splash', 'test_splash_pyboy', 'test_stack_pyboy', 'test_qualification']))
 PROFILES['full'] = FULL
 
 PREPARE = [['build.py'], ['-m', 'tools.make_demo_save'], ['-m', 'tools.make_demo_save', '--full'],

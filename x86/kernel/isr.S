@@ -68,6 +68,14 @@ isr_\num:
 
 isr_common:
     pusha
+    /* All C dispatch and kernel continuation use kernel data segments. */
+    movw    $0x10, %ax
+    movw    %ax, %ds
+    movw    %ax, %es
+    movw    %ax, %fs
+    movw    %ax, %gs
+    cld
+    movl    %esp, isr_frame_ptr
     movl    32(%esp), %eax
     movl    36(%esp), %edx
     pushl   %edx
@@ -94,5 +102,11 @@ isr_stub_table:
     STUB_ENTRY_ALT %i
     .set i, i + 1
     .endr
+
+    .section .bss
+    .align  4
+    .global isr_frame_ptr
+isr_frame_ptr:
+    .long   0
 
     .section .note.GNU-stack,"",@progbits

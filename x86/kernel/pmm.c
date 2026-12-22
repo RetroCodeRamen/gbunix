@@ -147,6 +147,13 @@ int pmm_is_managed(uint32_t page_addr)
     return bit_get(managed_bits, index);
 }
 
+int pmm_is_allocated(uint32_t page_addr)
+{
+    uint32_t index;
+    return pmm_ready && page_index_ok(page_addr, &index) &&
+           bit_get(managed_bits, index) && bit_get(allocated_bits, index);
+}
+
 void *pmm_alloc(void)
 {
     uint32_t i;

@@ -1,4 +1,5 @@
 #include "cpu.h"
+#include "gdt.h"
 #include "idt.h"
 #include "io.h"
 #include "kbd.h"
@@ -9,6 +10,7 @@
 #include "pmm.h"
 #include "serial.h"
 #include "shell.h"
+#include "user_probe.h"
 #include "vga.h"
 
 #include <stdint.h>
@@ -101,7 +103,7 @@ void kernel_main(void)
 
     both_puts(GREETING "\n");
     both_puts("boot: BIOS floppy -> protected mode\n");
-    both_puts("gdt: flat kernel code/data selectors 0x08/0x10\n");
+    both_puts("gdt: early flat kernel code/data selectors 0x08/0x10\n");
     both_puts("stack: kernel C entry reached\n");
 
     if (serial_ok == 0)
@@ -158,6 +160,13 @@ void kernel_main(void)
     both_putu32(pmm_free_count());
     both_puts("\n");
 
+    if (gdt_init() != 0)
+        boot_fail("gdt");
+    both_puts("gdt: user selectors 0x1B/0x23 and TSS 0x28 loaded\n");
+    both_puts("gdt: tss esp0 0x");
+    both_put_hex32(gdt_tss_esp0());
+    both_puts("\n");
+
     idt_init();
     both_puts("idt: 256 protected-mode gates loaded\n");
 
@@ -191,6 +200,9 @@ void kernel_main(void)
 
     if (!vga_row0_matches(GREETING))
         boot_fail("greeting");
+
+    if (user_probe_run() != 0 || !user_probe_ok())
+        boot_fail("user-probe");
 
     /* Normal path: interactive shell. No debug-exit success code;
      * the QEMU harness terminates the owned emulator after transcript. */

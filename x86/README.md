@@ -1,14 +1,14 @@
 # TanuX PC — native i386 development
 
-Development branch: x86-p2a-development. Qualified P1d reference: 539ebcc.
-Initial qualified GBC reference: c5c32b9. The GBC ABI extension is in a
-separate worktree and must not be overwritten. See docs/PORTABILITY-PC-DOCK.md
-and docs/ABI.md.
+Development worktree: v11-x86-p2b (P2b source). Base qualified P2a commit:
+681153e. Qualified P1d reference: 539ebcc. Initial qualified GBC reference:
+c5c32b9. The GBC ABI extension is in a separate worktree and must not be
+overwritten. See docs/PORTABILITY-PC-DOCK.md and docs/ABI.md.
 
 TanuX is the shared project identity; this tree is the native 32-bit PC edition. Historical GB/UNIX identifiers are preserved.
 The floppy image path stays `x86/build/gbunix.img` for this checkpoint.
 
-## First implementation slice: P0/P1/P2a
+## Implementation slice: P0/P1/P2a/P2b
 
 Build a native 32-bit BIOS-bootable PC foundation, initially for QEMU i386,
 with the IBM ThinkPad 380ED as the eventual physical target. Use freestanding
@@ -31,7 +31,12 @@ Acceptance:
   page zero unmapped where safe, no PSE/PAE or `invlpg` assumptions, CR3
   load and CR0.PG enable, bounded page-map selftest, deterministic QEMU
   16/32/64 MiB overhead/no-leak checks; preserve PIT/keyboard/VGA/serial/
-  shell and P1d coverage. No rings, syscalls, disk, or physical hardware.
+  shell and P1d coverage.
+- P2b: kernel-owned user descriptors and TSS with valid ring-0 stack;
+  controlled single ring-3 diagnostic on isolated user pages only; intentional
+  trap/return with register/stack checks; focused QEMU userprobe regression;
+  shell continuity. Not complete process isolation, scheduling, or a general
+  syscall ABI; no arbitrary app loader.
 - Clear architecture and boot documentation, including how to reproduce.
 - Prefer existing toolchain and 32-bit legacy BIOS hardware; no UEFI dependency.
 - No writes to physical disks; image files only.
@@ -49,16 +54,22 @@ compatibility; do not pretend SM83 binaries run natively on i386.
 ## Current tree
 
 P0 audit: [docs/P0-PORTABILITY.md](docs/P0-PORTABILITY.md).
-P1/P1b/P1c/P1d/P2a boot and architecture: [docs/BOOT.md](docs/BOOT.md),
+P1/P1b/P1c/P1d/P2a/P2b boot and architecture: [docs/BOOT.md](docs/BOOT.md),
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 Measured checkpoint results: [docs/RESULTS.md](docs/RESULTS.md).
-P1c, P1d and P2a clean build and QEMU tests passed; physical hardware remains pending.
+P1c, P1d, P2a and P2b clean build and QEMU tests passed. Physical hardware remains pending.
 
 Build and smoke-test from this worktree root:
 
 ```sh
 make -C x86
 make -C x86 test
+```
+
+Focused P2b probe + shell continuity:
+
+```sh
+make -C x86 userprobe
 ```
 
 The image is `x86/build/gbunix.img`. The build uses installed `as`/`ld`/

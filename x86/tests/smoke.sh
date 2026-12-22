@@ -1,5 +1,5 @@
 #!/bin/sh
-# Deterministic headless QEMU smoke test for the TanuX P2a floppy shell.
+# Deterministic headless QEMU smoke test for the TanuX P2b floppy shell.
 # Writes only under x86/build. Does not touch physical disks or the network.
 # Terminates only the owned emulator after the serial transcript checks pass.
 set -eu
@@ -88,7 +88,7 @@ need() {
 
 need "TanuX PC 32-bit i386"
 need "boot: BIOS floppy -> protected mode"
-need "gdt: flat kernel code/data selectors 0x08/0x10"
+need "gdt: early flat kernel code/data selectors 0x08/0x10"
 need "stack: kernel C entry reached"
 need "serial: COM1 16550A ready"
 need "mmap: e820 entries "
@@ -101,23 +101,27 @@ need "paging: free_before "
 need "free_after "
 need "paging: selftest ok"
 need "paging: CR0.PG enabled"
+need "gdt: user selectors 0x1B/0x23 and TSS 0x28 loaded"
 need "idt: 256 protected-mode gates loaded"
 need "pic: remapped IRQ0-15 to 0x20-0x2F"
 need "irq: PIT 100 Hz and PS/2 keyboard unmasked"
 need "pit: ticks observed"
 need "exc: raising breakpoint"
 need "exc: breakpoint handled"
+need "user: entering ring 3 probe"
+need "user: trap returned to kernel"
+need "user: probe ok (descriptor+ring3 diagnostic only)"
 need "vga-row0: TanuX PC 32-bit i386"
 need "shell: ready"
 need "tanux> "
 need "commands: help echo clear mem uptime version"
-need "hello p2a"
+need "hello p2b"
 need "mem: e820 entries "
 need "mem: map available"
 need "mem: free_pages "
 need "uptime: ticks "
 need "uint32 wrap"
-need "TanuX PC P2a"
+need "TanuX PC P2b"
 need "mem: paging on"
 need "mem: page_tables "
 need "mem: paging_overhead "
@@ -145,7 +149,7 @@ if [ "$status" -eq 35 ]; then
     exit 1
 fi
 
-echo "PASS: TanuX P2a BIOS boot, paging, allocator, IRQ path, interactive shell"
+echo "PASS: TanuX P2b BIOS boot, paging, user probe, allocator, IRQ path, interactive shell"
 echo "qemu_status=$status"
 echo "----- serial -----"
 cat "$SERIAL"

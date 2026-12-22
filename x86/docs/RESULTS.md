@@ -1,4 +1,43 @@
-# P0/P1/P1b/P1c/P1d/P2a checkpoint results
+# P0/P1/P1b/P1c/P1d/P2a/P2b checkpoint results
+
+## P2b status
+
+Status: **PASS** — independent clean build and QEMU suite on Kitsune,
+2026-12-21, after correcting the saved INT return address, preserving
+cdecl registers, restoring kernel segments, limiting the DPL3 gate to
+the armed probe, and rejecting unallocated and paging-structure frames.
+Smoke, user probe + shell continuity, VGA readback and 16/32/64 MiB
+paging overhead all passed. Free pages 3803/7895/16079; paging overhead
+5/9/17 pages; no probe leak. Kernel 18,931 bytes; floppy 1,474,560 bytes.
+SHA-256: `f83b0b6d835872ef66d718c24646addebaca7012832a25a545e7bf0ad9bd0ebc`.
+Physical ThinkPad validation remains deferred; P2b is not a general
+syscall ABI or complete process isolation.
+
+Acceptance:
+
+- Kernel-owned GDT with user code/data (0x1B/0x23) and a 386 TSS (0x28)
+  supplying SS0/ESP0 for privilege-changing interrupts
+- Isolated user-accessible probe pages only; all other identity maps remain
+  supervisor; page frame 0 stays not-present
+- Single controlled ring-3 diagnostic: intentional `int 0x30`, verified
+  interrupt frame (CS/SS RPL=3, EIP/ESP in user pages, EAX magic), resume in
+  kernel with no free-page leak
+- Deterministic serial lines including
+  `user: probe ok (descriptor+ring3 diagnostic only)`
+- Focused QEMU regression `make -C x86 userprobe` plus existing smoke/memory
+- Shell continues after the probe; `version` reports `TanuX PC P2b`
+- Preserve i386, BIOS 1.44 MB floppy path, PIT/keyboard/VGA/serial, P2a paging
+- Explicit non-claims: not complete process isolation, not a scheduler, not a
+  general syscall ABI, not an application loader
+
+Independent test commands (coordinator):
+
+```sh
+make -C x86 clean && make -C x86
+make -C x86 test
+# or focused:
+make -C x86 userprobe
+```
 
 ## P2a status
 
@@ -10,6 +49,7 @@ free pages before/after and paging overhead:
 Floppy image 1,474,560 bytes; kernel 15,778 bytes; SHA-256:
 `46d97f7b5b44d38f5ee91c569ff747c45f6a13e120882186268caaccf61f12db`.
 Physical validation remains pending and does not block subsequent development.
+Qualified reference commit for this P2b worktree base: **681153e**.
 
 Acceptance:
 
@@ -106,7 +146,8 @@ project coordinator ran the tests after Cursor could not invoke its shell.
 ## Limitations already known
 
 - No physical ThinkPad 380ED boot; QEMU shell and paging gates passed for P2a
-- P2a adds paging groundwork only: no processes, filesystem, or PC syscall ABI
+- P2b adds descriptor/TSS groundwork and one controlled ring-3 diagnostic only
+- No process table, scheduling, general syscall ABI, or application loader
 - No GBC jump-table duplication
 - QEMU success is not hardware validation
 - Physical hardware and further IRQ/exception stress testing remain pending

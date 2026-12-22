@@ -1,4 +1,4 @@
-# TanuX PC architecture — P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a foundation
+# TanuX PC architecture — P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b foundation
 
 Native 32-bit i386 kernel, independently BIOS-bootable, implemented in
 freestanding C and x86 assembly. This layer is deliberately independent of
@@ -19,9 +19,10 @@ and collect of unreaped status after pages are freed. P2f adds a bounded
 stdin/stdout/stderr plus one closed slot, closed on exit or fault before
 the identity becomes a zombie. P3a raises the kernel load window to 160
 sectors, loads a read-only ramdisk through stage2, copies a validated
-image above 1 MiB, and adds kernel-shell `ls` and `cat`.
-Measured P1d/P2a/P2b results are in RESULTS.md; P2c, P2d, P2e, P2f and
-P3a await coordinator qualification.
+image above 1 MiB, and adds kernel-shell `ls` and `cat`. P3b adds the
+first public `int 0x80` syscall gate, pointer-checked ramdisk I/O, and
+a ring-3 ABI demo. Measured P1d/P2a/P2b results are in RESULTS.md; P2c,
+P2d, P2e, P2f, P3a and P3b await coordinator qualification.
 
 ## What exists now
 
@@ -33,7 +34,7 @@ P3a await coordinator qualification.
 - VGA text console at `0xB8000`, 80×25, with clear and backspace
 - COM1 16550A diagnostics at `0x3F8`, 115200 8N1
 - 256-entry protected-mode IDT and CPU exception stubs; one DPL=3 probe gate
-  (armed only for the diagnostic)
+  (armed only for the diagnostic) and a public DPL=3 `int 0x80` syscall gate
 - Remapped 8259 PIC with spurious IRQ7/IRQ15 checks and correct EOI
 - PIT channel 0 tick counter at 100 Hz (`uint32_t`, wraps)
 - Interrupt-driven PS/2 keyboard, set-1 make codes, Shift/Caps, 32-entry queue
@@ -52,7 +53,7 @@ P3a await coordinator qualification.
 - Headless QEMU smoke test with monitor `sendkey` command injection
 - Headless QEMU 16/32/64 MiB free-page and paging-overhead comparison
 - Focused QEMU user-probe, returning-path, user-context, identity,
-  descriptor, and ramdisk regressions
+  descriptor, ramdisk, and public-syscall regressions
 
 The kernel is linked as ELF32 i386 and converted to a flat binary. Host
 libc is not linked. Compiler builtins that GCC may still emit are provided
@@ -143,7 +144,7 @@ EFLAGS only).
 reports whether the validated E820 map is available, the live free-page
 count from the allocator, and paging status (on/off, table count, overhead).
 `uptime` prints `pit_ticks()` and documents uint32 wrap at 100 Hz. `version`
-prints `TanuX PC P3a`. `help` still prints the retained
+prints `TanuX PC P3b`. `help` still prints the retained
 `commands: help echo clear mem uptime version` line. `ls` prints ramdisk
 names and sizes. `cat NAME` prints at most 1024 bytes. Line editing supports Backspace, a 72-byte buffer
 (71 printable characters plus terminator) with overflow discard through Enter,
@@ -299,6 +300,31 @@ This slice implements the ramdisk and kernel-shell inspection only.
 
 P3a is not a public syscall ABI, not a program loader, and not G-Shell.
 
+## Public syscall gate (P3b)
+
+Owner direction on 2026-12-22 permits a public x86 syscall interface,
+an i386 program loader, and a read-only filesystem toward G-Shell.
+This slice implements the first public gate and ramdisk file I/O.
+The loader is still absent.
+
+- IDT vector `0x80` is a DPL 3 interrupt gate. `EAX` is the call
+  number, `EBX`/`ECX`/`EDX` are arguments, and `EAX` returns the
+  result or a negative error. See [ABI-X86.md](ABI-X86.md).
+- Calls are `exit`, `read`, `write`, `open` (read-only ramdisk),
+  `close`, and `readdir`.
+- Every user pointer and length is checked against the calling
+  context's owned user pages. Kernel addresses, page zero, wraparound,
+  and overlong lengths return `-EFAULT` without a kernel fault.
+- The P2f descriptor table grows to 8 BSS slots. Public `read(0)` is a
+  blocking line-buffered keyboard read. P2f diagnostic stdin remains
+  EOF on the retained `0x30` path.
+- After the ramdisk is ready, a ring-3 stub writes `hello`, opens and
+  reads `motd.txt`, checks `-EBADF`/`-EFAULT`, and exits with status 7.
+- Vector `0x30` and the P2c–P2f diagnostics stay in place.
+
+P3b is not a program loader and does not launch G-Shell. The kernel
+shell remains the fallback console.
+
 ## Physical page allocator
 
 The allocator is intentionally simple.
@@ -332,10 +358,10 @@ pre-paging count minus the exact page-table overhead.
 ## Next hardware, not in this checkpoint
 
 Physical ThinkPad testing waits until the coordinator verifies the shell
-in QEMU. Later work still adds real processes, a general syscall path,
-an i386 program loader, and a scalable filesystem whose logical namespace
-can later import GBUFS without inheriting cartridge geometry. P3a adds a
-read-only ramdisk only. It does not add a process table, scheduler,
+in QEMU. Later work still adds real processes, an i386 program loader,
+and a scalable filesystem whose logical namespace can later import GBUFS
+without inheriting cartridge geometry. P3b adds a public syscall gate
+and ramdisk I/O only. It does not add a process table, scheduler,
 hard-disk driver, writable filesystem, or physical hardware changes.
 
 ## Portability rule

@@ -22,7 +22,8 @@ summarizes what `x86/` must not duplicate or contradict.
 
 The TanuX P1 PC boot layer implements none of the GBC call mechanism. It
 only establishes a native i386 kernel that can later host a PC calling
-sequence for the same logical operations.
+sequence for the same logical operations. P3b documents that sequence
+in [ABI-X86.md](ABI-X86.md): `int 0x80`, not the SM83 jump table.
 
 ## Types
 

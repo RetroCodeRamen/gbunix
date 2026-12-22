@@ -1,0 +1,680 @@
+#include "cpu.h"
+#include "kbd.h"
+#include "pmm.h"
+#include "ramdisk.h"
+#include "serial.h"
+#include "syscall.h"
+#include "user_ctx.h"
+#include "vga.h"
+
+#include <stddef.h>
+#include <stdint.h>
+
+void *memcpy(void *dst, const void *src, size_t n);
+void *memset(void *dst, int c, size_t n);
+
+#define STDIN_LINE_MAX 72u
+
+static uint8_t stdin_line[STDIN_LINE_MAX];
+static unsigned stdin_len;
+static unsigned stdin_pos;
+
+static void both_puts(const char *s)
+{
+    vga_puts(s);
+    serial_puts(s);
+}
+
+static void both_putc(char c)
+{
+    vga_putc(c);
+    serial_putc(c);
+}
+
+static void both_putu32(uint32_t value)
+{
+    char tmp[11];
+    char out[11];
+    unsigned n = 0;
+    unsigned i;
+
+    if (value == 0) {
+        both_puts("0");
+        return;
+    }
+    while (value != 0) {
+        tmp[n++] = (char)('0' + (value % 10u));
+        value /= 10u;
+    }
+    for (i = 0; i < n; i++)
+        out[i] = tmp[n - 1u - i];
+    out[n] = 0;
+    both_puts(out);
+}
+
+static int32_t err(int code)
+{
+    return -(int32_t)code;
+}
+
+static int names_eq(const char *a, const char *b)
+{
+    while (*a && *b) {
+        if (*a != *b)
+            return 0;
+        a++;
+        b++;
+    }
+    return *a == 0 && *b == 0;
+}
+
+static int ramdisk_find_name(const char *name, uint32_t *index_out,
+                             uint32_t *size_out)
+{
+    uint32_t i;
+    uint32_t n;
+    char tmp[16];
+    uint32_t size;
+
+    if (!ramdisk_ready() || name == 0)
+        return -1;
+    n = ramdisk_file_count();
+    for (i = 0; i < n; i++) {
+        if (ramdisk_stat(i, tmp, sizeof tmp, &size) != 0)
+            continue;
+        if (names_eq(tmp, name)) {
+            if (index_out)
+                *index_out = i;
+            if (size_out)
+                *size_out = size;
+            return 0;
+        }
+    }
+    return -1;
+}
+
+static int copy_path(uint32_t uptr, char *out)
+{
+    unsigned i;
+
+    if (out == 0)
+        return SYS_EFAULT;
+    for (i = 0; i < SYS_PATH_MAX; i++) {
+        uint8_t ch;
+
+        if (uptr + i < uptr)
+            return SYS_EFAULT;
+        if (!user_ctx_owned_range(uptr + i, 1u))
+            return SYS_EFAULT;
+        if (user_ctx_copy_from_user(uptr + i, &ch, 1u) != 0)
+            return SYS_EFAULT;
+        out[i] = (char)ch;
+        if (ch == 0)
+            return i == 0 ? SYS_EINVAL : 0;
+    }
+    return SYS_ENAMETOOLONG;
+}
+
+static int32_t sys_write_console(int fd, uint32_t buf, uint32_t count)
+{
+    uint8_t tmp[64];
+    uint32_t done = 0;
+
+    if (count > SYS_IO_MAX)
+        return err(SYS_EFAULT);
+    if (!user_ctx_owned_range(buf, count == 0 ? 1u : count))
+        return err(SYS_EFAULT);
+    if (count == 0)
+        return 0;
+
+    while (done < count) {
+        uint32_t chunk = count - done;
+        uint32_t i;
+
+        if (chunk > sizeof tmp)
+            chunk = (uint32_t)sizeof tmp;
+        if (user_ctx_copy_from_user(buf + done, tmp, chunk) != 0)
+            return err(SYS_EFAULT);
+        for (i = 0; i < chunk; i++)
+            both_putc((char)tmp[i]);
+        done += chunk;
+    }
+    (void)fd;
+    return (int32_t)count;
+}
+
+static int stdin_fill_line(void)
+{
+    stdin_len = 0;
+    stdin_pos = 0;
+
+    for (;;) {
+        int ch;
+
+        cpu_sti();
+        ch = kbd_getchar();
+        if (ch < 0) {
+            cpu_hlt();
+            continue;
+        }
+        cpu_cli();
+
+        if (ch == '\b') {
+            if (stdin_len > 0) {
+                stdin_len--;
+                both_putc('\b');
+                both_putc(' ');
+                both_putc('\b');
+            }
+            continue;
+        }
+        if (ch == '\n') {
+            both_putc('\n');
+            if (stdin_len < STDIN_LINE_MAX)
+                stdin_line[stdin_len++] = (uint8_t)'\n';
+            return 0;
+        }
+        if (ch < 32 || ch > 126)
+            continue;
+        if (stdin_len + 1u >= STDIN_LINE_MAX) {
+            both_puts("\nsyscall: line too long\n");
+            while (ch != '\n') {
+                cpu_sti();
+                ch = kbd_getchar();
+                if (ch < 0)
+                    cpu_hlt();
+                else
+                    cpu_cli();
+            }
+            stdin_len = 0;
+            stdin_pos = 0;
+            return 0;
+        }
+        stdin_line[stdin_len++] = (uint8_t)ch;
+        both_putc((char)ch);
+    }
+}
+
+static int32_t sys_read_stdin(uint32_t buf, uint32_t count)
+{
+    uint32_t n;
+
+    if (count > SYS_IO_MAX)
+        return err(SYS_EFAULT);
+    if (!user_ctx_owned_range(buf, count == 0 ? 1u : count))
+        return err(SYS_EFAULT);
+    if (count == 0)
+        return 0;
+
+    if (stdin_pos >= stdin_len) {
+        if (stdin_fill_line() != 0)
+            return err(SYS_EINVAL);
+    }
+    n = stdin_len - stdin_pos;
+    if (n > count)
+        n = count;
+    if (n == 0)
+        return 0;
+    if (user_ctx_copy_to_user(buf, stdin_line + stdin_pos, n) != 0)
+        return err(SYS_EFAULT);
+    stdin_pos += n;
+    return (int32_t)n;
+}
+
+static int32_t sys_read_file(int fd, uint32_t buf, uint32_t count)
+{
+    uint8_t tmp[64];
+    uint32_t done = 0;
+    uint32_t index;
+    uint32_t offset;
+    uint32_t size;
+
+    if (count > SYS_IO_MAX)
+        return err(SYS_EFAULT);
+    if (!user_ctx_owned_range(buf, count == 0 ? 1u : count))
+        return err(SYS_EFAULT);
+    if (count == 0)
+        return 0;
+    if (user_fd_file_info(fd, &index, &offset, &size) != 0)
+        return err(SYS_EBADF);
+    if (offset >= size)
+        return 0;
+    if (count > size - offset)
+        count = size - offset;
+
+    while (done < count) {
+        uint32_t chunk = count - done;
+        int got;
+
+        if (chunk > sizeof tmp)
+            chunk = (uint32_t)sizeof tmp;
+        got = ramdisk_pread(index, offset + done, tmp, chunk);
+        if (got < 0)
+            return err(SYS_EBADF);
+        if (got == 0)
+            break;
+        if (user_ctx_copy_to_user(buf + done, tmp, (uint32_t)got) != 0)
+            return err(SYS_EFAULT);
+        done += (uint32_t)got;
+        if ((uint32_t)got < chunk)
+            break;
+    }
+    if (user_fd_file_advance(fd, done) != 0)
+        return err(SYS_EBADF);
+    return (int32_t)done;
+}
+
+static int32_t sys_readdir(uint32_t index, uint32_t buf, uint32_t namelen)
+{
+    char name[16];
+    uint32_t size;
+    unsigned n = 0;
+
+    if (namelen == 0 || namelen > SYS_IO_MAX)
+        return err(SYS_EFAULT);
+    if (!user_ctx_owned_range(buf, namelen))
+        return err(SYS_EFAULT);
+    if (!ramdisk_ready())
+        return err(SYS_ENOENT);
+    if (index >= ramdisk_file_count())
+        return 0;
+    if (ramdisk_stat(index, name, sizeof name, &size) != 0)
+        return err(SYS_ENOENT);
+    (void)size;
+    while (name[n])
+        n++;
+    if (n + 1u > namelen)
+        return err(SYS_EINVAL);
+    if (user_ctx_copy_to_user(buf, name, n + 1u) != 0)
+        return err(SYS_EFAULT);
+    return (int32_t)n;
+}
+
+int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
+                     int32_t *eax_out, int *status_out)
+{
+    int32_t rc = err(SYS_ENOSYS);
+    int kind;
+
+    if (eax_out == 0)
+        return SYSCALL_CONTINUED;
+    if (status_out)
+        *status_out = 0;
+
+    if (!user_ctx_running() || !user_ident_held()) {
+        *eax_out = err(SYS_EPERM);
+        return SYSCALL_CONTINUED;
+    }
+
+    switch (nr) {
+    case SYS_EXIT:
+        if (status_out)
+            *status_out = (int)(ebx & 0xFFu);
+        *eax_out = 0;
+        return SYSCALL_EXITED;
+
+    case SYS_READ:
+        kind = user_fd_kind((unsigned)ebx);
+        if ((int)ebx < 0 || (unsigned)ebx >= USER_FD_SLOTS ||
+            kind == USER_FD_CLOSED) {
+            rc = err(SYS_EBADF);
+            break;
+        }
+        if (kind == USER_FD_STDIN)
+            rc = sys_read_stdin(ecx, edx);
+        else if (kind == USER_FD_FILE)
+            rc = sys_read_file((int)ebx, ecx, edx);
+        else
+            rc = err(SYS_EBADF);
+        break;
+
+    case SYS_WRITE:
+        kind = user_fd_kind((unsigned)ebx);
+        if ((int)ebx < 0 || (unsigned)ebx >= USER_FD_SLOTS ||
+            kind == USER_FD_CLOSED) {
+            rc = err(SYS_EBADF);
+            break;
+        }
+        if (kind == USER_FD_STDOUT || kind == USER_FD_STDERR)
+            rc = sys_write_console((int)ebx, ecx, edx);
+        else if (kind == USER_FD_FILE)
+            rc = err(SYS_EROFS);
+        else
+            rc = err(SYS_EBADF);
+        break;
+
+    case SYS_OPEN: {
+        char path[SYS_PATH_MAX];
+        int prc;
+        uint32_t index;
+        uint32_t size;
+        int fd;
+
+        prc = copy_path(ebx, path);
+        if (prc != 0) {
+            rc = err(prc);
+            break;
+        }
+        if (!ramdisk_ready()) {
+            rc = err(SYS_ENOENT);
+            break;
+        }
+        if (ramdisk_find_name(path, &index, &size) != 0) {
+            rc = err(SYS_ENOENT);
+            break;
+        }
+        fd = user_fd_open_file(index, size);
+        if (fd < 0)
+            rc = err(SYS_EMFILE);
+        else
+            rc = fd;
+        break;
+    }
+
+    case SYS_CLOSE:
+        if (user_fd_close((int)ebx) != 0)
+            rc = err(SYS_EBADF);
+        else
+            rc = 0;
+        break;
+
+    case SYS_READDIR:
+        rc = sys_readdir(ebx, ecx, edx);
+        break;
+
+    default:
+        rc = err(SYS_ENOSYS);
+        break;
+    }
+
+    if (rc == err(SYS_EBADF))
+        both_puts("syscall: ebadf\n");
+    if (rc == err(SYS_EFAULT))
+        both_puts("syscall: efault\n");
+    *eax_out = rc;
+    return SYSCALL_CONTINUED;
+}
+
+static unsigned emit8(uint8_t *page, unsigned off, uint8_t b)
+{
+    page[off] = b;
+    return off + 1u;
+}
+
+static unsigned emit32(uint8_t *page, unsigned off, uint32_t value)
+{
+    page[off] = (uint8_t)(value & 0xFFu);
+    page[off + 1u] = (uint8_t)((value >> 8) & 0xFFu);
+    page[off + 2u] = (uint8_t)((value >> 16) & 0xFFu);
+    page[off + 3u] = (uint8_t)((value >> 24) & 0xFFu);
+    return off + 4u;
+}
+
+static unsigned emit_mov_eax(uint8_t *page, unsigned off, uint32_t value)
+{
+    off = emit8(page, off, 0xB8);
+    return emit32(page, off, value);
+}
+
+static unsigned emit_mov_ebx(uint8_t *page, unsigned off, uint32_t value)
+{
+    off = emit8(page, off, 0xBB);
+    return emit32(page, off, value);
+}
+
+static unsigned emit_mov_ecx(uint8_t *page, unsigned off, uint32_t value)
+{
+    off = emit8(page, off, 0xB9);
+    return emit32(page, off, value);
+}
+
+static unsigned emit_mov_edx(uint8_t *page, unsigned off, uint32_t value)
+{
+    off = emit8(page, off, 0xBA);
+    return emit32(page, off, value);
+}
+
+static unsigned emit_int80(uint8_t *page, unsigned off)
+{
+    off = emit8(page, off, 0xCD);
+    return emit8(page, off, (uint8_t)SYS_VECTOR);
+}
+
+static unsigned emit_cmp_eax(uint8_t *page, unsigned off, uint32_t value)
+{
+    off = emit8(page, off, 0x3D);
+    return emit32(page, off, value);
+}
+
+static unsigned emit_jne_patch(uint8_t *page, unsigned off, unsigned *patch)
+{
+    off = emit8(page, off, 0x0F);
+    off = emit8(page, off, 0x85);
+    *patch = off;
+    return emit32(page, off, 0);
+}
+
+static unsigned emit_js_patch(uint8_t *page, unsigned off, unsigned *patch)
+{
+    off = emit8(page, off, 0x0F);
+    off = emit8(page, off, 0x88);
+    *patch = off;
+    return emit32(page, off, 0);
+}
+
+static unsigned emit_jle_patch(uint8_t *page, unsigned off, unsigned *patch)
+{
+    off = emit8(page, off, 0x0F);
+    off = emit8(page, off, 0x8E);
+    *patch = off;
+    return emit32(page, off, 0);
+}
+
+static void patch_rel32(uint8_t *page, unsigned at, unsigned target)
+{
+    uint32_t rel = (uint32_t)((int)target - (int)(at + 4u));
+    page[at] = (uint8_t)(rel & 0xFFu);
+    page[at + 1u] = (uint8_t)((rel >> 8) & 0xFFu);
+    page[at + 2u] = (uint8_t)((rel >> 16) & 0xFFu);
+    page[at + 3u] = (uint8_t)((rel >> 24) & 0xFFu);
+}
+
+static void write_syscall_stub(uint8_t *code, uint32_t code_phys,
+                               uint32_t stack_phys)
+{
+    unsigned off = 0;
+    unsigned fail_at;
+    unsigned patches[24];
+    unsigned n_patch = 0;
+    unsigned j;
+    uint32_t hello = code_phys + 0x300u;
+    uint32_t path = code_phys + 0x310u;
+    uint32_t fd_slot = stack_phys + 0x100u;
+    uint32_t n_slot = stack_phys + 0x104u;
+    uint32_t buf = stack_phys + 0x180u;
+    static const char hello_s[] = "hello\n";
+    static const char path_s[] = "motd.txt";
+
+    memset(code, 0x90, PMM_PAGE_SIZE);
+    memcpy(code + 0x300u, hello_s, sizeof hello_s);
+    memcpy(code + 0x310u, path_s, sizeof path_s);
+
+    /* write(1, "hello\n", 6) */
+    off = emit_mov_eax(code, off, SYS_WRITE);
+    off = emit_mov_ebx(code, off, 1u);
+    off = emit_mov_ecx(code, off, hello);
+    off = emit_mov_edx(code, off, 6u);
+    off = emit_int80(code, off);
+    off = emit_cmp_eax(code, off, 6u);
+    off = emit_jne_patch(code, off, &patches[n_patch++]);
+
+    /* open("motd.txt") */
+    off = emit_mov_eax(code, off, SYS_OPEN);
+    off = emit_mov_ebx(code, off, path);
+    off = emit_int80(code, off);
+    off = emit8(code, off, 0x85); /* test eax, eax */
+    off = emit8(code, off, 0xC0);
+    off = emit_js_patch(code, off, &patches[n_patch++]);
+    off = emit8(code, off, 0xA3); /* mov [fd_slot], eax */
+    off = emit32(code, off, fd_slot);
+
+    /* read(fd, buf, 128) */
+    off = emit_mov_eax(code, off, SYS_READ);
+    off = emit8(code, off, 0x8B); /* mov ebx, [fd_slot] */
+    off = emit8(code, off, 0x1D);
+    off = emit32(code, off, fd_slot);
+    off = emit_mov_ecx(code, off, buf);
+    off = emit_mov_edx(code, off, 128u);
+    off = emit_int80(code, off);
+    off = emit8(code, off, 0x85);
+    off = emit8(code, off, 0xC0);
+    off = emit_jle_patch(code, off, &patches[n_patch++]);
+    off = emit8(code, off, 0xA3);
+    off = emit32(code, off, n_slot);
+
+    /* write(1, buf, n) so motd appears on the console */
+    off = emit_mov_eax(code, off, SYS_WRITE);
+    off = emit_mov_ebx(code, off, 1u);
+    off = emit_mov_ecx(code, off, buf);
+    off = emit8(code, off, 0x8B); /* mov edx, [n_slot] */
+    off = emit8(code, off, 0x15);
+    off = emit32(code, off, n_slot);
+    off = emit_int80(code, off);
+    off = emit8(code, off, 0x3B); /* cmp eax, [n_slot] */
+    off = emit8(code, off, 0x05);
+    off = emit32(code, off, n_slot);
+    off = emit_jne_patch(code, off, &patches[n_patch++]);
+
+    /* close(fd) */
+    off = emit_mov_eax(code, off, SYS_CLOSE);
+    off = emit8(code, off, 0x8B);
+    off = emit8(code, off, 0x1D);
+    off = emit32(code, off, fd_slot);
+    off = emit_int80(code, off);
+    off = emit_cmp_eax(code, off, 0u);
+    off = emit_jne_patch(code, off, &patches[n_patch++]);
+
+    /* read(99, buf, 4) -> -EBADF */
+    off = emit_mov_eax(code, off, SYS_READ);
+    off = emit_mov_ebx(code, off, 99u);
+    off = emit_mov_ecx(code, off, buf);
+    off = emit_mov_edx(code, off, 4u);
+    off = emit_int80(code, off);
+    off = emit_cmp_eax(code, off, (uint32_t)(-(int32_t)SYS_EBADF));
+    off = emit_jne_patch(code, off, &patches[n_patch++]);
+
+    /* write(1, NULL, 4) -> -EFAULT, no kernel fault */
+    off = emit_mov_eax(code, off, SYS_WRITE);
+    off = emit_mov_ebx(code, off, 1u);
+    off = emit_mov_ecx(code, off, 0u);
+    off = emit_mov_edx(code, off, 4u);
+    off = emit_int80(code, off);
+    off = emit_cmp_eax(code, off, (uint32_t)(-(int32_t)SYS_EFAULT));
+    off = emit_jne_patch(code, off, &patches[n_patch++]);
+
+    /* write(1, kernel 0x00010000, 4) -> -EFAULT */
+    off = emit_mov_eax(code, off, SYS_WRITE);
+    off = emit_mov_ebx(code, off, 1u);
+    off = emit_mov_ecx(code, off, 0x00010000u);
+    off = emit_mov_edx(code, off, 4u);
+    off = emit_int80(code, off);
+    off = emit_cmp_eax(code, off, (uint32_t)(-(int32_t)SYS_EFAULT));
+    off = emit_jne_patch(code, off, &patches[n_patch++]);
+
+    /* wraparound length */
+    off = emit_mov_eax(code, off, SYS_WRITE);
+    off = emit_mov_ebx(code, off, 1u);
+    off = emit_mov_ecx(code, off, buf);
+    off = emit_mov_edx(code, off, 0xFFFFFFF0u);
+    off = emit_int80(code, off);
+    off = emit_cmp_eax(code, off, (uint32_t)(-(int32_t)SYS_EFAULT));
+    off = emit_jne_patch(code, off, &patches[n_patch++]);
+
+    /* overlong length */
+    off = emit_mov_eax(code, off, SYS_WRITE);
+    off = emit_mov_ebx(code, off, 1u);
+    off = emit_mov_ecx(code, off, buf);
+    off = emit_mov_edx(code, off, 8193u);
+    off = emit_int80(code, off);
+    off = emit_cmp_eax(code, off, (uint32_t)(-(int32_t)SYS_EFAULT));
+    off = emit_jne_patch(code, off, &patches[n_patch++]);
+
+    /* exit(7) */
+    off = emit_mov_eax(code, off, SYS_EXIT);
+    off = emit_mov_ebx(code, off, 7u);
+    off = emit_int80(code, off);
+    off = emit8(code, off, 0xF4);
+
+    fail_at = off;
+    off = emit_mov_eax(code, off, SYS_EXIT);
+    off = emit_mov_ebx(code, off, 1u);
+    off = emit_int80(code, off);
+    off = emit8(code, off, 0xF4);
+
+    for (j = 0; j < n_patch; j++)
+        patch_rel32(code, patches[j], fail_at);
+    (void)off;
+}
+
+int syscall_demo_run(void)
+{
+    uint32_t free_before;
+    uint32_t free_after;
+    uint32_t code;
+    uint32_t stack;
+    uint32_t esp;
+    int rc;
+    int status;
+
+    both_puts("syscall: int 0x80 DPL3 gate\n");
+    if (!ramdisk_ready()) {
+        both_puts("syscall: skipped (ramdisk unavailable)\n");
+        return 0;
+    }
+
+    free_before = pmm_free_count();
+    if (user_ctx_create() != 0) {
+        both_puts("syscall: fail\n");
+        return -1;
+    }
+    code = user_ctx_code_page();
+    stack = user_ctx_stack_page();
+    write_syscall_stub((uint8_t *)(uintptr_t)code, code, stack);
+    if (user_ctx_set_entry(code) != 0) {
+        user_ctx_cleanup();
+        both_puts("syscall: fail\n");
+        return -1;
+    }
+    esp = stack + PMM_PAGE_SIZE;
+    esp &= ~0xFu;
+    if (user_ctx_set_stack(esp) != 0) {
+        user_ctx_cleanup();
+        both_puts("syscall: fail\n");
+        return -1;
+    }
+
+    both_puts("syscall: entering ring 3\n");
+    rc = user_ctx_run_public();
+    status = user_ident_exit_status();
+    both_puts("syscall: exit status ");
+    both_putu32((uint32_t)status);
+    both_puts("\n");
+    if (rc != USER_CTX_EXIT || status != 7) {
+        if (user_ident_held())
+            user_ident_collect(user_ident_pid(), user_ident_generation());
+        both_puts("syscall: fail\n");
+        return -1;
+    }
+    if (user_ctx_cleanup() != 0 ||
+        user_ident_collect(user_ident_pid(), user_ident_generation()) != 0) {
+        both_puts("syscall: fail\n");
+        return -1;
+    }
+    free_after = pmm_free_count();
+    if (free_after != free_before) {
+        both_puts("syscall: free-page leak\n");
+        return -1;
+    }
+    both_puts("syscall: ok (public int 0x80 ABI v0)\n");
+    return 0;
+}

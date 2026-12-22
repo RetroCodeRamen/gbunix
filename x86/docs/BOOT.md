@@ -1,14 +1,15 @@
 # TanuX PC boot path
 
-This is the P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a BIOS boot sequence used by the current
+This is the P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b BIOS boot sequence used by the current
 `x86/` image. It is a QEMU i386 floppy image. It is not a UEFI loader and
 it is not a claim that the IBM ThinkPad 380ED has been booted.
 
 P1c allocator/E820, P1d interactive-shell, P2a paging, and P2b
 descriptor/ring-3 terminal diagnostic verification passed; see RESULTS.md.
 P2c returning privilege path, P2d disposable user context, P2e
-kernel-internal user identity, P2f console descriptors, and the P3a
-read-only ramdisk are implemented and pending coordinator qualification.
+kernel-internal user identity, P2f console descriptors, the P3a
+read-only ramdisk, and the P3b public `int 0x80` gate are implemented
+and pending coordinator qualification.
 
 ## Image layout
 
@@ -116,13 +117,14 @@ reject, stale-generation collect reject, matching collect, later
 generation with a fresh table, fault close then collect, validated
 entry/stack, live second-create reject, sequential second context,
 null-read and kernel-read faults, relaunch after fault, repeat cleanup),
-validates and copies the ramdisk, and finally enters the interactive
-shell. Bad ramdisk magic or CRC disables the ramdisk with a clear
-message and still reaches the shell. The normal shell path does
+validates and copies the ramdisk, runs the P3b public syscall demo when
+the ramdisk is valid, and finally enters the interactive shell. Bad
+ramdisk magic or CRC disables the ramdisk with a clear message, skips
+the syscall demo, and still reaches the shell. The normal shell path does
 not write the QEMU isa-debug-exit success code; early boot failures still
 report `SMOKE:FAIL` and exit the emulator for fast harness failure.
 
-## Interactive shell (P1d retained, version P3a)
+## Interactive shell (P1d retained, version P3b)
 
 After boot diagnostics, the kernel prints `shell: ready` and the prompt
 `tanux> ` on VGA and on COM1 when available. Input is interrupt-driven PS/2; idle waits
@@ -136,7 +138,7 @@ shell command that exits QEMU.
 | `clear` | Clears the VGA text screen; serial gets a newline then a new prompt |
 | `mem` | Reports E820/map availability, `pmm_free_count()`, and paging status |
 | `uptime` | Reports PIT ticks at 100 Hz; counter is `uint32_t` and wraps |
-| `version` | Prints `TanuX PC P3a` |
+| `version` | Prints `TanuX PC P3b` |
 | `ls` | Lists ramdisk names and sizes when the ramdisk is valid |
 | `cat NAME` | Prints at most 1024 bytes of a ramdisk file |
 | unknown | Prints `unknown command` |
@@ -165,9 +167,10 @@ make -C x86 test
 memory/paging comparison, the focused user-probe continuity check, the
 returning-path (`userreturn`) check, the disposable user-context
 (`userctx`) check, the user-identity (`userident`) check, the
-user-descriptor (`userfd`) check, and the ramdisk (`ramdisk-test`)
-check. Coordinator measurement is required before RESULTS.md may record
-P2c, P2d, P2e, P2f or P3a PASS.
+user-descriptor (`userfd`) check, the ramdisk (`ramdisk-test`)
+check, and the public syscall (`syscall-test`) check. Coordinator
+measurement is required before RESULTS.md may record P2c, P2d, P2e,
+P2f, P3a or P3b PASS.
 
 Interactive QEMU, when a display is wanted:
 
@@ -218,8 +221,12 @@ and matching post-selftest free-page lines (no leak).
   QEMU is not ThinkPad validation.
 - P3a read-only ramdisk is source-complete; coordinator QEMU
   qualification pending. See [RAMDISK.md](RAMDISK.md). Limitations:
-  packed read-only files, no public syscall ABI, no program loader,
-  G-Shell is not launched, QEMU is not ThinkPad validation.
+  packed read-only files, no program loader, G-Shell is not launched,
+  QEMU is not ThinkPad validation.
+- P3b public `int 0x80` syscalls are source-complete; coordinator QEMU
+  qualification pending. See [ABI-X86.md](ABI-X86.md). Limitations:
+  no i386 loader, two-page user window, one identity, QEMU is not
+  ThinkPad validation.
 - Physical ThinkPad validation remains an owner-only removable-media test.
 - No physical floppy, hard disk, or ThinkPad write is performed here.
 - P1c collects E820 in stage2 and offers a checked allocator for usable

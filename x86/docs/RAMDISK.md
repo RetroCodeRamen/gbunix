@@ -119,7 +119,9 @@ may record P3a PASS.
 
 - Read-only packed files; no directories, paths, create, write, or unlink
 - Names are at most 15 characters; at most 16 files; image at most 256 KiB
-- No public x86 syscall ABI and no i386 program loader in this slice
+- P3b adds public `open`/`read`/`readdir` on this packed image; names
+  remain basenames and files remain read-only
+- No i386 program loader in this slice
 - G-Shell is not launched; the kernel shell remains the fallback console
 - Conventional load occupies `0x00040000` and assumes the kernel image,
   BSS, and stack stay below that address

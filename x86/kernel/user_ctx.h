@@ -4,15 +4,15 @@
 #include <stdint.h>
 
 /*
- * P2d/P2e/P2f: one bounded disposable user context, one kernel-internal
- * process identity, and one 4-slot console descriptor table. Owns exactly
+ * P2d/P2e/P2f/P3b: one bounded disposable user context, one kernel-internal
+ * process identity, and one per-identity descriptor table. Owns exactly
  * two PMM pages (code + stack), validates entry/stack ranges, and frees
  * those pages immediately on explicit exit or ring-3 fault. Identity
  * (PID, generation, parent, state, exit status) is retained until kernel
  * collect. Descriptors belong to the identity generation and are closed
- * before the identity becomes a zombie. Not a process table, scheduler,
- * app loader, waitpid, filesystem, or public syscall ABI. Vector 0x30
- * remains an armed diagnostic gate only.
+ * before the identity becomes a zombie. P2f diagnostic I/O stays on the
+ * armed 0x30 gate. P3b public calls use int 0x80 and the same table,
+ * grown to 8 BSS slots so ramdisk files can occupy fds 3–7.
  */
 
 #define USER_CTX_OK           0
@@ -31,11 +31,12 @@
 #define USER_IDENT_STATUS_OK    0
 #define USER_IDENT_STATUS_FAULT 255 /* internal fault status, not a public signal */
 
-#define USER_FD_SLOTS         4u
+#define USER_FD_SLOTS         8u
 #define USER_FD_CLOSED        0
 #define USER_FD_STDIN         1 /* console read */
 #define USER_FD_STDOUT        2 /* console write */
 #define USER_FD_STDERR        3 /* console write */
+#define USER_FD_FILE          4 /* read-only ramdisk file */
 #define USER_FD_TOKEN_MAX     0xFFFFu
 
 /*
@@ -65,8 +66,19 @@ int user_ctx_set_stack(uint32_t esp);
  */
 int user_ctx_run(void);
 
+/*
+ * Same lifecycle as user_ctx_run, but the ring-3 stub uses the public
+ * int 0x80 gate. Vector 0x30 stays diagnostic-only and is not armed.
+ */
+int user_ctx_run_public(void);
+
 /* Revoke/free any remaining owned pages. Does not collect identity. Idempotent. */
 int user_ctx_cleanup(void);
+
+/* Validate [ptr, ptr+len) against the calling context's owned user pages. */
+int user_ctx_owned_range(uint32_t ptr, uint32_t len);
+int user_ctx_copy_from_user(uint32_t ptr, void *dst, uint32_t len);
+int user_ctx_copy_to_user(uint32_t ptr, const void *src, uint32_t len);
 
 /* Kernel-internal identity. Queryable while held, including unreaped zombies. */
 int user_ident_held(void);
@@ -97,8 +109,16 @@ int user_fd_kind(unsigned fd);
 int user_fd_write(int fd, uint32_t token);
 int user_fd_read(int fd);
 
+/* Public ABI helpers against the live identity table. */
+int user_fd_open_file(uint32_t file_index, uint32_t size);
+int user_fd_close(int fd);
+int user_fd_file_info(int fd, uint32_t *index_out, uint32_t *offset_out,
+                      uint32_t *size_out);
+int user_fd_file_advance(int fd, uint32_t n);
+
 /* Armed handlers. Trap returning 0 resumes ring 3; exit/fault do not return. */
 int user_ctx_on_trap(void);
+int user_ctx_on_syscall(void);
 int user_ctx_on_fault(uint32_t vector, uint32_t error);
 
 /*

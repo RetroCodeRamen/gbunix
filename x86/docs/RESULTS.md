@@ -1,4 +1,53 @@
-# P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a checkpoint results
+# P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b checkpoint results
+
+## P3b status
+
+Status: **PENDING coordinator qualification** — source implemented in
+worktree v11-auto-x86-roadmap-6 on the P3a foundation. Adds the first
+public x86 system-call gate at `int 0x80` (DPL 3). Call numbers and
+semantics are in [ABI-X86.md](ABI-X86.md): `exit`, `read`, `write`,
+read-only `open` on the ramdisk, `close`, and `readdir`. User pointers
+and lengths are checked against the calling context owned pages.
+Kernel addresses, page zero, wraparound, and overlong lengths return
+`-EFAULT` without a kernel fault. The P2f descriptor table grows to 8
+BSS slots. Public stdin is a blocking line-buffered keyboard read.
+P2c–P2f diagnostics and vector `0x30` remain. A ring-3 stub writes
+hello, opens and reads `motd.txt`, checks `-EBADF`/`-EFAULT`, and
+exits with status 7. `version` reports `TanuX PC P3b`. Focused checks:
+`make -C x86 syscall-test` plus retained
+smoke/memory/userprobe/userreturn/userctx/userident/userfd/ramdisk-test.
+Do not record PASS, sizes, or SHA-256 until the coordinator runs an
+independent clean build and QEMU suite.
+
+Acceptance (for qualification):
+
+- Stage1 remains exactly 512 bytes; floppy image remains 1,474,560 bytes
+- `int 0x80` is a DPL 3 gate; vector `0x30` remains diagnostic-only
+- Ring-3 stub `write(1)` emits hello; `open`/`read` of `motd.txt` emits
+  the ramdisk contents; kernel reports exit status 7
+- Bad fd returns `-EBADF`; bad pointers return `-EFAULT` with no kernel
+  fault
+- `version` reports `TanuX PC P3b`
+- Preserve i386 BIOS floppy boot, PIT/keyboard/VGA/serial, P2c–P2f
+  diagnostics, ramdisk `ls`/`cat`, and the interactive kernel shell
+- No i386 program loader or G-Shell launch in this slice
+
+Limitations:
+
+- Kernel still writes the ring-3 stub; there is no executable loader
+- Two identity-mapped user pages; one user identity; no scheduler
+- Ramdisk names are basenames; files stay read-only
+- Public stdin blocking is implemented but not driven by `syscall.sh`
+- QEMU success is not ThinkPad validation
+
+Independent test commands (coordinator):
+
+```sh
+make -C x86 clean && make -C x86
+make -C x86 test
+# or focused:
+make -C x86 syscall-test
+```
 
 ## P3a status
 
@@ -434,9 +483,10 @@ project coordinator ran the tests after Cursor could not invoke its shell.
 - P2d is one disposable two-page context with diagnostic exit/fault cleanup
 - P2e is one kernel-internal user identity; no waitpid from user
 - P2f is one kernel-internal console descriptor table; no files or blocking stdin
-- P3a is a read-only ramdisk with kernel-shell `ls`/`cat`; no public syscall ABI or loader
+- P3a is a read-only ramdisk with kernel-shell `ls`/`cat`
+- P3b adds a public `int 0x80` ABI and ramdisk I/O; no i386 loader
 - No GBC jump-table duplication
 - QEMU success is not hardware validation
 - Physical hardware and further IRQ/exception stress testing remain pending
 - First physical floppy boot is eligible from the P1d image; only the owner may perform it
-- P2c, P2d, P2e, P2f and P3a PASS metrics are withheld until coordinator qualification
+- P2c, P2d, P2e, P2f, P3a and P3b PASS metrics are withheld until coordinator qualification

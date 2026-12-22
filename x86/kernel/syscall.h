@@ -1,0 +1,50 @@
+#ifndef TANUX_SYSCALL_H
+#define TANUX_SYSCALL_H
+
+#include <stdint.h>
+
+/*
+ * P3b public x86 syscall ABI v0. Gate is int 0x80, DPL 3.
+ * EAX = call number, EBX/ECX/EDX = args, EAX = result or negative error.
+ * Vector 0x30 remains the armed diagnostic gate and is not this ABI.
+ * See x86/docs/ABI-X86.md.
+ */
+
+#define SYS_VECTOR          0x80u
+
+#define SYS_EXIT            1u
+#define SYS_READ            2u
+#define SYS_WRITE           3u
+#define SYS_OPEN            4u
+#define SYS_CLOSE           5u
+#define SYS_READDIR         6u
+
+#define SYS_EPERM           1
+#define SYS_ENOENT          2
+#define SYS_EBADF           9
+#define SYS_ENOMEM          12
+#define SYS_EFAULT          14
+#define SYS_EINVAL          22
+#define SYS_EMFILE          24
+#define SYS_EROFS           30
+#define SYS_ENAMETOOLONG    36
+#define SYS_ENOSYS          38
+
+#define SYS_IO_MAX          4096u
+#define SYS_PATH_MAX        16u
+
+#define SYSCALL_CONTINUED   0
+#define SYSCALL_EXITED      1
+
+/*
+ * Dispatch one public call. Returns SYSCALL_CONTINUED with *eax_out set,
+ * or SYSCALL_EXITED with *status_out set. Never faults the kernel on a
+ * bad user pointer.
+ */
+int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
+                     int32_t *eax_out, int *status_out);
+
+/* Boot demo: ring-3 stub uses int 0x80, then shell continuity. */
+int syscall_demo_run(void);
+
+#endif

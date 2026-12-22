@@ -67,4 +67,7 @@ int ramdisk_stat(uint32_t index, char *name_out, unsigned name_cap,
  * *truncated is set when the file is longer than cap-1. */
 int ramdisk_read(const char *name, char *out, unsigned cap, int *truncated);
 
+/* P3b: raw file bytes for the public read syscall. Returns copied count or -1. */
+int ramdisk_pread(uint32_t index, uint32_t offset, void *dst, uint32_t n);
+
 #endif

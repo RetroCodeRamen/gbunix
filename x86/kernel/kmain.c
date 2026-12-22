@@ -11,6 +11,7 @@
 #include "ramdisk.h"
 #include "serial.h"
 #include "shell.h"
+#include "syscall.h"
 #include "user_ctx.h"
 #include "user_probe.h"
 #include "vga.h"
@@ -171,6 +172,7 @@ void kernel_main(void)
 
     idt_init();
     both_puts("idt: 256 protected-mode gates loaded\n");
+    both_puts("idt: int 0x80 syscall gate DPL3\n");
 
     pic_init();
     both_puts("pic: remapped IRQ0-15 to 0x20-0x2F\n");
@@ -211,6 +213,9 @@ void kernel_main(void)
 
     /* Bad magic or CRC disables the ramdisk and still reaches the shell. */
     ramdisk_init();
+
+    if (syscall_demo_run() != 0)
+        boot_fail("syscall");
 
     /* Normal path: interactive shell. No debug-exit success code;
      * the QEMU harness terminates the owned emulator after transcript. */

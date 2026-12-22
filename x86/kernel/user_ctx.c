@@ -4,6 +4,7 @@
 #include "paging.h"
 #include "pmm.h"
 #include "serial.h"
+#include "syscall.h"
 #include "user_ctx.h"
 #include "user_probe.h"
 #include "vga.h"
@@ -56,9 +57,9 @@ _Static_assert(sizeof(struct user_proc_rec) <= 64u,
                "process record exceeds 64 static bytes");
 
 /*
- * One 4-slot descriptor table in BSS. Ownership is PID + generation, never
- * a page address. fd 0 stdin console read, fd 1 stdout console write,
- * fd 2 stderr console write, fd 3 closed.
+ * One 8-slot descriptor table in BSS. Ownership is PID + generation, never
+ * a page address. fd 0 stdin, fd 1 stdout, fd 2 stderr, fds 3–7 closed
+ * until a public open. P2f diagnostic I/O still uses integer tokens.
  */
 struct user_fd_table {
     uint32_t generation;
@@ -66,10 +67,13 @@ struct user_fd_table {
     uint8_t installed;
     uint8_t open_count;
     uint8_t kind[USER_FD_SLOTS];
+    uint8_t file_index[USER_FD_SLOTS];
+    uint32_t offset[USER_FD_SLOTS];
+    uint32_t size[USER_FD_SLOTS];
 };
 
-_Static_assert(sizeof(struct user_fd_table) <= 32u,
-               "descriptor table exceeds 32 static bytes");
+_Static_assert(sizeof(struct user_fd_table) <= 96u,
+               "descriptor table exceeds 96 static bytes");
 
 static int ctx_state;
 static uint32_t ctx_code;
@@ -79,6 +83,7 @@ static uint32_t ctx_esp;
 static int ctx_entry_ok;
 static int ctx_stack_ok;
 static volatile int ctx_result;
+static int ctx_exit_status;
 static struct user_proc_rec ident;
 static struct user_fd_table fds;
 static uint8_t fd_ring3_wrote;
@@ -265,12 +270,16 @@ static void fd_close_all(void)
 
 static void fd_install(void)
 {
+    unsigned i;
+
+    memset(&fds, 0, sizeof fds);
     fds.pid = ident.pid;
     fds.generation = ident.generation;
     fds.kind[0] = (uint8_t)USER_FD_STDIN;
     fds.kind[1] = (uint8_t)USER_FD_STDOUT;
     fds.kind[2] = (uint8_t)USER_FD_STDERR;
-    fds.kind[3] = (uint8_t)USER_FD_CLOSED;
+    for (i = 3; i < USER_FD_SLOTS; i++)
+        fds.kind[i] = (uint8_t)USER_FD_CLOSED;
     fds.open_count = 3;
     fds.installed = 1;
     fd_ring3_wrote = 0;
@@ -340,7 +349,7 @@ static void ident_mark_terminal(int result)
         return;
     }
     ident.state = (uint8_t)USER_IDENT_EXITED;
-    ident.exit_status = (int16_t)USER_IDENT_STATUS_OK;
+    ident.exit_status = (int16_t)ctx_exit_status;
 }
 
 int user_ctx_alive(void)
@@ -458,8 +467,139 @@ int user_fd_read(int fd)
         return USER_CTX_ERR;
     if (fds.kind[fd] != USER_FD_STDIN)
         return USER_CTX_ERR;
-    /* Live stdin is EOF. Blocking keyboard input is out of scope. */
+    /* P2f diagnostic stdin remains EOF. Public read(0) is line-buffered. */
     return 0;
+}
+
+int user_ctx_owned_range(uint32_t ptr, uint32_t len)
+{
+    uint32_t last;
+    uint32_t page;
+    uint32_t last_page;
+    uint32_t pte;
+
+    if (ctx_state != CTX_RUNNING || ctx_code == 0 || ctx_stack == 0)
+        return 0;
+    if (ptr < PMM_PAGE_SIZE)
+        return 0;
+    if (len > SYS_IO_MAX)
+        return 0;
+    if (len == 0) {
+        last = ptr;
+    } else {
+        if (ptr > 0xFFFFFFFFu - (len - 1u))
+            return 0;
+        last = ptr + len - 1u;
+    }
+    if (last < ptr || last < PMM_PAGE_SIZE)
+        return 0;
+
+    page = ptr & ~(PMM_PAGE_SIZE - 1u);
+    last_page = last & ~(PMM_PAGE_SIZE - 1u);
+    for (;;) {
+        if (page != ctx_code && page != ctx_stack)
+            return 0;
+        if (paging_probe(page, &pte) == 0 || (pte & PTE_USER) == 0)
+            return 0;
+        if (page == last_page)
+            break;
+        if (page > 0xFFFFFFFFu - PMM_PAGE_SIZE)
+            return 0;
+        page += PMM_PAGE_SIZE;
+    }
+    return 1;
+}
+
+int user_ctx_copy_from_user(uint32_t ptr, void *dst, uint32_t len)
+{
+    if (dst == 0)
+        return USER_CTX_ERR;
+    if (len == 0)
+        return user_ctx_owned_range(ptr, 1u) ? USER_CTX_OK : USER_CTX_ERR;
+    if (!user_ctx_owned_range(ptr, len))
+        return USER_CTX_ERR;
+    memcpy(dst, (const void *)(uintptr_t)ptr, len);
+    return USER_CTX_OK;
+}
+
+int user_ctx_copy_to_user(uint32_t ptr, const void *src, uint32_t len)
+{
+    if (src == 0)
+        return USER_CTX_ERR;
+    if (len == 0)
+        return user_ctx_owned_range(ptr, 1u) ? USER_CTX_OK : USER_CTX_ERR;
+    if (!user_ctx_owned_range(ptr, len))
+        return USER_CTX_ERR;
+    memcpy((void *)(uintptr_t)ptr, src, len);
+    return USER_CTX_OK;
+}
+
+int user_fd_open_file(uint32_t file_index, uint32_t size)
+{
+    unsigned fd;
+
+    if (!fd_owned_live())
+        return USER_CTX_ERR;
+    for (fd = 3; fd < USER_FD_SLOTS; fd++) {
+        if (fds.kind[fd] == USER_FD_CLOSED) {
+            fds.kind[fd] = (uint8_t)USER_FD_FILE;
+            fds.file_index[fd] = (uint8_t)file_index;
+            fds.offset[fd] = 0;
+            fds.size[fd] = size;
+            fds.open_count++;
+            return (int)fd;
+        }
+    }
+    return USER_CTX_ERR;
+}
+
+int user_fd_close(int fd)
+{
+    if (!fd_owned_live())
+        return USER_CTX_ERR;
+    if (fd < 0 || (unsigned)fd >= USER_FD_SLOTS)
+        return USER_CTX_ERR;
+    if (fds.kind[fd] == USER_FD_CLOSED)
+        return USER_CTX_ERR;
+    fds.kind[fd] = (uint8_t)USER_FD_CLOSED;
+    fds.file_index[fd] = 0;
+    fds.offset[fd] = 0;
+    fds.size[fd] = 0;
+    if (fds.open_count > 0)
+        fds.open_count--;
+    return USER_CTX_OK;
+}
+
+int user_fd_file_info(int fd, uint32_t *index_out, uint32_t *offset_out,
+                      uint32_t *size_out)
+{
+    if (!fd_owned_live())
+        return USER_CTX_ERR;
+    if (fd < 0 || (unsigned)fd >= USER_FD_SLOTS)
+        return USER_CTX_ERR;
+    if (fds.kind[fd] != USER_FD_FILE)
+        return USER_CTX_ERR;
+    if (index_out)
+        *index_out = fds.file_index[fd];
+    if (offset_out)
+        *offset_out = fds.offset[fd];
+    if (size_out)
+        *size_out = fds.size[fd];
+    return USER_CTX_OK;
+}
+
+int user_fd_file_advance(int fd, uint32_t n)
+{
+    if (!fd_owned_live())
+        return USER_CTX_ERR;
+    if (fd < 0 || (unsigned)fd >= USER_FD_SLOTS)
+        return USER_CTX_ERR;
+    if (fds.kind[fd] != USER_FD_FILE)
+        return USER_CTX_ERR;
+    if (fds.offset[fd] > fds.size[fd] || n > fds.size[fd] - fds.offset[fd])
+        return USER_CTX_ERR;
+    fds.offset[fd] += n;
+    return USER_CTX_OK;
 }
 
 static int release_owned_page(uint32_t *page)
@@ -533,6 +673,7 @@ int user_ctx_create(void)
     ctx_entry_ok = 0;
     ctx_stack_ok = 0;
     ctx_result = USER_CTX_ERR;
+    ctx_exit_status = USER_IDENT_STATUS_OK;
 
     if (paging_allow_user(ctx_code) != 0 || paging_allow_user(ctx_stack) != 0) {
         paging_revoke_user(ctx_code);
@@ -639,6 +780,32 @@ int user_ctx_on_trap(void)
     return USER_CTX_ERR;
 }
 
+int user_ctx_on_syscall(void)
+{
+    struct isr_frame *f = isr_frame_ptr;
+    int32_t eax = -SYS_ENOSYS;
+    int status = 0;
+    int disp;
+
+    if (ctx_state != CTX_RUNNING)
+        return USER_CTX_ERR;
+    if (f == 0 || f->vector != SYS_VECTOR)
+        return USER_CTX_ERR;
+    if (!frame_ring3_ok(f)) {
+        finish_to_kernel(USER_CTX_ERR);
+        return USER_CTX_ERR;
+    }
+
+    disp = syscall_dispatch(f->eax, f->ebx, f->ecx, f->edx, &eax, &status);
+    if (disp == SYSCALL_EXITED) {
+        ctx_exit_status = status;
+        finish_to_kernel(USER_CTX_EXIT);
+        return USER_CTX_OK;
+    }
+    f->eax = (uint32_t)eax;
+    return 0;
+}
+
 int user_ctx_on_fault(uint32_t vector, uint32_t error)
 {
     struct isr_frame *f = isr_frame_ptr;
@@ -675,7 +842,7 @@ static int retire_after_run(int result)
     return rc;
 }
 
-int user_ctx_run(void)
+static int user_ctx_enter(int public_abi)
 {
     int rc;
 
@@ -685,8 +852,10 @@ int user_ctx_run(void)
         return USER_CTX_ERR;
 
     ctx_result = USER_CTX_ERR;
+    ctx_exit_status = USER_IDENT_STATUS_OK;
     cpu_cli();
-    idt_set_user_gate(USER_PROBE_VECTOR, 1);
+    if (!public_abi)
+        idt_set_user_gate(USER_PROBE_VECTOR, 1);
     ctx_state = CTX_RUNNING;
     ident_mark_running();
     user_probe_enter(ctx_entry, ctx_esp);
@@ -700,6 +869,16 @@ int user_ctx_run(void)
     if (retire_after_run(rc) != 0)
         return USER_CTX_ERR;
     return rc;
+}
+
+int user_ctx_run(void)
+{
+    return user_ctx_enter(0);
+}
+
+int user_ctx_run_public(void)
+{
+    return user_ctx_enter(1);
 }
 
 static void write_stub(uint8_t *page, const uint8_t *bytes, unsigned n)

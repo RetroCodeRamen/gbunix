@@ -1,4 +1,4 @@
-# TanuX PC P0/P1/P2a/P2b/P2c/P2d/P2e/P2f/P3a — confined to x86/. No host libc, no physical disks.
+# TanuX PC P0/P1/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b — confined to x86/. No host libc, no physical disks.
 
 ROOT     := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 BUILD    := $(ROOT)/build
@@ -28,14 +28,15 @@ KERNEL_HDRS := $(ROOT)/kernel/io.h $(ROOT)/kernel/serial.h $(ROOT)/kernel/vga.h 
                $(ROOT)/kernel/pic.h $(ROOT)/kernel/pit.h $(ROOT)/kernel/kbd.h \
                $(ROOT)/kernel/mmap.h $(ROOT)/kernel/pmm.h $(ROOT)/kernel/paging.h \
                $(ROOT)/kernel/user_probe.h $(ROOT)/kernel/user_ctx.h \
-               $(ROOT)/kernel/ramdisk.h $(ROOT)/kernel/shell.h
+               $(ROOT)/kernel/ramdisk.h $(ROOT)/kernel/syscall.h \
+               $(ROOT)/kernel/shell.h
 
 KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/user_probe_asm.o \
                $(BUILD)/kmain.o $(BUILD)/vga.o $(BUILD)/serial.o $(BUILD)/kstring.o \
                $(BUILD)/gdt.o $(BUILD)/idt.o $(BUILD)/pic.o $(BUILD)/pit.o \
                $(BUILD)/kbd.o $(BUILD)/mmap.o $(BUILD)/pmm.o $(BUILD)/paging.o \
                $(BUILD)/user_probe.o $(BUILD)/user_ctx.o $(BUILD)/ramdisk.o \
-               $(BUILD)/shell.o
+               $(BUILD)/syscall.o $(BUILD)/shell.o
 
 STAGE2_SECTORS := 8
 KERNEL_SECTORS := 160
@@ -43,7 +44,7 @@ KERNEL_LBA := 9
 RAMDISK_LBA := 169
 RAMDISK_MAX_BYTES := 262144
 
-.PHONY: all image kernel boot stage2 ramdisk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test clean
+.PHONY: all image kernel boot stage2 ramdisk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test clean
 
 all: image
 
@@ -93,6 +94,9 @@ $(BUILD)/%.o: $(ROOT)/kernel/%.c $(KERNEL_HDRS) | $(BUILD)
 
 # Keep the P2f demo object compact; the kernel load window is now 160 sectors.
 $(BUILD)/user_ctx.o: $(ROOT)/kernel/user_ctx.c $(KERNEL_HDRS) | $(BUILD)
+	$(CC) $(filter-out -O2,$(CFLAGS)) -Os -c $< -o $@
+
+$(BUILD)/syscall.o: $(ROOT)/kernel/syscall.c $(KERNEL_HDRS) | $(BUILD)
 	$(CC) $(filter-out -O2,$(CFLAGS)) -Os -c $< -o $@
 
 $(BUILD)/kernel.elf: $(KERNEL_OBJS) $(ROOT)/kernel/linker.ld
@@ -146,7 +150,10 @@ userfd: image
 ramdisk-test: image
 	sh $(ROOT)/tests/ramdisk.sh
 
-test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test
+syscall-test: image
+	sh $(ROOT)/tests/syscall.sh
+
+test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test
 
 clean:
 	rm -rf $(BUILD)

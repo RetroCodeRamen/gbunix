@@ -5,6 +5,7 @@
 #include "pic.h"
 #include "pit.h"
 #include "serial.h"
+#include "syscall.h"
 #include "user_ctx.h"
 #include "user_probe.h"
 #include "vga.h"
@@ -89,6 +90,8 @@ void idt_init(void)
     breakpoint_seen = 0;
     for (i = 0; i < IDT_COUNT; i++)
         set_gate(i, isr_stub_table[i]);
+    /* Public syscall gate: always DPL 3. Vector 0x30 stays DPL 0 until armed. */
+    idt_set_user_gate(SYS_VECTOR, 1);
 
     idtr.limit = (uint16_t)(sizeof idt - 1);
     idtr.base = (uint32_t)(uintptr_t)idt;
@@ -130,6 +133,16 @@ void isr_dispatch(uint32_t vector, uint32_t error)
         if (user_probe_on_trap() != 0)
             panic_halt("unarmed-user-probe");
         return;
+    }
+
+    if (vector == SYS_VECTOR) {
+        (void)error;
+        if (user_ctx_running()) {
+            if (user_ctx_on_syscall() != 0)
+                panic_halt("user-syscall");
+            return;
+        }
+        panic_halt("unarmed-syscall");
     }
 
     if (vector == 3 && allow_breakpoint) {

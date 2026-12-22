@@ -262,18 +262,106 @@ failed! footer, Start then B → no notice, no file; (e) a malformed
 session ends with System › Exit to shell. Against the HEAD Desk it is
 expected to fail at the first Picture saved assertion.
 
+## Step 6: Files reports Paint saves
+
+Branch `auto-gbc-roadmap-4` (requested as `auto-gbc-roadmap-3`; the
+worktree was on `-4`) from a7e090d. Userspace only: `c_sdk/sdcc/files.c`
+changed. Paint, fileview, edit, Desk, the GBUI/SDK libraries (including
+`gbui_status` and `ui_notice`), kernel, ABI, GBX/GBUFS formats and save
+layout are unchanged.
+
+- Paint opened from Files (preview of a 68-byte GBP1 file, then the
+  Paint button, fileview action 13) was the last desktop launch path
+  with no save feedback. Like edit, Paint exits 0 after both a save and a
+  quit, so Files now handles it like Edit: it fingerprints `chosen` before
+  every fileview/fileops action launch (the `if(!h)` guard is gone),
+  then `if(k)h=1; if(h!=1&&fingerprint()!=stamp)gbui_status=" Saved";`.
+  This adds no branch per app and keeps nonzero `k` out of the `&&`.
+- Edit and Paint show **Saved** on row 16 after status 0 with changed
+  bytes. Quit, cancel, a save of identical bytes and a failed save that is
+  then quit show nothing. Run (h=1) never shows Saved. Copy (h=2) never
+  writes `chosen`: filecopy refuses existing destinations. Nonzero status
+  still shows the `ui_notice`: **Not saved** for 3, **Unable to open**
+  otherwise. Paint exits 0 or 2, never 3. The read is still bounded to
+  255 bytes; GBP1 art is 68.
+- Cost: a 255-byte read before Run and Copy as well (not timed).
+- Compaction that pays for it: `k>=10&&k<=13` (two signed 16-bit
+  comparisons) became `(unsigned int)(k-10)<4`. This also drops the one
+  combined 16-bit condition left in `main`. -1 (spawn failure) and signal
+  statuses stay out of range.
+
+**Size (memory inventory, linked areas).** The first draft (guard
+removed, `h!=1`, no compaction) needed code 3,706, high water 4,074 and
+only 22 bytes free, below the 30-byte floor. Final: Files code 3,690 →
+3,683 bytes, BSS 368 unchanged, linked high water 4,058 → 4,051, so
+**45 bytes** of the 4,096-byte arena remain (38 before). GBX 4,340 →
+4,331, relocations 305 → 304. The new report is
+[memory-desk6-0.7.4.json](benchmarks/memory-desk6-0.7.4.json); desk5 is
+now a baseline. Comparing the 65 per-executable sha256 values, only
+`files` differs from desk5 (`386249d2…` → `d0c7890d…`). The memory
+inventory reported `committed match` and `manifest match` both true.
+`dist/ROM-MANIFEST.json` (build.py) and the `files` row of
+[PROGRAM-CATALOG](PROGRAM-CATALOG.md) now say 4,331.
+
+**No failed-save case for an existing picture.** Paint saves through
+`gb_replace_if` (A6 bounded replacement). For 48–224 bytes this reuses
+the old head block ([DURABILITY](DURABILITY.md), step 3), and
+`tests/test_replace.py` replaces a chained file on a full pool. So
+overwriting a 68-byte pic.gfx needs no free block, and "every block
+allocated" cannot make it fail. The test records this rather than faking
+a Save failed case. With every block allocated it asserts that the save
+succeeds (no "Save failed!" footer), that Files shows Saved and that the
+file holds the new pixel. Desk's step 5 case (d) still covers the
+footer, because there paint.gfx is absent and creating it needs a block.
+
+**Evidence actually run in this step:** factory rebuild (twice: draft,
+then compacted), `build.py`, memory inventory, `verify_reference`
+(PASS: 106 direct slots, 64 compiled/cataloged executables, ABI 6) and
+`test_memory_inventory` (33 ran, OK; its two SDCC-backed cases skipped,
+"SDCC unavailable").
+
+**Not run in this step** (this session could run only the five commands
+above: no PyBoy tests, git or other tools):
+- `tests/test_files_paint_pyboy.py` (new, both SRAM profiles, registered
+  in the `gbui` and `full` profiles). It seeds a blank 68-byte GBP1
+  `/home/pic.gfx` and `note.txt` = `abc`. Session 1: (a) preview shows
+  GBP1 icon and Paint; ink (7, 7), Start then A → Saved on row 16 at
+  /home; Refresh clears it; (b) ink (8, 7), Start then B → nothing;
+  (c) Start then A without change → nothing; (e) Edit note.txt → Saved;
+  Close → Desk → System › Exit to shell; pic.gfx is the 68-byte GBP1
+  image with only (7, 7) inked, and note.txt is `aabc`. Session 2: (d) as
+  described above.
+- Its failure against the HEAD Files rebuilt byte-identical in a
+  git-archive scratch copy. It is expected at the first Saved assertion
+  after Paint in (a), because HEAD stamps only for Edit.
+- Regressions: test_files_save_pyboy, test_desk_controls_pyboy,
+  test_desk_paint_pyboy, test_desk_notes_pyboy, test_desk_edit_pyboy,
+  test_gui_pyboy and the quick and gbui tiers. So the unrun evidence for
+  steps 3–5 is **still open**, not closed.
+- `docs/RESOURCE-REPORT.json` was not regenerated (`tools.resource_report`
+  was not an allowed command). Its rows are still stale: files 4,321 /
+  4,056 / 292 relocations against the real 4,331 / 4,051 / 304, and desk
+  4,389 / 4,011 / 205 against 4,420 / 4,041 / 207. The ROM offsets of
+  later entries are probably stale too.
+
 ## Remaining, in order
 
-0. **Paint outcome (step 5).** Run the new focused test on both
-   profiles, its HEAD-Desk failure check and the listed regressions;
-   regenerate `docs/RESOURCE-REPORT.json`.
-1. **Controls contract.** Rule set written and audited (step 4). Run the
-   new focused test on both profiles. The editor's controls are a
-   recorded exception until the owner decides whether it follows GBUI.
-2. **Save feedback in Files.** Implemented in source (step 3 above).
-   Still to do: build it, measure it and run the focused tests on both
-   profiles.
-3. **Bank budget.** Arena tails after step 5: Files 38, Desk 55, edit
+0. **Run the open evidence for steps 3–6, serially with
+   OPENBLAS_NUM_THREADS=1.** Run test_files_paint_pyboy and
+   test_desk_paint_pyboy on both profiles, each with its failure check
+   against the HEAD binary (Files at a7e090d, Desk at b058c54) rebuilt
+   in a git-archive scratch copy. Then run test_files_save_pyboy,
+   test_desk_controls_pyboy, test_desk_notes_pyboy, test_desk_edit_pyboy,
+   test_gui_pyboy and the quick and gbui tiers. Record each result here,
+   and regenerate `docs/RESOURCE-REPORT.json` with `tools.resource_report`.
+1. **Controls contract.** Rule set written and audited (step 4). Its
+   test is part of item 0. The editor's controls are a recorded exception
+   until the owner decides whether it follows GBUI.
+2. **Save feedback in Files.** Built and measured: Edit in step 3, Paint
+   in step 6. Every desktop launch path that saves now reports it. Its
+   tests (test_files_save_pyboy, test_files_paint_pyboy) are part of
+   item 0.
+3. **Bank budget.** Arena tails after step 6: Files 45, Desk 55, edit
    445 bytes. Further Desk or Files UI
    needs compaction or GBX6 segments.
 4. **Qualification.** Run the full suite and a clean factory rebuild once

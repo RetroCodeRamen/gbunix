@@ -164,6 +164,14 @@ that pixel; a changed picture quit with Start then B and an unchanged
 save each show nothing; with every block allocated the Save failed
 footer appears, Start then B quits, no notice and no file; a malformed
 68-byte paint.gfx makes Paint exit 2 and Desk say Picture not saved.
+Run tests.test_files_paint_pyboy for Paint launched from Files on both
+profiles: a seeded 68-byte GBP1 /home/pic.gfx previews as GBP1 icon with
+a Paint button; one ink pixel and Start then A bring Files back at /home
+with Saved on row 16 (Refresh clears it); a changed picture quit with
+Start then B and an unchanged save show nothing; Edit of note.txt in the
+same session still shows Saved. With every block allocated the overwrite
+still saves (bounded replacement reuses the old block), so there is no
+Save failed case for an existing file; the test asserts that it saves.
 Run existing
 tests.test_gui_pyboy for the original native browser workflows and
 independent picker. The expanded tests.test_overlay_lifecycle exercises

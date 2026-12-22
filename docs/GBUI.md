@@ -88,11 +88,19 @@ and a configurable association registry are follow-on toolkit work.
 From Desk choose Places -> Home, or G-Shell 'files /home'. Open selects
 a directory or previews a file; Tools (bottom left) acts on the selected
 item or on the displayed folder when nothing is selected. File tools
-offers New file/New folder on directories; Rename (same parent), Delete
-(empty directories only) and Copy (files) according to the path/type.
+offers New file/New folder/New picture on writable directories; Rename
+(same parent), Delete (empty directories only) and Copy (files)
+according to the path/type. New picture (row 15) creates a blank
+68-byte GBP1 icon ("GBP1" + 64 bytes of 0xFF, the blank Paint starts
+from) under the typed name, so it previews as a GBP1 icon with the
+Paint button. The Folder/File type label is on row 16.
 Text uses the on-screen keyboard; Start submits, B+Start cancels.
 Delete is explicitly confirmed; outside clicks are ignored. Folder
-creation and empty files use native mkdir and compare-and-replace.
+creation uses native mkdir; empty files and new pictures use
+compare-and-replace with GB_ABSENT, so an existing name is refused
+(Failed / Operation refused). A new picture is not inline (more than
+47 bytes) and needs one free data block; with none free it fails and
+creates no entry.
 The file helper re-resolves the named entry and checks its current
 identity/type before destructive use, but record IDs are not permanent
 generation handles. The kernel still makes all final namespace checks.
@@ -117,7 +125,10 @@ prefix offers Edit (editor validates full text); writable 68-byte GBP1
 icon offers Paint (Paint validates full image and conditionally saves
 at that exact path). Binary/virtual/read-only targets disable edit
 actions. The standalone Paint command defaults to /home/paint.gfx
-but accepts an absolute artwork path. No dynamic associations yet.
+but accepts an absolute artwork path. No dynamic associations yet:
+File tools › New picture only writes a blank GBP1 icon, which then
+matches the fixed GBP1 rule above. It does not register a file type,
+an extension or a handler (the name need not end in .gfx).
 
 Files runs as a group leader and reaps fileview/fileops before spawning
 editor/Paint/copier/selected app. G-Shell -> Desk -> Files -> helper

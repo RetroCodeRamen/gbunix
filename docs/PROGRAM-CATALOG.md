@@ -23,7 +23,7 @@ All 64 GBX files are provided at /usr/bin through GBUFS; writable shadows take p
 | desk | Panel desktop and shared input mouse | 4,420 | 1 | Group leader |
 | files | Native graphical file browser and picker; confirms changed Edit and Paint saves (Saved status line) | 4,331 | 1 | Group leader |
 | fileview | Native bounded file preview and action dialog (Files helper) | 2,579 | 1 | Compact |
-| fileops | Native GBUI file-management helper | 4,103 | 1 | Compact |
+| fileops | Native GBUI file-management helper; New picture creates a blank GBP1 icon | 4,228 | 1 | Compact |
 | filecopy | Staged non-overwriting graphical copy | 3,014 | 1 | Compact |
 | guidemo | Independent GBUI window/menu/modal/text example | 2,376 | 1 | Compact |
 | edit | Text editor | 4,033 | 1 | Compact |

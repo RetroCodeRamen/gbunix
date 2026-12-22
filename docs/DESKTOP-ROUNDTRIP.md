@@ -344,16 +344,162 @@ above: no PyBoy tests, git or other tools):
   4,389 / 4,011 / 205 against 4,420 / 4,041 / 207. The ROM offsets of
   later entries are probably stale too.
 
+## Step 7: Files › Tools › New picture
+
+Branch `auto-gbc-roadmap-5` (requested as `auto-gbc-roadmap-4`; the
+worktree was on `-5`) from 31e9443. Userspace only: `c_sdk/sdcc/fileops.c`
+changed. files.c, fileview, Paint, edit, Desk, filecopy, the GBUI/SDK
+libraries (gbui_menu, gbui_prompt, gbui_dialog, gbui_status), kernel,
+ABI, GBX/GBUFS formats and save layout are unchanged.
+
+- Before this step the desktop could open and save existing GBP1 art
+  (step 6) but could not create a picture. New file makes an empty file,
+  which previews as text, so Desk's fixed /home/paint.gfx was the only
+  picture. File tools now has a sixth action, **New picture**
+  (`{15,2,16,6,1,"  New picture"}`). Rows 5–13 and action numbers 1–5 are
+  unchanged, and the Folder/File label moved from row 15 to row 16.
+  Rows 1, 3 and 17 are unchanged.
+- Enabled exactly like New file and New folder (`w&&directory`, in the
+  same chained assignment): a writable folder with nothing selected. It
+  is disabled when a file is selected, under /rom, and on the devices.
+- It reuses the "Name (11 max)" prompt, `valid_name`, the `original_id`
+  re-check and `create()`. `create(a)` now takes the action number:
+  `a==2` calls mkdir. Otherwise it calls
+  `gb_replace_if(dest,blank,sizes[a>>2],0,GB_ABSENT)`: length 0 for New
+  file (a=1) and 68 for New picture (a=6). `blank` is a static const
+  `"GBP1"` + 64 × 0xFF (the bytes Paint's `load()` uses; the literal's
+  NUL is never written). Only the length comes from the table: New file
+  passes the (valid) blank pointer with length 0 instead of `""`, which
+  still requests an empty file. This was not checked against the kernel
+  replace code or run in PyBoy here; test_gbui_pyboy's New file case
+  (`renamed == b''`) covers it. The Done/Saved and
+  Failed/Operation refused dialogs and the return-0-on-success relist are
+  unchanged. Copy is still a==5 (status 12), Delete a==4. No combined
+  16-bit condition was added.
+- Not a dynamic association: the new file simply matches the fixed
+  68-byte GBP1 rule in fileview (see [GBUI](GBUI.md)).
+- A new picture is 68 bytes, more than the 47-byte inline limit, so
+  unlike New file it needs one free data block. With every block
+  allocated, gb_replace_if refuses and Failed appears. Test case (e)
+  checks this; nothing was faked.
+
+- Gate fix (attempt 2): after the name prompt returns, fileops now calls
+  `gb_clear();gb_refresh();` before `ui_start()`. gbui_prompt clears the
+  text console *before* it draws, but not after, so "Name (11 max)" from
+  an earlier prompt stayed in the 0x9800 text map under the GUI. That
+  stale text failed the gate (attempt 1) in case (d): `NAME not in
+  tiles(g)` at test line 212, which runs after the case (c) cancelled
+  prompt, in the first (128k) session. Cases (a)–(c) had already passed
+  there. The test itself is unchanged.
+
+**Size (memory inventory, linked areas).** fileops code 3,352 → 3,464
+bytes (3,458 before the gate fix), initialized data 35 → 42 (the sixth
+7-byte `actions[]` entry; its initializer shadow is 35 → 42 too), BSS
+(`_DATA`) 236 unchanged. Loaded high water 3,623 → **3,742** of the
+4,096-byte arena (3,736 before the gate fix), so 354 bytes free (473
+before; budget ≤ 3,760, met with 18 to spare). The `linked_high_water_bytes`
+field, which also counts the dead initializer shadow, is 3,658 → 3,784.
+GBX 4,103 → 4,228 bytes, relocations 222 → 225. The blank is in
+`_CODE`, not BSS. A first build declared `blank[68]` from a 69-byte
+literal (SDCC warning 147, GBX 4,221); the final unsized array costs one
+byte and builds without that warning. No compaction was needed.
+
+The new report is [memory-desk7-0.7.4.json](benchmarks/memory-desk7-0.7.4.json);
+desk6 is now a baseline. Comparing the 65 per-executable sha256 values,
+only `fileops` differs from desk6 (`e6eb24a4…` → `e1882955…`; it was `88a5c4de…` before the gate fix). The memory
+inventory reported `committed match` and `manifest match` both true.
+The only residency scenario that lists fileops, `desktop` (gsh, desk,
+files, fileview, fileops), still admits all 5 programs at every
+granularity and policy:
+
+| Policy | free_bytes before → after | largest_hole before → after |
+|---|---|---|
+| g16 first / best | 2,000 → 1,888 | 1,456 → 1,456 |
+| g64 first / best | 1,856 → 1,728 | 1,408 → 1,408 |
+| g256 first / best | 1,536 → 1,536 | 1,280 → 1,280 |
+
+The report's `sdk_proc_max_or_fixed_5_arrays` grep now also lists
+`c_sdk/sdcc/fileops.c:34`. This is a false positive: `actions[5]` is
+the sixth menu entry, not a process-slot array.
+
+`dist/ROM-MANIFEST.json` (build.py) and the `fileops` row of
+[PROGRAM-CATALOG](PROGRAM-CATALOG.md) now say 4,228.
+
+**Test.** `tests/test_files_newpic_pyboy.py` is new. It runs on both SRAM
+profiles and is registered in the `gbui` and `full` profiles.
+Session 1 covers: (a) Files at /home with nothing selected › Tools: row 15
+is the enabled New picture, row 16 is Folder. New picture › cat.gfx ›
+Done/Saved › OK › cat.gfx is listed › Open shows GBP1 icon and Paint ›
+Paint › ink (7, 7) › Start then A › Files at /home with Saved on row 16.
+(b) The duplicate cat.gfx shows Failed/Operation refused › OK › File tools
+› Close. (c) B+Start at the prompt returns to File tools.
+(d) With cat.gfx selected, row 15 is disabled (palette 0) and clicking it
+does nothing; under /rom/boot it is disabled too. Then Exit to shell; cat.gfx
+must be the 68-byte GBP1 image with only (7, 7) inked, and /home must have
+no other new entries. Session 2 is (e): with every block allocated,
+full.gfx shows Failed and no entry exists after Exit.
+Against the HEAD fileops, the first failing check is expected to be the
+row 15 label assertion just before the first New picture prompt wait,
+because HEAD draws " Folder" on row 15 and has no sixth item. If that
+assertion were removed, the failure would be at the prompt wait.
+
+**Evidence actually run in this step:** factory rebuild (twice: the
+`blank[68]` draft, then final), `build.py`, memory inventory,
+`verify_reference` (PASS: 106 direct slots, gate at 313E with 2
+extended IDs, 64 compiled/cataloged executables, ABI 6) and
+`test_memory_inventory` (33 ran, OK; its two SDCC-backed cases skipped,
+"SDCC unavailable").
+
+**Not run in this step.** This session could run only those five
+commands: no PyBoy tests, no git, no `tools.resource_report`.
+- `tests/test_files_newpic_pyboy.py` itself, and its failure against the
+  HEAD fileops rebuilt byte-identical in a git-archive scratch copy.
+- Regressions: test_gbui_pyboy (File tools rows 5–13, readonly palettes,
+  New file/New folder/Rename/Delete/Copy), test_desk_controls_pyboy
+  (File tools B and Close), test_files_paint_pyboy,
+  test_files_save_pyboy, test_desk_paint_pyboy, test_desk_notes_pyboy,
+  test_desk_edit_pyboy, test_gui_pyboy, and the quick and gbui tiers.
+  The open evidence for steps 3–6 therefore **stays open**: no result
+  could be recorded for any of them.
+- `docs/RESOURCE-REPORT.json` was not regenerated. Its desk and files
+  rows stay stale (step 6), and its fileops row is now stale as well:
+  4,103 against the real 4,228.
+
+**Independent gate, attempt 1 (coordinator, before the gate fix; fileops
+4,222).** factory rebuild, build.py and memory inventory: exit 0. Quick
+tier: verify_reference, test_abi_gate, test_state, test_compact PASS
+(4/4). gbui tier: 14 of 15 PASS: test_gbui_pyboy, test_gbui_copy_fail_pyboy,
+test_gui_pyboy, test_graphics, test_graphics_pyboy, test_input_events,
+test_input_events_pyboy, test_editor_pyboy, test_desk_edit_pyboy,
+test_desk_notes_pyboy, test_files_save_pyboy, test_desk_controls_pyboy,
+test_desk_paint_pyboy, test_files_paint_pyboy. test_files_newpic_pyboy
+FAILED at line 212 (stale prompt text, fixed above). These results were
+for the 4,222 binary. The gate fix changed only fileops, so they still
+need a rerun against 4,228.
+
+**Evidence run after the gate fix (this session):** factory rebuild,
+`build.py`, memory inventory (`committed match` and `manifest match`
+true), `test_memory_inventory` (33 ran, OK, 2 SDCC cases skipped), and
+`verify_reference`. The first verify_reference run failed (catalog still
+said 4,222). After the catalog row was corrected it PASSED (106 direct
+slots, gate at 313E, 2 extended IDs, 64 executables, ABI 6). No PyBoy
+test was run in this session, including test_files_newpic_pyboy, so case
+(d) passing is not yet shown, and neither is the HEAD failure check.
+`docs/RESOURCE-REPORT.json` is still not regenerated.
+
 ## Remaining, in order
 
-0. **Run the open evidence for steps 3–6, serially with
-   OPENBLAS_NUM_THREADS=1.** Run test_files_paint_pyboy and
-   test_desk_paint_pyboy on both profiles, each with its failure check
-   against the HEAD binary (Files at a7e090d, Desk at b058c54) rebuilt
-   in a git-archive scratch copy. Then run test_files_save_pyboy,
+0. **Run the open evidence for steps 3–7, serially with
+   OPENBLAS_NUM_THREADS=1.** Run test_files_newpic_pyboy,
+   test_files_paint_pyboy and test_desk_paint_pyboy on both profiles,
+   each with its failure check against the HEAD binary (fileops at
+   31e9443, Files at a7e090d, Desk at b058c54) rebuilt in a git-archive
+   scratch copy. Then run test_gbui_pyboy, test_files_save_pyboy,
    test_desk_controls_pyboy, test_desk_notes_pyboy, test_desk_edit_pyboy,
-   test_gui_pyboy and the quick and gbui tiers. Record each result here,
-   and regenerate `docs/RESOURCE-REPORT.json` with `tools.resource_report`.
+   test_gui_pyboy, the quick and gbui tiers, test_memory_inventory and
+   verify_reference. Record each result here, and regenerate
+   `docs/RESOURCE-REPORT.json` with `tools.resource_report` (desk, files
+   and fileops rows are stale).
 1. **Controls contract.** Rule set written and audited (step 4). Its
    test is part of item 0. The editor's controls are a recorded exception
    until the owner decides whether it follows GBUI.
@@ -361,9 +507,11 @@ above: no PyBoy tests, git or other tools):
    in step 6. Every desktop launch path that saves now reports it. Its
    tests (test_files_save_pyboy, test_files_paint_pyboy) are part of
    item 0.
-3. **Bank budget.** Arena tails after step 6: Files 45, Desk 55, edit
-   445 bytes. Further Desk or Files UI
+3. **Bank budget.** Arena tails after step 7: Files 45, Desk 55,
+   fileops 354, edit 445 bytes. Further Desk or Files UI
    needs compaction or GBX6 segments.
+3a. **Creating pictures.** Built and measured in step 7 (File tools ›
+   New picture). Its test is part of item 0.
 4. **Qualification.** Run the full suite and a clean factory rebuild once
    for the candidate, then physical CGB checks of this path by the owner.
 

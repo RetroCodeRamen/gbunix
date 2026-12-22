@@ -129,8 +129,8 @@ def run_line(line):
 
 try:
     run_line("version")
-    if not wait("TanuX PC P3f", 4.0):
-        raise SystemExit("missing P3f version after public syscall demo")
+    if not wait("TanuX PC P3h", 4.0):
+        raise SystemExit("missing P3h version after public syscall demo")
     run_line("help")
     if not wait("commands: help echo clear mem uptime version", 4.0):
         raise SystemExit("shell continuity help failed")
@@ -179,7 +179,7 @@ need "syscall: efault"
 need "syscall: exit status 7"
 need "syscall: ok (public int 0x80 ABI v0)"
 need "shell: ready"
-need "TanuX PC P3f"
+need "TanuX PC P3h"
 need "commands: help echo clear mem uptime version"
 
 if grep -F -q "SMOKE:FAIL" "$SERIAL"; then

@@ -30,7 +30,7 @@ KERNEL_HDRS := $(ROOT)/kernel/io.h $(ROOT)/kernel/serial.h $(ROOT)/kernel/vga.h 
                $(ROOT)/kernel/user_probe.h $(ROOT)/kernel/user_ctx.h \
                $(ROOT)/kernel/ramdisk.h $(ROOT)/kernel/syscall.h \
                $(ROOT)/kernel/loader.h $(ROOT)/kernel/gshsvc.h \
-               $(ROOT)/kernel/shell.h
+               $(ROOT)/kernel/ns.h $(ROOT)/kernel/shell.h
 
 KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/user_probe_asm.o \
                $(BUILD)/kmain.o $(BUILD)/vga.o $(BUILD)/serial.o $(BUILD)/kstring.o \
@@ -38,7 +38,7 @@ KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/user_probe_asm.o \
                $(BUILD)/kbd.o $(BUILD)/mmap.o $(BUILD)/pmm.o $(BUILD)/paging.o \
                $(BUILD)/user_probe.o $(BUILD)/user_ctx.o $(BUILD)/ramdisk.o \
                $(BUILD)/syscall.o $(BUILD)/loader.o $(BUILD)/gshsvc.o \
-               $(BUILD)/shell.o
+               $(BUILD)/ns.o $(BUILD)/shell.o
 
 STAGE2_SECTORS := 8
 KERNEL_SECTORS := 160
@@ -69,7 +69,7 @@ CSDK_ECHO    := $(CSDK)/sdcc/echo.c
 CSDK_CAT     := $(CSDK)/sdcc/cat.c
 CSDK_GSH     := $(CSDK)/sdcc/gsh.c
 
-.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test clean
+.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test clean
 
 all: image
 
@@ -144,6 +144,9 @@ $(BUILD)/loader.o: $(ROOT)/kernel/loader.c $(KERNEL_HDRS) | $(BUILD)
 	$(CC) $(filter-out -O2,$(CFLAGS)) -Os -c $< -o $@
 
 $(BUILD)/gshsvc.o: $(ROOT)/kernel/gshsvc.c $(KERNEL_HDRS) | $(BUILD)
+	$(CC) $(filter-out -O2,$(CFLAGS)) -Os -c $< -o $@
+
+$(BUILD)/ns.o: $(ROOT)/kernel/ns.c $(KERNEL_HDRS) | $(BUILD)
 	$(CC) $(filter-out -O2,$(CFLAGS)) -Os -c $< -o $@
 
 $(BUILD)/user_crt0.o: $(ROOT)/user/crt0.S | $(BUILD)
@@ -390,7 +393,10 @@ gsh-test: image
 splash-test: image
 	sh $(ROOT)/tests/splash.sh
 
-test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test
+dirs-test: image
+	sh $(ROOT)/tests/dirs.sh
+
+test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test
 
 clean:
 	rm -rf $(BUILD)

@@ -47,9 +47,9 @@ This slice still enters ring 3 with IF clear, matching P2c–P2f.
 | 14 | `console_session` | enable | — | — | 0 |
 | 15 | `console_reset` | — | — | — | 0 |
 | 16 | `console_readline` | buf | title | flags | Line length |
-| 17 | `console_pwd` | — | — | — | 0 after printing `/` |
-| 18 | `console_list` | path | — | — | 0 after listing |
-| 19 | `chdir` | path | — | — | 0 for `/` or `.` |
+| 17 | `console_pwd` | — | — | — | 0 after printing the live CWD |
+| 18 | `console_list` | path | — | — | 0 after listing that path |
+| 19 | `chdir` | path | — | — | 0 for a synthesized directory |
 | 20 | `mkdir` | path | — | — | `-EROFS` |
 | 21 | `unlink` | path | — | — | `-EROFS` |
 | 22 | `rmdir` | path | — | — | `-EROFS` |
@@ -58,10 +58,14 @@ This slice still enters ring 3 with IF clear, matching P2c–P2f.
 | 25 | `init_switch` | mode | path | — | `-EPERM` |
 | 26 | `swap_policy` | on | — | — | Previous mode, always 0 |
 
-`open` is read-only. It accepts a ramdisk basename such as `motd.txt`
-or a slash path whose last component is that basename. There is no
-create flag and no writable open. Missing names return `-ENOENT`.
-The only successful `chdir` targets are `/` and `.`.
+`open` is read-only. It resolves a path against the live CWD or as an
+absolute path in the synthesized namespace. `motd.txt` opens from
+`/`, `/motd.txt` always opens, `motd.txt` from `/home` fails, and
+`/usr/bin/chello` opens while `/usr/local/bin/chello` does not.
+There is no create flag and no writable open. Missing names return
+`-ENOENT`. `chdir` accepts `/`, `.`, `..`, and the synthesized
+directories. A missing path, a file used as a directory, and a path
+longer than 37 characters fail and leave CWD unchanged.
 
 `proc_info` currently returns parent, generation, and status for any
 held PID. Unchanged G-Shell enumerates jobs by walking every held PID
@@ -208,8 +212,8 @@ sources. See [SDK-X86.md](SDK-X86.md).
 
 ## What this ABI does not yet provide
 
-- No `seek`, writable files, or directories other than the packed
-  ramdisk listing.
+- No `seek`, writable files, `dir_next`, or a writable overlay.
+  P3h synthesizes a read-only directory view; see [NS.md](NS.md).
 - No private address space per process or preemptive scheduler.
   P3e maps one loaded image at a time. P3f runs G-Shell on that
   same table and falls back to the kernel shell when G-Shell exits.
@@ -218,8 +222,10 @@ sources. See [SDK-X86.md](SDK-X86.md).
 - Loaded images are linked at a fixed base; there is no relocation.
 - SM83 GBX files are rejected, not interpreted.
 
-`spawn` copies the path, resolves the ramdisk basename, and returns a
-child PID. Overlong paths or argv strings are rejected, not truncated.
+`spawn` copies the path, resolves `/usr/bin/NAME`, an explicit
+`/NAME`, a packed basename, or a CWD-relative packed name, and
+returns a child PID. The child inherits the parent CWD. Overlong
+paths or argv strings are rejected, not truncated.
 `wait` runs a ready child to completion on that child's trap stack and
 returns its status. A faulting child returns 255. See
 [PROCESS.md](PROCESS.md).

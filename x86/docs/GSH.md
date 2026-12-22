@@ -47,12 +47,12 @@ G-Shell talks to a text console, not the GBC 20×18 tile UI.
 | `gb_console_session` | Records that a root console session is active |
 | `gb_console_readline` | Prints `TITLE> `, reads at most 37 characters, returns the length |
 | `gb_console_reset` | Clears VGA and writes a serial newline |
-| `gb_console_pwd` | Prints `/` |
-| `gb_console_list` | Lists ramdisk names and sizes |
-| `gb_raw_open` / `read` / `close` | Read-only ramdisk files; last path component is the ramdisk basename |
-| `gb_raw_resolve` | Walks `readdir` and matches a basename or the full path |
-| `spawn` / `spawn_fg` / `waitpid` | P3e process table; `/usr/bin/NAME` resolves to ramdisk `NAME` |
-| `chdir("/")` or `.` | Succeeds; `/home` and other names fail |
+| `gb_console_pwd` | Prints the live CWD; default G-Shell CWD is `/` |
+| `gb_console_list` | Lists the live CWD or the given synthesized path |
+| `gb_raw_open` / `read` / `close` | Path-accurate read-only files against the live CWD |
+| `gb_raw_resolve` | Opens then closes the path; `/usr/local/bin/NAME` misses |
+| `spawn` / `spawn_fg` / `waitpid` | P3e process table; child inherits parent CWD |
+| `chdir` | `/`, `.`, `..`, and synthesized directories |
 | `rename`, `unlink`, `rmdir`, `mkdir`, `restore` | Print `fs: read-only filesystem (...)` and return an error |
 | `gb_init_switch` | Returns failure; G-Shell then prints `Restart denied` |
 | `proc_swap_policy` | Always reports automatic backing off |
@@ -98,15 +98,15 @@ typed command and the `> /echo child-echo` reprint do not produce.
 saved log after QEMU stops.
 
 Retained kernel-shell tests first leave G-Shell with `exit`, then run
-their original commands. `version` may report `TanuX PC P3f`.
+their original commands. `version` may report `TanuX PC P3h`.
 
 Independent coordinator measurement is still required before RESULTS.md
 may record P3f PASS.
 
 ## Limitations
 
-- Read-only packed ramdisk; no directories other than the flat listing
-- No `/home`, no writable overlay, no GBC history or color restore
+- Read-only packed ramdisk with a synthesized directory view; see [NS.md](NS.md)
+- `/home` exists and is empty; no writable overlay, no GBC history or color restore
 - Wait-driven children; `cmd &` can spawn a ready child but there is no
   concurrent mapped address space
 - `jobs` / `wait` / `proc_kill_gen` exist for G-Shell shutdown, not as a

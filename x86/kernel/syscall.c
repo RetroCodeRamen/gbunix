@@ -1,6 +1,7 @@
 #include "cpu.h"
 #include "gshsvc.h"
 #include "kbd.h"
+#include "ns.h"
 #include "pmm.h"
 #include "ramdisk.h"
 #include "serial.h"
@@ -57,60 +58,6 @@ static void both_putu32(uint32_t value)
 static int32_t err(int code)
 {
     return -(int32_t)code;
-}
-
-static int names_eq(const char *a, const char *b)
-{
-    while (*a && *b) {
-        if (*a != *b)
-            return 0;
-        a++;
-        b++;
-    }
-    return *a == 0 && *b == 0;
-}
-
-static const char *basename_of(const char *path)
-{
-    const char *base = path;
-
-    if (path == 0)
-        return 0;
-    while (*path) {
-        if (*path == '/')
-            base = path + 1;
-        path++;
-    }
-    return base;
-}
-
-static int ramdisk_find_name(const char *name, uint32_t *index_out,
-                             uint32_t *size_out)
-{
-    uint32_t i;
-    uint32_t n;
-    char tmp[16];
-    uint32_t size;
-    const char *base;
-
-    if (!ramdisk_ready() || name == 0)
-        return -1;
-    base = basename_of(name);
-    if (base == 0 || base[0] == 0)
-        return -1;
-    n = ramdisk_file_count();
-    for (i = 0; i < n; i++) {
-        if (ramdisk_stat(i, tmp, sizeof tmp, &size) != 0)
-            continue;
-        if (names_eq(tmp, base) || names_eq(tmp, name)) {
-            if (index_out)
-                *index_out = i;
-            if (size_out)
-                *size_out = size;
-            return 0;
-        }
-    }
-    return -1;
 }
 
 static int copy_path(uint32_t uptr, char *out)
@@ -500,8 +447,9 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
             rc = err(SYS_ENOENT);
             break;
         }
-        if (ramdisk_find_name(path, &index, &size) != 0) {
-            rc = err(SYS_ENOENT);
+        prc = ns_open(user_cwd(), path, &index, &size);
+        if (prc != 0) {
+            rc = err(prc);
             break;
         }
         fd = user_fd_open_file(index, size);

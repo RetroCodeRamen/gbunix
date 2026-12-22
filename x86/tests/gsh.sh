@@ -88,7 +88,7 @@ need "gsh: exit status 0"
 need "gsh: fallback to kernel shell"
 need "shell: ready"
 need "tanux> "
-need "TanuX PC P3f"
+need "TanuX PC P3h"
 
 # Command results must come from text after each G-Shell reprint.
 # Boot already prints motd.txt, and readline echoes typed commands, so

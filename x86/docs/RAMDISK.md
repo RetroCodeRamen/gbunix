@@ -129,6 +129,9 @@ may record P3a PASS.
 - P3e also packs `spawn`, `nest`, and `orphan` for the spawn/wait regression
 - P3f also packs SDK-built `gsh` from unchanged `c_sdk/sdcc/gsh.c`
 - Boot runs G-Shell when `gsh` is present; the kernel shell remains the fallback console
+- P3h synthesizes a read-only directory view and per-process CWD over
+  this packed image; kernel-shell `ls`/`cat` stay a flat packed-file view.
+  See [NS.md](NS.md)
 - Conventional load occupies `0x00040000` and assumes the kernel image,
   BSS, and stack stay below that address
 - Floppy INT 13h only; no hard-disk driver

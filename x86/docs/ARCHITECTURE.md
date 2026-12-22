@@ -1,4 +1,4 @@
-# TanuX PC architecture — P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g foundation
+# TanuX PC architecture — P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h foundation
 
 Native 32-bit i386 kernel, independently BIOS-bootable, implemented in
 freestanding C and x86 assembly. This layer is deliberately independent of
@@ -28,8 +28,10 @@ single P2e identity with a four-slot process table and adds public
 `getpid`, `spawn`, and `wait`. P3f builds unchanged G-Shell for i386
 and runs it as PID 2, with the kernel shell retained as fallback.
 P3g shows a real-mode TanuX boot splash before kernel diagnostics.
-Measured P1d/P2a/P2b results are in RESULTS.md; P2c, P2d, P2e, P2f,
-P3a, P3b, P3c, P3d, P3e, P3f and P3g await coordinator qualification.
+P3h synthesizes a read-only directory namespace and per-process CWD
+over the packed ramdisk. Measured P1d/P2a/P2b results are in
+RESULTS.md; P2c, P2d, P2e, P2f, P3a, P3b, P3c, P3d, P3e, P3f, P3g
+and P3h await coordinator qualification.
 
 ## What exists now
 
@@ -155,7 +157,7 @@ EFLAGS only).
 reports whether the validated E820 map is available, the live free-page
 count from the allocator, and paging status (on/off, table count, overhead).
 `uptime` prints `pit_ticks()` and documents uint32 wrap at 100 Hz. `version`
-prints `TanuX PC P3f`. `help` still prints the retained
+prints `TanuX PC P3h`. `help` still prints the retained
 `commands: help echo clear mem uptime version` line. `ls` prints ramdisk
 names and sizes. `cat NAME` prints at most 1024 bytes. `run NAME [ARGS]`
 loads an i386 GBX image from the ramdisk. Line editing supports Backspace, a 72-byte buffer
@@ -411,9 +413,10 @@ and runs it as PID 2 after diagnostics.
 
 - Console session, readline, reset, pwd, and list are public `int 0x80`
   calls. The prompt is `G-Shell  /usr/bin> `.
-- `ls` lists ramdisk names. `cat motd.txt` uses raw open/read/close.
-- Bare commands search `/usr/local/bin` then `/usr/bin`; spawn uses the
-  ramdisk basename.
+- Default G-Shell CWD is `/`. `ls` lists that directory; `cat motd.txt`
+  uses path-accurate open/read/close.
+- Bare commands search `/usr/local/bin` then `/usr/bin`. Resolve misses
+  the empty local directory and launches `/usr/bin/NAME`.
 - Write operations print `fs: read-only filesystem` and fail.
 - If `gsh` is missing, fails to load, faults, or exits, the kernel
   prints why and starts the retained kernel shell.
@@ -469,6 +472,22 @@ console, or the Game Boy splash.
   physically validated.
 - See [BOOT.md](BOOT.md). `version` may report `TanuX PC P3g`.
 
+## Directories and CWD (P3h)
+
+Owner direction on 2026-12-22 asks the PC build to follow GBC storage
+and process path semantics without a new filesystem format. This slice
+synthesizes a bounded read-only namespace over the packed files and
+stores a CWD in each process-table slot.
+
+- `/` contains `home`, `usr`, `README.TXT`, and `motd.txt`. `/usr/bin`
+  holds packed programs. `/home` and `/usr/local/bin` are empty.
+- Default G-Shell CWD stays `/`. Kernel-shell `ls`/`cat` stay a flat
+  packed-file view.
+- `chdir`, `pwd`, `ls`, `open`, and resolve use the live CWD. A child
+  inherits the parent CWD at spawn.
+- CWD storage is at most 38 bytes per slot and 152 static BSS bytes.
+- See [NS.md](NS.md). `version` may report `TanuX PC P3h`.
+
 ## Next hardware, not in this checkpoint
 
 Physical ThinkPad testing waits until the coordinator verifies the shell
@@ -478,8 +497,10 @@ without inheriting cartridge geometry. P3c adds a fixed-base i386
 loader on the read-only ramdisk. P3d adds an i386 C SDK and three
 simple packed applications. P3e adds a four-slot process table and
 `spawn`/`wait`. P3f launches G-Shell on the read-only ramdisk and keeps
-the kernel shell as fallback. It does not add a preemptive scheduler,
-hard-disk driver, writable filesystem, or physical hardware changes.
+the kernel shell as fallback. P3h adds the synthesized read-only
+directory view and per-process CWD. It does not add a preemptive
+scheduler, hard-disk driver, writable filesystem, or physical
+hardware changes.
 
 ## Portability rule
 

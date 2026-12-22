@@ -1,6 +1,7 @@
 #include "cpu.h"
 #include "gshsvc.h"
 #include "kbd.h"
+#include "ns.h"
 #include "ramdisk.h"
 #include "serial.h"
 #include "syscall.h"
@@ -10,7 +11,6 @@
 #include <stdint.h>
 
 static int session_on;
-static char cwd[2] = "/";
 
 static void both_putc(char c)
 {
@@ -52,31 +52,6 @@ static void both_putu32(uint32_t value)
     both_puts(out);
 }
 
-static int names_eq(const char *a, const char *b)
-{
-    while (*a && *b) {
-        if (*a != *b)
-            return 0;
-        a++;
-        b++;
-    }
-    return *a == 0 && *b == 0;
-}
-
-static const char *basename_of(const char *path)
-{
-    const char *base = path;
-
-    if (path == 0)
-        return 0;
-    while (*path) {
-        if (*path == '/')
-            base = path + 1;
-        path++;
-    }
-    return base;
-}
-
 int gsh_console_session(uint32_t enable)
 {
     session_on = enable ? 1 : 0;
@@ -92,25 +67,34 @@ int gsh_console_reset(void)
 
 int gsh_console_pwd(void)
 {
-    both_puts(cwd);
+    both_puts(user_cwd());
     return 0;
 }
 
 const char *gsh_cwd(void)
 {
-    return cwd;
+    return user_cwd();
 }
 
 int gsh_chdir(const char *path)
 {
+    char canon[NS_PATH_MAX];
+    int rc;
+    int kind;
+
     if (path == 0 || path[0] == 0)
         return -SYS_EINVAL;
-    if (names_eq(path, "/") || names_eq(path, ".") || names_eq(path, cwd)) {
-        cwd[0] = '/';
-        cwd[1] = 0;
-        return 0;
-    }
-    return -SYS_ENOENT;
+    rc = ns_canon(user_cwd(), path, canon);
+    if (rc != 0)
+        return -rc;
+    kind = ns_kind(canon);
+    if (kind == NS_FILE)
+        return -SYS_ENOENT;
+    if (kind != NS_DIR)
+        return -SYS_ENOENT;
+    if (user_cwd_set(canon) != 0)
+        return -SYS_ENOENT;
+    return 0;
 }
 
 int gsh_fs_rofs(const char *op)
@@ -125,36 +109,32 @@ int gsh_fs_rofs(const char *op)
     return -SYS_EROFS;
 }
 
+static void list_one(const char *name, uint32_t size, int is_dir, void *ctx)
+{
+    (void)ctx;
+    both_puts(name);
+    if (!is_dir) {
+        both_puts(" ");
+        both_putu32(size);
+    }
+    both_puts("\n");
+}
+
 int gsh_console_list(const char *path)
 {
-    uint32_t i;
-    uint32_t n;
-    char name[16];
-    uint32_t size;
+    char canon[NS_PATH_MAX];
     const char *want;
-    int listed = 0;
+    int rc;
 
     if (!ramdisk_ready())
         return -SYS_ENOENT;
-    if (path == 0 || path[0] == 0 || names_eq(path, ".") || names_eq(path, "/"))
-        want = 0;
-    else
-        want = basename_of(path);
-
-    n = ramdisk_file_count();
-    for (i = 0; i < n; i++) {
-        if (ramdisk_stat(i, name, sizeof name, &size) != 0)
-            continue;
-        if (want && want[0] && !names_eq(name, want))
-            continue;
-        both_puts(name);
-        both_puts(" ");
-        both_putu32(size);
-        both_puts("\n");
-        listed = 1;
-    }
-    if (want && want[0] && !listed)
-        return -SYS_ENOENT;
+    want = (path == 0 || path[0] == 0) ? "." : path;
+    rc = ns_canon(user_cwd(), want, canon);
+    if (rc != 0)
+        return -rc;
+    rc = ns_list(canon, list_one, 0);
+    if (rc != 0)
+        return -rc;
     return 0;
 }
 

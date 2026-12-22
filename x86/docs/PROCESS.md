@@ -71,8 +71,9 @@ stack and overwrite the waiting parent.
 | 8 | `spawn` | path | argv | child PID |
 | 9 | `wait` | pid | — | child status |
 
-`spawn` copies a path of at most 37 characters, resolves the last path
-component as a ramdisk basename, validates an i386 GBX image, and maps
+`spawn` copies a path of at most 37 characters, resolves `/usr/bin/NAME`,
+an explicit packed `/NAME`, a packed basename, or a CWD-relative packed
+name, validates an i386 GBX image, and maps
 it at the fixed user base `0x08000000` with a 16 KiB **user** stack at
 `0x08010000`. `argv` is a user `char **` terminated by NULL, at most 8
 strings of at most 37 characters. A NULL `argv` starts the child with
@@ -80,7 +81,10 @@ strings of at most 37 characters. A NULL `argv` starts the child with
 and an argv list longer than 8, are rejected (`-ENAMETOOLONG` or
 `-EINVAL`); they are not truncated. The child is a child of the caller.
 Descriptors 0–2 are installed as console stdin/stdout/stderr. Other
-parent descriptors are not inherited.
+parent descriptors are not inherited. The child copies the parent CWD
+at spawn. The parent CWD stays unchanged while the child runs, and
+`wait` remaps the parent with that CWD restored. Each slot stores at
+most 38 CWD bytes.
 
 Kernel `spawn` errors:
 
@@ -154,14 +158,14 @@ test boots the floppy image, runs `run spawn`, and requires:
   the parent can still hold three further READY children, proving the
   leaked grandchild slot and pages were recovered
 - free pages restored after the run
-- `version` reports `TanuX PC P3f`
+- `version` reports `TanuX PC P3h`
 
 ## Limitations
 
 - No preemption, no concurrent mapped address spaces, no `exec`
 - Four held user identities; one mapped user window
 - Ready children occupy pages until `wait` or parent exit or fault
-- Ramdisk basenames only; files stay read-only
+- Files stay read-only; P3h adds synthesized directories and per-slot CWD
 - Child descriptors are console 0–2 only
 - No signals or pipes; P3f adds the `proc_info` / kill / G-Shell
   launch surface used by unchanged `gsh.c`. A killed child reports

@@ -112,10 +112,16 @@ int user_ident_collect(uint32_t pid, uint32_t generation);
 #define USER_PROC_SLOTS 4u
 /* Per-slot ring-0 trap stack used as TSS ESP0 while that identity runs. */
 #define USER_PROC_KSTACK_BYTES 4096u
+/* P3h: at most 38 CWD bytes per slot, 152 static BSS bytes total. */
+#define USER_CWD_BYTES 38u
 
 int user_proc_live_count(void);
 int user_proc_held_count(void);
 uint32_t user_proc_current_pid(void);
+
+/* Live CWD of the running identity. PID 1 and a missing slot use "/". */
+const char *user_cwd(void);
+int user_cwd_set(const char *path);
 
 /*
  * Bind a loaded image as a child of parent_pid. Maps stay installed.

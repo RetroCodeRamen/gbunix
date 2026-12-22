@@ -75,11 +75,11 @@ User code uses the documented P3b gate. See [ABI-X86.md](ABI-X86.md).
 |---|---|
 | `gb_puts` / `gb_putc` / `puts` / `putchar` / `printf` | `write(1, …)` |
 | `gb_getchar` / `getchar` | `read(0, …)` one byte |
-| `gb_raw_open` / `open` | `open` of a ramdisk basename |
+| `gb_raw_open` / `open` | path-accurate `open` against the live CWD |
 | `gb_raw_read` / `read` | `read` |
 | `gb_raw_write` / `write` | `write` (console only; ramdisk writes stay `-EROFS`) |
 | `gb_raw_close` / `close` | `close` |
-| `gb_raw_resolve` | walk `readdir` and return directory index + 1, or `-1` |
+| `gb_raw_resolve` | path-accurate existence check via `open`/`close`, or `-1` |
 | `gb_startup_arg` | reconstruct name or joined `argv[1…]` from crt0 |
 
 GBC C calls collapse failure to `-1`. This SDK does the same at the
@@ -136,7 +136,7 @@ Expected exact output:
 - `cat motd.txt`: the three `motd.txt` lines, including the trailing
   newline
 
-`version` reports `TanuX PC P3f`. P3e also packs `spawn`, `nest`, and
+`version` reports `TanuX PC P3h`. P3e also packs `spawn`, `nest`, and
 `orphan` for `make -C x86 spawn-test`. `spawn_fg` rejects overlong argument
 text instead of truncating it. See [PROCESS.md](PROCESS.md).
 
@@ -152,7 +152,8 @@ unavoidable `gsh.c` source change was required.
 - Four-slot process table, wait-driven child run, no preemptive
   scheduler. Table-full spawn maps to `-1`. P3f launches G-Shell on
   this table.
-- Ramdisk basenames only; files stay read-only; at most 16 packed names
+- Files stay read-only; at most 16 packed names; P3h paths follow the
+  synthesized namespace and live CWD
 - `open` accepts `O_RDONLY` only; there is no `seek`, create, or write
   to files
 - `printf` supports `%`, `%c`, `%s`, `%d`, `%u`, and `%x` only

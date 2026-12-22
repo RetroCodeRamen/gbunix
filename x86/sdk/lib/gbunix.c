@@ -128,50 +128,19 @@ int gb_raw_write(int fd, const void *buf, unsigned int count)
     return rc < 0 ? -1 : rc;
 }
 
-static const char *base_of(const char *path)
-{
-    const char *base = path;
-
-    if (path == 0)
-        return 0;
-    while (*path) {
-        if (*path == '/')
-            base = path + 1;
-        path++;
-    }
-    return base;
-}
-
 int gb_raw_resolve(const char *path)
 {
-    char name[16];
-    unsigned i;
-    const char *want;
+    int fd;
 
     if (path == 0 || path[0] == 0)
         return -1;
-    want = base_of(path);
-    if (want == 0 || want[0] == 0)
+    /* Path-accurate existence: open uses the live CWD and absolute paths.
+     * Directories are not files, so PATH search misses empty /usr/local/bin. */
+    fd = gb_raw_open(path);
+    if (fd < 0)
         return -1;
-    for (i = 0; i < 16u; i++) {
-        int n = tanux_syscall3(TANUX_SYS_READDIR, (int)i,
-                               (int)(unsigned long)name, 16);
-        unsigned k;
-
-        if (n <= 0)
-            return -1;
-        k = 0;
-        while (want[k] && name[k] && want[k] == name[k])
-            k++;
-        if (want[k] == 0 && name[k] == 0)
-            return (int)(i + 1u);
-        k = 0;
-        while (path[k] && name[k] && path[k] == name[k])
-            k++;
-        if (path[k] == 0 && name[k] == 0)
-            return (int)(i + 1u);
-    }
-    return -1;
+    (void)gb_raw_close(fd);
+    return 1;
 }
 
 int gb_console_session(unsigned int enable)

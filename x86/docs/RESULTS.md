@@ -1,4 +1,38 @@
-# P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g checkpoint results
+# P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h checkpoint results
+
+## P3h status
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree on the P3g foundation. A bounded read-only logical
+namespace is synthesized over the packed TRD1 files. Each process-table
+slot stores a CWD. `chdir`, `pwd`, `ls`, `open`, and resolve follow the
+live CWD. Default G-Shell CWD stays `/`. Kernel-shell `ls`/`cat` stay a
+flat packed-file view. Focused check: `make -C x86 dirs-test`.
+`version` may report `TanuX PC P3h`. Do not record PASS, sizes, or
+SHA-256 until the coordinator runs an independent clean build and QEMU
+suite.
+
+Acceptance (for qualification):
+
+- Default `pwd` prints `/`; default `ls` still lists `motd.txt` and `chello`
+- `cd /home`, empty `ls /home`, relative `cat motd.txt` fails, `/motd.txt` works
+- Child `/cat` inherits `/home`; `cd /usr/bin` lists `chello` and `gsh`
+- Failed `cd /nope` leaves CWD unchanged; `mkdir` stays read-only
+- `exit` returns to the kernel shell; kernel `ls` still lists packed names
+- Free pages return to the pre-G-Shell baseline after fallback
+- Preserve P3a–P3g boot, diagnostics, ramdisk, syscalls, loader, SDK,
+  spawn/wait, G-Shell fallback, splash, and the interactive kernel shell
+- QEMU success is not ThinkPad validation
+
+Limitations:
+
+- Synthesized read-only directories; no writable overlay or GBUFS
+- No `/proc` or `/dev`
+- Packed names still at most 15 characters and 16 files
+- `/` listing also prints packed program names for the retained G-Shell
+  `ls` transcript; those programs open only as `/usr/bin/NAME`
+- Wait-driven children; four held identities
+- QEMU is not ThinkPad validation
 
 ## P3g status
 

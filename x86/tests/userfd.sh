@@ -159,7 +159,7 @@ def run_line(line):
 
 try:
     run_line("version")
-    if not wait("TanuX PC P3f", 4.0):
+    if not wait("TanuX PC P3h", 4.0):
         raise SystemExit("missing P2f version after user descriptors")
     run_line("help")
     if not wait("commands: help echo clear mem uptime version", 4.0):
@@ -238,7 +238,7 @@ need "uctx: ok (bounded disposable user context only)"
 need "ident: ok (one kernel-internal user identity only)"
 need "fd: ok (kernel-internal console descriptors only)"
 need "shell: ready"
-need "TanuX PC P3f"
+need "TanuX PC P3h"
 need "commands: help echo clear mem uptime version"
 
 if grep -F -q "SMOKE:FAIL" "$SERIAL"; then

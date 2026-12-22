@@ -108,7 +108,13 @@ struct user_proc_slot {
     uint32_t load_stk0;
     uint32_t load_stk1;
     uint8_t fd_ring3_wrote;
+    char cwd[USER_CWD_BYTES];
 };
+
+_Static_assert(sizeof(((struct user_proc_slot *)0)->cwd) == USER_CWD_BYTES,
+               "CWD slot is not 38 bytes");
+_Static_assert(USER_PROC_SLOTS * USER_CWD_BYTES <= 152u,
+               "CWD storage exceeds 152 static BSS bytes");
 
 static int ctx_state;
 static int ctx_mode;
@@ -470,6 +476,61 @@ static void slot_clear(int idx)
     memset(&slots[idx], 0, sizeof slots[idx]);
 }
 
+static void cwd_copy(char *dst, const char *src)
+{
+    unsigned i = 0;
+
+    if (dst == 0)
+        return;
+    if (src == 0 || src[0] == 0)
+        src = "/";
+    while (src[i] && i + 1u < USER_CWD_BYTES) {
+        dst[i] = src[i];
+        i++;
+    }
+    dst[i] = 0;
+}
+
+static void cwd_init_slot(int idx, uint32_t parent)
+{
+    int pidx;
+
+    if (idx < 0 || (unsigned)idx >= USER_PROC_SLOTS)
+        return;
+    if (parent >= 2u) {
+        pidx = slot_index_pid(parent);
+        if (pidx >= 0 && slots[pidx].cwd[0]) {
+            cwd_copy(slots[idx].cwd, slots[pidx].cwd);
+            return;
+        }
+    }
+    cwd_copy(slots[idx].cwd, "/");
+}
+
+const char *user_cwd(void)
+{
+    if (cur_slot < 0 || (unsigned)cur_slot >= USER_PROC_SLOTS)
+        return "/";
+    if (!slots[cur_slot].ident.held || slots[cur_slot].cwd[0] == 0)
+        return "/";
+    return slots[cur_slot].cwd;
+}
+
+int user_cwd_set(const char *path)
+{
+    unsigned n = 0;
+
+    if (cur_slot < 0 || path == 0 || path[0] != '/')
+        return USER_CTX_ERR;
+    while (path[n]) {
+        if (n + 1u >= USER_CWD_BYTES)
+            return USER_CTX_ERR;
+        n++;
+    }
+    cwd_copy(slots[cur_slot].cwd, path);
+    return USER_CTX_OK;
+}
+
 static void proc_save_working(int idx)
 {
     struct user_proc_slot *s;
@@ -581,6 +642,7 @@ static int ident_stamp_create(uint32_t pid, uint32_t parent)
     ident.held = 1;
     fd_install();
     cur_slot = idx;
+    cwd_init_slot(idx, parent);
     proc_save_working(idx);
     return USER_CTX_OK;
 }

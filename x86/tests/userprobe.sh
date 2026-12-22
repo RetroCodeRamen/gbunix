@@ -122,7 +122,7 @@ def run_line(line):
 
 try:
     run_line("version")
-    if not wait("TanuX PC P3f", 4.0):
+    if not wait("TanuX PC P3h", 4.0):
         raise SystemExit("missing P2e version after user probe")
     run_line("help")
     if not wait("commands: help echo clear mem uptime version", 4.0):
@@ -168,7 +168,7 @@ need "user: trap returned to kernel"
 need "user: frame cs=0x0000001b ss=0x00000023 magic ok"
 need "user: probe ok (returning+terminal ring3 diagnostic only)"
 need "shell: ready"
-need "TanuX PC P3f"
+need "TanuX PC P3h"
 need "commands: help echo clear mem uptime version"
 
 if grep -F -q "SMOKE:FAIL" "$SERIAL"; then

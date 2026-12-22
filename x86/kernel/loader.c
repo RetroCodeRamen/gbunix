@@ -1,4 +1,5 @@
 #include "loader.h"
+#include "ns.h"
 #include "paging.h"
 #include "pmm.h"
 #include "ramdisk.h"
@@ -176,20 +177,6 @@ static int parse_argv_list(const char *name, char *const *argv, unsigned argc,
     return 0;
 }
 
-static const char *basename_of(const char *path)
-{
-    const char *base = path;
-
-    if (path == 0)
-        return 0;
-    while (*path) {
-        if (*path == '/')
-            base = path + 1;
-        path++;
-    }
-    return base;
-}
-
 static int copy_user_bytes(uint32_t user, const void *src, uint32_t n)
 {
     const uint8_t *s = (const uint8_t *)src;
@@ -365,6 +352,7 @@ static int loader_map_image(const char *name, uint32_t *entry_out, uint32_t *pag
 
 int loader_spawn(const char *name, char *const *argv, unsigned argc, int *pid_out)
 {
+    char packed[NS_NAME_MAX + 1u];
     const char *base;
     uint32_t parent;
     uint32_t entry;
@@ -384,8 +372,11 @@ int loader_spawn(const char *name, char *const *argv, unsigned argc, int *pid_ou
     if (user_proc_held_count() >= (int)USER_PROC_SLOTS)
         return -SYS_EAGAIN;
 
-    base = basename_of(name);
-    if (base == 0 || base[0] == 0)
+    rc = ns_spawn(user_cwd(), name, packed);
+    if (rc != 0)
+        return -rc;
+    base = packed;
+    if (base[0] == 0)
         return -SYS_EINVAL;
 
     if (user_ctx_detach_current() != 0)
@@ -510,6 +501,9 @@ int loader_boot_gsh(void)
     int status;
 
     both_puts("gsh: boot PID 2\n");
+    both_puts("gsh: free_before ");
+    both_putu32(pmm_free_count());
+    both_puts("\n");
     if (!ramdisk_ready()) {
         both_puts("gsh: ramdisk unavailable\n");
         both_puts("gsh: fallback to kernel shell\n");
@@ -583,6 +577,9 @@ int loader_boot_gsh(void)
         both_puts("gsh: cleanup failed\n");
     }
     both_puts("gsh: fallback to kernel shell\n");
+    both_puts("gsh: free_after ");
+    both_putu32(pmm_free_count());
+    both_puts("\n");
     return 0;
 }
 

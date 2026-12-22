@@ -4,9 +4,8 @@
 #include <string.h>
 /* i386 shim of c_sdk/sdcc/shell_path.h. Unchanged gsh.c includes this
  * header. Search order matches G-Shell: explicit path, then
- * /usr/local/bin, then /usr/bin. The kernel spawn path uses the ramdisk
- * basename, so a miss in /usr/local/bin still launches a packed name
- * from /usr/bin/NAME. */
+ * /usr/local/bin, then /usr/bin. Resolve is path-accurate, so a miss in
+ * /usr/local/bin falls through to /usr/bin/NAME. */
 static int shell_path(const char *cmd, char *path)
 {
     const char *q = cmd;

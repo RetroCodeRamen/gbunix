@@ -141,7 +141,7 @@ binaries do not run natively on i386.
 
 `x86/tools/packgbx.py` writes this header around a host-built ELF32
 payload. `x86/user/hello.c` and `x86/user/fault.c` are the packed
-examples.
+loader examples. P3d also packs SDK-built `chello`, `echo`, and `cat`.
 
 ## Loader and startup
 
@@ -172,6 +172,9 @@ The initial user stack, from `ESP` upward, is:
 | higher | NUL-terminated argument strings |
 
 `crt0` calls `main(argc, argv)` and then `exit` with the return value.
+The P3d SDK crt0 also saves `argc`/`argv` so `gb_startup_arg` can
+rebuild GBC-style argument text for unchanged `echo` and `cat`
+sources. See [SDK-X86.md](SDK-X86.md).
 
 ## What this ABI does not yet provide
 
@@ -183,5 +186,6 @@ The initial user stack, from `ESP` upward, is:
 - Loaded images are linked at a fixed base; there is no relocation.
 - SM83 GBX files are rejected, not interpreted.
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) and the focused check
-`make -C x86 loader-test`.
+See [ARCHITECTURE.md](ARCHITECTURE.md), [SDK-X86.md](SDK-X86.md),
+and the focused checks `make -C x86 loader-test` and
+`make -C x86 sdkapps-test`.

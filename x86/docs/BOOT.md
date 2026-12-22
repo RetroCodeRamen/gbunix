@@ -1,6 +1,6 @@
 # TanuX PC boot path
 
-This is the P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c BIOS boot sequence used by the current
+This is the P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d BIOS boot sequence used by the current
 `x86/` image. It is a QEMU i386 floppy image. It is not a UEFI loader and
 it is not a claim that the IBM ThinkPad 380ED has been booted.
 
@@ -8,8 +8,9 @@ P1c allocator/E820, P1d interactive-shell, P2a paging, and P2b
 descriptor/ring-3 terminal diagnostic verification passed; see RESULTS.md.
 P2c returning privilege path, P2d disposable user context, P2e
 kernel-internal user identity, P2f console descriptors, the P3a
-read-only ramdisk, the P3b public `int 0x80` gate, and the P3c i386
-loader are implemented and pending coordinator qualification.
+read-only ramdisk, the P3b public `int 0x80` gate, the P3c i386
+loader, and the P3d i386 C SDK are implemented and pending
+coordinator qualification.
 
 ## Image layout
 
@@ -124,7 +125,7 @@ the syscall demo, and still reaches the shell. The normal shell path does
 not write the QEMU isa-debug-exit success code; early boot failures still
 report `SMOKE:FAIL` and exit the emulator for fast harness failure.
 
-## Interactive shell (P1d retained, version P3c)
+## Interactive shell (P1d retained, version P3d)
 
 After boot diagnostics, the kernel prints `shell: ready` and the prompt
 `tanux> ` on VGA and on COM1 when available. Input is interrupt-driven PS/2; idle waits
@@ -138,7 +139,7 @@ shell command that exits QEMU.
 | `clear` | Clears the VGA text screen; serial gets a newline then a new prompt |
 | `mem` | Reports E820/map availability, `pmm_free_count()`, and paging status |
 | `uptime` | Reports PIT ticks at 100 Hz; counter is `uint32_t` and wraps |
-| `version` | Prints `TanuX PC P3c` |
+| `version` | Prints `TanuX PC P3d` |
 | `ls` | Lists ramdisk names and sizes when the ramdisk is valid |
 | `cat NAME` | Prints at most 1024 bytes of a ramdisk file |
 | `run NAME [ARGS]` | Loads and runs an i386 GBX image from the ramdisk |
@@ -169,9 +170,10 @@ memory/paging comparison, the focused user-probe continuity check, the
 returning-path (`userreturn`) check, the disposable user-context
 (`userctx`) check, the user-identity (`userident`) check, the
 user-descriptor (`userfd`) check, the ramdisk (`ramdisk-test`)
-check, the public syscall (`syscall-test`) check, and the i386 loader
-(`loader-test`) check. Coordinator measurement is required before
-RESULTS.md may record P2c, P2d, P2e, P2f, P3a, P3b or P3c PASS.
+check, the public syscall (`syscall-test`) check, the i386 loader
+(`loader-test`) check, and the i386 SDK app (`sdkapps-test`) check.
+Coordinator measurement is required before
+RESULTS.md may record P2c, P2d, P2e, P2f, P3a, P3b, P3c or P3d PASS.
 
 Interactive QEMU, when a display is wanted:
 
@@ -232,6 +234,10 @@ and matching post-selftest free-page lines (no leak).
   pending. See [ABI-X86.md](ABI-X86.md). Limitations: fixed load base,
   64 KiB image plus 16 KiB stack, ramdisk basenames only, SM83 GBX
   rejected, G-Shell is not launched, QEMU is not ThinkPad validation.
+- P3d i386 C SDK is source-complete; coordinator QEMU qualification
+  pending. See [SDK-X86.md](SDK-X86.md). Limitations: simple apps
+  only, read-only ramdisk names, no G-Shell launch, QEMU is not
+  ThinkPad validation.
 - Physical ThinkPad validation remains an owner-only removable-media test.
 - No physical floppy, hard disk, or ThinkPad write is performed here.
 - P1c collects E820 in stage2 and offers a checked allocator for usable

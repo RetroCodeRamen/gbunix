@@ -1,4 +1,52 @@
-# P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c checkpoint results
+# P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d checkpoint results
+
+## P3d status
+
+Status: **PENDING coordinator qualification** — source implemented in
+worktree v11-auto-x86-roadmap-8 on the P3c foundation. Adds an i386
+C SDK under `x86/sdk/`: crt0, P3b `int 0x80` stubs, a
+`gbunix.h`-compatible library, and a freestanding libc subset.
+Unchanged `c_sdk/examples/chello.c`, `c_sdk/sdcc/echo.c`, and
+`c_sdk/sdcc/cat.c` are compiled with include-path shims only;
+`c_sdk/` is not edited. `c_sdk/sdcc/chello.c` is absent, so the
+examples source is the closest equivalent. The three binaries are
+packed into the ramdisk. Focused check: `make -C x86 sdkapps-test`
+runs `chello`, `echo a b c`, and `cat motd.txt`, requires exact
+output, and requires free pages to return after each run.
+`version` reports `TanuX PC P3d`. Retained
+smoke/memory/userprobe/userreturn/userctx/userident/userfd/ramdisk-test/syscall-test/loader-test
+stay in `make -C x86 test`. Do not record PASS, sizes, or SHA-256
+until the coordinator runs an independent clean build and QEMU suite.
+
+Acceptance (for qualification):
+
+- Stage1 remains exactly 512 bytes; floppy image remains 1,474,560 bytes
+- `run chello` prints exactly `Hello from C!`
+- `run echo a b c` prints exactly `a b c`
+- `run cat motd.txt` prints the exact `motd.txt` bytes
+- Free pages return to the pre-run baseline after each of those runs
+- `version` reports `TanuX PC P3d`
+- Preserve i386 BIOS floppy boot, PIT/keyboard/VGA/serial, P2c–P2f
+  diagnostics, ramdisk `ls`/`cat`, public syscalls, the i386 loader,
+  and the interactive kernel shell as fallback
+- No G-Shell launch in this slice
+
+Limitations:
+
+- Fixed load base; no relocation, scheduler, or private address spaces
+- One user identity; ramdisk basenames only; files stay read-only
+- SDK `open` is read-only; no seek, spawn, or G-Shell
+- `c_sdk/sdcc/chello.c` does not exist; `c_sdk/examples/chello.c` is used
+- QEMU success is not ThinkPad validation
+
+Independent test commands (coordinator):
+
+```sh
+make -C x86 clean && make -C x86
+make -C x86 test
+# or focused:
+make -C x86 sdkapps-test
+```
 
 ## P3c status
 
@@ -532,8 +580,9 @@ project coordinator ran the tests after Cursor could not invoke its shell.
 - P3a is a read-only ramdisk with kernel-shell `ls`/`cat`
 - P3b adds a public `int 0x80` ABI and ramdisk I/O
 - P3c adds an i386 loader; G-Shell is not launched
+- P3d adds an i386 C SDK and packed `chello`/`echo`/`cat`; G-Shell is not launched
 - No GBC jump-table duplication
 - QEMU success is not hardware validation
 - Physical hardware and further IRQ/exception stress testing remain pending
 - First physical floppy boot is eligible from the P1d image; only the owner may perform it
-- P2c, P2d, P2e, P2f, P3a, P3b and P3c PASS metrics are withheld until coordinator qualification
+- P2c, P2d, P2e, P2f, P3a, P3b, P3c and P3d PASS metrics are withheld until coordinator qualification

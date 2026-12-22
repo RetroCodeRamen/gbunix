@@ -25,7 +25,8 @@ only establishes a native i386 kernel that can later host a PC calling
 sequence for the same logical operations. P3b documents that sequence
 in [ABI-X86.md](ABI-X86.md): `int 0x80`, not the SM83 jump table.
 P3c adds an architecture-tagged i386 GBX container; SM83 GBX files
-are rejected rather than executed.
+are rejected rather than executed. P3d adds an i386 C SDK under
+`x86/sdk/` that keeps `gb_*` names and translates failures to `-1`.
 
 ## Types
 

@@ -182,8 +182,8 @@ try:
     if not wait("Welcome to TanuX PC.", 4.0):
         raise SystemExit("cat motd.txt missed file contents")
     run_line("version")
-    if not wait("TanuX PC P3c", 4.0):
-        raise SystemExit("missing P3c version after ramdisk commands")
+    if not wait("TanuX PC P3d", 4.0):
+        raise SystemExit("missing P3d version after ramdisk commands")
     print("PASS: ramdisk ls/cat")
 finally:
     sock.close()
@@ -214,7 +214,7 @@ need "$SERIAL" "README.TXT "
 need "$SERIAL" "motd.txt "
 need "$SERIAL" "TanuX PC P3a read-only ramdisk."
 need "$SERIAL" "Welcome to TanuX PC."
-need "$SERIAL" "TanuX PC P3c"
+need "$SERIAL" "TanuX PC P3d"
 need "$SERIAL" "shell: ready"
 
 if grep -F -q "SMOKE:FAIL" "$SERIAL"; then
@@ -330,7 +330,7 @@ try:
     if not wait("ls: ramdisk unavailable", 4.0):
         raise SystemExit("ls did not report unavailable ramdisk after CRC reject")
     run_line("version")
-    if not wait("TanuX PC P3c", 4.0):
+    if not wait("TanuX PC P3d", 4.0):
         raise SystemExit("shell did not continue after CRC reject")
     print("PASS: CRC reject still reaches the shell")
 finally:
@@ -351,7 +351,7 @@ need "$BAD_SERIAL" "ramdisk: crc mismatch"
 need "$BAD_SERIAL" "ramdisk: disabled"
 need "$BAD_SERIAL" "shell: ready"
 need "$BAD_SERIAL" "ls: ramdisk unavailable"
-need "$BAD_SERIAL" "TanuX PC P3c"
+need "$BAD_SERIAL" "TanuX PC P3d"
 
 if grep -F -q "SMOKE:FAIL" "$BAD_SERIAL"; then
     echo "CRC reject boot reported SMOKE:FAIL" >&2

@@ -123,6 +123,7 @@ may record P3a PASS.
   remain basenames and files remain read-only
 - P3c packs host-built `hello` and `fault` plus reject fixtures and
   loads i386 images with kernel-shell `run`
+- P3d also packs SDK-built `chello`, `echo`, and `cat`
 - G-Shell is not launched; the kernel shell remains the fallback console
 - Conventional load occupies `0x00040000` and assumes the kernel image,
   BSS, and stack stay below that address

@@ -1,4 +1,4 @@
-# TanuX PC architecture — P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c foundation
+# TanuX PC architecture — P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d foundation
 
 Native 32-bit i386 kernel, independently BIOS-bootable, implemented in
 freestanding C and x86 assembly. This layer is deliberately independent of
@@ -22,8 +22,9 @@ sectors, loads a read-only ramdisk through stage2, copies a validated
 image above 1 MiB, and adds kernel-shell `ls` and `cat`. P3b adds the
 first public `int 0x80` syscall gate, pointer-checked ramdisk I/O, and
 a ring-3 ABI demo. P3c adds an architecture-tagged i386 executable
-format, a ramdisk loader, and kernel-shell `run`. Measured P1d/P2a/P2b
-results are in RESULTS.md; P2c, P2d, P2e, P2f, P3a, P3b and P3c await
+format, a ramdisk loader, and kernel-shell `run`. P3d adds an i386 C
+SDK and packs `chello`, `echo`, and `cat` for `run`. Measured P1d/P2a/P2b
+results are in RESULTS.md; P2c, P2d, P2e, P2f, P3a, P3b, P3c and P3d await
 coordinator qualification.
 
 ## What exists now
@@ -146,7 +147,7 @@ EFLAGS only).
 reports whether the validated E820 map is available, the live free-page
 count from the allocator, and paging status (on/off, table count, overhead).
 `uptime` prints `pit_ticks()` and documents uint32 wrap at 100 Hz. `version`
-prints `TanuX PC P3c`. `help` still prints the retained
+prints `TanuX PC P3d`. `help` still prints the retained
 `commands: help echo clear mem uptime version` line. `ls` prints ramdisk
 names and sizes. `cat NAME` prints at most 1024 bytes. `run NAME [ARGS]`
 loads an i386 GBX image from the ramdisk. Line editing supports Backspace, a 72-byte buffer
@@ -350,6 +351,25 @@ This slice implements the architecture-tagged loader.
 P3c is not G-Shell. The kernel shell remains the fallback console.
 There is still one user identity and no scheduler.
 
+## i386 C SDK (P3d)
+
+Owner direction on 2026-12-22 permits a public x86 syscall interface,
+an i386 program loader, and a read-only filesystem toward G-Shell.
+This slice adds the userspace SDK those pieces need.
+
+- `x86/sdk/` provides crt0, `int 0x80` stubs, `gb_*` calls, and a
+  freestanding libc subset. See [SDK-X86.md](SDK-X86.md).
+- Unchanged `c_sdk/examples/chello.c`, `c_sdk/sdcc/echo.c`, and
+  `c_sdk/sdcc/cat.c` compile with PC include-path shims. `c_sdk/` is
+  not edited. `c_sdk/sdcc/chello.c` is absent; the examples source is
+  the closest equivalent.
+- The Makefile packs `chello`, `echo`, and `cat` into the ramdisk.
+  Kernel-shell `run` launches them through the P3c loader.
+- `gb_raw_resolve` walks public `readdir`. Failure at the C boundary
+  is `-1`.
+
+P3d is not G-Shell. The kernel shell remains the fallback console.
+
 ## Physical page allocator
 
 The allocator is intentionally simple.
@@ -386,7 +406,8 @@ Physical ThinkPad testing waits until the coordinator verifies the shell
 in QEMU. Later work still adds real processes, an i386 program loader,
 and a scalable filesystem whose logical namespace can later import GBUFS
 without inheriting cartridge geometry. P3c adds a fixed-base i386
-loader on the read-only ramdisk. It does not add a process table,
+loader on the read-only ramdisk. P3d adds an i386 C SDK and three
+simple packed applications. It does not add a process table,
 scheduler, hard-disk driver, writable filesystem, G-Shell launch, or
 physical hardware changes.
 

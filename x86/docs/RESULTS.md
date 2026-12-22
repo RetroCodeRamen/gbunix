@@ -3,14 +3,16 @@
 ## P2d status
 
 Status: **PENDING coordinator qualification** — source implemented in
-worktree v11-auto-x86-p2d on the P2c foundation. Adds one bounded
-disposable user context: two owned PMM pages, validated entry/stack
-ranges, lifetime from create through explicit `USER` exit or ring-3
-fault, and cleanup that revokes user bits and frees the pages. Repeat
-cleanup and a free-page leak check run before the shell. Vector `0x30`
-remains an armed diagnostic gate, not a public syscall ID. No scheduler,
-general ABI, or loader. Focused checks: `make -C x86 userctx` plus
-retained smoke/memory/userprobe/userreturn. Do not record PASS, sizes, or
+worktree v11-auto-x86-context on the P2d foundation. Audits the bounded
+disposable user-context lifecycle: two owned PMM pages, validated
+entry/stack ranges, lifetime from create through explicit `USER` exit or
+ring-3 fault, rejection of a second live create, sequential reuse after
+cleanup, kernel-page isolation, relaunch after fault, and cleanup that
+revokes user bits and frees the pages. Repeat cleanup and a free-page
+leak check run before the shell. Vector `0x30` remains an armed
+diagnostic gate, not a public syscall ID. No scheduler, general ABI, or
+loader. Focused checks: `make -C x86 userctx` plus retained
+smoke/memory/userprobe/userreturn. Do not record PASS, sizes, or
 SHA-256 until the coordinator runs an independent clean build and QEMU
 suite.
 
@@ -19,14 +21,20 @@ Acceptance (for qualification):
 - One context owns exactly two allocated user pages; kernel maps stay
   supervisor; page frame 0 stays not-present
 - Out-of-range entry and stack values are rejected
-- Explicit exit returns to the kernel; a ring-3 null read is recovered as
-  a fault rather than a panic
+- A second create while the first context is still live is rejected and
+  does not replace the owned pages
+- Explicit exit returns to the kernel; a ring-3 null read and a ring-3
+  kernel-page read are recovered as faults rather than panics
 - Cleanup and repeat cleanup restore supervisor maps and the free-page
-  count
-- Serial lines include `uctx: memory owned`, `uctx: invalid entry rejected`,
+  count; a later sequential context does not inherit the previous stack
+- Serial lines include `uctx: memory owned`, `uctx: second create rejected`,
+  `uctx: live maps isolated`, `uctx: invalid entry rejected`,
   `uctx: invalid stack rejected`, `uctx: explicit exit ok`,
-  `uctx: repeat cleanup ok`, `uctx: fault recovered`,
-  `uctx: fault cleanup ok`, `uctx: repeat cycles ok`, and
+  `uctx: repeat cleanup ok`, `uctx: first maps revoked`,
+  `uctx: fault recovered`, `uctx: fault cleanup ok`,
+  `uctx: repeat cycles ok`, `uctx: second context created`,
+  `uctx: second context isolated`, `uctx: second context exit ok`,
+  `uctx: kernel read blocked`, `uctx: relaunch after fault ok`, and
   `uctx: ok (bounded disposable user context only)`
 - `version` reports `TanuX PC P2d`
 - Preserve i386, BIOS 1.44 MB floppy, 32 MiB QEMU goal, PIT/keyboard/VGA/
@@ -34,7 +42,7 @@ Acceptance (for qualification):
 
 Limitations:
 
-- One sequential context only; not a process table or scheduler
+- One live context only; sequential reuse after cleanup; not a process table or scheduler
 - Identity-mapped two-page window; no private address space
 - Kernel writes the diagnostic stub; no executable loader
 - Fault recovery discards the user context; no signals or restart

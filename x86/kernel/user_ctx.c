@@ -123,11 +123,40 @@ static int frame_ring3_ok(const struct isr_frame *f)
     return 1;
 }
 
+#define VGA_TEXT_PAGE 0x000B8000u
+#define BOOT_MMAP_PAGE 0x00005000u
+
+static int supervisor_mapped(uint32_t virt)
+{
+    uint32_t pte;
+
+    if (paging_probe(virt, &pte) == 0)
+        return 0;
+    return (pte & PTE_USER) == 0;
+}
+
+static int kernel_maps_isolated(void)
+{
+    extern char _kernel_start;
+    uint32_t k0;
+
+    if (paging_probe(0, 0) != 0)
+        return 0;
+    k0 = (uint32_t)(uintptr_t)&_kernel_start & ~(PMM_PAGE_SIZE - 1u);
+    if (!supervisor_mapped(k0))
+        return 0;
+    if (!supervisor_mapped(VGA_TEXT_PAGE))
+        return 0;
+    if (!supervisor_mapped(BOOT_MMAP_PAGE))
+        return 0;
+    if (!supervisor_mapped(paging_cr3()))
+        return 0;
+    return 1;
+}
+
 static int owned_pages_ok(void)
 {
     uint32_t pte;
-    extern char _kernel_start;
-    uint32_t k0;
 
     if (!pmm_is_allocated(ctx_code) || !pmm_is_allocated(ctx_stack))
         return 0;
@@ -137,10 +166,7 @@ static int owned_pages_ok(void)
         return 0;
     if (paging_probe(ctx_stack, &pte) == 0 || (pte & PTE_USER) == 0)
         return 0;
-    k0 = (uint32_t)(uintptr_t)&_kernel_start & ~(PMM_PAGE_SIZE - 1u);
-    if (paging_probe(k0, &pte) == 0 || (pte & PTE_USER) != 0)
-        return 0;
-    if (paging_probe(0, 0) != 0)
+    if (!kernel_maps_isolated())
         return 0;
     return 1;
 }
@@ -155,12 +181,34 @@ static int maps_revoked_ok(uint32_t code, uint32_t stack)
         return 0;
     if (paging_probe(stack, &pte) == 0 || (pte & PTE_USER) != 0)
         return 0;
+    if (!kernel_maps_isolated())
+        return 0;
+    return 1;
+}
+
+static int retired_page_ok(uint32_t old, uint32_t new_code, uint32_t new_stack)
+{
+    uint32_t pte;
+
+    if (old == 0)
+        return 0;
+    if (old == new_code || old == new_stack) {
+        if (!pmm_is_allocated(old))
+            return 0;
+        if (paging_probe(old, &pte) == 0 || (pte & PTE_USER) == 0)
+            return 0;
+        return 1;
+    }
+    if (pmm_is_allocated(old))
+        return 0;
+    if (paging_probe(old, &pte) == 0 || (pte & PTE_USER) != 0)
+        return 0;
     return 1;
 }
 
 int user_ctx_alive(void)
 {
-    return ctx_state != CTX_IDLE;
+    return ctx_state != CTX_IDLE || ctx_code != 0 || ctx_stack != 0;
 }
 
 int user_ctx_running(void)
@@ -183,7 +231,7 @@ int user_ctx_create(void)
     void *code_page;
     void *stack_page;
 
-    if (ctx_state != CTX_IDLE)
+    if (user_ctx_alive())
         return USER_CTX_ERR;
 
     code_page = pmm_alloc();
@@ -246,10 +294,25 @@ int user_ctx_set_stack(uint32_t esp)
     return USER_CTX_OK;
 }
 
+static int release_owned_page(uint32_t *page)
+{
+    uint32_t phys = *page;
+
+    if (phys == 0)
+        return USER_CTX_OK;
+    if (paging_revoke_user(phys) != 0)
+        return USER_CTX_ERR;
+    if (pmm_free((void *)(uintptr_t)phys) != 0)
+        return USER_CTX_ERR;
+    *page = 0;
+    return USER_CTX_OK;
+}
+
 int user_ctx_cleanup(void)
 {
     uint32_t code = ctx_code;
     uint32_t stack = ctx_stack;
+    int rc = USER_CTX_OK;
 
     if (ctx_state == CTX_IDLE && code == 0 && stack == 0)
         return USER_CTX_OK;
@@ -263,23 +326,16 @@ int user_ctx_cleanup(void)
     ctx_entry_ok = 0;
     ctx_stack_ok = 0;
 
-    if (code != 0) {
-        if (paging_revoke_user(code) != 0)
-            return USER_CTX_ERR;
-        if (pmm_free((void *)(uintptr_t)code) != 0)
-            return USER_CTX_ERR;
-        ctx_code = 0;
-    }
-    if (stack != 0) {
-        if (paging_revoke_user(stack) != 0)
-            return USER_CTX_ERR;
-        if (pmm_free((void *)(uintptr_t)stack) != 0)
-            return USER_CTX_ERR;
-        ctx_stack = 0;
-    }
+    /* Always attempt both pages so one revoke/free failure cannot leak the other. */
+    if (release_owned_page(&ctx_code) != 0)
+        rc = USER_CTX_ERR;
+    if (release_owned_page(&ctx_stack) != 0)
+        rc = USER_CTX_ERR;
+    if (ctx_code != 0 || ctx_stack != 0)
+        return USER_CTX_ERR;
     if (code != 0 && stack != 0 && !maps_revoked_ok(code, stack))
         return USER_CTX_ERR;
-    return USER_CTX_OK;
+    return rc;
 }
 
 static void finish_to_kernel(int result)
@@ -317,11 +373,16 @@ int user_ctx_on_fault(uint32_t vector, uint32_t error)
         return USER_CTX_ERR;
     if (vector >= 32u)
         return USER_CTX_ERR;
-    if (f == 0 || (f->cs & 3u) != 3u)
+    if (f == 0)
+        return USER_CTX_ERR;
+    /*
+     * Recover any CPL=3 fault while this context is running. EIP/ESP may
+     * already be outside the owned pages after a wild jump or exhausted
+     * stack; the disposable context is discarded rather than panicking.
+     */
+    if (f->cs != GDT_USER_CS || (f->cs & 3u) != 3u)
         return USER_CTX_ERR;
     if (f->user_ss != GDT_USER_DS || (f->user_ss & 3u) != 3u)
-        return USER_CTX_ERR;
-    if (!esp_in_stack(f->user_esp) || !eip_in_code(f->eip))
         return USER_CTX_ERR;
 
     finish_to_kernel(USER_CTX_FAULT);
@@ -378,6 +439,31 @@ static void write_fault_stub(uint8_t *page)
     page[off++] = 0xF4;
 }
 
+static void write_kread_stub(uint8_t *page)
+{
+    unsigned off = 0;
+
+    memset(page, 0x90, PMM_PAGE_SIZE);
+    /*
+     * mov eax, [0x00010000] — kernel text is supervisor. A successful
+     * ring-3 read would mean isolation failed; the stub then takes the
+     * explicit USER exit so the demo can reject that path.
+     */
+    page[off++] = 0xA1;
+    page[off++] = 0x00;
+    page[off++] = 0x00;
+    page[off++] = 0x01;
+    page[off++] = 0x00;
+    page[off++] = 0xB8;
+    page[off++] = (uint8_t)(USER_PROBE_MAGIC & 0xFFu);
+    page[off++] = (uint8_t)((USER_PROBE_MAGIC >> 8) & 0xFFu);
+    page[off++] = (uint8_t)((USER_PROBE_MAGIC >> 16) & 0xFFu);
+    page[off++] = (uint8_t)((USER_PROBE_MAGIC >> 24) & 0xFFu);
+    page[off++] = 0xCD;
+    page[off++] = (uint8_t)USER_PROBE_VECTOR;
+    page[off++] = 0xF4;
+}
+
 static int run_one(int fault)
 {
     uint8_t *code;
@@ -391,12 +477,20 @@ static int run_one(int fault)
     else
         write_exit_stub(code);
 
-    if (user_ctx_set_entry(user_ctx_code_page()) != 0)
+    if (user_ctx_set_entry(user_ctx_code_page()) != 0) {
+        user_ctx_cleanup();
         return USER_CTX_ERR;
+    }
     esp = user_ctx_stack_page() + PMM_PAGE_SIZE;
     esp &= ~0xFu;
-    if (user_ctx_set_stack(esp) != 0)
+    if (user_ctx_set_stack(esp) != 0) {
+        user_ctx_cleanup();
         return USER_CTX_ERR;
+    }
+    if (!owned_pages_ok()) {
+        user_ctx_cleanup();
+        return USER_CTX_ERR;
+    }
     return user_ctx_run();
 }
 
@@ -430,6 +524,25 @@ int user_ctx_demo_run(void)
         return USER_CTX_ERR;
     }
     both_puts("uctx: memory owned\n");
+
+    if (user_ctx_create() == 0) {
+        both_puts("uctx: second create accepted\n");
+        user_ctx_cleanup();
+        return USER_CTX_ERR;
+    }
+    if (user_ctx_code_page() != code || user_ctx_stack_page() != stack) {
+        both_puts("uctx: live context overwritten\n");
+        user_ctx_cleanup();
+        return USER_CTX_ERR;
+    }
+    both_puts("uctx: second create rejected\n");
+
+    if (!owned_pages_ok()) {
+        both_puts("uctx: live isolation failed\n");
+        user_ctx_cleanup();
+        return USER_CTX_ERR;
+    }
+    both_puts("uctx: live maps isolated\n");
 
     if (user_ctx_set_entry(0) == 0 ||
         user_ctx_set_entry(stack) == 0 ||
@@ -475,6 +588,8 @@ int user_ctx_demo_run(void)
     }
     both_puts("uctx: explicit exit ok\n");
 
+    *(volatile uint32_t *)(uintptr_t)stack = 0x43545831u; /* 'CTX1' */
+
     if (user_ctx_cleanup() != 0) {
         both_puts("uctx: cleanup failed\n");
         return USER_CTX_ERR;
@@ -485,6 +600,12 @@ int user_ctx_demo_run(void)
     }
     both_puts("uctx: cleanup ok\n");
     both_puts("uctx: repeat cleanup ok\n");
+
+    if (!maps_revoked_ok(code, stack) || user_ctx_alive()) {
+        both_puts("uctx: first maps still live\n");
+        return USER_CTX_ERR;
+    }
+    both_puts("uctx: first maps revoked\n");
 
     both_puts("uctx: entering ring 3 (null read fault)\n");
     rc = run_one(1);
@@ -502,13 +623,103 @@ int user_ctx_demo_run(void)
 
     for (i = 0; i < 3u; i++) {
         rc = run_one(0);
-        if (rc != USER_CTX_EXIT || user_ctx_cleanup() != 0) {
+        if (rc != USER_CTX_EXIT) {
+            both_puts("uctx: repeat cycle failed\n");
+            user_ctx_cleanup();
+            return USER_CTX_ERR;
+        }
+        if (i == 2u)
+            *(volatile uint32_t *)(uintptr_t)user_ctx_stack_page() = 0x43545831u;
+        if (user_ctx_cleanup() != 0) {
             both_puts("uctx: repeat cycle failed\n");
             user_ctx_cleanup();
             return USER_CTX_ERR;
         }
     }
     both_puts("uctx: repeat cycles ok\n");
+
+    if (user_ctx_create() != 0) {
+        both_puts("uctx: second context create failed\n");
+        return USER_CTX_ERR;
+    }
+    both_puts("uctx: second context created\n");
+    if (!owned_pages_ok()) {
+        both_puts("uctx: second context isolation failed\n");
+        user_ctx_cleanup();
+        return USER_CTX_ERR;
+    }
+    if (*(volatile uint32_t *)(uintptr_t)user_ctx_stack_page() != 0) {
+        both_puts("uctx: second context inherited stack\n");
+        user_ctx_cleanup();
+        return USER_CTX_ERR;
+    }
+    if (!retired_page_ok(code, user_ctx_code_page(), user_ctx_stack_page()) ||
+        !retired_page_ok(stack, user_ctx_code_page(), user_ctx_stack_page())) {
+        both_puts("uctx: first pages still user after reuse\n");
+        user_ctx_cleanup();
+        return USER_CTX_ERR;
+    }
+    both_puts("uctx: second context isolated\n");
+
+    write_exit_stub((uint8_t *)(uintptr_t)user_ctx_code_page());
+    if (user_ctx_set_entry(user_ctx_code_page()) != 0) {
+        both_puts("uctx: second context entry failed\n");
+        user_ctx_cleanup();
+        return USER_CTX_ERR;
+    }
+    esp = user_ctx_stack_page() + PMM_PAGE_SIZE;
+    esp &= ~0xFu;
+    if (user_ctx_set_stack(esp) != 0) {
+        both_puts("uctx: second context stack failed\n");
+        user_ctx_cleanup();
+        return USER_CTX_ERR;
+    }
+    rc = user_ctx_run();
+    if (rc != USER_CTX_EXIT || user_ctx_cleanup() != 0) {
+        both_puts("uctx: second context exit failed\n");
+        user_ctx_cleanup();
+        return USER_CTX_ERR;
+    }
+    both_puts("uctx: second context exit ok\n");
+
+    if (user_ctx_create() != 0) {
+        both_puts("uctx: kernel-read context create failed\n");
+        return USER_CTX_ERR;
+    }
+    write_kread_stub((uint8_t *)(uintptr_t)user_ctx_code_page());
+    if (user_ctx_set_entry(user_ctx_code_page()) != 0 ||
+        !owned_pages_ok()) {
+        both_puts("uctx: kernel-read setup failed\n");
+        user_ctx_cleanup();
+        return USER_CTX_ERR;
+    }
+    esp = user_ctx_stack_page() + PMM_PAGE_SIZE;
+    esp &= ~0xFu;
+    if (user_ctx_set_stack(esp) != 0) {
+        both_puts("uctx: kernel-read stack failed\n");
+        user_ctx_cleanup();
+        return USER_CTX_ERR;
+    }
+    both_puts("uctx: entering ring 3 (kernel read)\n");
+    rc = user_ctx_run();
+    if (rc != USER_CTX_FAULT) {
+        both_puts("uctx: kernel read was not blocked\n");
+        user_ctx_cleanup();
+        return USER_CTX_ERR;
+    }
+    both_puts("uctx: kernel read blocked\n");
+    if (user_ctx_cleanup() != 0) {
+        both_puts("uctx: kernel-read cleanup failed\n");
+        return USER_CTX_ERR;
+    }
+
+    rc = run_one(0);
+    if (rc != USER_CTX_EXIT || user_ctx_cleanup() != 0) {
+        both_puts("uctx: relaunch after fault failed\n");
+        user_ctx_cleanup();
+        return USER_CTX_ERR;
+    }
+    both_puts("uctx: relaunch after fault ok\n");
 
     free_after = pmm_free_count();
     both_puts("uctx: free_pages ");

@@ -186,11 +186,17 @@ bounded user context:
 - Ring-3 entry reuses the P2b/P2c `iret` path with IF clear. Explicit exit
   is the existing `USER` magic on the armed `0x30` gate. That gate is still
   not a public syscall number or ABI.
-- A ring-3 CPU exception (the demo uses a null read, `#PF`) resumes the
-  kernel instead of panicking, then cleanup revokes `U/S`, frees both
-  pages, and restores the free-page count.
-- Cleanup is idempotent. The demo repeats create/run/cleanup and requires
-  no leak. Only one context may exist at a time.
+- A ring-3 CPU exception resumes the kernel instead of panicking, then
+  cleanup revokes `U/S`, frees both pages, and restores the free-page
+  count. The demo covers a null read and a supervisor kernel-page read.
+- Cleanup is idempotent and always attempts both owned pages. The demo
+  repeats create/run/cleanup, then creates a sequential second context
+  after the first is fully revoked. Only one context may exist at a time;
+  a live second create is rejected.
+- While a context is live, kernel, VGA, boot-map, and page-directory
+  mappings stay supervisor and page frame 0 stays not-present. After
+  cleanup, retired pages lose `U/S` unless immediately re-owned by the
+  next sequential context.
 
 P2d is still not a process table, scheduler, general syscall ABI, or
 application loader.

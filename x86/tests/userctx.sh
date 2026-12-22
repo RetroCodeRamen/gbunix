@@ -1,7 +1,8 @@
 #!/bin/sh
 # Focused QEMU regression for TanuX P2d bounded disposable user context.
-# Checks ownership, entry/stack reject, explicit exit, fault cleanup,
-# repeat cleanup, and shell continuity. Writes only under x86/build.
+# Checks ownership, live second-create reject, isolation, entry/stack reject,
+# explicit exit, sequential second context, fault cleanup, kernel-read block,
+# relaunch after fault, and shell continuity. Writes only under x86/build.
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
@@ -74,6 +75,8 @@ need_boot = (
     "user: probe ok (returning+terminal ring3 diagnostic only)",
     "uctx: creating bounded disposable context",
     "uctx: memory owned",
+    "uctx: second create rejected",
+    "uctx: live maps isolated",
     "uctx: invalid entry rejected",
     "uctx: invalid stack rejected",
     "uctx: entry/stack validated",
@@ -81,10 +84,17 @@ need_boot = (
     "uctx: explicit exit ok",
     "uctx: cleanup ok",
     "uctx: repeat cleanup ok",
+    "uctx: first maps revoked",
     "uctx: entering ring 3 (null read fault)",
     "uctx: fault recovered",
     "uctx: fault cleanup ok",
     "uctx: repeat cycles ok",
+    "uctx: second context created",
+    "uctx: second context isolated",
+    "uctx: second context exit ok",
+    "uctx: entering ring 3 (kernel read)",
+    "uctx: kernel read blocked",
+    "uctx: relaunch after fault ok",
     "uctx: ok (bounded disposable user context only)",
     "shell: ready",
     "tanux> ",
@@ -165,6 +175,8 @@ need() {
 need "user: probe ok (returning+terminal ring3 diagnostic only)"
 need "uctx: creating bounded disposable context"
 need "uctx: memory owned"
+need "uctx: second create rejected"
+need "uctx: live maps isolated"
 need "uctx: invalid entry rejected"
 need "uctx: invalid stack rejected"
 need "uctx: entry/stack validated"
@@ -172,10 +184,17 @@ need "uctx: entering ring 3 (explicit exit)"
 need "uctx: explicit exit ok"
 need "uctx: cleanup ok"
 need "uctx: repeat cleanup ok"
+need "uctx: first maps revoked"
 need "uctx: entering ring 3 (null read fault)"
 need "uctx: fault recovered"
 need "uctx: fault cleanup ok"
 need "uctx: repeat cycles ok"
+need "uctx: second context created"
+need "uctx: second context isolated"
+need "uctx: second context exit ok"
+need "uctx: entering ring 3 (kernel read)"
+need "uctx: kernel read blocked"
+need "uctx: relaunch after fault ok"
 need "uctx: free_pages "
 need "uctx: ok (bounded disposable user context only)"
 need "shell: ready"
@@ -194,12 +213,24 @@ if grep -F -q "uctx: free-page leak" "$SERIAL"; then
     exit 1
 fi
 
+if grep -F -q "uctx: kernel read was not blocked" "$SERIAL"; then
+    echo "user context isolation failed" >&2
+    cat "$SERIAL" >&2
+    exit 1
+fi
+
+if grep -F -q "uctx: second create accepted" "$SERIAL"; then
+    echo "user context allowed a second live create" >&2
+    cat "$SERIAL" >&2
+    exit 1
+fi
+
 if [ "$inject_status" -ne 0 ]; then
     echo "userctx injection failed" >&2
     cat "$SERIAL" >&2
     exit 1
 fi
 
-echo "PASS: TanuX P2d disposable user context, ownership, exit/fault cleanup, shell continuity"
+echo "PASS: TanuX P2d disposable user context, second context, isolation, exit/fault cleanup, shell continuity"
 echo "----- serial -----"
 cat "$SERIAL"

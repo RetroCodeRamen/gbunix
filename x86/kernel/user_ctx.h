@@ -6,8 +6,9 @@
 /*
  * P2d: one bounded disposable user context. Owns exactly two PMM pages
  * (code + stack), validates entry/stack ranges, and cleans up on explicit
- * exit or ring-3 fault. Not a process table, scheduler, app loader, or
- * public syscall ABI. Vector 0x30 remains an armed diagnostic gate only.
+ * exit or ring-3 fault. Sequential reuse is allowed only after cleanup.
+ * Not a process table, scheduler, app loader, or public syscall ABI.
+ * Vector 0x30 remains an armed diagnostic gate only.
  */
 
 #define USER_CTX_OK           0
@@ -40,7 +41,11 @@ int user_ctx_cleanup(void);
 int user_ctx_on_trap(void);
 int user_ctx_on_fault(uint32_t vector, uint32_t error);
 
-/* Boot demo: ownership, range reject, exit, fault, repeat cleanup. */
+/*
+ * Boot demo: ownership, range reject, live second-create reject, exit,
+ * cleanup isolation, sequential second context, kernel-read fault,
+ * relaunch after fault, and free-page leak check.
+ */
 int user_ctx_demo_run(void);
 
 #endif

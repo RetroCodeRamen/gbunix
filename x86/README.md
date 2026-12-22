@@ -1,6 +1,6 @@
 # TanuX PC — native i386 development
 
-Development worktree: v11-auto-x86-p2d (P2d source on the P2c foundation).
+Development worktree: v11-auto-x86-context (P2d lifecycle/isolation audit on the P2c foundation).
 Base qualified P2b commit: a6b2504. Qualified P2a reference: 681153e.
 Qualified P1d reference: 539ebcc.
 Initial qualified GBC reference: c5c32b9. The GBC ABI extension is in a
@@ -50,9 +50,11 @@ Acceptance:
 - P2d: one bounded disposable user context; owned code/stack pages;
   validated entry and stack ranges; lifetime from create through explicit
   exit or ring-3 fault; cleanup that revokes user bits and frees pages;
-  memory-ownership and repeat-cleanup checks; focused QEMU `userctx`
-  regression; shell continuity. No public syscall IDs, general ABI,
-  scheduler, or loader. Pending coordinator qualification.
+  memory-ownership, live second-create reject, sequential second-context
+  isolation, kernel-read fault, relaunch-after-fault, and repeat-cleanup
+  checks; focused QEMU `userctx` regression; shell continuity. No public
+  syscall IDs, general ABI, scheduler, or loader. Pending coordinator
+  qualification.
 - Clear architecture and boot documentation, including how to reproduce.
 - Prefer existing toolchain and 32-bit legacy BIOS hardware; no UEFI dependency.
 - No writes to physical disks; image files only.

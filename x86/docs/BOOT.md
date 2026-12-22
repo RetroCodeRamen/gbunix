@@ -95,9 +95,10 @@ identity page tables from PMM frames, loads CR3, enables CR0.PG, and runs
 the paging self-test. It then reloads the GDT with user descriptors and a
 TSS (P2b), continues the P1b IDT/PIC/PIT/keyboard/breakpoint path, runs
 the controlled ring-3 user probe (P2c returning service then P2b terminal
-exit), runs one disposable user context (validated entry/stack, explicit
-exit, null-read fault, repeat cleanup), and finally enters the interactive
-shell. The normal shell path does
+exit), runs one disposable user context (validated entry/stack, live
+second-create reject, explicit exit, sequential second context, null-read
+and kernel-read faults, relaunch after fault, repeat cleanup), and finally
+enters the interactive shell. The normal shell path does
 not write the QEMU isa-debug-exit success code; early boot failures still
 report `SMOKE:FAIL` and exit the emulator for fast harness failure.
 
@@ -156,7 +157,7 @@ injects commands (including Backspace, Shift, Caps Lock and overflow recovery) t
 entry count, allocator free-page count, `pmm: selftest ok`, paging
 self-test and CR0.PG, GDT user/TSS install, PIT ticks, a handled breakpoint,
 controlled user-probe returning-service and terminal-trap lines, disposable
-user-context ownership/exit/fault/cleanup lines, VGA row-0
+user-context ownership/isolation/exit/fault/cleanup lines, VGA row-0
 readback, shell command outputs (including `mem` paging lines), and repeated
 prompts.
 VGA text-memory readback verifies clear/help/prompt. The harness then
@@ -174,9 +175,10 @@ and matching post-selftest free-page lines (no leak).
 - QEMU shell, paging and controlled ring-3 diagnostic passed for P2b.
 - P2c returning path is source-complete; coordinator QEMU qualification pending.
 - P2d disposable user context is source-complete; coordinator QEMU
-  qualification pending. Limitations: one context, two pages, identity map,
-  IF clear, no public syscall IDs, no scheduler, no loader, fault recovery
-  is diagnostic-only and does not deliver signals or restart user code.
+  qualification pending. Limitations: one live context, sequential reuse
+  after cleanup, two pages, identity map, IF clear, no public syscall IDs,
+  no scheduler, no loader, fault recovery is diagnostic-only and does not
+  deliver signals or restart user code.
 - Physical ThinkPad validation remains an owner-only removable-media test.
 - No physical floppy, hard disk, or ThinkPad write is performed here.
 - P1c collects E820 in stage2 and offers a checked allocator for usable

@@ -23,9 +23,9 @@ These are working palette references, not measured color specifications. The sup
 
 - [x] Introduce the brand, approved artwork and history in the root README and documentation index.
 - [x] Separate the public project identity from runtime and release qualification.
-- [ ] Integrate the branding commit with the next qualified Game Boy development baseline and coordinate the PC branch.
-- [ ] Review user-visible boot, version and About screens; adapt the artwork to each target's display and ROM budget. Game Boy boot splash: merged into the `v11-gbc-desktop-integration` development branch with focused emulator tests passing on both SRAM profiles; full qualification and physical validation are pending; see [TanuX splash](TANUX-SPLASH.md). Version and About screens remain.
-- [ ] Run target-specific tests after runtime branding changes and include them in the next release qualification.
+- [x] Integrate the branding commit with the qualified 0.7.4 Game Boy and PC P2a baseline.
+- [ ] Review user-visible boot, version and About screens; adapt the artwork to each target's display and ROM budget. Game Boy boot splash: shipped in 0.7.4 with emulator qualification on both SRAM profiles; physical validation remains pending; see [TanuX splash](TANUX-SPLASH.md). Version and About screens remain.
+- [x] Run target-specific tests and record [0.7.4 release qualification](QUALIFICATION-0.7.4.md).
 - [ ] Update release notes, public-facing download labels and the Retro Code Ramen project page, distinguishing shipped features from plans.
 
 Existing GB/UNIX releases, tags, package identifiers, ABI names and tool paths are historical or technical identifiers. Keep them intact until a deliberate, separately tested migration is appropriate. The public repository is transitioning from `RetroCodeRamen/gbunix` to `RetroCodeRamen/tanux`; historical release assets are not renamed. The next release notes should make the lineage explicit so users can still find old downloads.

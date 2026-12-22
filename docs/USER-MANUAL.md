@@ -27,9 +27,9 @@ Download from the [release page](https://github.com/RetroCodeRamen/gbunix/releas
 
 **Physical GBC:** back up the original cartridge files. Copy the ROM using your flashcart's documented procedure. Start with disposable storage and test persistence. See [SRAM geometry](SRAM-GEOMETRY.md). A header cannot create physical RAM. Do not flash unknown firmware. Full physical validation of this build is pending.
 
-A normal boot starts G-Shell in /home on a fresh volume. If you see recovery instead, consult section 8.
+A normal boot displays the TanuX startup screen; press and release A to start G-Shell in /home on a fresh volume. If you see recovery instead, consult section 8.
 
-**TanuX start screen (V11 development builds, not in the 0.7.4 release):** after power-on and the kernel's safe start-up checks, the cream TanuX screen shows the copper leaf, the TanuX wordmark and PRESS A TO START. It waits as long as needed; there is no timeout. Press and release A to continue to G-Shell. If A was already held at power-on, release it and press it again. The A press is consumed by the start screen and never types into the shell. Recovery is unchanged: hold B at power-on for one-boot recovery or Start + Select for factory recovery, and the start screen is skipped. It is also skipped when the system has already selected safe recovery (for example after an interrupted start). Turning the Game Boy off at the start screen is safe: nothing has been launched or written.
+**TanuX start screen (0.7.4):** after power-on and the kernel's safe start-up checks, the cream TanuX screen shows the copper leaf, the TanuX wordmark and PRESS A TO START. It waits as long as needed; there is no timeout. Press and release A to continue to G-Shell. If A was already held at power-on, release it and press it again. The A press is consumed by the start screen and never types into the shell. Recovery is unchanged: hold B at power-on for one-boot recovery or Start + Select for factory recovery, and the start screen is skipped. It is also skipped when the system has already selected safe recovery (for example after an interrupted start). Use the normal cartridge power-off procedure; interrupted startup may select recovery on the next boot.
 
 ## 2. The screen and keyboard
 
@@ -177,7 +177,7 @@ Use > to create or replace a file and >> to append. Back up important files firs
 
 **Emergency break** — If a native program spins, hold A+B+Select+Start together for about a second, then release when “User break” appears. GB/UNIX discards the whole session and returns to the safe ROM prompt. Unsaved work is lost. The timer needs 64 eligible native samples, so this may take longer during system calls. If the prompt never returns, reset while holding B. Back up your save before further changes.
 
-G-Shell occupies one of four cooperative task slots. Each child occupies one 4 KiB executable bank; workspace leases also reduce available slots. Background tasks must yield, sleep or block to let others run.
+G-Shell occupies a logical process descriptor; V11 has nine descriptors, with resident execution constrained by executable, workspace and stack memory. Bounded timer-driven application preemption is enabled; kernel operations remain protected.
 
 ```text
 topworker &
@@ -206,7 +206,7 @@ At the launch prompt enter an exact path and optional arguments, e.g. /usr/bin/s
 
 **Save your work before restarting.** In an init-launched G-Shell, type `restart` to reload the configured shell. Use `restart /usr/bin/alt` to try a different installed native shell once. In GBTop, select PID 1, press Select, then A. Select again cancels. Restart ends all jobs and clears command history. A missing or invalid target leaves you at ROM recovery. A manually launched shell lacks this permission. See [init](INIT.md).
 
-Jobs lists known background PIDs with their state, or the exit status of a finished job; wait PID waits for a child and collects its result. On the TanuX M4b development ROM, `kill -TERM PID` asks a job to stop; if it catches the signal, `jobs` shows `pending` and a second `kill -TERM` ends it. Plain `kill PID` always ends it (status 137). G-Shell never signals PID 1 or itself, and `kill -0 PID` checks that a job exists and may be signalled. See [M4b supervision](M4B-SUPERVISION.md). G-Shell reports completed jobs and collects their status before a new external launch. Exiting G-Shell ends its jobs. In recovery use bg /usr/bin/topworker, jobs, kill 2, bgstop (ends the group). See [process supervision](PROCESS-SUPERVISION.md).
+Jobs lists known background PIDs with their state, or the exit status of a finished job; wait PID waits for a child and collects its result. On TanuX 0.7.4, `kill -TERM PID` asks a job to stop; if it catches the signal, `jobs` shows `pending` and a second `kill -TERM` ends it. Plain `kill PID` always ends it (status 137). G-Shell never signals PID 1 or itself, and `kill -0 PID` checks that a job exists and may be signalled. See [M4b supervision](M4B-SUPERVISION.md). G-Shell reports completed jobs and collects their status before a new external launch. Exiting G-Shell ends its jobs. In recovery use bg /usr/bin/topworker, jobs, kill 2, bgstop (ends the group). See [process supervision](PROCESS-SUPERVISION.md).
 
 ## 7. Installing applications
 

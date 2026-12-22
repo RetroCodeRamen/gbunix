@@ -1,4 +1,4 @@
-# TanuX PC P0/P1/P2a/P2b/P2c/P2d/P2e — confined to x86/. No host libc, no physical disks.
+# TanuX PC P0/P1/P2a/P2b/P2c/P2d/P2e/P2f — confined to x86/. No host libc, no physical disks.
 
 ROOT     := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 BUILD    := $(ROOT)/build
@@ -39,7 +39,7 @@ KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/user_probe_asm.o \
 STAGE2_SECTORS := 4
 KERNEL_LBA := 5
 
-.PHONY: all image kernel boot stage2 check-toolchain test smoke memory userprobe userreturn userctx userident clean
+.PHONY: all image kernel boot stage2 check-toolchain test smoke memory userprobe userreturn userctx userident userfd clean
 
 all: image
 
@@ -87,6 +87,10 @@ $(BUILD)/user_probe_asm.o: $(ROOT)/kernel/user_probe.S | $(BUILD)
 $(BUILD)/%.o: $(ROOT)/kernel/%.c $(KERNEL_HDRS) | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
+# Keep the P2f demo image inside the 64-sector 32 KiB load window.
+$(BUILD)/user_ctx.o: $(ROOT)/kernel/user_ctx.c $(KERNEL_HDRS) | $(BUILD)
+	$(CC) $(filter-out -O2,$(CFLAGS)) -Os -c $< -o $@
+
 $(BUILD)/kernel.elf: $(KERNEL_OBJS) $(ROOT)/kernel/linker.ld
 	$(LD) $(LDFLAGS) -T $(ROOT)/kernel/linker.ld -o $@ $(KERNEL_OBJS)
 	@$(READELF) -h $@ | grep -q 'Class:.*ELF32' || { echo "kernel is not ELF32"; exit 1; }
@@ -126,7 +130,10 @@ userctx: image
 userident: image
 	sh $(ROOT)/tests/userident.sh
 
-test: smoke memory userprobe userreturn userctx userident
+userfd: image
+	sh $(ROOT)/tests/userfd.sh
+
+test: smoke memory userprobe userreturn userctx userident userfd
 
 clean:
 	rm -rf $(BUILD)

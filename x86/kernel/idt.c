@@ -119,7 +119,8 @@ void isr_dispatch(uint32_t vector, uint32_t error)
 
     if (vector == USER_PROBE_VECTOR) {
         (void)error;
-        /* P2e context: explicit exit only. P2c probe keeps returning+terminal. */
+        /* P2f context: returning diagnostic fd write, then explicit exit.
+         * P2c probe keeps returning+terminal. Gate remains diagnostic-only. */
         if (user_ctx_running()) {
             if (user_ctx_on_trap() != 0)
                 panic_halt("user-ctx-trap");

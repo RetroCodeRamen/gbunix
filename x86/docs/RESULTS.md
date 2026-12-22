@@ -1,4 +1,76 @@
-# P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e checkpoint results
+# P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f checkpoint results
+
+## P2f status
+
+Status: **PENDING coordinator qualification** — source implemented in
+worktree v11-auto-x86-roadmap-4 on the P2e foundation. Adds one bounded
+kernel-internal 4-slot console descriptor table for the existing user
+identity: fd 0 stdin console read, fd 1 stdout console write, fd 2
+stderr console write, fd 3 closed. The table is owned by PID 2 and the
+current generation, not by a page address. Live stdout/stderr writes
+emit one bounded integer token on VGA and serial. Invalid fd, wrong
+direction, zombie, and missing identity are rejected and emit nothing.
+Stdin read while live returns 0 (EOF). A ring-3 stub may request the
+same stdout write through the armed `0x30` diagnostic gate using
+integer tokens only, then take the existing USER exit. On exit or
+fault every descriptor is closed before the identity becomes a zombie.
+Collect still requires matching PID+generation. After collect,
+sequential relaunch installs a fresh table. P2d isolation/fault/cleanup
+and P2e identity/collect remain required. Vector `0x30` remains an
+armed diagnostic gate, not a public syscall ID. No public ABI,
+filesystem, open-by-path, files, waitpid from user, blocking stdin,
+scheduler, or loader. Focused checks: `make -C x86 userfd` plus
+retained smoke/memory/userprobe/userreturn/userctx/userident. Do not
+record PASS, sizes, or SHA-256 until the coordinator runs an
+independent clean build and QEMU suite.
+
+Acceptance (for qualification):
+
+- Create installs fds 0/1/2 for PID 2 and the current generation; fd 3
+  is closed; descriptors are not page addresses
+- Live kernel-internal stdout write emits the token on VGA and serial
+- Write to fd 0, read from fd 1 or fd 2, fd 3, other invalid fds, and
+  a missing identity are rejected and emit nothing
+- Stdin read while live returns 0 (EOF)
+- Ring-3 stdout write through the armed diagnostic gate, then USER exit
+- Exit or fault closes every descriptor before the identity is a zombie
+- Zombie query shows zero open descriptors; zombie write/read fails
+- Matching collect succeeds; later generation has a fresh table
+- Unreaped create does not replace PID 2, generation, or descriptors
+- P2d isolation/fault/cleanup and P2e PID/generation/parent/collect/
+  fault-status checks remain required; free-page count is restored
+- Serial lines include `fd: pid 2 owns 0/1/2`, `fd: live stdout write`,
+  `5911`, `fd: invalid direction rejected`, `fd: invalid fd rejected`,
+  `5913`, `fd: ring3 stdout write`, `fd: closed on exit`,
+  `fd: zombie write rejected`, `ident: matching collect`,
+  `fd: later generation fresh table`, `fd: fault closed descriptors`,
+  `ident: fault collected`, `uctx: free_pages `, and
+  `fd: ok (kernel-internal console descriptors only)`
+- `version` reports `TanuX PC P2f`
+- Preserve i386, BIOS 1.44 MB floppy, 32 MiB QEMU goal, PIT/keyboard/VGA/
+  serial, P2c returning probe, P2d context checks, P2e identity checks,
+  and the interactive shell
+- Process record remains at most 64 static BSS bytes; descriptor table
+  at most 32 static BSS bytes; still exactly two live user pages
+
+Limitations:
+
+- One user identity only; no process table
+- Console descriptors only; no files, filesystem, or open-by-path
+- No waitpid from user; collect is kernel-internal
+- No blocking stdin; live stdin read is EOF
+- Vector `0x30` remains diagnostic-only, not a public syscall ID
+- Identity-mapped two-page window; no private address space
+- QEMU success is not ThinkPad validation
+
+Independent test commands (coordinator):
+
+```sh
+make -C x86 clean && make -C x86
+make -C x86 test
+# or focused:
+make -C x86 userfd
+```
 
 ## P2e status
 
@@ -311,8 +383,9 @@ project coordinator ran the tests after Cursor could not invoke its shell.
 - No process table, scheduling, general syscall ABI, or application loader
 - P2d is one disposable two-page context with diagnostic exit/fault cleanup
 - P2e is one kernel-internal user identity; no waitpid from user
+- P2f is one kernel-internal console descriptor table; no files or blocking stdin
 - No GBC jump-table duplication
 - QEMU success is not hardware validation
 - Physical hardware and further IRQ/exception stress testing remain pending
 - First physical floppy boot is eligible from the P1d image; only the owner may perform it
-- P2c, P2d and P2e PASS metrics are withheld until coordinator qualification
+- P2c, P2d, P2e and P2f PASS metrics are withheld until coordinator qualification

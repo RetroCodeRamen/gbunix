@@ -4,13 +4,15 @@
 #include <stdint.h>
 
 /*
- * P2d/P2e: one bounded disposable user context plus one kernel-internal
- * process identity. Owns exactly two PMM pages (code + stack), validates
- * entry/stack ranges, and frees those pages immediately on explicit exit
- * or ring-3 fault. Identity (PID, generation, parent, state, exit status)
- * is retained until kernel collect. Not a process table, scheduler, app
- * loader, waitpid, or public syscall ABI. Vector 0x30 remains an armed
- * diagnostic gate only.
+ * P2d/P2e/P2f: one bounded disposable user context, one kernel-internal
+ * process identity, and one 4-slot console descriptor table. Owns exactly
+ * two PMM pages (code + stack), validates entry/stack ranges, and frees
+ * those pages immediately on explicit exit or ring-3 fault. Identity
+ * (PID, generation, parent, state, exit status) is retained until kernel
+ * collect. Descriptors belong to the identity generation and are closed
+ * before the identity becomes a zombie. Not a process table, scheduler,
+ * app loader, waitpid, filesystem, or public syscall ABI. Vector 0x30
+ * remains an armed diagnostic gate only.
  */
 
 #define USER_CTX_OK           0
@@ -29,6 +31,20 @@
 #define USER_IDENT_STATUS_OK    0
 #define USER_IDENT_STATUS_FAULT 255 /* internal fault status, not a public signal */
 
+#define USER_FD_SLOTS         4u
+#define USER_FD_CLOSED        0
+#define USER_FD_STDIN         1 /* console read */
+#define USER_FD_STDOUT        2 /* console write */
+#define USER_FD_STDERR        3 /* console write */
+#define USER_FD_TOKEN_MAX     0xFFFFu
+
+/*
+ * Internal diagnostic op for a ring-3 stdout token write on the armed
+ * 0x30 gate. Not a public syscall ID or stable numbering contract.
+ * EAX=op, EBX=fd, ECX=bounded integer token; no pointer arguments.
+ */
+#define USER_DIAG_OP_FD_WRITE 2u
+
 int user_ctx_create(void);
 int user_ctx_alive(void);
 int user_ctx_running(void);
@@ -44,7 +60,8 @@ int user_ctx_set_stack(uint32_t esp);
  * Enter ring 3 at the validated entry/stack. Returns USER_CTX_EXIT after
  * explicit diagnostic exit, USER_CTX_FAULT after a recovered ring-3 fault,
  * or USER_CTX_ERR on setup/validation failure. On exit or fault the two
- * user pages are freed before return; identity remains until collect.
+ * user pages are freed and every descriptor is closed before return;
+ * identity remains until collect.
  */
 int user_ctx_run(void);
 
@@ -65,14 +82,30 @@ int user_ident_exit_status(void);
  */
 int user_ident_collect(uint32_t pid, uint32_t generation);
 
+/* Descriptor table is owned by PID+generation, not by a page address. */
+int user_fd_open_count(void);
+uint32_t user_fd_owner_pid(void);
+uint32_t user_fd_owner_generation(void);
+int user_fd_kind(unsigned fd);
+
+/*
+ * Kernel-internal console I/O against the live identity. Write emits one
+ * bounded integer token on VGA and serial. Stdin read while live returns
+ * 0 (EOF). Invalid fd, wrong direction, zombie, and missing identity fail
+ * and emit nothing. Blocking keyboard input is out of scope.
+ */
+int user_fd_write(int fd, uint32_t token);
+int user_fd_read(int fd);
+
 /* Armed handlers. Trap returning 0 resumes ring 3; exit/fault do not return. */
 int user_ctx_on_trap(void);
 int user_ctx_on_fault(uint32_t vector, uint32_t error);
 
 /*
  * Boot demo: P2d ownership/isolation/fault/cleanup plus P2e identity
- * lifecycle (PID 2, generation, parent 1, unreaped create reject,
- * stale collect reject, matching collect, fault status, free-page restore).
+ * lifecycle and P2f console descriptor table (PID 2 owns fds 0/1/2,
+ * live stdout token, invalid fd/direction reject, ring-3 stdout write,
+ * close on exit/fault before collect, fresh table on later generation).
  */
 int user_ctx_demo_run(void);
 

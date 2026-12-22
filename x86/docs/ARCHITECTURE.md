@@ -1,4 +1,4 @@
-# TanuX PC architecture — P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e foundation
+# TanuX PC architecture — P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f foundation
 
 Native 32-bit i386 kernel, independently BIOS-bootable, implemented in
 freestanding C and x86 assembly. This layer is deliberately independent of
@@ -14,9 +14,12 @@ the P2b terminal probe. P2d adds one bounded disposable user context with
 validated entry/stack ranges and cleanup on explicit exit or ring-3 fault.
 P2e adds one kernel-internal process identity for that context: logical
 PID 2, parent 1, session generation, ready/running/exited/faulted state,
-and collect of unreaped status after pages are freed.
-Measured P1d/P2a/P2b results are in RESULTS.md; P2c, P2d and P2e await
-coordinator qualification.
+and collect of unreaped status after pages are freed. P2f adds a bounded
+4-slot console descriptor table owned by that identity generation:
+stdin/stdout/stderr plus one closed slot, closed on exit or fault before
+the identity becomes a zombie.
+Measured P1d/P2a/P2b results are in RESULTS.md; P2c, P2d, P2e and P2f
+await coordinator qualification.
 
 ## What exists now
 
@@ -39,11 +42,13 @@ coordinator qualification.
 - Controlled ring-3 diagnostic: returning service + terminal trap to kernel
 - One disposable user context: owned pages, range checks, exit/fault cleanup
 - One kernel-internal user identity: PID 2, generation, parent 1, collect
+- One kernel-internal 4-slot console descriptor table for that identity
 - Interactive shell with `tanux> ` prompt mirrored on VGA and COM1
 - Repeatable `make -C x86` image build
 - Headless QEMU smoke test with monitor `sendkey` command injection
 - Headless QEMU 16/32/64 MiB free-page and paging-overhead comparison
-- Focused QEMU user-probe, returning-path, and user-context regressions
+- Focused QEMU user-probe, returning-path, user-context, identity, and
+  descriptor regressions
 
 The kernel is linked as ELF32 i386 and converted to a flat binary. Host
 libc is not linked. Compiler builtins that GCC may still emit are provided
@@ -131,7 +136,7 @@ EFLAGS only).
 reports whether the validated E820 map is available, the live free-page
 count from the allocator, and paging status (on/off, table count, overhead).
 `uptime` prints `pit_ticks()` and documents uint32 wrap at 100 Hz. `version`
-prints `TanuX PC P2e`. Line editing supports Backspace, a 72-byte buffer
+prints `TanuX PC P2f`. Line editing supports Backspace, a 72-byte buffer
 (71 printable characters plus terminator) with overflow discard through Enter,
 and repeated prompts. There is no shell exit/debug-exit command on the
 normal path.
@@ -229,6 +234,41 @@ bytes). This is not a process table and not a public ABI.
 P2e still has one user identity only. There is no waitpid from user, no
 scheduler, and no public syscall numbering.
 
+### P2f kernel-internal console descriptors
+
+The P2e identity now owns one 4-slot descriptor table in BSS (at most 32
+static bytes). This is not a public ABI, filesystem, or open-by-path
+interface.
+
+- On create the table is installed for PID 2 and the current generation:
+  fd 0 stdin console read, fd 1 stdout console write, fd 2 stderr console
+  write, fd 3 closed. Descriptors belong to the identity generation, not
+  to a page address.
+- While the identity is live, a kernel-internal write of one bounded
+  integer token to fd 1 or fd 2 emits that token on VGA and serial. A
+  write to fd 0, a read from fd 1 or fd 2, access to fd 3 or any other
+  invalid fd, and a missing identity are rejected and emit nothing.
+- Stdin read while live returns 0 (EOF). Blocking keyboard input from the
+  identity is out of scope.
+- A ring-3 stub may request the same stdout write through the existing
+  armed `0x30` diagnostic gate using integer tokens only, then take the
+  existing `USER` exit. That gate remains diagnostic-only and is not a
+  public syscall ID.
+- On exit or fault every descriptor is closed immediately before the
+  identity becomes a zombie. Matching GBC lifetime, the zombie holds no
+  executable memory and no descriptors. Zombie query shows zero open
+  descriptors; write or read against the unreaped identity fails and
+  does not emit.
+- Collect still requires matching PID+generation. After collect,
+  sequential relaunch installs a fresh table for the next generation and
+  does not inherit the previous generation descriptor state. While
+  unreaped, create fails and does not replace PID 2, generation, or
+  descriptors.
+
+P2f still has one user identity and console descriptors only. There are
+no files, no waitpid from user, no blocking stdin, and no public syscall
+numbering.
+
 ## Physical page allocator
 
 The allocator is intentionally simple.
@@ -264,8 +304,9 @@ pre-paging count minus the exact page-table overhead.
 Physical ThinkPad testing waits until the coordinator verifies the shell
 in QEMU. Later P2 work still adds real processes, a general syscall path,
 and a scalable filesystem whose logical namespace can later import GBUFS
-without inheriting cartridge geometry. P2c/P2d/P2e do not add a process
-table, scheduler, disk drivers, or physical hardware changes.
+without inheriting cartridge geometry. P2c/P2d/P2e/P2f do not add a
+process table, scheduler, disk drivers, filesystem, or physical hardware
+changes.
 
 ## Portability rule
 

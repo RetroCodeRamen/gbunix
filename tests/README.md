@@ -145,6 +145,12 @@ Notes saved in the status bar, reopen, cancel an insertion (no notice),
 System > Exit to shell with the file persisted; with a 47-byte notes.txt
 and no free blocks, Desk must say Notes not saved and the file stays
 unchanged.
+Run tests.test_files_save_pyboy for Files edit feedback on both
+profiles: after Edit saves a change, Files is back at /home with Saved on
+the status row (no modal); Refresh clears it; an identical save and a
+B+Start cancel show nothing; Close > Desk > System > Exit to shell with
+the file persisted. With a 47-byte file and no free blocks, Files still
+shows the Not saved modal, no Saved line, and the file stays unchanged.
 Run existing
 tests.test_gui_pyboy for the original native browser workflows and
 independent picker. The expanded tests.test_overlay_lifecycle exercises

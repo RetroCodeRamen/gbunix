@@ -69,6 +69,10 @@ depending on Desk.
   displayed directory within that process. Cancel/error leave out
   unchanged. The picker is not reentrant; do not invoke two concurrent
   sessions in a process or depend on a saved canvas after another session.
+  gbui_status (const char *): optional one-shot row-16 status line for the
+  next browser/picker listing, cleared by that listing; no modal or
+  acknowledgement. Files sets " Saved" after an edit that changed the
+  file; the picker's own "Path too long" / "Entry changed" use the same row.
 - gfx.h remains available for artwork/games requiring their own
   foreground canvas; Paint uses the pad for individual pixel editing.
   Raw native programs can continue using kernel graphics/input directly.

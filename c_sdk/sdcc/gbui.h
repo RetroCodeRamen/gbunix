@@ -32,4 +32,9 @@ int gbui_prompt(const char *title,char *out,gfx_u8 max);
  * Pass an absolute start on first call; NULL resumes the last displayed
  * directory in this process. Ordinary ui_pick has a separate call contract. */
 int gbui_browse(const char *start,char *out);
+/* Optional one-shot status line (row 16, normal palette, 18-tile text
+ * after a leading space by convention) for the next browser or picker
+ * listing; the listing clears it. Files sets " Saved" after an edit
+ * whose save changed the file. Not a modal: no acknowledgement. */
+extern const char *gbui_status;
 #endif

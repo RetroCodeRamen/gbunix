@@ -1,6 +1,6 @@
 # TanuX PC boot path
 
-This is the P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e BIOS boot sequence used by the current
+This is the P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f BIOS boot sequence used by the current
 `x86/` image. It is a QEMU i386 floppy image. It is not a UEFI loader and
 it is not a claim that the IBM ThinkPad 380ED has been booted.
 
@@ -125,9 +125,11 @@ the syscall demo, and still reaches the shell. The normal shell path does
 not write the QEMU isa-debug-exit success code; early boot failures still
 report `SMOKE:FAIL` and exit the emulator for fast harness failure.
 
-## Interactive shell (P1d retained, version P3e)
+## Interactive shell (P1d retained, version P3f)
 
-After boot diagnostics, the kernel prints `shell: ready` and the prompt
+After boot diagnostics, P3f tries to run packed G-Shell as PID 2. If
+that program is missing, fails to load, faults, or exits, the kernel
+prints why, then prints `shell: ready` and the prompt
 `tanux> ` on VGA and on COM1 when available. Input is interrupt-driven PS/2; idle waits
 use `sti; hlt` so IRQ0/IRQ1 still drain into kernel state. There is no
 shell command that exits QEMU.
@@ -139,7 +141,7 @@ shell command that exits QEMU.
 | `clear` | Clears the VGA text screen; serial gets a newline then a new prompt |
 | `mem` | Reports E820/map availability, `pmm_free_count()`, and paging status |
 | `uptime` | Reports PIT ticks at 100 Hz; counter is `uint32_t` and wraps |
-| `version` | Prints `TanuX PC P3e` |
+| `version` | Prints `TanuX PC P3f` |
 | `ls` | Lists ramdisk names and sizes when the ramdisk is valid |
 | `cat NAME` | Prints at most 1024 bytes of a ramdisk file |
 | `run NAME [ARGS]` | Loads and runs an i386 GBX image from the ramdisk |
@@ -171,9 +173,11 @@ returning-path (`userreturn`) check, the disposable user-context
 (`userctx`) check, the user-identity (`userident`) check, the
 user-descriptor (`userfd`) check, the ramdisk (`ramdisk-test`)
 check, the public syscall (`syscall-test`) check, the i386 loader
-(`loader-test`) check, and the i386 SDK app (`sdkapps-test`) check.
+(`loader-test`) check, the i386 SDK app (`sdkapps-test`) check, the
+spawn/wait (`spawn-test`) check, and the G-Shell (`gsh-test`) check.
 Coordinator measurement is required before
-RESULTS.md may record P2c, P2d, P2e, P2f, P3a, P3b, P3c or P3d PASS.
+RESULTS.md may record P2c, P2d, P2e, P2f, P3a, P3b, P3c, P3d, P3e or
+P3f PASS.
 
 Interactive QEMU, when a display is wanted:
 
@@ -185,7 +189,8 @@ qemu-system-i386 -machine pc -cpu pentium -m 32 \
 
 The smoke test is headless: `-display none`, serial captured to
 `x86/build/serial.log`. It starts QEMU with a local Unix-domain monitor
-socket, waits until the kernel prints `shell: ready` and `tanux> `, then
+socket, leaves boot G-Shell with `exit` when that prompt appears, waits
+until the kernel prints `shell: ready` and `tanux> `, then
 injects commands (including Backspace, Shift, Caps Lock and overflow recovery) through
 `sendkey`. Success requires the deterministic serial transcript: E820
 entry count, allocator free-page count, `pmm: selftest ok`, paging
@@ -241,8 +246,11 @@ and matching post-selftest free-page lines (no leak).
 - P3e process table, spawn, and wait are source-complete; coordinator
   QEMU qualification pending. See [PROCESS.md](PROCESS.md).
   Limitations: wait-driven child run, four held identities, one mapped
-  user window, 4 KiB trap stacks, no G-Shell launch, QEMU is not
-  ThinkPad validation.
+  user window, 4 KiB trap stacks, QEMU is not ThinkPad validation.
+- P3f G-Shell launch is source-complete; coordinator QEMU qualification
+  pending. See [GSH.md](GSH.md). Limitations: read-only ramdisk, no
+  GBC tile console, wait-driven children, QEMU is not ThinkPad
+  validation.
 - Physical ThinkPad validation remains an owner-only removable-media test.
 - No physical floppy, hard disk, or ThinkPad write is performed here.
 - P1c collects E820 in stage2 and offers a checked allocator for usable

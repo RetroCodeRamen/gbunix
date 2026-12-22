@@ -86,11 +86,253 @@ def require(serial, needle, timeout, label):
         raise SystemExit("missing after %s: %r" % (label, needle))
 
 
+GSH_PROMPT = "G-Shell  /usr/bin> "
+
+
+def serial_len(path):
+    return len(serial_text(path))
+
+
+def text_after(path, offset):
+    return serial_text(path)[offset:]
+
+
+def wait_after(path, offset, needle, timeout):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if needle in text_after(path, offset):
+            return True
+        time.sleep(0.05)
+    return False
+
+
+def require_after(serial, offset, needle, timeout, label):
+    if not wait_after(serial, offset, needle, timeout):
+        raise SystemExit("missing after %s: %r" % (label, needle))
+
+
+def output_after_reprint(serial, cmd, until_prompt=False):
+    blob = serial_text(serial)
+    marker = "> " + cmd + "\n"
+    found = blob.rfind(marker)
+    if found < 0:
+        return None
+    rest = blob[found + len(marker):]
+    if until_prompt:
+        ends = []
+        prompt_at = rest.find(GSH_PROMPT)
+        closed_at = rest.find("G-Shell closed.")
+        if prompt_at >= 0:
+            ends.append(prompt_at)
+        if closed_at >= 0:
+            ends.append(closed_at)
+        if ends:
+            rest = rest[:min(ends)]
+    return rest
+
+
+def require_after_reprint(serial, cmd, needle, timeout, label, until_prompt=True):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        rest = output_after_reprint(serial, cmd, until_prompt=until_prompt)
+        if rest is not None and needle in rest:
+            return
+        time.sleep(0.05)
+    raise SystemExit("missing after %s: %r" % (label, needle))
+
+
+def command_slices(session, cmd):
+    """Return output after each G-Shell reprint of CMD, up to the next prompt."""
+    marker = "> " + cmd + "\n"
+    slices = []
+    start = 0
+    while True:
+        found = session.find(marker, start)
+        if found < 0:
+            break
+        rest = session[found + len(marker):]
+        ends = []
+        prompt_at = rest.find(GSH_PROMPT)
+        closed_at = rest.find("G-Shell closed.")
+        if prompt_at >= 0:
+            ends.append(prompt_at)
+        if closed_at >= 0:
+            ends.append(closed_at)
+        end = min(ends) if ends else len(rest)
+        slices.append(rest[:end])
+        start = found + len(marker)
+    return slices
+
+
+def verify_gsh_serial(serial_path, motd_path):
+    """Prove G-Shell command results from post-command serial text only.
+
+    The boot syscall demo already writes motd.txt, and readline echoes
+    typed commands, so a whole-log search can pass when cat or /echo fail.
+    """
+    blob = serial_text(serial_path)
+    ready = blob.find("G-Shell ready.")
+    if ready < 0:
+        raise SystemExit("G-Shell ready banner missing")
+    session = blob[ready:]
+    motd = open(motd_path, "r", encoding="utf-8", newline="").read()
+    motd_lines = [line for line in motd.splitlines() if line]
+
+    ls_slices = command_slices(session, "ls")
+    if not ls_slices:
+        raise SystemExit("gsh did not reprint ls")
+    if "motd.txt " not in ls_slices[0] or "chello " not in ls_slices[0]:
+        raise SystemExit("ls output after the command missed ramdisk names")
+
+    cat_slices = command_slices(session, "cat motd.txt")
+    if not cat_slices:
+        raise SystemExit("gsh did not reprint cat motd.txt")
+    for line in motd_lines:
+        if line not in cat_slices[0]:
+            raise SystemExit("cat motd.txt output after the command missed %r" % line)
+    if "open failed" in cat_slices[0]:
+        raise SystemExit("cat motd.txt reported open failed")
+
+    echo_slices = command_slices(session, "/echo child-echo")
+    if not echo_slices:
+        raise SystemExit("gsh did not reprint /echo child-echo")
+    echo_lines = echo_slices[0].splitlines()
+    if "child-echo" not in echo_lines:
+        raise SystemExit("/echo child-echo did not print child-echo as its own line")
+    if "Command not found" in echo_slices[0]:
+        raise SystemExit("/echo child-echo was not found")
+
+    chello_slices = command_slices(session, "chello")
+    if not chello_slices:
+        raise SystemExit("gsh did not reprint chello")
+    if "Hello from C!" not in chello_slices[0]:
+        raise SystemExit("chello output after the command missed Hello from C!")
+
+    unknown_slices = command_slices(session, "nosuchcmd")
+    if not unknown_slices:
+        raise SystemExit("gsh did not reprint nosuchcmd")
+    if "Command not found" not in unknown_slices[0]:
+        raise SystemExit("unknown command output after the command missed Command not found")
+
+    rm_slices = command_slices(session, "rm motd.txt")
+    if not rm_slices:
+        raise SystemExit("gsh did not reprint rm motd.txt")
+    if "fs: read-only filesystem" not in rm_slices[0]:
+        raise SystemExit("rm motd.txt missed read-only filesystem error")
+    if "rm failed" not in rm_slices[0]:
+        raise SystemExit("rm motd.txt missed rm failed")
+
+    if len(ls_slices) < 2:
+        raise SystemExit("second ls after rm was not reprinted")
+    if "motd.txt " not in ls_slices[1]:
+        raise SystemExit("motd.txt disappeared after read-only rm")
+
+    if "G-Shell closed." not in session:
+        raise SystemExit("G-Shell closed. missing after exit")
+    if "gsh: fallback to kernel shell" not in blob[blob.find("G-Shell closed."):]:
+        raise SystemExit("kernel shell fallback missing after G-Shell exit")
+    print("PASS: post-command G-Shell ls, cat, child echo/chello, unknown, rm, exit")
+
+
+def leave_boot_gsh(monitor, serial):
+    if wait_for(serial, "shell: ready", 0.2) and "G-Shell ready." not in serial_text(serial):
+        return
+    if not wait_for(serial, "G-Shell ready.", 22.0):
+        if wait_for(serial, "shell: ready", 2.0):
+            return
+        raise SystemExit("kernel did not reach G-Shell or fallback shell")
+    if not wait_for(serial, GSH_PROMPT, 6.0):
+        raise SystemExit("G-Shell prompt missing")
+    sock = connect_monitor(monitor, 4.0)
+    try:
+        run_line(sock, "exit")
+    finally:
+        sock.close()
+    require(serial, "G-Shell closed.", 6.0, "gsh-exit")
+    require(serial, "shell: ready", 6.0, "ksh-after-gsh")
+
+
+def run_gsh_command(sock, serial, cmd, needles, timeout, label):
+    offset = serial_len(serial)
+    run_line(sock, cmd)
+    require_after(serial, offset, "> " + cmd + "\n", timeout, label + "-echo")
+    for needle in needles:
+        require_after_reprint(serial, cmd, needle, timeout, label)
+    require_after_reprint(
+        serial, cmd, GSH_PROMPT, timeout, label + "-prompt", until_prompt=False
+    )
+    return offset
+
+
+def run_gsh_session(monitor, serial, motd_path):
+    motd = open(motd_path, "r", encoding="utf-8", newline="").read()
+    motd_lines = [line for line in motd.splitlines() if line]
+    if not wait_for(serial, "gsh: boot PID 2", 18.0):
+        raise SystemExit("kernel did not start G-Shell as PID 2")
+    if not wait_for(serial, "G-Shell ready.", 8.0):
+        raise SystemExit("G-Shell ready banner missing")
+    if not wait_for(serial, GSH_PROMPT, 6.0):
+        raise SystemExit("G-Shell prompt missing")
+    sock = connect_monitor(monitor, 4.0)
+    try:
+        run_gsh_command(sock, serial, "ls", ("motd.txt ", "chello "), 4.0, "gsh-ls")
+        cat_needles = tuple(motd_lines) if motd_lines else ("Welcome to TanuX PC.",)
+        run_gsh_command(sock, serial, "cat motd.txt", cat_needles, 4.0, "gsh-cat")
+        # Packed echo is a child. The gsh builtin echo would not spawn it.
+        # Match the program output as its own line so typed/echoed input
+        # cannot satisfy the check.
+        echo_offset = serial_len(serial)
+        run_line(sock, "/echo child-echo")
+        require_after(serial, echo_offset, "> /echo child-echo\n", 6.0, "gsh-echo-reprint")
+        deadline = time.time() + 6.0
+        while time.time() < deadline:
+            rest = output_after_reprint(serial, "/echo child-echo", until_prompt=True)
+            if rest is not None and "child-echo" in rest.splitlines():
+                break
+            time.sleep(0.05)
+        else:
+            raise SystemExit("missing after gsh-echo-child: own-line child-echo")
+        require_after_reprint(
+            serial, "/echo child-echo", GSH_PROMPT, 6.0, "gsh-echo-prompt",
+            until_prompt=False
+        )
+        run_gsh_command(sock, serial, "chello", ("Hello from C!",), 6.0, "gsh-chello-child")
+        run_gsh_command(sock, serial, "nosuchcmd", ("Command not found",), 4.0, "gsh-unknown")
+        run_gsh_command(
+            sock, serial, "rm motd.txt",
+            ("fs: read-only filesystem", "rm failed"), 4.0, "gsh-rm"
+        )
+        run_gsh_command(sock, serial, "ls", ("motd.txt ",), 4.0, "gsh-ls-after-rm")
+        exit_offset = serial_len(serial)
+        run_line(sock, "exit")
+        require_after(serial, exit_offset, "G-Shell closed.", 6.0, "gsh-closed")
+        require_after(serial, exit_offset, "gsh: fallback to kernel shell", 6.0, "gsh-fallback")
+        require_after(serial, exit_offset, "shell: ready", 6.0, "ksh-ready")
+        require_after(serial, exit_offset, "tanux> ", 4.0, "ksh-prompt")
+        version_offset = serial_len(serial)
+        run_line(sock, "version")
+        require_after(serial, version_offset, "TanuX PC P3f", 4.0, "version")
+        verify_gsh_serial(serial, motd_path)
+        print("PASS: G-Shell prompt, ls, cat, child echo/chello, unknown, rm, exit")
+    finally:
+        sock.close()
+
+
 def main():
-    if len(sys.argv) != 3:
-        raise SystemExit("usage: inject-keys.py MONITOR_SOCKET SERIAL_LOG")
+    if len(sys.argv) == 4 and sys.argv[1] == "verify-gsh":
+        verify_gsh_serial(sys.argv[2], sys.argv[3])
+        return
+    if len(sys.argv) not in (3, 5):
+        raise SystemExit("usage: inject-keys.py MONITOR_SOCKET SERIAL_LOG [gsh MOTD_PATH]")
 
     monitor, serial = sys.argv[1], sys.argv[2]
+    if len(sys.argv) == 5:
+        if sys.argv[3] != "gsh":
+            raise SystemExit("unknown inject mode %r" % sys.argv[3])
+        run_gsh_session(monitor, serial, sys.argv[4])
+        return
+
+    leave_boot_gsh(monitor, serial)
     if not wait_for(serial, "shell: ready", 12.0):
         raise SystemExit("kernel did not reach interactive shell")
     if not wait_for(serial, "tanux> ", 4.0):
@@ -123,7 +365,7 @@ def main():
 
         # version
         run_line(sock, "version")
-        require(serial, "TanuX PC P3e", 4.0, "version")
+        require(serial, "TanuX PC P3f", 4.0, "version")
 
         # unknown
         run_line(sock, "nosuch")

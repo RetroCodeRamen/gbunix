@@ -125,7 +125,8 @@ may record P3a PASS.
   loads i386 images with kernel-shell `run`
 - P3d also packs SDK-built `chello`, `echo`, and `cat`
 - P3e also packs `spawn`, `nest`, and `orphan` for the spawn/wait regression
-- G-Shell is not launched; the kernel shell remains the fallback console
+- P3f also packs SDK-built `gsh` from unchanged `c_sdk/sdcc/gsh.c`
+- Boot runs G-Shell when `gsh` is present; the kernel shell remains the fallback console
 - Conventional load occupies `0x00040000` and assumes the kernel image,
   BSS, and stack stay below that address
 - Floppy INT 13h only; no hard-disk driver

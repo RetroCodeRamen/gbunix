@@ -498,6 +498,94 @@ int loader_wait(int pid, int *status_out)
     return 0;
 }
 
+int loader_boot_gsh(void)
+{
+    uint32_t index;
+    uint32_t size;
+    uint32_t entry;
+    uint32_t pages;
+    uint32_t esp;
+    unsigned argc;
+    int rc;
+    int status;
+
+    both_puts("gsh: boot PID 2\n");
+    if (!ramdisk_ready()) {
+        both_puts("gsh: ramdisk unavailable\n");
+        both_puts("gsh: fallback to kernel shell\n");
+        return -1;
+    }
+    if (ramdisk_lookup("gsh", &index, &size) != 0) {
+        both_puts("gsh: missing\n");
+        both_puts("gsh: fallback to kernel shell\n");
+        return -1;
+    }
+    (void)index;
+    (void)size;
+
+    map_n = 0;
+    rc = loader_map_image("gsh", &entry, &pages);
+    if (rc != 0) {
+        both_puts("gsh: load failed\n");
+        both_puts("gsh: fallback to kernel shell\n");
+        return -1;
+    }
+    argc = parse_args("gsh", 0);
+    if (build_stack(argc, &esp) != 0) {
+        both_puts("gsh: load failed\n");
+        release_maps();
+        both_puts("gsh: fallback to kernel shell\n");
+        return -1;
+    }
+    if (user_ctx_bind_loaded(map_virt, map_phys, map_n,
+                             USER_IMAGE_BASE, pages * PMM_PAGE_SIZE,
+                             USER_STACK_BASE, USER_STACK_BYTES) != 0) {
+        both_puts("gsh: load failed\n");
+        release_maps();
+        both_puts("gsh: fallback to kernel shell\n");
+        return -1;
+    }
+    map_n = 0;
+    if (user_ident_pid() != 2u) {
+        both_puts("gsh: load failed\n");
+        user_ctx_cleanup();
+        if (user_ident_held())
+            user_ident_collect(user_ident_pid(), user_ident_generation());
+        both_puts("gsh: fallback to kernel shell\n");
+        return -1;
+    }
+    if (user_ctx_set_entry(USER_IMAGE_BASE + entry) != 0 ||
+        user_ctx_set_stack(esp) != 0) {
+        both_puts("gsh: load failed\n");
+        user_ctx_cleanup();
+        if (user_ident_held())
+            user_ident_collect(user_ident_pid(), user_ident_generation());
+        both_puts("gsh: fallback to kernel shell\n");
+        return -1;
+    }
+
+    rc = user_ctx_run_public();
+    status = user_ident_exit_status();
+    if (rc == USER_CTX_FAULT) {
+        both_puts("gsh: faulted\n");
+    } else if (rc == USER_CTX_EXIT) {
+        both_puts("gsh: exit status ");
+        both_putu32((uint32_t)status);
+        both_puts("\n");
+    } else {
+        both_puts("gsh: run failed\n");
+    }
+    if (user_ident_held())
+        user_proc_reap_children(user_ident_pid());
+    if (user_ctx_cleanup() != 0 ||
+        (user_ident_held() &&
+         user_ident_collect(user_ident_pid(), user_ident_generation()) != 0)) {
+        both_puts("gsh: cleanup failed\n");
+    }
+    both_puts("gsh: fallback to kernel shell\n");
+    return 0;
+}
+
 int loader_run(const char *name, const char *args)
 {
     uint32_t free_before;

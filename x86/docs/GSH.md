@@ -1,0 +1,124 @@
+# TanuX PC P3f G-Shell on the read-only ramdisk
+
+This note documents the first PC launch of unchanged `c_sdk/sdcc/gsh.c`.
+It sits on the P3b `int 0x80` ABI, the P3c loader, the P3d SDK, and the
+P3e process table. It is not a writable filesystem, not a preemptive
+scheduler, and not ThinkPad validation.
+
+QEMU success is not hardware validation. No physical disk is written.
+
+## Goal
+
+Build the unchanged G-Shell source for i386 with the `x86/sdk` shims,
+pack it as ramdisk name `gsh`, and run it as PID 2 after boot
+diagnostics. If `gsh` is missing, fails to load, faults, or exits, the
+kernel prints why and falls back to the retained interactive kernel
+shell.
+
+Owner approval on 2026-12-22 permits a public x86 system-call
+interface, an i386 program loader, and a read-only filesystem toward
+running G-Shell on the PC build.
+
+## Boot path
+
+After the retained P2c–P3b diagnostics:
+
+1. The kernel prints `gsh: boot PID 2`.
+2. If the ramdisk is unavailable, it prints `gsh: ramdisk unavailable`
+   and `gsh: fallback to kernel shell`.
+3. If the packed name `gsh` is absent, it prints `gsh: missing` and the
+   same fallback line.
+4. If the i386 image cannot be mapped or does not become PID 2, it
+   prints `gsh: load failed` and falls back.
+5. Otherwise it runs G-Shell. On `exit` it prints `gsh: exit status N`.
+   On a recovered ring-3 fault it prints `gsh: faulted`. Then it prints
+   `gsh: fallback to kernel shell` and enters `shell_run`.
+
+PID 1 remains the kernel session. Diagnostic identities used during boot
+are collected before G-Shell starts, so the first loaded program receives
+PID 2.
+
+## Console and path surface
+
+G-Shell talks to a text console, not the GBC 20×18 tile UI.
+
+| G-Shell call | PC behavior |
+|---|---|
+| `gb_console_session` | Records that a root console session is active |
+| `gb_console_readline` | Prints `TITLE> `, reads at most 37 characters, returns the length |
+| `gb_console_reset` | Clears VGA and writes a serial newline |
+| `gb_console_pwd` | Prints `/` |
+| `gb_console_list` | Lists ramdisk names and sizes |
+| `gb_raw_open` / `read` / `close` | Read-only ramdisk files; last path component is the ramdisk basename |
+| `gb_raw_resolve` | Walks `readdir` and matches a basename or the full path |
+| `spawn` / `spawn_fg` / `waitpid` | P3e process table; `/usr/bin/NAME` resolves to ramdisk `NAME` |
+| `chdir("/")` or `.` | Succeeds; `/home` and other names fail |
+| `rename`, `unlink`, `rmdir`, `mkdir`, `restore` | Print `fs: read-only filesystem (...)` and return an error |
+| `gb_init_switch` | Returns failure; G-Shell then prints `Restart denied` |
+| `proc_swap_policy` | Always reports automatic backing off |
+
+The visible prompt is `G-Shell  /usr/bin> `. G-Shell itself prints
+`G-Shell ready.` and `help / exit` before the first readline.
+
+`echo` remains a G-Shell builtin. The focused test starts the packed
+`echo` program with `/echo TEXT` so the command is a child process.
+`chello` is not a builtin and runs as a child.
+
+## Build
+
+`make -C x86` copies `c_sdk/sdcc/gsh.c` to `x86/build/apps/gsh.c` and
+compiles that copy with `-I x86/sdk/include`. Copying is required so
+quoted includes resolve to the i386 shims instead of the SM83 headers
+beside the original source. `c_sdk/` is not edited.
+
+The packed image uses the P3c i386 GBX container. Payload plus BSS must
+still fit in 64 KiB. The ramdisk now holds 15 names, inside the 16-file
+cap.
+
+## Checks
+
+`make -C x86 test` includes `x86/tests/gsh.sh`. That focused QEMU test
+boots the floppy image and uses `x86/tests/inject-keys.py` to drive:
+
+- the G-Shell prompt
+- `ls` of the ramdisk
+- `cat motd.txt`
+- `/echo child-echo` and `chello` as child programs
+- an unknown command reporting `Command not found`
+- `rm motd.txt`, which must report `fs: read-only filesystem` and
+  `rm failed`, then a second `ls` that still lists `motd.txt`
+- `exit` returning to the kernel shell
+
+The boot syscall demo already writes `motd.txt` to the console, and
+G-Shell readline echoes each typed command. The focused test therefore
+matches `cat` and `/echo` results only in the serial text after those
+commands. `/echo` must print `child-echo` as its own line, which the
+typed command and the `> /echo child-echo` reprint do not produce.
+`inject-keys.py verify-gsh` repeats the same post-command slices on the
+saved log after QEMU stops.
+
+Retained kernel-shell tests first leave G-Shell with `exit`, then run
+their original commands. `version` may report `TanuX PC P3f`.
+
+Independent coordinator measurement is still required before RESULTS.md
+may record P3f PASS.
+
+## Limitations
+
+- Read-only packed ramdisk; no directories other than the flat listing
+- No `/home`, no writable overlay, no GBC history or color restore
+- Wait-driven children; `cmd &` can spawn a ready child but there is no
+  concurrent mapped address space
+- `jobs` / `wait` / `proc_kill_gen` exist for G-Shell shutdown, not as a
+  full GBC job supervisor. A killed child reports status 255, the same
+  internal value used for a recovered fault
+- Unchanged G-Shell enumerates held PIDs with `proc_next` and then
+  queries `PROC_PARENT`, so `proc_info` currently answers for any held
+  PID rather than only the caller's children
+- Readline echoes typed keys, then G-Shell reprints `> line`, so each
+  command appears twice. Characters past 37 are dropped
+- Automatic swap, init restart, and `restore` of factory overlays are
+  denied
+- Four held identities; one mapped user window
+- SM83 GBX binaries still do not run natively
+- QEMU is not ThinkPad validation

@@ -1,6 +1,6 @@
 # TanuX PC — native i386 development
 
-Development worktree: v11-auto-x86-roadmap-9 (P3e process table, spawn, and wait on the P3d foundation).
+Development worktree: v11-auto-x86-roadmap-10 (P3f G-Shell on the P3e foundation).
 Base qualified P2b commit: a6b2504. Qualified P2a reference: 681153e.
 Qualified P1d reference: 539ebcc.
 Initial qualified GBC reference: c5c32b9. The GBC ABI extension is in a
@@ -10,7 +10,7 @@ and docs/ABI.md.
 TanuX is the shared project identity; this tree is the native 32-bit PC edition. Historical GB/UNIX identifiers are preserved.
 The floppy image path stays `x86/build/gbunix.img` for this checkpoint.
 
-## Implementation slice: P0/P1/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e
+## Implementation slice: P0/P1/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f
 
 Build a native 32-bit BIOS-bootable PC foundation, initially for QEMU i386,
 with the IBM ThinkPad 380ED as the eventual physical target. Use freestanding
@@ -103,6 +103,12 @@ Acceptance:
   packed `spawn` and `nest`; focused QEMU `spawn.sh`. `version` may
   report `TanuX PC P3e`. G-Shell is not launched. Pending coordinator
   qualification.
+- P3f: unchanged `c_sdk/sdcc/gsh.c` built with the i386 SDK and packed
+  as `gsh`; public console, path, process, and read-only filesystem
+  calls used by G-Shell; boot runs `/gsh` as PID 2 after diagnostics;
+  missing, unloadable, faulted, or exited G-Shell prints why and falls
+  back to the kernel shell. Focused QEMU `gsh.sh`. `version` may report
+  `TanuX PC P3f`. Pending coordinator qualification.
 - Clear architecture and boot documentation, including how to reproduce.
 - Prefer existing toolchain and 32-bit legacy BIOS hardware; no UEFI dependency.
 - No writes to physical disks; image files only.
@@ -120,13 +126,13 @@ compatibility; do not pretend SM83 binaries run natively on i386.
 ## Current tree
 
 P0 audit: [docs/P0-PORTABILITY.md](docs/P0-PORTABILITY.md).
-P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e boot and architecture: [docs/BOOT.md](docs/BOOT.md),
+P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f boot and architecture: [docs/BOOT.md](docs/BOOT.md),
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/RAMDISK.md](docs/RAMDISK.md),
 [docs/ABI-X86.md](docs/ABI-X86.md), [docs/SDK-X86.md](docs/SDK-X86.md),
-[docs/PROCESS.md](docs/PROCESS.md).
+[docs/PROCESS.md](docs/PROCESS.md), [docs/GSH.md](docs/GSH.md).
 Measured checkpoint results: [docs/RESULTS.md](docs/RESULTS.md).
 P1c, P1d, P2a and P2b clean build and QEMU tests passed. P2c, P2d, P2e,
-P2f, P3a, P3b, P3c, P3d and P3e source are in this worktree and await coordinator qualification.
+P2f, P3a, P3b, P3c, P3d, P3e and P3f source are in this worktree and await coordinator qualification.
 Physical hardware remains pending.
 
 Build and smoke-test from this worktree root:
@@ -136,7 +142,7 @@ make -C x86
 make -C x86 test
 ```
 
-Focused P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e probe, context, identity, descriptors, ramdisk, syscalls, loader, SDK apps, spawn/wait + shell continuity:
+Focused P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f probe, context, identity, descriptors, ramdisk, syscalls, loader, SDK apps, spawn/wait, G-Shell + shell continuity:
 
 ```sh
 make -C x86 userprobe
@@ -149,6 +155,7 @@ make -C x86 syscall-test
 make -C x86 loader-test
 make -C x86 sdkapps-test
 make -C x86 spawn-test
+make -C x86 gsh-test
 ```
 
 The image is `x86/build/gbunix.img`. The build uses installed `as`/`ld`/

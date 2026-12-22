@@ -144,6 +144,12 @@ int user_proc_child_state(uint32_t parent_pid, uint32_t child_pid);
 int user_proc_child_status(uint32_t parent_pid, uint32_t child_pid);
 uint32_t user_proc_child_generation(uint32_t parent_pid, uint32_t child_pid);
 
+/* P3f: enumerate held identities and query/kill by PID+generation. */
+int user_proc_next_held(uint32_t after);
+int user_proc_held_info(uint32_t pid, uint32_t *parent_out, uint32_t *gen_out,
+                        int *state_out, int *status_out);
+int user_proc_kill_gen(uint32_t caller, uint32_t pid, uint32_t generation);
+
 /* Descriptor table is owned by PID+generation, not by a page address. */
 int user_fd_open_count(void);
 uint32_t user_fd_owner_pid(void);

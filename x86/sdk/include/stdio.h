@@ -9,6 +9,7 @@ int putchar(int c);
 int getchar(void);
 int print(const char *s);
 int puts(const char *s);
+int print_uint(unsigned int n);
 int printf(const char *fmt, ...);
 
 #endif

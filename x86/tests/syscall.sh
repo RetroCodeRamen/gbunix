@@ -26,7 +26,7 @@ fi
 rm -f "$SERIAL" "$QEMU_LOG" "$MONITOR"
 
 set +e
-timeout -k 2 40 "$QEMU" \
+timeout -k 2 55 "$QEMU" \
     -machine pc \
     -cpu pentium \
     -m 32 \
@@ -52,6 +52,8 @@ cleanup() {
 trap cleanup EXIT
 
 set +e
+python3 "$ROOT/tests/leave_gsh.py" "$MONITOR" "$SERIAL"
+leave_status=$?
 python3 - "$MONITOR" "$SERIAL" <<'PY'
 import socket, sys, time
 
@@ -127,8 +129,8 @@ def run_line(line):
 
 try:
     run_line("version")
-    if not wait("TanuX PC P3e", 4.0):
-        raise SystemExit("missing P3e version after public syscall demo")
+    if not wait("TanuX PC P3f", 4.0):
+        raise SystemExit("missing P3f version after public syscall demo")
     run_line("help")
     if not wait("commands: help echo clear mem uptime version", 4.0):
         raise SystemExit("shell continuity help failed")
@@ -139,6 +141,9 @@ finally:
     sock.close()
 PY
 inject_status=$?
+if [ "$leave_status" -ne 0 ]; then
+    inject_status=$leave_status
+fi
 set -e
 
 if [ -n "${qpid:-}" ] && kill -0 "$qpid" 2>/dev/null; then
@@ -174,7 +179,7 @@ need "syscall: efault"
 need "syscall: exit status 7"
 need "syscall: ok (public int 0x80 ABI v0)"
 need "shell: ready"
-need "TanuX PC P3e"
+need "TanuX PC P3f"
 need "commands: help echo clear mem uptime version"
 
 if grep -F -q "SMOKE:FAIL" "$SERIAL"; then

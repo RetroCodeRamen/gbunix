@@ -5,7 +5,9 @@
 
 /*
  * P3c i386 program loader. Reads an architecture-tagged GBX image from
- * the ramdisk, maps it at a fixed user base, and runs it as PID 2.
+ * the ramdisk, maps it at a fixed user base, and runs it as the next
+ * user PID. Boot G-Shell is PID 2; a later kernel-shell run keeps
+ * counting up.
  * See x86/docs/ABI-X86.md.
  */
 
@@ -25,6 +27,13 @@
 
 /* Load and run NAME with optional argument text. Collects the identity afterwards. */
 int loader_run(const char *name, const char *args);
+
+/*
+ * P3f: load /gsh as PID 2 after diagnostics. Prints why it cannot run or
+ * why it returned, then the caller falls back to the kernel shell.
+ * Returns 0 if gsh ran (even if it later exited), or -1 if it never started.
+ */
+int loader_boot_gsh(void);
 
 /*
  * P3e: load NAME as a child of the current user process. Does not run the

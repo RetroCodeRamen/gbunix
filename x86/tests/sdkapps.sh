@@ -53,6 +53,8 @@ cleanup() {
 trap cleanup EXIT
 
 set +e
+python3 "$ROOT/tests/leave_gsh.py" "$MONITOR" "$SERIAL"
+leave_status=$?
 python3 - "$MONITOR" "$SERIAL" "$ROOT/rootfs/motd.txt" <<'PY'
 import re, socket, sys, time
 
@@ -192,8 +194,8 @@ try:
     require_run("run echo a b c", "echo", "a b c\n")
     require_run("run cat motd.txt", "cat", MOTD)
     run_line("version")
-    if not wait("TanuX PC P3e", 4.0):
-        raise SystemExit("missing P3e version after SDK apps")
+    if not wait("TanuX PC P3f", 4.0):
+        raise SystemExit("missing P3f version after SDK apps")
     run_line("help")
     if not wait("commands: help echo clear mem uptime version", 4.0):
         raise SystemExit("shell continuity help failed")
@@ -204,6 +206,9 @@ finally:
     sock.close()
 PY
 inject_status=$?
+if [ "$leave_status" -ne 0 ]; then
+    inject_status=$leave_status
+fi
 set -e
 
 if [ -n "${qpid:-}" ] && kill -0 "$qpid" 2>/dev/null; then
@@ -235,7 +240,7 @@ need "a b c"
 need "Welcome to TanuX PC."
 need "loader: exit status 0"
 need "shell: ready"
-need "TanuX PC P3e"
+need "TanuX PC P3f"
 need "commands: help echo clear mem uptime version"
 
 if grep -F -q "SMOKE:FAIL" "$SERIAL"; then

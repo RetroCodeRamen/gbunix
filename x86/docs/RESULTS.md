@@ -1,4 +1,40 @@
-# P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e checkpoint results
+# P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f checkpoint results
+
+## P3f status
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree on the P3e foundation. Unchanged `c_sdk/sdcc/gsh.c` is
+built with the i386 SDK shims and packed as ramdisk `gsh`. Boot runs
+that image as PID 2 after diagnostics. Missing, unloadable, faulted,
+or exited G-Shell prints why and falls back to the kernel shell.
+Focused check: `make -C x86 gsh-test`. `version` may report
+`TanuX PC P3f`. Retained
+smoke/memory/userprobe/userreturn/userctx/userident/userfd/ramdisk-test/syscall-test/loader-test/sdkapps-test/spawn-test
+stay in `make -C x86 test`. Do not record PASS, sizes, or SHA-256
+until the coordinator runs an independent clean build and QEMU suite.
+
+Acceptance (for qualification):
+
+- Stage1 remains exactly 512 bytes; floppy image remains 1,474,560 bytes
+- G-Shell prompt appears after diagnostics
+- `ls` lists ramdisk names, including `motd.txt`
+- `cat motd.txt` prints the packed motd in the output after that command
+- `/echo` and `chello` run as child programs; `/echo` prints
+  `child-echo` as its own line after the command
+- An unknown command reports `Command not found`
+- `rm motd.txt` reports `fs: read-only filesystem` and `rm failed`
+- `exit` returns to the kernel shell
+- Write operations report a read-only filesystem error
+- Preserve i386 BIOS floppy boot, PIT/keyboard/VGA/serial, P2c–P2f
+  diagnostics, ramdisk, public syscalls, the i386 loader, the SDK
+  apps, spawn/wait, and the interactive kernel shell as fallback
+- QEMU success is not ThinkPad validation
+
+Limitations:
+
+- Read-only ramdisk; no GBC tile console or writable overlay
+- Wait-driven children; four held identities
+- QEMU success is not ThinkPad validation
 
 ## P3e status
 

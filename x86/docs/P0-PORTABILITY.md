@@ -28,6 +28,8 @@ P3c adds an architecture-tagged i386 GBX container; SM83 GBX files
 are rejected rather than executed. P3e adds spawn/wait on a four-slot
 process table. P3d adds an i386 C SDK under
 `x86/sdk/` that keeps `gb_*` names and translates failures to `-1`.
+P3f maps the remaining G-Shell console and process names onto that
+SDK.
 
 ## Types
 

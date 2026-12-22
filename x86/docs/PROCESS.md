@@ -12,8 +12,8 @@ QEMU success is not hardware validation. No physical disk is written.
 Replace the single P2e user identity with a small process table so a
 loaded program can start a ramdisk child, wait for that child, and
 observe the child's exit or fault status. G-Shell's `getpid`, `spawn`,
-`spawn_fg`, and `waitpid` names are mapped in `x86/sdk/`. G-Shell itself
-is not launched in this slice.
+`spawn_fg`, and `waitpid` names are mapped in `x86/sdk/`. P3f launches
+G-Shell on this table.
 
 ## Process table
 
@@ -128,9 +128,10 @@ Table full (`-EAGAIN`) maps to `-1`, not `SPAWN_NODESC`. `SPAWN_NODESC`
 is the GBC no-descriptor code and is unused on this PC table. G-Shell
 treats any spawn failure other than `SPAWN_NOTFOUND` as a launch error.
 
-G-Shell also uses `proc_next`, `proc_info`, `proc_kill_gen`, `yield`,
-console session calls, and a writable filesystem. Those are not in this
-slice.
+P3f adds `yield`, `proc_next`, `proc_info`, and `proc_kill_gen` so
+unchanged G-Shell can enumerate and reap its children. `PROC_STATE`
+returns 0 for a zombie and non-zero for a live identity. Write
+operations stay read-only. See [GSH.md](GSH.md).
 
 ## Checks
 
@@ -153,7 +154,7 @@ test boots the floppy image, runs `run spawn`, and requires:
   the parent can still hold three further READY children, proving the
   leaked grandchild slot and pages were recovered
 - free pages restored after the run
-- `version` reports `TanuX PC P3e`
+- `version` reports `TanuX PC P3f`
 
 ## Limitations
 
@@ -162,7 +163,10 @@ test boots the floppy image, runs `run spawn`, and requires:
 - Ready children occupy pages until `wait` or parent exit or fault
 - Ramdisk basenames only; files stay read-only
 - Child descriptors are console 0–2 only
-- No `proc_info`, kill, signals, pipes, or G-Shell launch
+- No signals or pipes; P3f adds the `proc_info` / kill / G-Shell
+  launch surface used by unchanged `gsh.c`. A killed child reports
+  status 255. `proc_info` answers for any held PID so G-Shell can
+  filter jobs by parent
 - Boot trap stack and each process trap stack are 4 KiB; the C kernel
   stack after BSS remains 16 KiB. Nest depth is bounded by the four-slot
   table

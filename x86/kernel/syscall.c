@@ -1,4 +1,5 @@
 #include "cpu.h"
+#include "gshsvc.h"
 #include "kbd.h"
 #include "pmm.h"
 #include "ramdisk.h"
@@ -69,6 +70,20 @@ static int names_eq(const char *a, const char *b)
     return *a == 0 && *b == 0;
 }
 
+static const char *basename_of(const char *path)
+{
+    const char *base = path;
+
+    if (path == 0)
+        return 0;
+    while (*path) {
+        if (*path == '/')
+            base = path + 1;
+        path++;
+    }
+    return base;
+}
+
 static int ramdisk_find_name(const char *name, uint32_t *index_out,
                              uint32_t *size_out)
 {
@@ -76,14 +91,18 @@ static int ramdisk_find_name(const char *name, uint32_t *index_out,
     uint32_t n;
     char tmp[16];
     uint32_t size;
+    const char *base;
 
     if (!ramdisk_ready() || name == 0)
+        return -1;
+    base = basename_of(name);
+    if (base == 0 || base[0] == 0)
         return -1;
     n = ramdisk_file_count();
     for (i = 0; i < n; i++) {
         if (ramdisk_stat(i, tmp, sizeof tmp, &size) != 0)
             continue;
-        if (names_eq(tmp, name)) {
+        if (names_eq(tmp, base) || names_eq(tmp, name)) {
             if (index_out)
                 *index_out = i;
             if (size_out)
@@ -502,6 +521,114 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
 
     case SYS_READDIR:
         rc = sys_readdir(ebx, ecx, edx);
+        break;
+
+    case SYS_YIELD:
+        rc = 0;
+        break;
+
+    case SYS_PROC_NEXT:
+        rc = user_proc_next_held(ebx);
+        break;
+
+    case SYS_PROC_INFO: {
+        uint32_t parent = 0;
+        uint32_t gen = 0;
+        int state = 0;
+        int status = 0;
+
+        if (user_proc_held_info(ebx, &parent, &gen, &state, &status) != 0) {
+            rc = -1;
+            break;
+        }
+        if (ecx == 0u) {
+            /* G-Shell treats 0 as done and any non-zero as live. */
+            rc = (state == USER_IDENT_READY || state == USER_IDENT_RUNNING) ? 1 : 0;
+        } else if (ecx == 4u) {
+            rc = status;
+        } else if (ecx == 7u) {
+            rc = (int32_t)parent;
+        } else if (ecx == 8u) {
+            rc = (int32_t)gen;
+        } else {
+            rc = 0;
+        }
+        break;
+    }
+
+    case SYS_PROC_KILLGEN:
+        if (user_proc_kill_gen(user_ident_pid(), ebx, ecx) != 0)
+            rc = -1;
+        else
+            rc = 0;
+        break;
+
+    case SYS_CON_SESSION:
+        rc = gsh_console_session(ebx);
+        break;
+
+    case SYS_CON_RESET:
+        rc = gsh_console_reset();
+        break;
+
+    case SYS_CON_READLINE:
+        rc = gsh_console_readline(ebx, ecx, edx);
+        break;
+
+    case SYS_CON_PWD:
+        rc = gsh_console_pwd();
+        break;
+
+    case SYS_CON_LIST: {
+        char path[SYS_PATH_MAX];
+        int prc = copy_path(ebx, path);
+
+        if (prc != 0)
+            rc = err(prc);
+        else
+            rc = gsh_console_list(path);
+        break;
+    }
+
+    case SYS_CHDIR: {
+        char path[SYS_PATH_MAX];
+        int prc = copy_path(ebx, path);
+
+        if (prc != 0)
+            rc = err(prc);
+        else
+            rc = gsh_chdir(path);
+        break;
+    }
+
+    case SYS_MKDIR:
+        rc = gsh_fs_rofs("mkdir");
+        break;
+
+    case SYS_UNLINK:
+        rc = gsh_fs_rofs("unlink");
+        break;
+
+    case SYS_RMDIR:
+        rc = gsh_fs_rofs("rmdir");
+        break;
+
+    case SYS_RENAME:
+        rc = gsh_fs_rofs("rename");
+        break;
+
+    case SYS_RESTORE:
+        rc = gsh_fs_rofs("restore");
+        break;
+
+    case SYS_INIT_SWITCH:
+        rc = err(SYS_EPERM);
+        break;
+
+    case SYS_SWAP_POLICY:
+        /* Automatic backing is not implemented; previous mode stays off. */
+        (void)ebx;
+        rc = 0;
         break;
 
     default:

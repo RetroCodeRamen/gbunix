@@ -26,7 +26,7 @@ fi
 rm -f "$SERIAL" "$QEMU_LOG" "$MONITOR"
 
 set +e
-timeout -k 2 30 "$QEMU" \
+timeout -k 2 50 "$QEMU" \
     -machine pc \
     -cpu pentium \
     -m 32 \
@@ -52,6 +52,8 @@ cleanup() {
 trap cleanup EXIT
 
 set +e
+python3 "$ROOT/tests/leave_gsh.py" "$MONITOR" "$SERIAL"
+leave_status=$?
 python3 - "$MONITOR" "$SERIAL" <<'PY'
 import socket, sys, time
 
@@ -138,7 +140,7 @@ def run_line(line):
 
 try:
     run_line("version")
-    if not wait("TanuX PC P3e", 4.0):
+    if not wait("TanuX PC P3f", 4.0):
         raise SystemExit("missing P2e version after user context")
     run_line("help")
     if not wait("commands: help echo clear mem uptime version", 4.0):
@@ -150,6 +152,9 @@ finally:
     sock.close()
 PY
 inject_status=$?
+if [ "$leave_status" -ne 0 ]; then
+    inject_status=$leave_status
+fi
 set -e
 
 if [ -n "${qpid:-}" ] && kill -0 "$qpid" 2>/dev/null; then
@@ -198,7 +203,7 @@ need "uctx: relaunch after fault ok"
 need "uctx: free_pages "
 need "uctx: ok (bounded disposable user context only)"
 need "shell: ready"
-need "TanuX PC P3e"
+need "TanuX PC P3f"
 need "commands: help echo clear mem uptime version"
 
 if grep -F -q "SMOKE:FAIL" "$SERIAL"; then

@@ -8,6 +8,7 @@
 #include "pic.h"
 #include "pit.h"
 #include "pmm.h"
+#include "loader.h"
 #include "ramdisk.h"
 #include "serial.h"
 #include "shell.h"
@@ -217,7 +218,11 @@ void kernel_main(void)
     if (syscall_demo_run() != 0)
         boot_fail("syscall");
 
-    /* Normal path: interactive shell. No debug-exit success code;
+    /* P3f: run packed G-Shell as PID 2. Missing, unloadable, or exited
+     * gsh prints why and falls through to the retained kernel shell. */
+    (void)loader_boot_gsh();
+
+    /* Fallback path: interactive kernel shell. No debug-exit success code;
      * the QEMU harness terminates the owned emulator after transcript. */
     shell_run();
 }

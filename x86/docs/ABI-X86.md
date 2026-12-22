@@ -40,10 +40,34 @@ This slice still enters ring 3 with IF clear, matching P2c–P2f.
 | 7 | `getpid` | — | — | — | Current PID |
 | 8 | `spawn` | path | argv | — | Child PID |
 | 9 | `wait` | pid | — | — | Child exit or fault status |
+| 10 | `yield` | — | — | — | 0 |
+| 11 | `proc_next` | after | — | — | Next held PID, or -1 |
+| 12 | `proc_info` | pid | field | — | Field value, or -1 |
+| 13 | `proc_kill_gen` | pid | generation | — | 0, or -1 |
+| 14 | `console_session` | enable | — | — | 0 |
+| 15 | `console_reset` | — | — | — | 0 |
+| 16 | `console_readline` | buf | title | flags | Line length |
+| 17 | `console_pwd` | — | — | — | 0 after printing `/` |
+| 18 | `console_list` | path | — | — | 0 after listing |
+| 19 | `chdir` | path | — | — | 0 for `/` or `.` |
+| 20 | `mkdir` | path | — | — | `-EROFS` |
+| 21 | `unlink` | path | — | — | `-EROFS` |
+| 22 | `rmdir` | path | — | — | `-EROFS` |
+| 23 | `rename` | old | new | — | `-EROFS` |
+| 24 | `restore` | path | — | — | `-EROFS` |
+| 25 | `init_switch` | mode | path | — | `-EPERM` |
+| 26 | `swap_policy` | on | — | — | Previous mode, always 0 |
 
-`open` is read-only and resolves a ramdisk basename such as `motd.txt`.
-There is no CWD, no create flag, and no writable open. Missing names
-return `-ENOENT`.
+`open` is read-only. It accepts a ramdisk basename such as `motd.txt`
+or a slash path whose last component is that basename. There is no
+create flag and no writable open. Missing names return `-ENOENT`.
+The only successful `chdir` targets are `/` and `.`.
+
+`proc_info` currently returns parent, generation, and status for any
+held PID. Unchanged G-Shell enumerates jobs by walking every held PID
+with `proc_next` and then reading `PROC_PARENT`. `proc_kill_gen` still
+accepts only the caller's own live child with a matching generation.
+A killed child reports status 255.
 
 `read(0, buf, count)` is a blocking, line-buffered keyboard read. The
 kernel echoes printable input, stops at newline, and includes the
@@ -186,8 +210,9 @@ sources. See [SDK-X86.md](SDK-X86.md).
 
 - No `seek`, writable files, or directories other than the packed
   ramdisk listing.
-- No private address space per process, preemptive scheduler, or
-  G-Shell launch. P3e maps one loaded image at a time.
+- No private address space per process or preemptive scheduler.
+  P3e maps one loaded image at a time. P3f runs G-Shell on that
+  same table and falls back to the kernel shell when G-Shell exits.
 - Diagnostic demos still use the two-page identity-mapped window.
   Loaded programs share the fixed user window and switch on `wait`.
 - Loaded images are linked at a fixed base; there is no relocation.
@@ -200,5 +225,6 @@ returns its status. A faulting child returns 255. See
 [PROCESS.md](PROCESS.md).
 
 See [ARCHITECTURE.md](ARCHITECTURE.md), [SDK-X86.md](SDK-X86.md),
-and the focused checks `make -C x86 loader-test`,
-`make -C x86 sdkapps-test`, and `make -C x86 spawn-test`.
+[GSH.md](GSH.md), and the focused checks `make -C x86 loader-test`,
+`make -C x86 sdkapps-test`, `make -C x86 spawn-test`, and
+`make -C x86 gsh-test`.

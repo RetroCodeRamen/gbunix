@@ -800,6 +800,89 @@ uint32_t user_proc_child_generation(uint32_t parent_pid, uint32_t child_pid)
     return slots[idx].ident.generation;
 }
 
+int user_proc_next_held(uint32_t after)
+{
+    unsigned i;
+    uint32_t best = 0;
+
+    if (ident.held && cur_slot >= 0)
+        proc_save_working(cur_slot);
+    for (i = 0; i < USER_PROC_SLOTS; i++) {
+        uint32_t pid;
+
+        if (!slots[i].ident.held)
+            continue;
+        pid = slots[i].ident.pid;
+        if (pid > after && (best == 0 || pid < best))
+            best = pid;
+    }
+    return best ? (int)best : -1;
+}
+
+int user_proc_held_info(uint32_t pid, uint32_t *parent_out, uint32_t *gen_out,
+                        int *state_out, int *status_out)
+{
+    int idx;
+
+    if (ident.held && cur_slot >= 0)
+        proc_save_working(cur_slot);
+    idx = slot_index_pid(pid);
+    if (idx < 0)
+        return -1;
+    if (parent_out)
+        *parent_out = slots[idx].ident.parent;
+    if (gen_out)
+        *gen_out = slots[idx].ident.generation;
+    if (state_out)
+        *state_out = slots[idx].ident.state;
+    if (status_out)
+        *status_out = slots[idx].ident.exit_status;
+    return 0;
+}
+
+int user_proc_kill_gen(uint32_t caller, uint32_t pid, uint32_t generation)
+{
+    int idx;
+    uint32_t parent;
+
+    if (caller < 2u || pid < 2u || pid == caller)
+        return -1;
+    if (ident.held && cur_slot >= 0)
+        proc_save_working(cur_slot);
+    idx = slot_index_pid(pid);
+    if (idx < 0)
+        return -1;
+    if (slots[idx].ident.generation != generation)
+        return -1;
+    parent = slots[idx].ident.parent;
+    if (parent != caller)
+        return -1;
+    if (slots[idx].ident.state != USER_IDENT_READY &&
+        slots[idx].ident.state != USER_IDENT_RUNNING)
+        return -1;
+
+    if (user_proc_current_pid() != caller)
+        return -1;
+    if (user_ctx_detach_current() != 0)
+        return -1;
+    user_proc_reap_children(pid);
+    if (user_ctx_attach_pid(pid) != 0) {
+        if (pid_held(caller))
+            user_ctx_attach_pid(caller);
+        return -1;
+    }
+    /* Distinct from a normal exit 0. There is no public signal ABI. */
+    ctx_exit_status = USER_IDENT_STATUS_FAULT;
+    if (user_ctx_cleanup() != 0) {
+        if (pid_held(caller))
+            user_ctx_attach_pid(caller);
+        return -1;
+    }
+    if (pid_held(caller) && user_ctx_attach_pid(caller) != 0)
+        return -1;
+    return 0;
+}
+
 void user_proc_reap_children(uint32_t pid)
 {
     unsigned i;

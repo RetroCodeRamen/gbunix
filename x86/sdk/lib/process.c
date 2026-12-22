@@ -77,3 +77,35 @@ int waitpid(int pid)
 
     return rc < 0 ? -1 : rc;
 }
+
+int yield(void)
+{
+    int rc = tanux_syscall3(TANUX_SYS_YIELD, 0, 0, 0);
+
+    return rc < 0 ? -1 : 0;
+}
+
+int proc_next(int after)
+{
+    return tanux_syscall3(TANUX_SYS_PROC_NEXT, after, 0, 0);
+}
+
+int proc_info(int pid, int field)
+{
+    return tanux_syscall3(TANUX_SYS_PROC_INFO, pid, field, 0);
+}
+
+int proc_kill_gen(int pid, int generation)
+{
+    int rc = tanux_syscall3(TANUX_SYS_PROC_KILLGEN, pid, generation, 0);
+
+    return rc < 0 ? -1 : 0;
+}
+
+int proc_swap(int pid, int generation, int op)
+{
+    if (op == PROC_SWAP_POLICY)
+        return tanux_syscall3(TANUX_SYS_SWAP_POLICY, generation, 0, 0);
+    (void)pid;
+    return -1;
+}

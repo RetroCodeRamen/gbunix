@@ -1,4 +1,4 @@
-# TanuX PC architecture — P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e foundation
+# TanuX PC architecture — P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f foundation
 
 Native 32-bit i386 kernel, independently BIOS-bootable, implemented in
 freestanding C and x86 assembly. This layer is deliberately independent of
@@ -25,9 +25,10 @@ a ring-3 ABI demo. P3c adds an architecture-tagged i386 executable
 format, a ramdisk loader, and kernel-shell `run`. P3d adds an i386 C
 SDK and packs `chello`, `echo`, and `cat` for `run`. P3e replaces the
 single P2e identity with a four-slot process table and adds public
-`getpid`, `spawn`, and `wait`. Measured P1d/P2a/P2b
-results are in RESULTS.md; P2c, P2d, P2e, P2f, P3a, P3b, P3c, P3d and P3e await
-coordinator qualification.
+`getpid`, `spawn`, and `wait`. P3f builds unchanged G-Shell for i386
+and runs it as PID 2, with the kernel shell retained as fallback.
+Measured P1d/P2a/P2b results are in RESULTS.md; P2c, P2d, P2e, P2f,
+P3a, P3b, P3c, P3d, P3e and P3f await coordinator qualification.
 
 ## What exists now
 
@@ -149,7 +150,7 @@ EFLAGS only).
 reports whether the validated E820 map is available, the live free-page
 count from the allocator, and paging status (on/off, table count, overhead).
 `uptime` prints `pit_ticks()` and documents uint32 wrap at 100 Hz. `version`
-prints `TanuX PC P3e`. `help` still prints the retained
+prints `TanuX PC P3f`. `help` still prints the retained
 `commands: help echo clear mem uptime version` line. `ls` prints ramdisk
 names and sizes. `cat NAME` prints at most 1024 bytes. `run NAME [ARGS]`
 loads an i386 GBX image from the ramdisk. Line editing supports Backspace, a 72-byte buffer
@@ -396,6 +397,24 @@ process table and adds `getpid`, `spawn`, and `wait`.
 
 P3e is not G-Shell. The kernel shell remains the fallback console.
 
+## G-Shell on the PC build (P3f)
+
+Owner direction on 2026-12-22 permits a public x86 syscall interface,
+an i386 loader, and a read-only filesystem toward G-Shell. This slice
+builds unchanged `c_sdk/sdcc/gsh.c` with `x86/sdk` shims, packs `gsh`,
+and runs it as PID 2 after diagnostics.
+
+- Console session, readline, reset, pwd, and list are public `int 0x80`
+  calls. The prompt is `G-Shell  /usr/bin> `.
+- `ls` lists ramdisk names. `cat motd.txt` uses raw open/read/close.
+- Bare commands search `/usr/local/bin` then `/usr/bin`; spawn uses the
+  ramdisk basename.
+- Write operations print `fs: read-only filesystem` and fail.
+- If `gsh` is missing, fails to load, faults, or exits, the kernel
+  prints why and starts the retained kernel shell.
+- See [GSH.md](GSH.md), [ABI-X86.md](ABI-X86.md), and
+  [SDK-X86.md](SDK-X86.md).
+
 ## Physical page allocator
 
 The allocator is intentionally simple.
@@ -434,9 +453,9 @@ and a scalable filesystem whose logical namespace can later import GBUFS
 without inheriting cartridge geometry. P3c adds a fixed-base i386
 loader on the read-only ramdisk. P3d adds an i386 C SDK and three
 simple packed applications. P3e adds a four-slot process table and
-`spawn`/`wait`. It does not add a preemptive scheduler, hard-disk
-driver, writable filesystem, G-Shell launch, or physical hardware
-changes.
+`spawn`/`wait`. P3f launches G-Shell on the read-only ramdisk and keeps
+the kernel shell as fallback. It does not add a preemptive scheduler,
+hard-disk driver, writable filesystem, or physical hardware changes.
 
 ## Portability rule
 

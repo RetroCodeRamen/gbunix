@@ -1,4 +1,4 @@
-# TanuX PC P0/P1/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e — confined to x86/. No host libc, no physical disks.
+# TanuX PC P0/P1/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f — confined to x86/. No host libc, no physical disks.
 
 ROOT     := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 BUILD    := $(ROOT)/build
@@ -29,14 +29,16 @@ KERNEL_HDRS := $(ROOT)/kernel/io.h $(ROOT)/kernel/serial.h $(ROOT)/kernel/vga.h 
                $(ROOT)/kernel/mmap.h $(ROOT)/kernel/pmm.h $(ROOT)/kernel/paging.h \
                $(ROOT)/kernel/user_probe.h $(ROOT)/kernel/user_ctx.h \
                $(ROOT)/kernel/ramdisk.h $(ROOT)/kernel/syscall.h \
-               $(ROOT)/kernel/loader.h $(ROOT)/kernel/shell.h
+               $(ROOT)/kernel/loader.h $(ROOT)/kernel/gshsvc.h \
+               $(ROOT)/kernel/shell.h
 
 KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/user_probe_asm.o \
                $(BUILD)/kmain.o $(BUILD)/vga.o $(BUILD)/serial.o $(BUILD)/kstring.o \
                $(BUILD)/gdt.o $(BUILD)/idt.o $(BUILD)/pic.o $(BUILD)/pit.o \
                $(BUILD)/kbd.o $(BUILD)/mmap.o $(BUILD)/pmm.o $(BUILD)/paging.o \
                $(BUILD)/user_probe.o $(BUILD)/user_ctx.o $(BUILD)/ramdisk.o \
-               $(BUILD)/syscall.o $(BUILD)/loader.o $(BUILD)/shell.o
+               $(BUILD)/syscall.o $(BUILD)/loader.o $(BUILD)/gshsvc.o \
+               $(BUILD)/shell.o
 
 STAGE2_SECTORS := 8
 KERNEL_SECTORS := 160
@@ -60,8 +62,9 @@ SDK_LIB_OBJS := $(BUILD)/sdk_crt0.o $(BUILD)/sdk_syscall.o $(BUILD)/sdk_gbunix.o
 CSDK_CHELLO  := $(CSDK)/examples/chello.c
 CSDK_ECHO    := $(CSDK)/sdcc/echo.c
 CSDK_CAT     := $(CSDK)/sdcc/cat.c
+CSDK_GSH     := $(CSDK)/sdcc/gsh.c
 
-.PHONY: all image kernel boot stage2 ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test clean
+.PHONY: all image kernel boot stage2 ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test clean
 
 all: image
 
@@ -117,6 +120,9 @@ $(BUILD)/syscall.o: $(ROOT)/kernel/syscall.c $(KERNEL_HDRS) | $(BUILD)
 	$(CC) $(filter-out -O2,$(CFLAGS)) -Os -c $< -o $@
 
 $(BUILD)/loader.o: $(ROOT)/kernel/loader.c $(KERNEL_HDRS) | $(BUILD)
+	$(CC) $(filter-out -O2,$(CFLAGS)) -Os -c $< -o $@
+
+$(BUILD)/gshsvc.o: $(ROOT)/kernel/gshsvc.c $(KERNEL_HDRS) | $(BUILD)
 	$(CC) $(filter-out -O2,$(CFLAGS)) -Os -c $< -o $@
 
 $(BUILD)/user_crt0.o: $(ROOT)/user/crt0.S | $(BUILD)
@@ -175,6 +181,10 @@ $(BUILD)/apps/cat.c: $(CSDK_CAT) | $(BUILD)
 	mkdir -p $(BUILD)/apps
 	cp $(CSDK_CAT) $@
 
+$(BUILD)/apps/gsh.c: $(CSDK_GSH) | $(BUILD)
+	mkdir -p $(BUILD)/apps
+	cp $(CSDK_GSH) $@
+
 $(BUILD)/chello.o: $(BUILD)/apps/chello.c $(SDK_INC)/stdio.h
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
@@ -182,6 +192,9 @@ $(BUILD)/echo.o: $(BUILD)/apps/echo.c $(SDK_INC)/gbunix.h $(SDK_INC)/stdio.h $(S
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
 $(BUILD)/cat.o: $(BUILD)/apps/cat.c $(SDK_INC)/unistd.h $(SDK_INC)/shell_args.h $(SDK_INC)/streams.h $(SDK_INC)/gbunix.h
+	$(CC) $(SDK_CFLAGS) -c $< -o $@
+
+$(BUILD)/gsh.o: $(BUILD)/apps/gsh.c $(SDK_INC)/gbunix.h $(SDK_INC)/process.h $(SDK_INC)/unistd.h $(SDK_INC)/stdio.h $(SDK_INC)/string.h $(SDK_INC)/shell_path.h
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
 $(BUILD)/chello.elf: $(SDK_LIB_OBJS) $(BUILD)/chello.o $(ROOT)/user/user.ld
@@ -193,6 +206,9 @@ $(BUILD)/echo.elf: $(SDK_LIB_OBJS) $(BUILD)/echo.o $(ROOT)/user/user.ld
 $(BUILD)/cat.elf: $(SDK_LIB_OBJS) $(BUILD)/cat.o $(ROOT)/user/user.ld
 	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/cat.o
 
+$(BUILD)/gsh.elf: $(SDK_LIB_OBJS) $(BUILD)/gsh.o $(ROOT)/user/user.ld
+	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/gsh.o
+
 $(BUILD)/chello.bin: $(BUILD)/chello.elf
 	$(OBJCOPY) -O binary $< $@
 
@@ -200,6 +216,9 @@ $(BUILD)/echo.bin: $(BUILD)/echo.elf
 	$(OBJCOPY) -O binary $< $@
 
 $(BUILD)/cat.bin: $(BUILD)/cat.elf
+	$(OBJCOPY) -O binary $< $@
+
+$(BUILD)/gsh.bin: $(BUILD)/gsh.elf
 	$(OBJCOPY) -O binary $< $@
 
 $(BUILD)/spawn.o: $(ROOT)/user/spawn.c $(SDK_INC)/process.h $(SDK_INC)/stdio.h $(SDK_INC)/tanux_sys.h | $(BUILD)
@@ -258,6 +277,10 @@ $(BUILD)/rootfs/cat: $(ROOT)/tools/packgbx.py $(BUILD)/cat.elf $(BUILD)/cat.bin 
 	mkdir -p $(BUILD)/rootfs
 	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/cat.elf --bin $(BUILD)/cat.bin --out $@
 
+$(BUILD)/rootfs/gsh: $(ROOT)/tools/packgbx.py $(BUILD)/gsh.elf $(BUILD)/gsh.bin | $(BUILD)
+	mkdir -p $(BUILD)/rootfs
+	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/gsh.elf --bin $(BUILD)/gsh.bin --out $@
+
 $(BUILD)/rootfs/spawn: $(ROOT)/tools/packgbx.py $(BUILD)/spawn.elf $(BUILD)/spawn.bin | $(BUILD)
 	mkdir -p $(BUILD)/rootfs
 	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/spawn.elf --bin $(BUILD)/spawn.bin --out $@
@@ -274,7 +297,8 @@ $(BUILD)/ramdisk.img: $(ROOT)/tools/mkramdisk.py $(ROOT)/tools/packgbx.py \
 		$(ROOT)/rootfs/README.TXT $(ROOT)/rootfs/motd.txt \
 		$(BUILD)/rootfs/hello $(BUILD)/rootfs/fault \
 		$(BUILD)/rootfs/chello $(BUILD)/rootfs/echo $(BUILD)/rootfs/cat \
-		$(BUILD)/rootfs/spawn $(BUILD)/rootfs/nest $(BUILD)/rootfs/orphan | $(BUILD)
+		$(BUILD)/rootfs/spawn $(BUILD)/rootfs/nest $(BUILD)/rootfs/orphan \
+		$(BUILD)/rootfs/gsh | $(BUILD)
 	mkdir -p $(BUILD)/rootfs
 	cp $(ROOT)/rootfs/README.TXT $(ROOT)/rootfs/motd.txt $(BUILD)/rootfs/
 	python3 $(ROOT)/tools/packgbx.py --fixture badhdr --out $(BUILD)/rootfs/badhdr
@@ -336,7 +360,10 @@ sdkapps-test: image
 spawn-test: image
 	sh $(ROOT)/tests/spawn.sh
 
-test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test
+gsh-test: image
+	sh $(ROOT)/tests/gsh.sh
+
+test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test
 
 clean:
 	rm -rf $(BUILD)

@@ -58,7 +58,7 @@ boot_qemu() {
 
     rm -f "$serial" "$qemu_log" "$monitor"
     set +e
-    timeout -k 2 40 "$QEMU" \
+    timeout -k 2 55 "$QEMU" \
         -machine pc \
         -cpu pentium \
         -m 32 \
@@ -92,6 +92,8 @@ trap cleanup EXIT
 boot_qemu "$IMG" "$SERIAL" "$QEMU_LOG" "$MONITOR"
 
 set +e
+python3 "$ROOT/tests/leave_gsh.py" "$MONITOR" "$SERIAL"
+leave_status=$?
 python3 - "$MONITOR" "$SERIAL" <<'PY'
 import socket, sys, time
 
@@ -182,13 +184,16 @@ try:
     if not wait("Welcome to TanuX PC.", 4.0):
         raise SystemExit("cat motd.txt missed file contents")
     run_line("version")
-    if not wait("TanuX PC P3e", 4.0):
-        raise SystemExit("missing P3e version after ramdisk commands")
+    if not wait("TanuX PC P3f", 4.0):
+        raise SystemExit("missing P3f version after ramdisk commands")
     print("PASS: ramdisk ls/cat")
 finally:
     sock.close()
 PY
 inject_status=$?
+if [ "$leave_status" -ne 0 ]; then
+    inject_status=$leave_status
+fi
 set -e
 stop_qemu
 rm -f "$MONITOR"
@@ -214,7 +219,7 @@ need "$SERIAL" "README.TXT "
 need "$SERIAL" "motd.txt "
 need "$SERIAL" "TanuX PC P3a read-only ramdisk."
 need "$SERIAL" "Welcome to TanuX PC."
-need "$SERIAL" "TanuX PC P3e"
+need "$SERIAL" "TanuX PC P3f"
 need "$SERIAL" "shell: ready"
 
 if grep -F -q "SMOKE:FAIL" "$SERIAL"; then
@@ -263,6 +268,8 @@ PY
 boot_qemu "$BAD_IMG" "$BAD_SERIAL" "$BAD_QEMU_LOG" "$BAD_MONITOR"
 
 set +e
+python3 "$ROOT/tests/leave_gsh.py" "$BAD_MONITOR" "$BAD_SERIAL"
+leave_status=$?
 python3 - "$BAD_MONITOR" "$BAD_SERIAL" <<'PY'
 import socket, sys, time
 
@@ -330,13 +337,16 @@ try:
     if not wait("ls: ramdisk unavailable", 4.0):
         raise SystemExit("ls did not report unavailable ramdisk after CRC reject")
     run_line("version")
-    if not wait("TanuX PC P3e", 4.0):
+    if not wait("TanuX PC P3f", 4.0):
         raise SystemExit("shell did not continue after CRC reject")
     print("PASS: CRC reject still reaches the shell")
 finally:
     sock.close()
 PY
 bad_status=$?
+if [ "$leave_status" -ne 0 ]; then
+    bad_status=$leave_status
+fi
 set -e
 stop_qemu
 rm -f "$BAD_MONITOR"
@@ -351,7 +361,7 @@ need "$BAD_SERIAL" "ramdisk: crc mismatch"
 need "$BAD_SERIAL" "ramdisk: disabled"
 need "$BAD_SERIAL" "shell: ready"
 need "$BAD_SERIAL" "ls: ramdisk unavailable"
-need "$BAD_SERIAL" "TanuX PC P3e"
+need "$BAD_SERIAL" "TanuX PC P3f"
 
 if grep -F -q "SMOKE:FAIL" "$BAD_SERIAL"; then
     echo "CRC reject boot reported SMOKE:FAIL" >&2

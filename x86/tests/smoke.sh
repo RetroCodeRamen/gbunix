@@ -25,7 +25,7 @@ fi
 rm -f "$SERIAL" "$QEMU_LOG" "$MONITOR"
 
 set +e
-timeout -k 2 45 "$QEMU" \
+timeout -k 2 60 "$QEMU" \
     -machine pc \
     -cpu pentium \
     -m 32 \
@@ -133,7 +133,7 @@ need "mem: map available"
 need "mem: free_pages "
 need "uptime: ticks "
 need "uint32 wrap"
-need "TanuX PC P3e"
+need "TanuX PC P3f"
 need "mem: paging on"
 need "mem: page_tables "
 need "mem: paging_overhead "

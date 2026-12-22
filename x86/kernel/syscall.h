@@ -21,6 +21,23 @@
 #define SYS_GETPID          7u
 #define SYS_SPAWN           8u
 #define SYS_WAIT            9u
+#define SYS_YIELD           10u
+#define SYS_PROC_NEXT       11u
+#define SYS_PROC_INFO       12u
+#define SYS_PROC_KILLGEN    13u
+#define SYS_CON_SESSION     14u
+#define SYS_CON_RESET       15u
+#define SYS_CON_READLINE    16u
+#define SYS_CON_PWD         17u
+#define SYS_CON_LIST        18u
+#define SYS_CHDIR           19u
+#define SYS_MKDIR           20u
+#define SYS_UNLINK          21u
+#define SYS_RMDIR           22u
+#define SYS_RENAME          23u
+#define SYS_RESTORE         24u
+#define SYS_INIT_SWITCH     25u
+#define SYS_SWAP_POLICY     26u
 
 #define SYS_EPERM           1
 #define SYS_ENOENT          2
@@ -36,7 +53,7 @@
 #define SYS_ENOSYS          38
 
 #define SYS_IO_MAX          4096u
-#define SYS_PATH_MAX        16u
+#define SYS_PATH_MAX        38u
 #define SYS_SPAWN_PATH_MAX  38u
 #define SYS_SPAWN_ARGV_MAX  8u
 

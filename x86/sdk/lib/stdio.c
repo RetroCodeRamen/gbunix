@@ -26,6 +26,11 @@ int puts(const char *s)
     return 0;
 }
 
+int print_uint(unsigned int n)
+{
+    return printf("%u", n);
+}
+
 static int emit_str(const char *s)
 {
     int n = 0;

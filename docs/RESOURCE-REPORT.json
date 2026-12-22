@@ -4,7 +4,7 @@
     "bytes": 262144,
     "banks": 16,
     "mapper": "MBC5",
-    "sha256": "b547c4e87deb1e0d57e97261cec3b433a05272aab58f34e6c61502b6a2828f4f",
+    "sha256": "9a3f09983287f5c6d7e05ba8d8908842c3be6bc191ba3c0760ceeb4a376dbf46",
     "legacy_directory_nodes": 64,
     "legacy_directory_capacity": 64,
     "factory_directory_nodes": 64,
@@ -46,8 +46,8 @@
     "archive": {
       "format": "RFS1",
       "index_bytes": 1288,
-      "payload_bytes": 131679,
-      "padding_bytes": 77241,
+      "payload_bytes": 131890,
+      "padding_bytes": 77030,
       "font_offset": 180224,
       "font_bytes": 1024
     },
@@ -616,7 +616,7 @@
   },
   "factory_app_source": {
     "count": 64,
-    "bytes": 131679,
+    "bytes": 131890,
     "location": "GBUFS merged /usr/bin; /rom/usr/bin factory view; no duplicate payload",
     "runtime_images": {
       "diagsram": {
@@ -947,9 +947,9 @@
         "relocations": 82
       },
       "desk": {
-        "file_bytes": 4178,
-        "primary_runtime_bytes": 3865,
-        "relocations": 169
+        "file_bytes": 4389,
+        "primary_runtime_bytes": 4011,
+        "relocations": 205
       }
     }
   },

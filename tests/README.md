@@ -139,6 +139,12 @@ tests.test_desk_edit_pyboy for the desktop round trip on both profiles:
 G-Shell, Desk, Places > Home, Files, preview, Edit, save, back to Files,
 Desk and System > Exit to shell with the edit persisted; with no free
 blocks (128 KiB) Files must say Not saved and the file stays unchanged.
+Run tests.test_desk_notes_pyboy for Desk > Apps > Notes on both profiles:
+create /home/notes.txt, save, back in Desk with the pointer unmoved and
+Notes saved in the status bar, reopen, cancel an insertion (no notice),
+System > Exit to shell with the file persisted; with a 47-byte notes.txt
+and no free blocks, Desk must say Notes not saved and the file stays
+unchanged.
 Run existing
 tests.test_gui_pyboy for the original native browser workflows and
 independent picker. The expanded tests.test_overlay_lifecycle exercises

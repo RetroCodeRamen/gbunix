@@ -5,7 +5,7 @@ from pyboy import PyBoy
 from tests.test_replace import Trace
 from tests.test_coverredo import seed,PATH,MARK
 from tools.save_tool import inspect
-from tools.capture_screenshots import wait,shell_has
+from tools.capture_screenshots import wait,shell_has,splash_visible,press_start
 from tests.test_slice import abi
 for profile,size,cap in [('',131072,0),('-32k',32768,49)]:
     s=bytearray(seed(b'O'*515));s[6]=cap
@@ -22,7 +22,18 @@ for profile,size,cap in [('',131072,0),('-32k',32768,49)]:
             ram=Path(str(p)+'.ram');ram.write_bytes(image)
             g=PyBoy(str(p),window='null',cgb=True,sound_emulated=False)
             try:
-                g.set_emulation_speed(0);wait(g,lambda:shell_has(g,'G-Shell ready.'),'cover replay boot');assert not g.memory[0xcb27]
+                g.set_emulation_speed(0)
+                ready=lambda:shell_has(g,'G-Shell ready.')
+                wait(g,lambda:splash_visible(g) or ready(),'cover replay splash or shell',splash=False)
+                if splash_visible(g):
+                    # LCD enable can precede the initial released-A sample.
+                    # Give the initial release time to be observed, then
+                    # require one fresh press and release (no retries).
+                    g.tick(3,False)
+                    assert splash_visible(g)
+                    press_start(g)
+                wait(g,ready,'cover replay boot',splash=False)
+                assert not g.memory[0xcb27]
             finally:g.stop()
             result=ram.read_bytes();assert not inspect(result)[2] and not result[MARK]
             assert result[ptr+1]==(s[ptr+1] if cut==at else c.sram[ptr+1])

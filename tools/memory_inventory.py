@@ -1010,18 +1010,19 @@ M0_LABEL = 'v0.7.4 local checkpoint (GBX 4 / GBUFS 10), apps/ and dist/ROM-MANIF
 # ABI 6 rebuilt all 64 (GBX5 header byte 14 = 6; install accepts it).
 # M4b rebuilt gsh (kill, jobs status, table dispatch) and gbtop (signal column).
 # Desktop round trip rebuilt edit (exit 3 = not saved) and files (Not saved notice).
-CURRENT_REPORT = 'memory-desk1-0.7.4.json'
+# Desktop round trip 2 rebuilt desk (Apps > Notes status: saved / not saved).
+CURRENT_REPORT = 'memory-desk2-0.7.4.json'
 BASELINE_REPORTS = ('memory-m0-0.7.4.json', 'memory-m1a-0.7.4.json', 'memory-m1b-0.7.4.json',
                     'memory-m2c2-0.7.4.json', 'memory-m2d-0.7.4.json', 'memory-m2d1-0.7.4.json', 'memory-m3a-0.7.4.json',
                     'memory-m3b-0.7.4.json', 'memory-m3c-0.7.4.json', 'memory-abi6-0.7.4.json',
-                    'memory-m4b-0.7.4.json')
+                    'memory-m4b-0.7.4.json', 'memory-desk1-0.7.4.json')
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     p.add_argument('--sdcc', default='sdcc')
     p.add_argument('--out', type=Path, default=ROOT / 'docs' / 'benchmarks' / CURRENT_REPORT)
-    p.add_argument('--label', default='v0.7.4 V11 M4b + desktop round trip 1, ABI 6 (GBX 5/6 / GBUFS 10), apps/ and dist/ROM-MANIFEST.json')
+    p.add_argument('--label', default='v0.7.4 V11 M4b + desktop round trips 1-2, ABI 6 (GBX 5/6 / GBUFS 10), apps/ and dist/ROM-MANIFEST.json')
     p.add_argument('--markdown', action='store_true', help='print the per-executable table')
     a = p.parse_args()
     report = inventory(a.sdcc, a.label)

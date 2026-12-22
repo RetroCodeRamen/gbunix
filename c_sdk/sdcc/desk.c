@@ -4,16 +4,38 @@
 #include "mouse.h"
 #include "process.h"
 #include "desk_art.h"
+#include <unistd.h>
 typedef gfx_u8 u8;
 static gfx_cell line[20];
 #define x gb_mouse_x
 #define y gb_mouse_y
 static u8 menu;
-static const char *const paths[]={"/usr/bin/paint","/usr/bin/edit","/usr/bin/gbtop"};
+static const char files[]="/usr/bin/files";
+static const char notes[]="/home/notes.txt";
+/* Launch table by action: Apps (Paint, Notes, Tasks), Places (Home,
+ * Programs, Processes). */
+static const char *const paths[]={"/usr/bin/paint","/usr/bin/edit","/usr/bin/gbtop",files,files,files};
+static const char *const args[]={"",notes,"","/home","/usr/bin","/proc"};
 static const char *const labels[]={"Paint","Notes","Tasks","Home","Programs","Processes","Task Manager","About Desk","Exit to shell"};
-static const char *const dirs[]={"/home","/usr/bin","/proc"};
 static const u8 colors[]={12,10,13};
 static const u8 left[]={0,0,4,5};
+static const char *note;
+static u8 tone;
+
+/* Apps > Notes: edit exits 0 both after a save and after B+Start cancel,
+ * so Desk confirms a save only if the file's bytes changed: a Fletcher-style
+ * pair of 8-bit sums over the content, read a byte at a time through the
+ * raw file gates (at most 200 bytes).
+ * 0 means absent; any existing file sets bit 0. */
+static unsigned int fingerprint(void){
+    static int fd;
+    static u8 a,b,c;
+    a=b=0;
+    if((fd=gb_raw_open(notes))<0)return 0;
+    while(gb_raw_read(fd,&c,1)==1){a+=c;b+=a;}
+    gb_raw_close(fd);
+    return (b<<8|a)|1;
+}
 
 static void bar(u8 row,u8 col,u8 width,u8 pal,const char *text){
     u8 i;
@@ -96,7 +118,8 @@ static void about(void){
 }
 
 int main(void){
-    int key,child,rc=0;
+    int key,child,rc;
+    unsigned int stamp;
     u8 h,action;
     x=32;y=34;
     for(;;){
@@ -104,7 +127,7 @@ int main(void){
             if(gb_tiles(h,8,patterns+16u*h))return 1;
         if(gb_tiles(255,1,arrow))return 1;
         menu=0;desktop();panels();highlight();
-        if(rc)bar(17,0,16,5,"Launch failed");
+        if(note)bar(17,0,16,tone,note);
         if(gb_gfx_show(1))return 1;
         gb_mouse_old=255;gb_mouse_held=0;
         for(;;){
@@ -136,7 +159,15 @@ int main(void){
             desktop();panels();highlight();
         }
         gb_gfx_show(0);
-        child=spawn_fg(action<3?paths[action]:"/usr/bin/files",action>=3?dirs[action-3]:action==1?"/home/notes.txt":"");
+        stamp=fingerprint();
+        child=spawn_fg(paths[action],args[action]);
         rc=child<0?-1:waitpid(child);
+        /* Notes: any nonzero edit status (2 refused the file, 3 edits not
+         * saved, or a signal) means nothing was saved. */
+        note=0;tone=5;
+        if(action==1&&rc>=0){
+            if(rc)note="Notes not saved";
+            else if(fingerprint()!=stamp){note="Notes saved";tone=1;}
+        }else if(rc)note="Launch failed";
     }
 }

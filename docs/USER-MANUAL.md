@@ -117,7 +117,7 @@ From G-Shell, enter `desk` and press Start. A blank save is enough. Tap the D-pa
 
 | Control | What it opens |
 |---|---|
-| Apps or Start | Paint, Notes and Tasks. Notes edits /home/notes.txt. Tasks opens GBTop. |
+| Apps or Start | Paint, Notes and Tasks. Notes edits /home/notes.txt (created on first save) with the usual editor keys; closing it returns to Desk, whose status bar says Notes saved when the file changed or Notes not saved when the save failed. Cancel (B+Start) shows nothing. Tasks opens GBTop. |
 | Places | Open native Files in Home, Programs or Processes. Select a row and click Open. Prev/Next page, Up/B navigates to parent, Home/Root jump. Close or Cancel returns to Desk. |
 | System | Task Manager, About Desk and Exit to shell. |
 | Tasks on the lower panel | GBTop. The count at right shows occupied process slots when the panel was drawn. |

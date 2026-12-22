@@ -3,8 +3,8 @@
   "index_offset": 32768,
   "index_bytes": 1288,
   "rom_bytes": 262144,
-  "payload_bytes": 131679,
-  "padding_bytes": 77241,
+  "payload_bytes": 131890,
+  "padding_bytes": 77030,
   "service_bank": 15,
   "service_offset": 245760,
   "service_capacity": 16384,
@@ -459,70 +459,70 @@
       "offset": 136257,
       "bank": 8,
       "bank_offset": 5185,
-      "bytes": 4178,
-      "sha256": "fe4193845b6684bea6e92a3287304185e5cf3e61bdb11834708a8b4c7585ef8e"
+      "bytes": 4389,
+      "sha256": "40286a5c218bb509b157b64c73026e778b6e0b0efd2788802cf3a9383219bedf"
     },
     {
       "name": "paint",
-      "offset": 140435,
+      "offset": 140646,
       "bank": 8,
-      "bank_offset": 9363,
+      "bank_offset": 9574,
       "bytes": 2866,
       "sha256": "7d8b29d91ffa1fc80fb0860eb813f2616c5f636d273890cda304efe36373229c"
     },
     {
       "name": "recovery",
-      "offset": 143301,
+      "offset": 143512,
       "bank": 8,
-      "bank_offset": 12229,
+      "bank_offset": 12440,
       "bytes": 3420,
       "sha256": "b1871d589177c5709a1a205c868a67f5860b4064705506ebfd660d802f43cea4"
     },
     {
       "name": "install",
-      "offset": 146721,
+      "offset": 146932,
       "bank": 8,
-      "bank_offset": 15649,
+      "bank_offset": 15860,
       "bytes": 2621,
       "sha256": "249ecf2435495ce58d1ab759ed4a6f8f97e3bb1e47d4f0c6189b9aff097a4eb8"
     },
     {
       "name": "files",
-      "offset": 149342,
+      "offset": 149553,
       "bank": 9,
-      "bank_offset": 1886,
+      "bank_offset": 2097,
       "bytes": 4321,
       "sha256": "4bdbf94bbc375e1f11fe39dd27ae56ce50929095b228475439b4ec09f7b837a0"
     },
     {
       "name": "fileview",
-      "offset": 153663,
+      "offset": 153874,
       "bank": 9,
-      "bank_offset": 6207,
+      "bank_offset": 6418,
       "bytes": 2579,
       "sha256": "8bd7b47cf1c56be2a22473a77395ff729fbc5c5b389dc03296f39380f65c3270"
     },
     {
       "name": "fileops",
-      "offset": 156242,
+      "offset": 156453,
       "bank": 9,
-      "bank_offset": 8786,
+      "bank_offset": 8997,
       "bytes": 4103,
       "sha256": "e6eb24a4dd54d4aaa3b250cbb839c0aae49b4c2362280becb8a3bebc5845748a"
     },
     {
       "name": "filecopy",
-      "offset": 160345,
+      "offset": 160556,
       "bank": 9,
-      "bank_offset": 12889,
+      "bank_offset": 13100,
       "bytes": 3014,
       "sha256": "2e3413367798e61df670ac49d9bc730254193bd1dcf5cf872567e30bd3447031"
     },
     {
       "name": "guidemo",
-      "offset": 163359,
+      "offset": 163570,
       "bank": 9,
-      "bank_offset": 15903,
+      "bank_offset": 16114,
       "bytes": 2376,
       "sha256": "605f571f86da3afb418c7d7807e086835634ec14ab601e6309249474562433f4"
     }

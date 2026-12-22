@@ -43,4 +43,12 @@ int paging_probe(uint32_t virt, uint32_t *pte_out);
 int paging_allow_user(uint32_t phys);
 int paging_revoke_user(uint32_t phys);
 
+/*
+ * P3c: map a PMM-owned page at a non-identity user virtual address.
+ * The identity mapping of phys stays supervisor. unmap clears only the
+ * user VA; if that page table then has no present entries it is freed.
+ */
+int paging_map_user(uint32_t virt, uint32_t phys);
+int paging_unmap_user(uint32_t virt);
+
 #endif

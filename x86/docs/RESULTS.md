@@ -1,4 +1,50 @@
-# P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b checkpoint results
+# P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c checkpoint results
+
+## P3c status
+
+Status: **PENDING coordinator qualification** — source implemented in
+worktree v11-auto-x86-roadmap-7 on the P3b foundation. Adds an
+architecture-tagged i386 executable format modeled on the GBC GBX
+header, a ramdisk loader, host-built `hello`/`fault` programs packed
+into the rootfs, and kernel-shell `run NAME [ARGS]`. The loader maps
+payload+BSS (at most 64 KiB) at `0x08000000` and a 16 KiB stack at
+`0x08010000`, passes `argc`/`argv`, runs as PID 2, and frees every
+page on exit or fault. SM83 GBX files are rejected with a clear
+message. `version` reports `TanuX PC P3c`. Focused checks:
+`make -C x86 loader-test` plus retained
+smoke/memory/userprobe/userreturn/userctx/userident/userfd/ramdisk-test/syscall-test.
+Do not record PASS, sizes, or SHA-256 until the coordinator runs an
+independent clean build and QEMU suite.
+
+Acceptance (for qualification):
+
+- Stage1 remains exactly 512 bytes; floppy image remains 1,474,560 bytes
+- `run hello alpha beta` prints argv and exits; shell continues
+- Bad header, SM83 GBX, wrong architecture, and oversized files are
+  rejected with clear messages
+- A fault in a loaded program is recovered
+- Free pages return to the pre-run baseline after each attempt
+- `version` reports `TanuX PC P3c`
+- Preserve i386 BIOS floppy boot, PIT/keyboard/VGA/serial, P2c–P2f
+  diagnostics, ramdisk `ls`/`cat`, public syscalls, and the
+  interactive kernel shell as fallback
+- No G-Shell launch in this slice
+
+Limitations:
+
+- Fixed load base; no relocation, scheduler, or private address spaces
+- One user identity; ramdisk basenames only; files stay read-only
+- Diagnostic demos still use the two-page identity-mapped window
+- QEMU success is not ThinkPad validation
+
+Independent test commands (coordinator):
+
+```sh
+make -C x86 clean && make -C x86
+make -C x86 test
+# or focused:
+make -C x86 loader-test
+```
 
 ## P3b status
 
@@ -484,9 +530,10 @@ project coordinator ran the tests after Cursor could not invoke its shell.
 - P2e is one kernel-internal user identity; no waitpid from user
 - P2f is one kernel-internal console descriptor table; no files or blocking stdin
 - P3a is a read-only ramdisk with kernel-shell `ls`/`cat`
-- P3b adds a public `int 0x80` ABI and ramdisk I/O; no i386 loader
+- P3b adds a public `int 0x80` ABI and ramdisk I/O
+- P3c adds an i386 loader; G-Shell is not launched
 - No GBC jump-table duplication
 - QEMU success is not hardware validation
 - Physical hardware and further IRQ/exception stress testing remain pending
 - First physical floppy boot is eligible from the P1d image; only the owner may perform it
-- P2c, P2d, P2e, P2f, P3a and P3b PASS metrics are withheld until coordinator qualification
+- P2c, P2d, P2e, P2f, P3a, P3b and P3c PASS metrics are withheld until coordinator qualification

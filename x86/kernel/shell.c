@@ -4,6 +4,7 @@
 #include "paging.h"
 #include "pit.h"
 #include "pmm.h"
+#include "loader.h"
 #include "ramdisk.h"
 #include "serial.h"
 #include "shell.h"
@@ -13,7 +14,7 @@
 
 #define SHELL_PROMPT "tanux> "
 #define SHELL_LINE_MAX 72u
-#define SHELL_VERSION "TanuX PC P3b"
+#define SHELL_VERSION "TanuX PC P3c"
 #define SHELL_CAT_CAP 1025u
 
 static void both_putc(char c)
@@ -159,6 +160,28 @@ static void cmd_ls(void)
     }
 }
 
+static void cmd_run(const char *args)
+{
+    char name[16];
+    unsigned n = 0;
+    const char *rest = args;
+
+    if (*args == 0) {
+        both_puts("run: missing name\n");
+        return;
+    }
+    while (*rest && *rest != ' ' && n < 15u)
+        name[n++] = *rest++;
+    name[n] = 0;
+    if (*rest && *rest != ' ') {
+        both_puts("run: bad name\n");
+        return;
+    }
+    while (*rest == ' ')
+        rest++;
+    loader_run(name, rest);
+}
+
 static void cmd_cat(const char *name)
 {
     char buf[SHELL_CAT_CAP];
@@ -246,6 +269,10 @@ static void dispatch(char *line)
     }
     if (token_eq(line, "cat", &args)) {
         cmd_cat(args);
+        return;
+    }
+    if (token_eq(line, "run", &args)) {
+        cmd_run(args);
         return;
     }
     both_puts("unknown command\n");

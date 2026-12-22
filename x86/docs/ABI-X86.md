@@ -1,9 +1,10 @@
 # TanuX PC x86 ABI v0
 
-This is the first public i386 system-call contract for TanuX PC. It is
-not the GBC jump table, not GBX, and not a frozen 1.0 ABI. Call names
-and the success/error split follow `docs/ABI.md` where those operations
-exist. Calling sequence, widths, and negative codes are machine-specific.
+This is the first public i386 system-call and executable contract for
+TanuX PC. It is not the GBC jump table, not SM83 GBX, and not a frozen
+1.0 ABI. Call names and the success/error split follow `docs/ABI.md`
+where those operations exist. Calling sequence, widths, executable
+container, and negative codes are machine-specific.
 
 QEMU success is not ThinkPad validation.
 
@@ -78,18 +79,21 @@ codes above.
 ## Pointer and length checks
 
 Every user pointer and length is checked against the calling context's
-owned user pages (currently the two identity-mapped code and stack
-pages) before any copy:
+owned user pages before any copy:
 
 - Page zero and any address below 4096 are rejected.
 - Kernel, VGA, boot-map, and other supervisor addresses are rejected.
 - Wraparound of `ptr + len` is rejected.
 - Lengths above 4096 bytes are rejected as overlong.
 - Every 4 KiB page covering the range must be present, user-accessible,
-  and owned by the caller. The two owned pages need not be adjacent.
+  and owned by the caller.
 
 A rejected pointer returns `-EFAULT` and does not raise a kernel fault.
 A NUL-terminated path is walked one validated byte at a time.
+
+The P2c–P3b diagnostics still own two identity-mapped pages. A loaded
+i386 program owns the mapped image pages at `0x08000000` and the
+16 KiB stack at `0x08010000`.
 
 ## Descriptors
 
@@ -108,15 +112,76 @@ kernel-internal diagnostic `user_fd_read` still returns EOF so retained
 P2f tests keep their transcript. Public `read(0)` is the blocking
 keyboard path.
 
+## i386 executable format
+
+The PC container is modeled on the GBC GBX header in `docs/ABI.md`:
+magic, ABI byte, architecture tag, payload length, memory size, and
+entry offset. It is not SM83 GBX5/GBX6 and is not relocatable in this
+slice. All multi-byte fields are little-endian.
+
+| Offset | Size | Field |
+|---|---|---|
+| 0 | 3 | ASCII `GBX` |
+| 3 | 1 | ABI byte, `1` for this i386 container |
+| 4 | 1 | Architecture: `0x53` SM83, `0x86` i386 |
+| 5 | 1 | Reserved, must be 0 |
+| 6 | 2 | Reserved, must be 0 |
+| 8 | 4 | Payload length in bytes, 1–65536 |
+| 12 | 4 | BSS size in bytes |
+| 16 | 4 | Entry offset from the start of the payload |
+
+The file is exactly 20 header bytes plus the payload. Payload plus BSS
+must be at most 64 KiB. The entry offset must lie inside the payload.
+The payload is a flat image linked at the fixed user base `0x08000000`.
+There is no relocation table.
+
+A file whose magic is `GBX` and whose ABI byte is `05` is treated as an
+SM83 GBX image and is rejected with `loader: SM83 GBX rejected`. SM83
+binaries do not run natively on i386.
+
+`x86/tools/packgbx.py` writes this header around a host-built ELF32
+payload. `x86/user/hello.c` and `x86/user/fault.c` are the packed
+examples.
+
+## Loader and startup
+
+The kernel shell command `run NAME [ARGS]` looks up `NAME` on the
+read-only ramdisk and:
+
+1. Validates magic, ABI, architecture, reserved bytes, payload/BSS
+   sizes, file length, and entry offset.
+2. Allocates PMM pages and maps them user-accessible at `0x08000000`
+   for the image and at `0x08010000` for a 16 KiB stack. Identity
+   mappings of those physical pages stay supervisor; the program sees
+   only the fixed user virtual addresses.
+3. Copies the payload, leaves BSS as zeros, and places `argc`/`argv`
+   on the user stack. `argv[0]` is the ramdisk name. Remaining words
+   come from the shell arguments.
+4. Runs the image as the existing P2e identity, PID 2, through the
+   public `int 0x80` gate.
+5. On `exit` or a recovered ring-3 fault, frees every mapped page,
+   closes every descriptor, collects the identity, and returns to the
+   kernel shell.
+
+The initial user stack, from `ESP` upward, is:
+
+| Offset | Contents |
+|---|---|
+| 0 | `argc` |
+| 4 | `argv[0]` … `argv[argc-1]`, then a NULL pointer |
+| higher | NUL-terminated argument strings |
+
+`crt0` calls `main(argc, argv)` and then `exit` with the return value.
+
 ## What this ABI does not yet provide
 
-- No i386 program loader or executable format. The boot demo writes a
-  ring-3 stub into the owned code page.
 - No `spawn`, `waitpid`, `seek`, writable files, or directories other
   than the packed ramdisk listing.
-- No private address space, scheduler, or G-Shell launch.
-- Identity-mapped two-page user window only.
-- One user identity only.
+- No private address space per process, scheduler, or G-Shell launch.
+- One user identity only. Diagnostic demos still use the two-page
+  identity-mapped window.
+- Loaded images are linked at a fixed base; there is no relocation.
+- SM83 GBX files are rejected, not interpreted.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) and the focused check
-`make -C x86 syscall-test`.
+`make -C x86 loader-test`.

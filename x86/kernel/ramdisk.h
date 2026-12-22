@@ -70,4 +70,7 @@ int ramdisk_read(const char *name, char *out, unsigned cap, int *truncated);
 /* P3b: raw file bytes for the public read syscall. Returns copied count or -1. */
 int ramdisk_pread(uint32_t index, uint32_t offset, void *dst, uint32_t n);
 
+/* P3c: resolve a ramdisk basename. Returns 0 on success. */
+int ramdisk_lookup(const char *name, uint32_t *index_out, uint32_t *size_out);
+
 #endif

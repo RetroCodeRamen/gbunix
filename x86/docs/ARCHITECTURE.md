@@ -1,4 +1,4 @@
-# TanuX PC architecture — P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b foundation
+# TanuX PC architecture — P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c foundation
 
 Native 32-bit i386 kernel, independently BIOS-bootable, implemented in
 freestanding C and x86 assembly. This layer is deliberately independent of
@@ -21,8 +21,10 @@ the identity becomes a zombie. P3a raises the kernel load window to 160
 sectors, loads a read-only ramdisk through stage2, copies a validated
 image above 1 MiB, and adds kernel-shell `ls` and `cat`. P3b adds the
 first public `int 0x80` syscall gate, pointer-checked ramdisk I/O, and
-a ring-3 ABI demo. Measured P1d/P2a/P2b results are in RESULTS.md; P2c,
-P2d, P2e, P2f, P3a and P3b await coordinator qualification.
+a ring-3 ABI demo. P3c adds an architecture-tagged i386 executable
+format, a ramdisk loader, and kernel-shell `run`. Measured P1d/P2a/P2b
+results are in RESULTS.md; P2c, P2d, P2e, P2f, P3a, P3b and P3c await
+coordinator qualification.
 
 ## What exists now
 
@@ -140,13 +142,14 @@ EFLAGS only).
 ## Shell
 
 `shell_run` never returns. Built-ins are `help`, `echo`, `clear`, `mem`,
-`uptime`, `version`, `ls`, and `cat`. Output always appears on VGA and mirrors to COM1 when present. `mem`
+`uptime`, `version`, `ls`, `cat`, and `run`. Output always appears on VGA and mirrors to COM1 when present. `mem`
 reports whether the validated E820 map is available, the live free-page
 count from the allocator, and paging status (on/off, table count, overhead).
 `uptime` prints `pit_ticks()` and documents uint32 wrap at 100 Hz. `version`
-prints `TanuX PC P3b`. `help` still prints the retained
+prints `TanuX PC P3c`. `help` still prints the retained
 `commands: help echo clear mem uptime version` line. `ls` prints ramdisk
-names and sizes. `cat NAME` prints at most 1024 bytes. Line editing supports Backspace, a 72-byte buffer
+names and sizes. `cat NAME` prints at most 1024 bytes. `run NAME [ARGS]`
+loads an i386 GBX image from the ramdisk. Line editing supports Backspace, a 72-byte buffer
 (71 printable characters plus terminator) with overflow discard through Enter,
 and repeated prompts. There is no shell exit/debug-exit command on the
 normal path.
@@ -325,6 +328,28 @@ The loader is still absent.
 P3b is not a program loader and does not launch G-Shell. The kernel
 shell remains the fallback console.
 
+## i386 program loader (P3c)
+
+Owner direction on 2026-12-22 permits a public x86 syscall interface,
+an i386 program loader, and a read-only filesystem toward G-Shell.
+This slice implements the architecture-tagged loader.
+
+- The executable header keeps the `GBX` magic and adds an architecture
+  byte (`0x53` SM83, `0x86` i386), payload length, BSS size, and entry
+  offset. See [ABI-X86.md](ABI-X86.md).
+- `run NAME [ARGS]` reads `NAME` from the ramdisk, rejects SM83 GBX
+  files, bad headers, the wrong architecture, and images whose
+  payload+BSS exceed 64 KiB, then maps a valid image at `0x08000000`
+  with a 16 KiB stack at `0x08010000`.
+- The loader zero-fills BSS, places `argc`/`argv` on the user stack,
+  and runs the program as PID 2. Exit or a recovered fault frees every
+  page and closes descriptors.
+- Host-built `hello` and `fault` programs, plus reject fixtures, are
+  packed into the ramdisk by the Makefile.
+
+P3c is not G-Shell. The kernel shell remains the fallback console.
+There is still one user identity and no scheduler.
+
 ## Physical page allocator
 
 The allocator is intentionally simple.
@@ -360,9 +385,10 @@ pre-paging count minus the exact page-table overhead.
 Physical ThinkPad testing waits until the coordinator verifies the shell
 in QEMU. Later work still adds real processes, an i386 program loader,
 and a scalable filesystem whose logical namespace can later import GBUFS
-without inheriting cartridge geometry. P3b adds a public syscall gate
-and ramdisk I/O only. It does not add a process table, scheduler,
-hard-disk driver, writable filesystem, or physical hardware changes.
+without inheriting cartridge geometry. P3c adds a fixed-base i386
+loader on the read-only ramdisk. It does not add a process table,
+scheduler, hard-disk driver, writable filesystem, G-Shell launch, or
+physical hardware changes.
 
 ## Portability rule
 

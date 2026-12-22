@@ -497,6 +497,33 @@ int ramdisk_read(const char *name, char *out, unsigned cap, int *truncated)
     return (int)n;
 }
 
+int ramdisk_lookup(const char *name, uint32_t *index_out, uint32_t *size_out)
+{
+    struct ramdisk_dirent ent;
+    uint32_t i;
+    uint8_t raw[RAMDISK_DIRENT_BYTES];
+
+    if (!rd_ready || name == 0)
+        return -1;
+    if (find_file(name, &ent) != 0)
+        return -1;
+    if (size_out)
+        *size_out = ent.length;
+    if (index_out) {
+        for (i = 0; i < rd_files; i++) {
+            image_copy(RAMDISK_HEADER_BYTES + i * RAMDISK_DIRENT_BYTES, raw,
+                       RAMDISK_DIRENT_BYTES);
+            memcpy(&ent, raw, sizeof ent);
+            if (name_eq(ent.name, name)) {
+                *index_out = i;
+                return 0;
+            }
+        }
+        return -1;
+    }
+    return 0;
+}
+
 int ramdisk_pread(uint32_t index, uint32_t offset, void *dst, uint32_t n)
 {
     uint8_t raw[RAMDISK_DIRENT_BYTES];

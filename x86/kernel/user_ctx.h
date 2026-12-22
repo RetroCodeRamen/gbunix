@@ -39,6 +39,9 @@
 #define USER_FD_FILE          4 /* read-only ramdisk file */
 #define USER_FD_TOKEN_MAX     0xFFFFu
 
+/* P3c loaded image: 64 KiB payload+BSS plus a 16 KiB stack. */
+#define USER_CTX_LOAD_PAGES   20u
+
 /*
  * Internal diagnostic op for a ring-3 stdout token write on the armed
  * 0x30 gate. Not a public syscall ID or stable numbering contract.
@@ -47,6 +50,15 @@
 #define USER_DIAG_OP_FD_WRITE 2u
 
 int user_ctx_create(void);
+
+/*
+ * Bind an already mapped i386 image. Pages are owned by the context after
+ * success and are freed on exit, fault, or cleanup. Stamps the P2e identity.
+ */
+int user_ctx_bind_loaded(const uint32_t *virt, const uint32_t *phys, unsigned n,
+                         uint32_t image_base, uint32_t image_bytes,
+                         uint32_t stack_base, uint32_t stack_bytes);
+
 int user_ctx_alive(void);
 int user_ctx_running(void);
 

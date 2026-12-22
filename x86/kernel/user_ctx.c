@@ -38,6 +38,10 @@ extern void user_probe_resume_kernel(void);
 #define CTX_READY   1
 #define CTX_RUNNING 2
 
+#define CTX_MODE_NONE 0
+#define CTX_MODE_DIAG 1
+#define CTX_MODE_LOAD 2
+
 /*
  * One process record in BSS. Fields stay packed under the 64-byte budget.
  * PID is a logical identity, not a page address. Generation is a session
@@ -76,6 +80,7 @@ _Static_assert(sizeof(struct user_fd_table) <= 96u,
                "descriptor table exceeds 96 static bytes");
 
 static int ctx_state;
+static int ctx_mode;
 static uint32_t ctx_code;
 static uint32_t ctx_stack;
 static uint32_t ctx_entry;
@@ -84,6 +89,13 @@ static int ctx_entry_ok;
 static int ctx_stack_ok;
 static volatile int ctx_result;
 static int ctx_exit_status;
+static uint32_t load_virt[USER_CTX_LOAD_PAGES];
+static uint32_t load_phys[USER_CTX_LOAD_PAGES];
+static unsigned load_n;
+static uint32_t load_img0;
+static uint32_t load_img1;
+static uint32_t load_stk0;
+static uint32_t load_stk1;
 static struct user_proc_rec ident;
 static struct user_fd_table fds;
 static uint8_t fd_ring3_wrote;
@@ -155,14 +167,29 @@ static int user_segments_ok(const struct isr_frame *f)
 
 static int eip_in_code(uint32_t eip)
 {
+    if (ctx_mode == CTX_MODE_LOAD)
+        return load_img1 > load_img0 && eip >= load_img0 && eip < load_img1;
     return ctx_code != 0 && eip >= ctx_code && eip < ctx_code + PMM_PAGE_SIZE;
 }
 
 static int esp_in_stack(uint32_t esp)
 {
     /* Top-of-page ESP is valid; the first byte of the page is the low bound. */
+    if (ctx_mode == CTX_MODE_LOAD)
+        return load_stk1 > load_stk0 && esp > load_stk0 && esp <= load_stk1;
     return ctx_stack != 0 && esp > ctx_stack &&
            esp <= ctx_stack + PMM_PAGE_SIZE;
+}
+
+static int load_owns_page(uint32_t page)
+{
+    unsigned i;
+
+    for (i = 0; i < load_n; i++) {
+        if (load_virt[i] == page)
+            return 1;
+    }
+    return 0;
 }
 
 static int frame_ring3_ok(const struct isr_frame *f)
@@ -214,6 +241,23 @@ static int kernel_maps_isolated(void)
 static int owned_pages_ok(void)
 {
     uint32_t pte;
+    unsigned i;
+
+    if (ctx_mode == CTX_MODE_LOAD) {
+        if (load_n == 0)
+            return 0;
+        for (i = 0; i < load_n; i++) {
+            if (!pmm_is_allocated(load_phys[i]))
+                return 0;
+            if (paging_probe(load_virt[i], &pte) == 0 || (pte & PTE_USER) == 0)
+                return 0;
+            if ((pte & ~(PMM_PAGE_SIZE - 1u)) != load_phys[i])
+                return 0;
+        }
+        if (!kernel_maps_isolated())
+            return 0;
+        return 1;
+    }
 
     if (!pmm_is_allocated(ctx_code) || !pmm_is_allocated(ctx_stack))
         return 0;
@@ -354,7 +398,8 @@ static void ident_mark_terminal(int result)
 
 int user_ctx_alive(void)
 {
-    return ctx_state != CTX_IDLE || ctx_code != 0 || ctx_stack != 0;
+    return ctx_state != CTX_IDLE || ctx_code != 0 || ctx_stack != 0 ||
+           load_n != 0;
 }
 
 int user_ctx_running(void)
@@ -410,7 +455,7 @@ int user_ident_collect(uint32_t pid, uint32_t generation)
         return USER_CTX_ERR;
     if (ident.state != USER_IDENT_EXITED && ident.state != USER_IDENT_FAULTED)
         return USER_CTX_ERR;
-    if (ctx_code != 0 || ctx_stack != 0 || ctx_state != CTX_IDLE)
+    if (ctx_code != 0 || ctx_stack != 0 || load_n != 0 || ctx_state != CTX_IDLE)
         return USER_CTX_ERR;
     if (fds.open_count != 0 || fds.installed)
         return USER_CTX_ERR;
@@ -478,8 +523,14 @@ int user_ctx_owned_range(uint32_t ptr, uint32_t len)
     uint32_t last_page;
     uint32_t pte;
 
-    if (ctx_state != CTX_RUNNING || ctx_code == 0 || ctx_stack == 0)
+    if (ctx_state != CTX_RUNNING)
         return 0;
+    if (ctx_mode == CTX_MODE_LOAD) {
+        if (load_n == 0)
+            return 0;
+    } else if (ctx_code == 0 || ctx_stack == 0) {
+        return 0;
+    }
     if (ptr < PMM_PAGE_SIZE)
         return 0;
     if (len > SYS_IO_MAX)
@@ -497,8 +548,12 @@ int user_ctx_owned_range(uint32_t ptr, uint32_t len)
     page = ptr & ~(PMM_PAGE_SIZE - 1u);
     last_page = last & ~(PMM_PAGE_SIZE - 1u);
     for (;;) {
-        if (page != ctx_code && page != ctx_stack)
+        if (ctx_mode == CTX_MODE_LOAD) {
+            if (!load_owns_page(page))
+                return 0;
+        } else if (page != ctx_code && page != ctx_stack) {
             return 0;
+        }
         if (paging_probe(page, &pte) == 0 || (pte & PTE_USER) == 0)
             return 0;
         if (page == last_page)
@@ -616,20 +671,47 @@ static int release_owned_page(uint32_t *page)
     return USER_CTX_OK;
 }
 
+static int release_loaded_pages(void)
+{
+    unsigned i;
+    int rc = USER_CTX_OK;
+
+    for (i = 0; i < load_n; i++) {
+        if (load_virt[i] != 0 && paging_unmap_user(load_virt[i]) != 0)
+            rc = USER_CTX_ERR;
+        if (load_phys[i] != 0 &&
+            pmm_free((void *)(uintptr_t)load_phys[i]) != 0)
+            rc = USER_CTX_ERR;
+        load_virt[i] = 0;
+        load_phys[i] = 0;
+    }
+    load_n = 0;
+    load_img0 = 0;
+    load_img1 = 0;
+    load_stk0 = 0;
+    load_stk1 = 0;
+    return rc;
+}
+
 static int free_owned_pages(void)
 {
     uint32_t code = ctx_code;
     uint32_t stack = ctx_stack;
+    int mode = ctx_mode;
     int rc = USER_CTX_OK;
 
     cpu_cli();
     idt_set_user_gate(USER_PROBE_VECTOR, 0);
     isr_frame_ptr = 0;
     ctx_state = CTX_IDLE;
+    ctx_mode = CTX_MODE_NONE;
     ctx_entry = 0;
     ctx_esp = 0;
     ctx_entry_ok = 0;
     ctx_stack_ok = 0;
+
+    if (mode == CTX_MODE_LOAD)
+        return release_loaded_pages();
 
     /* Always attempt both pages so one revoke/free failure cannot leak the other. */
     if (release_owned_page(&ctx_code) != 0)
@@ -685,6 +767,7 @@ int user_ctx_create(void)
         return USER_CTX_ERR;
     }
 
+    ctx_mode = CTX_MODE_DIAG;
     ctx_state = CTX_READY;
     if (!owned_pages_ok()) {
         user_ctx_cleanup();
@@ -692,6 +775,56 @@ int user_ctx_create(void)
     }
     if (ident_stamp_create() != 0) {
         user_ctx_cleanup();
+        return USER_CTX_ERR;
+    }
+    return USER_CTX_OK;
+}
+
+int user_ctx_bind_loaded(const uint32_t *virt, const uint32_t *phys, unsigned n,
+                         uint32_t image_base, uint32_t image_bytes,
+                         uint32_t stack_base, uint32_t stack_bytes)
+{
+    unsigned i;
+
+    if (user_ctx_alive() || ident.held)
+        return USER_CTX_ERR;
+    if (ident.next_generation == 0xFFFFFFFFu)
+        return USER_CTX_ERR;
+    if (virt == 0 || phys == 0 || n == 0 || n > USER_CTX_LOAD_PAGES)
+        return USER_CTX_ERR;
+    if (image_bytes == 0 || stack_bytes < 16384u)
+        return USER_CTX_ERR;
+    if ((image_base & (PMM_PAGE_SIZE - 1u)) != 0 ||
+        (stack_base & (PMM_PAGE_SIZE - 1u)) != 0)
+        return USER_CTX_ERR;
+
+    for (i = 0; i < n; i++) {
+        load_virt[i] = virt[i];
+        load_phys[i] = phys[i];
+    }
+    load_n = n;
+    load_img0 = image_base;
+    load_img1 = image_base + image_bytes;
+    load_stk0 = stack_base;
+    load_stk1 = stack_base + stack_bytes;
+    ctx_code = 0;
+    ctx_stack = 0;
+    ctx_entry = 0;
+    ctx_esp = 0;
+    ctx_entry_ok = 0;
+    ctx_stack_ok = 0;
+    ctx_result = USER_CTX_ERR;
+    ctx_exit_status = USER_IDENT_STATUS_OK;
+    ctx_mode = CTX_MODE_LOAD;
+    ctx_state = CTX_READY;
+
+    if (!owned_pages_ok() || ident_stamp_create() != 0) {
+        /* Leave the pages mapped; the loader still owns them on failure. */
+        load_n = 0;
+        ctx_mode = CTX_MODE_NONE;
+        ctx_state = CTX_IDLE;
+        if (ident.held && ident.state == USER_IDENT_READY)
+            ident_clear_held();
         return USER_CTX_ERR;
     }
     return USER_CTX_OK;
@@ -724,7 +857,7 @@ int user_ctx_cleanup(void)
     int was_live;
     int rc;
 
-    if (ctx_state == CTX_IDLE && ctx_code == 0 && ctx_stack == 0)
+    if (ctx_state == CTX_IDLE && ctx_code == 0 && ctx_stack == 0 && load_n == 0)
         return USER_CTX_OK;
 
     was_live = ident.held &&

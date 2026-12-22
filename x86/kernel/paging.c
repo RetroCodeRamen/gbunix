@@ -19,7 +19,7 @@ void *memset(void *dst, int c, size_t n);
 #define PAGE_MASK        (~(PMM_PAGE_SIZE - 1u))
 
 #define PDE_COUNT 1024u
-#define MAX_PAGE_TABLES 16u /* covers PMM_MAX_PHYS (64 MiB) */
+#define MAX_PAGE_TABLES 20u /* 64 MiB identity window plus user VA tables */
 
 #define VGA_TEXT_PAGE 0x000B8000u
 
@@ -442,6 +442,91 @@ int paging_revoke_user(uint32_t phys)
             break;
     if (pte_index == 1024u)
         page_dir[pde_index] &= ~PTE_USER;
+    paging_reload_cr3();
+    return 0;
+}
+
+int paging_map_user(uint32_t virt, uint32_t phys)
+{
+    uint32_t pde_index;
+    uint32_t pte_index;
+    uint32_t *pt;
+    uint32_t pde;
+    uint32_t existing;
+
+    if (!paging_ready || !paging_on)
+        return -1;
+    if ((virt & (PMM_PAGE_SIZE - 1u)) != 0 || (phys & (PMM_PAGE_SIZE - 1u)) != 0)
+        return -1;
+    if (virt < PMM_PAGE_SIZE)
+        return -1;
+    if (user_page_forbidden(phys))
+        return -1;
+    if (!pmm_is_allocated(phys))
+        return -1;
+    if (paging_probe(virt, &existing) != 0)
+        return -1;
+
+    pde_index = (virt >> 22) & 0x3FFu;
+    pte_index = (virt >> 12) & 0x3FFu;
+    pt = ensure_page_table(pde_index);
+    if (pt == 0)
+        return -1;
+
+    pde = page_dir[pde_index];
+    page_dir[pde_index] = pde | PTE_USER;
+    pt[pte_index] = (phys & PAGE_MASK) | PTE_PRESENT | PTE_RW | PTE_USER;
+    paging_reload_cr3();
+    return 0;
+}
+
+int paging_unmap_user(uint32_t virt)
+{
+    uint32_t pde_index;
+    uint32_t pte_index;
+    uint32_t *pt;
+    uint32_t pte;
+    uint32_t pde;
+    uint32_t pt_phys;
+    unsigned i;
+    int any_present = 0;
+    int any_user = 0;
+
+    if (!paging_ready || page_dir == 0)
+        return -1;
+    if ((virt & (PMM_PAGE_SIZE - 1u)) != 0)
+        return -1;
+
+    pde_index = (virt >> 22) & 0x3FFu;
+    pte_index = (virt >> 12) & 0x3FFu;
+    pde = page_dir[pde_index];
+    if ((pde & PTE_PRESENT) == 0 || (pde & PTE_PS) != 0)
+        return -1;
+
+    pt_phys = pde & PAGE_MASK;
+    pt = (uint32_t *)pt_phys;
+    pte = pt[pte_index];
+    if ((pte & PTE_PRESENT) == 0 || (pte & PTE_USER) == 0)
+        return -1;
+
+    pt[pte_index] = 0;
+    for (i = 0; i < 1024u; i++) {
+        if (pt[i] & PTE_PRESENT)
+            any_present = 1;
+        if ((pt[i] & (PTE_PRESENT | PTE_USER)) == (PTE_PRESENT | PTE_USER))
+            any_user = 1;
+    }
+    if (!any_user)
+        page_dir[pde_index] &= ~PTE_USER;
+    if (!any_present) {
+        page_dir[pde_index] = 0;
+        if (table_count > 0)
+            table_count--;
+        paging_reload_cr3();
+        if (pmm_free((void *)(uintptr_t)pt_phys) != 0)
+            return -1;
+        return 0;
+    }
     paging_reload_cr3();
     return 0;
 }

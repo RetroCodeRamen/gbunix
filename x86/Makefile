@@ -1,4 +1,4 @@
-# TanuX PC P0/P1/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b — confined to x86/. No host libc, no physical disks.
+# TanuX PC P0/P1/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c — confined to x86/. No host libc, no physical disks.
 
 ROOT     := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 BUILD    := $(ROOT)/build
@@ -29,14 +29,14 @@ KERNEL_HDRS := $(ROOT)/kernel/io.h $(ROOT)/kernel/serial.h $(ROOT)/kernel/vga.h 
                $(ROOT)/kernel/mmap.h $(ROOT)/kernel/pmm.h $(ROOT)/kernel/paging.h \
                $(ROOT)/kernel/user_probe.h $(ROOT)/kernel/user_ctx.h \
                $(ROOT)/kernel/ramdisk.h $(ROOT)/kernel/syscall.h \
-               $(ROOT)/kernel/shell.h
+               $(ROOT)/kernel/loader.h $(ROOT)/kernel/shell.h
 
 KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/user_probe_asm.o \
                $(BUILD)/kmain.o $(BUILD)/vga.o $(BUILD)/serial.o $(BUILD)/kstring.o \
                $(BUILD)/gdt.o $(BUILD)/idt.o $(BUILD)/pic.o $(BUILD)/pit.o \
                $(BUILD)/kbd.o $(BUILD)/mmap.o $(BUILD)/pmm.o $(BUILD)/paging.o \
                $(BUILD)/user_probe.o $(BUILD)/user_ctx.o $(BUILD)/ramdisk.o \
-               $(BUILD)/syscall.o $(BUILD)/shell.o
+               $(BUILD)/syscall.o $(BUILD)/loader.o $(BUILD)/shell.o
 
 STAGE2_SECTORS := 8
 KERNEL_SECTORS := 160
@@ -44,7 +44,12 @@ KERNEL_LBA := 9
 RAMDISK_LBA := 169
 RAMDISK_MAX_BYTES := 262144
 
-.PHONY: all image kernel boot stage2 ramdisk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test clean
+USER_CFLAGS := $(CC_TARGET) -march=i386 -std=gnu11 -ffreestanding -fno-pie -fno-pic \
+               -fno-stack-protector -fno-asynchronous-unwind-tables -fno-unwind-tables \
+               -fno-builtin -fno-common -Wall -Wextra -Werror -Os
+USER_LDFLAGS := -m elf_i386 -nostdlib --build-id=none -z noexecstack
+
+.PHONY: all image kernel boot stage2 ramdisk user check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test clean
 
 all: image
 
@@ -99,6 +104,30 @@ $(BUILD)/user_ctx.o: $(ROOT)/kernel/user_ctx.c $(KERNEL_HDRS) | $(BUILD)
 $(BUILD)/syscall.o: $(ROOT)/kernel/syscall.c $(KERNEL_HDRS) | $(BUILD)
 	$(CC) $(filter-out -O2,$(CFLAGS)) -Os -c $< -o $@
 
+$(BUILD)/loader.o: $(ROOT)/kernel/loader.c $(KERNEL_HDRS) | $(BUILD)
+	$(CC) $(filter-out -O2,$(CFLAGS)) -Os -c $< -o $@
+
+$(BUILD)/user_crt0.o: $(ROOT)/user/crt0.S | $(BUILD)
+	$(AS) $(ASFLAGS) -o $@ $<
+
+$(BUILD)/hello.o: $(ROOT)/user/hello.c | $(BUILD)
+	$(CC) $(USER_CFLAGS) -c $< -o $@
+
+$(BUILD)/fault.o: $(ROOT)/user/fault.c | $(BUILD)
+	$(CC) $(USER_CFLAGS) -c $< -o $@
+
+$(BUILD)/hello.elf: $(BUILD)/user_crt0.o $(BUILD)/hello.o $(ROOT)/user/user.ld
+	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(BUILD)/user_crt0.o $(BUILD)/hello.o
+
+$(BUILD)/fault.elf: $(BUILD)/user_crt0.o $(BUILD)/fault.o $(ROOT)/user/user.ld
+	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(BUILD)/user_crt0.o $(BUILD)/fault.o
+
+$(BUILD)/hello.bin: $(BUILD)/hello.elf
+	$(OBJCOPY) -O binary $< $@
+
+$(BUILD)/fault.bin: $(BUILD)/fault.elf
+	$(OBJCOPY) -O binary $< $@
+
 $(BUILD)/kernel.elf: $(KERNEL_OBJS) $(ROOT)/kernel/linker.ld
 	$(LD) $(LDFLAGS) -T $(ROOT)/kernel/linker.ld -o $@ $(KERNEL_OBJS)
 	@$(READELF) -h $@ | grep -q 'Class:.*ELF32' || { echo "kernel is not ELF32"; exit 1; }
@@ -108,8 +137,24 @@ $(BUILD)/kernel.bin: $(BUILD)/kernel.elf
 	$(OBJCOPY) -O binary $< $@
 	@python3 -c "import pathlib; n=pathlib.Path('$@').stat().st_size; assert n<=$(KERNEL_SECTORS)*512, f'kernel {n} exceeds $(KERNEL_SECTORS)-sector load window'"
 
-$(BUILD)/ramdisk.img: $(ROOT)/tools/mkramdisk.py $(ROOT)/rootfs/README.TXT $(ROOT)/rootfs/motd.txt | $(BUILD)
-	python3 $(ROOT)/tools/mkramdisk.py --rootfs $(ROOT)/rootfs --out $@
+$(BUILD)/rootfs/hello: $(ROOT)/tools/packgbx.py $(BUILD)/hello.elf $(BUILD)/hello.bin | $(BUILD)
+	mkdir -p $(BUILD)/rootfs
+	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/hello.elf --bin $(BUILD)/hello.bin --out $@
+
+$(BUILD)/rootfs/fault: $(ROOT)/tools/packgbx.py $(BUILD)/fault.elf $(BUILD)/fault.bin | $(BUILD)
+	mkdir -p $(BUILD)/rootfs
+	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/fault.elf --bin $(BUILD)/fault.bin --out $@
+
+$(BUILD)/ramdisk.img: $(ROOT)/tools/mkramdisk.py $(ROOT)/tools/packgbx.py \
+		$(ROOT)/rootfs/README.TXT $(ROOT)/rootfs/motd.txt \
+		$(BUILD)/rootfs/hello $(BUILD)/rootfs/fault | $(BUILD)
+	mkdir -p $(BUILD)/rootfs
+	cp $(ROOT)/rootfs/README.TXT $(ROOT)/rootfs/motd.txt $(BUILD)/rootfs/
+	python3 $(ROOT)/tools/packgbx.py --fixture badhdr --out $(BUILD)/rootfs/badhdr
+	python3 $(ROOT)/tools/packgbx.py --fixture sm83gbx --out $(BUILD)/rootfs/sm83gbx
+	python3 $(ROOT)/tools/packgbx.py --fixture badarch --out $(BUILD)/rootfs/badarch
+	python3 $(ROOT)/tools/packgbx.py --fixture toobig --out $(BUILD)/rootfs/toobig
+	python3 $(ROOT)/tools/mkramdisk.py --rootfs $(BUILD)/rootfs --out $@
 	@python3 -c "import pathlib; n=pathlib.Path('$@').stat().st_size; assert 0<n<=$(RAMDISK_MAX_BYTES), f'ramdisk {n} exceeds $(RAMDISK_MAX_BYTES) bytes'; assert n%512==0, 'ramdisk is not sector-aligned'"
 
 image: check-toolchain $(BUILD)/boot.bin $(BUILD)/stage2.bin $(BUILD)/kernel.bin $(BUILD)/ramdisk.img
@@ -125,6 +170,7 @@ boot: $(BUILD)/boot.bin
 stage2: $(BUILD)/stage2.bin
 kernel: $(BUILD)/kernel.elf $(BUILD)/kernel.bin
 ramdisk: $(BUILD)/ramdisk.img
+user: $(BUILD)/rootfs/hello $(BUILD)/rootfs/fault
 
 smoke: image
 	$(ROOT)/tests/smoke.sh
@@ -153,7 +199,10 @@ ramdisk-test: image
 syscall-test: image
 	sh $(ROOT)/tests/syscall.sh
 
-test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test
+loader-test: image
+	sh $(ROOT)/tests/loader.sh
+
+test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test
 
 clean:
 	rm -rf $(BUILD)

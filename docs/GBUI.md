@@ -52,7 +52,8 @@ depending on Desk.
   single-button notice. Only modal buttons or B end it; clicks outside
   cannot propagate to underlying controls. 0 accept, 1 cancel, -1 input
   or render failure. Caller must redraw covered content; no saved VRAM
-  buffer. ui_notice is a compact standalone one-button equivalent.
+  buffer. ui_notice is a compact standalone one-button equivalent; it
+  draws a full window, so OK, B and its title-bar Close all dismiss it.
 - gbui_prompt(title,out,max): switches to the existing text-console
   keyboard, so the native joypad keyboard and future external producer
   share the same event contract. Destination must have max+1 bytes;

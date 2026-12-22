@@ -151,6 +151,12 @@ the status row (no modal); Refresh clears it; an identical save and a
 B+Start cancel show nothing; Close > Desk > System > Exit to shell with
 the file persisted. With a 47-byte file and no free blocks, Files still
 shows the Not saved modal, no Saved line, and the file stays unchanged.
+Run tests.test_desk_controls_pyboy for the desktop controls contract on
+both profiles: B stays on the bare desktop and closes About Desk; Files
+B goes up (and stops at /); preview and File tools return to Files on B
+and Close; the Unable to open notice (edit refuses a 201-byte file) is
+dismissed by its Close and by B; Files Cancel returns to Desk; Paint
+Start then B quits without saving; System > Exit to shell.
 Run existing
 tests.test_gui_pyboy for the original native browser workflows and
 independent picker. The expanded tests.test_overlay_lifecycle exercises

@@ -137,19 +137,87 @@ first never checks row 16, and the second does not involve Files. The
 `ui_pick` regression in `tests/test_gui_pyboy.py` (Path too long on row
 16) exercises the renamed status pointer.
 
+## Step 4: controls contract audit
+
+Branch `auto-gbc-controls` from 8298130. Userspace only: one SDK library
+function (`ui_notice`, linked by Files alone) changed. Desk, edit,
+fileview, fileops, filecopy, Paint, GBTop, kernel, ABI and save format
+are unchanged.
+
+**The rule set.** On the GBC desktop:
+1. **A activates** the control under the pointer (button, menu item,
+   list row). Disabled controls do nothing.
+2. **B is Back/Cancel.** It closes the open menu, modal or helper screen,
+   or goes back one level. It never saves and never leaves Desk.
+3. **Close** (row 0, columns 14–19, on every GBUI window) returns to the
+   caller: the previous screen of the same program, or the program that
+   launched it. No app returns directly to G-Shell when Desk launched it.
+4. **Desk is left only by System › Exit to shell** (click System, release
+   A, click again). There is no B or Start shortcut.
+
+**Audit, from source** (`c_sdk/sdcc/*.c`, `c_sdk/sdcc/lib/*.c`):
+
+| Screen | A | B | Close / Back | Verdict |
+|---|---|---|---|---|
+| Desk bare desktop | open menu / icon / Tasks | no effect | none (System › Exit) | conforms |
+| Desk menu, About Desk | activate item | closes menu or About | About: X and Back row | conforms |
+| Files browser (`gbui_browse`) | select row, buttons | Up one folder; nothing more at `/` | Close and Cancel return to the caller (exit 0) | conforms; B = Up is labelled "B Up" |
+| File preview (`fileview`) | Edit/Run/Paint, Back | back to Files (0) | Close, Back → Files | conforms |
+| File tools (`fileops`) | menu items | back to Files (0) | Close → Files | conforms |
+| `gbui_dialog` (Delete, Done, Copy) | buttons | Cancel (or OK on one-button) | modal: title bar ignored by design | conforms |
+| `ui_notice` (Files: Not saved, Unable to open) | OK | dismisses | **Close was drawn but ignored** | **fixed** |
+| Copy (`filecopy`) | prompt, dialogs | prompt B+Start cancels; dialogs as above | modal only | conforms |
+| Text prompt (`gbui_prompt`) | keyboard | B+Start cancels | text console, no title bar | conforms (shared keyboard contract) |
+| Paint (`gfx`, not GBUI) | ink | rub | Start menu: A save, B quit without saving | **documented exception**: the pad edits pixels (GBUI.md) |
+| Tasks (GBTop, text) | run / confirm | back to caller | text screen, no title bar | conforms |
+| Text editor (`edit`, curses) | insert | delete | Start save and exit, B+Start cancel | **documented exception** (below) |
+
+**Editor exception (no change).** `edit` is a text-console program shared
+by G-Shell and the desktop. B deletes and Start saves and exits; B+Start
+cancels. Its exit codes (0 saved or cancelled, 2 refused, 3 not saved)
+are what Desk and Files report. Moving it onto GBUI controls (for example a
+Start menu with Save, Save and close, Discard) is a redesign of a shared
+binary and is out of scope here; edit has 445 bytes free.
+
+**Fix.** `ui_notice` draws a standard window title with a Close button
+but its loop accepted only OK and B, so clicking Close did nothing. It
+now also ends on `gbui_close(k)`, with the same return value as OK/B.
+Files already linked `gbui_close` through the picker.
+
+**Size (memory inventory, linked areas).** Files code 3,676 → 3,690
+bytes, BSS 368 unchanged, linked high water 4,044 → 4,058, so **38 bytes**
+of the 4,096-byte arena remain (52 before; 52 is also the first
+measurement of step 3, which the step 3 notes still listed as pending).
+GBX 4,324 → 4,340. The new report is
+[memory-controls-0.7.4.json](benchmarks/memory-controls-0.7.4.json);
+desk3 is now a baseline. Only `files` should differ from desk3.
+
+**Evidence.** `tests/test_desk_controls_pyboy.py` (new, both SRAM
+profiles, registered in the `gbui` and `full` profiles) drives the
+contract on the real ROM: bare-desktop B stays; About Desk closes on B;
+Files B goes up to `/` and stops there, Home returns; preview B, Back and
+Close and File tools B and Close each return to Files at `/home`; a
+201-byte text file makes edit refuse (status 2), and the Unable to open
+notice is dismissed first by Close (fails without the fix: the notice
+stays and row 2 never shows `/home`) and then by B; Files Cancel returns
+to Desk; Desk › Paint, one ink pixel, Start then B quits without writing
+`paint.gfx`; System › Exit to shell; both files unchanged.
+**This test has not been run in this step** (only the rebuild,
+`build.py`, memory inventory, `verify_reference` and
+`test_memory_inventory` were run; the last two passed, with its two
+SDCC-backed cases skipped). `docs/RESOURCE-REPORT.json` was not
+regenerated.
+
 ## Remaining, in order
 
-1. **Controls contract.** Write down one desktop rule set and check every
-   desktop app against it: A activates, B is Back/Cancel, Close returns to
-   the caller, Desk leaves only via System › Exit to shell. The text editor
-   still uses B for delete and Start for save-and-exit; decide whether it
-   follows GBUI (for example a Start menu with Save, Save and close, Discard)
-   before changing it, since the shell-launched editor shares the binary.
+1. **Controls contract.** Rule set written and audited (step 4). Run the
+   new focused test on both profiles. The editor's controls are a
+   recorded exception until the owner decides whether it follows GBUI.
 2. **Save feedback in Files.** Implemented in source (step 3 above).
    Still to do: build it, measure it and run the focused tests on both
    profiles.
-3. **Bank budget.** Arena tails before step 3: Files 40, Desk 85, edit
-   445 bytes. Files after step 3 is unmeasured. Further Desk or Files UI
+3. **Bank budget.** Arena tails after step 4: Files 38, Desk 85, edit
+   445 bytes. Further Desk or Files UI
    needs compaction or GBX6 segments.
 4. **Qualification.** Run the full suite and a clean factory rebuild once
    for the candidate, then physical CGB checks of this path by the owner.

@@ -6,7 +6,9 @@
 #include "ramdisk.h"
 #include "serial.h"
 #include "loader.h"
+#include "pit.h"
 #include "syscall.h"
+#include "term.h"
 #include "user_ctx.h"
 #include "vga.h"
 
@@ -485,19 +487,48 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
         int state = 0;
         int status = 0;
 
+        if (ebx == 0u) {
+            if (ecx == 5u)
+                rc = (int32_t)(pit_ticks() & 32767u);
+            else if (ecx == 10u)
+                rc = (int32_t)USER_PROC_SLOTS;
+            else if (ecx == 11u)
+                rc = user_proc_held_count();
+            else if (ecx == 12u)
+                rc = (int32_t)user_proc_epoch();
+            else if (ecx == 14u) {
+                uint32_t kb = pmm_free_count() * 4u;
+                if (kb > 99u)
+                    kb = 99u;
+                rc = (int32_t)(kb << 10);
+            }
+            else
+                rc = 0;
+            break;
+        }
         if (user_proc_held_info(ebx, &parent, &gen, &state, &status) != 0) {
             rc = -1;
             break;
         }
         if (ecx == 0u) {
             /* G-Shell treats 0 as done and any non-zero as live. */
-            rc = (state == USER_IDENT_READY || state == USER_IDENT_RUNNING) ? 1 : 0;
+            if (state == USER_IDENT_READY)
+                rc = 3;
+            else if (state == USER_IDENT_RUNNING)
+                rc = 2;
+            else
+                rc = 0;
         } else if (ecx == 4u) {
             rc = status;
         } else if (ecx == 7u) {
             rc = (int32_t)parent;
         } else if (ecx == 8u) {
             rc = (int32_t)gen;
+        } else if (ecx == 9u) {
+            rc = (parent == user_ident_pid() &&
+                  (state == USER_IDENT_READY || state == USER_IDENT_RUNNING))
+                     ? 1
+                     : 0;
         } else {
             rc = 0;
         }
@@ -577,6 +608,134 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
         /* Automatic backing is not implemented; previous mode stays off. */
         (void)ebx;
         rc = 0;
+        break;
+
+    case SYS_TERM_CLEAR:
+        rc = term_clear();
+        break;
+
+    case SYS_TERM_CELL:
+        rc = term_cell(ebx, ecx, edx);
+        break;
+
+    case SYS_TERM_REFRESH:
+        rc = term_refresh();
+        break;
+
+    case SYS_TERM_KEY:
+        rc = term_key();
+        break;
+
+    case SYS_TERM_POLL:
+        rc = term_poll();
+        break;
+
+    case SYS_TERM_ROWCOLOR:
+        rc = term_rowcolor(ebx, ecx);
+        break;
+
+    case SYS_TERM_GETCHAR:
+        rc = term_getchar(ebx);
+        break;
+
+    case SYS_PROC_NAMECHAR:
+        rc = user_proc_namechar(ebx, ecx);
+        break;
+
+    case SYS_PROC_SNAP: {
+        uint32_t parent = 0;
+        uint32_t gen = 0;
+        int state = 0;
+        char name[USER_NAME_BYTES];
+        uint8_t blob[32];
+        unsigned i;
+
+        if (edx < 32u || !user_ctx_owned_range(ecx, 32u)) {
+            rc = err(SYS_EFAULT);
+            break;
+        }
+        if (user_proc_snapshot(ebx, &parent, &gen, &state, name, sizeof name) != 0) {
+            rc = -1;
+            break;
+        }
+        for (i = 0; i < 32u; i++)
+            blob[i] = 0;
+        blob[0] = (uint8_t)(ebx & 0xFFu);
+        blob[1] = (uint8_t)((ebx >> 8) & 0xFFu);
+        blob[2] = (uint8_t)((ebx >> 16) & 0xFFu);
+        blob[3] = (uint8_t)((ebx >> 24) & 0xFFu);
+        blob[4] = (uint8_t)(parent & 0xFFu);
+        blob[5] = (uint8_t)((parent >> 8) & 0xFFu);
+        blob[6] = (uint8_t)((parent >> 16) & 0xFFu);
+        blob[7] = (uint8_t)((parent >> 24) & 0xFFu);
+        /* GBC-shaped state: 2 running, 3 ready, 0 exited/faulted. */
+        {
+            uint32_t gbc_state = 0;
+
+            if (state == USER_IDENT_RUNNING)
+                gbc_state = 2u;
+            else if (state == USER_IDENT_READY)
+                gbc_state = 3u;
+            blob[8] = (uint8_t)(gbc_state & 0xFFu);
+            blob[9] = (uint8_t)((gbc_state >> 8) & 0xFFu);
+            blob[10] = (uint8_t)((gbc_state >> 16) & 0xFFu);
+            blob[11] = (uint8_t)((gbc_state >> 24) & 0xFFu);
+        }
+        blob[12] = (uint8_t)(gen & 0xFFu);
+        blob[13] = (uint8_t)((gen >> 8) & 0xFFu);
+        blob[14] = (uint8_t)((gen >> 16) & 0xFFu);
+        blob[15] = (uint8_t)((gen >> 24) & 0xFFu);
+        for (i = 0; i < USER_NAME_BYTES; i++)
+            blob[16u + i] = (uint8_t)name[i];
+        if (user_ctx_copy_to_user(ecx, blob, 32u) != 0)
+            rc = err(SYS_EFAULT);
+        else
+            rc = 0;
+        break;
+    }
+
+    case SYS_SLEEP:
+        if ((int)ebx < 1 || ebx > 255u)
+            rc = err(SYS_EINVAL);
+        else {
+            cpu_sti();
+            pit_wait_ticks(ebx);
+            rc = 0;
+        }
+        break;
+
+    case SYS_RESOLVE: {
+        char path[SYS_PATH_MAX];
+        int prc = copy_path(ebx, path);
+
+        if (prc != 0)
+            rc = err(prc);
+        else
+            rc = ns_resolve_id(user_cwd(), path);
+        break;
+    }
+
+    case SYS_DIR_NEXT: {
+        char entry[13];
+        int nrc;
+
+        if (!user_ctx_owned_range(edx, 13u)) {
+            rc = err(SYS_EFAULT);
+            break;
+        }
+        nrc = ns_dir_next(user_cwd(), (int)ebx, (int)ecx, entry);
+        if (nrc >= 0 && user_ctx_copy_to_user(edx, entry, 13u) != 0)
+            rc = err(SYS_EFAULT);
+        else
+            rc = nrc;
+        break;
+    }
+
+    case SYS_MEM_INFO:
+        if (ebx < 8u)
+            rc = (ebx == 0u) ? 1 : 0;
+        else
+            rc = 0;
         break;
 
     default:

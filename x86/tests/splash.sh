@@ -229,9 +229,11 @@ if not wait_for("TanuX splash: continue", 6.0):
     raise SystemExit("serial log missing TanuX splash: continue")
 if not wait_for("TanuX PC 32-bit i386", 8.0):
     raise SystemExit("kernel diagnostics missing after splash continue")
-ready = wait_for("G-Shell  /usr/bin> ", 22.0) or wait_for("tanux> ", 8.0)
+ready = wait_for("/usr/bin> ", 22.0) or wait_for("tanux> ", 8.0)
 if not ready:
     raise SystemExit("neither G-Shell nor kernel shell prompt appeared")
+if "G-Shell  /usr/bin>" in serial_text():
+    raise SystemExit("G-Shell prompt still contains the old title-bar label")
 
 sock = connect_monitor(4.0)
 try:

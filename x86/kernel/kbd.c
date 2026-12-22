@@ -21,6 +21,8 @@ static uint8_t e0_prefix;
 static uint8_t shift_down;
 static uint8_t caps_on;
 static uint8_t caps_down;
+static volatile uint8_t pad_held;
+static volatile uint8_t pad_seen;
 
 /* US QWERTY set-1 make codes. Unmapped codes stay 0. Backspace is 0x0E. */
 static const char keymap[128] = {
@@ -69,7 +71,56 @@ void kbd_init(void)
     shift_down = 0;
     caps_on = 0;
     caps_down = 0;
+    pad_held = 0;
+    pad_seen = 0;
     kbd_flush();
+}
+
+static void pad_set(uint8_t bit, int down)
+{
+    if (down) {
+        if ((pad_held & bit) == 0)
+            pad_seen |= bit;
+        pad_held |= bit;
+    } else {
+        pad_held = (uint8_t)(pad_held & (uint8_t)~bit);
+    }
+}
+
+static int pad_from_code(uint8_t code, int e0, uint8_t *bit_out)
+{
+    if (e0) {
+        if (code == 0x48) {
+            *bit_out = KBD_GB_UP;
+            return 1;
+        }
+        if (code == 0x50) {
+            *bit_out = KBD_GB_DOWN;
+            return 1;
+        }
+        if (code == 0x4B) {
+            *bit_out = KBD_GB_LEFT;
+            return 1;
+        }
+        if (code == 0x4D) {
+            *bit_out = KBD_GB_RIGHT;
+            return 1;
+        }
+        return 0;
+    }
+    if (code == 0x1C) { /* Enter = Start and A */
+        *bit_out = (uint8_t)(KBD_GB_START | KBD_GB_A);
+        return 1;
+    }
+    if (code == 0x01 || code == 0x0E) { /* Esc / Backspace = B */
+        *bit_out = KBD_GB_B;
+        return 1;
+    }
+    if (code == 0x0F) { /* Tab = Select */
+        *bit_out = KBD_GB_SELECT;
+        return 1;
+    }
+    return 0;
 }
 
 void kbd_on_irq(void)
@@ -93,12 +144,24 @@ void kbd_on_irq(void)
         return;
     }
     if (e0_prefix) {
+        uint8_t bit = 0;
+
         e0_prefix = 0;
+        release = (code & 0x80) != 0;
+        code = (uint8_t)(code & 0x7F);
+        if (pad_from_code(code, 1, &bit))
+            pad_set(bit, !release);
         return;
     }
 
     release = (code & 0x80) != 0;
     code = (uint8_t)(code & 0x7F);
+    {
+        uint8_t bit = 0;
+
+        if (pad_from_code(code, 0, &bit))
+            pad_set(bit, !release);
+    }
 
     if (code == SC_LSHIFT || code == SC_RSHIFT) {
         uint8_t bit = (code == SC_LSHIFT) ? 1u : 2u;
@@ -149,4 +212,30 @@ int kbd_getchar(void)
 unsigned kbd_drops(void)
 {
     return drops;
+}
+
+int kbd_pad_held(void)
+{
+    return (int)pad_held;
+}
+
+int kbd_pad_pressed(void)
+{
+    int bits;
+
+    cpu_cli();
+    bits = (int)pad_seen;
+    pad_seen = 0;
+    cpu_sti();
+    return bits;
+}
+
+void kbd_drain(void)
+{
+    cpu_cli();
+    q_head = 0;
+    q_tail = 0;
+    q_count = 0;
+    pad_seen = 0;
+    cpu_sti();
 }

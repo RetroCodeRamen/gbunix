@@ -5,6 +5,7 @@
 #include "pmm.h"
 #include "serial.h"
 #include "syscall.h"
+#include "term.h"
 #include "user_ctx.h"
 #include "user_probe.h"
 #include "vga.h"
@@ -109,6 +110,7 @@ struct user_proc_slot {
     uint32_t load_stk1;
     uint8_t fd_ring3_wrote;
     char cwd[USER_CWD_BYTES];
+    char name[USER_NAME_BYTES];
 };
 
 _Static_assert(sizeof(((struct user_proc_slot *)0)->cwd) == USER_CWD_BYTES,
@@ -643,6 +645,7 @@ static int ident_stamp_create(uint32_t pid, uint32_t parent)
     fd_install();
     cur_slot = idx;
     cwd_init_slot(idx, parent);
+    slots[idx].name[0] = 0;
     proc_save_working(idx);
     return USER_CTX_OK;
 }
@@ -879,6 +882,66 @@ int user_proc_next_held(uint32_t after)
             best = pid;
     }
     return best ? (int)best : -1;
+}
+
+int user_proc_set_name(const char *name)
+{
+    unsigned i = 0;
+
+    if (cur_slot < 0 || (unsigned)cur_slot >= USER_PROC_SLOTS)
+        return USER_CTX_ERR;
+    if (name == 0)
+        name = "";
+    while (name[i] && i + 1u < USER_NAME_BYTES) {
+        slots[cur_slot].name[i] = name[i];
+        i++;
+    }
+    slots[cur_slot].name[i] = 0;
+    return USER_CTX_OK;
+}
+
+int user_proc_namechar(uint32_t pid, uint32_t index)
+{
+    int idx;
+
+    if (ident.held && cur_slot >= 0)
+        proc_save_working(cur_slot);
+    idx = slot_index_pid(pid);
+    if (idx < 0)
+        return -1;
+    if (index >= USER_NAME_BYTES)
+        return 0;
+    return (unsigned char)slots[idx].name[index];
+}
+
+int user_proc_snapshot(uint32_t pid, uint32_t *parent_out, uint32_t *gen_out,
+                       int *state_out, char *name_out, unsigned name_cap)
+{
+    int idx;
+    unsigned i;
+
+    if (ident.held && cur_slot >= 0)
+        proc_save_working(cur_slot);
+    idx = slot_index_pid(pid);
+    if (idx < 0)
+        return -1;
+    if (parent_out)
+        *parent_out = slots[idx].ident.parent;
+    if (gen_out)
+        *gen_out = slots[idx].ident.generation;
+    if (state_out)
+        *state_out = slots[idx].ident.state;
+    if (name_out && name_cap) {
+        for (i = 0; i + 1u < name_cap && slots[idx].name[i]; i++)
+            name_out[i] = slots[idx].name[i];
+        name_out[i] = 0;
+    }
+    return 0;
+}
+
+uint32_t user_proc_epoch(void)
+{
+    return next_generation;
 }
 
 int user_proc_held_info(uint32_t pid, uint32_t *parent_out, uint32_t *gen_out,
@@ -1551,6 +1614,7 @@ static int retire_after_run(int result)
     int rc;
 
     /* Close descriptors before pages free and before zombie publication. */
+    term_leave();
     fd_close_all();
     rc = free_owned_pages();
     ident_mark_terminal(result);

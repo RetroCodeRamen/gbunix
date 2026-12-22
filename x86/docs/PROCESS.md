@@ -166,6 +166,9 @@ test boots the floppy image, runs `run spawn`, and requires:
 - Four held user identities; one mapped user window
 - Ready children occupy pages until `wait` or parent exit or fault
 - Files stay read-only; P3h adds synthesized directories and per-slot CWD
+- P3i stores a 15-character launch basename per slot. `proc_namechar`
+  and `proc_snap` read pid, parent, GBC-shaped state, generation, and
+  that name. PID 1 is still the kernel session and is not a table slot
 - Child descriptors are console 0–2 only
 - No signals or pipes; P3f adds the `proc_info` / kill / G-Shell
   launch surface used by unchanged `gsh.c`. A killed child reports

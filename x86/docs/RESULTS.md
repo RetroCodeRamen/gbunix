@@ -1,4 +1,16 @@
-# P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h checkpoint results
+# P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i checkpoint results
+
+## P3i status
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree on the P3h foundation. The PC G-Shell prompt is
+`/usr/bin> `. The Game Boy 20×18 console API is mapped onto VGA text.
+Unchanged `gbtop`, `ls`, `pwd`, `sort`, `args`, `hello`, `termdemo`
+and `formattest` sources are packed; SDCC `hello` uses ramdisk name
+`sdhello` so the P3c `hello` loader example stays. `gbtop_worker` is
+deferred to P4c because it needs concurrent execution. Focused check:
+`make -C x86 textapps-test`. Do not record PASS, sizes, or SHA-256
+until the coordinator runs an independent clean build and QEMU suite.
 
 ## P3h status
 

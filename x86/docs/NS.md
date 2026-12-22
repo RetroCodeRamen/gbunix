@@ -29,7 +29,7 @@ read-only directories:
 | `/usr/local/bin` | empty |
 | `/home` | empty |
 
-Names stay at most 15 characters. There are at most 16 packed files.
+Names stay at most 15 characters. There are at most 32 packed files.
 There is no `/proc`, no `/dev`, and no writable overlay.
 
 Canonical program paths are `/usr/bin/NAME`. Factory text files live
@@ -86,6 +86,27 @@ image.
 `mkdir`, `unlink`, `rmdir`, `rename`, `restore`, and file writes stay
 `-EROFS`.
 
+## GBC resolve and dir_next (P3i)
+
+Packed `ls` and `pwd` use GBC IDs over this same view:
+
+| ID | Path |
+|---|---|
+| 255 | `/` |
+| 1 | `/home` |
+| 2 | `/usr` |
+| 3 | `/usr/bin` |
+| 4 | `/usr/local` |
+| 5 | `/usr/local/bin` |
+| `32+index` | packed file |
+
+`dir_next` copies a visible name into 13 bytes and appends `/` for a
+directory. Start at 0 and pass the last ID plus one. `dir=-1` walks
+parents; `start=255` means the live CWD. Path-accurate `dir_next` at
+`/` lists `home/`, `usr/`, `README.TXT`, and `motd.txt`. Packed
+programs appear under `/usr/bin`. G-Shell builtin `ls` still uses
+`console_list`, which also prints packed program names at `/`.
+
 ## Checks
 
 `make -C x86 test` includes `x86/tests/dirs.sh`. That focused QEMU
@@ -117,7 +138,7 @@ measurement is still required before RESULTS.md may record P3h PASS.
 - Synthesized read-only directories over packed TRD1 files
 - No writable overlay and no GBUFS
 - No `/proc` or `/dev`
-- Packed names still at most 15 characters; at most 16 files
+- Packed names still at most 15 characters; at most 32 files
 - `/` listing also prints packed program names for the retained
   G-Shell `ls` transcript; those names open only under `/usr/bin`
 - Wait-driven children; no preemptive scheduler

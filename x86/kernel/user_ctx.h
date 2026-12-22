@@ -114,6 +114,8 @@ int user_ident_collect(uint32_t pid, uint32_t generation);
 #define USER_PROC_KSTACK_BYTES 4096u
 /* P3h: at most 38 CWD bytes per slot, 152 static BSS bytes total. */
 #define USER_CWD_BYTES 38u
+/* P3i: packed launch basename, at most 15 characters plus NUL. */
+#define USER_NAME_BYTES 16u
 
 int user_proc_live_count(void);
 int user_proc_held_count(void);
@@ -155,6 +157,11 @@ int user_proc_next_held(uint32_t after);
 int user_proc_held_info(uint32_t pid, uint32_t *parent_out, uint32_t *gen_out,
                         int *state_out, int *status_out);
 int user_proc_kill_gen(uint32_t caller, uint32_t pid, uint32_t generation);
+int user_proc_set_name(const char *name);
+int user_proc_namechar(uint32_t pid, uint32_t index);
+int user_proc_snapshot(uint32_t pid, uint32_t *parent_out, uint32_t *gen_out,
+                       int *state_out, char *name_out, unsigned name_cap);
+uint32_t user_proc_epoch(void);
 
 /* Descriptor table is owned by PID+generation, not by a page address. */
 int user_fd_open_count(void);

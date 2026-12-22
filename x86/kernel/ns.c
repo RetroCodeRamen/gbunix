@@ -332,3 +332,218 @@ int ns_list(const char *canon, ns_list_fn fn, void *ctx)
     /* /home, /usr/local, /usr/local/bin are empty directories. */
     return 0;
 }
+
+#define NS_ID_HOME       1
+#define NS_ID_USR        2
+#define NS_ID_USR_BIN    3
+#define NS_ID_USR_LOCAL  4
+#define NS_ID_LOCAL_BIN  5
+#define NS_ID_ROOT       255
+#define NS_ID_FILE0      32
+
+static int dir_id_of(const char *canon)
+{
+    if (names_eq(canon, "/"))
+        return NS_ID_ROOT;
+    if (names_eq(canon, "/home"))
+        return NS_ID_HOME;
+    if (names_eq(canon, "/usr"))
+        return NS_ID_USR;
+    if (names_eq(canon, "/usr/bin"))
+        return NS_ID_USR_BIN;
+    if (names_eq(canon, "/usr/local"))
+        return NS_ID_USR_LOCAL;
+    if (names_eq(canon, "/usr/local/bin"))
+        return NS_ID_LOCAL_BIN;
+    return -1;
+}
+
+static const char *canon_of_dir(int id)
+{
+    if (id == NS_ID_ROOT)
+        return "/";
+    if (id == NS_ID_HOME)
+        return "/home";
+    if (id == NS_ID_USR)
+        return "/usr";
+    if (id == NS_ID_USR_BIN)
+        return "/usr/bin";
+    if (id == NS_ID_USR_LOCAL)
+        return "/usr/local";
+    if (id == NS_ID_LOCAL_BIN)
+        return "/usr/local/bin";
+    return 0;
+}
+
+int ns_resolve_id(const char *cwd, const char *path)
+{
+    char canon[NS_PATH_MAX];
+    uint32_t index;
+    uint32_t size;
+    int rc;
+    int id;
+
+    if (!ramdisk_ready() || path == 0 || path[0] == 0)
+        return -1;
+    rc = ns_canon(cwd, path, canon);
+    if (rc != 0)
+        return -1;
+    id = dir_id_of(canon);
+    if (id >= 0)
+        return id;
+    if (ns_file(canon, &index, &size) != 0)
+        return -1;
+    (void)size;
+    return NS_ID_FILE0 + (int)index;
+}
+
+static int copy_entry(char *entry, const char *name, int is_dir)
+{
+    unsigned n = 0;
+
+    if (entry == 0 || name == 0)
+        return -1;
+    while (name[n]) {
+        if (n >= 12u)
+            return -1;
+        entry[n] = name[n];
+        n++;
+    }
+    if (is_dir) {
+        if (n >= 12u)
+            return -1;
+        entry[n++] = '/';
+    }
+    entry[n] = 0;
+    return 0;
+}
+
+int ns_dir_next(const char *cwd, int dir, int start, char *entry)
+{
+    char canon[NS_PATH_MAX];
+    const char *base;
+    int id;
+    uint32_t packed_id;
+
+    if (entry == 0)
+        return -2;
+    {
+        unsigned z;
+
+        for (z = 0; z < 13u; z++)
+            entry[z] = 0;
+    }
+    if (!ramdisk_ready())
+        return -2;
+
+    if (dir < 0) {
+        if (start == NS_ID_ROOT || start == 255) {
+            if (ns_canon(cwd, ".", canon) != 0)
+                return -2;
+        } else {
+            const char *from = canon_of_dir(start);
+            if (from == 0)
+                return -2;
+            if (copy_str(canon, sizeof canon, from) != 0)
+                return -2;
+        }
+        id = dir_id_of(canon);
+        if (id < 0)
+            return -2;
+        if (id == NS_ID_ROOT)
+            return -1;
+        base = base_of_canon(canon);
+        if (copy_entry(entry, base, 0) != 0)
+            return -2;
+        if (names_eq(canon, "/home") || names_eq(canon, "/usr"))
+            return NS_ID_ROOT;
+        if (names_eq(canon, "/usr/bin") || names_eq(canon, "/usr/local"))
+            return NS_ID_USR;
+        if (names_eq(canon, "/usr/local/bin"))
+            return NS_ID_USR_LOCAL;
+        return -2;
+    }
+
+    if (canon_of_dir(dir) == 0)
+        return -2;
+
+    if (dir == NS_ID_ROOT) {
+        if (start <= NS_ID_HOME) {
+            if (copy_entry(entry, "home", 1) != 0)
+                return -2;
+            return NS_ID_HOME;
+        }
+        if (start <= NS_ID_USR) {
+            if (copy_entry(entry, "usr", 1) != 0)
+                return -2;
+            return NS_ID_USR;
+        }
+        {
+            uint32_t i;
+            uint32_t n = ramdisk_file_count();
+            char fname[16];
+            uint32_t size;
+
+            for (i = 0; i < n; i++) {
+                if (ramdisk_stat(i, fname, sizeof fname, &size) != 0)
+                    continue;
+                if (!is_factory(fname))
+                    continue;
+                packed_id = NS_ID_FILE0 + i;
+                if ((int)packed_id >= start) {
+                    if (copy_entry(entry, fname, 0) != 0)
+                        return -2;
+                    return (int)packed_id;
+                }
+            }
+        }
+        return -1;
+    }
+
+    if (dir == NS_ID_USR) {
+        if (start <= NS_ID_USR_BIN) {
+            if (copy_entry(entry, "bin", 1) != 0)
+                return -2;
+            return NS_ID_USR_BIN;
+        }
+        if (start <= NS_ID_USR_LOCAL) {
+            if (copy_entry(entry, "local", 1) != 0)
+                return -2;
+            return NS_ID_USR_LOCAL;
+        }
+        return -1;
+    }
+
+    if (dir == NS_ID_USR_LOCAL) {
+        if (start <= NS_ID_LOCAL_BIN) {
+            if (copy_entry(entry, "bin", 1) != 0)
+                return -2;
+            return NS_ID_LOCAL_BIN;
+        }
+        return -1;
+    }
+
+    if (dir == NS_ID_USR_BIN) {
+        uint32_t i;
+        uint32_t n = ramdisk_file_count();
+        char fname[16];
+        uint32_t size;
+
+        for (i = 0; i < n; i++) {
+            if (ramdisk_stat(i, fname, sizeof fname, &size) != 0)
+                continue;
+            if (is_factory(fname))
+                continue;
+            packed_id = NS_ID_FILE0 + i;
+            if ((int)packed_id >= start) {
+                if (copy_entry(entry, fname, 0) != 0)
+                    return -2;
+                return (int)packed_id;
+            }
+        }
+        return -1;
+    }
+
+    /* /home and /usr/local/bin are empty. */
+    return -1;
+}

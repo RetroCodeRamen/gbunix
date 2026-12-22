@@ -79,7 +79,7 @@ User code uses the documented P3b gate. See [ABI-X86.md](ABI-X86.md).
 | `gb_raw_read` / `read` | `read` |
 | `gb_raw_write` / `write` | `write` (console only; ramdisk writes stay `-EROFS`) |
 | `gb_raw_close` / `close` | `close` |
-| `gb_raw_resolve` | path-accurate existence check via `open`/`close`, or `-1` |
+| `gb_raw_resolve` | path-accurate `resolve` ID, or `-1` |
 | `gb_startup_arg` | reconstruct name or joined `argv[1…]` from crt0 |
 
 GBC C calls collapse failure to `-1`. This SDK does the same at the
@@ -91,9 +91,10 @@ descriptors are `0–3`; the unchanged `cat.c` only passes the returned
 handle back to `gb_raw_read` and `gb_raw_close`, so the PC numbering
 works for that program.
 
-`gb_raw_resolve("/dev/zero")` returns `-1` because that name is not on
-the ramdisk. `cat` therefore does not treat a missing `/dev/zero` as a
-reason to skip a real file.
+`gb_raw_resolve` now returns the GBC directory or file ID. Directories
+such as `/` and `/usr/bin` succeed. `gb_raw_resolve("/dev/zero")`
+returns `-1` because that name is not on the ramdisk. `cat` therefore
+does not treat a missing `/dev/zero` as a reason to skip a real file.
 
 ## Startup and arguments
 
@@ -147,18 +148,75 @@ that source uses. Write operations return failure after the kernel
 prints a read-only filesystem message. See [GSH.md](GSH.md). No
 unavoidable `gsh.c` source change was required.
 
+## P3i text and tile applications
+
+Unchanged `c_sdk/sdcc` sources compile with the same copy-and-shim
+rule. Packed names:
+
+| Ramdisk name | Source | Notes |
+|---|---|---|
+| `gbtop` | `c_sdk/sdcc/gbtop.c` | Needs tile console, `poll_key`, process snapshot fields |
+| `ls` | `c_sdk/sdcc/ls.c` | `gb_raw_resolve` plus `dir_next` |
+| `pwd` | `c_sdk/sdcc/pwd.c` | Parent walk through `dir_next(-1, …)` |
+| `sort` | `c_sdk/sdcc/sort.c` | File argument; stdin remains line-buffered |
+| `args` | `c_sdk/sdcc/args.c` | Uses crt0 `argc`/`argv` |
+| `sdhello` | `c_sdk/sdcc/hello.c` | Packed as `sdhello` because `hello` remains the P3c loader example |
+| `termdemo` | `c_sdk/sdcc/termdemo.c` | Uses the `curses.h` shim |
+| `formattest` | `c_sdk/sdcc/formattest.c` | Needs `snprintf` and `%X` |
+
+`gbtop_worker` is deferred to P4c. It is an infinite `send`/`sleep`
+loop and needs concurrent execution. This checkpoint still maps one
+image at a time and has no preemption.
+
+Unchanged `gbtop.c` uses `PROC_SUSPEND` and `PROC_RESUME` from the
+GBC `process.h`. The PC shim defines those names; `proc_swap` for
+those operations still returns `-1` because this kernel has no SRAM
+backing. The same source trips GCC `-Wparentheses` and
+`-Wsign-compare`. Those two warnings are disabled only for the
+`gbtop` object. `c_sdk/` is not edited. Shim helpers in `streams.h`
+and `curses.h` are `static inline` so unused subset members do not
+fail `-Werror` in `ls`, `pwd`, or `termdemo`.
+
+SDK mappings that mirror GBC C semantics:
+
+| SDK call | Kernel path | C result |
+|---|---|---|
+| `gb_clear` / `gb_cell` / `gb_refresh` / `gb_rowcolor` / `gb_cellcolor` | `term_*` | 0 or `-1` |
+| `gb_key` | `term_key` | blocking button mask |
+| `poll_key` | `term_poll` | rising-edge mask or 0 |
+| `gb_getchar` | line-buffered `read(0)` | byte or `-1` |
+| `gb_getchar_nb` | `term_getchar` with block 0 | byte or `-1` |
+| `gb_raw_resolve` | `resolve` | directory/file ID or `-1` |
+| `dir_next` | `dir_next` | ID, `-1`, or `-2` |
+| `proc_namechar` / `proc_snap` | name and 32-byte snapshot | GBC-style |
+| `sleep_ticks` | `sleep` | 0 or `-1` |
+| `mem_info` | `mem_info` | bank 0 is kernel; other banks free |
+| `gb_init_switch` | still `-EPERM` | `-1` |
+
+PC keys map to GBC buttons as: arrows = D-pad, Enter = Start and A,
+Esc or Backspace = B, Tab = Select. The 20×18 GBC cell area occupies
+VGA rows 0–17, with each GBC cell spanning two VGA columns.
+
+GBC `gb_console_readline` titles stay unchanged in `gsh.c`. The PC
+prompt drops a leading `G-Shell` word so the visible prompt is
+`/usr/bin> `. See [GSH.md](GSH.md) and [ABI-X86.md](ABI-X86.md).
+
+`make -C x86 test` includes `x86/tests/textapps.sh`.
+
 ## Limitations
 
 - Four-slot process table, wait-driven child run, no preemptive
   scheduler. Table-full spawn maps to `-1`. P3f launches G-Shell on
   this table.
-- Files stay read-only; at most 16 packed names; P3h paths follow the
+- Files stay read-only; at most 32 packed names; P3h paths follow the
   synthesized namespace and live CWD
 - `open` accepts `O_RDONLY` only; there is no `seek`, create, or write
   to files
-- `printf` supports `%`, `%c`, `%s`, `%d`, `%u`, and `%x` only
+- `printf` supports `%`, `%c`, `%s`, `%d`, `%u`, `%x`, and `%X`
 - No `malloc`, no full hosted libc, no GBC stream bind/spawn, no GUI
 - Argument text reconstructed for `shell_args` is capped at 37 bytes
-- Public stdin remains the kernel line-buffered keyboard path
+- Public text stdin remains the kernel line-buffered keyboard path
+- Tile apps use the 20×18 map on VGA; QEMU is not ThinkPad validation
+- `gbtop_worker` waits for P4c preemption
 - SM83 GBX binaries still do not run natively
 - QEMU is not ThinkPad validation

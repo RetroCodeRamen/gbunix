@@ -11,5 +11,6 @@ int print(const char *s);
 int puts(const char *s);
 int print_uint(unsigned int n);
 int printf(const char *fmt, ...);
+int snprintf(char *buf, unsigned int size, const char *fmt, ...);
 
 #endif

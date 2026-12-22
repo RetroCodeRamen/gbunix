@@ -19,7 +19,7 @@
 #define RAMDISK_HEADER_BYTES    32u
 #define RAMDISK_DIRENT_BYTES    32u
 #define RAMDISK_NAME_MAX        15u
-#define RAMDISK_MAX_FILES       16u
+#define RAMDISK_MAX_FILES       32u
 #define RAMDISK_CAT_MAX         1024u
 
 struct boot_ramdisk {

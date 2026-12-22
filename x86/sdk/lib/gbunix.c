@@ -52,6 +52,46 @@ int gb_getchar(void)
     return (int)ch;
 }
 
+int gb_getchar_nb(void)
+{
+    return tanux_syscall3(TANUX_SYS_TERM_GETCHAR, 0, 0, 0);
+}
+
+void gb_clear(void)
+{
+    (void)tanux_syscall3(TANUX_SYS_TERM_CLEAR, 0, 0, 0);
+}
+
+int gb_cell(unsigned int row, unsigned int col, unsigned int tile)
+{
+    int rc = tanux_syscall3(TANUX_SYS_TERM_CELL, (int)row, (int)col, (int)tile);
+
+    return rc < 0 ? -1 : 0;
+}
+
+void gb_refresh(void)
+{
+    (void)tanux_syscall3(TANUX_SYS_TERM_REFRESH, 0, 0, 0);
+}
+
+int gb_key(void)
+{
+    return tanux_syscall3(TANUX_SYS_TERM_KEY, 0, 0, 0);
+}
+
+int gb_rowcolor(unsigned int row, unsigned int palette)
+{
+    int rc = tanux_syscall3(TANUX_SYS_TERM_ROWCOLOR, (int)row, (int)palette, 0);
+
+    return rc < 0 ? -1 : 0;
+}
+
+int gb_cellcolor(unsigned int row, unsigned int col, unsigned int palette)
+{
+    (void)col;
+    return gb_rowcolor(row, palette);
+}
+
 int gb_startup_arg(unsigned int which, char *buf)
 {
     unsigned n = 0;
@@ -130,17 +170,12 @@ int gb_raw_write(int fd, const void *buf, unsigned int count)
 
 int gb_raw_resolve(const char *path)
 {
-    int fd;
+    int rc;
 
     if (path == 0 || path[0] == 0)
         return -1;
-    /* Path-accurate existence: open uses the live CWD and absolute paths.
-     * Directories are not files, so PATH search misses empty /usr/local/bin. */
-    fd = gb_raw_open(path);
-    if (fd < 0)
-        return -1;
-    (void)gb_raw_close(fd);
-    return 1;
+    rc = tanux_syscall3(TANUX_SYS_RESOLVE, (int)(unsigned long)path, 0, 0);
+    return rc < 0 ? -1 : rc;
 }
 
 int gb_console_session(unsigned int enable)
@@ -183,6 +218,14 @@ int gb_console_readline(char *buf, const char *title, unsigned int flags)
     rc = tanux_syscall3(TANUX_SYS_CON_READLINE, (int)(unsigned long)buf,
                         (int)(unsigned long)title, (int)flags);
     return rc;
+}
+
+int dir_next(int dir, int start, char *entry)
+{
+    if (entry == 0)
+        return -1;
+    return tanux_syscall3(TANUX_SYS_DIR_NEXT, dir, start,
+                          (int)(unsigned long)entry);
 }
 
 int gb_init_switch(unsigned int mode, const char *path)

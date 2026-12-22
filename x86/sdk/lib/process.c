@@ -109,3 +109,33 @@ int proc_swap(int pid, int generation, int op)
     (void)pid;
     return -1;
 }
+
+int poll_key(void)
+{
+    int rc = tanux_syscall3(TANUX_SYS_TERM_POLL, 0, 0, 0);
+
+    return rc < 0 ? -1 : rc;
+}
+
+int sleep_ticks(int ticks)
+{
+    int rc = tanux_syscall3(TANUX_SYS_SLEEP, ticks, 0, 0);
+
+    return rc < 0 ? -1 : 0;
+}
+
+int proc_namechar(int pid, int index)
+{
+    return tanux_syscall3(TANUX_SYS_PROC_NAMECHAR, pid, index, 0);
+}
+
+int proc_snap(int pid, void *buf, unsigned int len)
+{
+    int rc;
+
+    if (buf == 0)
+        return -1;
+    rc = tanux_syscall3(TANUX_SYS_PROC_SNAP, pid, (int)(unsigned long)buf,
+                        (int)len);
+    return rc < 0 ? -1 : 0;
+}

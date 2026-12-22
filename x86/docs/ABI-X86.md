@@ -26,6 +26,11 @@ must use `int 0x80`. Diagnostic tests still use `0x30`.
 The kernel validates the interrupt frame (user CS/SS, owned EIP/ESP)
 before dispatch. An `int 0x80` with no running user context is fatal.
 This slice still enters ring 3 with IF clear, matching P2c–P2f.
+Blocking kernel waits are a deliberate exception: `read(0)`,
+`console_readline`, `sleep`, `term_key`, `term_poll`, and
+`term_getchar` call `sti` while the trap runs in ring 0 so PIT and
+keyboard IRQs can complete. `iret` still restores the saved user
+flags, so CPL 3 resumes with IF clear.
 
 ## Calls
 
@@ -57,6 +62,19 @@ This slice still enters ring 3 with IF clear, matching P2c–P2f.
 | 24 | `restore` | path | — | — | `-EROFS` |
 | 25 | `init_switch` | mode | path | — | `-EPERM` |
 | 26 | `swap_policy` | on | — | — | Previous mode, always 0 |
+| 27 | `term_clear` | — | — | — | 0 |
+| 28 | `term_cell` | row | col | tile | 0, or `-EINVAL` |
+| 29 | `term_refresh` | — | — | — | 0 |
+| 30 | `term_key` | — | — | — | GBC button mask |
+| 31 | `term_poll` | — | — | — | Rising-edge mask, 0 none |
+| 32 | `term_rowcolor` | row | palette | — | 0, or `-EINVAL` |
+| 33 | `term_getchar` | block | — | — | Byte, or `-1` if non-blocking and empty |
+| 34 | `proc_namechar` | pid | index | — | Name byte, 0 at end, `-1` if not held |
+| 35 | `proc_snap` | pid | buf | len | 0 after a 32-byte snapshot, or `-1` |
+| 36 | `sleep` | ticks | — | — | 0 after 1–255 PIT ticks |
+| 37 | `resolve` | path | — | — | Directory or file ID, or `-1` |
+| 38 | `dir_next` | dir | start | entry | Entry ID, `-1` end, `-2` bad directory |
+| 39 | `mem_info` | field | — | — | Bank role or 0 |
 
 `open` is read-only. It resolves a path against the live CWD or as an
 absolute path in the synthesized namespace. `motd.txt` opens from
@@ -67,11 +85,16 @@ There is no create flag and no writable open. Missing names return
 directories. A missing path, a file used as a directory, and a path
 longer than 37 characters fail and leave CWD unchanged.
 
-`proc_info` currently returns parent, generation, and status for any
-held PID. Unchanged G-Shell enumerates jobs by walking every held PID
-with `proc_next` and then reading `PROC_PARENT`. `proc_kill_gen` still
-accepts only the caller's own live child with a matching generation.
-A killed child reports status 255.
+`proc_info` returns GBC-shaped fields for any held PID: state `0`
+exited, `2` running, `3` ready; parent; generation; exit status; and
+`PROC_CAN_KILL` when the caller is the live parent. `proc_info(0,field)`
+returns system values: idle ticks, capacity 4, held count, table epoch,
+and a capped free-byte sample. Unchanged G-Shell enumerates jobs by
+walking every held PID with `proc_next` and then reading `PROC_PARENT`.
+`proc_namechar` reads the packed launch basename. `proc_snap` copies
+pid, parent, GBC-shaped state (`2` running, `3` ready, `0` exited),
+generation and a 16-byte name into a 32-byte user buffer. `proc_kill_gen` still accepts only the caller's own live child
+with a matching generation. A killed child reports status 255.
 
 `read(0, buf, count)` is a blocking, line-buffered keyboard read. The
 kernel echoes printable input, stops at newline, and includes the
@@ -212,8 +235,9 @@ sources. See [SDK-X86.md](SDK-X86.md).
 
 ## What this ABI does not yet provide
 
-- No `seek`, writable files, `dir_next`, or a writable overlay.
-  P3h synthesizes a read-only directory view; see [NS.md](NS.md).
+- No `seek` or a writable overlay. P3h synthesizes a read-only
+  directory view; P3i adds `resolve` and `dir_next` over that view.
+  See [NS.md](NS.md).
 - No private address space per process or preemptive scheduler.
   P3e maps one loaded image at a time. P3f runs G-Shell on that
   same table and falls back to the kernel shell when G-Shell exits.
@@ -221,6 +245,41 @@ sources. See [SDK-X86.md](SDK-X86.md).
   Loaded programs share the fixed user window and switch on `wait`.
 - Loaded images are linked at a fixed base; there is no relocation.
 - SM83 GBX files are rejected, not interpreted.
+
+## Game Boy terminal and process snapshot (P3i)
+
+The GBC 20×18 terminal is mapped onto the 80×25 VGA text console.
+GBC cell `(row, col)` occupies VGA row `row` and columns `col*2` and
+`col*2+1`. Palettes 0–7 map to VGA attributes `0x07`, `0x0F`, `0x0A`,
+`0x0B`, `0x0E`, `0x0C`, `0x09` and `0x70`. Tile bit 7 reverses the
+attribute. Drawing and tile keyboard calls require a running user
+context and a held identity; `syscall_dispatch` already returns
+`-EPERM` without that identity, and the `term_*` handlers check the
+same condition. On process exit the kernel leaves tile mode, drains
+leftover keys, and clears VGA.
+
+Keyboard mapping, matching GBC buttons:
+
+| PC key | GBC mask |
+|---|---|
+| Right / Left / Up / Down | `GB_RIGHT` 1, `GB_LEFT` 2, `GB_UP` 4, `GB_DOWN` 8 |
+| Enter | `GB_START` 128 and `GB_A` 16 |
+| Esc or Backspace | `GB_B` 32 |
+| Tab | `GB_SELECT` 64 |
+
+`term_key` blocks until a mapped press. `term_poll` returns the
+rising-edge mask and 0 when none. `term_getchar` is a raw keyboard
+byte: `block=1` waits, `block=0` returns `-1` when empty. Text
+`gb_getchar` remains the line-buffered `read(0)` path.
+
+`resolve` returns 255 for `/`, 1–5 for the synthesized directories,
+and `32+index` for a packed file. `dir_next` copies a visible name
+into 13 bytes, appends `/` for a directory, and follows GBC start
+and parent rules: start at 0, then pass the last ID plus one. Parent
+walk uses `dir=-1` and `start=255` for the live CWD. Visible names
+in that 13-byte buffer are at most 12 characters, or 11 plus `/`.
+
+See [SDK-X86.md](SDK-X86.md).
 
 `spawn` copies the path, resolves `/usr/bin/NAME`, an explicit
 `/NAME`, a packed basename, or a CWD-relative packed name, and

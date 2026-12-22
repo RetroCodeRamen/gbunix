@@ -9,5 +9,8 @@ void vga_putc(char c);
 void vga_puts(const char *s);
 uint16_t vga_cell(unsigned row, unsigned col);
 void vga_copy_row(unsigned row, char *out, unsigned cap);
+void vga_put_cell(unsigned row, unsigned col, char ch, uint8_t attr);
+void vga_fill(uint8_t attr);
+void vga_set_row_attr(unsigned row, uint8_t attr);
 
 #endif

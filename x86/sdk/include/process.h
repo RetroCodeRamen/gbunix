@@ -15,6 +15,10 @@ int proc_next(int after);
 int proc_info(int pid, int field);
 int proc_kill_gen(int pid, int generation);
 int proc_swap(int pid, int generation, int op);
+int poll_key(void);
+int sleep_ticks(int ticks);
+int proc_namechar(int pid, int index);
+int proc_snap(int pid, void *buf, unsigned int len);
 
 #define SPAWN_NOTFOUND (-2)
 #define SPAWN_NODESC (-3)
@@ -31,7 +35,24 @@ int proc_swap(int pid, int generation, int op);
 #define PROC_PARENT 7
 #define PROC_GENERATION 8
 #define PROC_CAN_KILL 9
+#define PROC_BANK 10
+#define PROC_WAITPID 11
+#define PROC_BASE 12
+#define PROC_BYTES 13
+#define PROC_SYS_IDLE 5
+#define PROC_SYS_CAPACITY 10
+#define PROC_SYS_LIVE 11
+#define PROC_SYS_EPOCH 12
+#define PROC_SYS_FREE_BYTES 14
+#define PROC_SYS_SWITCH_TICKS 16
 #define PROC_STATE_SUSPENDED 7
+
+/* GBC names used by unchanged gbtop.c. PC proc_swap still has no SRAM
+ * backing; PROC_SUSPEND and PROC_RESUME return -1. */
+#define PROC_SUSPEND 1
+#define PROC_RESUME 2
+#define proc_suspend(p,g) proc_swap((p),(g),PROC_SUSPEND)
+#define proc_resume(p,g) proc_swap((p),(g),PROC_RESUME)
 
 #define PROC_SWAP_POLICY 3
 #define proc_swap_policy(on) proc_swap(0, (on), PROC_SWAP_POLICY)

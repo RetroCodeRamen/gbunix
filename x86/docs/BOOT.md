@@ -236,7 +236,8 @@ user-descriptor (`userfd`) check, the ramdisk (`ramdisk-test`)
 check, the public syscall (`syscall-test`) check, the i386 loader
 (`loader-test`) check, the i386 SDK app (`sdkapps-test`) check, the
 spawn/wait (`spawn-test`) check, the G-Shell (`gsh-test`) check, and
-the splash (`splash-test`) check. Existing harnesses send one QEMU
+the splash (`splash-test`) check, the directory (`dirs-test`) check,
+and the text-app (`textapps-test`) check. Existing harnesses send one QEMU
 `sendkey` after `TanuX splash: waiting for key` so headless tests can
 leave the splash; their retained assertions are unchanged.
 Coordinator measurement is required before
@@ -319,6 +320,11 @@ and matching post-selftest free-page lines (no leak).
   qualification pending. Limitations: real-mode VGA mode 13h only,
   no timeout, ThinkPad 380ED mode 13h is expected to work and is not
   yet physically validated, QEMU is not ThinkPad validation.
+- P3i Game Boy console mapping and packed text/tile apps are
+  implemented in this worktree; coordinator clean-build and QEMU
+  qualification remain pending. Focused check: `textapps-test`.
+  `gbtop_worker` waits for P4c concurrent execution. QEMU is not
+  ThinkPad validation.
 - Physical ThinkPad validation remains an owner-only removable-media test.
 - No physical floppy, hard disk, or ThinkPad write is performed here.
 - P1c collects E820 in stage2 and offers a checked allocator for usable

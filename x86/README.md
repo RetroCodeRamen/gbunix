@@ -120,6 +120,10 @@ Acceptance:
   per-process CWD, path-accurate `open`/`resolve`, and child CWD
   inheritance. Focused QEMU `dirs.sh`. `version` may report
   `TanuX PC P3h`. Pending coordinator qualification.
+- P3i: G-Shell prompt `/usr/bin> `, Game Boy console API on VGA,
+  process snapshot, and packed text/tile apps from unchanged
+  `c_sdk/sdcc` sources. Focused QEMU `textapps.sh`. `gbtop_worker`
+  is deferred to P4c. Pending coordinator qualification.
 - Clear architecture and boot documentation, including how to reproduce.
 - Prefer existing toolchain and 32-bit legacy BIOS hardware; no UEFI dependency.
 - No writes to physical disks; image files only.
@@ -170,6 +174,7 @@ make -C x86 spawn-test
 make -C x86 gsh-test
 make -C x86 splash-test
 make -C x86 dirs-test
+make -C x86 textapps-test
 ```
 
 The image is `x86/build/gbunix.img`. The build uses installed `as`/`ld`/

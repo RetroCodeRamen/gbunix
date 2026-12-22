@@ -38,6 +38,19 @@
 #define SYS_RESTORE         24u
 #define SYS_INIT_SWITCH     25u
 #define SYS_SWAP_POLICY     26u
+#define SYS_TERM_CLEAR      27u
+#define SYS_TERM_CELL       28u
+#define SYS_TERM_REFRESH    29u
+#define SYS_TERM_KEY        30u
+#define SYS_TERM_POLL       31u
+#define SYS_TERM_ROWCOLOR   32u
+#define SYS_TERM_GETCHAR    33u
+#define SYS_PROC_NAMECHAR   34u
+#define SYS_PROC_SNAP       35u
+#define SYS_SLEEP           36u
+#define SYS_RESOLVE         37u
+#define SYS_DIR_NEXT        38u
+#define SYS_MEM_INFO        39u
 
 #define SYS_EPERM           1
 #define SYS_ENOENT          2

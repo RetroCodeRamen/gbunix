@@ -165,10 +165,30 @@ static int copy_user_cstr(uint32_t uptr, char *out, unsigned cap)
     return 0;
 }
 
+/* On the PC console the GBC title is an inline prompt. Drop a leading
+ * "G-Shell" word and the spaces after it so "G-Shell  /usr/bin" becomes
+ * "/usr/bin> ". An empty remainder prints just "> ". */
+static const char *prompt_remainder(const char *title)
+{
+    const char *p = title;
+
+    if (p == 0)
+        return "";
+    if (p[0] == 'G' && p[1] == '-' && p[2] == 'S' && p[3] == 'h' &&
+        p[4] == 'e' && p[5] == 'l' && p[6] == 'l' &&
+        (p[7] == 0 || p[7] == ' ')) {
+        p += 7;
+        while (*p == ' ')
+            p++;
+    }
+    return p;
+}
+
 int gsh_console_readline(uint32_t buf, uint32_t title, uint32_t flags)
 {
     char prompt[CONSOLE_TITLE_MAX + 1u];
     char line[CONSOLE_LINE_MAX + 1u];
+    const char *rest;
     unsigned len = 0;
     unsigned i;
 
@@ -178,11 +198,12 @@ int gsh_console_readline(uint32_t buf, uint32_t title, uint32_t flags)
         return -SYS_EFAULT;
     if (copy_user_cstr(title, prompt, sizeof prompt) != 0)
         return -SYS_EFAULT;
-    if (prompt[0]) {
-        both_puts(prompt);
+    rest = prompt_remainder(prompt);
+    if (rest[0]) {
+        both_puts(rest);
         both_puts("> ");
     } else {
-        both_puts("G-Shell> ");
+        both_puts("> ");
     }
 
     for (;;) {

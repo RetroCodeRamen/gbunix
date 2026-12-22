@@ -7,6 +7,24 @@
 void gb_puts(const char *s);
 void gb_putc(unsigned int c);
 int gb_getchar(void);
+int gb_getchar_nb(void);
+
+void gb_clear(void);
+int gb_cell(unsigned int row, unsigned int col, unsigned int tile);
+void gb_refresh(void);
+int gb_key(void);
+int gb_rowcolor(unsigned int row, unsigned int palette);
+int gb_cellcolor(unsigned int row, unsigned int col, unsigned int palette);
+
+#define GB_RIGHT 1
+#define GB_LEFT 2
+#define GB_UP 4
+#define GB_DOWN 8
+#define GB_A 16
+#define GB_B 32
+#define GB_SELECT 64
+#define GB_START 128
+#define GB_REVERSE 128
 
 int gb_startup_arg(unsigned int which, char *buf);
 #define GB_START_NAME 0

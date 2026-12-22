@@ -29,6 +29,19 @@
 #define TANUX_SYS_RESTORE      24
 #define TANUX_SYS_INIT_SWITCH  25
 #define TANUX_SYS_SWAP_POLICY  26
+#define TANUX_SYS_TERM_CLEAR   27
+#define TANUX_SYS_TERM_CELL    28
+#define TANUX_SYS_TERM_REFRESH 29
+#define TANUX_SYS_TERM_KEY     30
+#define TANUX_SYS_TERM_POLL    31
+#define TANUX_SYS_TERM_ROWCOLOR 32
+#define TANUX_SYS_TERM_GETCHAR 33
+#define TANUX_SYS_PROC_NAMECHAR 34
+#define TANUX_SYS_PROC_SNAP    35
+#define TANUX_SYS_SLEEP        36
+#define TANUX_SYS_RESOLVE      37
+#define TANUX_SYS_DIR_NEXT     38
+#define TANUX_SYS_MEM_INFO     39
 
 int tanux_syscall3(int nr, int a, int b, int c);
 void tanux_exit(int status);

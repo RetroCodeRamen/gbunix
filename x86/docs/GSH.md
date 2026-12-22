@@ -45,20 +45,22 @@ G-Shell talks to a text console, not the GBC 20×18 tile UI.
 | G-Shell call | PC behavior |
 |---|---|
 | `gb_console_session` | Records that a root console session is active |
-| `gb_console_readline` | Prints `TITLE> `, reads at most 37 characters, returns the length |
+| `gb_console_readline` | Prints the title as an inline prompt. A leading `G-Shell` word and the spaces after it are dropped, then the remainder is printed followed by `> `. An empty remainder prints just `> `. Reads at most 37 characters and returns the length |
 | `gb_console_reset` | Clears VGA and writes a serial newline |
 | `gb_console_pwd` | Prints the live CWD; default G-Shell CWD is `/` |
 | `gb_console_list` | Lists the live CWD or the given synthesized path |
 | `gb_raw_open` / `read` / `close` | Path-accurate read-only files against the live CWD |
-| `gb_raw_resolve` | Opens then closes the path; `/usr/local/bin/NAME` misses |
+| `gb_raw_resolve` | Path-accurate resolve ID; `/usr/local/bin/NAME` misses |
 | `spawn` / `spawn_fg` / `waitpid` | P3e process table; child inherits parent CWD |
 | `chdir` | `/`, `.`, `..`, and synthesized directories |
 | `rename`, `unlink`, `rmdir`, `mkdir`, `restore` | Print `fs: read-only filesystem (...)` and return an error |
 | `gb_init_switch` | Returns failure; G-Shell then prints `Restart denied` |
 | `proc_swap_policy` | Always reports automatic backing off |
 
-The visible prompt is `G-Shell  /usr/bin> `. G-Shell itself prints
-`G-Shell ready.` and `help / exit` before the first readline.
+The visible prompt is `/usr/bin> `. Unchanged `gsh.c` still passes the
+GBC title `G-Shell  /usr/bin`; the PC readline path drops that leading
+`G-Shell` label. G-Shell itself still prints `G-Shell ready.` and
+`help / exit` before the first readline, and `G-Shell closed.` on exit.
 
 `echo` remains a G-Shell builtin. The focused test starts the packed
 `echo` program with `/echo TEXT` so the command is a child process.
@@ -72,8 +74,7 @@ quoted includes resolve to the i386 shims instead of the SM83 headers
 beside the original source. `c_sdk/` is not edited.
 
 The packed image uses the P3c i386 GBX container. Payload plus BSS must
-still fit in 64 KiB. The ramdisk now holds 15 names, inside the 16-file
-cap.
+still fit in 64 KiB. P3i raises the packed-file cap to 32 names.
 
 ## Checks
 

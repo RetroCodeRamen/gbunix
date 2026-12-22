@@ -29,9 +29,10 @@ single P2e identity with a four-slot process table and adds public
 and runs it as PID 2, with the kernel shell retained as fallback.
 P3g shows a real-mode TanuX boot splash before kernel diagnostics.
 P3h synthesizes a read-only directory namespace and per-process CWD
-over the packed ramdisk. Measured P1d/P2a/P2b results are in
-RESULTS.md; P2c, P2d, P2e, P2f, P3a, P3b, P3c, P3d, P3e, P3f, P3g
-and P3h await coordinator qualification.
+over the packed ramdisk. P3i maps the Game Boy 20×18 console onto
+VGA text, adds a process snapshot, and packs unchanged text/tile
+apps. Measured P1d/P2a/P2b results are in RESULTS.md; later slices
+await coordinator qualification.
 
 ## What exists now
 
@@ -412,7 +413,7 @@ builds unchanged `c_sdk/sdcc/gsh.c` with `x86/sdk` shims, packs `gsh`,
 and runs it as PID 2 after diagnostics.
 
 - Console session, readline, reset, pwd, and list are public `int 0x80`
-  calls. The prompt is `G-Shell  /usr/bin> `.
+  calls. The prompt is `/usr/bin> `.
 - Default G-Shell CWD is `/`. `ls` lists that directory; `cat motd.txt`
   uses path-accurate open/read/close.
 - Bare commands search `/usr/local/bin` then `/usr/bin`. Resolve misses
@@ -488,6 +489,15 @@ stores a CWD in each process-table slot.
 - CWD storage is at most 38 bytes per slot and 152 static BSS bytes.
 - See [NS.md](NS.md). `version` may report `TanuX PC P3h`.
 
+## Game Boy console and text apps (P3i)
+
+Owner direction on 2026-12-22 asks the PC build to run the same TanuX
+application sources. This slice maps the GBC 20×18 terminal onto VGA
+text, adds process name/snapshot queries, and packs unchanged SDK
+apps. The G-Shell prompt is `/usr/bin> `. `gbtop_worker` is deferred
+to P4c because it needs concurrent execution. See
+[ABI-X86.md](ABI-X86.md) and [SDK-X86.md](SDK-X86.md).
+
 ## Next hardware, not in this checkpoint
 
 Physical ThinkPad testing waits until the coordinator verifies the shell
@@ -498,9 +508,10 @@ loader on the read-only ramdisk. P3d adds an i386 C SDK and three
 simple packed applications. P3e adds a four-slot process table and
 `spawn`/`wait`. P3f launches G-Shell on the read-only ramdisk and keeps
 the kernel shell as fallback. P3h adds the synthesized read-only
-directory view and per-process CWD. It does not add a preemptive
-scheduler, hard-disk driver, writable filesystem, or physical
-hardware changes.
+directory view and per-process CWD. P3i maps the Game Boy console
+API onto VGA text and packs unchanged SDK text/tile apps. It does
+not add a preemptive scheduler, hard-disk driver, writable
+filesystem, or physical hardware changes.
 
 ## Portability rule
 

@@ -404,6 +404,7 @@ int loader_spawn(const char *name, char *const *argv, unsigned argc, int *pid_ou
     }
     map_n = 0;
     pid = (int)user_ident_pid();
+    (void)user_proc_set_name(base);
 
     if (user_ctx_set_entry(USER_IMAGE_BASE + entry) != 0 ||
         user_ctx_set_stack(esp) != 0) {
@@ -540,6 +541,7 @@ int loader_boot_gsh(void)
         return -1;
     }
     map_n = 0;
+    (void)user_proc_set_name("gsh");
     if (user_ident_pid() != 2u) {
         both_puts("gsh: load failed\n");
         user_ctx_cleanup();
@@ -739,6 +741,7 @@ int loader_run(const char *name, const char *args)
         goto done_reject;
     }
     map_n = 0; /* context now owns the pages */
+    (void)user_proc_set_name(name);
 
     if (user_ctx_set_entry(USER_IMAGE_BASE + entry) != 0 ||
         user_ctx_set_stack(esp) != 0) {

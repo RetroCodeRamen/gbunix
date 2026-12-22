@@ -30,7 +30,8 @@ KERNEL_HDRS := $(ROOT)/kernel/io.h $(ROOT)/kernel/serial.h $(ROOT)/kernel/vga.h 
                $(ROOT)/kernel/user_probe.h $(ROOT)/kernel/user_ctx.h \
                $(ROOT)/kernel/ramdisk.h $(ROOT)/kernel/syscall.h \
                $(ROOT)/kernel/loader.h $(ROOT)/kernel/gshsvc.h \
-               $(ROOT)/kernel/ns.h $(ROOT)/kernel/shell.h
+               $(ROOT)/kernel/ns.h $(ROOT)/kernel/shell.h \
+               $(ROOT)/kernel/term.h
 
 KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/user_probe_asm.o \
                $(BUILD)/kmain.o $(BUILD)/vga.o $(BUILD)/serial.o $(BUILD)/kstring.o \
@@ -38,7 +39,7 @@ KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/user_probe_asm.o \
                $(BUILD)/kbd.o $(BUILD)/mmap.o $(BUILD)/pmm.o $(BUILD)/paging.o \
                $(BUILD)/user_probe.o $(BUILD)/user_ctx.o $(BUILD)/ramdisk.o \
                $(BUILD)/syscall.o $(BUILD)/loader.o $(BUILD)/gshsvc.o \
-               $(BUILD)/ns.o $(BUILD)/shell.o
+               $(BUILD)/ns.o $(BUILD)/shell.o $(BUILD)/term.o
 
 STAGE2_SECTORS := 8
 KERNEL_SECTORS := 160
@@ -61,15 +62,23 @@ SDK_INC      := $(ROOT)/sdk/include
 SDK_CFLAGS   := $(USER_CFLAGS) -I$(SDK_INC)
 SDK_LIB_OBJS := $(BUILD)/sdk_crt0.o $(BUILD)/sdk_syscall.o $(BUILD)/sdk_gbunix.o \
                 $(BUILD)/sdk_string.o $(BUILD)/sdk_stdio.o $(BUILD)/sdk_unistd.o \
-                $(BUILD)/sdk_process.o
+                $(BUILD)/sdk_process.o $(BUILD)/sdk_memory.o
 
 # Unchanged C SDK sources. chello lives under examples/; sdcc/chello.c is absent.
 CSDK_CHELLO  := $(CSDK)/examples/chello.c
 CSDK_ECHO    := $(CSDK)/sdcc/echo.c
 CSDK_CAT     := $(CSDK)/sdcc/cat.c
 CSDK_GSH     := $(CSDK)/sdcc/gsh.c
+CSDK_GBTOP   := $(CSDK)/sdcc/gbtop.c
+CSDK_LS      := $(CSDK)/sdcc/ls.c
+CSDK_PWD     := $(CSDK)/sdcc/pwd.c
+CSDK_SORT    := $(CSDK)/sdcc/sort.c
+CSDK_ARGS    := $(CSDK)/sdcc/args.c
+CSDK_SDHELLO := $(CSDK)/sdcc/hello.c
+CSDK_TERMDEMO := $(CSDK)/sdcc/termdemo.c
+CSDK_FORMATTEST := $(CSDK)/sdcc/formattest.c
 
-.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test clean
+.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test clean
 
 all: image
 
@@ -149,6 +158,9 @@ $(BUILD)/gshsvc.o: $(ROOT)/kernel/gshsvc.c $(KERNEL_HDRS) | $(BUILD)
 $(BUILD)/ns.o: $(ROOT)/kernel/ns.c $(KERNEL_HDRS) | $(BUILD)
 	$(CC) $(filter-out -O2,$(CFLAGS)) -Os -c $< -o $@
 
+$(BUILD)/term.o: $(ROOT)/kernel/term.c $(KERNEL_HDRS) | $(BUILD)
+	$(CC) $(filter-out -O2,$(CFLAGS)) -Os -c $< -o $@
+
 $(BUILD)/user_crt0.o: $(ROOT)/user/crt0.S | $(BUILD)
 	$(AS) $(ASFLAGS) -o $@ $<
 
@@ -191,6 +203,9 @@ $(BUILD)/sdk_unistd.o: $(ROOT)/sdk/lib/unistd.c $(SDK_INC)/unistd.h $(SDK_INC)/t
 $(BUILD)/sdk_process.o: $(ROOT)/sdk/lib/process.c $(SDK_INC)/process.h $(SDK_INC)/tanux_sys.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
+$(BUILD)/sdk_memory.o: $(ROOT)/sdk/lib/memory.c $(SDK_INC)/memory.h $(SDK_INC)/tanux_sys.h | $(BUILD)
+	$(CC) $(SDK_CFLAGS) -c $< -o $@
+
 # Copy unchanged app sources so quoted includes resolve against x86/sdk/include
 # shims instead of the SM83 headers sitting beside the original .c files.
 $(BUILD)/apps/chello.c: $(CSDK_CHELLO) | $(BUILD)
@@ -209,6 +224,38 @@ $(BUILD)/apps/gsh.c: $(CSDK_GSH) | $(BUILD)
 	mkdir -p $(BUILD)/apps
 	cp $(CSDK_GSH) $@
 
+$(BUILD)/apps/gbtop.c: $(CSDK_GBTOP) | $(BUILD)
+	mkdir -p $(BUILD)/apps
+	cp $(CSDK_GBTOP) $@
+
+$(BUILD)/apps/ls.c: $(CSDK_LS) | $(BUILD)
+	mkdir -p $(BUILD)/apps
+	cp $(CSDK_LS) $@
+
+$(BUILD)/apps/pwd.c: $(CSDK_PWD) | $(BUILD)
+	mkdir -p $(BUILD)/apps
+	cp $(CSDK_PWD) $@
+
+$(BUILD)/apps/sort.c: $(CSDK_SORT) | $(BUILD)
+	mkdir -p $(BUILD)/apps
+	cp $(CSDK_SORT) $@
+
+$(BUILD)/apps/args.c: $(CSDK_ARGS) | $(BUILD)
+	mkdir -p $(BUILD)/apps
+	cp $(CSDK_ARGS) $@
+
+$(BUILD)/apps/sdhello.c: $(CSDK_SDHELLO) | $(BUILD)
+	mkdir -p $(BUILD)/apps
+	cp $(CSDK_SDHELLO) $@
+
+$(BUILD)/apps/termdemo.c: $(CSDK_TERMDEMO) | $(BUILD)
+	mkdir -p $(BUILD)/apps
+	cp $(CSDK_TERMDEMO) $@
+
+$(BUILD)/apps/formattest.c: $(CSDK_FORMATTEST) | $(BUILD)
+	mkdir -p $(BUILD)/apps
+	cp $(CSDK_FORMATTEST) $@
+
 $(BUILD)/chello.o: $(BUILD)/apps/chello.c $(SDK_INC)/stdio.h
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
@@ -219,6 +266,34 @@ $(BUILD)/cat.o: $(BUILD)/apps/cat.c $(SDK_INC)/unistd.h $(SDK_INC)/shell_args.h 
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
 $(BUILD)/gsh.o: $(BUILD)/apps/gsh.c $(SDK_INC)/gbunix.h $(SDK_INC)/process.h $(SDK_INC)/unistd.h $(SDK_INC)/stdio.h $(SDK_INC)/string.h $(SDK_INC)/shell_path.h
+	$(CC) $(SDK_CFLAGS) -c $< -o $@
+
+# Unchanged gbtop.c is written for SDCC. GCC -Werror reports
+# -Wparentheses at the owner-row expression and -Wsign-compare on
+# proc_info epoch. Keep the source untouched and silence those two
+# warnings for this translation unit only.
+$(BUILD)/gbtop.o: $(BUILD)/apps/gbtop.c $(SDK_INC)/gbunix.h $(SDK_INC)/process.h $(SDK_INC)/memory.h
+	$(CC) $(SDK_CFLAGS) -Wno-parentheses -Wno-sign-compare -c $< -o $@
+
+$(BUILD)/ls.o: $(BUILD)/apps/ls.c $(SDK_INC)/unistd.h $(SDK_INC)/stdio.h $(SDK_INC)/streams.h $(SDK_INC)/shell_args.h
+	$(CC) $(SDK_CFLAGS) -c $< -o $@
+
+$(BUILD)/pwd.o: $(BUILD)/apps/pwd.c $(SDK_INC)/gbunix.h $(SDK_INC)/streams.h $(SDK_INC)/stdio.h
+	$(CC) $(SDK_CFLAGS) -c $< -o $@
+
+$(BUILD)/sort.o: $(BUILD)/apps/sort.c $(SDK_INC)/unistd.h $(SDK_INC)/stdio.h $(SDK_INC)/string.h $(SDK_INC)/shell_args.h
+	$(CC) $(SDK_CFLAGS) -c $< -o $@
+
+$(BUILD)/args.o: $(BUILD)/apps/args.c $(SDK_INC)/stdio.h
+	$(CC) $(SDK_CFLAGS) -c $< -o $@
+
+$(BUILD)/sdhello.o: $(BUILD)/apps/sdhello.c $(SDK_INC)/gbunix.h
+	$(CC) $(SDK_CFLAGS) -c $< -o $@
+
+$(BUILD)/termdemo.o: $(BUILD)/apps/termdemo.c $(SDK_INC)/curses.h $(SDK_INC)/gbunix.h
+	$(CC) $(SDK_CFLAGS) -c $< -o $@
+
+$(BUILD)/formattest.o: $(BUILD)/apps/formattest.c $(SDK_INC)/stdio.h $(SDK_INC)/string.h
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
 $(BUILD)/chello.elf: $(SDK_LIB_OBJS) $(BUILD)/chello.o $(ROOT)/user/user.ld
@@ -233,6 +308,30 @@ $(BUILD)/cat.elf: $(SDK_LIB_OBJS) $(BUILD)/cat.o $(ROOT)/user/user.ld
 $(BUILD)/gsh.elf: $(SDK_LIB_OBJS) $(BUILD)/gsh.o $(ROOT)/user/user.ld
 	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/gsh.o
 
+$(BUILD)/gbtop.elf: $(SDK_LIB_OBJS) $(BUILD)/gbtop.o $(ROOT)/user/user.ld
+	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/gbtop.o
+
+$(BUILD)/ls.elf: $(SDK_LIB_OBJS) $(BUILD)/ls.o $(ROOT)/user/user.ld
+	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/ls.o
+
+$(BUILD)/pwd.elf: $(SDK_LIB_OBJS) $(BUILD)/pwd.o $(ROOT)/user/user.ld
+	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/pwd.o
+
+$(BUILD)/sort.elf: $(SDK_LIB_OBJS) $(BUILD)/sort.o $(ROOT)/user/user.ld
+	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/sort.o
+
+$(BUILD)/args.elf: $(SDK_LIB_OBJS) $(BUILD)/args.o $(ROOT)/user/user.ld
+	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/args.o
+
+$(BUILD)/sdhello.elf: $(SDK_LIB_OBJS) $(BUILD)/sdhello.o $(ROOT)/user/user.ld
+	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/sdhello.o
+
+$(BUILD)/termdemo.elf: $(SDK_LIB_OBJS) $(BUILD)/termdemo.o $(ROOT)/user/user.ld
+	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/termdemo.o
+
+$(BUILD)/formattest.elf: $(SDK_LIB_OBJS) $(BUILD)/formattest.o $(ROOT)/user/user.ld
+	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/formattest.o
+
 $(BUILD)/chello.bin: $(BUILD)/chello.elf
 	$(OBJCOPY) -O binary $< $@
 
@@ -243,6 +342,30 @@ $(BUILD)/cat.bin: $(BUILD)/cat.elf
 	$(OBJCOPY) -O binary $< $@
 
 $(BUILD)/gsh.bin: $(BUILD)/gsh.elf
+	$(OBJCOPY) -O binary $< $@
+
+$(BUILD)/gbtop.bin: $(BUILD)/gbtop.elf
+	$(OBJCOPY) -O binary $< $@
+
+$(BUILD)/ls.bin: $(BUILD)/ls.elf
+	$(OBJCOPY) -O binary $< $@
+
+$(BUILD)/pwd.bin: $(BUILD)/pwd.elf
+	$(OBJCOPY) -O binary $< $@
+
+$(BUILD)/sort.bin: $(BUILD)/sort.elf
+	$(OBJCOPY) -O binary $< $@
+
+$(BUILD)/args.bin: $(BUILD)/args.elf
+	$(OBJCOPY) -O binary $< $@
+
+$(BUILD)/sdhello.bin: $(BUILD)/sdhello.elf
+	$(OBJCOPY) -O binary $< $@
+
+$(BUILD)/termdemo.bin: $(BUILD)/termdemo.elf
+	$(OBJCOPY) -O binary $< $@
+
+$(BUILD)/formattest.bin: $(BUILD)/formattest.elf
 	$(OBJCOPY) -O binary $< $@
 
 $(BUILD)/spawn.o: $(ROOT)/user/spawn.c $(SDK_INC)/process.h $(SDK_INC)/stdio.h $(SDK_INC)/tanux_sys.h | $(BUILD)
@@ -305,6 +428,38 @@ $(BUILD)/rootfs/gsh: $(ROOT)/tools/packgbx.py $(BUILD)/gsh.elf $(BUILD)/gsh.bin 
 	mkdir -p $(BUILD)/rootfs
 	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/gsh.elf --bin $(BUILD)/gsh.bin --out $@
 
+$(BUILD)/rootfs/gbtop: $(ROOT)/tools/packgbx.py $(BUILD)/gbtop.elf $(BUILD)/gbtop.bin | $(BUILD)
+	mkdir -p $(BUILD)/rootfs
+	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/gbtop.elf --bin $(BUILD)/gbtop.bin --out $@
+
+$(BUILD)/rootfs/ls: $(ROOT)/tools/packgbx.py $(BUILD)/ls.elf $(BUILD)/ls.bin | $(BUILD)
+	mkdir -p $(BUILD)/rootfs
+	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/ls.elf --bin $(BUILD)/ls.bin --out $@
+
+$(BUILD)/rootfs/pwd: $(ROOT)/tools/packgbx.py $(BUILD)/pwd.elf $(BUILD)/pwd.bin | $(BUILD)
+	mkdir -p $(BUILD)/rootfs
+	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/pwd.elf --bin $(BUILD)/pwd.bin --out $@
+
+$(BUILD)/rootfs/sort: $(ROOT)/tools/packgbx.py $(BUILD)/sort.elf $(BUILD)/sort.bin | $(BUILD)
+	mkdir -p $(BUILD)/rootfs
+	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/sort.elf --bin $(BUILD)/sort.bin --out $@
+
+$(BUILD)/rootfs/args: $(ROOT)/tools/packgbx.py $(BUILD)/args.elf $(BUILD)/args.bin | $(BUILD)
+	mkdir -p $(BUILD)/rootfs
+	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/args.elf --bin $(BUILD)/args.bin --out $@
+
+$(BUILD)/rootfs/sdhello: $(ROOT)/tools/packgbx.py $(BUILD)/sdhello.elf $(BUILD)/sdhello.bin | $(BUILD)
+	mkdir -p $(BUILD)/rootfs
+	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/sdhello.elf --bin $(BUILD)/sdhello.bin --out $@
+
+$(BUILD)/rootfs/termdemo: $(ROOT)/tools/packgbx.py $(BUILD)/termdemo.elf $(BUILD)/termdemo.bin | $(BUILD)
+	mkdir -p $(BUILD)/rootfs
+	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/termdemo.elf --bin $(BUILD)/termdemo.bin --out $@
+
+$(BUILD)/rootfs/formattest: $(ROOT)/tools/packgbx.py $(BUILD)/formattest.elf $(BUILD)/formattest.bin | $(BUILD)
+	mkdir -p $(BUILD)/rootfs
+	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/formattest.elf --bin $(BUILD)/formattest.bin --out $@
+
 $(BUILD)/rootfs/spawn: $(ROOT)/tools/packgbx.py $(BUILD)/spawn.elf $(BUILD)/spawn.bin | $(BUILD)
 	mkdir -p $(BUILD)/rootfs
 	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/spawn.elf --bin $(BUILD)/spawn.bin --out $@
@@ -322,7 +477,10 @@ $(BUILD)/ramdisk.img: $(ROOT)/tools/mkramdisk.py $(ROOT)/tools/packgbx.py \
 		$(BUILD)/rootfs/hello $(BUILD)/rootfs/fault \
 		$(BUILD)/rootfs/chello $(BUILD)/rootfs/echo $(BUILD)/rootfs/cat \
 		$(BUILD)/rootfs/spawn $(BUILD)/rootfs/nest $(BUILD)/rootfs/orphan \
-		$(BUILD)/rootfs/gsh | $(BUILD)
+		$(BUILD)/rootfs/gsh $(BUILD)/rootfs/gbtop $(BUILD)/rootfs/ls \
+		$(BUILD)/rootfs/pwd $(BUILD)/rootfs/sort $(BUILD)/rootfs/args \
+		$(BUILD)/rootfs/sdhello $(BUILD)/rootfs/termdemo \
+		$(BUILD)/rootfs/formattest | $(BUILD)
 	mkdir -p $(BUILD)/rootfs
 	cp $(ROOT)/rootfs/README.TXT $(ROOT)/rootfs/motd.txt $(BUILD)/rootfs/
 	python3 $(ROOT)/tools/packgbx.py --fixture badhdr --out $(BUILD)/rootfs/badhdr
@@ -396,7 +554,10 @@ splash-test: image
 dirs-test: image
 	sh $(ROOT)/tests/dirs.sh
 
-test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test
+textapps-test: image
+	sh $(ROOT)/tests/textapps.sh
+
+test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test
 
 clean:
 	rm -rf $(BUILD)

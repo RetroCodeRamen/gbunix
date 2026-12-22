@@ -43,4 +43,14 @@ typedef void (*ns_list_fn)(const char *name, uint32_t size, int is_dir,
 /* List a canonical directory. Returns 0 or a SYS_* error. */
 int ns_list(const char *canon, ns_list_fn fn, void *ctx);
 
+/* GBC-style resolve: directory IDs 1–5 and 255, file IDs 32+index. */
+int ns_resolve_id(const char *cwd, const char *path);
+
+/*
+ * dir_next: copy one visible name into ENTRY (13 bytes). Directories
+ * append '/'. Returns the entry ID, -1 at end, or -2 for a bad directory.
+ * dir -1 walks parents; start 255 means the live CWD.
+ */
+int ns_dir_next(const char *cwd, int dir, int start, char *entry);
+
 #endif

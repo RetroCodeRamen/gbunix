@@ -42,7 +42,7 @@ Header, 32 bytes:
 |---|---|---|
 | 0 | 4 | magic `TRD1` (`0x31445254`) |
 | 4 | 2 | version `1` |
-| 6 | 2 | file count, at most 16 |
+| 6 | 2 | file count, at most 32 |
 | 8 | 4 | directory offset, always 32 |
 | 12 | 4 | `image_bytes`, unpadded payload size |
 | 16 | 4 | flags, currently 0 |
@@ -120,7 +120,7 @@ may record P3a PASS.
 ## Limitations
 
 - Read-only packed files; no directories, paths, create, write, or unlink
-- Names are at most 15 characters; at most 16 files; image at most 256 KiB
+- Names are at most 15 characters; at most 32 files; image at most 256 KiB
 - P3b adds public `open`/`read`/`readdir` on this packed image; names
   remain basenames and files remain read-only
 - P3c packs host-built `hello` and `fault` plus reject fixtures and
@@ -132,6 +132,8 @@ may record P3a PASS.
 - P3h synthesizes a read-only directory view and per-process CWD over
   this packed image; kernel-shell `ls`/`cat` stay a flat packed-file view.
   See [NS.md](NS.md)
+- P3i raises the packed-file cap from 16 to 32 and adds `gbtop`, `ls`,
+  `pwd`, `sort`, `args`, `sdhello`, `termdemo`, and `formattest`
 - Conventional load occupies `0x00040000` and assumes the kernel image,
   BSS, and stack stay below that address
 - Floppy INT 13h only; no hard-disk driver

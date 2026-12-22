@@ -114,3 +114,34 @@ void vga_copy_row(unsigned row, char *out, unsigned cap)
         n--;
     out[n] = 0;
 }
+
+void vga_put_cell(unsigned row, unsigned col, char ch, uint8_t attr)
+{
+    if (row >= VGA_ROWS || col >= VGA_COLS)
+        return;
+    VGA_BASE[row * VGA_COLS + col] = (uint16_t)((uint8_t)ch | ((uint16_t)attr << 8));
+}
+
+void vga_fill(uint8_t attr)
+{
+    unsigned i;
+
+    vga_row = 0;
+    vga_col = 0;
+    for (i = 0; i < VGA_ROWS * VGA_COLS; i++)
+        VGA_BASE[i] = (uint16_t)(' ' | ((uint16_t)attr << 8));
+    vga_update_cursor();
+}
+
+void vga_set_row_attr(unsigned row, uint8_t attr)
+{
+    unsigned col;
+
+    if (row >= VGA_ROWS)
+        return;
+    for (col = 0; col < VGA_COLS; col++) {
+        uint16_t cell = VGA_BASE[row * VGA_COLS + col];
+        VGA_BASE[row * VGA_COLS + col] =
+            (uint16_t)((cell & 0xFFu) | ((uint16_t)attr << 8));
+    }
+}

@@ -100,7 +100,8 @@ def require(serial, needle, timeout, label):
         raise SystemExit("missing after %s: %r" % (label, needle))
 
 
-GSH_PROMPT = "G-Shell  /usr/bin> "
+GSH_PROMPT = "/usr/bin> "
+GSH_PROMPT_OLD = "G-Shell  /usr/bin>"
 
 
 def serial_len(path):
@@ -241,6 +242,10 @@ def verify_gsh_serial(serial_path, motd_path):
     if "motd.txt " not in ls_slices[1]:
         raise SystemExit("motd.txt disappeared after read-only rm")
 
+    if GSH_PROMPT not in session:
+        raise SystemExit("G-Shell prompt /usr/bin>  missing")
+    if GSH_PROMPT_OLD in blob:
+        raise SystemExit("G-Shell prompt still contains the old title-bar label")
     if "G-Shell closed." not in session:
         raise SystemExit("G-Shell closed. missing after exit")
     if "gsh: fallback to kernel shell" not in blob[blob.find("G-Shell closed."):]:
@@ -288,6 +293,8 @@ def run_gsh_session(monitor, serial, motd_path):
         raise SystemExit("G-Shell ready banner missing")
     if not wait_for(serial, GSH_PROMPT, 6.0):
         raise SystemExit("G-Shell prompt missing")
+    if GSH_PROMPT_OLD in serial_text(serial):
+        raise SystemExit("G-Shell prompt still contains the old title-bar label")
     sock = connect_monitor(monitor, 4.0)
     try:
         run_gsh_command(sock, serial, "ls", ("motd.txt ", "chello "), 4.0, "gsh-ls")
@@ -357,6 +364,8 @@ def run_dirs_session(monitor, serial, motd_path):
         raise SystemExit("G-Shell ready banner missing")
     if not wait_for(serial, GSH_PROMPT, 6.0):
         raise SystemExit("G-Shell prompt missing")
+    if GSH_PROMPT_OLD in serial_text(serial):
+        raise SystemExit("G-Shell prompt still contains the old title-bar label")
     sock = connect_monitor(monitor, 4.0)
     try:
         pwd0 = run_dirs_command(sock, serial, "pwd", 4.0, "dirs-pwd-root")
@@ -482,6 +491,10 @@ def verify_dirs_serial(serial_path, motd_path):
         raise SystemExit("cd /nope missed cd failed")
     if "fs: read-only filesystem" not in last_slice("mkdir x"):
         raise SystemExit("mkdir x missed read-only filesystem")
+    if GSH_PROMPT not in session:
+        raise SystemExit("G-Shell prompt /usr/bin>  missing")
+    if GSH_PROMPT_OLD in blob:
+        raise SystemExit("G-Shell prompt still contains the old title-bar label")
     if "G-Shell closed." not in session:
         raise SystemExit("G-Shell closed. missing after exit")
     fallback = blob.find("gsh: fallback to kernel shell")

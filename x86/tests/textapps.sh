@@ -1,0 +1,348 @@
+#!/bin/sh
+# Focused QEMU regression for TanuX PC text and tile applications built
+# from unchanged c_sdk/sdcc sources. From G-Shell, run ls, pwd, sort,
+# args, sdhello, formattest, termdemo and gbtop. Assert exact console
+# output. For gbtop, dump VGA text, require gsh and gbtop in the process
+# list, quit with Esc (GBC B), and return to the G-Shell prompt.
+# Writes only under x86/build. Does not touch physical disks or the
+# network. QEMU is not ThinkPad validation.
+set -eu
+
+ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+BUILD="$ROOT/build"
+IMG="$BUILD/gbunix.img"
+SERIAL="$BUILD/textapps-serial.log"
+QEMU_LOG="$BUILD/textapps-qemu.log"
+MONITOR="$BUILD/textapps.mon"
+VGA_DUMP="$BUILD/textapps-gbtop-vga.bin"
+QEMU=${QEMU:-qemu-system-i386}
+
+if [ ! -f "$IMG" ]; then
+    echo "missing image: $IMG" >&2
+    exit 1
+fi
+
+if ! command -v "$QEMU" >/dev/null 2>&1; then
+    echo "missing emulator: $QEMU" >&2
+    exit 1
+fi
+
+rm -f "$SERIAL" "$QEMU_LOG" "$MONITOR" "$VGA_DUMP"
+
+set +e
+timeout -k 2 140 "$QEMU" \
+    -machine pc \
+    -cpu pentium \
+    -m 32 \
+    -drive file="$IMG",format=raw,if=floppy \
+    -boot a \
+    -display none \
+    -serial file:"$SERIAL" \
+    -monitor unix:"$MONITOR",server,nowait \
+    -no-reboot \
+    -no-shutdown \
+    -device isa-debug-exit,iobase=0xf4,iosize=0x04 \
+    >"$QEMU_LOG" 2>&1 &
+qpid=$!
+set -e
+
+cleanup() {
+    if [ -n "${qpid:-}" ] && kill -0 "$qpid" 2>/dev/null; then
+        kill "$qpid" 2>/dev/null || true
+        wait "$qpid" 2>/dev/null || true
+    fi
+    rm -f "$MONITOR"
+}
+trap cleanup EXIT
+
+set +e
+python3 - "$MONITOR" "$SERIAL" "$VGA_DUMP" "$ROOT/rootfs/motd.txt" <<'PY'
+import os, socket, sys, time
+
+monitor, serial, vga_dump, motd_path = sys.argv[1:5]
+GSH_PROMPT = "/usr/bin> "
+GSH_PROMPT_OLD = "G-Shell  /usr/bin>"
+
+def serial_text():
+    try:
+        with open(serial, "r", encoding="utf-8", errors="replace") as fh:
+            return fh.read()
+    except FileNotFoundError:
+        return ""
+
+def wait_for(needle, timeout):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if needle in serial_text():
+            return True
+        time.sleep(0.05)
+    return False
+
+def connect_monitor(timeout):
+    deadline = time.time() + timeout
+    last_err = None
+    while time.time() < deadline:
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        try:
+            sock.connect(monitor)
+            sock.settimeout(2.0)
+            try:
+                sock.recv(4096)
+            except socket.timeout:
+                pass
+            return sock
+        except OSError as err:
+            last_err = err
+            sock.close()
+            time.sleep(0.05)
+    raise SystemExit("monitor socket not ready: %s" % last_err)
+
+def sendkey(sock, key):
+    sock.sendall(("sendkey %s 30\n" % key).encode("ascii"))
+    time.sleep(0.08)
+
+def type_text(sock, text):
+    for ch in text:
+        if ch == " ":
+            sendkey(sock, "spc")
+        elif ch == "/":
+            sendkey(sock, "slash")
+        elif ch == ".":
+            sendkey(sock, "dot")
+        elif "a" <= ch <= "z":
+            sendkey(sock, ch)
+        elif "A" <= ch <= "Z":
+            sendkey(sock, "shift-%s" % ch.lower())
+        elif "0" <= ch <= "9":
+            sendkey(sock, ch)
+        else:
+            raise SystemExit("unsupported inject char %r" % ch)
+
+def run_line(sock, text):
+    type_text(sock, text)
+    sendkey(sock, "ret")
+
+def output_after(cmd):
+    blob = serial_text()
+    marker = "> " + cmd + "\n"
+    found = blob.rfind(marker)
+    if found < 0:
+        return None
+    rest = blob[found + len(marker):]
+    ends = []
+    prompt_at = rest.find(GSH_PROMPT)
+    closed_at = rest.find("G-Shell closed.")
+    if prompt_at >= 0:
+        ends.append(prompt_at)
+    if closed_at >= 0:
+        ends.append(closed_at)
+    if ends:
+        rest = rest[:min(ends)]
+    return rest
+
+def wait_prompt_after(cmd, timeout):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        rest = output_after(cmd)
+        blob = serial_text()
+        marker = "> " + cmd + "\n"
+        found = blob.rfind(marker)
+        if found >= 0 and GSH_PROMPT in blob[found + len(marker):]:
+            return output_after(cmd)
+        time.sleep(0.05)
+    raise SystemExit("G-Shell prompt missing after %r" % cmd)
+
+def exact_output(rest, expect, label):
+    if rest != expect:
+        raise SystemExit("%s output %r != %r" % (label, rest, expect))
+
+if not wait_for("TanuX splash: waiting for key", 8.0):
+    raise SystemExit("splash did not wait for a key")
+sock = connect_monitor(4.0)
+try:
+    sendkey(sock, "spc")
+finally:
+    sock.close()
+if not wait_for("TanuX splash: continue", 4.0):
+    raise SystemExit("splash did not continue after key")
+if not wait_for("G-Shell ready.", 18.0):
+    raise SystemExit("G-Shell ready banner missing")
+if not wait_for(GSH_PROMPT, 6.0):
+    raise SystemExit("G-Shell prompt missing")
+if GSH_PROMPT_OLD in serial_text():
+    raise SystemExit("G-Shell prompt still contains the old title-bar label")
+
+sock = connect_monitor(4.0)
+try:
+    run_line(sock, "/pwd")
+    rest = wait_prompt_after("/pwd", 6.0)
+    exact_output(rest, "/\n", "packed pwd")
+
+    run_line(sock, "/ls")
+    rest = wait_prompt_after("/ls", 6.0)
+    if rest is None:
+        raise SystemExit("/ls was not reprinted")
+    exact_output(rest, "home/\nusr/\nREADME.TXT\nmotd.txt\n", "packed ls")
+
+    run_line(sock, "/ls /usr/bin")
+    rest = wait_prompt_after("/ls /usr/bin", 6.0)
+    if rest is None:
+        raise SystemExit("/ls /usr/bin was not reprinted")
+    expect_bin = (
+        "args\nbadarch\nbadhdr\ncat\nchello\necho\nfault\n"
+        "formattest\ngbtop\ngsh\nhello\nls\nnest\norphan\n"
+        "pwd\nsdhello\nsm83gbx\nsort\nspawn\ntermdemo\ntoobig\n"
+    )
+    exact_output(rest, expect_bin, "packed ls /usr/bin")
+    if "motd.txt" in rest:
+        raise SystemExit("packed ls /usr/bin listed factory motd.txt")
+
+    run_line(sock, "/sort /motd.txt")
+    rest = wait_prompt_after("/sort /motd.txt", 6.0)
+    if rest is None:
+        raise SystemExit("/sort /motd.txt was not reprinted")
+    motd = open(motd_path, "r", encoding="utf-8", newline="").read()
+    expect_sort = "".join(line + "\n" for line in sorted(motd.splitlines()))
+    exact_output(rest, expect_sort, "sort /motd.txt")
+
+    run_line(sock, "/args one two")
+    rest = wait_prompt_after("/args one two", 6.0)
+    if rest is None:
+        raise SystemExit("/args one two was not reprinted")
+    # spawn_fg copies the typed path into argv[0]; crt0 passes that word
+    # through to main. /args is the G-Shell command, not the basename.
+    exact_output(rest, "3\n/args\none\ntwo\n", "args")
+
+    run_line(sock, "/sdhello")
+    rest = wait_prompt_after("/sdhello", 6.0)
+    exact_output(rest, "Hello from SDCC!\n", "sdhello")
+
+    run_line(sock, "/formattest")
+    rest = wait_prompt_after("/formattest", 6.0)
+    exact_output(rest, "C -32768 65535 BEEF % !\n", "formattest")
+
+    run_line(sock, "/termdemo")
+    deadline = time.time() + 6.0
+    while time.time() < deadline:
+        if "> /termdemo\n" in serial_text():
+            break
+        time.sleep(0.05)
+    else:
+        raise SystemExit("termdemo was not reprinted")
+    time.sleep(0.4)
+    sendkey(sock, "ret")
+    time.sleep(0.3)
+    sendkey(sock, "ret")
+    time.sleep(0.3)
+    sendkey(sock, "esc")
+    if not wait_for("Menu closed.", 6.0):
+        raise SystemExit("termdemo missed Menu closed.")
+    if not wait_for(GSH_PROMPT, 6.0):
+        raise SystemExit("G-Shell prompt missing after termdemo")
+
+    run_line(sock, "/gbtop")
+    deadline = time.time() + 6.0
+    while time.time() < deadline:
+        if "> /gbtop\n" in serial_text():
+            break
+        time.sleep(0.05)
+    else:
+        raise SystemExit("gbtop was not reprinted")
+    time.sleep(0.8)
+    if os.path.exists(vga_dump):
+        os.unlink(vga_dump)
+    sock.sendall(('pmemsave 0xb8000 4000 "%s"\n' % vga_dump).encode("ascii"))
+    deadline = time.time() + 3.0
+    while time.time() < deadline:
+        if os.path.exists(vga_dump) and os.path.getsize(vga_dump) == 4000:
+            break
+        time.sleep(0.05)
+    else:
+        raise SystemExit("no VGA text dump while gbtop ran")
+    with open(vga_dump, "rb") as fh:
+        raw = fh.read()
+    chars = raw[::2]
+    rows = []
+    for r in range(18):
+        cells = []
+        for c in range(20):
+            cells.append(chr(chars[r * 80 + c * 2]))
+        rows.append("".join(cells).rstrip())
+    screen = "\n".join(rows)
+    if "GBTOP" not in screen:
+        raise SystemExit("gbtop VGA dump missed GBTOP: %r" % rows[:3])
+    if "gsh" not in screen or "gbtop" not in screen:
+        raise SystemExit("gbtop process list missed gsh or gbtop: %r" % rows)
+    sendkey(sock, "esc")
+    if not wait_for("Monitor closed.", 6.0):
+        raise SystemExit("gbtop did not quit with Esc/B")
+    if not wait_for(GSH_PROMPT, 6.0):
+        raise SystemExit("G-Shell prompt missing after gbtop")
+
+    run_line(sock, "exit")
+    if not wait_for("G-Shell closed.", 6.0):
+        raise SystemExit("G-Shell did not close")
+    print("PASS: packed text apps, termdemo, gbtop VGA process list, B quit")
+finally:
+    sock.close()
+PY
+inject_status=$?
+set -e
+
+if [ -n "${qpid:-}" ] && kill -0 "$qpid" 2>/dev/null; then
+    kill "$qpid" 2>/dev/null || true
+    wait "$qpid" 2>/dev/null || true
+fi
+qpid=""
+
+if [ ! -f "$SERIAL" ]; then
+    echo "QEMU produced no serial log" >&2
+    cat "$QEMU_LOG" >&2 || true
+    exit 1
+fi
+
+need() {
+    if ! grep -F -q "$1" "$SERIAL"; then
+        echo "serial log missing: $1" >&2
+        cat "$SERIAL" >&2
+        exit 1
+    fi
+}
+
+need "gsh: boot PID 2"
+need "G-Shell ready."
+need "/usr/bin> "
+need "Hello from SDCC!"
+need "C -32768 65535 BEEF % !"
+need "Menu closed."
+need "Monitor closed."
+need "G-Shell closed."
+need "gsh: fallback to kernel shell"
+
+if grep -F -q "G-Shell  /usr/bin>" "$SERIAL"; then
+    echo "G-Shell prompt still contains the old title-bar label" >&2
+    cat "$SERIAL" >&2
+    exit 1
+fi
+
+if grep -F -q "SMOKE:FAIL" "$SERIAL"; then
+    echo "kernel reported SMOKE:FAIL" >&2
+    cat "$SERIAL" >&2
+    exit 1
+fi
+
+if grep -F -q "exc: fatal" "$SERIAL"; then
+    echo "kernel faulted during textapps test" >&2
+    cat "$SERIAL" >&2
+    exit 1
+fi
+
+if [ "$inject_status" -ne 0 ]; then
+    echo "textapps keyboard injection failed" >&2
+    cat "$SERIAL" >&2
+    exit 1
+fi
+
+echo "PASS: TanuX PC text apps, tile console, gbtop process list"
+echo "----- serial -----"
+cat "$SERIAL"

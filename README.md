@@ -10,6 +10,9 @@ A small, native, Unix-inspired operating system from [Retro Code Ramen](https://
 
 [Download TanuX v0.7.4](https://github.com/RetroCodeRamen/tanux/releases/tag/v0.7.4) · [User manual](docs/USER-MANUAL.md) · [Documentation](docs/README.md) · [Roadmap](docs/ROADMAP.md) · [Develop applications](c_sdk/README.md)
 
+> [!WARNING]
+> **TanuX is not stable — yet.** I'm still building the contract for this OS. System calls, executable and file formats, the SDK, the filesystem layout, the shell and the PC edition's interfaces are all still being designed, and anything and everything is up for change at any time. At this point I'd consider TanuX too unstable for anyone to take seriously as a platform. Try it, poke at it and have fun with it, but don't build anything you depend on against it until 1.0.
+
 ## A little computer with bigger ideas
 
 This started with [PocketDesk 98](https://github.com/RetroCodeRamen/PocketDesk98), my attempt to squeeze the comforts of a late-'90s desktop into 160 × 144 pixels. PocketDesk is a desktop simulator, exactly as intended. Somewhere between the Start menu and the notepad, though, I wondered what it would take to build a real operating system for the Game Boy Color.

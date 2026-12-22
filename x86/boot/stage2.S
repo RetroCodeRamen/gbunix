@@ -1,18 +1,34 @@
-/* TanuX PC P1c real-mode stage2, loaded at 0x8000.
- * Bounded 4-sector window. Collects a validated INT 15h E820 map into
- * 0x00005000, falls back to INT 12h conventional size on failure, then
- * enables A20 and enters 32-bit protected mode at 0x00010000.
+/* TanuX PC P1c/P3a real-mode stage2, loaded at 0x8000.
+ * Bounded 8-sector window. Loads the 160-sector kernel window at
+ * 0x00010000 and the read-only ramdisk at 0x00040000 with INT 13h,
+ * collects a validated INT 15h E820 map into 0x00005000, falls back to
+ * INT 12h conventional size on failure, then enables A20 and enters
+ * 32-bit protected mode at 0x00010000.
  *
  * Memory used here, none of which overlaps:
+ *   0x00000500  boot drive byte left by stage1
  *   0x00005000  boot mmap block
+ *   0x00005400  ramdisk boot-info block
  *   0x00007C00  stage1 / real-mode stack top
- *   0x00008000  this stub, 4 sectors
- *   0x00010000  kernel
+ *   0x00008000  this stub, 8 sectors
+ *   0x00010000  kernel load window, 80 KiB
+ *   0x00040000  ramdisk conventional load, at most 256 KiB
  */
     .code16
     .global _start
 
     .equ KERNEL_ENTRY, 0x00010000
+    .equ KERNEL_LOAD_SEG, 0x1000
+    .equ KERNEL_LBA_START, 9
+    .equ KERNEL_SECTORS, 160
+    .equ RAMDISK_LOAD_SEG, 0x4000
+    .equ RAMDISK_LBA_START, 169
+    .equ RAMDISK_MAX_BYTES, 262144
+    .equ RAMDISK_MAX_SECTORS, 512
+    .equ RAMDISK_MAGIC, 0x31445254
+    .equ BOOT_DRIVE_ADDR, 0x0500
+    .equ RDINFO_ADDR, 0x5400
+    .equ RDINFO_MAGIC, 0x314B4452
     .equ MMAP_ADDR, 0x5000
     .equ MMAP_MAGIC, 0x314D4D50
     .equ MMAP_MAX, 32
@@ -28,9 +44,13 @@ _start:
     movw    %ax, %es
     movw    %ax, %ss
     movw    $0x7C00, %sp
+    movb    BOOT_DRIVE_ADDR, %al
+    movb    %al, boot_drive
     sti
 
     call    collect_mmap
+    call    load_kernel
+    call    load_ramdisk
     call    enable_a20
 
     cli
@@ -128,6 +148,162 @@ e820_ok:
     clc
     ret
 
+load_kernel:
+    movw    $KERNEL_LOAD_SEG, load_seg
+    movw    $KERNEL_LBA_START, load_lba
+    movw    $KERNEL_SECTORS, load_count
+    call    load_sectors
+    jc      kernel_disk_error
+    ret
+
+kernel_disk_error:
+    movw    $msg_kdisk, %si
+    call    print
+halt16:
+    cli
+    hlt
+    jmp     halt16
+
+load_ramdisk:
+    /* Default: ramdisk unavailable. Kernel still continues to the shell. */
+    movl    $0, rd_bytes
+    movw    $1, rd_status
+
+    movw    $RAMDISK_LOAD_SEG, load_seg
+    movw    $RAMDISK_LBA_START, load_lba
+    movw    $1, load_count
+    call    load_sectors
+    jc      ramdisk_info
+
+    /* Header image_bytes is at offset 12 of the first ramdisk sector. */
+    movw    $RAMDISK_LOAD_SEG, %ax
+    movw    %ax, %es
+    /* mov eax, %es:12  (16-bit address size, 32-bit operand) */
+    .byte   0x66, 0x26, 0xA1, 0x0C, 0x00
+    xorw    %bx, %bx
+    movw    %bx, %es
+    movl    %eax, rd_bytes
+
+    testl   %eax, %eax
+    jz      ramdisk_info
+    cmpl    $RAMDISK_MAX_BYTES, %eax
+    ja      ramdisk_too_big
+
+    addl    $511, %eax
+    shrl    $9, %eax
+    cmpw    $1, %ax
+    jbe     ramdisk_loaded
+    cmpw    $RAMDISK_MAX_SECTORS, %ax
+    ja      ramdisk_too_big
+
+    decw    %ax
+    movw    %ax, load_count
+    movw    $RAMDISK_LOAD_SEG, %ax
+    movw    %ax, load_seg
+    addw    $32, load_seg          /* +512 bytes = +0x20 paragraphs */
+    movw    $RAMDISK_LBA_START+1, load_lba
+    call    load_sectors
+    jc      ramdisk_fail
+ramdisk_loaded:
+    movw    $0, rd_status
+    jmp     ramdisk_info
+
+ramdisk_too_big:
+ramdisk_fail:
+    movl    $0, rd_bytes
+    movw    $1, rd_status
+
+ramdisk_info:
+    xorw    %ax, %ax
+    movw    %ax, %es
+    movl    $RDINFO_MAGIC, RDINFO_ADDR
+    movl    $0x00040000, RDINFO_ADDR+4
+    movl    rd_bytes, %eax
+    movl    %eax, RDINFO_ADDR+8
+    movzwl  rd_status, %eax
+    movl    %eax, RDINFO_ADDR+12
+    movl    $RAMDISK_LBA_START, RDINFO_ADDR+16
+    ret
+
+/* Load load_count sectors from load_lba to load_seg:0000.
+ * Carry set on failure. Does not halt. */
+load_sectors:
+    movw    load_seg, %ax
+    movw    %ax, %es
+    xorw    %bx, %bx
+    movw    load_lba, %si
+    movw    load_count, %di
+
+load_next:
+    testw   %di, %di
+    jz      load_done
+    movw    $3, retry
+
+try_read:
+    movw    %si, %ax
+    xorw    %dx, %dx
+    movw    $18, %cx
+    divw    %cx
+    movb    %dl, %cl
+    incb    %cl
+    xorw    %dx, %dx
+    pushw   %cx
+    movw    $2, %cx
+    divw    %cx
+    popw    %cx
+    movb    %al, %ch
+    movb    %dl, %dh
+    movb    boot_drive, %dl
+    movb    $0x02, %ah
+    movb    $0x01, %al
+    pushw   %es
+    pushw   %bx
+    int     $0x13
+    popw    %bx
+    popw    %es
+    jnc     read_ok
+
+    decw    retry
+    jz      load_fail
+    xorw    %ax, %ax
+    movb    boot_drive, %dl
+    int     $0x13
+    jmp     try_read
+
+read_ok:
+    addw    $512, %bx
+    jnc     no_seg_bump
+    movw    %es, %ax
+    addw    $0x1000, %ax
+    movw    %ax, %es
+no_seg_bump:
+    incw    %si
+    decw    %di
+    jmp     load_next
+
+load_done:
+    xorw    %ax, %ax
+    movw    %ax, %es
+    clc
+    ret
+
+load_fail:
+    xorw    %ax, %ax
+    movw    %ax, %es
+    stc
+    ret
+
+print:
+    lodsb
+    testb   %al, %al
+    jz      print_done
+    movb    $0x0E, %ah
+    movw    $0x0007, %bx
+    int     $0x10
+    jmp     print
+print_done:
+    ret
+
 enable_a20:
     inb     $0x92, %al
     orb     $0x02, %al
@@ -198,3 +374,20 @@ e820_left:
     .word   0
 e820_started:
     .word   0
+
+boot_drive:
+    .byte   0
+retry:
+    .word   0
+load_seg:
+    .word   0
+load_lba:
+    .word   0
+load_count:
+    .word   0
+rd_bytes:
+    .long   0
+rd_status:
+    .word   0
+msg_kdisk:
+    .asciz  "kernel disk error\r\n"

@@ -8,6 +8,7 @@
 #include "pic.h"
 #include "pit.h"
 #include "pmm.h"
+#include "ramdisk.h"
 #include "serial.h"
 #include "shell.h"
 #include "user_ctx.h"
@@ -207,6 +208,9 @@ void kernel_main(void)
 
     if (user_ctx_demo_run() != 0)
         boot_fail("user-ctx");
+
+    /* Bad magic or CRC disables the ramdisk and still reaches the shell. */
+    ramdisk_init();
 
     /* Normal path: interactive shell. No debug-exit success code;
      * the QEMU harness terminates the owned emulator after transcript. */

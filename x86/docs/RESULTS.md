@@ -1,4 +1,54 @@
-# P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f checkpoint results
+# P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a checkpoint results
+
+## P3a status
+
+Status: **PENDING coordinator qualification** — source implemented in
+worktree v11-auto-x86-roadmap-5 on the P2f foundation. Raises the kernel
+load window from 64 sectors to at most 160 sectors through stage2
+(stage2 at most 8 sectors), packs a read-only ramdisk from `x86/rootfs/`,
+loads it with BIOS INT 13h into conventional memory, validates magic and
+CRC32, copies a good image above 1 MiB into PMM-owned pages, and adds
+kernel-shell `ls` and `cat`. Bad magic or CRC disables the ramdisk with
+a clear message and still reaches the shell. The kernel frees only pages
+it allocated for the high copy. Focused checks: `make -C x86 ramdisk-test`
+plus retained smoke/memory/userprobe/userreturn/userctx/userident/userfd.
+Do not record PASS, sizes, or SHA-256 until the coordinator runs an
+independent clean build and QEMU suite.
+
+Acceptance (for qualification):
+
+- Stage1 remains exactly 512 bytes; floppy image remains 1,474,560 bytes
+- Stage2 is at most 8 sectors; kernel binary is at most 160 sectors
+- Ramdisk LBA is fixed after the kernel window; image at most 256 KiB
+- `ls` lists shipped `README.TXT` and `motd.txt` with sizes
+- `cat` prints those file contents, bounded
+- A deliberately corrupted image under `x86/build/` is rejected for CRC
+  and still reaches the shell
+- Free-page accounting: successful copy consumes the reported ramdisk
+  pages; CRC reject leaves the free-page count unchanged
+- `version` reports `TanuX PC P3a`
+- Preserve i386 BIOS floppy boot, PIT/keyboard/VGA/serial, P2c–P2f
+  diagnostics, and the interactive kernel shell as fallback
+- No public syscall ABI, i386 program loader, or G-Shell launch in this
+  slice
+
+Limitations:
+
+- Read-only packed files; no paths, write, or directories
+- Names at most 15 characters; at most 16 files
+- Conventional ramdisk window assumes kernel BSS/stack stay below
+  `0x00040000`
+- Help text remains the retained P1d command list
+- QEMU success is not ThinkPad validation
+
+Independent test commands (coordinator):
+
+```sh
+make -C x86 clean && make -C x86
+make -C x86 test
+# or focused:
+make -C x86 ramdisk-test
+```
 
 ## P2f status
 
@@ -384,8 +434,9 @@ project coordinator ran the tests after Cursor could not invoke its shell.
 - P2d is one disposable two-page context with diagnostic exit/fault cleanup
 - P2e is one kernel-internal user identity; no waitpid from user
 - P2f is one kernel-internal console descriptor table; no files or blocking stdin
+- P3a is a read-only ramdisk with kernel-shell `ls`/`cat`; no public syscall ABI or loader
 - No GBC jump-table duplication
 - QEMU success is not hardware validation
 - Physical hardware and further IRQ/exception stress testing remain pending
 - First physical floppy boot is eligible from the P1d image; only the owner may perform it
-- P2c, P2d, P2e and P2f PASS metrics are withheld until coordinator qualification
+- P2c, P2d, P2e, P2f and P3a PASS metrics are withheld until coordinator qualification

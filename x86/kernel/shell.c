@@ -4,6 +4,7 @@
 #include "paging.h"
 #include "pit.h"
 #include "pmm.h"
+#include "ramdisk.h"
 #include "serial.h"
 #include "shell.h"
 #include "vga.h"
@@ -12,7 +13,8 @@
 
 #define SHELL_PROMPT "tanux> "
 #define SHELL_LINE_MAX 72u
-#define SHELL_VERSION "TanuX PC P2f"
+#define SHELL_VERSION "TanuX PC P3a"
+#define SHELL_CAT_CAP 1025u
 
 static void both_putc(char c)
 {
@@ -135,6 +137,61 @@ static void cmd_version(void)
     both_puts(SHELL_VERSION "\n");
 }
 
+static void cmd_ls(void)
+{
+    uint32_t i;
+    uint32_t n;
+    char name[16];
+    uint32_t size;
+
+    if (!ramdisk_ready()) {
+        both_puts("ls: ramdisk unavailable\n");
+        return;
+    }
+    n = ramdisk_file_count();
+    for (i = 0; i < n; i++) {
+        if (ramdisk_stat(i, name, sizeof name, &size) != 0)
+            continue;
+        both_puts(name);
+        both_puts(" ");
+        both_putu32(size);
+        both_puts("\n");
+    }
+}
+
+static void cmd_cat(const char *name)
+{
+    char buf[SHELL_CAT_CAP];
+    int n;
+    int truncated = 0;
+    int i;
+
+    if (*name == 0) {
+        both_puts("cat: missing name\n");
+        return;
+    }
+    if (!ramdisk_ready()) {
+        both_puts("cat: ramdisk unavailable\n");
+        return;
+    }
+    n = ramdisk_read(name, buf, sizeof buf, &truncated);
+    if (n < 0) {
+        both_puts("cat: not found\n");
+        return;
+    }
+    for (i = 0; i < n; i++) {
+        char c = buf[i];
+        if (c == '\n' || c == '\t' || (c >= 32 && c <= 126))
+            both_putc(c);
+        else
+            both_putc('.');
+    }
+    if (n == 0 || buf[n - 1] != '\n')
+        both_puts("\n");
+    if (truncated)
+        both_puts("cat: truncated\n");
+}
+
 static void dispatch(char *line)
 {
     const char *args;
@@ -178,6 +235,17 @@ static void dispatch(char *line)
             cmd_version();
         else
             both_puts("unknown command\n");
+        return;
+    }
+    if (token_eq(line, "ls", &args)) {
+        if (*args == 0)
+            cmd_ls();
+        else
+            both_puts("unknown command\n");
+        return;
+    }
+    if (token_eq(line, "cat", &args)) {
+        cmd_cat(args);
         return;
     }
     both_puts("unknown command\n");

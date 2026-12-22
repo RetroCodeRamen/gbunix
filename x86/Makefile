@@ -1,4 +1,4 @@
-# TanuX PC P0/P1/P2a/P2b/P2c/P2d/P2e/P2f — confined to x86/. No host libc, no physical disks.
+# TanuX PC P0/P1/P2a/P2b/P2c/P2d/P2e/P2f/P3a — confined to x86/. No host libc, no physical disks.
 
 ROOT     := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 BUILD    := $(ROOT)/build
@@ -28,18 +28,22 @@ KERNEL_HDRS := $(ROOT)/kernel/io.h $(ROOT)/kernel/serial.h $(ROOT)/kernel/vga.h 
                $(ROOT)/kernel/pic.h $(ROOT)/kernel/pit.h $(ROOT)/kernel/kbd.h \
                $(ROOT)/kernel/mmap.h $(ROOT)/kernel/pmm.h $(ROOT)/kernel/paging.h \
                $(ROOT)/kernel/user_probe.h $(ROOT)/kernel/user_ctx.h \
-               $(ROOT)/kernel/shell.h
+               $(ROOT)/kernel/ramdisk.h $(ROOT)/kernel/shell.h
 
 KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/user_probe_asm.o \
                $(BUILD)/kmain.o $(BUILD)/vga.o $(BUILD)/serial.o $(BUILD)/kstring.o \
                $(BUILD)/gdt.o $(BUILD)/idt.o $(BUILD)/pic.o $(BUILD)/pit.o \
                $(BUILD)/kbd.o $(BUILD)/mmap.o $(BUILD)/pmm.o $(BUILD)/paging.o \
-               $(BUILD)/user_probe.o $(BUILD)/user_ctx.o $(BUILD)/shell.o
+               $(BUILD)/user_probe.o $(BUILD)/user_ctx.o $(BUILD)/ramdisk.o \
+               $(BUILD)/shell.o
 
-STAGE2_SECTORS := 4
-KERNEL_LBA := 5
+STAGE2_SECTORS := 8
+KERNEL_SECTORS := 160
+KERNEL_LBA := 9
+RAMDISK_LBA := 169
+RAMDISK_MAX_BYTES := 262144
 
-.PHONY: all image kernel boot stage2 check-toolchain test smoke memory userprobe userreturn userctx userident userfd clean
+.PHONY: all image kernel boot stage2 ramdisk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test clean
 
 all: image
 
@@ -87,7 +91,7 @@ $(BUILD)/user_probe_asm.o: $(ROOT)/kernel/user_probe.S | $(BUILD)
 $(BUILD)/%.o: $(ROOT)/kernel/%.c $(KERNEL_HDRS) | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-# Keep the P2f demo image inside the 64-sector 32 KiB load window.
+# Keep the P2f demo object compact; the kernel load window is now 160 sectors.
 $(BUILD)/user_ctx.o: $(ROOT)/kernel/user_ctx.c $(KERNEL_HDRS) | $(BUILD)
 	$(CC) $(filter-out -O2,$(CFLAGS)) -Os -c $< -o $@
 
@@ -98,19 +102,25 @@ $(BUILD)/kernel.elf: $(KERNEL_OBJS) $(ROOT)/kernel/linker.ld
 
 $(BUILD)/kernel.bin: $(BUILD)/kernel.elf
 	$(OBJCOPY) -O binary $< $@
-	@python3 -c "import pathlib; n=pathlib.Path('$@').stat().st_size; assert n<=64*512, f'kernel {n} exceeds 64-sector load window'"
+	@python3 -c "import pathlib; n=pathlib.Path('$@').stat().st_size; assert n<=$(KERNEL_SECTORS)*512, f'kernel {n} exceeds $(KERNEL_SECTORS)-sector load window'"
 
-image: check-toolchain $(BUILD)/boot.bin $(BUILD)/stage2.bin $(BUILD)/kernel.bin
+$(BUILD)/ramdisk.img: $(ROOT)/tools/mkramdisk.py $(ROOT)/rootfs/README.TXT $(ROOT)/rootfs/motd.txt | $(BUILD)
+	python3 $(ROOT)/tools/mkramdisk.py --rootfs $(ROOT)/rootfs --out $@
+	@python3 -c "import pathlib; n=pathlib.Path('$@').stat().st_size; assert 0<n<=$(RAMDISK_MAX_BYTES), f'ramdisk {n} exceeds $(RAMDISK_MAX_BYTES) bytes'; assert n%512==0, 'ramdisk is not sector-aligned'"
+
+image: check-toolchain $(BUILD)/boot.bin $(BUILD)/stage2.bin $(BUILD)/kernel.bin $(BUILD)/ramdisk.img
 	python3 -c "import pathlib; p=pathlib.Path('$(BUILD)/gbunix.img'); p.write_bytes(bytes(512*2880))"
 	dd if=$(BUILD)/boot.bin of=$(BUILD)/gbunix.img conv=notrunc status=none
 	dd if=$(BUILD)/stage2.bin of=$(BUILD)/gbunix.img seek=1 conv=notrunc status=none
 	dd if=$(BUILD)/kernel.bin of=$(BUILD)/gbunix.img seek=$(KERNEL_LBA) conv=notrunc status=none
-	@python3 -c "import pathlib; p=pathlib.Path('$(BUILD)/gbunix.img'); b=p.read_bytes(); assert len(b)==512*2880; assert b[510]==0x55 and b[511]==0xAA; k=pathlib.Path('$(BUILD)/kernel.bin').read_bytes(); s=pathlib.Path('$(BUILD)/stage2.bin').read_bytes(); assert b[512:512+len(s)]==s; assert b[$(KERNEL_LBA)*512:$(KERNEL_LBA)*512+len(k)]==k; assert $(KERNEL_LBA)==1+$(STAGE2_SECTORS)"
+	dd if=$(BUILD)/ramdisk.img of=$(BUILD)/gbunix.img seek=$(RAMDISK_LBA) conv=notrunc status=none
+	@python3 -c "import pathlib; p=pathlib.Path('$(BUILD)/gbunix.img'); b=p.read_bytes(); assert len(b)==512*2880; assert b[510]==0x55 and b[511]==0xAA; k=pathlib.Path('$(BUILD)/kernel.bin').read_bytes(); s=pathlib.Path('$(BUILD)/stage2.bin').read_bytes(); r=pathlib.Path('$(BUILD)/ramdisk.img').read_bytes(); assert b[512:512+len(s)]==s; assert b[$(KERNEL_LBA)*512:$(KERNEL_LBA)*512+len(k)]==k; assert b[$(RAMDISK_LBA)*512:$(RAMDISK_LBA)*512+len(r)]==r; assert $(KERNEL_LBA)==1+$(STAGE2_SECTORS); assert $(RAMDISK_LBA)==$(KERNEL_LBA)+$(KERNEL_SECTORS); assert $(STAGE2_SECTORS)<=8; assert $(KERNEL_SECTORS)<=160; assert len(s)==$(STAGE2_SECTORS)*512"
 	@echo "built $(BUILD)/gbunix.img"
 
 boot: $(BUILD)/boot.bin
 stage2: $(BUILD)/stage2.bin
 kernel: $(BUILD)/kernel.elf $(BUILD)/kernel.bin
+ramdisk: $(BUILD)/ramdisk.img
 
 smoke: image
 	$(ROOT)/tests/smoke.sh
@@ -133,7 +143,10 @@ userident: image
 userfd: image
 	sh $(ROOT)/tests/userfd.sh
 
-test: smoke memory userprobe userreturn userctx userident userfd
+ramdisk-test: image
+	sh $(ROOT)/tests/ramdisk.sh
+
+test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test
 
 clean:
 	rm -rf $(BUILD)

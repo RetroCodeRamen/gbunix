@@ -16,6 +16,7 @@
  *   - boot memory-map page at BOOT_MMAP_ADDR
  *   - kernel image through stack (_kernel_start .. _kernel_end)
  *   - VGA text page at 0xB8000
+ *   - conventional ramdisk load window at 0x40000 (not PMM-owned)
  *   - every PMM-managed page (allocator access after CR0.PG)
  * Page frame 0 is left not-present when safe. No PAE, no PSE, no invlpg.
  * P2b/P2d may temporarily set U/S on isolated user pages via paging_allow_user.

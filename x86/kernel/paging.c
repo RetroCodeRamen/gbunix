@@ -2,6 +2,7 @@
 #include "mmap.h"
 #include "paging.h"
 #include "pmm.h"
+#include "ramdisk.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -198,6 +199,12 @@ int paging_init(void)
         return -1;
 
     if (map_identity_page(VGA_TEXT_PAGE) != 0)
+        return -1;
+
+    /* Stage2 leaves the ramdisk in conventional memory. Map that window so
+     * the kernel can validate it after CR0.PG. These pages are not PMM-owned. */
+    if (map_identity_range(RAMDISK_LOAD_PHYS,
+                           RAMDISK_LOAD_PHYS + RAMDISK_MAX_BYTES) != 0)
         return -1;
 
     /* Every managed frame stays reachable after CR0.PG. */

@@ -1,39 +1,43 @@
 # TanuX PC boot path
 
-This is the P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f BIOS boot sequence used by the current
+This is the P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a BIOS boot sequence used by the current
 `x86/` image. It is a QEMU i386 floppy image. It is not a UEFI loader and
 it is not a claim that the IBM ThinkPad 380ED has been booted.
 
 P1c allocator/E820, P1d interactive-shell, P2a paging, and P2b
 descriptor/ring-3 terminal diagnostic verification passed; see RESULTS.md.
 P2c returning privilege path, P2d disposable user context, P2e
-kernel-internal user identity, and P2f console descriptors are implemented
-and pending coordinator qualification.
+kernel-internal user identity, P2f console descriptors, and the P3a
+read-only ramdisk are implemented and pending coordinator qualification.
 
 ## Image layout
 
 | Offset | Contents |
 |---|---|
 | LBA 0, bytes 0–511 | 16-bit BIOS boot sector with FAT12 BPB and `55 AA` |
-| LBA 1–4 | Bounded real-mode stage2, loaded at physical `0x00008000` |
-| LBA 5–68 | Flat 32-bit kernel binary, loaded at physical `0x00010000` |
+| LBA 1–8 | Bounded real-mode stage2, loaded at physical `0x00008000` |
+| LBA 9–168 | Flat 32-bit kernel load window, loaded at physical `0x00010000` |
+| LBA 169 | Read-only ramdisk, loaded by stage2 at physical `0x00040000` |
 
 The image file is a 1.44 MiB raw floppy (`512 * 2880` bytes) built only
 under `x86/build/`. The path remains `x86/build/gbunix.img`. Stage1 stays
-exactly 512 bytes. Stage2 is capped at 4 sectors (2 KiB). The kernel load
-window remains 64 sectors (32 KiB). The Makefile rejects a stage1 that is
-not 512 bytes, a stage2 larger than 4 sectors, and a kernel binary larger
-than 64 sectors. It also checks that the image contains those three
-payloads at the LBA offsets above.
+exactly 512 bytes. Stage2 is capped at 8 sectors (4 KiB). The kernel load
+window is 160 sectors (80 KiB). The Makefile rejects a stage1 that is
+not 512 bytes, a stage2 larger than 8 sectors, a kernel binary larger
+than 160 sectors, and a ramdisk larger than 256 KiB. It also checks that
+the image contains those payloads at the LBA offsets above.
 
 These ranges do not overlap:
 
 | Range | Use |
 |---|---|
+| `0x00000500` | Boot drive byte left by stage1 for stage2 |
 | `0x00005000`–`0x0000531F` | Stage2 boot memory-map block |
+| `0x00005400`–`0x00005413` | Stage2 ramdisk boot-info block |
 | `0x00007C00`–`0x00007DFF` | Stage1 boot sector; real-mode stack grows down from `0x7C00` |
-| `0x00008000`–`0x000087FF` | Stage2 |
-| `0x00010000` | Kernel text/rodata/data/BSS and kernel stack |
+| `0x00008000`–`0x00008FFF` | Stage2, at most 8 sectors |
+| `0x00010000`–`0x00023FFF` | Kernel load window, 80 KiB |
+| `0x00040000`–`0x0007FFFF` | Ramdisk conventional load, at most 256 KiB |
 | `0x00090000` | Temporary protected-mode stack used only by the stage2 trampoline |
 
 ## Real-mode stage1
@@ -43,19 +47,19 @@ drive in `DL`. The boot sector:
 
 1. Sets real-mode `DS/SS/SP`.
 2. Prints `TanuX PC boot` with BIOS teletype.
-3. Reads the 4 stage2 sectors from LBA 1 to `0x00008000`, then the 64
-   kernel sectors from LBA 5 to `0x00010000`, one sector at a time with
-   INT 13h AH=02h. LBA is converted to CHS for 18 sectors/track and 2
-   heads. Failed reads reset the drive and retry twice.
+3. Reads the 8 stage2 sectors from LBA 1 to `0x00008000`, one sector at a
+   time with INT 13h AH=02h. LBA is converted to CHS for 18 sectors/track
+   and 2 heads. Failed reads reset the drive and retry twice.
 4. Far-jumps to stage2 at `0x0000:0x8000`.
 
 The floppy CHS conversion, FAT12 BPB, and greeting are unchanged from P1
-except for the extra stage2 load and the later kernel LBA.
+except that kernel and ramdisk loads moved into stage2.
 
 ## Real-mode stage2 and E820
 
 Stage2 is required because a validated INT 15h E820 walk does not fit in
-the remaining 512-byte stage1. Stage2:
+the remaining 512-byte stage1. P3a also uses stage2 to load the larger
+kernel window and the ramdisk. Stage2:
 
 1. Clears and fills a boot memory-map block at `0x00005000`.
 2. Walks INT 15h EAX=`0xE820` with EDX=`SMAP`, ECX=24, ES:DI pointing at
@@ -67,8 +71,15 @@ the remaining 512-byte stage1. Stage2:
 4. On E820 failure, records INT 12h conventional memory in KiB and marks
    the block as fallback. It does **not** invent RAM above 1 MiB and does
    **not** use the QEMU `-m` value as a free-memory size.
-5. Enables A20 with port `0x92`, then the keyboard-controller method.
-6. Loads a three-entry GDT, sets `CR0.PE`, far-jumps to 32-bit code, sets
+5. Loads the 160-sector kernel window from LBA 9 to `0x00010000`. A
+   kernel read failure prints `kernel disk error` and halts.
+6. Loads the ramdisk from LBA 169 to `0x00040000`, using the header
+   `image_bytes` field to decide the sector count, capped at 256 KiB.
+   A ramdisk read failure leaves the boot-info status unavailable; boot
+   continues.
+7. Writes the ramdisk boot-info block at `0x00005400`.
+8. Enables A20 with port `0x92`, then the keyboard-controller method.
+9. Loads a three-entry GDT, sets `CR0.PE`, far-jumps to 32-bit code, sets
    a temporary stack at `0x00090000`, and jumps to `0x00010000`.
 
 Boot map block at `0x00005000` (little-endian):
@@ -105,11 +116,13 @@ reject, stale-generation collect reject, matching collect, later
 generation with a fresh table, fault close then collect, validated
 entry/stack, live second-create reject, sequential second context,
 null-read and kernel-read faults, relaunch after fault, repeat cleanup),
-and finally enters the interactive shell. The normal shell path does
+validates and copies the ramdisk, and finally enters the interactive
+shell. Bad ramdisk magic or CRC disables the ramdisk with a clear
+message and still reaches the shell. The normal shell path does
 not write the QEMU isa-debug-exit success code; early boot failures still
 report `SMOKE:FAIL` and exit the emulator for fast harness failure.
 
-## Interactive shell (P1d retained, version P2f)
+## Interactive shell (P1d retained, version P3a)
 
 After boot diagnostics, the kernel prints `shell: ready` and the prompt
 `tanux> ` on VGA and on COM1 when available. Input is interrupt-driven PS/2; idle waits
@@ -123,8 +136,14 @@ shell command that exits QEMU.
 | `clear` | Clears the VGA text screen; serial gets a newline then a new prompt |
 | `mem` | Reports E820/map availability, `pmm_free_count()`, and paging status |
 | `uptime` | Reports PIT ticks at 100 Hz; counter is `uint32_t` and wraps |
-| `version` | Prints `TanuX PC P2f` |
+| `version` | Prints `TanuX PC P3a` |
+| `ls` | Lists ramdisk names and sizes when the ramdisk is valid |
+| `cat NAME` | Prints at most 1024 bytes of a ramdisk file |
 | unknown | Prints `unknown command` |
+
+`help` still prints `commands: help echo clear mem uptime version` so
+retained shell tests keep their transcript. `ls` and `cat` are extra
+builtins.
 
 Editing: printable ASCII is echoed; Backspace deletes one buffered
 character; Enter submits. The line buffer is 72 bytes; overflow prints
@@ -145,9 +164,10 @@ make -C x86 test
 `make -C x86 test` runs the 32 MiB shell smoke test, a 16/32/64 MiB
 memory/paging comparison, the focused user-probe continuity check, the
 returning-path (`userreturn`) check, the disposable user-context
-(`userctx`) check, the user-identity (`userident`) check, and the
-user-descriptor (`userfd`) check. Coordinator measurement is required
-before RESULTS.md may record P2c, P2d, P2e or P2f PASS.
+(`userctx`) check, the user-identity (`userident`) check, the
+user-descriptor (`userfd`) check, and the ramdisk (`ramdisk-test`)
+check. Coordinator measurement is required before RESULTS.md may record
+P2c, P2d, P2e, P2f or P3a PASS.
 
 Interactive QEMU, when a display is wanted:
 
@@ -194,8 +214,12 @@ and matching post-selftest free-page lines (no leak).
   255 is internal only, QEMU is not ThinkPad validation.
 - P2f kernel-internal console descriptors are source-complete; coordinator
   QEMU qualification pending. Limitations: one user identity, console
-  descriptors only, no files, no waitpid from user, no blocking stdin,
+  descriptors only, no waitpid from user, no blocking stdin,
   QEMU is not ThinkPad validation.
+- P3a read-only ramdisk is source-complete; coordinator QEMU
+  qualification pending. See [RAMDISK.md](RAMDISK.md). Limitations:
+  packed read-only files, no public syscall ABI, no program loader,
+  G-Shell is not launched, QEMU is not ThinkPad validation.
 - Physical ThinkPad validation remains an owner-only removable-media test.
 - No physical floppy, hard disk, or ThinkPad write is performed here.
 - P1c collects E820 in stage2 and offers a checked allocator for usable
@@ -203,7 +227,9 @@ and matching post-selftest free-page lines (no leak).
 - P2b/P2c/P2d/P2e/P2f add descriptors/TSS, one ring-3 diagnostic, one
   disposable user context, one kernel-internal identity, and console
   descriptors only — not a process table, scheduling, a general syscall
-  ABI, an app loader, a filesystem, or disk access.
+  ABI, or an app loader.
+- P3a adds a read-only ramdisk loaded by stage2. It is not GBUFS, not a
+  writable filesystem, and not a hard-disk driver.
 - The ThinkPad 380ED remains the physical target. Per owner direction,
   wait until an interactive keyboard-driven shell works from the 1.44 MB
   floppy image in QEMU before the first hardware boot. Use removable floppy

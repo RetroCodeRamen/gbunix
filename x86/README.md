@@ -1,6 +1,6 @@
 # TanuX PC — native i386 development
 
-Development worktree: v11-auto-x86-roadmap-4 (P2f kernel-internal console descriptors on the P2e foundation).
+Development worktree: v11-auto-x86-roadmap-5 (P3a read-only ramdisk on the P2f foundation).
 Base qualified P2b commit: a6b2504. Qualified P2a reference: 681153e.
 Qualified P1d reference: 539ebcc.
 Initial qualified GBC reference: c5c32b9. The GBC ABI extension is in a
@@ -10,7 +10,7 @@ and docs/ABI.md.
 TanuX is the shared project identity; this tree is the native 32-bit PC edition. Historical GB/UNIX identifiers are preserved.
 The floppy image path stays `x86/build/gbunix.img` for this checkpoint.
 
-## Implementation slice: P0/P1/P2a/P2b/P2c/P2d/P2e/P2f
+## Implementation slice: P0/P1/P2a/P2b/P2c/P2d/P2e/P2f/P3a
 
 Build a native 32-bit BIOS-bootable PC foundation, initially for QEMU i386,
 with the IBM ThinkPad 380ED as the eventual physical target. Use freestanding
@@ -67,6 +67,16 @@ Acceptance:
   zombie; fresh table after collect; focused QEMU `userfd` regression;
   shell continuity. No public ABI, filesystem, files, waitpid from user,
   blocking stdin, scheduler, or loader. Pending coordinator qualification.
+- P3a: raise the kernel load window to at most 160 sectors through stage2
+  (stage2 at most 8 sectors); pack `x86/rootfs/` into a documented
+  read-only ramdisk at a fixed LBA after the kernel; stage2 INT 13h load
+  into conventional memory (at most 256 KiB); kernel magic/CRC validation,
+  copy above 1 MiB into PMM-owned pages, and disable with a clear message
+  on bad magic or CRC while still reaching the shell; kernel builtins
+  `ls` and `cat`; ship `README.TXT` and `motd.txt`; focused QEMU
+  `ramdisk.sh` for listing, cat, CRC reject, and free-page accounting.
+  `version` reports `TanuX PC P3a`. No public syscall ABI, i386 loader,
+  or G-Shell launch in this slice. Pending coordinator qualification.
 - Clear architecture and boot documentation, including how to reproduce.
 - Prefer existing toolchain and 32-bit legacy BIOS hardware; no UEFI dependency.
 - No writes to physical disks; image files only.
@@ -84,11 +94,11 @@ compatibility; do not pretend SM83 binaries run natively on i386.
 ## Current tree
 
 P0 audit: [docs/P0-PORTABILITY.md](docs/P0-PORTABILITY.md).
-P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f boot and architecture: [docs/BOOT.md](docs/BOOT.md),
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a boot and architecture: [docs/BOOT.md](docs/BOOT.md),
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/RAMDISK.md](docs/RAMDISK.md).
 Measured checkpoint results: [docs/RESULTS.md](docs/RESULTS.md).
-P1c, P1d, P2a and P2b clean build and QEMU tests passed. P2c, P2d, P2e
-and P2f source are in this worktree and await coordinator qualification.
+P1c, P1d, P2a and P2b clean build and QEMU tests passed. P2c, P2d, P2e,
+P2f and P3a source are in this worktree and await coordinator qualification.
 Physical hardware remains pending.
 
 Build and smoke-test from this worktree root:
@@ -98,7 +108,7 @@ make -C x86
 make -C x86 test
 ```
 
-Focused P2b/P2c/P2d/P2e/P2f probe, context, identity, descriptors + shell continuity:
+Focused P2b/P2c/P2d/P2e/P2f/P3a probe, context, identity, descriptors, ramdisk + shell continuity:
 
 ```sh
 make -C x86 userprobe
@@ -106,6 +116,7 @@ make -C x86 userreturn
 make -C x86 userctx
 make -C x86 userident
 make -C x86 userfd
+make -C x86 ramdisk-test
 ```
 
 The image is `x86/build/gbunix.img`. The build uses installed `as`/`ld`/

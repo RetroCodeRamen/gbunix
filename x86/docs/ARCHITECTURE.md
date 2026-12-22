@@ -1,4 +1,4 @@
-# TanuX PC architecture — P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f foundation
+# TanuX PC architecture — P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a foundation
 
 Native 32-bit i386 kernel, independently BIOS-bootable, implemented in
 freestanding C and x86 assembly. This layer is deliberately independent of
@@ -17,9 +17,11 @@ PID 2, parent 1, session generation, ready/running/exited/faulted state,
 and collect of unreaped status after pages are freed. P2f adds a bounded
 4-slot console descriptor table owned by that identity generation:
 stdin/stdout/stderr plus one closed slot, closed on exit or fault before
-the identity becomes a zombie.
-Measured P1d/P2a/P2b results are in RESULTS.md; P2c, P2d, P2e and P2f
-await coordinator qualification.
+the identity becomes a zombie. P3a raises the kernel load window to 160
+sectors, loads a read-only ramdisk through stage2, copies a validated
+image above 1 MiB, and adds kernel-shell `ls` and `cat`.
+Measured P1d/P2a/P2b results are in RESULTS.md; P2c, P2d, P2e, P2f and
+P3a await coordinator qualification.
 
 ## What exists now
 
@@ -44,11 +46,13 @@ await coordinator qualification.
 - One kernel-internal user identity: PID 2, generation, parent 1, collect
 - One kernel-internal 4-slot console descriptor table for that identity
 - Interactive shell with `tanux> ` prompt mirrored on VGA and COM1
+- Read-only ramdisk: stage2 INT 13h load, kernel CRC/magic validation,
+  PMM copy above 1 MiB, shell `ls` and `cat`
 - Repeatable `make -C x86` image build
 - Headless QEMU smoke test with monitor `sendkey` command injection
 - Headless QEMU 16/32/64 MiB free-page and paging-overhead comparison
-- Focused QEMU user-probe, returning-path, user-context, identity, and
-  descriptor regressions
+- Focused QEMU user-probe, returning-path, user-context, identity,
+  descriptor, and ramdisk regressions
 
 The kernel is linked as ELF32 i386 and converted to a flat binary. Host
 libc is not linked. Compiler builtins that GCC may still emit are provided
@@ -62,9 +66,11 @@ kernel linker script uses separate R-E and RW load segments.
 | Range | Use |
 |---|---|
 | `0x00005000` | Stage2 E820/INT 12h boot map block |
+| `0x00005400` | Stage2 ramdisk boot-info block |
 | `0x00007C00` | Stage1 boot sector |
-| `0x00008000` | Stage2 real-mode stub, 4 sectors |
+| `0x00008000` | Stage2 real-mode stub, at most 8 sectors |
 | `0x00010000` | Kernel text/rodata/data/BSS, IDT, queues, allocator bitmaps |
+| `0x00040000` | Conventional ramdisk load, at most 256 KiB |
 | after BSS | 16 KiB kernel stack |
 | `0x00090000` | Temporary protected-mode stack used only by the boot trampoline |
 | `0x000B8000` | VGA text buffer |
@@ -91,7 +97,8 @@ Identity-mapped, present, writable, supervisor by default (`U/S=0`):
 1. Boot memory-map page at `BOOT_MMAP_ADDR` (`0x5000`)
 2. Kernel image through stack (`_kernel_start` .. `_kernel_end`, page-rounded)
 3. VGA text page at `0xB8000`
-4. Every PMM-managed page in the 1 MiB–64 MiB window (allocator access)
+4. Conventional ramdisk window at `0x00040000` (not PMM-owned)
+5. Every PMM-managed page in the 1 MiB–64 MiB window (allocator access)
 
 Left not-present where safe:
 
@@ -132,11 +139,13 @@ EFLAGS only).
 ## Shell
 
 `shell_run` never returns. Built-ins are `help`, `echo`, `clear`, `mem`,
-`uptime`, and `version`. Output always appears on VGA and mirrors to COM1 when present. `mem`
+`uptime`, `version`, `ls`, and `cat`. Output always appears on VGA and mirrors to COM1 when present. `mem`
 reports whether the validated E820 map is available, the live free-page
 count from the allocator, and paging status (on/off, table count, overhead).
 `uptime` prints `pit_ticks()` and documents uint32 wrap at 100 Hz. `version`
-prints `TanuX PC P2f`. Line editing supports Backspace, a 72-byte buffer
+prints `TanuX PC P3a`. `help` still prints the retained
+`commands: help echo clear mem uptime version` line. `ls` prints ramdisk
+names and sizes. `cat NAME` prints at most 1024 bytes. Line editing supports Backspace, a 72-byte buffer
 (71 printable characters plus terminator) with overflow discard through Enter,
 and repeated prompts. There is no shell exit/debug-exit command on the
 normal path.
@@ -266,8 +275,29 @@ interface.
   descriptors.
 
 P2f still has one user identity and console descriptors only. There are
-no files, no waitpid from user, no blocking stdin, and no public syscall
-numbering.
+no waitpid from user, no blocking stdin, and no public syscall numbering.
+P3a adds a kernel-owned read-only ramdisk; those files are not opened
+through the P2f descriptor table.
+
+## Read-only ramdisk (P3a)
+
+Owner direction on 2026-12-22 permits a later public x86 syscall
+interface, i386 program loader, and read-only filesystem toward G-Shell.
+This slice implements the ramdisk and kernel-shell inspection only.
+
+- `x86/tools/mkramdisk.py` packs `x86/rootfs/` into a `TRD1` image with
+  magic, version, file count, and fixed 32-byte directory entries
+  (name up to 15 characters, offset, length, CRC32).
+- The image sits at LBA 169, immediately after the 160-sector kernel
+  window. Stage2 loads it with INT 13h to `0x00040000`, at most 256 KiB.
+- After paging, the kernel validates magic, version, bounds, and CRC32.
+  A bad image prints a clear `ramdisk:` message, disables the ramdisk,
+  and still reaches the shell.
+- A valid image is copied into PMM pages above 1 MiB. The kernel frees
+  only pages it allocated for that copy.
+- Format, boot-info layout, and limitations are in [RAMDISK.md](RAMDISK.md).
+
+P3a is not a public syscall ABI, not a program loader, and not G-Shell.
 
 ## Physical page allocator
 
@@ -302,11 +332,11 @@ pre-paging count minus the exact page-table overhead.
 ## Next hardware, not in this checkpoint
 
 Physical ThinkPad testing waits until the coordinator verifies the shell
-in QEMU. Later P2 work still adds real processes, a general syscall path,
-and a scalable filesystem whose logical namespace can later import GBUFS
-without inheriting cartridge geometry. P2c/P2d/P2e/P2f do not add a
-process table, scheduler, disk drivers, filesystem, or physical hardware
-changes.
+in QEMU. Later work still adds real processes, a general syscall path,
+an i386 program loader, and a scalable filesystem whose logical namespace
+can later import GBUFS without inheriting cartridge geometry. P3a adds a
+read-only ramdisk only. It does not add a process table, scheduler,
+hard-disk driver, writable filesystem, or physical hardware changes.
 
 ## Portability rule
 

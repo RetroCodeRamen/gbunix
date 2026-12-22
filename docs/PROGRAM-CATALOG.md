@@ -20,7 +20,7 @@ All 64 GBX files are provided at /usr/bin through GBUFS; writable shadows take p
 | diagpeer | Internal IPC diagnostic peer | 118 | 1 | Compact |
 | diagsram | Internal mapper diagnostic | 452 | 1 | Compact |
 | dirname | Path directory component | 1,303 | 1 | Normal |
-| desk | Panel desktop and shared input mouse | 4,389 | 1 | Group leader |
+| desk | Panel desktop and shared input mouse | 4,420 | 1 | Group leader |
 | files | Native graphical file browser and picker; confirms changed edit saves (Saved status line) | 4,340 | 1 | Group leader |
 | fileview | Native bounded file preview and action dialog (Files helper) | 2,579 | 1 | Compact |
 | fileops | Native GBUI file-management helper | 4,103 | 1 | Compact |

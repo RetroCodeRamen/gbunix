@@ -208,15 +208,72 @@ to Desk; Desk › Paint, one ink pixel, Start then B quits without writing
 SDCC-backed cases skipped). `docs/RESOURCE-REPORT.json` was not
 regenerated.
 
+## Step 5: Desk › Apps › Paint reports its outcome
+
+Branch `auto-gbc-controls` from b058c54. Userspace only: `c_sdk/sdcc/desk.c`
+changed. Paint, edit, Files, GBUI/SDK libraries, kernel, ABI, GBX/GBUFS
+formats and save layout are unchanged.
+
+- Paint was the last Apps launcher without feedback. Like edit, it exits
+  0 after both a save (Start then A) and a quit (Start then B), and 2 when
+  it refuses a malformed or unreadable file. Desk now launches it as
+  `/usr/bin/paint /home/paint.gfx` (the default path, passed explicitly;
+  paint.c accepts absolute paths up to 37 bytes, so its behaviour is
+  unchanged) and fingerprints `args[action]` before and after the launch,
+  with the same bounded reader as Notes and Files (at most 255 bytes;
+  paint.gfx is 68).
+- Row 17 after Paint: **Picture saved** (palette 1) for status 0 with a
+  changed fingerprint, **Picture not saved** (palette 5) for any nonzero
+  status, nothing otherwise (quit, a save of the same bytes, or a failed
+  save that the user then quits). Notes messages and behaviour are
+  unchanged. **Launch failed** for a failed spawn and for nonzero status
+  from Tasks and Places is unchanged.
+- The four messages are one table indexed by action (`[action]` not
+  saved, `[2+action]` saved); `fingerprint()` takes the path. No new
+  branch per app.
+
+**Size (memory inventory, linked areas).** Desk code 3,948 → 3,975 bytes,
+BSS 63 → 66, linked high water 4,011 → 4,041, so **55 bytes** of the
+4,096-byte arena remain (85 before). GBX 4,389 → 4,420, 207 relocations.
+The new report is [memory-desk5-0.7.4.json](benchmarks/memory-desk5-0.7.4.json);
+controls is now a baseline. Comparing the per-executable sha256 values,
+only `desk` differs from controls; the memory inventory reported
+`committed match` and `manifest match` both true.
+
+**Evidence actually run in this step:** factory rebuild, `build.py`,
+memory inventory, `verify_reference` (PASS) and `test_memory_inventory`
+(33 ran, OK, its two SDCC-backed cases skipped). Desk compaction was not
+needed.
+
+**Not run in this step** (the session could not run tests, git or other
+tools): `tests/test_desk_paint_pyboy.py` (new, both SRAM profiles,
+registered in the `gbui` and `full` profiles); its failure against the
+HEAD Desk rebuilt in a git-archive scratch copy; the regressions
+test_desk_notes_pyboy, test_desk_controls_pyboy, test_desk_edit_pyboy,
+test_files_save_pyboy and the quick and gbui tiers.
+`docs/RESOURCE-REPORT.json` was not regenerated (needs
+`tools.resource_report`; its desk and files rows are stale). The new test
+covers: (a) paint.gfx absent, one ink pixel, Start then A → Picture
+saved, pointer unmoved, a 68-byte GBP1 file with pixel (7, 7) inked;
+(b) another pixel, Start then B → no notice, file unchanged; (c) Start
+then A without changes → no notice; (d) every block allocated → Save
+failed! footer, Start then B → no notice, no file; (e) a malformed
+68-byte file → Paint exits 2, Picture not saved, file unchanged; each
+session ends with System › Exit to shell. Against the HEAD Desk it is
+expected to fail at the first Picture saved assertion.
+
 ## Remaining, in order
 
+0. **Paint outcome (step 5).** Run the new focused test on both
+   profiles, its HEAD-Desk failure check and the listed regressions;
+   regenerate `docs/RESOURCE-REPORT.json`.
 1. **Controls contract.** Rule set written and audited (step 4). Run the
    new focused test on both profiles. The editor's controls are a
    recorded exception until the owner decides whether it follows GBUI.
 2. **Save feedback in Files.** Implemented in source (step 3 above).
    Still to do: build it, measure it and run the focused tests on both
    profiles.
-3. **Bank budget.** Arena tails after step 4: Files 38, Desk 85, edit
+3. **Bank budget.** Arena tails after step 5: Files 38, Desk 55, edit
    445 bytes. Further Desk or Files UI
    needs compaction or GBX6 segments.
 4. **Qualification.** Run the full suite and a clean factory rebuild once

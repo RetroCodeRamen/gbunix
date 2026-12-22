@@ -157,6 +157,13 @@ B goes up (and stops at /); preview and File tools return to Files on B
 and Close; the Unable to open notice (edit refuses a 201-byte file) is
 dismissed by its Close and by B; Files Cancel returns to Desk; Paint
 Start then B quits without saving; System > Exit to shell.
+Run tests.test_desk_paint_pyboy for Desk > Apps > Paint on both
+profiles: with paint.gfx absent, one ink pixel and Start then A make Desk
+say Picture saved (pointer unmoved) and write a 68-byte GBP1 file with
+that pixel; a changed picture quit with Start then B and an unchanged
+save each show nothing; with every block allocated the Save failed
+footer appears, Start then B quits, no notice and no file; a malformed
+68-byte paint.gfx makes Paint exit 2 and Desk say Picture not saved.
 Run existing
 tests.test_gui_pyboy for the original native browser workflows and
 independent picker. The expanded tests.test_overlay_lifecycle exercises

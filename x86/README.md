@@ -1,13 +1,14 @@
 # TanuX PC — native i386 development
 
-Development branch: x86-p1d-development. Initial qualified GBC reference:
-c5c32b9. The GBC ABI extension is in a separate worktree and must not be
-overwritten. See docs/PORTABILITY-PC-DOCK.md and docs/ABI.md.
+Development branch: x86-p2a-development. Qualified P1d reference: 539ebcc.
+Initial qualified GBC reference: c5c32b9. The GBC ABI extension is in a
+separate worktree and must not be overwritten. See docs/PORTABILITY-PC-DOCK.md
+and docs/ABI.md.
 
 TanuX is the shared project identity; this tree is the native 32-bit PC edition. Historical GB/UNIX identifiers are preserved.
 The floppy image path stays `x86/build/gbunix.img` for this checkpoint.
 
-## First implementation slice: P0/P1
+## First implementation slice: P0/P1/P2a
 
 Build a native 32-bit BIOS-bootable PC foundation, initially for QEMU i386,
 with the IBM ThinkPad 380ED as the eventual physical target. Use freestanding
@@ -25,6 +26,12 @@ Acceptance:
   fallback, and a checked physical page allocator. P1c tests passed.
 - P1d: interactive keyboard-driven shell on the 1.44 MB floppy image in
   QEMU (independent clean build and shell verification passed).
+- P2a: classic i386 paging groundwork — PMM-backed page directory/tables,
+  explicit identity-map policy (kernel, boot map, stack, VGA, managed RAM),
+  page zero unmapped where safe, no PSE/PAE or `invlpg` assumptions, CR3
+  load and CR0.PG enable, bounded page-map selftest, deterministic QEMU
+  16/32/64 MiB overhead/no-leak checks; preserve PIT/keyboard/VGA/serial/
+  shell and P1d coverage. No rings, syscalls, disk, or physical hardware.
 - Clear architecture and boot documentation, including how to reproduce.
 - Prefer existing toolchain and 32-bit legacy BIOS hardware; no UEFI dependency.
 - No writes to physical disks; image files only.
@@ -42,10 +49,10 @@ compatibility; do not pretend SM83 binaries run natively on i386.
 ## Current tree
 
 P0 audit: [docs/P0-PORTABILITY.md](docs/P0-PORTABILITY.md).
-P1/P1b/P1c/P1d boot and architecture: [docs/BOOT.md](docs/BOOT.md),
+P1/P1b/P1c/P1d/P2a boot and architecture: [docs/BOOT.md](docs/BOOT.md),
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 Measured checkpoint results: [docs/RESULTS.md](docs/RESULTS.md).
-P1c and P1d clean build and QEMU tests passed. See measured evidence in RESULTS.md.
+P1c, P1d and P2a clean build and QEMU tests passed; physical hardware remains pending.
 
 Build and smoke-test from this worktree root:
 
@@ -57,7 +64,8 @@ make -C x86 test
 The image is `x86/build/gbunix.img`. The build uses installed `as`/`ld`/
 `objcopy` and a freestanding i386 C compiler: `gcc -m32` when that works,
 otherwise already-installed `clang` targeting `i386-unknown-none-elf`.
-No packages are installed by the build.
+No packages are installed by the build. Keep the 32 MiB usable workstation
+goal; do not add new mandatory heavy dependencies.
 
 P1b passed the clean build and QEMU smoke test; see [results](docs/RESULTS.md).
 P1c also passed the clean build, allocator self-test and QEMU 16/32/64 MiB

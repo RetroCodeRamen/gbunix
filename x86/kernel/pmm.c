@@ -136,6 +136,17 @@ uint32_t pmm_managed_pages(void)
     return PMM_MAX_PAGES - PMM_FIRST_PAGE;
 }
 
+int pmm_is_managed(uint32_t page_addr)
+{
+    uint32_t index;
+
+    if (!pmm_ready)
+        return 0;
+    if (!page_index_ok(page_addr, &index))
+        return 0;
+    return bit_get(managed_bits, index);
+}
+
 void *pmm_alloc(void)
 {
     uint32_t i;

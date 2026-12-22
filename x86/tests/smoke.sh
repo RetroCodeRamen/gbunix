@@ -1,5 +1,5 @@
 #!/bin/sh
-# Deterministic headless QEMU smoke test for the TanuX P1d floppy shell.
+# Deterministic headless QEMU smoke test for the TanuX P2a floppy shell.
 # Writes only under x86/build. Does not touch physical disks or the network.
 # Terminates only the owned emulator after the serial transcript checks pass.
 set -eu
@@ -94,6 +94,13 @@ need "serial: COM1 16550A ready"
 need "mmap: e820 entries "
 need "pmm: free_pages "
 need "pmm: selftest ok"
+need "paging: identity map supervisor-only (no PSE/PAE)"
+need "paging: cr3 0x"
+need "overhead_pages "
+need "paging: free_before "
+need "free_after "
+need "paging: selftest ok"
+need "paging: CR0.PG enabled"
 need "idt: 256 protected-mode gates loaded"
 need "pic: remapped IRQ0-15 to 0x20-0x2F"
 need "irq: PIT 100 Hz and PS/2 keyboard unmasked"
@@ -104,13 +111,16 @@ need "vga-row0: TanuX PC 32-bit i386"
 need "shell: ready"
 need "tanux> "
 need "commands: help echo clear mem uptime version"
-need "hello p1d"
+need "hello p2a"
 need "mem: e820 entries "
 need "mem: map available"
 need "mem: free_pages "
 need "uptime: ticks "
 need "uint32 wrap"
-need "TanuX PC P1d"
+need "TanuX PC P2a"
+need "mem: paging on"
+need "mem: page_tables "
+need "mem: paging_overhead "
 need "unknown command"
 need "edit-ok"
 need "UCASE1"
@@ -135,7 +145,7 @@ if [ "$status" -eq 35 ]; then
     exit 1
 fi
 
-echo "PASS: TanuX P1d BIOS boot, allocator, IRQ path, interactive shell"
+echo "PASS: TanuX P2a BIOS boot, paging, allocator, IRQ path, interactive shell"
 echo "qemu_status=$status"
 echo "----- serial -----"
 cat "$SERIAL"

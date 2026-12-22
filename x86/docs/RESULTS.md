@@ -1,10 +1,33 @@
-# P0/P1/P1b/P1c/P1d checkpoint results
+# P0/P1/P1b/P1c/P1d/P2a checkpoint results
+
+## P2a status
+
+Status: **PASS** — independent clean build and QEMU tests on Kitsune,
+2026-12-21. Repeated after correcting the inline assembly condition-code
+clobber. QEMU smoke, interactive shell and VGA readback passed; measured
+free pages before/after and paging overhead:
+16 MiB 3808/3803 (5), 32 MiB 7904/7895 (9), 64 MiB 16096/16079 (17).
+Floppy image 1,474,560 bytes; kernel 15,778 bytes; SHA-256:
+`46d97f7b5b44d38f5ee91c569ff747c45f6a13e120882186268caaccf61f12db`.
+Physical validation remains pending and does not block subsequent development.
+
+Acceptance:
+
+- Classic 4 KiB i386 identity map from PMM-backed page directory/tables
+- Supervisor-only mappings; page zero unmapped; no PSE/PAE; no `invlpg`
+- CR3 load and CR0.PG enable before IDT/PIC/PIT/keyboard path
+- Serial lines: `paging: selftest ok`, `paging: CR0.PG enabled`, exact
+  `free_after + overhead_pages == free_before` with `overhead == 1 + tables`
+- Existing shell commands still work; `version` reports `TanuX PC P2a`
+- `make -C x86 test` (smoke + memory) on QEMU Pentium at 16/32/64 MiB
+- Preserve P1d coverage; 1.44 MB floppy image path unchanged
+- No rings, syscalls, disk access, or physical hardware claims
 
 ## P1d status
 
 Status: **PASS** — independent clean build and repeated QEMU shell checks
 on Kitsune, 2026-12-21. Source implemented by Cursor and reviewed, corrected
-and tested directly by the coordinator.
+and tested directly by the coordinator. Verified reference: 539ebcc.
 
 - Boot sector 512 bytes, stage2 2,048 bytes, kernel 13,506 bytes; floppy
   image 1,474,560 bytes. SHA-256:
@@ -82,9 +105,9 @@ project coordinator ran the tests after Cursor could not invoke its shell.
 
 ## Limitations already known
 
-- No physical ThinkPad 380ED boot; QEMU shell gate passed, owner test pending
-- No paging, processes, filesystem, or PC syscall ABI
+- No physical ThinkPad 380ED boot; QEMU shell and paging gates passed for P2a
+- P2a adds paging groundwork only: no processes, filesystem, or PC syscall ABI
 - No GBC jump-table duplication
 - QEMU success is not hardware validation
 - Physical hardware and further IRQ/exception stress testing remain pending
-- First physical floppy boot is now eligible; only the owner may perform it
+- First physical floppy boot is eligible from the P1d image; only the owner may perform it

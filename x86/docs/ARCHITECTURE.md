@@ -1,12 +1,13 @@
-# TanuX PC architecture — P1/P1b/P1c/P1d foundation
+# TanuX PC architecture — P1/P1b/P1c/P1d/P2a foundation
 
 Native 32-bit i386 kernel, independently BIOS-bootable, implemented in
 freestanding C and x86 assembly. This layer is deliberately independent of
 the GBC jump table, GBX loader, and cartridge memory map.
 
 P1c allocator and E820 passed clean build and QEMU tests earlier. P1d adds
-the first interactive keyboard shell; measured P1d results are recorded
-coordinator verification — see RESULTS.md.
+the first interactive keyboard shell. P2a adds classic i386 paging
+groundwork (identity map, CR3, CR0.PG) without user mode or a scheduler.
+Measured P1d and P2a results are recorded in RESULTS.md.
 
 ## What exists now
 
@@ -21,19 +22,19 @@ coordinator verification — see RESULTS.md.
 - PIT channel 0 tick counter at 100 Hz (`uint32_t`, wraps)
 - Interrupt-driven PS/2 keyboard, set-1 make codes, Shift/Caps, 32-entry queue
 - Checked physical page allocator for verified usable pages above 1 MiB
+- Classic 4 KiB i386 paging: PMM-backed page directory/tables, identity map,
+  supervisor-only, CR3 load and CR0.PG enable (no PSE/PAE, no `invlpg`)
 - Interactive shell with `tanux> ` prompt mirrored on VGA and COM1
 - Repeatable `make -C x86` image build
 - Headless QEMU smoke test with monitor `sendkey` command injection
-- Headless QEMU 16/32/64 MiB free-page comparison
+- Headless QEMU 16/32/64 MiB free-page and paging-overhead comparison
 
 The kernel is linked as ELF32 i386 and converted to a flat binary. Host
 libc is not linked. Compiler builtins that GCC may still emit are provided
 locally (`memcpy`, `memset`, `memmove`, `memcmp`, `strlen`).
 
-Linker flags now request a non-executable stack (`-z noexecstack`) and the
-kernel linker script uses separate R-E and RW load segments. Those changes
-address the earlier GNU-stack and RWX-segment warnings without enabling
-paging yet.
+Linker flags request a non-executable stack (`-z noexecstack`) and the
+kernel linker script uses separate R-E and RW load segments.
 
 ## Memory map used by this slice
 
@@ -51,7 +52,34 @@ paging yet.
 | I/O `0x40`/`0x43` | PIT |
 | I/O `0x60`/`0x64` | PS/2 keyboard |
 
-No paging is enabled. Addresses above are physical.
+Physical addresses above are unchanged. After P2a enables paging, the
+mapped ranges are identity-mapped (VA == PA). Unmapped pages fault.
+
+## P2a paging policy
+
+Paging uses only classic 80386 4 KiB pages. CR4 is untouched. PDE/PTE `PS`
+stays clear. TLB coherence uses a CR3 load at enable time; the code does
+not assume 486 `invlpg`.
+
+Page directory and page tables are allocated from the checked PMM and
+zeroed before use. Overhead is exactly `1 + page_table_count` frames and
+is reported on the serial log.
+
+Identity-mapped, present, writable, supervisor-only (`U/S=0`):
+
+1. Boot memory-map page at `BOOT_MMAP_ADDR` (`0x5000`)
+2. Kernel image through stack (`_kernel_start` .. `_kernel_end`, page-rounded)
+3. VGA text page at `0xB8000`
+4. Every PMM-managed page in the 1 MiB–64 MiB window (allocator access)
+
+Left not-present where safe:
+
+- Page frame 0 (NULL trap)
+- Other low memory not listed above (IVT/BDA, stage1/stage2, trampoline)
+
+`paging_selftest` checks CR0.PG, CR3, page-zero absence, kernel/VGA/boot/
+directory presence and identity, a post-enable alloc/write/free with no
+leak, and `free_after + overhead == free_before`.
 
 ## Interrupts
 
@@ -71,17 +99,20 @@ and increments a drop counter.
 
 `shell_run` never returns. Built-ins are `help`, `echo`, `clear`, `mem`,
 `uptime`, and `version`. Output always appears on VGA and mirrors to COM1 when present. `mem`
-reports whether the validated E820 map is available and prints the live
-free-page count from the allocator. `uptime` prints `pit_ticks()` and
-documents uint32 wrap at 100 Hz. Line editing supports Backspace, a
-72-byte buffer (71 printable characters plus terminator) with overflow discard through Enter, and repeated prompts. There is
-no shell exit/debug-exit command on the normal path.
+reports whether the validated E820 map is available, the live free-page
+count from the allocator, and paging status (on/off, table count, overhead).
+`uptime` prints `pit_ticks()` and documents uint32 wrap at 100 Hz. `version`
+prints `TanuX PC P2a`. Line editing supports Backspace, a 72-byte buffer
+(71 printable characters plus terminator) with overflow discard through Enter,
+and repeated prompts. There is no shell exit/debug-exit command on the
+normal path.
 
 ## Privilege and isolation
 
 The CPU stays in ring 0. There is no user mode, no syscall gate, and no
-process table. Those belong to later P2 work. The current GBC ABI uses a
-fixed SM83 jump table; that mechanism is not reused here.
+process table. Those belong to later P2 work. P2a only installs supervisor
+page tables. The current GBC ABI uses a fixed SM83 jump table; that
+mechanism is not reused here.
 
 ## Physical page allocator
 
@@ -110,14 +141,16 @@ reuse, exhaustion, and synthetic malformed or overlapping maps.
 
 The free-page count is deterministic for a given E820 map and reservation
 set. Different QEMU `-m` values are expected to produce different counts
-because the BIOS map changes.
+because the BIOS map changes. After P2a, the live free count is the
+pre-paging count minus the exact page-table overhead.
 
 ## Next hardware, not in this checkpoint
 
-Physical ThinkPad testing waits until the coordinator verifies this shell
-in QEMU. P2 still adds paging, ring-3 programs, descriptors, and a scalable
-filesystem whose logical namespace can later import GBUFS without
-inheriting cartridge geometry.
+Physical ThinkPad testing waits until the coordinator verifies the shell
+in QEMU. Later P2 work still adds ring-3 programs, descriptors, and a
+scalable filesystem whose logical namespace can later import GBUFS without
+inheriting cartridge geometry. P2a does not add privilege rings, syscalls,
+disk drivers, or physical hardware changes.
 
 ## Portability rule
 

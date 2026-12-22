@@ -23,4 +23,18 @@ static inline void cpu_lidt(const void *desc)
     __asm__ volatile ("lidt %0" : : "m"(*(const char (*)[6])desc));
 }
 
+static inline uint32_t cpu_read_cr0(void)
+{
+    uint32_t value;
+    __asm__ volatile ("mov %%cr0, %0" : "=r"(value));
+    return value;
+}
+
+static inline uint32_t cpu_read_cr3(void)
+{
+    uint32_t value;
+    __asm__ volatile ("mov %%cr3, %0" : "=r"(value));
+    return value;
+}
+
 #endif

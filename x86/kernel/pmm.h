@@ -10,6 +10,7 @@
 int pmm_init(void);
 uint32_t pmm_free_count(void);
 uint32_t pmm_managed_pages(void);
+int pmm_is_managed(uint32_t page_addr);
 void *pmm_alloc(void);
 int pmm_free(void *page);
 int pmm_selftest(void);

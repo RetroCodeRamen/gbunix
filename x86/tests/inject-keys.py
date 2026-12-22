@@ -104,14 +104,17 @@ def main():
         require(serial, "tanux> ", 2.0, "prompt-after-help")
 
         # echo
-        run_line(sock, "echo hello p1d")
-        require(serial, "\nhello p1d\n", 4.0, "echo")
+        run_line(sock, "echo hello p2a")
+        require(serial, "\nhello p2a\n", 4.0, "echo")
 
         # mem
         run_line(sock, "mem")
         require(serial, "mem: e820 entries ", 4.0, "mem-e820")
         require(serial, "mem: map available", 2.0, "mem-map")
         require(serial, "mem: free_pages ", 2.0, "mem-free")
+        require(serial, "mem: paging on", 2.0, "mem-paging")
+        require(serial, "mem: page_tables ", 2.0, "mem-tables")
+        require(serial, "mem: paging_overhead ", 2.0, "mem-overhead")
 
         # uptime
         run_line(sock, "uptime")
@@ -120,7 +123,7 @@ def main():
 
         # version
         run_line(sock, "version")
-        require(serial, "TanuX PC P1d", 4.0, "version")
+        require(serial, "TanuX PC P2a", 4.0, "version")
 
         # unknown
         run_line(sock, "nosuch")

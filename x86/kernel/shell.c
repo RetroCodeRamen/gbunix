@@ -1,6 +1,7 @@
 #include "cpu.h"
 #include "kbd.h"
 #include "mmap.h"
+#include "paging.h"
 #include "pit.h"
 #include "pmm.h"
 #include "serial.h"
@@ -11,7 +12,7 @@
 
 #define SHELL_PROMPT "tanux> "
 #define SHELL_LINE_MAX 72u
-#define SHELL_VERSION "TanuX PC P1d"
+#define SHELL_VERSION "TanuX PC P2a"
 
 static void both_putc(char c)
 {
@@ -109,6 +110,17 @@ static void cmd_mem(void)
     both_puts("mem: free_pages ");
     both_putu32(pmm_free_count());
     both_puts("\n");
+    if (paging_enabled()) {
+        both_puts("mem: paging on\n");
+        both_puts("mem: page_tables ");
+        both_putu32(paging_table_count());
+        both_puts("\n");
+        both_puts("mem: paging_overhead ");
+        both_putu32(paging_overhead_pages());
+        both_puts("\n");
+    } else {
+        both_puts("mem: paging off\n");
+    }
 }
 
 static void cmd_uptime(void)

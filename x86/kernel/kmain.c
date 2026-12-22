@@ -3,6 +3,7 @@
 #include "io.h"
 #include "kbd.h"
 #include "mmap.h"
+#include "paging.h"
 #include "pic.h"
 #include "pit.h"
 #include "pmm.h"
@@ -46,6 +47,19 @@ static void both_putu32(uint32_t value)
 {
     char buf[11];
     u32_dec(value, buf);
+    both_puts(buf);
+}
+
+static void both_put_hex32(uint32_t value)
+{
+    static const char hex[] = "0123456789abcdef";
+    char buf[9];
+    int i;
+
+    for (i = 7; i >= 0; i--) {
+        buf[7 - i] = hex[(value >> (i * 4)) & 0xFu];
+    }
+    buf[8] = 0;
     both_puts(buf);
 }
 
@@ -117,6 +131,29 @@ void kernel_main(void)
     if (pmm_selftest() != 0)
         boot_fail("pmm-selftest");
     both_puts("pmm: selftest ok\n");
+    both_puts("pmm: free_pages ");
+    both_putu32(pmm_free_count());
+    both_puts("\n");
+
+    both_puts("paging: identity map supervisor-only (no PSE/PAE)\n");
+    if (paging_init() != 0)
+        boot_fail("paging");
+    both_puts("paging: cr3 0x");
+    both_put_hex32(paging_cr3());
+    both_puts(" tables ");
+    both_putu32(paging_table_count());
+    both_puts(" overhead_pages ");
+    both_putu32(paging_overhead_pages());
+    both_puts("\n");
+    both_puts("paging: free_before ");
+    both_putu32(paging_free_before());
+    both_puts(" free_after ");
+    both_putu32(paging_free_after());
+    both_puts("\n");
+    if (paging_selftest() != 0)
+        boot_fail("paging-selftest");
+    both_puts("paging: selftest ok\n");
+    both_puts("paging: CR0.PG enabled\n");
     both_puts("pmm: free_pages ");
     both_putu32(pmm_free_count());
     both_puts("\n");

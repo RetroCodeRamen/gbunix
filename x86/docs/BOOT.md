@@ -1,10 +1,11 @@
 # TanuX PC boot path
 
-This is the P1/P1b/P1c/P1d BIOS boot sequence used by the current `x86/`
+This is the P1/P1b/P1c/P1d/P2a BIOS boot sequence used by the current `x86/`
 image. It is a QEMU i386 floppy image. It is not a UEFI loader and it is
 not a claim that the IBM ThinkPad 380ED has been booted.
 
-P1c allocator/E820 and P1d interactive-shell verification passed; see RESULTS.md.
+P1c allocator/E820 and P1d interactive-shell verification passed; see
+RESULTS.md. P2a paging acceptance passed in QEMU.
 
 ## Image layout
 
@@ -87,13 +88,15 @@ and keyboard driver are ready. BSS clear does not touch the boot map at
 `0x00005000`.
 
 `kernel_main` copies and re-validates that map, initializes the physical
-page allocator, runs confined allocator self-tests, then continues the
-P1b IDT/PIC/PIT/keyboard/breakpoint path. After those diagnostics, P1d
-enters the interactive shell. The normal shell path does not write the
-QEMU isa-debug-exit success code; early boot failures still report
-`SMOKE:FAIL` and exit the emulator for fast harness failure.
+page allocator, runs confined allocator self-tests, then builds the P2a
+identity page tables from PMM frames, loads CR3, enables CR0.PG, and runs
+the paging self-test. It then continues the P1b IDT/PIC/PIT/keyboard/
+breakpoint path. After those diagnostics, the interactive shell runs. The
+normal shell path does not write the QEMU isa-debug-exit success code;
+early boot failures still report `SMOKE:FAIL` and exit the emulator for
+fast harness failure.
 
-## Interactive shell (P1d)
+## Interactive shell (P1d retained, version P2a)
 
 After boot diagnostics, the kernel prints `shell: ready` and the prompt
 `tanux> ` on VGA and on COM1 when available. Input is interrupt-driven PS/2; idle waits
@@ -105,9 +108,9 @@ shell command that exits QEMU.
 | `help` | Lists built-in commands |
 | `echo ...` | Prints the remainder of the line |
 | `clear` | Clears the VGA text screen; serial gets a newline then a new prompt |
-| `mem` | Reports E820/map availability and the verified `pmm_free_count()` |
+| `mem` | Reports E820/map availability, `pmm_free_count()`, and paging status |
 | `uptime` | Reports PIT ticks at 100 Hz; counter is `uint32_t` and wraps |
-| `version` | Prints `TanuX PC P1d` |
+| `version` | Prints `TanuX PC P2a` |
 | unknown | Prints `unknown command` |
 
 Editing: printable ASCII is echoed; Backspace deletes one buffered
@@ -127,7 +130,8 @@ make -C x86 test
 ```
 
 `make -C x86 test` runs the 32 MiB shell smoke test and a 16/32/64 MiB
-memory count comparison. Both passed on Kitsune.
+memory/paging comparison. Coordinator measurement is required before
+RESULTS.md may record PASS.
 
 Interactive QEMU, when a display is wanted:
 
@@ -142,23 +146,27 @@ The smoke test is headless: `-display none`, serial captured to
 socket, waits until the kernel prints `shell: ready` and `tanux> `, then
 injects commands (including Backspace, Shift, Caps Lock and overflow recovery) through
 `sendkey`. Success requires the deterministic serial transcript: E820
-entry count, allocator free-page count, `pmm: selftest ok`, PIT ticks, a
-handled breakpoint, VGA row-0 readback, shell command outputs, and
-repeated prompts. VGA text-memory readback verifies clear/help/prompt. The harness then terminates only the owned emulator.
-There is no normal-shell debug-exit command.
+entry count, allocator free-page count, `pmm: selftest ok`, paging
+self-test and CR0.PG, PIT ticks, a handled breakpoint, VGA row-0 readback,
+shell command outputs (including `mem` paging lines), and repeated prompts.
+VGA text-memory readback verifies clear/help/prompt. The harness then
+terminates only the owned emulator. There is no normal-shell debug-exit
+command.
 
 The memory test boots the same image at `-m 16`, `-m 32`, and `-m 64`,
-waits for the allocator lines, and requires three distinct free-page
-counts that increase with RAM size.
+waits for allocator and paging lines, requires distinct increasing
+pre-paging free-page counts, exact `free_after + overhead == free_before`
+with `overhead == 1 + tables`, increasing table/overhead counts with RAM,
+and matching post-selftest free-page lines (no leak).
 
 ## Limits
 
-- QEMU shell qualification passed; physical ThinkPad validation remains
-  an owner-only removable-media test.
+- QEMU shell and paging qualification passed for P2a.
+- Physical ThinkPad validation remains an owner-only removable-media test.
 - No physical floppy, hard disk, or ThinkPad write is performed here.
 - P1c collects E820 in stage2 and offers a checked allocator for usable
   pages above 1 MiB, capped at 64 MiB. See [ARCHITECTURE.md](ARCHITECTURE.md).
-- Paging is still later P1/P2 work.
+- P2a enables classic paging only; no ring-3, syscalls, or disk access.
 - The ThinkPad 380ED remains the physical target. Per owner direction,
   wait until an interactive keyboard-driven shell works from the 1.44 MB
   floppy image in QEMU before the first hardware boot. Use removable floppy

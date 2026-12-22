@@ -1,6 +1,6 @@
 # TanuX PC boot path
 
-This is the P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f BIOS boot sequence used by the current
+This is the P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g BIOS boot sequence used by the current
 `x86/` image. It is a QEMU i386 floppy image. It is not a UEFI loader and
 it is not a claim that the IBM ThinkPad 380ED has been booted.
 
@@ -20,14 +20,41 @@ coordinator qualification.
 | LBA 1–8 | Bounded real-mode stage2, loaded at physical `0x00008000` |
 | LBA 9–168 | Flat 32-bit kernel load window, loaded at physical `0x00010000` |
 | LBA 169 | Read-only ramdisk, loaded by stage2 at physical `0x00040000` |
+| LBA 700–707 | Real-mode TanuX splash stage, loaded by stage2 at physical `0x00006000` |
+| LBA 708–755 | Splash palette and RLE artwork, at most 24 KiB, loaded at `0x00010000` |
 
 The image file is a 1.44 MiB raw floppy (`512 * 2880` bytes) built only
 under `x86/build/`. The path remains `x86/build/gbunix.img`. Stage1 stays
 exactly 512 bytes. Stage2 is capped at 8 sectors (4 KiB). The kernel load
-window is 160 sectors (80 KiB). The Makefile rejects a stage1 that is
-not 512 bytes, a stage2 larger than 8 sectors, a kernel binary larger
-than 160 sectors, and a ramdisk larger than 256 KiB. It also checks that
-the image contains those payloads at the LBA offsets above.
+window is 160 sectors (80 KiB). The splash stage is capped at 8 sectors.
+The splash payload is capped at 24 KiB and placed at LBA 700 so the
+kernel window and ramdisk LBAs stay unchanged. The ramdisk is at most
+256 KiB, so even a maximum ramdisk ends at LBA 680 and does not overlap
+the splash. The Makefile rejects a stage1 that is not 512 bytes, a
+stage2 larger than 8 sectors, a kernel binary larger than 160 sectors, a
+ramdisk larger than 256 KiB, splash code larger than 8 sectors, and
+splash data larger than 24 KiB. It also checks that the image contains
+those payloads at the LBA offsets above.
+
+`x86/tools/mksplash.py` converts `x86/assets/tanux-logo.png` (the
+committed source artwork) into the indexed splash payload. The PNG is
+not replaced by a generated image. The converter keys the black logo
+field to cream `F4ECD4`, scales the leaf-and-wordmark onto a 320×200
+cream canvas, draws `PRESS ANY KEY` beneath it, quantizes to the splash
+palette, and packs simple count/color RLE.
+
+Splash payload, little-endian:
+
+| Offset | Field |
+|---|---|
+| 0 | magic `TXS1` (`0x31535854`) |
+| 4 | palette entry count |
+| 6 | width, 320 |
+| 8 | height, 200 |
+| 10 | reserved |
+| 12 | RLE byte count |
+| 16 | palette, 3 bytes RGB per entry |
+| then | RLE pairs `(count, color)`, count 1–255, terminated by count 0 |
 
 These ranges do not overlap:
 
@@ -36,9 +63,10 @@ These ranges do not overlap:
 | `0x00000500` | Boot drive byte left by stage1 for stage2 |
 | `0x00005000`–`0x0000531F` | Stage2 boot memory-map block |
 | `0x00005400`–`0x00005413` | Stage2 ramdisk boot-info block |
+| `0x00006000`–`0x00006FFF` | Splash stage, at most 8 sectors |
 | `0x00007C00`–`0x00007DFF` | Stage1 boot sector; real-mode stack grows down from `0x7C00` |
 | `0x00008000`–`0x00008FFF` | Stage2, at most 8 sectors |
-| `0x00010000`–`0x00023FFF` | Kernel load window, 80 KiB |
+| `0x00010000`–`0x00023FFF` | Splash payload during the splash; later kernel load window, 80 KiB |
 | `0x00040000`–`0x0007FFFF` | Ramdisk conventional load, at most 256 KiB |
 | `0x00090000` | Temporary protected-mode stack used only by the stage2 trampoline |
 
@@ -57,11 +85,44 @@ drive in `DL`. The boot sector:
 The floppy CHS conversion, FAT12 BPB, and greeting are unchanged from P1
 except that kernel and ramdisk loads moved into stage2.
 
+## Real-mode splash (P3g)
+
+Owner direction on 2026-12-22 asks the PC build to show the TanuX boot
+splash with press any key, matching the Game Boy splash, before kernel
+diagnostics and before G-Shell. The Game Boy splash sources are not
+edited.
+
+Stage1 still loads only stage2 and still prints `TanuX PC boot` in the
+BIOS text mode. Stage2 then loads the splash stage from LBA 700 and the
+RLE payload from LBA 708, and far-calls the splash while the CPU is
+still in real mode:
+
+1. Sets VGA mode 13h (320×200, 256 colors) with INT 10h.
+2. Programs the DAC through INT 10h AX=`1012h` from the packed palette:
+   cream `F4ECD4`, copper `AD673B`, forest `23463A`, deep green `12261F`,
+   plus intermediate shades.
+3. Decodes the RLE artwork into the mode 13h framebuffer at `0xA0000`.
+4. Prints `TanuX splash: waiting for key` on COM1 when the UART is present,
+   after the frame is on screen and the wait loop is about to start.
+5. Waits with INT 16h AH=`01h`/`00h` or a received COM1 byte, so a
+   keyboard, a serial console, or a headless QEMU harness can continue.
+6. Restores VGA text mode 03h with INT 10h, prints
+   `TanuX splash: continue` on COM1, and far-returns to stage2.
+
+The splash key or serial byte is consumed by the splash. Stage2 then
+continues the retained E820, kernel, ramdisk, A20, and protected-mode
+path. The splash payload at `0x00010000` is overwritten when the kernel
+window is loaded.
+
+ThinkPad 380ED VGA mode 13h is expected to work on that machine's
+standard VGA, but it is not yet physically validated. QEMU success is
+not ThinkPad validation.
+
 ## Real-mode stage2 and E820
 
 Stage2 is required because a validated INT 15h E820 walk does not fit in
 the remaining 512-byte stage1. P3a also uses stage2 to load the larger
-kernel window and the ramdisk. Stage2:
+kernel window and the ramdisk. After the splash returns, stage2:
 
 1. Clears and fills a boot memory-map block at `0x00005000`.
 2. Walks INT 15h EAX=`0xE820` with EDX=`SMAP`, ECX=24, ES:DI pointing at
@@ -174,7 +235,10 @@ returning-path (`userreturn`) check, the disposable user-context
 user-descriptor (`userfd`) check, the ramdisk (`ramdisk-test`)
 check, the public syscall (`syscall-test`) check, the i386 loader
 (`loader-test`) check, the i386 SDK app (`sdkapps-test`) check, the
-spawn/wait (`spawn-test`) check, and the G-Shell (`gsh-test`) check.
+spawn/wait (`spawn-test`) check, the G-Shell (`gsh-test`) check, and
+the splash (`splash-test`) check. Existing harnesses send one QEMU
+`sendkey` after `TanuX splash: waiting for key` so headless tests can
+leave the splash; their retained assertions are unchanged.
 Coordinator measurement is required before
 RESULTS.md may record P2c, P2d, P2e, P2f, P3a, P3b, P3c, P3d, P3e or
 P3f PASS.
@@ -251,6 +315,10 @@ and matching post-selftest free-page lines (no leak).
   pending. See [GSH.md](GSH.md). Limitations: read-only ramdisk, no
   GBC tile console, wait-driven children, QEMU is not ThinkPad
   validation.
+- P3g TanuX boot splash is source-complete; coordinator QEMU
+  qualification pending. Limitations: real-mode VGA mode 13h only,
+  no timeout, ThinkPad 380ED mode 13h is expected to work and is not
+  yet physically validated, QEMU is not ThinkPad validation.
 - Physical ThinkPad validation remains an owner-only removable-media test.
 - No physical floppy, hard disk, or ThinkPad write is performed here.
 - P1c collects E820 in stage2 and offers a checked allocator for usable

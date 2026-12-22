@@ -1,17 +1,19 @@
 /* TanuX PC P1c/P3a real-mode stage2, loaded at 0x8000.
  * Bounded 8-sector window. Loads the 160-sector kernel window at
  * 0x00010000 and the read-only ramdisk at 0x00040000 with INT 13h,
- * collects a validated INT 15h E820 map into 0x00005000, falls back to
- * INT 12h conventional size on failure, then enables A20 and enters
- * 32-bit protected mode at 0x00010000.
+ * then, after the real-mode TanuX splash, collects a validated INT 15h
+ * E820 map into 0x00005000, falls back to INT 12h conventional size on
+ * failure, then enables A20 and enters 32-bit protected mode at
+ * 0x00010000.
  *
  * Memory used here, none of which overlaps:
  *   0x00000500  boot drive byte left by stage1
  *   0x00005000  boot mmap block
  *   0x00005400  ramdisk boot-info block
+ *   0x00006000  splash stage, at most 8 sectors
  *   0x00007C00  stage1 / real-mode stack top
  *   0x00008000  this stub, 8 sectors
- *   0x00010000  kernel load window, 80 KiB
+ *   0x00010000  splash payload during the splash; later kernel, 80 KiB
  *   0x00040000  ramdisk conventional load, at most 256 KiB
  */
     .code16
@@ -23,6 +25,13 @@
     .equ KERNEL_SECTORS, 160
     .equ RAMDISK_LOAD_SEG, 0x4000
     .equ RAMDISK_LBA_START, 169
+    .equ SPLASH_LOAD_SEG, 0x0600
+    .equ SPLASH_LBA_START, 700
+    .equ SPLASH_SECTORS, 8
+    .equ SPLASH_DATA_SEG, 0x1000
+    .equ SPLASH_DATA_LBA, 708
+    .equ SPLASH_DATA_SECTORS, 48
+    .equ SPLASH_ENTRY, 0x00006000
     .equ RAMDISK_MAX_BYTES, 262144
     .equ RAMDISK_MAX_SECTORS, 512
     .equ RAMDISK_MAGIC, 0x31445254
@@ -48,6 +57,8 @@ _start:
     movb    %al, boot_drive
     sti
 
+    call    load_splash
+    call    run_splash
     call    collect_mmap
     call    load_kernel
     call    load_ramdisk
@@ -146,6 +157,32 @@ e820_ok:
     movl    $0, MMAP_ADDR+12
     movl    $24, MMAP_ADDR+16
     clc
+    ret
+
+load_splash:
+    movw    $SPLASH_LOAD_SEG, load_seg
+    movw    $SPLASH_LBA_START, load_lba
+    movw    $SPLASH_SECTORS, load_count
+    call    load_sectors
+    jc      splash_disk_error
+    movw    $SPLASH_DATA_SEG, load_seg
+    movw    $SPLASH_DATA_LBA, load_lba
+    movw    $SPLASH_DATA_SECTORS, load_count
+    call    load_sectors
+    jc      splash_disk_error
+    ret
+
+splash_disk_error:
+    movw    $msg_sdisk, %si
+    call    print
+    jmp     halt16
+
+run_splash:
+    lcall   *splash_far
+    xorw    %ax, %ax
+    movw    %ax, %ds
+    movw    %ax, %es
+    sti
     ret
 
 load_kernel:
@@ -391,3 +428,8 @@ rd_status:
     .word   0
 msg_kdisk:
     .asciz  "kernel disk error\r\n"
+msg_sdisk:
+    .asciz  "splash disk error\r\n"
+splash_far:
+    .word   SPLASH_ENTRY
+    .word   0x0000

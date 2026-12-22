@@ -54,10 +54,26 @@ def sendkey(sock, key):
     time.sleep(0.08)
 
 
+def dismiss_splash(monitor, serial):
+    """Send one key so the real-mode splash can continue to the kernel."""
+    if wait_for_any(serial, ("TanuX splash: continue",), 0.2):
+        return
+    if wait_for_any(serial, ("TanuX splash: waiting for key",), 8.0) is None:
+        raise SystemExit("splash did not wait for a key")
+    sock = connect_monitor(monitor, 4.0)
+    try:
+        sendkey(sock, "spc")
+    finally:
+        sock.close()
+    if wait_for_any(serial, ("TanuX splash: continue",), 4.0) is None:
+        raise SystemExit("splash did not continue after key")
+
+
 def main():
     if len(sys.argv) != 3:
         raise SystemExit("usage: leave_gsh.py MONITOR_SOCKET SERIAL_LOG")
     monitor, serial = sys.argv[1], sys.argv[2]
+    dismiss_splash(monitor, serial)
     seen = wait_for_any(serial, ("G-Shell ready.", "shell: ready"), 22.0)
     if seen is None:
         raise SystemExit("neither G-Shell nor kernel shell became ready")

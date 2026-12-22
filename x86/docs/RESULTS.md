@@ -1,4 +1,40 @@
-# P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f checkpoint results
+# P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g checkpoint results
+
+## P3g status
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree on the P3f foundation. A real-mode splash stage shows the
+TanuX leaf-and-wordmark with `PRESS ANY KEY` before kernel diagnostics
+and before G-Shell. Continue on a key or a COM1 byte, then restore text
+mode 03h. Focused check: `make -C x86 splash-test`. `version` may
+report `TanuX PC P3g`; this tree still reports `TanuX PC P3f` so the
+retained version assertions stay unchanged. Do not record PASS, sizes,
+or SHA-256 until the coordinator runs an independent clean build and
+QEMU suite.
+
+Acceptance (for qualification):
+
+- Stage1 remains exactly 512 bytes; floppy image remains 1,474,560 bytes
+- Kernel load window and ramdisk LBAs stay unchanged
+- Splash appears first among the new boot graphics, before kernel
+  diagnostics and G-Shell
+- Serial prints `TanuX splash: waiting for key` then `TanuX splash: continue`
+- After a key, text mode returns and G-Shell or the kernel shell prompt
+  appears
+- Splash payload stays at most 24 KiB; `x86/assets/tanux-logo.png`
+  remains the committed source artwork
+- Preserve i386 BIOS floppy boot, PIT/keyboard/VGA/serial, P2c–P3f
+  behaviour, and the interactive kernel shell as fallback
+- ThinkPad 380ED VGA mode 13h is expected to work and is not yet
+  physically validated
+- QEMU success is not ThinkPad validation
+
+Limitations:
+
+- Real-mode VGA mode 13h only; no VBE desktop
+- No splash timeout; boot waits for a key or serial byte
+- Stage1 still prints the BIOS text greeting before stage2 loads the splash
+- QEMU success is not ThinkPad validation
 
 ## P3f status
 

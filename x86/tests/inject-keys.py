@@ -52,6 +52,20 @@ def sendkey(sock, key):
     time.sleep(0.08)
 
 
+def dismiss_splash(monitor, serial):
+    """Send one key so the real-mode splash can continue to the kernel."""
+    if wait_for(serial, "TanuX splash: continue", 0.2):
+        return
+    if not wait_for(serial, "TanuX splash: waiting for key", 8.0):
+        raise SystemExit("splash did not wait for a key")
+    sock = connect_monitor(monitor, 4.0)
+    try:
+        sendkey(sock, "spc")
+    finally:
+        sock.close()
+    require(serial, "TanuX splash: continue", 4.0, "splash-continue")
+
+
 def type_text(sock, text):
     for ch in text:
         if ch == " ":
@@ -267,6 +281,7 @@ def run_gsh_command(sock, serial, cmd, needles, timeout, label):
 def run_gsh_session(monitor, serial, motd_path):
     motd = open(motd_path, "r", encoding="utf-8", newline="").read()
     motd_lines = [line for line in motd.splitlines() if line]
+    dismiss_splash(monitor, serial)
     if not wait_for(serial, "gsh: boot PID 2", 18.0):
         raise SystemExit("kernel did not start G-Shell as PID 2")
     if not wait_for(serial, "G-Shell ready.", 8.0):
@@ -332,6 +347,7 @@ def main():
         run_gsh_session(monitor, serial, sys.argv[4])
         return
 
+    dismiss_splash(monitor, serial)
     leave_boot_gsh(monitor, serial)
     if not wait_for(serial, "shell: ready", 12.0):
         raise SystemExit("kernel did not reach interactive shell")

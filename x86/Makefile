@@ -45,6 +45,11 @@ KERNEL_SECTORS := 160
 KERNEL_LBA := 9
 RAMDISK_LBA := 169
 RAMDISK_MAX_BYTES := 262144
+SPLASH_LBA := 700
+SPLASH_SECTORS := 8
+SPLASH_DATA_LBA := 708
+SPLASH_DATA_SECTORS := 48
+SPLASH_DATA_MAX := 24576
 
 USER_CFLAGS := $(CC_TARGET) -march=i386 -std=gnu11 -ffreestanding -fno-pie -fno-pic \
                -fno-stack-protector -fno-asynchronous-unwind-tables -fno-unwind-tables \
@@ -64,7 +69,7 @@ CSDK_ECHO    := $(CSDK)/sdcc/echo.c
 CSDK_CAT     := $(CSDK)/sdcc/cat.c
 CSDK_GSH     := $(CSDK)/sdcc/gsh.c
 
-.PHONY: all image kernel boot stage2 ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test clean
+.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test clean
 
 all: image
 
@@ -99,6 +104,22 @@ $(BUILD)/stage2.bin: $(BUILD)/stage2.elf
 	$(OBJCOPY) -O binary $< $@
 	@python3 -c "import pathlib; n=pathlib.Path('$@').stat().st_size; assert 0<n<=$(STAGE2_SECTORS)*512, f'stage2 {n} exceeds $(STAGE2_SECTORS)-sector window'"
 	@python3 -c "import pathlib; p=pathlib.Path('$@'); b=p.read_bytes(); p.write_bytes(b + bytes($(STAGE2_SECTORS)*512 - len(b)))"
+
+$(BUILD)/splash.o: $(ROOT)/boot/splash.S | $(BUILD)
+	$(AS) $(ASFLAGS) -o $@ $<
+
+$(BUILD)/splash.elf: $(BUILD)/splash.o $(ROOT)/boot/splash.ld
+	$(LD) $(LDFLAGS) -T $(ROOT)/boot/splash.ld -o $@ $<
+
+$(BUILD)/splash.bin: $(BUILD)/splash.elf
+	$(OBJCOPY) -O binary $< $@
+	@python3 -c "import pathlib; n=pathlib.Path('$@').stat().st_size; assert 0<n<=$(SPLASH_SECTORS)*512, f'splash {n} exceeds $(SPLASH_SECTORS)-sector window'"
+	@python3 -c "import pathlib; p=pathlib.Path('$@'); b=p.read_bytes(); p.write_bytes(b + bytes($(SPLASH_SECTORS)*512 - len(b)))"
+
+$(BUILD)/splash.dat: $(ROOT)/tools/mksplash.py $(ROOT)/assets/tanux-logo.png | $(BUILD)
+	python3 $(ROOT)/tools/mksplash.py --logo $(ROOT)/assets/tanux-logo.png --out $@
+	@python3 -c "import pathlib; n=pathlib.Path('$@').stat().st_size; assert 0<n<=$(SPLASH_DATA_MAX), f'splash data {n} exceeds $(SPLASH_DATA_MAX) bytes'; assert n%512==0, 'splash data is not sector-aligned'; assert n<=$(SPLASH_DATA_SECTORS)*512, 'splash data exceeds reserved LBA window'"
+	@python3 -c "import pathlib; p=pathlib.Path('$@'); b=p.read_bytes(); p.write_bytes(b + bytes($(SPLASH_DATA_SECTORS)*512 - len(b)))"
 
 $(BUILD)/entry.o: $(ROOT)/kernel/entry.S | $(BUILD)
 	$(AS) $(ASFLAGS) -o $@ $<
@@ -308,17 +329,20 @@ $(BUILD)/ramdisk.img: $(ROOT)/tools/mkramdisk.py $(ROOT)/tools/packgbx.py \
 	python3 $(ROOT)/tools/mkramdisk.py --rootfs $(BUILD)/rootfs --out $@
 	@python3 -c "import pathlib; n=pathlib.Path('$@').stat().st_size; assert 0<n<=$(RAMDISK_MAX_BYTES), f'ramdisk {n} exceeds $(RAMDISK_MAX_BYTES) bytes'; assert n%512==0, 'ramdisk is not sector-aligned'"
 
-image: check-toolchain $(BUILD)/boot.bin $(BUILD)/stage2.bin $(BUILD)/kernel.bin $(BUILD)/ramdisk.img
+image: check-toolchain $(BUILD)/boot.bin $(BUILD)/stage2.bin $(BUILD)/kernel.bin $(BUILD)/ramdisk.img $(BUILD)/splash.bin $(BUILD)/splash.dat
 	python3 -c "import pathlib; p=pathlib.Path('$(BUILD)/gbunix.img'); p.write_bytes(bytes(512*2880))"
 	dd if=$(BUILD)/boot.bin of=$(BUILD)/gbunix.img conv=notrunc status=none
 	dd if=$(BUILD)/stage2.bin of=$(BUILD)/gbunix.img seek=1 conv=notrunc status=none
 	dd if=$(BUILD)/kernel.bin of=$(BUILD)/gbunix.img seek=$(KERNEL_LBA) conv=notrunc status=none
 	dd if=$(BUILD)/ramdisk.img of=$(BUILD)/gbunix.img seek=$(RAMDISK_LBA) conv=notrunc status=none
-	@python3 -c "import pathlib; p=pathlib.Path('$(BUILD)/gbunix.img'); b=p.read_bytes(); assert len(b)==512*2880; assert b[510]==0x55 and b[511]==0xAA; k=pathlib.Path('$(BUILD)/kernel.bin').read_bytes(); s=pathlib.Path('$(BUILD)/stage2.bin').read_bytes(); r=pathlib.Path('$(BUILD)/ramdisk.img').read_bytes(); assert b[512:512+len(s)]==s; assert b[$(KERNEL_LBA)*512:$(KERNEL_LBA)*512+len(k)]==k; assert b[$(RAMDISK_LBA)*512:$(RAMDISK_LBA)*512+len(r)]==r; assert $(KERNEL_LBA)==1+$(STAGE2_SECTORS); assert $(RAMDISK_LBA)==$(KERNEL_LBA)+$(KERNEL_SECTORS); assert $(STAGE2_SECTORS)<=8; assert $(KERNEL_SECTORS)<=160; assert len(s)==$(STAGE2_SECTORS)*512"
+	dd if=$(BUILD)/splash.bin of=$(BUILD)/gbunix.img seek=$(SPLASH_LBA) conv=notrunc status=none
+	dd if=$(BUILD)/splash.dat of=$(BUILD)/gbunix.img seek=$(SPLASH_DATA_LBA) conv=notrunc status=none
+	@python3 -c "import pathlib; p=pathlib.Path('$(BUILD)/gbunix.img'); b=p.read_bytes(); assert len(b)==512*2880; assert b[510]==0x55 and b[511]==0xAA; k=pathlib.Path('$(BUILD)/kernel.bin').read_bytes(); s=pathlib.Path('$(BUILD)/stage2.bin').read_bytes(); r=pathlib.Path('$(BUILD)/ramdisk.img').read_bytes(); sp=pathlib.Path('$(BUILD)/splash.bin').read_bytes(); sd=pathlib.Path('$(BUILD)/splash.dat').read_bytes(); assert b[512:512+len(s)]==s; assert b[$(KERNEL_LBA)*512:$(KERNEL_LBA)*512+len(k)]==k; assert b[$(RAMDISK_LBA)*512:$(RAMDISK_LBA)*512+len(r)]==r; assert b[$(SPLASH_LBA)*512:$(SPLASH_LBA)*512+len(sp)]==sp; assert b[$(SPLASH_DATA_LBA)*512:$(SPLASH_DATA_LBA)*512+len(sd)]==sd; assert $(KERNEL_LBA)==1+$(STAGE2_SECTORS); assert $(RAMDISK_LBA)==$(KERNEL_LBA)+$(KERNEL_SECTORS); assert $(SPLASH_DATA_LBA)==$(SPLASH_LBA)+$(SPLASH_SECTORS); assert $(STAGE2_SECTORS)<=8; assert $(KERNEL_SECTORS)<=160; assert len(s)==$(STAGE2_SECTORS)*512; assert len(sp)==$(SPLASH_SECTORS)*512; assert len(sd)==$(SPLASH_DATA_SECTORS)*512; assert $(RAMDISK_LBA)+($(RAMDISK_MAX_BYTES)//512)<=$(SPLASH_LBA)"
 	@echo "built $(BUILD)/gbunix.img"
 
 boot: $(BUILD)/boot.bin
 stage2: $(BUILD)/stage2.bin
+splash: $(BUILD)/splash.bin $(BUILD)/splash.dat
 kernel: $(BUILD)/kernel.elf $(BUILD)/kernel.bin
 ramdisk: $(BUILD)/ramdisk.img
 user: $(BUILD)/rootfs/hello $(BUILD)/rootfs/fault
@@ -363,7 +387,10 @@ spawn-test: image
 gsh-test: image
 	sh $(ROOT)/tests/gsh.sh
 
-test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test
+splash-test: image
+	sh $(ROOT)/tests/splash.sh
+
+test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test
 
 clean:
 	rm -rf $(BUILD)

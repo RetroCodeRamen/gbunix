@@ -1,4 +1,4 @@
-# TanuX PC architecture — P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f foundation
+# TanuX PC architecture — P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g foundation
 
 Native 32-bit i386 kernel, independently BIOS-bootable, implemented in
 freestanding C and x86 assembly. This layer is deliberately independent of
@@ -27,12 +27,15 @@ SDK and packs `chello`, `echo`, and `cat` for `run`. P3e replaces the
 single P2e identity with a four-slot process table and adds public
 `getpid`, `spawn`, and `wait`. P3f builds unchanged G-Shell for i386
 and runs it as PID 2, with the kernel shell retained as fallback.
+P3g shows a real-mode TanuX boot splash before kernel diagnostics.
 Measured P1d/P2a/P2b results are in RESULTS.md; P2c, P2d, P2e, P2f,
-P3a, P3b, P3c, P3d, P3e and P3f await coordinator qualification.
+P3a, P3b, P3c, P3d, P3e, P3f and P3g await coordinator qualification.
 
 ## What exists now
 
 - 16-bit BIOS boot sector and CHS floppy loader
+- Real-mode TanuX splash: VGA mode 13h, brand palette, RLE artwork,
+  press any key or COM1 byte, then restore text mode 03h
 - Bounded real-mode stage2 with INT 15h E820 collection and INT 12h fallback
 - Early flat protected-mode GDT (null, kernel code, kernel data), then P2b
   reload with user code/data and a single 386 TSS (SS0/ESP0)
@@ -74,12 +77,14 @@ kernel linker script uses separate R-E and RW load segments.
 |---|---|
 | `0x00005000` | Stage2 E820/INT 12h boot map block |
 | `0x00005400` | Stage2 ramdisk boot-info block |
+| `0x00006000` | Splash stage, at most 8 sectors |
 | `0x00007C00` | Stage1 boot sector |
 | `0x00008000` | Stage2 real-mode stub, at most 8 sectors |
-| `0x00010000` | Kernel text/rodata/data/BSS, IDT, queues, allocator bitmaps |
+| `0x00010000` | Splash payload during the splash; later kernel text/rodata/data/BSS, IDT, queues, allocator bitmaps |
 | `0x00040000` | Conventional ramdisk load, at most 256 KiB |
 | after BSS | 16 KiB C kernel stack; P3e also keeps a 4 KiB boot TSS trap stack and one 4 KiB BSS trap stack per process slot |
 | `0x00090000` | Temporary protected-mode stack used only by the boot trampoline |
+| `0x000A0000` | VGA mode 13h framebuffer during the splash only |
 | `0x000B8000` | VGA text buffer |
 | `0x3F8`–`0x3FF` | COM1 |
 | I/O `0x20`/`0x21`, `0xA0`/`0xA1` | 8259 PIC |
@@ -444,6 +449,25 @@ The free-page count is deterministic for a given E820 map and reservation
 set. Different QEMU `-m` values are expected to produce different counts
 because the BIOS map changes. After P2a, the live free count is the
 pre-paging count minus the exact page-table overhead.
+
+## TanuX boot splash (P3g)
+
+Owner direction on 2026-12-22 asks the PC build to show the TanuX boot
+splash with press any key, matching the Game Boy splash. This slice
+adds a real-mode splash stage; it does not change G-Shell, the kernel
+console, or the Game Boy splash.
+
+- Stage2 loads the splash from LBA 700 and the packed artwork from
+  LBA 708 before E820, kernel load, or protected mode.
+- The splash uses BIOS INT 10h mode 13h, the cream/copper/forest
+  palette, and the converted `x86/assets/tanux-logo.png` artwork with
+  `PRESS ANY KEY`.
+- Continue on INT 16h or a COM1 byte. Serial lines are
+  `TanuX splash: waiting for key` and `TanuX splash: continue`.
+- Mode 03h is restored before the retained kernel path.
+- ThinkPad 380ED VGA mode 13h is expected to work and is not yet
+  physically validated.
+- See [BOOT.md](BOOT.md). `version` may report `TanuX PC P3g`.
 
 ## Next hardware, not in this checkpoint
 

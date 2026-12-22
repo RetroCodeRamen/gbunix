@@ -17,6 +17,8 @@ The 1.44 MiB floppy layout is:
 | 1–8 | stage2, at most 8 sectors, loaded at `0x00008000` |
 | 9–168 | kernel load window, at most 160 sectors (80 KiB) at `0x00010000` |
 | 169 | ramdisk image, loaded by stage2 at `0x00040000` |
+| 700–707 | splash stage, after the maximum ramdisk extent |
+| 708–755 | splash artwork payload, at most 24 KiB |
 
 The ramdisk LBA is fixed after the full 160-sector kernel window, even
 when the kernel binary is smaller. `x86/tools/mkramdisk.py` packs every

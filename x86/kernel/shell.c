@@ -12,7 +12,7 @@
 
 #define SHELL_PROMPT "tanux> "
 #define SHELL_LINE_MAX 72u
-#define SHELL_VERSION "TanuX PC P2b"
+#define SHELL_VERSION "TanuX PC P2c"
 
 static void both_putc(char c)
 {

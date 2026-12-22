@@ -1,4 +1,43 @@
-# P0/P1/P1b/P1c/P1d/P2a/P2b checkpoint results
+# P0/P1/P1b/P1c/P1d/P2a/P2b/P2c checkpoint results
+
+## P2c status
+
+Status: **PENDING coordinator qualification** — source implemented in
+worktree v11-x86-p2c from qualified P2b base **a6b2504**. Adds a safe
+returning privilege-changing interrupt path for one controlled ring-3
+diagnostic while retaining the P2b terminal kernel-return path. ISR
+common path saves/restores DS/ES/FS/GS; returning service uses integer
+tokens only (no pointer args, no public syscall numbering); unknown
+diagnostic ops return explicit `USER_DIAG_ERR_UNKNOWN`; user stub proves
+ring-3 resume via a user-page counter then exits through the existing
+terminal probe. Gate remains armed-only; kernel maps stay supervisor;
+probe pages are revoked with no free-page leak. Focused checks:
+`make -C x86 userreturn` and retained `userprobe`/smoke/memory. Do not
+record PASS, sizes, or SHA-256 until the coordinator runs an independent
+clean build and QEMU suite. Not a process scheduler, app loader, or
+public ABI.
+
+Acceptance (for qualification):
+
+- Returning `int 0x30` restores user selectors, GP regs (result in EAX),
+  flags and hardware frame; actual ring-3 resume confirmed
+- Unknown diagnostic operation returns explicit error in EAX
+- Terminal `USER` magic still uses the verified P2b kernel-resume path
+- Serial lines include `user: returning service ok`, `user: unknown op error ok`,
+  `user: ring3 resume confirmed`, and
+  `user: probe ok (returning+terminal ring3 diagnostic only)`
+- `version` reports `TanuX PC P2c`
+- Preserve i386, BIOS 1.44 MB floppy, PIT/keyboard/VGA/serial, P2b tests
+
+Independent test commands (coordinator):
+
+```sh
+make -C x86 clean && make -C x86
+make -C x86 test
+# or focused:
+make -C x86 userreturn
+make -C x86 userprobe
+```
 
 ## P2b status
 
@@ -10,6 +49,7 @@ Smoke, user probe + shell continuity, VGA readback and 16/32/64 MiB
 paging overhead all passed. Free pages 3803/7895/16079; paging overhead
 5/9/17 pages; no probe leak. Kernel 18,931 bytes; floppy 1,474,560 bytes.
 SHA-256: `f83b0b6d835872ef66d718c24646addebaca7012832a25a545e7bf0ad9bd0ebc`.
+Qualified reference commit for this P2c worktree base: **a6b2504**.
 Physical ThinkPad validation remains deferred; P2b is not a general
 syscall ABI or complete process isolation.
 
@@ -147,8 +187,10 @@ project coordinator ran the tests after Cursor could not invoke its shell.
 
 - No physical ThinkPad 380ED boot; QEMU shell and paging gates passed for P2a
 - P2b adds descriptor/TSS groundwork and one controlled ring-3 diagnostic only
+- P2c adds a returning diagnostic path only; still not a general syscall ABI
 - No process table, scheduling, general syscall ABI, or application loader
 - No GBC jump-table duplication
 - QEMU success is not hardware validation
 - Physical hardware and further IRQ/exception stress testing remain pending
 - First physical floppy boot is eligible from the P1d image; only the owner may perform it
+- P2c PASS metrics are withheld until coordinator qualification

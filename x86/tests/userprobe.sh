@@ -1,5 +1,6 @@
 #!/bin/sh
-# Focused QEMU regression for TanuX P2b controlled user probe + shell continuity.
+# Focused QEMU regression for TanuX P2b/P2c controlled user probe + shell continuity.
+# Retains terminal kernel-return checks; P2c also emits returning-service lines.
 # Writes only under x86/build. Does not touch physical disks or the network.
 set -eu
 
@@ -72,8 +73,11 @@ def wait(needle, timeout):
 need_boot = (
     "gdt: user selectors 0x1B/0x23 and TSS 0x28 loaded",
     "user: entering ring 3 probe",
+    "user: returning service ok",
+    "user: unknown op error ok",
+    "user: ring3 resume confirmed",
     "user: trap returned to kernel",
-    "user: probe ok (descriptor+ring3 diagnostic only)",
+    "user: probe ok (returning+terminal ring3 diagnostic only)",
     "shell: ready",
     "tanux> ",
 )
@@ -116,8 +120,8 @@ def run_line(line):
 
 try:
     run_line("version")
-    if not wait("TanuX PC P2b", 4.0):
-        raise SystemExit("missing P2b version after user probe")
+    if not wait("TanuX PC P2c", 4.0):
+        raise SystemExit("missing P2c version after user probe")
     run_line("help")
     if not wait("commands: help echo clear mem uptime version", 4.0):
         raise SystemExit("shell continuity help failed")
@@ -152,11 +156,14 @@ need() {
 
 need "gdt: user selectors 0x1B/0x23 and TSS 0x28 loaded"
 need "user: entering ring 3 probe"
+need "user: returning service ok"
+need "user: unknown op error ok"
+need "user: ring3 resume confirmed"
 need "user: trap returned to kernel"
 need "user: frame cs=0x0000001b ss=0x00000023 magic ok"
-need "user: probe ok (descriptor+ring3 diagnostic only)"
+need "user: probe ok (returning+terminal ring3 diagnostic only)"
 need "shell: ready"
-need "TanuX PC P2b"
+need "TanuX PC P2c"
 need "commands: help echo clear mem uptime version"
 
 if grep -F -q "SMOKE:FAIL" "$SERIAL"; then
@@ -171,6 +178,6 @@ if [ "$inject_status" -ne 0 ]; then
     exit 1
 fi
 
-echo "PASS: TanuX P2b controlled user probe and shell continuity"
+echo "PASS: TanuX P2c controlled user probe (returning+terminal) and shell continuity"
 echo "----- serial -----"
 cat "$SERIAL"

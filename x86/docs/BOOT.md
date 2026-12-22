@@ -1,11 +1,13 @@
 # TanuX PC boot path
 
-This is the P1/P1b/P1c/P1d/P2a/P2b BIOS boot sequence used by the current
+This is the P1/P1b/P1c/P1d/P2a/P2b/P2c BIOS boot sequence used by the current
 `x86/` image. It is a QEMU i386 floppy image. It is not a UEFI loader and
 it is not a claim that the IBM ThinkPad 380ED has been booted.
 
-P1c allocator/E820, P1d interactive-shell, and P2a paging verification
-passed; see RESULTS.md. P2b descriptor/ring-3 diagnostic also passed.
+P1c allocator/E820, P1d interactive-shell, P2a paging, and P2b
+descriptor/ring-3 terminal diagnostic verification passed; see RESULTS.md.
+P2c returning privilege path is implemented and pending coordinator
+qualification.
 
 ## Image layout
 
@@ -92,12 +94,12 @@ page allocator, runs confined allocator self-tests, then builds the P2a
 identity page tables from PMM frames, loads CR3, enables CR0.PG, and runs
 the paging self-test. It then reloads the GDT with user descriptors and a
 TSS (P2b), continues the P1b IDT/PIC/PIT/keyboard/breakpoint path, runs
-the single controlled ring-3 user probe, and finally enters the interactive
-shell. The normal shell path does not write the QEMU isa-debug-exit success
-code; early boot failures still report `SMOKE:FAIL` and exit the emulator
-for fast harness failure.
+the controlled ring-3 user probe (P2c returning service then P2b terminal
+exit), and finally enters the interactive shell. The normal shell path does
+not write the QEMU isa-debug-exit success code; early boot failures still
+report `SMOKE:FAIL` and exit the emulator for fast harness failure.
 
-## Interactive shell (P1d retained, version P2b)
+## Interactive shell (P1d retained, version P2c)
 
 After boot diagnostics, the kernel prints `shell: ready` and the prompt
 `tanux> ` on VGA and on COM1 when available. Input is interrupt-driven PS/2; idle waits
@@ -111,7 +113,7 @@ shell command that exits QEMU.
 | `clear` | Clears the VGA text screen; serial gets a newline then a new prompt |
 | `mem` | Reports E820/map availability, `pmm_free_count()`, and paging status |
 | `uptime` | Reports PIT ticks at 100 Hz; counter is `uint32_t` and wraps |
-| `version` | Prints `TanuX PC P2b` |
+| `version` | Prints `TanuX PC P2c` |
 | unknown | Prints `unknown command` |
 
 Editing: printable ASCII is echoed; Backspace deletes one buffered
@@ -131,8 +133,9 @@ make -C x86 test
 ```
 
 `make -C x86 test` runs the 32 MiB shell smoke test, a 16/32/64 MiB
-memory/paging comparison, and the focused user-probe continuity check.
-Coordinator measurement is required before RESULTS.md may record P2b PASS.
+memory/paging comparison, the focused user-probe continuity check, and the
+returning-path (`userreturn`) check. Coordinator measurement is required
+before RESULTS.md may record P2c PASS.
 
 Interactive QEMU, when a display is wanted:
 
@@ -149,8 +152,9 @@ injects commands (including Backspace, Shift, Caps Lock and overflow recovery) t
 `sendkey`. Success requires the deterministic serial transcript: E820
 entry count, allocator free-page count, `pmm: selftest ok`, paging
 self-test and CR0.PG, GDT user/TSS install, PIT ticks, a handled breakpoint,
-controlled user-probe trap/return lines, VGA row-0 readback, shell command
-outputs (including `mem` paging lines), and repeated prompts.
+controlled user-probe returning-service and terminal-trap lines, VGA row-0
+readback, shell command outputs (including `mem` paging lines), and repeated
+prompts.
 VGA text-memory readback verifies clear/help/prompt. The harness then
 terminates only the owned emulator. There is no normal-shell debug-exit
 command.
@@ -164,11 +168,12 @@ and matching post-selftest free-page lines (no leak).
 ## Limits
 
 - QEMU shell, paging and controlled ring-3 diagnostic passed for P2b.
+- P2c returning path is source-complete; coordinator QEMU qualification pending.
 - Physical ThinkPad validation remains an owner-only removable-media test.
 - No physical floppy, hard disk, or ThinkPad write is performed here.
 - P1c collects E820 in stage2 and offers a checked allocator for usable
   pages above 1 MiB, capped at 64 MiB. See [ARCHITECTURE.md](ARCHITECTURE.md).
-- P2b adds descriptors/TSS and one ring-3 diagnostic only — not processes,
+- P2b/P2c add descriptors/TSS and one ring-3 diagnostic only — not processes,
   scheduling, a general syscall ABI, an app loader, or disk access.
 - The ThinkPad 380ED remains the physical target. Per owner direction,
   wait until an interactive keyboard-driven shell works from the 1.44 MB

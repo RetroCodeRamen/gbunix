@@ -12,9 +12,10 @@
 #define GDT_TSS_SEL   0x28u
 
 /*
- * P2b: expand the early three-entry boot GDT with ring-3 code/data and a
- * single 386 TSS that supplies SS0/ESP0 for controlled privilege returns.
- * Not a process table, scheduler, or general syscall ABI.
+ * P2b/P2c: expand the early three-entry boot GDT with ring-3 code/data and a
+ * single 386 TSS that supplies SS0/ESP0 for controlled privilege changes
+ * (returning diagnostic and terminal exit). Not a process table, scheduler,
+ * or general syscall ABI.
  */
 int gdt_init(void);
 uint32_t gdt_tss_esp0(void);

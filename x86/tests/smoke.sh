@@ -1,5 +1,5 @@
 #!/bin/sh
-# Deterministic headless QEMU smoke test for the TanuX P2b floppy shell.
+# Deterministic headless QEMU smoke test for the TanuX P2c floppy shell.
 # Writes only under x86/build. Does not touch physical disks or the network.
 # Terminates only the owned emulator after the serial transcript checks pass.
 set -eu
@@ -109,19 +109,22 @@ need "pit: ticks observed"
 need "exc: raising breakpoint"
 need "exc: breakpoint handled"
 need "user: entering ring 3 probe"
+need "user: returning service ok"
+need "user: unknown op error ok"
+need "user: ring3 resume confirmed"
 need "user: trap returned to kernel"
-need "user: probe ok (descriptor+ring3 diagnostic only)"
+need "user: probe ok (returning+terminal ring3 diagnostic only)"
 need "vga-row0: TanuX PC 32-bit i386"
 need "shell: ready"
 need "tanux> "
 need "commands: help echo clear mem uptime version"
-need "hello p2b"
+need "hello p2c"
 need "mem: e820 entries "
 need "mem: map available"
 need "mem: free_pages "
 need "uptime: ticks "
 need "uint32 wrap"
-need "TanuX PC P2b"
+need "TanuX PC P2c"
 need "mem: paging on"
 need "mem: page_tables "
 need "mem: paging_overhead "
@@ -149,7 +152,7 @@ if [ "$status" -eq 35 ]; then
     exit 1
 fi
 
-echo "PASS: TanuX P2b BIOS boot, paging, user probe, allocator, IRQ path, interactive shell"
+echo "PASS: TanuX P2c BIOS boot, paging, returning user probe, allocator, IRQ path, interactive shell"
 echo "qemu_status=$status"
 echo "----- serial -----"
 cat "$SERIAL"

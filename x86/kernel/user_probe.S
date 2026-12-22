@@ -1,4 +1,4 @@
-/* P2b controlled ring-3 entry and kernel continuation resume. */
+/* P2b/P2c controlled ring-3 entry and terminal kernel continuation resume. */
     .code32
     .section .text
 

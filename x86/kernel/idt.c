@@ -118,8 +118,10 @@ void isr_dispatch(uint32_t vector, uint32_t error)
 
     if (vector == USER_PROBE_VECTOR) {
         (void)error;
-        user_probe_on_trap(); /* returns only if not armed */
-        panic_halt("unarmed-user-probe");
+        /* 0 = returning service (iret to ring 3); terminal path does not return. */
+        if (user_probe_on_trap() != 0)
+            panic_halt("unarmed-user-probe");
+        return;
     }
 
     if (vector == 3 && allow_breakpoint) {

@@ -18,7 +18,7 @@
  *   - VGA text page at 0xB8000
  *   - every PMM-managed page (allocator access after CR0.PG)
  * Page frame 0 is left not-present when safe. No PAE, no PSE, no invlpg.
- * P2b may temporarily set U/S on isolated probe pages via paging_allow_user.
+ * P2b/P2d may temporarily set U/S on isolated user pages via paging_allow_user.
  */
 int paging_init(void);
 int paging_selftest(void);

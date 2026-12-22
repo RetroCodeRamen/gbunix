@@ -1,4 +1,4 @@
-# TanuX PC architecture — P1/P1b/P1c/P1d/P2a/P2b/P2c foundation
+# TanuX PC architecture — P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d foundation
 
 Native 32-bit i386 kernel, independently BIOS-bootable, implemented in
 freestanding C and x86 assembly. This layer is deliberately independent of
@@ -10,8 +10,10 @@ groundwork (identity map, CR3, CR0.PG). P2b adds kernel-owned user
 descriptors, a TSS with ring-0 stack, and one controlled ring-3 diagnostic
 with a terminal kernel-return path. P2c adds a safe returning
 privilege-changing interrupt path for that diagnostic, then still exits via
-the P2b terminal probe. Measured P1d/P2a/P2b results are in RESULTS.md;
-P2c awaits coordinator qualification.
+the P2b terminal probe. P2d adds one bounded disposable user context with
+validated entry/stack ranges and cleanup on explicit exit or ring-3 fault.
+Measured P1d/P2a/P2b results are in RESULTS.md; P2c and P2d await
+coordinator qualification.
 
 ## What exists now
 
@@ -30,13 +32,14 @@ P2c awaits coordinator qualification.
 - Checked physical page allocator for verified usable pages above 1 MiB
 - Classic 4 KiB i386 paging: PMM-backed page directory/tables, identity map,
   supervisor by default, CR3 load and CR0.PG enable (no PSE/PAE, no `invlpg`)
-- P2b/P2c: temporary user U/S bits on two isolated probe pages only
+- P2b/P2c/P2d: temporary user U/S bits on two isolated pages only
 - Controlled ring-3 diagnostic: returning service + terminal trap to kernel
+- One disposable user context: owned pages, range checks, exit/fault cleanup
 - Interactive shell with `tanux> ` prompt mirrored on VGA and COM1
 - Repeatable `make -C x86` image build
 - Headless QEMU smoke test with monitor `sendkey` command injection
 - Headless QEMU 16/32/64 MiB free-page and paging-overhead comparison
-- Focused QEMU user-probe and returning-path regressions
+- Focused QEMU user-probe, returning-path, and user-context regressions
 
 The kernel is linked as ELF32 i386 and converted to a flat binary. Host
 libc is not linked. Compiler builtins that GCC may still emit are provided
@@ -86,9 +89,10 @@ Left not-present where safe:
 - Page frame 0 (NULL trap)
 - Other low memory not listed above (IVT/BDA, stage1/stage2, trampoline)
 
-P2b/P2c may temporarily set `U/S=1` on exactly two isolated probe pages (and
-the covering PDE). Kernel PTEs keep `U/S=0`. User bits are revoked after
-the diagnostic.
+P2b/P2c/P2d may temporarily set `U/S=1` on exactly two isolated pages (and
+the covering PDE): first the P2c probe pair, later the P2d context pair.
+The two uses are sequential. Kernel PTEs keep `U/S=0`. User bits are
+revoked after each diagnostic or context cleanup.
 Unallocated and paging-structure frames cannot receive user permissions.
 Page frame 0 stays not-present.
 
@@ -123,12 +127,12 @@ EFLAGS only).
 reports whether the validated E820 map is available, the live free-page
 count from the allocator, and paging status (on/off, table count, overhead).
 `uptime` prints `pit_ticks()` and documents uint32 wrap at 100 Hz. `version`
-prints `TanuX PC P2c`. Line editing supports Backspace, a 72-byte buffer
+prints `TanuX PC P2d`. Line editing supports Backspace, a 72-byte buffer
 (71 printable characters plus terminator) with overflow discard through Enter,
 and repeated prompts. There is no shell exit/debug-exit command on the
 normal path.
 
-## Privilege and isolation (P2b/P2c)
+## Privilege and isolation (P2b/P2c/P2d)
 
 P2b installs kernel-owned descriptors and one tightly scoped ring-3 probe:
 
@@ -167,6 +171,30 @@ This is **not** complete process isolation, scheduling, a general syscall
 ABI, or an application loader. Vector `0x30` exists only for this
 diagnostic. The GBC SM83 jump table is not reused here.
 
+### P2d disposable user context
+
+After the P2c probe returns and frees its pages, the kernel creates one
+bounded user context:
+
+- Exactly two PMM pages are allocated and marked user-accessible: code and
+  stack. The context owns those pages until cleanup.
+- Entry EIP must lie in `[code, code+4096)`. Stack ESP must lie in
+  `(stack, stack+4096]`. Kernel, VGA, page-zero, stack-page-as-entry, and
+  other out-of-range values are rejected.
+- The kernel writes a tiny in-page stub; this is not a loader. There is no
+  executable format, relocation, or file path.
+- Ring-3 entry reuses the P2b/P2c `iret` path with IF clear. Explicit exit
+  is the existing `USER` magic on the armed `0x30` gate. That gate is still
+  not a public syscall number or ABI.
+- A ring-3 CPU exception (the demo uses a null read, `#PF`) resumes the
+  kernel instead of panicking, then cleanup revokes `U/S`, frees both
+  pages, and restores the free-page count.
+- Cleanup is idempotent. The demo repeats create/run/cleanup and requires
+  no leak. Only one context may exist at a time.
+
+P2d is still not a process table, scheduler, general syscall ABI, or
+application loader.
+
 ## Physical page allocator
 
 The allocator is intentionally simple.
@@ -202,7 +230,7 @@ pre-paging count minus the exact page-table overhead.
 Physical ThinkPad testing waits until the coordinator verifies the shell
 in QEMU. Later P2 work still adds real processes, a general syscall path,
 and a scalable filesystem whose logical namespace can later import GBUFS
-without inheriting cartridge geometry. P2c does not add a process table,
+without inheriting cartridge geometry. P2c/P2d do not add a process table,
 scheduler, disk drivers, or physical hardware changes.
 
 ## Portability rule

@@ -1,0 +1,205 @@
+#!/bin/sh
+# Focused QEMU regression for TanuX P2d bounded disposable user context.
+# Checks ownership, entry/stack reject, explicit exit, fault cleanup,
+# repeat cleanup, and shell continuity. Writes only under x86/build.
+set -eu
+
+ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+BUILD="$ROOT/build"
+IMG="$BUILD/gbunix.img"
+SERIAL="$BUILD/userctx-serial.log"
+QEMU_LOG="$BUILD/userctx-qemu.log"
+MONITOR="$BUILD/userctx.mon"
+QEMU=${QEMU:-qemu-system-i386}
+
+if [ ! -f "$IMG" ]; then
+    echo "missing image: $IMG" >&2
+    exit 1
+fi
+
+if ! command -v "$QEMU" >/dev/null 2>&1; then
+    echo "missing emulator: $QEMU" >&2
+    exit 1
+fi
+
+rm -f "$SERIAL" "$QEMU_LOG" "$MONITOR"
+
+set +e
+timeout -k 2 30 "$QEMU" \
+    -machine pc \
+    -cpu pentium \
+    -m 32 \
+    -drive file="$IMG",format=raw,if=floppy \
+    -boot a \
+    -display none \
+    -serial file:"$SERIAL" \
+    -monitor unix:"$MONITOR",server,nowait \
+    -no-reboot \
+    -no-shutdown \
+    -device isa-debug-exit,iobase=0xf4,iosize=0x04 \
+    >"$QEMU_LOG" 2>&1 &
+qpid=$!
+set -e
+
+cleanup() {
+    if [ -n "${qpid:-}" ] && kill -0 "$qpid" 2>/dev/null; then
+        kill "$qpid" 2>/dev/null || true
+        wait "$qpid" 2>/dev/null || true
+    fi
+    rm -f "$MONITOR"
+}
+trap cleanup EXIT
+
+set +e
+python3 - "$MONITOR" "$SERIAL" <<'PY'
+import socket, sys, time
+
+monitor, serial = sys.argv[1], sys.argv[2]
+
+def text():
+    try:
+        return open(serial, "r", encoding="utf-8", errors="replace").read()
+    except FileNotFoundError:
+        return ""
+
+def wait(needle, timeout):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if needle in text():
+            return True
+        time.sleep(0.05)
+    return False
+
+need_boot = (
+    "user: probe ok (returning+terminal ring3 diagnostic only)",
+    "uctx: creating bounded disposable context",
+    "uctx: memory owned",
+    "uctx: invalid entry rejected",
+    "uctx: invalid stack rejected",
+    "uctx: entry/stack validated",
+    "uctx: entering ring 3 (explicit exit)",
+    "uctx: explicit exit ok",
+    "uctx: cleanup ok",
+    "uctx: repeat cleanup ok",
+    "uctx: entering ring 3 (null read fault)",
+    "uctx: fault recovered",
+    "uctx: fault cleanup ok",
+    "uctx: repeat cycles ok",
+    "uctx: ok (bounded disposable user context only)",
+    "shell: ready",
+    "tanux> ",
+)
+for item in need_boot:
+    if not wait(item, 12.0):
+        raise SystemExit("missing before shell inject: %r" % item)
+
+deadline = time.time() + 4.0
+sock = None
+last = None
+while time.time() < deadline:
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    try:
+        s.connect(monitor)
+        s.settimeout(2.0)
+        try:
+            s.recv(4096)
+        except socket.timeout:
+            pass
+        sock = s
+        break
+    except OSError as err:
+        last = err
+        s.close()
+        time.sleep(0.05)
+if sock is None:
+    raise SystemExit("monitor not ready: %s" % last)
+
+def sendkey(key):
+    sock.sendall(("sendkey %s 30\n" % key).encode("ascii"))
+    time.sleep(0.08)
+
+def run_line(line):
+    for ch in line:
+        if ch == " ":
+            sendkey("spc")
+        else:
+            sendkey(ch)
+    sendkey("ret")
+
+try:
+    run_line("version")
+    if not wait("TanuX PC P2d", 4.0):
+        raise SystemExit("missing P2d version after user context")
+    run_line("help")
+    if not wait("commands: help echo clear mem uptime version", 4.0):
+        raise SystemExit("shell continuity help failed")
+    if not wait("tanux> ", 2.0):
+        raise SystemExit("prompt missing after help")
+    print("PASS: disposable user context + shell continuity")
+finally:
+    sock.close()
+PY
+inject_status=$?
+set -e
+
+if [ -n "${qpid:-}" ] && kill -0 "$qpid" 2>/dev/null; then
+    kill "$qpid" 2>/dev/null || true
+    wait "$qpid" 2>/dev/null || true
+fi
+qpid=""
+
+if [ ! -f "$SERIAL" ]; then
+    echo "QEMU produced no serial log" >&2
+    cat "$QEMU_LOG" >&2 || true
+    exit 1
+fi
+
+need() {
+    if ! grep -F -q "$1" "$SERIAL"; then
+        echo "serial log missing: $1" >&2
+        cat "$SERIAL" >&2
+        exit 1
+    fi
+}
+
+need "user: probe ok (returning+terminal ring3 diagnostic only)"
+need "uctx: creating bounded disposable context"
+need "uctx: memory owned"
+need "uctx: invalid entry rejected"
+need "uctx: invalid stack rejected"
+need "uctx: entry/stack validated"
+need "uctx: entering ring 3 (explicit exit)"
+need "uctx: explicit exit ok"
+need "uctx: cleanup ok"
+need "uctx: repeat cleanup ok"
+need "uctx: entering ring 3 (null read fault)"
+need "uctx: fault recovered"
+need "uctx: fault cleanup ok"
+need "uctx: repeat cycles ok"
+need "uctx: free_pages "
+need "uctx: ok (bounded disposable user context only)"
+need "shell: ready"
+need "TanuX PC P2d"
+need "commands: help echo clear mem uptime version"
+
+if grep -F -q "SMOKE:FAIL" "$SERIAL"; then
+    echo "kernel reported SMOKE:FAIL" >&2
+    cat "$SERIAL" >&2
+    exit 1
+fi
+
+if grep -F -q "uctx: free-page leak" "$SERIAL"; then
+    echo "user context leaked pages" >&2
+    cat "$SERIAL" >&2
+    exit 1
+fi
+
+if [ "$inject_status" -ne 0 ]; then
+    echo "userctx injection failed" >&2
+    cat "$SERIAL" >&2
+    exit 1
+fi
+
+echo "PASS: TanuX P2d disposable user context, ownership, exit/fault cleanup, shell continuity"
+echo "----- serial -----"
+cat "$SERIAL"

@@ -1,4 +1,54 @@
-# P0/P1/P1b/P1c/P1d/P2a/P2b/P2c checkpoint results
+# P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d checkpoint results
+
+## P2d status
+
+Status: **PENDING coordinator qualification** — source implemented in
+worktree v11-auto-x86-p2d on the P2c foundation. Adds one bounded
+disposable user context: two owned PMM pages, validated entry/stack
+ranges, lifetime from create through explicit `USER` exit or ring-3
+fault, and cleanup that revokes user bits and frees the pages. Repeat
+cleanup and a free-page leak check run before the shell. Vector `0x30`
+remains an armed diagnostic gate, not a public syscall ID. No scheduler,
+general ABI, or loader. Focused checks: `make -C x86 userctx` plus
+retained smoke/memory/userprobe/userreturn. Do not record PASS, sizes, or
+SHA-256 until the coordinator runs an independent clean build and QEMU
+suite.
+
+Acceptance (for qualification):
+
+- One context owns exactly two allocated user pages; kernel maps stay
+  supervisor; page frame 0 stays not-present
+- Out-of-range entry and stack values are rejected
+- Explicit exit returns to the kernel; a ring-3 null read is recovered as
+  a fault rather than a panic
+- Cleanup and repeat cleanup restore supervisor maps and the free-page
+  count
+- Serial lines include `uctx: memory owned`, `uctx: invalid entry rejected`,
+  `uctx: invalid stack rejected`, `uctx: explicit exit ok`,
+  `uctx: repeat cleanup ok`, `uctx: fault recovered`,
+  `uctx: fault cleanup ok`, `uctx: repeat cycles ok`, and
+  `uctx: ok (bounded disposable user context only)`
+- `version` reports `TanuX PC P2d`
+- Preserve i386, BIOS 1.44 MB floppy, 32 MiB QEMU goal, PIT/keyboard/VGA/
+  serial, P2c returning probe, and the interactive shell
+
+Limitations:
+
+- One sequential context only; not a process table or scheduler
+- Identity-mapped two-page window; no private address space
+- Kernel writes the diagnostic stub; no executable loader
+- Fault recovery discards the user context; no signals or restart
+- IF remains clear in ring 3; no user IRQ delivery
+- QEMU success is not ThinkPad validation
+
+Independent test commands (coordinator):
+
+```sh
+make -C x86 clean && make -C x86
+make -C x86 test
+# or focused:
+make -C x86 userctx
+```
 
 ## P2c status
 
@@ -189,8 +239,9 @@ project coordinator ran the tests after Cursor could not invoke its shell.
 - P2b adds descriptor/TSS groundwork and one controlled ring-3 diagnostic only
 - P2c adds a returning diagnostic path only; still not a general syscall ABI
 - No process table, scheduling, general syscall ABI, or application loader
+- P2d is one disposable two-page context with diagnostic exit/fault cleanup
 - No GBC jump-table duplication
 - QEMU success is not hardware validation
 - Physical hardware and further IRQ/exception stress testing remain pending
 - First physical floppy boot is eligible from the P1d image; only the owner may perform it
-- P2c PASS metrics are withheld until coordinator qualification
+- P2c and P2d PASS metrics are withheld until coordinator qualification

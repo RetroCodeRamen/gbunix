@@ -10,6 +10,7 @@
 #include "pmm.h"
 #include "serial.h"
 #include "shell.h"
+#include "user_ctx.h"
 #include "user_probe.h"
 #include "vga.h"
 
@@ -203,6 +204,9 @@ void kernel_main(void)
 
     if (user_probe_run() != 0 || !user_probe_ok())
         boot_fail("user-probe");
+
+    if (user_ctx_demo_run() != 0)
+        boot_fail("user-ctx");
 
     /* Normal path: interactive shell. No debug-exit success code;
      * the QEMU harness terminates the owned emulator after transcript. */

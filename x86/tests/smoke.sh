@@ -1,5 +1,5 @@
 #!/bin/sh
-# Deterministic headless QEMU smoke test for the TanuX P2d floppy shell.
+# Deterministic headless QEMU smoke test for the TanuX P2e floppy shell.
 # Writes only under x86/build. Does not touch physical disks or the network.
 # Terminates only the owned emulator after the serial transcript checks pass.
 set -eu
@@ -133,7 +133,7 @@ need "mem: map available"
 need "mem: free_pages "
 need "uptime: ticks "
 need "uint32 wrap"
-need "TanuX PC P2d"
+need "TanuX PC P2e"
 need "mem: paging on"
 need "mem: page_tables "
 need "mem: paging_overhead "
@@ -161,7 +161,7 @@ if [ "$status" -eq 35 ]; then
     exit 1
 fi
 
-echo "PASS: TanuX P2d BIOS boot, paging, returning user probe, disposable context, allocator, IRQ path, interactive shell"
+echo "PASS: TanuX P2e BIOS boot, paging, returning user probe, disposable context, allocator, IRQ path, interactive shell"
 echo "qemu_status=$status"
 echo "----- serial -----"
 cat "$SERIAL"

@@ -1,4 +1,66 @@
-# P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d checkpoint results
+# P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e checkpoint results
+
+## P2e status
+
+Status: **PENDING coordinator qualification** — source implemented in
+worktree v11-auto-x86-roadmap-3 on the P2d foundation. Adds one
+kernel-internal process identity for the existing disposable user
+context: logical PID 2, parent PID 1, session generation that never
+repeats, ready/running/exited/faulted state, exit status 0 or internal
+fault status 255, immediate page free on exit/fault, and collect only
+with matching PID+generation. Unreaped create cannot replace PID 2 or
+the generation. After collect, sequential relaunch may reuse PID 2 with
+the next generation. P2d isolation, fault, cleanup, and two-page
+ownership remain required. Vector `0x30` remains an armed diagnostic
+gate, not a public syscall ID. No process table, waitpid from user,
+scheduler, general ABI, or loader. Focused checks: `make -C x86
+userident` plus retained smoke/memory/userprobe/userreturn/userctx.
+Do not record PASS, sizes, or SHA-256 until the coordinator runs an
+independent clean build and QEMU suite.
+
+Acceptance (for qualification):
+
+- Create assigns PID 2 and a nonzero generation; parent is 1; the live
+  identity is queryable and is not a page address
+- Explicit exit frees the two user pages immediately and retains exit
+  status 0 until collect
+- Unreaped create is rejected and does not replace PID 2 or generation
+- Stale-generation collect and missing-identity collect are rejected
+- Matching collect succeeds; a later create reuses PID 2 with an
+  incremented generation
+- Recovered ring-3 fault retains internal status 255, then collect
+  succeeds; free-page count is restored
+- P2d live second create, invalid entry/stack, kernel-page isolation,
+  page-zero absence, repeat cleanup, second-context isolation,
+  kernel-read fault, and relaunch-after-fault remain required
+- Serial lines include `ident: pid 2 gen 1 parent 1`,
+  `ident: live queryable`, `ident: exit status 0 after page free`,
+  `ident: unreaped create rejected`,
+  `ident: stale generation collect rejected`, `ident: matching collect`,
+  `ident: later generation `, `ident: fault status 255 retained`,
+  `ident: fault collected`, and
+  `ident: ok (one kernel-internal user identity only)`
+- `version` reports `TanuX PC P2e`
+- Preserve i386, BIOS 1.44 MB floppy, 32 MiB QEMU goal, PIT/keyboard/VGA/
+  serial, P2c returning probe, P2d context checks, and the interactive
+  shell
+
+Limitations:
+
+- One user identity only; no process table
+- No waitpid from user; collect is kernel-internal
+- Fault status 255 is an internal diagnostic, not a public signal
+- Identity-mapped two-page window; no private address space
+- QEMU success is not ThinkPad validation
+
+Independent test commands (coordinator):
+
+```sh
+make -C x86 clean && make -C x86
+make -C x86 test
+# or focused:
+make -C x86 userident
+```
 
 ## P2d status
 
@@ -248,8 +310,9 @@ project coordinator ran the tests after Cursor could not invoke its shell.
 - P2c adds a returning diagnostic path only; still not a general syscall ABI
 - No process table, scheduling, general syscall ABI, or application loader
 - P2d is one disposable two-page context with diagnostic exit/fault cleanup
+- P2e is one kernel-internal user identity; no waitpid from user
 - No GBC jump-table duplication
 - QEMU success is not hardware validation
 - Physical hardware and further IRQ/exception stress testing remain pending
 - First physical floppy boot is eligible from the P1d image; only the owner may perform it
-- P2c and P2d PASS metrics are withheld until coordinator qualification
+- P2c, P2d and P2e PASS metrics are withheld until coordinator qualification

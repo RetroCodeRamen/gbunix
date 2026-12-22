@@ -119,7 +119,7 @@ void isr_dispatch(uint32_t vector, uint32_t error)
 
     if (vector == USER_PROBE_VECTOR) {
         (void)error;
-        /* P2d context: explicit exit only. P2c probe keeps returning+terminal. */
+        /* P2e context: explicit exit only. P2c probe keeps returning+terminal. */
         if (user_ctx_running()) {
             if (user_ctx_on_trap() != 0)
                 panic_halt("user-ctx-trap");
@@ -139,7 +139,7 @@ void isr_dispatch(uint32_t vector, uint32_t error)
 
     if (vector < 32) {
         if (user_ctx_running()) {
-            /* Ring-3 fault: recover to kernel and let the context clean up. */
+            /* Ring-3 fault: recover to kernel; pages free immediately, identity held. */
             if (user_ctx_on_fault(vector, error) != 0)
                 panic_halt(exception_name(vector));
             return;

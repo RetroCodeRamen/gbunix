@@ -34,6 +34,24 @@ extern void user_probe_resume_kernel(void);
 #define CTX_READY   1
 #define CTX_RUNNING 2
 
+/*
+ * One process record in BSS. Fields stay packed under the 64-byte budget.
+ * PID is a logical identity, not a page address. Generation is a session
+ * stamp that never repeats; 0xFFFFFFFF means the stamp space is exhausted.
+ */
+struct user_proc_rec {
+    uint16_t pid;
+    uint16_t parent;
+    uint32_t generation;
+    uint32_t next_generation;
+    int16_t exit_status;
+    uint8_t state;
+    uint8_t held;
+};
+
+_Static_assert(sizeof(struct user_proc_rec) <= 64u,
+               "process record exceeds 64 static bytes");
+
 static int ctx_state;
 static uint32_t ctx_code;
 static uint32_t ctx_stack;
@@ -42,6 +60,7 @@ static uint32_t ctx_esp;
 static int ctx_entry_ok;
 static int ctx_stack_ok;
 static volatile int ctx_result;
+static struct user_proc_rec ident;
 
 static void both_puts(const char *s)
 {
@@ -206,6 +225,49 @@ static int retired_page_ok(uint32_t old, uint32_t new_code, uint32_t new_stack)
     return 1;
 }
 
+static void ident_clear_held(void)
+{
+    ident.pid = 0;
+    ident.parent = 0;
+    ident.generation = 0;
+    ident.exit_status = -1;
+    ident.state = 0;
+    ident.held = 0;
+}
+
+static int ident_stamp_create(void)
+{
+    if (ident.next_generation == 0xFFFFFFFFu)
+        return USER_CTX_ERR;
+    ident.next_generation++;
+    ident.pid = (uint16_t)USER_IDENT_PID_USER;
+    ident.parent = (uint16_t)USER_IDENT_PID_KERNEL;
+    ident.generation = ident.next_generation;
+    ident.exit_status = -1;
+    ident.state = (uint8_t)USER_IDENT_READY;
+    ident.held = 1;
+    return USER_CTX_OK;
+}
+
+static void ident_mark_running(void)
+{
+    if (ident.held)
+        ident.state = (uint8_t)USER_IDENT_RUNNING;
+}
+
+static void ident_mark_terminal(int result)
+{
+    if (!ident.held)
+        return;
+    if (result == USER_CTX_FAULT || result == USER_CTX_ERR) {
+        ident.state = (uint8_t)USER_IDENT_FAULTED;
+        ident.exit_status = (int16_t)USER_IDENT_STATUS_FAULT;
+        return;
+    }
+    ident.state = (uint8_t)USER_IDENT_EXITED;
+    ident.exit_status = (int16_t)USER_IDENT_STATUS_OK;
+}
+
 int user_ctx_alive(void)
 {
     return ctx_state != CTX_IDLE || ctx_code != 0 || ctx_stack != 0;
@@ -226,12 +288,100 @@ uint32_t user_ctx_stack_page(void)
     return ctx_stack;
 }
 
+int user_ident_held(void)
+{
+    return ident.held != 0;
+}
+
+uint32_t user_ident_pid(void)
+{
+    return ident.held ? ident.pid : 0;
+}
+
+uint32_t user_ident_parent(void)
+{
+    return ident.held ? ident.parent : 0;
+}
+
+uint32_t user_ident_generation(void)
+{
+    return ident.held ? ident.generation : 0;
+}
+
+int user_ident_state(void)
+{
+    return ident.held ? ident.state : 0;
+}
+
+int user_ident_exit_status(void)
+{
+    return ident.held ? ident.exit_status : -1;
+}
+
+int user_ident_collect(uint32_t pid, uint32_t generation)
+{
+    if (!ident.held)
+        return USER_CTX_ERR;
+    if (pid != ident.pid || generation != ident.generation)
+        return USER_CTX_ERR;
+    if (ident.state != USER_IDENT_EXITED && ident.state != USER_IDENT_FAULTED)
+        return USER_CTX_ERR;
+    if (ctx_code != 0 || ctx_stack != 0 || ctx_state != CTX_IDLE)
+        return USER_CTX_ERR;
+    ident_clear_held();
+    return USER_CTX_OK;
+}
+
+static int release_owned_page(uint32_t *page)
+{
+    uint32_t phys = *page;
+
+    if (phys == 0)
+        return USER_CTX_OK;
+    if (paging_revoke_user(phys) != 0)
+        return USER_CTX_ERR;
+    if (pmm_free((void *)(uintptr_t)phys) != 0)
+        return USER_CTX_ERR;
+    *page = 0;
+    return USER_CTX_OK;
+}
+
+static int free_owned_pages(void)
+{
+    uint32_t code = ctx_code;
+    uint32_t stack = ctx_stack;
+    int rc = USER_CTX_OK;
+
+    cpu_cli();
+    idt_set_user_gate(USER_PROBE_VECTOR, 0);
+    isr_frame_ptr = 0;
+    ctx_state = CTX_IDLE;
+    ctx_entry = 0;
+    ctx_esp = 0;
+    ctx_entry_ok = 0;
+    ctx_stack_ok = 0;
+
+    /* Always attempt both pages so one revoke/free failure cannot leak the other. */
+    if (release_owned_page(&ctx_code) != 0)
+        rc = USER_CTX_ERR;
+    if (release_owned_page(&ctx_stack) != 0)
+        rc = USER_CTX_ERR;
+    if (ctx_code != 0 || ctx_stack != 0)
+        return USER_CTX_ERR;
+    if (code != 0 && stack != 0 && !maps_revoked_ok(code, stack))
+        return USER_CTX_ERR;
+    return rc;
+}
+
 int user_ctx_create(void)
 {
     void *code_page;
     void *stack_page;
 
-    if (user_ctx_alive())
+    /* Live context or unreaped identity: refuse without replacing PID 2. */
+    if (user_ctx_alive() || ident.held)
+        return USER_CTX_ERR;
+    if (ident.next_generation == 0xFFFFFFFFu)
         return USER_CTX_ERR;
 
     code_page = pmm_alloc();
@@ -269,6 +419,10 @@ int user_ctx_create(void)
         user_ctx_cleanup();
         return USER_CTX_ERR;
     }
+    if (ident_stamp_create() != 0) {
+        user_ctx_cleanup();
+        return USER_CTX_ERR;
+    }
     return USER_CTX_OK;
 }
 
@@ -294,47 +448,20 @@ int user_ctx_set_stack(uint32_t esp)
     return USER_CTX_OK;
 }
 
-static int release_owned_page(uint32_t *page)
-{
-    uint32_t phys = *page;
-
-    if (phys == 0)
-        return USER_CTX_OK;
-    if (paging_revoke_user(phys) != 0)
-        return USER_CTX_ERR;
-    if (pmm_free((void *)(uintptr_t)phys) != 0)
-        return USER_CTX_ERR;
-    *page = 0;
-    return USER_CTX_OK;
-}
-
 int user_ctx_cleanup(void)
 {
-    uint32_t code = ctx_code;
-    uint32_t stack = ctx_stack;
-    int rc = USER_CTX_OK;
+    int was_live;
+    int rc;
 
-    if (ctx_state == CTX_IDLE && code == 0 && stack == 0)
+    if (ctx_state == CTX_IDLE && ctx_code == 0 && ctx_stack == 0)
         return USER_CTX_OK;
 
-    cpu_cli();
-    idt_set_user_gate(USER_PROBE_VECTOR, 0);
-    isr_frame_ptr = 0;
-    ctx_state = CTX_IDLE;
-    ctx_entry = 0;
-    ctx_esp = 0;
-    ctx_entry_ok = 0;
-    ctx_stack_ok = 0;
-
-    /* Always attempt both pages so one revoke/free failure cannot leak the other. */
-    if (release_owned_page(&ctx_code) != 0)
-        rc = USER_CTX_ERR;
-    if (release_owned_page(&ctx_stack) != 0)
-        rc = USER_CTX_ERR;
-    if (ctx_code != 0 || ctx_stack != 0)
-        return USER_CTX_ERR;
-    if (code != 0 && stack != 0 && !maps_revoked_ok(code, stack))
-        return USER_CTX_ERR;
+    was_live = ident.held &&
+               (ident.state == USER_IDENT_READY ||
+                ident.state == USER_IDENT_RUNNING);
+    rc = free_owned_pages();
+    if (was_live)
+        ident_mark_terminal(USER_CTX_EXIT);
     return rc;
 }
 
@@ -389,8 +516,19 @@ int user_ctx_on_fault(uint32_t vector, uint32_t error)
     return USER_CTX_ERR;
 }
 
+static int retire_after_run(int result)
+{
+    int rc;
+
+    rc = free_owned_pages();
+    ident_mark_terminal(result);
+    return rc;
+}
+
 int user_ctx_run(void)
 {
+    int rc;
+
     if (ctx_state != CTX_READY || !ctx_entry_ok || !ctx_stack_ok)
         return USER_CTX_ERR;
     if (!owned_pages_ok())
@@ -400,14 +538,18 @@ int user_ctx_run(void)
     cpu_cli();
     idt_set_user_gate(USER_PROBE_VECTOR, 1);
     ctx_state = CTX_RUNNING;
+    ident_mark_running();
     user_probe_enter(ctx_entry, ctx_esp);
 
     cpu_cli();
     idt_set_user_gate(USER_PROBE_VECTOR, 0);
     isr_frame_ptr = 0;
     if (ctx_state == CTX_RUNNING)
-        ctx_state = CTX_READY;
-    return ctx_result;
+        ctx_result = USER_CTX_ERR;
+    rc = ctx_result;
+    if (retire_after_run(rc) != 0)
+        return USER_CTX_ERR;
+    return rc;
 }
 
 static void write_exit_stub(uint8_t *page)
@@ -464,6 +606,11 @@ static void write_kread_stub(uint8_t *page)
     page[off++] = 0xF4;
 }
 
+static int collect_held(void)
+{
+    return user_ident_collect(user_ident_pid(), user_ident_generation());
+}
+
 static int run_one(int fault)
 {
     uint8_t *code;
@@ -476,6 +623,8 @@ static int run_one(int fault)
         write_fault_stub(code);
     else
         write_exit_stub(code);
+    /* Dirty the live stack so a later sequential context can prove isolation. */
+    *(volatile uint32_t *)(uintptr_t)user_ctx_stack_page() = 0x43545831u;
 
     if (user_ctx_set_entry(user_ctx_code_page()) != 0) {
         user_ctx_cleanup();
@@ -494,6 +643,24 @@ static int run_one(int fault)
     return user_ctx_run();
 }
 
+static int live_ident_ok(uint32_t expect_gen, int expect_state)
+{
+    if (!user_ident_held())
+        return 0;
+    if (user_ident_pid() != USER_IDENT_PID_USER)
+        return 0;
+    if (user_ident_parent() != USER_IDENT_PID_KERNEL)
+        return 0;
+    if (user_ident_generation() != expect_gen)
+        return 0;
+    if (user_ident_pid() == user_ctx_code_page() ||
+        user_ident_pid() == user_ctx_stack_page())
+        return 0;
+    if (expect_state != 0 && user_ident_state() != expect_state)
+        return 0;
+    return 1;
+}
+
 int user_ctx_demo_run(void)
 {
     uint32_t free_before;
@@ -501,6 +668,9 @@ int user_ctx_demo_run(void)
     uint32_t code;
     uint32_t stack;
     uint32_t esp;
+    uint32_t gen1;
+    uint32_t gen_now;
+    uint32_t pid_now;
     unsigned i;
     int rc;
 
@@ -513,6 +683,7 @@ int user_ctx_demo_run(void)
     }
     code = user_ctx_code_page();
     stack = user_ctx_stack_page();
+    gen1 = user_ident_generation();
     both_puts("uctx: code 0x");
     both_put_hex32(code);
     both_puts(" stack 0x");
@@ -525,6 +696,20 @@ int user_ctx_demo_run(void)
     }
     both_puts("uctx: memory owned\n");
 
+    both_puts("ident: pid ");
+    both_putu32(user_ident_pid());
+    both_puts(" gen ");
+    both_putu32(gen1);
+    both_puts(" parent ");
+    both_putu32(user_ident_parent());
+    both_puts("\n");
+    if (!live_ident_ok(gen1, USER_IDENT_READY) || gen1 == 0) {
+        both_puts("ident: live query failed\n");
+        user_ctx_cleanup();
+        return USER_CTX_ERR;
+    }
+    both_puts("ident: live queryable\n");
+
     if (user_ctx_create() == 0) {
         both_puts("uctx: second create accepted\n");
         user_ctx_cleanup();
@@ -532,6 +717,11 @@ int user_ctx_demo_run(void)
     }
     if (user_ctx_code_page() != code || user_ctx_stack_page() != stack) {
         both_puts("uctx: live context overwritten\n");
+        user_ctx_cleanup();
+        return USER_CTX_ERR;
+    }
+    if (!live_ident_ok(gen1, USER_IDENT_READY)) {
+        both_puts("ident: live identity replaced\n");
         user_ctx_cleanup();
         return USER_CTX_ERR;
     }
@@ -565,6 +755,7 @@ int user_ctx_demo_run(void)
     both_puts("uctx: invalid stack rejected\n");
 
     write_exit_stub((uint8_t *)(uintptr_t)code);
+    *(volatile uint32_t *)(uintptr_t)stack = 0x43545831u; /* 'CTX1' */
     if (user_ctx_set_entry(code) != 0) {
         both_puts("uctx: entry validate failed\n");
         user_ctx_cleanup();
@@ -588,7 +779,31 @@ int user_ctx_demo_run(void)
     }
     both_puts("uctx: explicit exit ok\n");
 
-    *(volatile uint32_t *)(uintptr_t)stack = 0x43545831u; /* 'CTX1' */
+    if (pmm_is_allocated(code) || pmm_is_allocated(stack) || user_ctx_alive()) {
+        both_puts("ident: pages still live after exit\n");
+        user_ctx_cleanup();
+        return USER_CTX_ERR;
+    }
+    if (!live_ident_ok(gen1, USER_IDENT_EXITED) ||
+        user_ident_exit_status() != USER_IDENT_STATUS_OK) {
+        both_puts("ident: exit status not retained\n");
+        return USER_CTX_ERR;
+    }
+    both_puts("ident: exit status 0 after page free\n");
+
+    pid_now = user_ident_pid();
+    gen_now = user_ident_generation();
+    if (user_ctx_create() == 0) {
+        both_puts("ident: unreaped create accepted\n");
+        user_ctx_cleanup();
+        return USER_CTX_ERR;
+    }
+    if (user_ident_pid() != pid_now || user_ident_generation() != gen_now ||
+        user_ident_pid() != USER_IDENT_PID_USER) {
+        both_puts("ident: unreaped identity replaced\n");
+        return USER_CTX_ERR;
+    }
+    both_puts("ident: unreaped create rejected\n");
 
     if (user_ctx_cleanup() != 0) {
         both_puts("uctx: cleanup failed\n");
@@ -607,6 +822,30 @@ int user_ctx_demo_run(void)
     }
     both_puts("uctx: first maps revoked\n");
 
+    if (user_ident_collect(USER_IDENT_PID_USER, gen1 + 1u) == 0 ||
+        user_ident_collect(USER_IDENT_PID_KERNEL, gen1) == 0) {
+        both_puts("ident: stale generation collect accepted\n");
+        return USER_CTX_ERR;
+    }
+    if (!live_ident_ok(gen1, USER_IDENT_EXITED) ||
+        user_ident_exit_status() != USER_IDENT_STATUS_OK) {
+        both_puts("ident: stale collect disturbed identity\n");
+        return USER_CTX_ERR;
+    }
+    both_puts("ident: stale generation collect rejected\n");
+
+    if (user_ident_collect(USER_IDENT_PID_USER, gen1) != 0 || user_ident_held()) {
+        both_puts("ident: matching collect failed\n");
+        return USER_CTX_ERR;
+    }
+    both_puts("ident: matching collect\n");
+
+    if (user_ident_collect(USER_IDENT_PID_USER, gen1) == 0) {
+        both_puts("ident: missing identity collect accepted\n");
+        return USER_CTX_ERR;
+    }
+    both_puts("ident: missing identity collect rejected\n");
+
     both_puts("uctx: entering ring 3 (null read fault)\n");
     rc = run_one(1);
     if (rc != USER_CTX_FAULT) {
@@ -615,11 +854,30 @@ int user_ctx_demo_run(void)
         return USER_CTX_ERR;
     }
     both_puts("uctx: fault recovered\n");
+    gen_now = user_ident_generation();
+    if (gen_now <= gen1 || !live_ident_ok(gen_now, USER_IDENT_FAULTED) ||
+        user_ident_exit_status() != USER_IDENT_STATUS_FAULT ||
+        user_ctx_alive()) {
+        both_puts("ident: fault status not retained\n");
+        user_ctx_cleanup();
+        return USER_CTX_ERR;
+    }
+    both_puts("ident: later generation ");
+    both_putu32(gen_now);
+    both_puts("\n");
+    both_puts("ident: fault status ");
+    both_putu32((uint32_t)user_ident_exit_status());
+    both_puts(" retained\n");
     if (user_ctx_cleanup() != 0) {
         both_puts("uctx: fault cleanup failed\n");
         return USER_CTX_ERR;
     }
     both_puts("uctx: fault cleanup ok\n");
+    if (collect_held() != 0) {
+        both_puts("ident: fault collect failed\n");
+        return USER_CTX_ERR;
+    }
+    both_puts("ident: fault collected\n");
 
     for (i = 0; i < 3u; i++) {
         rc = run_one(0);
@@ -628,9 +886,7 @@ int user_ctx_demo_run(void)
             user_ctx_cleanup();
             return USER_CTX_ERR;
         }
-        if (i == 2u)
-            *(volatile uint32_t *)(uintptr_t)user_ctx_stack_page() = 0x43545831u;
-        if (user_ctx_cleanup() != 0) {
+        if (user_ctx_cleanup() != 0 || collect_held() != 0) {
             both_puts("uctx: repeat cycle failed\n");
             user_ctx_cleanup();
             return USER_CTX_ERR;
@@ -643,7 +899,7 @@ int user_ctx_demo_run(void)
         return USER_CTX_ERR;
     }
     both_puts("uctx: second context created\n");
-    if (!owned_pages_ok()) {
+    if (!owned_pages_ok() || !live_ident_ok(user_ident_generation(), USER_IDENT_READY)) {
         both_puts("uctx: second context isolation failed\n");
         user_ctx_cleanup();
         return USER_CTX_ERR;
@@ -662,6 +918,7 @@ int user_ctx_demo_run(void)
     both_puts("uctx: second context isolated\n");
 
     write_exit_stub((uint8_t *)(uintptr_t)user_ctx_code_page());
+    *(volatile uint32_t *)(uintptr_t)user_ctx_stack_page() = 0x43545831u;
     if (user_ctx_set_entry(user_ctx_code_page()) != 0) {
         both_puts("uctx: second context entry failed\n");
         user_ctx_cleanup();
@@ -675,7 +932,7 @@ int user_ctx_demo_run(void)
         return USER_CTX_ERR;
     }
     rc = user_ctx_run();
-    if (rc != USER_CTX_EXIT || user_ctx_cleanup() != 0) {
+    if (rc != USER_CTX_EXIT || user_ctx_cleanup() != 0 || collect_held() != 0) {
         both_puts("uctx: second context exit failed\n");
         user_ctx_cleanup();
         return USER_CTX_ERR;
@@ -708,18 +965,29 @@ int user_ctx_demo_run(void)
         return USER_CTX_ERR;
     }
     both_puts("uctx: kernel read blocked\n");
-    if (user_ctx_cleanup() != 0) {
+    if (user_ident_state() != USER_IDENT_FAULTED ||
+        user_ident_exit_status() != USER_IDENT_STATUS_FAULT) {
+        both_puts("ident: kernel-read fault status missing\n");
+        user_ctx_cleanup();
+        return USER_CTX_ERR;
+    }
+    if (user_ctx_cleanup() != 0 || collect_held() != 0) {
         both_puts("uctx: kernel-read cleanup failed\n");
         return USER_CTX_ERR;
     }
 
     rc = run_one(0);
-    if (rc != USER_CTX_EXIT || user_ctx_cleanup() != 0) {
+    if (rc != USER_CTX_EXIT || user_ctx_cleanup() != 0 || collect_held() != 0) {
         both_puts("uctx: relaunch after fault failed\n");
         user_ctx_cleanup();
         return USER_CTX_ERR;
     }
     both_puts("uctx: relaunch after fault ok\n");
+
+    if (user_ident_held() || user_ctx_alive()) {
+        both_puts("ident: identity still held at end\n");
+        return USER_CTX_ERR;
+    }
 
     free_after = pmm_free_count();
     both_puts("uctx: free_pages ");
@@ -731,5 +999,6 @@ int user_ctx_demo_run(void)
     }
 
     both_puts("uctx: ok (bounded disposable user context only)\n");
+    both_puts("ident: ok (one kernel-internal user identity only)\n");
     return USER_CTX_OK;
 }

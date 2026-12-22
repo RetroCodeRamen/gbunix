@@ -1,4 +1,4 @@
-# TanuX PC architecture — P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d foundation
+# TanuX PC architecture — P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e foundation
 
 Native 32-bit i386 kernel, independently BIOS-bootable, implemented in
 freestanding C and x86 assembly. This layer is deliberately independent of
@@ -12,7 +12,10 @@ with a terminal kernel-return path. P2c adds a safe returning
 privilege-changing interrupt path for that diagnostic, then still exits via
 the P2b terminal probe. P2d adds one bounded disposable user context with
 validated entry/stack ranges and cleanup on explicit exit or ring-3 fault.
-Measured P1d/P2a/P2b results are in RESULTS.md; P2c and P2d await
+P2e adds one kernel-internal process identity for that context: logical
+PID 2, parent 1, session generation, ready/running/exited/faulted state,
+and collect of unreaped status after pages are freed.
+Measured P1d/P2a/P2b results are in RESULTS.md; P2c, P2d and P2e await
 coordinator qualification.
 
 ## What exists now
@@ -35,6 +38,7 @@ coordinator qualification.
 - P2b/P2c/P2d: temporary user U/S bits on two isolated pages only
 - Controlled ring-3 diagnostic: returning service + terminal trap to kernel
 - One disposable user context: owned pages, range checks, exit/fault cleanup
+- One kernel-internal user identity: PID 2, generation, parent 1, collect
 - Interactive shell with `tanux> ` prompt mirrored on VGA and COM1
 - Repeatable `make -C x86` image build
 - Headless QEMU smoke test with monitor `sendkey` command injection
@@ -127,7 +131,7 @@ EFLAGS only).
 reports whether the validated E820 map is available, the live free-page
 count from the allocator, and paging status (on/off, table count, overhead).
 `uptime` prints `pit_ticks()` and documents uint32 wrap at 100 Hz. `version`
-prints `TanuX PC P2d`. Line editing supports Backspace, a 72-byte buffer
+prints `TanuX PC P2e`. Line editing supports Backspace, a 72-byte buffer
 (71 printable characters plus terminator) with overflow discard through Enter,
 and repeated prompts. There is no shell exit/debug-exit command on the
 normal path.
@@ -201,6 +205,30 @@ bounded user context:
 P2d is still not a process table, scheduler, general syscall ABI, or
 application loader.
 
+### P2e kernel-internal user identity
+
+The P2d context now carries one process record in BSS (at most 64 static
+bytes). This is not a process table and not a public ABI.
+
+- The kernel/session is parent PID 1. The user context is logical PID 2.
+  PID 2 is not a page address.
+- Create stamps a generation that never repeats in this session. If the
+  32-bit stamp would exhaust, create is refused.
+- State is ready, running, exited, or faulted. Explicit `USER` exit
+  records status 0. A recovered ring-3 fault records internal status 255,
+  which is not a public signal.
+- On exit or fault the two user pages are freed immediately. A zombie
+  holds no executable memory. PID, generation, parent, state and exit
+  status remain queryable until kernel collect.
+- Collect requires matching PID and generation. A stale generation, a
+  missing identity, and a still-live context are rejected.
+- While the identity is unreaped, create fails and does not replace PID 2
+  or the generation. After collect, sequential relaunch may reuse PID 2
+  with the next generation.
+
+P2e still has one user identity only. There is no waitpid from user, no
+scheduler, and no public syscall numbering.
+
 ## Physical page allocator
 
 The allocator is intentionally simple.
@@ -236,8 +264,8 @@ pre-paging count minus the exact page-table overhead.
 Physical ThinkPad testing waits until the coordinator verifies the shell
 in QEMU. Later P2 work still adds real processes, a general syscall path,
 and a scalable filesystem whose logical namespace can later import GBUFS
-without inheriting cartridge geometry. P2c/P2d do not add a process table,
-scheduler, disk drivers, or physical hardware changes.
+without inheriting cartridge geometry. P2c/P2d/P2e do not add a process
+table, scheduler, disk drivers, or physical hardware changes.
 
 ## Portability rule
 

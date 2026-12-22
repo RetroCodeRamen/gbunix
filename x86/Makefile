@@ -1,4 +1,4 @@
-# TanuX PC P0/P1/P2a/P2b/P2c/P2d — confined to x86/. No host libc, no physical disks.
+# TanuX PC P0/P1/P2a/P2b/P2c/P2d/P2e — confined to x86/. No host libc, no physical disks.
 
 ROOT     := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 BUILD    := $(ROOT)/build
@@ -39,7 +39,7 @@ KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/user_probe_asm.o \
 STAGE2_SECTORS := 4
 KERNEL_LBA := 5
 
-.PHONY: all image kernel boot stage2 check-toolchain test smoke memory userprobe userreturn userctx clean
+.PHONY: all image kernel boot stage2 check-toolchain test smoke memory userprobe userreturn userctx userident clean
 
 all: image
 
@@ -123,7 +123,10 @@ userreturn: image
 userctx: image
 	sh $(ROOT)/tests/userctx.sh
 
-test: smoke memory userprobe userreturn userctx
+userident: image
+	sh $(ROOT)/tests/userident.sh
+
+test: smoke memory userprobe userreturn userctx userident
 
 clean:
 	rm -rf $(BUILD)

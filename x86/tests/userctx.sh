@@ -1,5 +1,5 @@
 #!/bin/sh
-# Focused QEMU regression for TanuX P2d bounded disposable user context.
+# Focused QEMU regression for TanuX P2d/P2e bounded disposable user context.
 # Checks ownership, live second-create reject, isolation, entry/stack reject,
 # explicit exit, sequential second context, fault cleanup, kernel-read block,
 # relaunch after fault, and shell continuity. Writes only under x86/build.
@@ -138,8 +138,8 @@ def run_line(line):
 
 try:
     run_line("version")
-    if not wait("TanuX PC P2d", 4.0):
-        raise SystemExit("missing P2d version after user context")
+    if not wait("TanuX PC P2e", 4.0):
+        raise SystemExit("missing P2e version after user context")
     run_line("help")
     if not wait("commands: help echo clear mem uptime version", 4.0):
         raise SystemExit("shell continuity help failed")
@@ -198,7 +198,7 @@ need "uctx: relaunch after fault ok"
 need "uctx: free_pages "
 need "uctx: ok (bounded disposable user context only)"
 need "shell: ready"
-need "TanuX PC P2d"
+need "TanuX PC P2e"
 need "commands: help echo clear mem uptime version"
 
 if grep -F -q "SMOKE:FAIL" "$SERIAL"; then

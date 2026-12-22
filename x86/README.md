@@ -1,0 +1,94 @@
+# TanuX PC — native i386 development
+
+Development branch: x86-p2a-development. Qualified P1d reference: 539ebcc.
+Initial qualified GBC reference: c5c32b9. The GBC ABI extension is in a
+separate worktree and must not be overwritten. See docs/PORTABILITY-PC-DOCK.md
+and docs/ABI.md.
+
+TanuX is the shared project identity; this tree is the native 32-bit PC edition. Historical GB/UNIX identifiers are preserved.
+The floppy image path stays `x86/build/gbunix.img` for this checkpoint.
+
+## First implementation slice: P0/P1/P2a
+
+Build a native 32-bit BIOS-bootable PC foundation, initially for QEMU i386,
+with the IBM ThinkPad 380ED as the eventual physical target. Use freestanding
+C and x86 assembly; do not implement a host OS simulation. Use existing
+GCC/binutils if appropriate, verify generated 32-bit code and avoid host libc.
+If a cross compiler is necessary, report rather than silently installing it.
+
+Acceptance:
+- Repeatable make/build command producing a bootable image confined to x86/.
+- BIOS boot in QEMU, protected-mode entry, valid GDT, stack and C kernel entry.
+- VGA text greeting and serial diagnostic log; deterministic headless smoke test.
+- P1b: protected-mode IDT, remapped 8259 PIC, PIT ticks, interrupt-driven
+  PS/2 keyboard with a bounded queue, and a breakpoint exception path.
+- P1c: bounded BIOS INT 15h E820 map in real-mode stage2, INT 12h
+  fallback, and a checked physical page allocator. P1c tests passed.
+- P1d: interactive keyboard-driven shell on the 1.44 MB floppy image in
+  QEMU (independent clean build and shell verification passed).
+- P2a: classic i386 paging groundwork — PMM-backed page directory/tables,
+  explicit identity-map policy (kernel, boot map, stack, VGA, managed RAM),
+  page zero unmapped where safe, no PSE/PAE or `invlpg` assumptions, CR3
+  load and CR0.PG enable, bounded page-map selftest, deterministic QEMU
+  16/32/64 MiB overhead/no-leak checks; preserve PIT/keyboard/VGA/serial/
+  shell and P1d coverage. No rings, syscalls, disk, or physical hardware.
+- Clear architecture and boot documentation, including how to reproduce.
+- Prefer existing toolchain and 32-bit legacy BIOS hardware; no UEFI dependency.
+- No writes to physical disks; image files only.
+- Do not claim physical ThinkPad validation from QEMU.
+
+## Compatibility
+
+Audit shared SDK semantics, types, errors, process and file behavior; identify
+the boundary between platform-independent semantic IDs and machine-specific
+calling sequences. Do not freeze the current GBC jump-table addresses or
+duplicate the evolving ABI registry. Keep the initial PC boot layer independent
+of the final ABI implementation. Source portability comes before GBX
+compatibility; do not pretend SM83 binaries run natively on i386.
+
+## Current tree
+
+P0 audit: [docs/P0-PORTABILITY.md](docs/P0-PORTABILITY.md).
+P1/P1b/P1c/P1d/P2a boot and architecture: [docs/BOOT.md](docs/BOOT.md),
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Measured checkpoint results: [docs/RESULTS.md](docs/RESULTS.md).
+P1c, P1d and P2a clean build and QEMU tests passed; physical hardware remains pending.
+
+Build and smoke-test from this worktree root:
+
+```sh
+make -C x86
+make -C x86 test
+```
+
+The image is `x86/build/gbunix.img`. The build uses installed `as`/`ld`/
+`objcopy` and a freestanding i386 C compiler: `gcc -m32` when that works,
+otherwise already-installed `clang` targeting `i386-unknown-none-elf`.
+No packages are installed by the build. Keep the 32 MiB usable workstation
+goal; do not add new mandatory heavy dependencies.
+
+P1b passed the clean build and QEMU smoke test; see [results](docs/RESULTS.md).
+P1c also passed the clean build, allocator self-test and QEMU 16/32/64 MiB
+checks. QEMU success is not ThinkPad validation.
+
+## First hardware checkpoint: floppy shell
+
+Owner direction (2026-12-21): keep the initial x86 edition bootable from a
+standard 1.44 MB BIOS floppy image. Delay the first physical IBM ThinkPad
+380ED test until a usable keyboard-driven shell is accessible from the image
+in QEMU. The shell must accept commands, display output and return to its
+prompt; the first physical check is booting from removable media only. Do not
+install to or modify the internal hard drive. BIOS memory detection and a
+checked allocator are the P1c step; P1d is that first real interactive shell.
+The QEMU shell PASS is recorded in RESULTS.md; the owner may now test the
+1.44 MB image on removable media. Later desktop/storage expansion may introduce other boot media;
+do not make them a prerequisite for this first checkpoint.
+
+## Coordination
+
+Cursor owns x86/ in this isolated worktree. Claude owns GBC work in
+v11-gbc-desktop-integration. Changes proposed to shared SDK or docs outside x86/ must be
+coordinated with the manager before editing. Do not touch the user's dirty main
+checkout, other worktrees, or production disks. Keep builds self-contained,
+avoid concurrent large suites on Kitsune, run focused tests for this checkpoint,
+and commit only verified work locally. No push or merge until reviewed.

@@ -1,0 +1,113 @@
+# P0/P1/P1b/P1c/P1d/P2a checkpoint results
+
+## P2a status
+
+Status: **PASS** — independent clean build and QEMU tests on Kitsune,
+2026-12-21. Repeated after correcting the inline assembly condition-code
+clobber. QEMU smoke, interactive shell and VGA readback passed; measured
+free pages before/after and paging overhead:
+16 MiB 3808/3803 (5), 32 MiB 7904/7895 (9), 64 MiB 16096/16079 (17).
+Floppy image 1,474,560 bytes; kernel 15,778 bytes; SHA-256:
+`46d97f7b5b44d38f5ee91c569ff747c45f6a13e120882186268caaccf61f12db`.
+Physical validation remains pending and does not block subsequent development.
+
+Acceptance:
+
+- Classic 4 KiB i386 identity map from PMM-backed page directory/tables
+- Supervisor-only mappings; page zero unmapped; no PSE/PAE; no `invlpg`
+- CR3 load and CR0.PG enable before IDT/PIC/PIT/keyboard path
+- Serial lines: `paging: selftest ok`, `paging: CR0.PG enabled`, exact
+  `free_after + overhead_pages == free_before` with `overhead == 1 + tables`
+- Existing shell commands still work; `version` reports `TanuX PC P2a`
+- `make -C x86 test` (smoke + memory) on QEMU Pentium at 16/32/64 MiB
+- Preserve P1d coverage; 1.44 MB floppy image path unchanged
+- No rings, syscalls, disk access, or physical hardware claims
+
+## P1d status
+
+Status: **PASS** — independent clean build and repeated QEMU shell checks
+on Kitsune, 2026-12-21. Source implemented by Cursor and reviewed, corrected
+and tested directly by the coordinator. Verified reference: 539ebcc.
+
+- Boot sector 512 bytes, stage2 2,048 bytes, kernel 13,506 bytes; floppy
+  image 1,474,560 bytes. SHA-256:
+  `bf630a61dc8adee265ef65ca1000806b83bb68d83dd56806b9eb6922179891c0`.
+- `make -C x86 clean && make -C x86 test` passed twice after source corrections.
+  Final qualification: real QEMU Pentium BIOS boot at 32 MiB, six E820 entries,
+  PMM self-test, PIT/keyboard IRQ and breakpoint, VGA greeting, all six shell
+  commands, unknown command, edited echo, Shift, Caps Lock, overflow discard
+  and subsequent command, clear and repeated prompt. Actual VGA text-memory
+  readback verified clear/help/prompt. No kernel success debug-exit.
+- Separate QEMU test with COM1 absent verified VGA shell prompt.
+- Corrected unused function build error; independent Shift keys and Caps Lock
+  repeat handling; overlong line discarded through Enter; serial optional.
+  Tightened test assertions to distinguish echoed input from command output.
+
+| QEMU RAM | Free 4 KiB pages above 1 MiB (P1d) |
+|---|---:|
+| 16 MiB | 3808 |
+| 32 MiB | 7904 |
+| 64 MiB | 16096 |
+
+The image is ready for the **owner's first removable-floppy boot test** on
+IBM ThinkPad 380ED. No physical hardware or disk has been tested/written.
+The OS has no disk driver or filesystem yet. Keep this image separate from
+later development and do not install on the internal disk.
+
+## P1c status
+
+Status: **PASS** — independent clean build and repeated QEMU checks on
+Kitsune, 2026-12-21. Stage1 512 bytes, stage2 2,048 bytes, kernel
+11,810 bytes, floppy image 1,474,560 bytes. QEMU 32 MiB boot returned
+SMOKE:OK (exit 33), including timer, keyboard and breakpoint. Six E820
+entries and allocator self-test passed. The table above is from that run.
+
+Coordinator corrected an unnecessary low-address BIOS data area
+dereference rejected by GCC: the allocator already excludes all RAM below
+1 MiB. Also validate E820 using 64-bit endpoints and clip valid intervals
+to the 64 MiB managed window; retain rejection of malformed 64-bit wrap,
+reserved overlaps and disabled usable records. Tests include the legitimate
+reserved region ending at 4 GiB and high-address records. No physical disk
+or hardware validation performed.
+
+## P1b status
+
+Status: **PASS** — clean build and repeated headless QEMU smoke test
+verified on Kitsune, 2026-12-21. Cursor implemented the source; the
+project coordinator ran the build and tests independently.
+
+- Freestanding GCC i386 build produced the 1,474,560-byte floppy image.
+- Boot sector: 512 bytes, valid signature; kernel ELF32 Intel 80386.
+- Kernel binary: 8,546 bytes (P1 baseline: 1,997 bytes).
+- Kernel ELF load segments are R-E and RW; no GNU-stack or RWX warnings.
+- QEMU Pentium, 32 MiB: actual BIOS boot, TanuX greeting, IDT, PIC,
+  PIT timer ticks, keyboard IRQ injection of a and b, handled breakpoint,
+  VGA row-0 readback, and SMOKE:OK; expected QEMU exit status 33.
+
+## Prior P1 measured results
+
+The following records the earlier P1 checkpoint only. It is not a P1b
+verification.
+
+Status then: PASS — native i386 build and headless QEMU BIOS boot
+verified on Kitsune, 2026-12-21. Cursor wrote the implementation; the
+project coordinator ran the tests after Cursor could not invoke its shell.
+
+- Compiler: existing GCC in freestanding 32-bit i386 mode; no packages installed.
+- Boot sector: 512 bytes; signature verified.
+- Kernel binary: 1,997 bytes; ELF32 Intel 80386.
+- Floppy image: 1,474,560 bytes.
+- QEMU ISA debug exit status: 33 (expected success).
+- Serial transcript: protected mode, GDT selectors, C entry, COM1, VGA
+  row-0 readback, SMOKE:OK.
+- Linker warnings at that time: missing GNU-stack note and RWX load
+  segment. P1b build resolved these warnings.
+
+## Limitations already known
+
+- No physical ThinkPad 380ED boot; QEMU shell and paging gates passed for P2a
+- P2a adds paging groundwork only: no processes, filesystem, or PC syscall ABI
+- No GBC jump-table duplication
+- QEMU success is not hardware validation
+- Physical hardware and further IRQ/exception stress testing remain pending
+- First physical floppy boot is eligible from the P1d image; only the owner may perform it

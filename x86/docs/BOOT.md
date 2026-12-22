@@ -1,0 +1,174 @@
+# TanuX PC boot path
+
+This is the P1/P1b/P1c/P1d/P2a BIOS boot sequence used by the current `x86/`
+image. It is a QEMU i386 floppy image. It is not a UEFI loader and it is
+not a claim that the IBM ThinkPad 380ED has been booted.
+
+P1c allocator/E820 and P1d interactive-shell verification passed; see
+RESULTS.md. P2a paging acceptance passed in QEMU.
+
+## Image layout
+
+| Offset | Contents |
+|---|---|
+| LBA 0, bytes 0–511 | 16-bit BIOS boot sector with FAT12 BPB and `55 AA` |
+| LBA 1–4 | Bounded real-mode stage2, loaded at physical `0x00008000` |
+| LBA 5–68 | Flat 32-bit kernel binary, loaded at physical `0x00010000` |
+
+The image file is a 1.44 MiB raw floppy (`512 * 2880` bytes) built only
+under `x86/build/`. The path remains `x86/build/gbunix.img`. Stage1 stays
+exactly 512 bytes. Stage2 is capped at 4 sectors (2 KiB). The kernel load
+window remains 64 sectors (32 KiB). The Makefile rejects a stage1 that is
+not 512 bytes, a stage2 larger than 4 sectors, and a kernel binary larger
+than 64 sectors. It also checks that the image contains those three
+payloads at the LBA offsets above.
+
+These ranges do not overlap:
+
+| Range | Use |
+|---|---|
+| `0x00005000`–`0x0000531F` | Stage2 boot memory-map block |
+| `0x00007C00`–`0x00007DFF` | Stage1 boot sector; real-mode stack grows down from `0x7C00` |
+| `0x00008000`–`0x000087FF` | Stage2 |
+| `0x00010000` | Kernel text/rodata/data/BSS and kernel stack |
+| `0x00090000` | Temporary protected-mode stack used only by the stage2 trampoline |
+
+## Real-mode stage1
+
+BIOS loads the first sector to `0x7C00` and jumps there with the boot
+drive in `DL`. The boot sector:
+
+1. Sets real-mode `DS/SS/SP`.
+2. Prints `TanuX PC boot` with BIOS teletype.
+3. Reads the 4 stage2 sectors from LBA 1 to `0x00008000`, then the 64
+   kernel sectors from LBA 5 to `0x00010000`, one sector at a time with
+   INT 13h AH=02h. LBA is converted to CHS for 18 sectors/track and 2
+   heads. Failed reads reset the drive and retry twice.
+4. Far-jumps to stage2 at `0x0000:0x8000`.
+
+The floppy CHS conversion, FAT12 BPB, and greeting are unchanged from P1
+except for the extra stage2 load and the later kernel LBA.
+
+## Real-mode stage2 and E820
+
+Stage2 is required because a validated INT 15h E820 walk does not fit in
+the remaining 512-byte stage1. Stage2:
+
+1. Clears and fills a boot memory-map block at `0x00005000`.
+2. Walks INT 15h EAX=`0xE820` with EDX=`SMAP`, ECX=24, ES:DI pointing at
+   the next 24-byte slot. At most 32 records are stored.
+3. Rejects the map on a first-call carry, missing `SMAP` signature,
+   record size below 20 or above 24, a continuation value that does not
+   change, or more than 32 records. A later carry after at least one valid
+   record is treated as end-of-list, which some BIOSes use.
+4. On E820 failure, records INT 12h conventional memory in KiB and marks
+   the block as fallback. It does **not** invent RAM above 1 MiB and does
+   **not** use the QEMU `-m` value as a free-memory size.
+5. Enables A20 with port `0x92`, then the keyboard-controller method.
+6. Loads a three-entry GDT, sets `CR0.PE`, far-jumps to 32-bit code, sets
+   a temporary stack at `0x00090000`, and jumps to `0x00010000`.
+
+Boot map block at `0x00005000` (little-endian):
+
+| Offset | Field |
+|---|---|
+| 0 | magic `PMM1` (`0x314D4D50`) |
+| 4 | flags: bit0 E820 valid, bit1 INT 12h fallback |
+| 8 | E820 entry count |
+| 12 | INT 12h conventional KiB, or 0 |
+| 16 | stored entry size, always 24 |
+| 32 | up to 32 entries of 24 bytes |
+
+## Protected-mode kernel entry
+
+`kernel/entry.S` reloads its own GDT, installs selectors `0x08` (code) and
+`0x10` (data), sets the linker-provided stack, clears BSS, and calls
+`kernel_main`. Interrupts stay disabled until the IDT, remapped PIC, PIT,
+and keyboard driver are ready. BSS clear does not touch the boot map at
+`0x00005000`.
+
+`kernel_main` copies and re-validates that map, initializes the physical
+page allocator, runs confined allocator self-tests, then builds the P2a
+identity page tables from PMM frames, loads CR3, enables CR0.PG, and runs
+the paging self-test. It then continues the P1b IDT/PIC/PIT/keyboard/
+breakpoint path. After those diagnostics, the interactive shell runs. The
+normal shell path does not write the QEMU isa-debug-exit success code;
+early boot failures still report `SMOKE:FAIL` and exit the emulator for
+fast harness failure.
+
+## Interactive shell (P1d retained, version P2a)
+
+After boot diagnostics, the kernel prints `shell: ready` and the prompt
+`tanux> ` on VGA and on COM1 when available. Input is interrupt-driven PS/2; idle waits
+use `sti; hlt` so IRQ0/IRQ1 still drain into kernel state. There is no
+shell command that exits QEMU.
+
+| Command | Behavior |
+|---|---|
+| `help` | Lists built-in commands |
+| `echo ...` | Prints the remainder of the line |
+| `clear` | Clears the VGA text screen; serial gets a newline then a new prompt |
+| `mem` | Reports E820/map availability, `pmm_free_count()`, and paging status |
+| `uptime` | Reports PIT ticks at 100 Hz; counter is `uint32_t` and wraps |
+| `version` | Prints `TanuX PC P2a` |
+| unknown | Prints `unknown command` |
+
+Editing: printable ASCII is echoed; Backspace deletes one buffered
+character; Enter submits. The line buffer is 72 bytes; overflow prints
+`shell: line too long`, discards all input through Enter, and re-prompts. Left/Right Shift
+and Caps Lock provide uppercase and shifted US QWERTY punctuation.
+E0-prefixed keys (arrows, etc.) are ignored. Non-US layouts are not
+mapped.
+
+## Reproduce
+
+From the repository root of this worktree:
+
+```sh
+make -C x86
+make -C x86 test
+```
+
+`make -C x86 test` runs the 32 MiB shell smoke test and a 16/32/64 MiB
+memory/paging comparison. Coordinator measurement is required before
+RESULTS.md may record PASS.
+
+Interactive QEMU, when a display is wanted:
+
+```sh
+qemu-system-i386 -machine pc -cpu pentium -m 32 \
+  -drive file=x86/build/gbunix.img,format=raw,if=floppy -boot a \
+  -serial stdio
+```
+
+The smoke test is headless: `-display none`, serial captured to
+`x86/build/serial.log`. It starts QEMU with a local Unix-domain monitor
+socket, waits until the kernel prints `shell: ready` and `tanux> `, then
+injects commands (including Backspace, Shift, Caps Lock and overflow recovery) through
+`sendkey`. Success requires the deterministic serial transcript: E820
+entry count, allocator free-page count, `pmm: selftest ok`, paging
+self-test and CR0.PG, PIT ticks, a handled breakpoint, VGA row-0 readback,
+shell command outputs (including `mem` paging lines), and repeated prompts.
+VGA text-memory readback verifies clear/help/prompt. The harness then
+terminates only the owned emulator. There is no normal-shell debug-exit
+command.
+
+The memory test boots the same image at `-m 16`, `-m 32`, and `-m 64`,
+waits for allocator and paging lines, requires distinct increasing
+pre-paging free-page counts, exact `free_after + overhead == free_before`
+with `overhead == 1 + tables`, increasing table/overhead counts with RAM,
+and matching post-selftest free-page lines (no leak).
+
+## Limits
+
+- QEMU shell and paging qualification passed for P2a.
+- Physical ThinkPad validation remains an owner-only removable-media test.
+- No physical floppy, hard disk, or ThinkPad write is performed here.
+- P1c collects E820 in stage2 and offers a checked allocator for usable
+  pages above 1 MiB, capped at 64 MiB. See [ARCHITECTURE.md](ARCHITECTURE.md).
+- P2a enables classic paging only; no ring-3, syscalls, or disk access.
+- The ThinkPad 380ED remains the physical target. Per owner direction,
+  wait until an interactive keyboard-driven shell works from the 1.44 MB
+  floppy image in QEMU before the first hardware boot. Use removable floppy
+  media; do not write to the internal drive. QEMU success is not physical
+  validation.

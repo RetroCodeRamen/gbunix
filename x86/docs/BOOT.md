@@ -1,6 +1,6 @@
 # TanuX PC boot path
 
-This is the P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d BIOS boot sequence used by the current
+This is the P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e BIOS boot sequence used by the current
 `x86/` image. It is a QEMU i386 floppy image. It is not a UEFI loader and
 it is not a claim that the IBM ThinkPad 380ED has been booted.
 
@@ -125,7 +125,7 @@ the syscall demo, and still reaches the shell. The normal shell path does
 not write the QEMU isa-debug-exit success code; early boot failures still
 report `SMOKE:FAIL` and exit the emulator for fast harness failure.
 
-## Interactive shell (P1d retained, version P3d)
+## Interactive shell (P1d retained, version P3e)
 
 After boot diagnostics, the kernel prints `shell: ready` and the prompt
 `tanux> ` on VGA and on COM1 when available. Input is interrupt-driven PS/2; idle waits
@@ -139,7 +139,7 @@ shell command that exits QEMU.
 | `clear` | Clears the VGA text screen; serial gets a newline then a new prompt |
 | `mem` | Reports E820/map availability, `pmm_free_count()`, and paging status |
 | `uptime` | Reports PIT ticks at 100 Hz; counter is `uint32_t` and wraps |
-| `version` | Prints `TanuX PC P3d` |
+| `version` | Prints `TanuX PC P3e` |
 | `ls` | Lists ramdisk names and sizes when the ramdisk is valid |
 | `cat NAME` | Prints at most 1024 bytes of a ramdisk file |
 | `run NAME [ARGS]` | Loads and runs an i386 GBX image from the ramdisk |
@@ -237,6 +237,11 @@ and matching post-selftest free-page lines (no leak).
 - P3d i386 C SDK is source-complete; coordinator QEMU qualification
   pending. See [SDK-X86.md](SDK-X86.md). Limitations: simple apps
   only, read-only ramdisk names, no G-Shell launch, QEMU is not
+  ThinkPad validation.
+- P3e process table, spawn, and wait are source-complete; coordinator
+  QEMU qualification pending. See [PROCESS.md](PROCESS.md).
+  Limitations: wait-driven child run, four held identities, one mapped
+  user window, 4 KiB trap stacks, no G-Shell launch, QEMU is not
   ThinkPad validation.
 - Physical ThinkPad validation remains an owner-only removable-media test.
 - No physical floppy, hard disk, or ThinkPad write is performed here.

@@ -3,6 +3,7 @@
 #include "pmm.h"
 #include "ramdisk.h"
 #include "serial.h"
+#include "loader.h"
 #include "syscall.h"
 #include "user_ctx.h"
 #include "vga.h"
@@ -113,6 +114,86 @@ static int copy_path(uint32_t uptr, char *out)
             return i == 0 ? SYS_EINVAL : 0;
     }
     return SYS_ENAMETOOLONG;
+}
+
+static int copy_spawn_path(uint32_t uptr, char *out)
+{
+    unsigned i;
+
+    if (out == 0)
+        return SYS_EFAULT;
+    for (i = 0; i < SYS_SPAWN_PATH_MAX; i++) {
+        uint8_t ch;
+
+        if (uptr + i < uptr)
+            return SYS_EFAULT;
+        if (!user_ctx_owned_range(uptr + i, 1u))
+            return SYS_EFAULT;
+        if (user_ctx_copy_from_user(uptr + i, &ch, 1u) != 0)
+            return SYS_EFAULT;
+        out[i] = (char)ch;
+        if (ch == 0)
+            return i == 0 ? SYS_EINVAL : 0;
+    }
+    return SYS_ENAMETOOLONG;
+}
+
+static char spawn_arg_store[SYS_SPAWN_ARGV_MAX][SYS_SPAWN_PATH_MAX];
+static char *spawn_argv[SYS_SPAWN_ARGV_MAX + 1u];
+
+static int copy_spawn_argv(uint32_t argv_ptr, unsigned *argc_out)
+{
+    unsigned argc = 0;
+
+    if (argc_out)
+        *argc_out = 0;
+    if (argv_ptr == 0) {
+        spawn_argv[0] = 0;
+        return 0;
+    }
+    if (!user_ctx_owned_range(argv_ptr, 4u))
+        return SYS_EFAULT;
+    for (argc = 0; argc < SYS_SPAWN_ARGV_MAX; argc++) {
+        uint32_t strp = 0;
+        unsigned i;
+
+        if (!user_ctx_owned_range(argv_ptr + argc * 4u, 4u))
+            return SYS_EFAULT;
+        if (user_ctx_copy_from_user(argv_ptr + argc * 4u, &strp, 4u) != 0)
+            return SYS_EFAULT;
+        if (strp == 0)
+            break;
+        for (i = 0; i < SYS_SPAWN_PATH_MAX; i++) {
+            uint8_t ch;
+
+            if (strp + i < strp)
+                return SYS_EFAULT;
+            if (!user_ctx_owned_range(strp + i, 1u))
+                return SYS_EFAULT;
+            if (user_ctx_copy_from_user(strp + i, &ch, 1u) != 0)
+                return SYS_EFAULT;
+            spawn_arg_store[argc][i] = (char)ch;
+            if (ch == 0)
+                break;
+        }
+        if (i == SYS_SPAWN_PATH_MAX)
+            return SYS_ENAMETOOLONG;
+        spawn_argv[argc] = spawn_arg_store[argc];
+    }
+    if (argc == SYS_SPAWN_ARGV_MAX) {
+        uint32_t extra = 0;
+
+        if (!user_ctx_owned_range(argv_ptr + argc * 4u, 4u))
+            return SYS_EFAULT;
+        if (user_ctx_copy_from_user(argv_ptr + argc * 4u, &extra, 4u) != 0)
+            return SYS_EFAULT;
+        if (extra != 0)
+            return SYS_EINVAL;
+    }
+    spawn_argv[argc] = 0;
+    if (argc_out)
+        *argc_out = argc;
+    return 0;
 }
 
 static int32_t sys_write_console(int fd, uint32_t buf, uint32_t count)
@@ -308,10 +389,51 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
 
     switch (nr) {
     case SYS_EXIT:
+        if (user_ident_held())
+            user_proc_reap_children(user_ident_pid());
         if (status_out)
             *status_out = (int)(ebx & 0xFFu);
         *eax_out = 0;
         return SYSCALL_EXITED;
+
+    case SYS_GETPID:
+        rc = (int32_t)user_ident_pid();
+        break;
+
+    case SYS_SPAWN: {
+        char path[SYS_SPAWN_PATH_MAX];
+        int prc;
+        int pid = 0;
+        unsigned argc = 0;
+
+        prc = copy_spawn_path(ebx, path);
+        if (prc != 0) {
+            rc = err(prc);
+            break;
+        }
+        prc = copy_spawn_argv(ecx, &argc);
+        if (prc != 0) {
+            rc = err(prc);
+            break;
+        }
+        prc = loader_spawn(path, spawn_argv, argc, &pid);
+        if (prc != 0)
+            rc = prc;
+        else
+            rc = pid;
+        break;
+    }
+
+    case SYS_WAIT: {
+        int status = 0;
+        int wrc = loader_wait((int)ebx, &status);
+
+        if (wrc != 0)
+            rc = wrc;
+        else
+            rc = status;
+        break;
+    }
 
     case SYS_READ:
         kind = user_fd_kind((unsigned)ebx);

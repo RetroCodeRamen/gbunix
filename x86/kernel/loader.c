@@ -3,6 +3,7 @@
 #include "pmm.h"
 #include "ramdisk.h"
 #include "serial.h"
+#include "syscall.h"
 #include "user_ctx.h"
 #include "vga.h"
 
@@ -12,12 +13,13 @@
 void *memcpy(void *dst, const void *src, size_t n);
 void *memset(void *dst, int c, size_t n);
 
-#define ARG_MAX 8u
+#define ARG_MAX SYS_SPAWN_ARGV_MAX
+#define ARG_STORE_BYTES (ARG_MAX * SYS_SPAWN_PATH_MAX)
 
 static uint32_t map_virt[USER_CTX_LOAD_PAGES];
 static uint32_t map_phys[USER_CTX_LOAD_PAGES];
 static unsigned map_n;
-static char arg_store[72];
+static char arg_store[ARG_STORE_BYTES];
 static char *arg_ptr[ARG_MAX + 1u];
 
 static void both_puts(const char *s)
@@ -137,6 +139,57 @@ static unsigned parse_args(const char *name, const char *args)
     return argc;
 }
 
+static int parse_argv_list(const char *name, char *const *argv, unsigned argc,
+                           unsigned *parsed_out)
+{
+    unsigned i;
+    unsigned n = 0;
+    unsigned outc = 0;
+
+    if (parsed_out)
+        *parsed_out = 0;
+    arg_store[0] = 0;
+    if (argc == 0 || argv == 0 || argv[0] == 0) {
+        if (parsed_out)
+            *parsed_out = parse_args(name, 0);
+        return 0;
+    }
+    if (argc > ARG_MAX)
+        return -SYS_EINVAL;
+    for (i = 0; i < argc; i++) {
+        const char *s = argv[i] ? argv[i] : "";
+
+        arg_ptr[outc] = arg_store + n;
+        while (*s) {
+            if (n + 1u >= sizeof arg_store)
+                return -SYS_ENAMETOOLONG;
+            arg_store[n++] = *s++;
+        }
+        if (n >= sizeof arg_store)
+            return -SYS_ENAMETOOLONG;
+        arg_store[n++] = 0;
+        outc++;
+    }
+    arg_ptr[outc] = 0;
+    if (parsed_out)
+        *parsed_out = outc;
+    return 0;
+}
+
+static const char *basename_of(const char *path)
+{
+    const char *base = path;
+
+    if (path == 0)
+        return 0;
+    while (*path) {
+        if (*path == '/')
+            base = path + 1;
+        path++;
+    }
+    return base;
+}
+
 static int copy_user_bytes(uint32_t user, const void *src, uint32_t n)
 {
     const uint8_t *s = (const uint8_t *)src;
@@ -212,6 +265,236 @@ static int read_file(uint32_t index, uint32_t offset, uint8_t *dst, uint32_t n)
             return -1;
         got += (uint32_t)rc;
     }
+    return 0;
+}
+
+static int loader_map_image(const char *name, uint32_t *entry_out, uint32_t *pages_out)
+{
+    uint32_t index;
+    uint32_t size;
+    uint8_t hdr[GBX_I386_HDR];
+    uint32_t payload;
+    uint32_t bss;
+    uint32_t entry;
+    uint32_t image;
+    uint32_t pages;
+    uint32_t i;
+    uint32_t copied;
+
+    map_n = 0;
+    if (name == 0 || name[0] == 0)
+        return -SYS_EINVAL;
+    if (!ramdisk_ready())
+        return -SYS_ENOENT;
+    if (ramdisk_lookup(name, &index, &size) != 0)
+        return -SYS_ENOENT;
+    if (size < 4u)
+        return -SYS_EINVAL;
+    if (read_file(index, 0, hdr, 4u) != 0)
+        return -SYS_EINVAL;
+    if (hdr[0] != (uint8_t)GBX_I386_MAGIC0 ||
+        hdr[1] != (uint8_t)GBX_I386_MAGIC1 ||
+        hdr[2] != (uint8_t)GBX_I386_MAGIC2)
+        return -SYS_EINVAL;
+    if (hdr[3] == (uint8_t)GBX_SM83_ABI)
+        return -SYS_EINVAL;
+    if (size < GBX_I386_HDR)
+        return -SYS_EINVAL;
+    if (read_file(index, 0, hdr, GBX_I386_HDR) != 0)
+        return -SYS_EINVAL;
+    if (hdr[3] != (uint8_t)GBX_I386_ABI || hdr[4] != (uint8_t)GBX_ARCH_I386)
+        return -SYS_EINVAL;
+    if (hdr[5] != 0 || rd16(hdr + 6) != 0)
+        return -SYS_EINVAL;
+
+    payload = rd32(hdr + 8);
+    bss = rd32(hdr + 12);
+    entry = rd32(hdr + 16);
+    if (payload == 0 || payload > USER_IMAGE_MAX || bss > USER_IMAGE_MAX)
+        return -SYS_EINVAL;
+    if (payload + bss < payload || payload + bss > USER_IMAGE_MAX)
+        return -SYS_EINVAL;
+    if (size > GBX_I386_HDR + USER_IMAGE_MAX)
+        return -SYS_EINVAL;
+    if (size != GBX_I386_HDR + payload)
+        return -SYS_EINVAL;
+    if (entry >= payload)
+        return -SYS_EINVAL;
+
+    image = payload + bss;
+    pages = (image + (PMM_PAGE_SIZE - 1u)) / PMM_PAGE_SIZE;
+    if (pages == 0 || pages + (USER_STACK_BYTES / PMM_PAGE_SIZE) > USER_CTX_LOAD_PAGES)
+        return -SYS_EINVAL;
+
+    for (i = 0; i < pages; i++) {
+        if (add_page(USER_IMAGE_BASE + i * PMM_PAGE_SIZE) != 0) {
+            release_maps();
+            return -SYS_ENOMEM;
+        }
+    }
+    for (i = 0; i < USER_STACK_BYTES / PMM_PAGE_SIZE; i++) {
+        if (add_page(USER_STACK_BASE + i * PMM_PAGE_SIZE) != 0) {
+            release_maps();
+            return -SYS_ENOMEM;
+        }
+    }
+
+    copied = 0;
+    while (copied < payload) {
+        uint32_t chunk = payload - copied;
+        uint8_t *dst = phys_of(USER_IMAGE_BASE + copied);
+        if (dst == 0) {
+            release_maps();
+            return -SYS_EFAULT;
+        }
+        if (chunk > PMM_PAGE_SIZE - ((USER_IMAGE_BASE + copied) & (PMM_PAGE_SIZE - 1u)))
+            chunk = PMM_PAGE_SIZE - ((USER_IMAGE_BASE + copied) & (PMM_PAGE_SIZE - 1u));
+        if (read_file(index, GBX_I386_HDR + copied, dst, chunk) != 0) {
+            release_maps();
+            return -SYS_EINVAL;
+        }
+        copied += chunk;
+    }
+
+    if (entry_out)
+        *entry_out = entry;
+    if (pages_out)
+        *pages_out = pages;
+    return 0;
+}
+
+int loader_spawn(const char *name, char *const *argv, unsigned argc, int *pid_out)
+{
+    const char *base;
+    uint32_t parent;
+    uint32_t entry;
+    uint32_t pages;
+    unsigned parsed;
+    uint32_t esp;
+    int rc;
+    int pid;
+
+    if (pid_out)
+        *pid_out = 0;
+    if (!user_ctx_running() || !user_ident_held())
+        return -SYS_EPERM;
+    parent = user_proc_current_pid();
+    if (parent < 2u)
+        return -SYS_EPERM;
+    if (user_proc_held_count() >= (int)USER_PROC_SLOTS)
+        return -SYS_EAGAIN;
+
+    base = basename_of(name);
+    if (base == 0 || base[0] == 0)
+        return -SYS_EINVAL;
+
+    if (user_ctx_detach_current() != 0)
+        return -SYS_EPERM;
+
+    rc = loader_map_image(base, &entry, &pages);
+    if (rc != 0) {
+        user_ctx_attach_pid(parent);
+        return rc;
+    }
+
+    rc = parse_argv_list(base, argv, argc, &parsed);
+    if (rc != 0 || build_stack(parsed, &esp) != 0) {
+        release_maps();
+        user_ctx_attach_pid(parent);
+        return rc != 0 ? rc : -SYS_EINVAL;
+    }
+
+    if (user_ctx_bind_child(map_virt, map_phys, map_n,
+                            USER_IMAGE_BASE, pages * PMM_PAGE_SIZE,
+                            USER_STACK_BASE, USER_STACK_BYTES, parent) != 0) {
+        release_maps();
+        user_ctx_attach_pid(parent);
+        return -SYS_EAGAIN;
+    }
+    map_n = 0;
+    pid = (int)user_ident_pid();
+
+    if (user_ctx_set_entry(USER_IMAGE_BASE + entry) != 0 ||
+        user_ctx_set_stack(esp) != 0) {
+        user_ctx_cleanup();
+        if (user_ident_held())
+            user_ident_collect(user_ident_pid(), user_ident_generation());
+        user_ctx_attach_pid(parent);
+        return -SYS_EINVAL;
+    }
+
+    if (user_ctx_detach_current() != 0 || user_ctx_attach_pid(parent) != 0)
+        return -SYS_EPERM;
+    if (pid_out)
+        *pid_out = pid;
+    return 0;
+}
+
+int loader_wait(int pid, int *status_out)
+{
+    uint32_t parent;
+    int state;
+    int status;
+    uint32_t gen;
+    int rc;
+
+    if (status_out)
+        *status_out = 0;
+    if (!user_ctx_running() || !user_ident_held())
+        return -SYS_EPERM;
+    if (pid < 2)
+        return -SYS_ECHILD;
+    parent = user_proc_current_pid();
+    state = user_proc_child_state(parent, (uint32_t)pid);
+    if (state == 0)
+        return -SYS_ECHILD;
+    gen = user_proc_child_generation(parent, (uint32_t)pid);
+
+    if (state == USER_IDENT_EXITED || state == USER_IDENT_FAULTED) {
+        status = user_proc_child_status(parent, (uint32_t)pid);
+        /* Faulted children skip SYS_EXIT; reap any READY descendants. */
+        user_proc_reap_children((uint32_t)pid);
+        if (user_ctx_load_pid(parent) != 0)
+            return -SYS_EPERM;
+        if (user_ctx_remap_keep() != 0)
+            return -SYS_EPERM;
+        if (user_ident_collect((uint32_t)pid, gen) != 0)
+            return -SYS_ECHILD;
+        if (status_out)
+            *status_out = status;
+        return 0;
+    }
+    if (state != USER_IDENT_READY)
+        return -SYS_ECHILD;
+
+    if (user_ctx_detach_current() != 0)
+        return -SYS_EPERM;
+    if (user_ctx_attach_pid((uint32_t)pid) != 0) {
+        user_ctx_attach_pid(parent);
+        return -SYS_ECHILD;
+    }
+
+    rc = user_ctx_run_public();
+    status = user_ident_exit_status();
+    if (rc != USER_CTX_EXIT && rc != USER_CTX_FAULT)
+        status = USER_IDENT_STATUS_FAULT;
+
+    /* Child is a zombie; restore the parent before collect. */
+    if (user_ctx_load_pid(parent) != 0)
+        return -SYS_EPERM;
+    if (user_ctx_remap_keep() != 0)
+        return -SYS_EPERM;
+    /* A faulted child never ran SYS_EXIT, so unwaited READY
+     * descendants would otherwise keep their pages and slots. */
+    user_proc_reap_children((uint32_t)pid);
+    if (user_ctx_load_pid(parent) != 0)
+        return -SYS_EPERM;
+    if (user_ctx_remap_keep() != 0)
+        return -SYS_EPERM;
+    if (user_ident_collect((uint32_t)pid, gen) != 0)
+        return -SYS_ECHILD;
+    if (status_out)
+        *status_out = status;
     return 0;
 }
 
@@ -395,6 +678,8 @@ int loader_run(const char *name, const char *args)
     } else {
         both_puts("loader: run failed\n");
     }
+    if (user_ident_held())
+        user_proc_reap_children(user_ident_pid());
     if (user_ctx_cleanup() != 0 ||
         (user_ident_held() &&
          user_ident_collect(user_ident_pid(), user_ident_generation()) != 0)) {

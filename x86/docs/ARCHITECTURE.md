@@ -1,4 +1,4 @@
-# TanuX PC architecture — P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d foundation
+# TanuX PC architecture — P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e foundation
 
 Native 32-bit i386 kernel, independently BIOS-bootable, implemented in
 freestanding C and x86 assembly. This layer is deliberately independent of
@@ -23,8 +23,10 @@ image above 1 MiB, and adds kernel-shell `ls` and `cat`. P3b adds the
 first public `int 0x80` syscall gate, pointer-checked ramdisk I/O, and
 a ring-3 ABI demo. P3c adds an architecture-tagged i386 executable
 format, a ramdisk loader, and kernel-shell `run`. P3d adds an i386 C
-SDK and packs `chello`, `echo`, and `cat` for `run`. Measured P1d/P2a/P2b
-results are in RESULTS.md; P2c, P2d, P2e, P2f, P3a, P3b, P3c and P3d await
+SDK and packs `chello`, `echo`, and `cat` for `run`. P3e replaces the
+single P2e identity with a four-slot process table and adds public
+`getpid`, `spawn`, and `wait`. Measured P1d/P2a/P2b
+results are in RESULTS.md; P2c, P2d, P2e, P2f, P3a, P3b, P3c, P3d and P3e await
 coordinator qualification.
 
 ## What exists now
@@ -75,7 +77,7 @@ kernel linker script uses separate R-E and RW load segments.
 | `0x00008000` | Stage2 real-mode stub, at most 8 sectors |
 | `0x00010000` | Kernel text/rodata/data/BSS, IDT, queues, allocator bitmaps |
 | `0x00040000` | Conventional ramdisk load, at most 256 KiB |
-| after BSS | 16 KiB kernel stack |
+| after BSS | 16 KiB C kernel stack; P3e also keeps a 4 KiB boot TSS trap stack and one 4 KiB BSS trap stack per process slot |
 | `0x00090000` | Temporary protected-mode stack used only by the boot trampoline |
 | `0x000B8000` | VGA text buffer |
 | `0x3F8`–`0x3FF` | COM1 |
@@ -147,7 +149,7 @@ EFLAGS only).
 reports whether the validated E820 map is available, the live free-page
 count from the allocator, and paging status (on/off, table count, overhead).
 `uptime` prints `pit_ticks()` and documents uint32 wrap at 100 Hz. `version`
-prints `TanuX PC P3d`. `help` still prints the retained
+prints `TanuX PC P3e`. `help` still prints the retained
 `commands: help echo clear mem uptime version` line. `ls` prints ramdisk
 names and sizes. `cat NAME` prints at most 1024 bytes. `run NAME [ARGS]`
 loads an i386 GBX image from the ramdisk. Line editing supports Backspace, a 72-byte buffer
@@ -370,6 +372,30 @@ This slice adds the userspace SDK those pieces need.
 
 P3d is not G-Shell. The kernel shell remains the fallback console.
 
+## Process table, spawn, and wait (P3e)
+
+Owner direction on 2026-12-22 permits a public x86 syscall interface,
+an i386 program loader, and a read-only filesystem toward G-Shell.
+This slice replaces the single P2e identity with a four-slot BSS
+process table and adds `getpid`, `spawn`, and `wait`.
+
+- User PIDs start at 2. Parent, generation, exit, and collect follow
+  the GBC held-identity rules. Zombies hold no pages and no descriptors.
+- `spawn(path, argv)` loads a ramdisk i386 image as a child of the
+  caller. Descriptors 0–2 are console. The child stays ready until
+  `wait`.
+- `wait(pid)` runs a ready child to completion while the parent is
+  blocked, then returns the exit or fault status. Nested spawn uses
+  the same table. There is no preemptive scheduler.
+- Each process slot has a 4 KiB BSS trap stack. `wait` switches
+  `tss.esp0` to the child stack before ring 3 and restores the parent
+  value afterwards, so a nested child cannot overwrite the waiting
+  parent's iret or kernel frames.
+- The SDK maps G-Shell `getpid`, `spawn`, `spawn_fg`, and `waitpid`.
+  See [PROCESS.md](PROCESS.md) and [ABI-X86.md](ABI-X86.md).
+
+P3e is not G-Shell. The kernel shell remains the fallback console.
+
 ## Physical page allocator
 
 The allocator is intentionally simple.
@@ -407,9 +433,10 @@ in QEMU. Later work still adds real processes, an i386 program loader,
 and a scalable filesystem whose logical namespace can later import GBUFS
 without inheriting cartridge geometry. P3c adds a fixed-base i386
 loader on the read-only ramdisk. P3d adds an i386 C SDK and three
-simple packed applications. It does not add a process table,
-scheduler, hard-disk driver, writable filesystem, G-Shell launch, or
-physical hardware changes.
+simple packed applications. P3e adds a four-slot process table and
+`spawn`/`wait`. It does not add a preemptive scheduler, hard-disk
+driver, writable filesystem, G-Shell launch, or physical hardware
+changes.
 
 ## Portability rule
 

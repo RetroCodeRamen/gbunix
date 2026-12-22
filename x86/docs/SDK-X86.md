@@ -1,4 +1,4 @@
-# TanuX PC P3d i386 C SDK
+# TanuX PC P3d/P3e i386 C SDK
 
 This note documents the first i386 port of the TanuX C SDK. It sits on
 the P3b `int 0x80` ABI, the P3c loader, and the P3a read-only ramdisk.
@@ -34,6 +34,8 @@ kernel-shell `run`.
 | `x86/sdk/lib/string.c` | `strlen`, `strcpy`, `strcmp`, `memcpy`, `memset`, `memcmp`, `memmove` |
 | `x86/sdk/lib/stdio.c` | `putchar`, `getchar`, `print`, `puts`, `printf` |
 | `x86/sdk/lib/unistd.c` | `open`, `close`, `read`, `write`, `_exit` |
+| `x86/sdk/lib/process.c` | `getpid`, `spawn`, `spawn_fg`, `waitpid` |
+| `x86/sdk/include/process.h` | G-Shell process names for spawn/wait |
 | `x86/sdk/include/` | PC headers and shims |
 
 The Makefile copies unchanged application sources into `x86/build/apps/`
@@ -133,11 +135,14 @@ Expected exact output:
 - `cat motd.txt`: the three `motd.txt` lines, including the trailing
   newline
 
-`version` reports `TanuX PC P3d`.
+`version` reports `TanuX PC P3e`. P3e also packs `spawn`, `nest`, and
+`orphan` for `make -C x86 spawn-test`. `spawn_fg` rejects overlong argument
+text instead of truncating it. See [PROCESS.md](PROCESS.md).
 
 ## Limitations
 
-- One user identity, fixed load base, no scheduler, no G-Shell launch
+- Four-slot process table, wait-driven child run, no preemptive
+  scheduler, no G-Shell launch. Table-full spawn maps to `-1`.
 - Ramdisk basenames only; files stay read-only; at most 16 packed names
 - `open` accepts `O_RDONLY` only; there is no `seek`, create, or write
   to files

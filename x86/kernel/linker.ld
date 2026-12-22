@@ -33,6 +33,8 @@ SECTIONS
     _stack_top = .;
     _kernel_end = .;
 
+    ASSERT(_kernel_end <= 0x40000, "kernel overlaps ramdisk load window")
+
     /DISCARD/ : {
         *(.comment)
         *(.note*)

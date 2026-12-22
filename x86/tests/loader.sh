@@ -175,8 +175,8 @@ try:
     require_run("run toobig", "loader: oversized")
     require_run("run fault", "loader: fault recovered")
     run_line("version")
-    if not wait("TanuX PC P3d", 4.0):
-        raise SystemExit("missing P3d version after loader checks")
+    if not wait("TanuX PC P3e", 4.0):
+        raise SystemExit("missing P3e version after loader checks")
     run_line("help")
     if not wait("commands: help echo clear mem uptime version", 4.0):
         raise SystemExit("shell continuity help failed")
@@ -222,7 +222,7 @@ need "loader: wrong architecture"
 need "loader: oversized"
 need "loader: fault recovered"
 need "shell: ready"
-need "TanuX PC P3d"
+need "TanuX PC P3e"
 need "commands: help echo clear mem uptime version"
 
 if grep -F -q "SMOKE:FAIL" "$SERIAL"; then

@@ -18,10 +18,15 @@
 #define SYS_OPEN            4u
 #define SYS_CLOSE           5u
 #define SYS_READDIR         6u
+#define SYS_GETPID          7u
+#define SYS_SPAWN           8u
+#define SYS_WAIT            9u
 
 #define SYS_EPERM           1
 #define SYS_ENOENT          2
 #define SYS_EBADF           9
+#define SYS_ECHILD          10
+#define SYS_EAGAIN          11
 #define SYS_ENOMEM          12
 #define SYS_EFAULT          14
 #define SYS_EINVAL          22
@@ -32,6 +37,8 @@
 
 #define SYS_IO_MAX          4096u
 #define SYS_PATH_MAX        16u
+#define SYS_SPAWN_PATH_MAX  38u
+#define SYS_SPAWN_ARGV_MAX  8u
 
 #define SYSCALL_CONTINUED   0
 #define SYSCALL_EXITED      1

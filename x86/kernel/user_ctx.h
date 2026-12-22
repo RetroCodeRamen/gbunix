@@ -12,7 +12,9 @@
  * collect. Descriptors belong to the identity generation and are closed
  * before the identity becomes a zombie. P2f diagnostic I/O stays on the
  * armed 0x30 gate. P3b public calls use int 0x80 and the same table,
- * grown to 8 BSS slots so ramdisk files can occupy fds 3–7.
+ * grown to 8 BSS slots so ramdisk files can occupy fds 3–7. P3e keeps
+ * those diagnostics on one identity and adds a four-slot process table
+ * for loaded programs, spawn, and wait.
  */
 
 #define USER_CTX_OK           0
@@ -105,6 +107,42 @@ int user_ident_exit_status(void);
  * Rejects a missing identity, a stale generation, and a still-live context.
  */
 int user_ident_collect(uint32_t pid, uint32_t generation);
+
+/* P3e process table: at most 4 held user identities, BSS only. */
+#define USER_PROC_SLOTS 4u
+/* Per-slot ring-0 trap stack used as TSS ESP0 while that identity runs. */
+#define USER_PROC_KSTACK_BYTES 4096u
+
+int user_proc_live_count(void);
+int user_proc_held_count(void);
+uint32_t user_proc_current_pid(void);
+
+/*
+ * Bind a loaded image as a child of parent_pid. Maps stay installed.
+ * parent_pid 1 is the kernel session.
+ */
+int user_ctx_bind_child(const uint32_t *virt, const uint32_t *phys, unsigned n,
+                        uint32_t image_base, uint32_t image_bytes,
+                        uint32_t stack_base, uint32_t stack_bytes,
+                        uint32_t parent_pid);
+
+/* Unmap current user VAs without freeing physical pages. */
+int user_ctx_unmap_keep(void);
+/* Remap a kept loaded image at the fixed user VAs. */
+int user_ctx_remap_keep(void);
+
+/* Save/restore the current working set into its table slot. */
+int user_ctx_save_current(void);
+int user_ctx_load_pid(uint32_t pid);
+int user_ctx_detach_current(void);
+int user_ctx_attach_pid(uint32_t pid);
+
+/* Drop unreaped children of pid: free READY pages, collect zombies. */
+void user_proc_reap_children(uint32_t pid);
+
+int user_proc_child_state(uint32_t parent_pid, uint32_t child_pid);
+int user_proc_child_status(uint32_t parent_pid, uint32_t child_pid);
+uint32_t user_proc_child_generation(uint32_t parent_pid, uint32_t child_pid);
 
 /* Descriptor table is owned by PID+generation, not by a page address. */
 int user_fd_open_count(void);

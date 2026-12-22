@@ -1,4 +1,4 @@
-# TanuX PC P0/P1/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d — confined to x86/. No host libc, no physical disks.
+# TanuX PC P0/P1/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e — confined to x86/. No host libc, no physical disks.
 
 ROOT     := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 BUILD    := $(ROOT)/build
@@ -53,14 +53,15 @@ CSDK         := $(abspath $(ROOT)/../c_sdk)
 SDK_INC      := $(ROOT)/sdk/include
 SDK_CFLAGS   := $(USER_CFLAGS) -I$(SDK_INC)
 SDK_LIB_OBJS := $(BUILD)/sdk_crt0.o $(BUILD)/sdk_syscall.o $(BUILD)/sdk_gbunix.o \
-                $(BUILD)/sdk_string.o $(BUILD)/sdk_stdio.o $(BUILD)/sdk_unistd.o
+                $(BUILD)/sdk_string.o $(BUILD)/sdk_stdio.o $(BUILD)/sdk_unistd.o \
+                $(BUILD)/sdk_process.o
 
 # Unchanged C SDK sources. chello lives under examples/; sdcc/chello.c is absent.
 CSDK_CHELLO  := $(CSDK)/examples/chello.c
 CSDK_ECHO    := $(CSDK)/sdcc/echo.c
 CSDK_CAT     := $(CSDK)/sdcc/cat.c
 
-.PHONY: all image kernel boot stage2 ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test clean
+.PHONY: all image kernel boot stage2 ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test clean
 
 all: image
 
@@ -157,6 +158,9 @@ $(BUILD)/sdk_stdio.o: $(ROOT)/sdk/lib/stdio.c $(SDK_INC)/stdio.h $(SDK_INC)/gbun
 $(BUILD)/sdk_unistd.o: $(ROOT)/sdk/lib/unistd.c $(SDK_INC)/unistd.h $(SDK_INC)/tanux_sys.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
+$(BUILD)/sdk_process.o: $(ROOT)/sdk/lib/process.c $(SDK_INC)/process.h $(SDK_INC)/tanux_sys.h | $(BUILD)
+	$(CC) $(SDK_CFLAGS) -c $< -o $@
+
 # Copy unchanged app sources so quoted includes resolve against x86/sdk/include
 # shims instead of the SM83 headers sitting beside the original .c files.
 $(BUILD)/apps/chello.c: $(CSDK_CHELLO) | $(BUILD)
@@ -198,6 +202,33 @@ $(BUILD)/echo.bin: $(BUILD)/echo.elf
 $(BUILD)/cat.bin: $(BUILD)/cat.elf
 	$(OBJCOPY) -O binary $< $@
 
+$(BUILD)/spawn.o: $(ROOT)/user/spawn.c $(SDK_INC)/process.h $(SDK_INC)/stdio.h $(SDK_INC)/tanux_sys.h | $(BUILD)
+	$(CC) $(SDK_CFLAGS) -c $< -o $@
+
+$(BUILD)/nest.o: $(ROOT)/user/nest.c $(SDK_INC)/process.h $(SDK_INC)/stdio.h $(SDK_INC)/tanux_sys.h | $(BUILD)
+	$(CC) $(SDK_CFLAGS) -c $< -o $@
+
+$(BUILD)/orphan.o: $(ROOT)/user/orphan.c $(SDK_INC)/process.h $(SDK_INC)/stdio.h | $(BUILD)
+	$(CC) $(SDK_CFLAGS) -c $< -o $@
+
+$(BUILD)/spawn.elf: $(SDK_LIB_OBJS) $(BUILD)/spawn.o $(ROOT)/user/user.ld
+	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/spawn.o
+
+$(BUILD)/nest.elf: $(SDK_LIB_OBJS) $(BUILD)/nest.o $(ROOT)/user/user.ld
+	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/nest.o
+
+$(BUILD)/orphan.elf: $(SDK_LIB_OBJS) $(BUILD)/orphan.o $(ROOT)/user/user.ld
+	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/orphan.o
+
+$(BUILD)/spawn.bin: $(BUILD)/spawn.elf
+	$(OBJCOPY) -O binary $< $@
+
+$(BUILD)/nest.bin: $(BUILD)/nest.elf
+	$(OBJCOPY) -O binary $< $@
+
+$(BUILD)/orphan.bin: $(BUILD)/orphan.elf
+	$(OBJCOPY) -O binary $< $@
+
 $(BUILD)/kernel.elf: $(KERNEL_OBJS) $(ROOT)/kernel/linker.ld
 	$(LD) $(LDFLAGS) -T $(ROOT)/kernel/linker.ld -o $@ $(KERNEL_OBJS)
 	@$(READELF) -h $@ | grep -q 'Class:.*ELF32' || { echo "kernel is not ELF32"; exit 1; }
@@ -227,10 +258,23 @@ $(BUILD)/rootfs/cat: $(ROOT)/tools/packgbx.py $(BUILD)/cat.elf $(BUILD)/cat.bin 
 	mkdir -p $(BUILD)/rootfs
 	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/cat.elf --bin $(BUILD)/cat.bin --out $@
 
+$(BUILD)/rootfs/spawn: $(ROOT)/tools/packgbx.py $(BUILD)/spawn.elf $(BUILD)/spawn.bin | $(BUILD)
+	mkdir -p $(BUILD)/rootfs
+	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/spawn.elf --bin $(BUILD)/spawn.bin --out $@
+
+$(BUILD)/rootfs/nest: $(ROOT)/tools/packgbx.py $(BUILD)/nest.elf $(BUILD)/nest.bin | $(BUILD)
+	mkdir -p $(BUILD)/rootfs
+	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/nest.elf --bin $(BUILD)/nest.bin --out $@
+
+$(BUILD)/rootfs/orphan: $(ROOT)/tools/packgbx.py $(BUILD)/orphan.elf $(BUILD)/orphan.bin | $(BUILD)
+	mkdir -p $(BUILD)/rootfs
+	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/orphan.elf --bin $(BUILD)/orphan.bin --out $@
+
 $(BUILD)/ramdisk.img: $(ROOT)/tools/mkramdisk.py $(ROOT)/tools/packgbx.py \
 		$(ROOT)/rootfs/README.TXT $(ROOT)/rootfs/motd.txt \
 		$(BUILD)/rootfs/hello $(BUILD)/rootfs/fault \
-		$(BUILD)/rootfs/chello $(BUILD)/rootfs/echo $(BUILD)/rootfs/cat | $(BUILD)
+		$(BUILD)/rootfs/chello $(BUILD)/rootfs/echo $(BUILD)/rootfs/cat \
+		$(BUILD)/rootfs/spawn $(BUILD)/rootfs/nest $(BUILD)/rootfs/orphan | $(BUILD)
 	mkdir -p $(BUILD)/rootfs
 	cp $(ROOT)/rootfs/README.TXT $(ROOT)/rootfs/motd.txt $(BUILD)/rootfs/
 	python3 $(ROOT)/tools/packgbx.py --fixture badhdr --out $(BUILD)/rootfs/badhdr
@@ -289,7 +333,10 @@ loader-test: image
 sdkapps-test: image
 	sh $(ROOT)/tests/sdkapps.sh
 
-test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test
+spawn-test: image
+	sh $(ROOT)/tests/spawn.sh
+
+test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test
 
 clean:
 	rm -rf $(BUILD)

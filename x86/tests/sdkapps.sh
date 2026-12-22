@@ -192,8 +192,8 @@ try:
     require_run("run echo a b c", "echo", "a b c\n")
     require_run("run cat motd.txt", "cat", MOTD)
     run_line("version")
-    if not wait("TanuX PC P3d", 4.0):
-        raise SystemExit("missing P3d version after SDK apps")
+    if not wait("TanuX PC P3e", 4.0):
+        raise SystemExit("missing P3e version after SDK apps")
     run_line("help")
     if not wait("commands: help echo clear mem uptime version", 4.0):
         raise SystemExit("shell continuity help failed")
@@ -235,7 +235,7 @@ need "a b c"
 need "Welcome to TanuX PC."
 need "loader: exit status 0"
 need "shell: ready"
-need "TanuX PC P3d"
+need "TanuX PC P3e"
 need "commands: help echo clear mem uptime version"
 
 if grep -F -q "SMOKE:FAIL" "$SERIAL"; then

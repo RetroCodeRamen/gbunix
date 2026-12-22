@@ -16,6 +16,8 @@ void *memset(void *dst, int c, size_t n);
 void *memcpy(void *dst, const void *src, size_t n);
 
 int user_ctx_cleanup(void);
+static int loaded_va_mapped(uint32_t virt);
+static int free_owned_pages(void);
 
 /* Shared with isr.S / user_probe: pusha + vector/error + hardware frame. */
 struct isr_frame {
@@ -33,6 +35,8 @@ struct isr_frame {
 extern struct isr_frame *isr_frame_ptr;
 extern void user_probe_enter(uint32_t user_eip, uint32_t user_esp);
 extern void user_probe_resume_kernel(void);
+extern uint32_t probe_kern_esp;
+extern uint32_t probe_kern_eip;
 
 #define CTX_IDLE    0
 #define CTX_READY   1
@@ -51,7 +55,6 @@ struct user_proc_rec {
     uint16_t pid;
     uint16_t parent;
     uint32_t generation;
-    uint32_t next_generation;
     int16_t exit_status;
     uint8_t state;
     uint8_t held;
@@ -79,6 +82,34 @@ struct user_fd_table {
 _Static_assert(sizeof(struct user_fd_table) <= 96u,
                "descriptor table exceeds 96 static bytes");
 
+/*
+ * P3e: four held user identities in BSS. PID 1 is the kernel session and
+ * is not a table slot. Zombies stay held until collect. Only one slot is
+ * mapped at the fixed user VAs at a time.
+ */
+struct user_proc_slot {
+    struct user_proc_rec ident;
+    struct user_fd_table fds;
+    int ctx_state;
+    int ctx_mode;
+    int ctx_entry_ok;
+    int ctx_stack_ok;
+    int ctx_exit_status;
+    int mapped;
+    uint32_t ctx_code;
+    uint32_t ctx_stack;
+    uint32_t ctx_entry;
+    uint32_t ctx_esp;
+    uint32_t load_virt[USER_CTX_LOAD_PAGES];
+    uint32_t load_phys[USER_CTX_LOAD_PAGES];
+    unsigned load_n;
+    uint32_t load_img0;
+    uint32_t load_img1;
+    uint32_t load_stk0;
+    uint32_t load_stk1;
+    uint8_t fd_ring3_wrote;
+};
+
 static int ctx_state;
 static int ctx_mode;
 static uint32_t ctx_code;
@@ -99,6 +130,22 @@ static uint32_t load_stk1;
 static struct user_proc_rec ident;
 static struct user_fd_table fds;
 static uint8_t fd_ring3_wrote;
+static struct user_proc_slot slots[USER_PROC_SLOTS];
+static uint8_t proc_kstack[USER_PROC_SLOTS][USER_PROC_KSTACK_BYTES]
+    __attribute__((aligned(16)));
+static int cur_slot = -1;
+static uint32_t next_generation;
+static uint32_t next_pid = 2;
+
+static uint32_t slot_kstack_top(int idx)
+{
+    uint32_t top;
+
+    if (idx < 0 || (unsigned)idx >= USER_PROC_SLOTS)
+        return 0;
+    top = (uint32_t)(uintptr_t)&proc_kstack[idx][USER_PROC_KSTACK_BYTES];
+    return top & ~0xFu;
+}
 
 #define FD_TOKEN_STDOUT 5911u
 #define FD_TOKEN_STDERR 5912u
@@ -362,18 +409,179 @@ static void ident_clear_held(void)
     fd_close_all();
 }
 
-static int ident_stamp_create(void)
+static int slot_index_pid(uint32_t pid)
 {
-    if (ident.next_generation == 0xFFFFFFFFu)
+    unsigned i;
+
+    if (pid == 0)
+        return -1;
+    for (i = 0; i < USER_PROC_SLOTS; i++) {
+        if (slots[i].ident.held && slots[i].ident.pid == (uint16_t)pid)
+            return (int)i;
+    }
+    return -1;
+}
+
+static int slot_find_free(void)
+{
+    unsigned i;
+
+    for (i = 0; i < USER_PROC_SLOTS; i++) {
+        if (!slots[i].ident.held)
+            return (int)i;
+    }
+    return -1;
+}
+
+static int pid_held(uint32_t pid)
+{
+    return slot_index_pid(pid) >= 0;
+}
+
+static uint32_t alloc_pid(void)
+{
+    uint32_t start;
+    uint32_t pid;
+
+    if (next_pid < 2u)
+        next_pid = 2u;
+    start = next_pid;
+    pid = start;
+    for (;;) {
+        if (!pid_held(pid) && pid != USER_IDENT_PID_KERNEL)
+            {
+                next_pid = pid + 1u;
+                if (next_pid > 0x7FFFu || next_pid < 2u)
+                    next_pid = 2u;
+                return pid;
+            }
+        pid++;
+        if (pid > 0x7FFFu || pid < 2u)
+            pid = 2u;
+        if (pid == start)
+            return 0;
+    }
+}
+
+static void slot_clear(int idx)
+{
+    if (idx < 0 || (unsigned)idx >= USER_PROC_SLOTS)
+        return;
+    memset(&slots[idx], 0, sizeof slots[idx]);
+}
+
+static void proc_save_working(int idx)
+{
+    struct user_proc_slot *s;
+    unsigned i;
+
+    if (idx < 0 || (unsigned)idx >= USER_PROC_SLOTS)
+        return;
+    s = &slots[idx];
+    s->ident = ident;
+    s->fds = fds;
+    s->ctx_state = ctx_state;
+    s->ctx_mode = ctx_mode;
+    s->ctx_entry_ok = ctx_entry_ok;
+    s->ctx_stack_ok = ctx_stack_ok;
+    s->ctx_exit_status = ctx_exit_status;
+    s->mapped = (ctx_mode == CTX_MODE_LOAD) ? (load_n != 0 && ctx_state != CTX_IDLE) : (ctx_code != 0);
+    s->ctx_code = ctx_code;
+    s->ctx_stack = ctx_stack;
+    s->ctx_entry = ctx_entry;
+    s->ctx_esp = ctx_esp;
+    for (i = 0; i < USER_CTX_LOAD_PAGES; i++) {
+        s->load_virt[i] = load_virt[i];
+        s->load_phys[i] = load_phys[i];
+    }
+    s->load_n = load_n;
+    s->load_img0 = load_img0;
+    s->load_img1 = load_img1;
+    s->load_stk0 = load_stk0;
+    s->load_stk1 = load_stk1;
+    s->fd_ring3_wrote = fd_ring3_wrote;
+}
+
+static void proc_load_working(int idx)
+{
+    struct user_proc_slot *s;
+    unsigned i;
+
+    if (idx < 0 || (unsigned)idx >= USER_PROC_SLOTS)
+        return;
+    s = &slots[idx];
+    ident = s->ident;
+    fds = s->fds;
+    ctx_state = s->ctx_state;
+    ctx_mode = s->ctx_mode;
+    ctx_entry_ok = s->ctx_entry_ok;
+    ctx_stack_ok = s->ctx_stack_ok;
+    ctx_exit_status = s->ctx_exit_status;
+    ctx_code = s->ctx_code;
+    ctx_stack = s->ctx_stack;
+    ctx_entry = s->ctx_entry;
+    ctx_esp = s->ctx_esp;
+    for (i = 0; i < USER_CTX_LOAD_PAGES; i++) {
+        load_virt[i] = s->load_virt[i];
+        load_phys[i] = s->load_phys[i];
+    }
+    load_n = s->load_n;
+    load_img0 = s->load_img0;
+    load_img1 = s->load_img1;
+    load_stk0 = s->load_stk0;
+    load_stk1 = s->load_stk1;
+    fd_ring3_wrote = s->fd_ring3_wrote;
+    cur_slot = idx;
+}
+
+static void working_clear_maps(void)
+{
+    unsigned i;
+
+    ctx_state = CTX_IDLE;
+    ctx_mode = CTX_MODE_NONE;
+    ctx_code = 0;
+    ctx_stack = 0;
+    ctx_entry = 0;
+    ctx_esp = 0;
+    ctx_entry_ok = 0;
+    ctx_stack_ok = 0;
+    ctx_result = USER_CTX_ERR;
+    ctx_exit_status = USER_IDENT_STATUS_OK;
+    for (i = 0; i < USER_CTX_LOAD_PAGES; i++) {
+        load_virt[i] = 0;
+        load_phys[i] = 0;
+    }
+    load_n = 0;
+    load_img0 = 0;
+    load_img1 = 0;
+    load_stk0 = 0;
+    load_stk1 = 0;
+    ident_clear_held();
+    cur_slot = -1;
+}
+
+static int ident_stamp_create(uint32_t pid, uint32_t parent)
+{
+    int idx;
+
+    if (next_generation == 0xFFFFFFFFu)
         return USER_CTX_ERR;
-    ident.next_generation++;
-    ident.pid = (uint16_t)USER_IDENT_PID_USER;
-    ident.parent = (uint16_t)USER_IDENT_PID_KERNEL;
-    ident.generation = ident.next_generation;
+    idx = slot_find_free();
+    if (idx < 0)
+        return USER_CTX_ERR;
+    if (pid == 0 || pid_held(pid))
+        return USER_CTX_ERR;
+    next_generation++;
+    ident.pid = (uint16_t)pid;
+    ident.parent = (uint16_t)parent;
+    ident.generation = next_generation;
     ident.exit_status = -1;
     ident.state = (uint8_t)USER_IDENT_READY;
     ident.held = 1;
     fd_install();
+    cur_slot = idx;
+    proc_save_working(idx);
     return USER_CTX_OK;
 }
 
@@ -381,6 +589,8 @@ static void ident_mark_running(void)
 {
     if (ident.held)
         ident.state = (uint8_t)USER_IDENT_RUNNING;
+    if (cur_slot >= 0)
+        proc_save_working(cur_slot);
 }
 
 static void ident_mark_terminal(int result)
@@ -449,17 +659,197 @@ int user_ident_exit_status(void)
 
 int user_ident_collect(uint32_t pid, uint32_t generation)
 {
-    if (!ident.held)
+    int idx = slot_index_pid(pid);
+    struct user_proc_slot *s;
+
+    if (idx < 0)
         return USER_CTX_ERR;
-    if (pid != ident.pid || generation != ident.generation)
+    s = &slots[idx];
+    if (generation != s->ident.generation)
         return USER_CTX_ERR;
-    if (ident.state != USER_IDENT_EXITED && ident.state != USER_IDENT_FAULTED)
+    if (s->ident.state != USER_IDENT_EXITED &&
+        s->ident.state != USER_IDENT_FAULTED)
         return USER_CTX_ERR;
-    if (ctx_code != 0 || ctx_stack != 0 || load_n != 0 || ctx_state != CTX_IDLE)
+    if (s->load_n != 0 || s->ctx_code != 0 || s->ctx_stack != 0)
         return USER_CTX_ERR;
-    if (fds.open_count != 0 || fds.installed)
+    if (s->fds.open_count != 0 || s->fds.installed)
         return USER_CTX_ERR;
-    ident_clear_held();
+    if (ident.held && ident.pid == (uint16_t)pid) {
+        if (ctx_code != 0 || ctx_stack != 0 || load_n != 0 ||
+            ctx_state != CTX_IDLE)
+            return USER_CTX_ERR;
+        ident_clear_held();
+        cur_slot = -1;
+    }
+    slot_clear(idx);
+    return USER_CTX_OK;
+}
+
+int user_proc_live_count(void)
+{
+    unsigned i;
+    int n = 0;
+
+    for (i = 0; i < USER_PROC_SLOTS; i++) {
+        if (slots[i].ident.held &&
+            (slots[i].ident.state == USER_IDENT_READY ||
+             slots[i].ident.state == USER_IDENT_RUNNING))
+            n++;
+    }
+    return n;
+}
+
+int user_proc_held_count(void)
+{
+    unsigned i;
+    int n = 0;
+
+    for (i = 0; i < USER_PROC_SLOTS; i++) {
+        if (slots[i].ident.held)
+            n++;
+    }
+    return n;
+}
+
+uint32_t user_proc_current_pid(void)
+{
+    return ident.held ? ident.pid : 0;
+}
+
+int user_ctx_save_current(void)
+{
+    if (!ident.held || cur_slot < 0)
+        return USER_CTX_ERR;
+    proc_save_working(cur_slot);
+    return USER_CTX_OK;
+}
+
+int user_ctx_unmap_keep(void)
+{
+    unsigned i;
+    int rc = USER_CTX_OK;
+
+    if (ctx_mode != CTX_MODE_LOAD)
+        return USER_CTX_ERR;
+    for (i = 0; i < load_n; i++) {
+        if (load_virt[i] != 0 && loaded_va_mapped(load_virt[i]) &&
+            paging_unmap_user(load_virt[i]) != 0)
+            rc = USER_CTX_ERR;
+    }
+    if (cur_slot >= 0)
+        proc_save_working(cur_slot);
+    return rc;
+}
+
+int user_ctx_remap_keep(void)
+{
+    unsigned i;
+
+    if (ctx_mode != CTX_MODE_LOAD || load_n == 0)
+        return USER_CTX_ERR;
+    for (i = 0; i < load_n; i++) {
+        if (load_virt[i] == 0 || load_phys[i] == 0)
+            return USER_CTX_ERR;
+        if (!loaded_va_mapped(load_virt[i]) &&
+            paging_map_user(load_virt[i], load_phys[i]) != 0)
+            return USER_CTX_ERR;
+    }
+    if (!owned_pages_ok())
+        return USER_CTX_ERR;
+    if (cur_slot >= 0)
+        proc_save_working(cur_slot);
+    return USER_CTX_OK;
+}
+
+int user_ctx_load_pid(uint32_t pid)
+{
+    int idx = slot_index_pid(pid);
+
+    if (idx < 0)
+        return USER_CTX_ERR;
+    if (ident.held && cur_slot >= 0)
+        proc_save_working(cur_slot);
+    proc_load_working(idx);
+    return USER_CTX_OK;
+}
+
+int user_proc_child_state(uint32_t parent_pid, uint32_t child_pid)
+{
+    int idx = slot_index_pid(child_pid);
+
+    if (idx < 0 || slots[idx].ident.parent != (uint16_t)parent_pid)
+        return 0;
+    return slots[idx].ident.state;
+}
+
+int user_proc_child_status(uint32_t parent_pid, uint32_t child_pid)
+{
+    int idx = slot_index_pid(child_pid);
+
+    if (idx < 0 || slots[idx].ident.parent != (uint16_t)parent_pid)
+        return -1;
+    return slots[idx].ident.exit_status;
+}
+
+uint32_t user_proc_child_generation(uint32_t parent_pid, uint32_t child_pid)
+{
+    int idx = slot_index_pid(child_pid);
+
+    if (idx < 0 || slots[idx].ident.parent != (uint16_t)parent_pid)
+        return 0;
+    return slots[idx].ident.generation;
+}
+
+void user_proc_reap_children(uint32_t pid)
+{
+    unsigned i;
+
+    if (ident.held && cur_slot >= 0)
+        proc_save_working(cur_slot);
+
+    for (i = 0; i < USER_PROC_SLOTS; i++) {
+        uint32_t cpid;
+        uint32_t cgen;
+
+        if (!slots[i].ident.held || slots[i].ident.parent != (uint16_t)pid)
+            continue;
+        cpid = slots[i].ident.pid;
+        cgen = slots[i].ident.generation;
+        user_proc_reap_children(cpid);
+        proc_load_working((int)i);
+        if (ident.state == USER_IDENT_READY || ident.state == USER_IDENT_RUNNING) {
+            fd_close_all();
+            free_owned_pages();
+            ident_mark_terminal(USER_CTX_EXIT);
+            proc_save_working((int)i);
+        }
+        user_ident_collect(cpid, cgen);
+    }
+
+    if (pid_held(pid))
+        user_ctx_load_pid(pid);
+    else
+        working_clear_maps();
+}
+
+/* Detach the current working set after saving it. Physical pages stay owned. */
+int user_ctx_detach_current(void)
+{
+    if (!ident.held || cur_slot < 0)
+        return USER_CTX_ERR;
+    if (ctx_mode == CTX_MODE_LOAD && user_ctx_unmap_keep() != 0)
+        return USER_CTX_ERR;
+    proc_save_working(cur_slot);
+    working_clear_maps();
+    return USER_CTX_OK;
+}
+
+int user_ctx_attach_pid(uint32_t pid)
+{
+    if (user_ctx_load_pid(pid) != 0)
+        return USER_CTX_ERR;
+    if (ctx_mode == CTX_MODE_LOAD && load_n != 0)
+        return user_ctx_remap_keep();
     return USER_CTX_OK;
 }
 
@@ -671,13 +1061,38 @@ static int release_owned_page(uint32_t *page)
     return USER_CTX_OK;
 }
 
+static int loaded_va_mapped(uint32_t virt)
+{
+    uint32_t pte;
+
+    if (virt == 0)
+        return 0;
+    if (paging_probe(virt, &pte) == 0)
+        return 0;
+    return (pte & PTE_USER) != 0;
+}
+
+static int loaded_va_owned(uint32_t virt, uint32_t phys)
+{
+    uint32_t pte;
+
+    if (virt == 0 || phys == 0)
+        return 0;
+    if (paging_probe(virt, &pte) == 0)
+        return 0;
+    if ((pte & PTE_USER) == 0)
+        return 0;
+    return (pte & ~(PMM_PAGE_SIZE - 1u)) == phys;
+}
+
 static int release_loaded_pages(void)
 {
     unsigned i;
     int rc = USER_CTX_OK;
 
     for (i = 0; i < load_n; i++) {
-        if (load_virt[i] != 0 && paging_unmap_user(load_virt[i]) != 0)
+        if (load_virt[i] != 0 && loaded_va_owned(load_virt[i], load_phys[i]) &&
+            paging_unmap_user(load_virt[i]) != 0)
             rc = USER_CTX_ERR;
         if (load_phys[i] != 0 &&
             pmm_free((void *)(uintptr_t)load_phys[i]) != 0)
@@ -730,10 +1145,12 @@ int user_ctx_create(void)
     void *code_page;
     void *stack_page;
 
-    /* Live context or unreaped identity: refuse without replacing PID 2. */
-    if (user_ctx_alive() || ident.held)
+    /* Live context or unreaped PID 2: refuse without replacing the identity. */
+    if (user_ctx_alive() || ident.held || pid_held(USER_IDENT_PID_USER))
         return USER_CTX_ERR;
-    if (ident.next_generation == 0xFFFFFFFFu)
+    if (next_generation == 0xFFFFFFFFu)
+        return USER_CTX_ERR;
+    if (slot_find_free() < 0)
         return USER_CTX_ERR;
 
     code_page = pmm_alloc();
@@ -773,22 +1190,24 @@ int user_ctx_create(void)
         user_ctx_cleanup();
         return USER_CTX_ERR;
     }
-    if (ident_stamp_create() != 0) {
+    if (ident_stamp_create(USER_IDENT_PID_USER, USER_IDENT_PID_KERNEL) != 0) {
         user_ctx_cleanup();
         return USER_CTX_ERR;
     }
     return USER_CTX_OK;
 }
 
-int user_ctx_bind_loaded(const uint32_t *virt, const uint32_t *phys, unsigned n,
-                         uint32_t image_base, uint32_t image_bytes,
-                         uint32_t stack_base, uint32_t stack_bytes)
+int user_ctx_bind_child(const uint32_t *virt, const uint32_t *phys, unsigned n,
+                        uint32_t image_base, uint32_t image_bytes,
+                        uint32_t stack_base, uint32_t stack_bytes,
+                        uint32_t parent_pid)
 {
     unsigned i;
+    uint32_t pid;
 
     if (user_ctx_alive() || ident.held)
         return USER_CTX_ERR;
-    if (ident.next_generation == 0xFFFFFFFFu)
+    if (next_generation == 0xFFFFFFFFu)
         return USER_CTX_ERR;
     if (virt == 0 || phys == 0 || n == 0 || n > USER_CTX_LOAD_PAGES)
         return USER_CTX_ERR;
@@ -796,6 +1215,11 @@ int user_ctx_bind_loaded(const uint32_t *virt, const uint32_t *phys, unsigned n,
         return USER_CTX_ERR;
     if ((image_base & (PMM_PAGE_SIZE - 1u)) != 0 ||
         (stack_base & (PMM_PAGE_SIZE - 1u)) != 0)
+        return USER_CTX_ERR;
+    if (parent_pid == 0)
+        parent_pid = USER_IDENT_PID_KERNEL;
+    pid = alloc_pid();
+    if (pid == 0)
         return USER_CTX_ERR;
 
     for (i = 0; i < n; i++) {
@@ -818,8 +1242,7 @@ int user_ctx_bind_loaded(const uint32_t *virt, const uint32_t *phys, unsigned n,
     ctx_mode = CTX_MODE_LOAD;
     ctx_state = CTX_READY;
 
-    if (!owned_pages_ok() || ident_stamp_create() != 0) {
-        /* Leave the pages mapped; the loader still owns them on failure. */
+    if (!owned_pages_ok() || ident_stamp_create(pid, parent_pid) != 0) {
         load_n = 0;
         ctx_mode = CTX_MODE_NONE;
         ctx_state = CTX_IDLE;
@@ -830,6 +1253,14 @@ int user_ctx_bind_loaded(const uint32_t *virt, const uint32_t *phys, unsigned n,
     return USER_CTX_OK;
 }
 
+int user_ctx_bind_loaded(const uint32_t *virt, const uint32_t *phys, unsigned n,
+                         uint32_t image_base, uint32_t image_bytes,
+                         uint32_t stack_base, uint32_t stack_bytes)
+{
+    return user_ctx_bind_child(virt, phys, n, image_base, image_bytes,
+                               stack_base, stack_bytes, USER_IDENT_PID_KERNEL);
+}
+
 int user_ctx_set_entry(uint32_t eip)
 {
     if (ctx_state != CTX_READY)
@@ -838,6 +1269,8 @@ int user_ctx_set_entry(uint32_t eip)
         return USER_CTX_ERR;
     ctx_entry = eip;
     ctx_entry_ok = 1;
+    if (cur_slot >= 0)
+        proc_save_working(cur_slot);
     return USER_CTX_OK;
 }
 
@@ -849,6 +1282,8 @@ int user_ctx_set_stack(uint32_t esp)
         return USER_CTX_ERR;
     ctx_esp = esp;
     ctx_stack_ok = 1;
+    if (cur_slot >= 0)
+        proc_save_working(cur_slot);
     return USER_CTX_OK;
 }
 
@@ -869,6 +1304,8 @@ int user_ctx_cleanup(void)
     rc = free_owned_pages();
     if (was_live)
         ident_mark_terminal(USER_CTX_EXIT);
+    if (cur_slot >= 0)
+        proc_save_working(cur_slot);
     return rc;
 }
 
@@ -972,16 +1409,26 @@ static int retire_after_run(int result)
     fd_close_all();
     rc = free_owned_pages();
     ident_mark_terminal(result);
+    if (cur_slot >= 0)
+        proc_save_working(cur_slot);
     return rc;
 }
 
 static int user_ctx_enter(int public_abi)
 {
     int rc;
+    uint32_t saved_esp;
+    uint32_t saved_eip;
+    uint32_t saved_tss;
+    uint32_t child_tss;
+    struct isr_frame *saved_frame;
 
     if (ctx_state != CTX_READY || !ctx_entry_ok || !ctx_stack_ok)
         return USER_CTX_ERR;
     if (!owned_pages_ok())
+        return USER_CTX_ERR;
+    child_tss = slot_kstack_top(cur_slot);
+    if (child_tss == 0)
         return USER_CTX_ERR;
 
     ctx_result = USER_CTX_ERR;
@@ -991,11 +1438,20 @@ static int user_ctx_enter(int public_abi)
         idt_set_user_gate(USER_PROBE_VECTOR, 1);
     ctx_state = CTX_RUNNING;
     ident_mark_running();
+    saved_esp = probe_kern_esp;
+    saved_eip = probe_kern_eip;
+    saved_frame = isr_frame_ptr;
+    saved_tss = gdt_tss_esp0_current();
+    gdt_set_tss_esp0(child_tss);
     user_probe_enter(ctx_entry, ctx_esp);
+    gdt_set_tss_esp0(saved_tss);
+    probe_kern_esp = saved_esp;
+    probe_kern_eip = saved_eip;
+    isr_frame_ptr = saved_frame;
 
     cpu_cli();
     idt_set_user_gate(USER_PROBE_VECTOR, 0);
-    isr_frame_ptr = 0;
+    isr_frame_ptr = saved_frame;
     if (ctx_state == CTX_RUNNING)
         ctx_result = USER_CTX_ERR;
     rc = ctx_result;

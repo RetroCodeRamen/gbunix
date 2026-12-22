@@ -4,8 +4,8 @@
 
     .global user_probe_enter
     .global user_probe_resume_kernel
-    .extern probe_kern_esp
-    .extern probe_kern_eip
+    .global probe_kern_esp
+    .global probe_kern_eip
 
 /* void user_probe_enter(uint32_t user_eip, uint32_t user_esp);
  * cdecl at entry: 4(%esp)=user_eip, 8(%esp)=user_esp

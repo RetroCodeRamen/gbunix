@@ -123,7 +123,7 @@ def main():
 
         # version
         run_line(sock, "version")
-        require(serial, "TanuX PC P3d", 4.0, "version")
+        require(serial, "TanuX PC P3e", 4.0, "version")
 
         # unknown
         run_line(sock, "nosuch")

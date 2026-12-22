@@ -124,6 +124,7 @@ may record P3a PASS.
 - P3c packs host-built `hello` and `fault` plus reject fixtures and
   loads i386 images with kernel-shell `run`
 - P3d also packs SDK-built `chello`, `echo`, and `cat`
+- P3e also packs `spawn`, `nest`, and `orphan` for the spawn/wait regression
 - G-Shell is not launched; the kernel shell remains the fallback console
 - Conventional load occupies `0x00040000` and assumes the kernel image,
   BSS, and stack stay below that address

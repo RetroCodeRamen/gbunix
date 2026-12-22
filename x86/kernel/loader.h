@@ -23,7 +23,20 @@
 #define USER_STACK_BASE     0x08010000u
 #define USER_STACK_BYTES    16384u
 
-/* Load and run NAME with optional argument text. Collects PID 2 afterwards. */
+/* Load and run NAME with optional argument text. Collects the identity afterwards. */
 int loader_run(const char *name, const char *args);
+
+/*
+ * P3e: load NAME as a child of the current user process. Does not run the
+ * child. argv strings are kernel copies; argv[0] defaults to NAME.
+ * Returns 0 and fills *pid_out, or a negative SYS_* error.
+ */
+int loader_spawn(const char *name, char *const *argv, unsigned argc, int *pid_out);
+
+/*
+ * Wait for a direct child. A ready child runs to completion while the
+ * parent is blocked. Collects the zombie and returns its exit/fault status.
+ */
+int loader_wait(int pid, int *status_out);
 
 #endif

@@ -9,6 +9,9 @@
 #define TANUX_SYS_OPEN     4
 #define TANUX_SYS_CLOSE    5
 #define TANUX_SYS_READDIR  6
+#define TANUX_SYS_GETPID   7
+#define TANUX_SYS_SPAWN    8
+#define TANUX_SYS_WAIT     9
 
 int tanux_syscall3(int nr, int a, int b, int c);
 void tanux_exit(int status);

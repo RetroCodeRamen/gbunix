@@ -1,0 +1,79 @@
+#include "process.h"
+#include "tanux_sys.h"
+
+static int map_spawn_error(int rc)
+{
+    if (rc == -2)
+        return SPAWN_NOTFOUND;
+    if (rc == -12)
+        return SPAWN_NOMEM;
+    if (rc < 0)
+        return -1;
+    return rc;
+}
+
+int getpid(void)
+{
+    int rc = tanux_syscall3(TANUX_SYS_GETPID, 0, 0, 0);
+
+    return rc < 0 ? -1 : rc;
+}
+
+int spawn(const char *path)
+{
+    char *argv[2];
+    int rc;
+
+    if (path == 0)
+        return -1;
+    argv[0] = (char *)path;
+    argv[1] = 0;
+    rc = tanux_syscall3(TANUX_SYS_SPAWN, (int)(unsigned long)path,
+                        (int)(unsigned long)argv, 0);
+    return map_spawn_error(rc);
+}
+
+int spawn_fg(const char *path, const char *args)
+{
+    char store[72];
+    char *argv[9];
+    unsigned argc = 0;
+    unsigned n = 0;
+    int rc;
+
+    if (path == 0)
+        return -1;
+    argv[argc++] = (char *)path;
+    if (args) {
+        while (*args == ' ')
+            args++;
+        while (*args && argc < 8u) {
+            argv[argc++] = store + n;
+            while (*args && *args != ' ') {
+                if (n + 1u >= sizeof store)
+                    return -1;
+                store[n++] = *args++;
+            }
+            if (n >= sizeof store)
+                return -1;
+            store[n++] = 0;
+            while (*args == ' ')
+                args++;
+        }
+        if (*args)
+            return -1;
+    }
+    argv[argc] = 0;
+    rc = tanux_syscall3(TANUX_SYS_SPAWN, (int)(unsigned long)path,
+                        (int)(unsigned long)argv, 0);
+    if (rc == -2)
+        return SPAWN_NOTFOUND;
+    return map_spawn_error(rc);
+}
+
+int waitpid(int pid)
+{
+    int rc = tanux_syscall3(TANUX_SYS_WAIT, pid, 0, 0);
+
+    return rc < 0 ? -1 : rc;
+}

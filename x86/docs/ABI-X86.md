@@ -37,6 +37,9 @@ This slice still enters ring 3 with IF clear, matching P2c–P2f.
 | 4 | `open` | path | — | — | fd `>= 3` |
 | 5 | `close` | fd | — | — | 0 |
 | 6 | `readdir` | index | namebuf | namelen | Name length; 0 past the end |
+| 7 | `getpid` | — | — | — | Current PID |
+| 8 | `spawn` | path | argv | — | Child PID |
+| 9 | `wait` | pid | — | — | Child exit or fault status |
 
 `open` is read-only and resolves a ramdisk basename such as `motd.txt`.
 There is no CWD, no create flag, and no writable open. Missing names
@@ -65,11 +68,14 @@ Unknown call numbers return `-ENOSYS`.
 | `EPERM` | 1 | Call with no live identity |
 | `ENOENT` | 2 | Missing ramdisk name; ramdisk unavailable |
 | `EBADF` | 9 | Closed, out-of-range, or wrong-direction fd |
+| `ECHILD` | 10 | `wait` of a PID that is not a direct child |
+| `EAGAIN` | 11 | Process table full |
+| `ENOMEM` | 12 | No free page for a spawn image |
 | `EFAULT` | 14 | Bad user pointer or length |
-| `EINVAL` | 22 | Empty path, or `readdir` buffer too small |
+| `EINVAL` | 22 | Empty path, extra `spawn` argv entries, or `readdir` buffer too small |
 | `EMFILE` | 24 | No free descriptor slot |
 | `EROFS` | 30 | Write to a read-only ramdisk fd |
-| `ENAMETOOLONG` | 36 | Path longer than 15 characters without NUL |
+| `ENAMETOOLONG` | 36 | Path longer than the call's limit without NUL |
 | `ENOSYS` | 38 | Unknown call number |
 
 GBC C calls usually collapse failure to `-1`. A later PC SDK may
@@ -178,14 +184,21 @@ sources. See [SDK-X86.md](SDK-X86.md).
 
 ## What this ABI does not yet provide
 
-- No `spawn`, `waitpid`, `seek`, writable files, or directories other
-  than the packed ramdisk listing.
-- No private address space per process, scheduler, or G-Shell launch.
-- One user identity only. Diagnostic demos still use the two-page
-  identity-mapped window.
+- No `seek`, writable files, or directories other than the packed
+  ramdisk listing.
+- No private address space per process, preemptive scheduler, or
+  G-Shell launch. P3e maps one loaded image at a time.
+- Diagnostic demos still use the two-page identity-mapped window.
+  Loaded programs share the fixed user window and switch on `wait`.
 - Loaded images are linked at a fixed base; there is no relocation.
 - SM83 GBX files are rejected, not interpreted.
 
+`spawn` copies the path, resolves the ramdisk basename, and returns a
+child PID. Overlong paths or argv strings are rejected, not truncated.
+`wait` runs a ready child to completion on that child's trap stack and
+returns its status. A faulting child returns 255. See
+[PROCESS.md](PROCESS.md).
+
 See [ARCHITECTURE.md](ARCHITECTURE.md), [SDK-X86.md](SDK-X86.md),
-and the focused checks `make -C x86 loader-test` and
-`make -C x86 sdkapps-test`.
+and the focused checks `make -C x86 loader-test`,
+`make -C x86 sdkapps-test`, and `make -C x86 spawn-test`.

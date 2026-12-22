@@ -1,4 +1,4 @@
-# TanuX PC P0/P1/P2a — confined to x86/. No host libc, no physical disks.
+# TanuX PC P0/P1/P2a/P2b/P2c/P2d — confined to x86/. No host libc, no physical disks.
 
 ROOT     := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 BUILD    := $(ROOT)/build
@@ -24,19 +24,22 @@ ASFLAGS  := --32
 LDFLAGS  := -m elf_i386 -nostdlib --build-id=none -z noexecstack
 
 KERNEL_HDRS := $(ROOT)/kernel/io.h $(ROOT)/kernel/serial.h $(ROOT)/kernel/vga.h \
-               $(ROOT)/kernel/cpu.h $(ROOT)/kernel/idt.h $(ROOT)/kernel/pic.h \
-               $(ROOT)/kernel/pit.h $(ROOT)/kernel/kbd.h $(ROOT)/kernel/mmap.h \
-               $(ROOT)/kernel/pmm.h $(ROOT)/kernel/paging.h $(ROOT)/kernel/shell.h
+               $(ROOT)/kernel/cpu.h $(ROOT)/kernel/gdt.h $(ROOT)/kernel/idt.h \
+               $(ROOT)/kernel/pic.h $(ROOT)/kernel/pit.h $(ROOT)/kernel/kbd.h \
+               $(ROOT)/kernel/mmap.h $(ROOT)/kernel/pmm.h $(ROOT)/kernel/paging.h \
+               $(ROOT)/kernel/user_probe.h $(ROOT)/kernel/user_ctx.h \
+               $(ROOT)/kernel/shell.h
 
-KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/kmain.o $(BUILD)/vga.o \
-               $(BUILD)/serial.o $(BUILD)/kstring.o $(BUILD)/idt.o $(BUILD)/pic.o \
-               $(BUILD)/pit.o $(BUILD)/kbd.o $(BUILD)/mmap.o $(BUILD)/pmm.o \
-               $(BUILD)/paging.o $(BUILD)/shell.o
+KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/user_probe_asm.o \
+               $(BUILD)/kmain.o $(BUILD)/vga.o $(BUILD)/serial.o $(BUILD)/kstring.o \
+               $(BUILD)/gdt.o $(BUILD)/idt.o $(BUILD)/pic.o $(BUILD)/pit.o \
+               $(BUILD)/kbd.o $(BUILD)/mmap.o $(BUILD)/pmm.o $(BUILD)/paging.o \
+               $(BUILD)/user_probe.o $(BUILD)/user_ctx.o $(BUILD)/shell.o
 
 STAGE2_SECTORS := 4
 KERNEL_LBA := 5
 
-.PHONY: all image kernel boot stage2 check-toolchain test smoke memory clean
+.PHONY: all image kernel boot stage2 check-toolchain test smoke memory userprobe userreturn userctx clean
 
 all: image
 
@@ -78,6 +81,9 @@ $(BUILD)/entry.o: $(ROOT)/kernel/entry.S | $(BUILD)
 $(BUILD)/isr.o: $(ROOT)/kernel/isr.S | $(BUILD)
 	$(AS) $(ASFLAGS) -o $@ $<
 
+$(BUILD)/user_probe_asm.o: $(ROOT)/kernel/user_probe.S | $(BUILD)
+	$(AS) $(ASFLAGS) -o $@ $<
+
 $(BUILD)/%.o: $(ROOT)/kernel/%.c $(KERNEL_HDRS) | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
@@ -108,7 +114,16 @@ smoke: image
 memory: image
 	sh $(ROOT)/tests/memory.sh
 
-test: smoke memory
+userprobe: image
+	sh $(ROOT)/tests/userprobe.sh
+
+userreturn: image
+	sh $(ROOT)/tests/userreturn.sh
+
+userctx: image
+	sh $(ROOT)/tests/userctx.sh
+
+test: smoke memory userprobe userreturn userctx
 
 clean:
 	rm -rf $(BUILD)

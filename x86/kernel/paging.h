@@ -12,12 +12,13 @@
 #define CR0_PG      0x80000000u
 
 /*
- * P2a identity-map policy (supervisor-only, VA == PA):
+ * P2a identity-map policy (supervisor by default, VA == PA):
  *   - boot memory-map page at BOOT_MMAP_ADDR
  *   - kernel image through stack (_kernel_start .. _kernel_end)
  *   - VGA text page at 0xB8000
  *   - every PMM-managed page (allocator access after CR0.PG)
  * Page frame 0 is left not-present when safe. No PAE, no PSE, no invlpg.
+ * P2b/P2d may temporarily set U/S on isolated user pages via paging_allow_user.
  */
 int paging_init(void);
 int paging_selftest(void);
@@ -31,5 +32,14 @@ uint32_t paging_free_after(void);
 
 /* Bounded walk: returns 1 if present, fills *pte_out when non-NULL. */
 int paging_probe(uint32_t virt, uint32_t *pte_out);
+
+/*
+ * P2b: mark an allocated, already-identity-mapped non-paging-structure page user-accessible.
+ * Sets U/S on the PTE and on its PDE (required for CPL=3). Kernel PTEs in
+ * the same table remain supervisor-only when their U/S bit stays clear.
+ * Reloads CR3 for TLB coherence (no invlpg). Revoke clears the PTE U/S bit and the PDE bit when no user mapping remains.
+ */
+int paging_allow_user(uint32_t phys);
+int paging_revoke_user(uint32_t phys);
 
 #endif

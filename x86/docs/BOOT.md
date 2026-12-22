@@ -1,11 +1,13 @@
 # TanuX PC boot path
 
-This is the P1/P1b/P1c/P1d/P2a BIOS boot sequence used by the current `x86/`
-image. It is a QEMU i386 floppy image. It is not a UEFI loader and it is
-not a claim that the IBM ThinkPad 380ED has been booted.
+This is the P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d BIOS boot sequence used by the current
+`x86/` image. It is a QEMU i386 floppy image. It is not a UEFI loader and
+it is not a claim that the IBM ThinkPad 380ED has been booted.
 
-P1c allocator/E820 and P1d interactive-shell verification passed; see
-RESULTS.md. P2a paging acceptance passed in QEMU.
+P1c allocator/E820, P1d interactive-shell, P2a paging, and P2b
+descriptor/ring-3 terminal diagnostic verification passed; see RESULTS.md.
+P2c returning privilege path and P2d disposable user context are
+implemented and pending coordinator qualification.
 
 ## Image layout
 
@@ -90,13 +92,17 @@ and keyboard driver are ready. BSS clear does not touch the boot map at
 `kernel_main` copies and re-validates that map, initializes the physical
 page allocator, runs confined allocator self-tests, then builds the P2a
 identity page tables from PMM frames, loads CR3, enables CR0.PG, and runs
-the paging self-test. It then continues the P1b IDT/PIC/PIT/keyboard/
-breakpoint path. After those diagnostics, the interactive shell runs. The
-normal shell path does not write the QEMU isa-debug-exit success code;
-early boot failures still report `SMOKE:FAIL` and exit the emulator for
-fast harness failure.
+the paging self-test. It then reloads the GDT with user descriptors and a
+TSS (P2b), continues the P1b IDT/PIC/PIT/keyboard/breakpoint path, runs
+the controlled ring-3 user probe (P2c returning service then P2b terminal
+exit), runs one disposable user context (validated entry/stack, live
+second-create reject, explicit exit, sequential second context, null-read
+and kernel-read faults, relaunch after fault, repeat cleanup), and finally
+enters the interactive shell. The normal shell path does
+not write the QEMU isa-debug-exit success code; early boot failures still
+report `SMOKE:FAIL` and exit the emulator for fast harness failure.
 
-## Interactive shell (P1d retained, version P2a)
+## Interactive shell (P1d retained, version P2d)
 
 After boot diagnostics, the kernel prints `shell: ready` and the prompt
 `tanux> ` on VGA and on COM1 when available. Input is interrupt-driven PS/2; idle waits
@@ -110,7 +116,7 @@ shell command that exits QEMU.
 | `clear` | Clears the VGA text screen; serial gets a newline then a new prompt |
 | `mem` | Reports E820/map availability, `pmm_free_count()`, and paging status |
 | `uptime` | Reports PIT ticks at 100 Hz; counter is `uint32_t` and wraps |
-| `version` | Prints `TanuX PC P2a` |
+| `version` | Prints `TanuX PC P2d` |
 | unknown | Prints `unknown command` |
 
 Editing: printable ASCII is echoed; Backspace deletes one buffered
@@ -129,9 +135,11 @@ make -C x86
 make -C x86 test
 ```
 
-`make -C x86 test` runs the 32 MiB shell smoke test and a 16/32/64 MiB
-memory/paging comparison. Coordinator measurement is required before
-RESULTS.md may record PASS.
+`make -C x86 test` runs the 32 MiB shell smoke test, a 16/32/64 MiB
+memory/paging comparison, the focused user-probe continuity check, the
+returning-path (`userreturn`) check, and the disposable user-context
+(`userctx`) check. Coordinator measurement is required before RESULTS.md
+may record P2c or P2d PASS.
 
 Interactive QEMU, when a display is wanted:
 
@@ -147,8 +155,11 @@ socket, waits until the kernel prints `shell: ready` and `tanux> `, then
 injects commands (including Backspace, Shift, Caps Lock and overflow recovery) through
 `sendkey`. Success requires the deterministic serial transcript: E820
 entry count, allocator free-page count, `pmm: selftest ok`, paging
-self-test and CR0.PG, PIT ticks, a handled breakpoint, VGA row-0 readback,
-shell command outputs (including `mem` paging lines), and repeated prompts.
+self-test and CR0.PG, GDT user/TSS install, PIT ticks, a handled breakpoint,
+controlled user-probe returning-service and terminal-trap lines, disposable
+user-context ownership/isolation/exit/fault/cleanup lines, VGA row-0
+readback, shell command outputs (including `mem` paging lines), and repeated
+prompts.
 VGA text-memory readback verifies clear/help/prompt. The harness then
 terminates only the owned emulator. There is no normal-shell debug-exit
 command.
@@ -161,12 +172,20 @@ and matching post-selftest free-page lines (no leak).
 
 ## Limits
 
-- QEMU shell and paging qualification passed for P2a.
+- QEMU shell, paging and controlled ring-3 diagnostic passed for P2b.
+- P2c returning path is source-complete; coordinator QEMU qualification pending.
+- P2d disposable user context is source-complete; coordinator QEMU
+  qualification pending. Limitations: one live context, sequential reuse
+  after cleanup, two pages, identity map, IF clear, no public syscall IDs,
+  no scheduler, no loader, fault recovery is diagnostic-only and does not
+  deliver signals or restart user code.
 - Physical ThinkPad validation remains an owner-only removable-media test.
 - No physical floppy, hard disk, or ThinkPad write is performed here.
 - P1c collects E820 in stage2 and offers a checked allocator for usable
   pages above 1 MiB, capped at 64 MiB. See [ARCHITECTURE.md](ARCHITECTURE.md).
-- P2a enables classic paging only; no ring-3, syscalls, or disk access.
+- P2b/P2c/P2d add descriptors/TSS, one ring-3 diagnostic, and one disposable
+  user context only — not processes, scheduling, a general syscall ABI, an
+  app loader, or disk access.
 - The ThinkPad 380ED remains the physical target. Per owner direction,
   wait until an interactive keyboard-driven shell works from the 1.44 MB
   floppy image in QEMU before the first hardware boot. Use removable floppy

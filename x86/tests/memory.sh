@@ -1,5 +1,5 @@
 #!/bin/sh
-# Boot the TanuX P2a floppy in QEMU at 16/32/64 MiB and require distinct
+# Boot the TanuX P2d floppy in QEMU at 16/32/64 MiB and require distinct
 # E820-derived free-page counts plus exact paging overhead with no leaks.
 # Writes only under x86/build. Kills the owned emulator after paging lines;
 # does not drive the interactive shell.
@@ -190,4 +190,4 @@ if [ "$over16" -ge "$over32" ] || [ "$over32" -ge "$over64" ]; then
     exit 1
 fi
 
-echo "PASS: TanuX P2a paging overhead 16MiB=pages:$pages16/before:$before16/overhead:$over16/tables:$tables16 32MiB=pages:$pages32/before:$before32/overhead:$over32/tables:$tables32 64MiB=pages:$pages64/before:$before64/overhead:$over64/tables:$tables64"
+echo "PASS: TanuX P2d paging overhead 16MiB=pages:$pages16/before:$before16/overhead:$over16/tables:$tables16 32MiB=pages:$pages32/before:$before32/overhead:$over32/tables:$tables32 64MiB=pages:$pages64/before:$before64/overhead:$over64/tables:$tables64"

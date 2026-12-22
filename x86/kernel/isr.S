@@ -68,14 +68,35 @@ isr_\num:
 
 isr_common:
     pusha
-    movl    32(%esp), %eax
-    movl    36(%esp), %edx
+    /* Frame pointer covers pusha + vector/error + hardware iret frame. */
+    movl    %esp, isr_frame_ptr
+    movl    32(%esp), %eax          /* vector, before segment saves */
+    movl    36(%esp), %edx          /* error */
+    /*
+     * Save user (or prior) data selectors, then switch to kernel DS for C.
+     * Required for privilege-changing returns to ring 3: iret restores
+     * CS/SS/ESP/EFLAGS only; DS/ES/FS/GS must be restored explicitly.
+     */
+    pushl   %ds
+    pushl   %es
+    pushl   %fs
+    pushl   %gs
+    movw    $0x10, %cx
+    movw    %cx, %ds
+    movw    %cx, %es
+    movw    %cx, %fs
+    movw    %cx, %gs
+    cld
     pushl   %edx
     pushl   %eax
     call    isr_dispatch
     addl    $8, %esp
+    popl    %gs
+    popl    %fs
+    popl    %es
+    popl    %ds
     popa
-    addl    $8, %esp
+    addl    $8, %esp                /* discard vector + error */
     iret
 
     .section .rodata
@@ -94,5 +115,11 @@ isr_stub_table:
     STUB_ENTRY_ALT %i
     .set i, i + 1
     .endr
+
+    .section .bss
+    .align  4
+    .global isr_frame_ptr
+isr_frame_ptr:
+    .long   0
 
     .section .note.GNU-stack,"",@progbits

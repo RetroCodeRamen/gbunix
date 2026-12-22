@@ -5,6 +5,8 @@
 #include "pic.h"
 #include "pit.h"
 #include "serial.h"
+#include "user_ctx.h"
+#include "user_probe.h"
 #include "vga.h"
 
 #include <stdint.h>
@@ -14,6 +16,7 @@
 
 #define IDT_COUNT 256
 #define IDT_GATE  0x8E /* present, ring 0, 32-bit interrupt gate */
+#define IDT_GATE_USER 0xEE /* present, ring 3, 32-bit interrupt gate */
 
 struct idt_entry {
     uint16_t off_lo;
@@ -103,9 +106,30 @@ int idt_breakpoint_seen(void)
     return breakpoint_seen;
 }
 
+void idt_set_user_gate(unsigned vec, int enabled)
+{
+    if (vec >= IDT_COUNT)
+        return;
+    idt[vec].flags = enabled ? IDT_GATE_USER : IDT_GATE;
+}
+
 void isr_dispatch(uint32_t vector, uint32_t error)
 {
     uint8_t irq;
+
+    if (vector == USER_PROBE_VECTOR) {
+        (void)error;
+        /* P2d context: explicit exit only. P2c probe keeps returning+terminal. */
+        if (user_ctx_running()) {
+            if (user_ctx_on_trap() != 0)
+                panic_halt("user-ctx-trap");
+            return;
+        }
+        /* 0 = returning service (iret to ring 3); terminal path does not return. */
+        if (user_probe_on_trap() != 0)
+            panic_halt("unarmed-user-probe");
+        return;
+    }
 
     if (vector == 3 && allow_breakpoint) {
         breakpoint_seen = 1;
@@ -114,6 +138,12 @@ void isr_dispatch(uint32_t vector, uint32_t error)
     }
 
     if (vector < 32) {
+        if (user_ctx_running()) {
+            /* Ring-3 fault: recover to kernel and let the context clean up. */
+            if (user_ctx_on_fault(vector, error) != 0)
+                panic_halt(exception_name(vector));
+            return;
+        }
         serial_puts("exc: ");
         serial_puts(exception_name(vector));
         serial_puts(" err=");

@@ -104,8 +104,8 @@ def main():
         require(serial, "tanux> ", 2.0, "prompt-after-help")
 
         # echo
-        run_line(sock, "echo hello p2a")
-        require(serial, "\nhello p2a\n", 4.0, "echo")
+        run_line(sock, "echo hello p2c")
+        require(serial, "\nhello p2c\n", 4.0, "echo")
 
         # mem
         run_line(sock, "mem")
@@ -123,7 +123,7 @@ def main():
 
         # version
         run_line(sock, "version")
-        require(serial, "TanuX PC P2a", 4.0, "version")
+        require(serial, "TanuX PC P2d", 4.0, "version")
 
         # unknown
         run_line(sock, "nosuch")

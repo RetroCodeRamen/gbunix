@@ -1,6 +1,8 @@
 # TanuX PC — native i386 development
 
-Development branch: x86-p2a-development. Qualified P1d reference: 539ebcc.
+Development worktree: v11-auto-x86-context (P2d lifecycle/isolation audit on the P2c foundation).
+Base qualified P2b commit: a6b2504. Qualified P2a reference: 681153e.
+Qualified P1d reference: 539ebcc.
 Initial qualified GBC reference: c5c32b9. The GBC ABI extension is in a
 separate worktree and must not be overwritten. See docs/PORTABILITY-PC-DOCK.md
 and docs/ABI.md.
@@ -8,7 +10,7 @@ and docs/ABI.md.
 TanuX is the shared project identity; this tree is the native 32-bit PC edition. Historical GB/UNIX identifiers are preserved.
 The floppy image path stays `x86/build/gbunix.img` for this checkpoint.
 
-## First implementation slice: P0/P1/P2a
+## Implementation slice: P0/P1/P2a/P2b/P2c/P2d
 
 Build a native 32-bit BIOS-bootable PC foundation, initially for QEMU i386,
 with the IBM ThinkPad 380ED as the eventual physical target. Use freestanding
@@ -24,14 +26,35 @@ Acceptance:
   PS/2 keyboard with a bounded queue, and a breakpoint exception path.
 - P1c: bounded BIOS INT 15h E820 map in real-mode stage2, INT 12h
   fallback, and a checked physical page allocator. P1c tests passed.
-- P1d: interactive keyboard-driven shell on the 1.44 MB floppy image in
+- P1d: interactive keyboard-driven shell on the 1.44 MB BIOS floppy image in
   QEMU (independent clean build and shell verification passed).
 - P2a: classic i386 paging groundwork — PMM-backed page directory/tables,
   explicit identity-map policy (kernel, boot map, stack, VGA, managed RAM),
   page zero unmapped where safe, no PSE/PAE or `invlpg` assumptions, CR3
   load and CR0.PG enable, bounded page-map selftest, deterministic QEMU
   16/32/64 MiB overhead/no-leak checks; preserve PIT/keyboard/VGA/serial/
-  shell and P1d coverage. No rings, syscalls, disk, or physical hardware.
+  shell and P1d coverage.
+- P2b: kernel-owned user descriptors and TSS with valid ring-0 stack;
+  controlled single ring-3 diagnostic on isolated user pages only; intentional
+  trap/return with register/stack checks; focused QEMU userprobe regression;
+  shell continuity. Not complete process isolation, scheduling, or a general
+  syscall ABI; no arbitrary app loader.
+- P2c: safe returning privilege-changing interrupt path for one controlled
+  ring-3 diagnostic; save/restore user selectors, GP regs, flags and hardware
+  frame; deterministic returning test service (no pointer args, no public
+  syscall numbering); unknown diagnostic op returns explicit error; user stub
+  exits via the existing terminal probe; gate scoped to armed diagnostic;
+  supervisor-only kernel maps; no page leak; focused QEMU ring3-return and
+  register/error checks. Retain P2b terminal path. Pending coordinator
+  qualification.
+- P2d: one bounded disposable user context; owned code/stack pages;
+  validated entry and stack ranges; lifetime from create through explicit
+  exit or ring-3 fault; cleanup that revokes user bits and frees pages;
+  memory-ownership, live second-create reject, sequential second-context
+  isolation, kernel-read fault, relaunch-after-fault, and repeat-cleanup
+  checks; focused QEMU `userctx` regression; shell continuity. No public
+  syscall IDs, general ABI, scheduler, or loader. Pending coordinator
+  qualification.
 - Clear architecture and boot documentation, including how to reproduce.
 - Prefer existing toolchain and 32-bit legacy BIOS hardware; no UEFI dependency.
 - No writes to physical disks; image files only.
@@ -49,16 +72,26 @@ compatibility; do not pretend SM83 binaries run natively on i386.
 ## Current tree
 
 P0 audit: [docs/P0-PORTABILITY.md](docs/P0-PORTABILITY.md).
-P1/P1b/P1c/P1d/P2a boot and architecture: [docs/BOOT.md](docs/BOOT.md),
+P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d boot and architecture: [docs/BOOT.md](docs/BOOT.md),
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 Measured checkpoint results: [docs/RESULTS.md](docs/RESULTS.md).
-P1c, P1d and P2a clean build and QEMU tests passed; physical hardware remains pending.
+P1c, P1d, P2a and P2b clean build and QEMU tests passed. P2c and P2d source
+are in this worktree and await coordinator qualification. Physical hardware
+remains pending.
 
 Build and smoke-test from this worktree root:
 
 ```sh
 make -C x86
 make -C x86 test
+```
+
+Focused P2b/P2c/P2d probe and context + shell continuity:
+
+```sh
+make -C x86 userprobe
+make -C x86 userreturn
+make -C x86 userctx
 ```
 
 The image is `x86/build/gbunix.img`. The build uses installed `as`/`ld`/

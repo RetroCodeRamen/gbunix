@@ -31,6 +31,8 @@ static uint8_t rctrl_down;
 static uint8_t lalt_down;
 static uint8_t ralt_down;
 static uint8_t ctrl_d_chord;
+static uint8_t ctrl_alone;
+static uint8_t alt_alone;
 static volatile uint8_t pad_held;
 static volatile uint8_t pad_seen;
 static volatile uint8_t cad_pending;
@@ -102,6 +104,8 @@ void kbd_init(void)
     lalt_down = 0;
     ralt_down = 0;
     ctrl_d_chord = 0;
+    ctrl_alone = 0;
+    alt_alone = 0;
     pad_held = 0;
     pad_seen = 0;
     cad_pending = 0;
@@ -139,6 +143,60 @@ static void pad_set(uint8_t bit, int down)
     }
 }
 
+static void pad_pulse(uint8_t bit)
+{
+    pad_set(bit, 1);
+    pad_set(bit, 0);
+}
+
+static void mark_mod_chord(void)
+{
+    if (ctrl_held())
+        ctrl_alone = 0;
+    if (alt_held())
+        alt_alone = 0;
+}
+
+static void ctrl_make(void)
+{
+    if (!ctrl_held())
+        ctrl_alone = 1;
+    if (alt_held()) {
+        ctrl_alone = 0;
+        alt_alone = 0;
+    }
+}
+
+static void ctrl_break(void)
+{
+    if (!ctrl_held() && ctrl_alone)
+        pad_pulse(KBD_GB_START);
+    if (!ctrl_held())
+        ctrl_alone = 0;
+}
+
+static void alt_make(void)
+{
+    if (!alt_held())
+        alt_alone = 1;
+    if (ctrl_held()) {
+        ctrl_alone = 0;
+        alt_alone = 0;
+    }
+}
+
+static void alt_break(void)
+{
+    /* One Alt release must not drop Select while the other Alt is
+     * still held. Lone-tap Select is pulsed only after the last Alt. */
+    if (alt_held())
+        return;
+    pad_set(KBD_GB_SELECT, 0);
+    if (alt_alone)
+        pad_pulse(KBD_GB_SELECT);
+    alt_alone = 0;
+}
+
 static int pad_from_code(uint8_t code, int e0, uint8_t *bit_out)
 {
     if (e0) {
@@ -160,11 +218,7 @@ static int pad_from_code(uint8_t code, int e0, uint8_t *bit_out)
         }
         return 0;
     }
-    if (code == 0x1C) { /* Enter = Start only (C-012) */
-        *bit_out = KBD_GB_START;
-        return 1;
-    }
-    if (code == 0x39) { /* Space = A for button input; still types space */
+    if (code == 0x1C) { /* Enter = A (C-012, 2026-12-23) */
         *bit_out = KBD_GB_A;
         return 1;
     }
@@ -174,10 +228,6 @@ static int pad_from_code(uint8_t code, int e0, uint8_t *bit_out)
     }
     if (code == 0x01 || code == 0x0E) { /* Esc / Backspace = B */
         *bit_out = KBD_GB_B;
-        return 1;
-    }
-    if (code == 0x0F) { /* Tab = Select */
-        *bit_out = KBD_GB_SELECT;
         return 1;
     }
     return 0;
@@ -210,14 +260,23 @@ void kbd_on_irq(void)
         release = (code & 0x80) != 0;
         code = (uint8_t)(code & 0x7F);
         if (code == SC_LCTRL) {
+            if (!release)
+                ctrl_make();
             rctrl_down = release ? 0 : 1;
+            if (release)
+                ctrl_break();
             return;
         }
         if (code == SC_LALT) {
+            if (!release)
+                alt_make();
             ralt_down = release ? 0 : 1;
+            if (release)
+                alt_break();
             return;
         }
         if (code == SC_DEL && !release && ctrl_held() && alt_held()) {
+            mark_mod_chord();
             cad_pending = 1;
             return;
         }
@@ -241,6 +300,11 @@ void kbd_on_irq(void)
                 return;
             }
         }
+        if (!release)
+            mark_mod_chord();
+        if (!release && alt_held() && (code == 0x48 || code == 0x50 ||
+                                      code == 0x4B || code == 0x4D))
+            pad_set(KBD_GB_SELECT, 1);
         if (!release && bs_down && (code == 0x48 || code == 0x50))
             bs_chord = 1;
         if (pad_from_code(code, 1, &bit))
@@ -259,18 +323,30 @@ void kbd_on_irq(void)
 
     if (code == SC_LSHIFT || code == SC_RSHIFT) {
         uint8_t bit = (code == SC_LSHIFT) ? 1u : 2u;
+        if (!release)
+            mark_mod_chord();
         if (release) shift_down &= (uint8_t)~bit;
         else shift_down |= bit;
         return;
     }
     if (code == SC_LCTRL) {
+        if (!release)
+            ctrl_make();
         lctrl_down = release ? 0 : 1;
+        if (release)
+            ctrl_break();
         return;
     }
     if (code == SC_LALT) {
+        if (!release)
+            alt_make();
         lalt_down = release ? 0 : 1;
+        if (release)
+            alt_break();
         return;
     }
+    if (!release)
+        mark_mod_chord();
     if (code == SC_C && ctrl_held()) {
         if (!release)
             sigint_pending = 1;
@@ -320,6 +396,12 @@ void kbd_on_irq(void)
 
     if (release)
         return;
+
+    if (code == 0x0F) { /* Tab is an ordinary key again (C-012). */
+        bs_commit_if_pending();
+        kbd_enqueue((uint8_t)'\t');
+        return;
+    }
 
     base = keymap[code];
     if (base >= 'a' && base <= 'z') {
@@ -384,6 +466,8 @@ void kbd_drain(void)
     q_count = 0;
     pad_seen = 0;
     ctrl_d_chord = 0;
+    ctrl_alone = 0;
+    alt_alone = 0;
     scroll_pending = 0;
     bs_down = 0;
     bs_chord = 0;

@@ -231,9 +231,9 @@ try:
     else:
         raise SystemExit("termdemo was not reprinted")
     time.sleep(0.4)
-    sendkey(sock, "spc")
+    sendkey(sock, "ret")
     time.sleep(0.3)
-    sendkey(sock, "spc")
+    sendkey(sock, "ret")
     time.sleep(0.3)
     sendkey(sock, "esc")
     if not wait_for("Menu closed.", 6.0):

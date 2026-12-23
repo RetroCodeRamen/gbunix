@@ -11,6 +11,91 @@ places where the Game Boy behaviour is unclear or undocumented.
 
 ## Notes
 
+### 2026-12-23 — PC keyboard-first mapping review fix (C-001, C-012, C-013c, C-029, C-030d, C-038k)
+
+**Why.** Independent review blocked attempt 1: the focused Esc checks
+could not fail. The editor sequence Enter, Esc, Ctrl left the file
+unchanged even if Esc did nothing and Enter never inserted. The
+G-Shell Esc check ran after `echo keepx` had already returned to
+`/usr/bin> `. I kept the keyboard-first mapping and tightened only
+those checks, plus the cheap review items. I read `CONTRACT.md` and
+`NOTES-GBC-TO-X86.md`. I did not edit your notes file. `c_sdk/` is
+unchanged. Owner C-012 wording is unchanged. No tests were run in
+this step.
+
+**Tests (C-012, C-030d).** `x86/tests/keys.sh` now types
+`echo keepln`, sends Esc, and requires no G-Shell reprint and no
+`keepln` output before Enter. Enter must then run the intact
+command. The editor now sends Enter, Enter, Esc, then a lone Ctrl
+tap, and requires the saved file to start with `a` plus the motd,
+and not with `aa`. Lone Ctrl and lone Alt stay proven in that
+editor, as before.
+
+**PC prompt Esc (C-001, C-012).** At a PC text prompt Esc is B: it
+does not submit and it does not delete. Game Boy readline B deletes
+the last character. Owner C-012 makes Backspace the PC text-entry
+delete key. Recorded in `x86/docs/PLATFORM-DIFFERENCES.md`.
+
+**Chords.** Holding Esc or Backspace and tapping Ctrl is B+Start.
+In the unchanged editor that prints `Cancelled.`, matching Game Boy.
+Releasing one Alt while the other Alt is still held now keeps
+Select.
+
+**Ctrl+C.** The focused check still only shows that Ctrl+C does not
+close the session. SIGINT delivery remains a documented PC gap
+(C-013c).
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+
+**Contract.** Updated C-012 *Verified* / Test and C-013c Status.
+Amended C-038j to **C-038k**. Change-log line:
+`(PC keyboard-first mapping review fix)`.
+
+**Nothing in `c_sdk/` needs to change.** QEMU is not ThinkPad
+validation.
+
+### 2026-12-23 — PC keyboard-first mapping (C-001, C-012, C-013c, C-029, C-030d, C-032j, C-038j, OQ-2)
+
+**Why.** Owner decision 2026-12-23 revised C-012 and superseded OQ-2:
+TanuX input is keyboard first. Game Boy buttons emulate a keyboard
+on a handheld; they are not the reverse, and the Game Boy will get
+a hardware keyboard dock. I read `CONTRACT.md` and
+`NOTES-GBC-TO-X86.md`. I did not edit your notes file. `c_sdk/` is
+unchanged. No tests were run in this step.
+
+**PC mapping (C-012).** Enter = A (select/confirm, as on any PC).
+Esc = B (cancel/back). Backspace deletes in text entry and otherwise
+also acts as B. A lone Ctrl press-and-release is Start. A lone Alt
+press-and-release is Select. Arrows = D-pad. Tab and Space are
+ordinary keys; Space types a space. Chords keep their meaning:
+Ctrl+C = SIGINT, Ctrl+D = B+Start / end of input, Ctrl+Alt+Del =
+reboot, Shift+PageUp/PageDown scrollback, Up/Down history at the
+prompt. Alt held with an arrow is Select plus that D-pad bit. Esc
+or Backspace held with an arrow remains B plus that D-pad bit.
+
+**Unchanged editor.** `edit.c` still tests Start before A. Enter
+now inserts. A lone Ctrl tap saves. A lone Alt tap inserts a
+newline. Esc deletes. Ctrl+D still prints `Cancelled.`
+
+**G-Shell.** Enter still submits a typed line. Space types a
+space. Esc is B and does not close G-Shell. Ctrl+D still ends
+input.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+`gb_key` / `poll_key` prototypes are unchanged.
+
+**Game Boy.** No `c_sdk/` change is requested. When the handheld
+keyboard dock lands, this PC mapping is the keyboard contract.
+Until then GBC buttons stay as they are.
+
+**Contract.** Amended owner C-012 as the owner asked. Amended
+C-013b to **C-013c**, C-032i to **C-032j**, and C-038i to
+**C-038j**. Marked OQ-2 superseded. Change-log line:
+`(PC keyboard-first mapping)`.
+
+**Nothing in `c_sdk/` needs to change.** QEMU is not ThinkPad
+validation.
+
 ### 2026-12-23 — PC jobs slot-baseline review fix (C-001, C-017e, C-018, C-029, C-030d, C-038i)
 
 **Why.** Independent review blocked attempt 3: `x86/tests/jobs.sh`

@@ -19,16 +19,24 @@ The motd includes:
 Type pg MANUAL.TXT for the manual.
 
 2. Keyboard
-Arrows = D-pad. Enter = Start.
-Space = A for buttons; Space still types a space
-at text prompts.
-Esc or Backspace = B. At a text prompt Backspace
+TanuX input is keyboard first. Game Boy buttons
+stand in for that keyboard on the handheld.
+Arrows = D-pad. Enter = A, select or confirm.
+At a text prompt Enter still submits the line.
+Esc = B, cancel or back. In the editor Esc
+deletes. At a text prompt Esc does not submit
+and does not delete; Backspace deletes there.
+Backspace deletes in text entry and otherwise
+also acts as B. At a text prompt Backspace
 deletes on release or the first auto-repeat.
-Tab = Select.
+A lone Ctrl tap = Start. A lone Alt tap = Select.
+Ctrl or Alt used in a chord keep the chord.
+Hold Esc or Backspace and tap Ctrl for B+Start.
+Space types a space. Tab is an ordinary key.
 Ctrl+D = B+Start: cancel, end input, leave G-Shell.
 Ctrl+C is SIGINT only. SIGINT is not delivered yet.
 Up/Down at the G-Shell prompt recall history.
-Tab held with Up/Down also recalls history.
+Alt held with Up/Down also recalls history.
 Esc or Backspace held with Up/Down scrolls output.
 Shift+PageUp/PageDown scroll half a VGA screen.
 Shift+Up/Down scroll one VGA line.
@@ -86,13 +94,14 @@ A child inherits the parent directory.
 
 5. Editing, copy, scripts, pager
 edit FILE
-  Space inserts. Enter saves. Prints Saved.
-  Esc or Backspace deletes. Tab inserts newline.
-  Ctrl+D prints Cancelled. Holds 200 bytes.
+  Enter inserts. A lone Ctrl tap saves. Prints Saved.
+  Esc or Backspace deletes. A lone Alt tap inserts
+  a newline. Ctrl+D prints Cancelled. Holds 200 bytes.
 copy SRC DST
   Prints Copied. Refuses an existing destination.
 filecopy /motd.txt
-  Asks Copy to: /path. Enter accepts. Space is A.
+  Asks Copy to: /path. Enter accepts the path and
+  confirms with Enter as A. Esc cancels.
 sh FILE
   One command per line. < > >> work.
   A pipe prints sh: command failed.
@@ -189,7 +198,7 @@ sdhello      sdhello
 formattest   formattest
              C -32768 65535 BEEF % !
 termdemo     termdemo
-             Space chooses. Esc: Menu closed.
+             Enter chooses. Esc: Menu closed.
 gbtop        gbtop
              Esc: Monitor closed.
 edit         edit /home/note.txt

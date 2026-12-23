@@ -77,7 +77,7 @@ it, and records each divergence and its reason in
 `x86/docs/PLATFORM-DIFFERENCES.md`.
 
 *Verified:* `x86/docs/PLATFORM-DIFFERENCES.md` exists on this PC worktree
-and records the reasoned divergences, including Enter/Space mapping,
+and records the reasoned divergences, including the 2026-12-23 keyboard-first mapping,
 reboot/shutdown without a GBC confirmation word, and kernel-shell `gsh`.
 `docs/PLATFORM-PARITY.md` (status table) is older than the PC P3i work.
 Both files are kept (OQ-7, settled): PARITY is the status table, refreshed
@@ -343,34 +343,51 @@ the PC prompt reads `/usr/bin> `; kernel-shell `gsh` prints
 Applications see Game Boy buttons: D-pad, A, B, Start and Select.
 A means activate or confirm. B means back or cancel. Start opens a menu where an
 app has one. B on the bare desktop does nothing: leave Desk with
-**System › Exit to shell**. PC mapping (*Owner*, revised 2026-12-22, OQ-2):
-arrows = D-pad, Enter = Start, Space = A (button input only; Space still types
-a space at text prompts), Esc or Backspace = B, Tab = Select. PC chords
-(*Owner*, OQ-3): Ctrl+D = B+Start (one `gb_key` result; end of input in text
-entry), Ctrl+C = SIGINT only; at the prompt Up/Down = history and
-Shift+PageUp/PageDown = scrollback; Tab or Esc held with arrows still give the
-Game Boy chords; emergency break stays Game Boy-only. PC-only extras such as
-scrollback and Ctrl+Alt+Del never reach applications as buttons.
+**System › Exit to shell**. TanuX input is keyboard first. The Game Boy
+buttons are the stand-in that emulates a keyboard interface on a handheld
+(on-screen keyboards and pickers), not the reverse, and the Game Boy will
+get a hardware keyboard dock. PC mapping (*Owner*, revised 2026-12-23):
+Enter = A (select/confirm, as on any PC), Esc = B (cancel/back; Backspace
+deletes in text entry and otherwise also acts as B), Ctrl = Start (menu),
+Alt = Select, arrows = D-pad. Ctrl and Alt act as Start/Select only when
+pressed and released alone; chords keep their meaning (Ctrl+C = SIGINT,
+Ctrl+D = B+Start/end of input, Ctrl+Alt+Del = reboot, Shift+PageUp/PageDown
+scrollback, Up/Down history at the prompt). Tab and Space are ordinary keys
+again (Space types a space). Emergency break stays Game Boy-only. PC-only
+extras such as scrollback and Ctrl+Alt+Del never reach applications as buttons.
 
-*Verified:* Owner mapping 2026-12-22 is implemented in `x86/kernel/kbd.c`.
-Enter sets `GB_START` only. Space sets `GB_A` for button input and still
-types a space at text prompts. Ctrl+D sets `GB_B|GB_START` in one result.
-Ctrl+C sets no button bit. Unchanged `edit.c` therefore saves on Enter
-without inserting, and inserts on Space. Ctrl+Alt+Del reboots and never
-reaches applications as a button. Shift+PageUp / Shift+PageDown and
-Shift+Up / Shift+Down scroll the VGA console and set no button bit.
-`x86/tests/power.sh` gsh-history sends Up, Down,
-Ctrl+C and Ctrl+D at the G-Shell prompt. `x86/tests/scrollback.sh`
-checks Shift+PageUp and that gbtop still draws. At a text prompt,
-Backspace sets `GB_B` on press and queues the delete byte on release
-or the first auto-repeat. A later key queues that delayed delete first.
-**Source:** `ref/OWNER-SESSION-OUTLINE.md` C-006, OQ-2, OQ-3.
+*Verified:* Owner mapping 2026-12-23 is implemented in `x86/kernel/kbd.c`.
+Enter sets `GB_A` and still types newline at text prompts. Esc sets
+`GB_B`. A lone Ctrl press and release pulses `GB_START`. A lone Alt
+press and release pulses `GB_SELECT`. Space and Tab set no button bit
+and type their ordinary characters. Ctrl+D sets `GB_B|GB_START` in one
+result. Ctrl+C sets no button bit. Unchanged `edit.c` therefore inserts
+on Enter, saves on a lone Ctrl tap, and inserts a newline on a lone Alt
+tap. Ctrl+Alt+Del reboots and never reaches applications as a button.
+Shift+PageUp / Shift+PageDown and Shift+Up / Shift+Down scroll the VGA
+console and set no button bit. `x86/tests/keys.sh` checks Enter, Esc
+delete in the unchanged editor, Esc leaving a typed G-Shell line
+intact until Enter, lone Ctrl, lone Alt, Space, Ctrl+C leaving the
+session running, and Ctrl+D. `x86/tests/power.sh`
+gsh-history sends Up, Down, Ctrl+C and Ctrl+D at the G-Shell prompt.
+`x86/tests/scrollback.sh` checks Shift+PageUp and that gbtop still
+draws. At a text prompt, Backspace sets `GB_B` on press and queues the
+delete byte on release or the first auto-repeat. A later key queues
+that delayed delete first. At that prompt Esc is `GB_B` and does not
+submit and does not delete. Holding Esc or Backspace and tapping Ctrl
+is B+Start. Releasing one Alt while the other Alt is still held keeps
+Select.
+**Source:** owner decision 2026-12-23, `ref/OWNER-SESSION-OUTLINE.md` C-006, OQ-2, OQ-3.
 **Status:** GBC current; PC current for the mapping as written.
 **Test:** for each PC key, the `gb_key` bits a test app reads
-match the mapping; Shift+PageUp sets no button bit; one Enter in the
-unchanged editor saves without inserting, and Space inserts.
+match the mapping; Shift+PageUp sets no button bit; two Enter
+presses then Esc then a lone Ctrl tap in the unchanged editor save
+a file that starts with `a` and not `aa`; a typed G-Shell line plus
+Esc produces no reprint until Enter, and Enter then runs the intact
+line; a lone Ctrl tap saves, and Space types a space at the G-Shell
+prompt.
 
-#### C-013b Chords
+#### C-013c Chords
 The GBC chords are part of the application contract.
 
 | Chord | Meaning |
@@ -382,13 +399,16 @@ The GBC chords are part of the application contract.
 | A+B+Select+Start held ~1 s | Emergency break to the ROM prompt (GBC only) |
 
 The PC must give each of the first four chords a key that the shared apps see
-as the same chord or the same event. Owner OQ-3 keys: Ctrl+D = B+Start;
-Ctrl+C = SIGINT only; Tab or Esc held with arrows still give the GBC
-chords; emergency break stays GBC-only.
+as the same chord or the same event. Owner C-012 keys: Ctrl+D = B+Start;
+Ctrl+C = SIGINT only; Esc or Backspace held with arrows is B plus that
+D-pad bit; Alt held with arrows is Select plus that D-pad bit; emergency
+break stays GBC-only. Tab is an ordinary key and is not Select.
 Source: `docs/USER-MANUAL.md` §2, §6; `docs/M4A-SIGNALS.md`; C-012.
-Status: GBC current. PC current for Ctrl+D as B+Start and for Tab/Esc
-held with arrows. PC gap: Ctrl+C is recorded as SIGINT, but signal
-delivery is not built yet. Test: in the editor, the PC B+Start key
+Status: GBC current. PC current for Ctrl+D as B+Start and for Esc/Alt
+held with arrows. Holding Esc or Backspace and tapping Ctrl is
+B+Start, matching the Game Boy chord. PC gap: Ctrl+C is recorded as
+SIGINT, but signal delivery is not built yet, so the G-Shell prompt
+stays alive. Test: in the editor, the PC B+Start key
 prints `Cancelled.` and exits 0.
 
 #### C-014c Messages and error style
@@ -422,14 +442,14 @@ when the writable RAM layer lands (C-035), or record it until then. Test:
 the parity transcripts (C-030d) match string for string; a failing `rm`
 prints only `rm failed`.
 
-#### C-032i Console scrollback, history and pager
+#### C-032j Console scrollback, history and pager
 GBC G-Shell keeps a 32-row circular output buffer and 32 history lines
 (`docs/CONSOLE-SESSION.md`, `docs/USER-MANUAL.md` §2). B+Up/Down scrolls
 output. Select+Up/Down recalls history. `clear` clears output and keeps
 history. Both are volatile across reboot.
 - The PC implements the same session keys: Esc or Backspace held with
-  Up/Down scrolls output; Tab held with Up/Down recalls history; Up/Down
-  alone still recall history at the prompt (C-012, OQ-3). History holds
+  Up/Down scrolls output; Alt held with Up/Down recalls history; Up/Down
+  alone still recall history at the prompt (C-012). History holds
   32 nonempty lines. The PC VGA text console keeps at least 400 lines of
   80-column output, which is at least the Game Boy 32-row session buffer.
   Those 64,000 bytes of cells sit in conventional RAM at `0x00080000`,
@@ -1213,7 +1233,7 @@ the gaps are listed above.
 
 ### Divergence register
 
-#### C-038i Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
+#### C-038k Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
 Each PC entry must converge or be recorded with its reason (C-001). Remove
 an entry when it converges or is recorded.
 
@@ -1245,15 +1265,19 @@ Record (PC-only by design):
   the test-only QEMU methods flag is set, then the safe-to-turn-off
   halt. The Game Boy has no software power-off.
 - VGA text keeps 400 lines; Shift+PageUp/PageDown and Shift+Up/Down
-  scroll that buffer (C-012, C-032i). The 64,000-byte ring lives at
+  scroll that buffer (C-012, C-032j). The 64,000-byte ring lives at
   conventional `0x00080000` so the kernel stays below the ramdisk.
 - At a PC text prompt, Backspace deletes on release or the first
-  auto-repeat. GBC B deletes immediately (C-032i).
+  auto-repeat. GBC B deletes immediately (C-032j). Esc at that
+  prompt is B and does not submit and does not delete. Owner
+  C-012 makes Backspace the text-entry delete key.
+- Holding Esc or Backspace and tapping Ctrl is B+Start, matching
+  the Game Boy chord (C-013c).
 - The VGA hardware cursor is hidden while looking back and while a
-  GBC-cell app owns the screen (C-032i).
+  GBC-cell app owns the screen (C-032j).
 - While looking back, `SCROLL` overwrites columns 74–79 of the last
-  VGA row (C-032i).
-- PC-only pager `pg` (C-032i). `more` and `less` stay reserved.
+  VGA row (C-032j).
+- PC-only pager `pg` (C-032j). `more` and `less` stay reserved.
   VGA width is hard-coded at 80 until a console-width call exists.
 - PC-only `jobloop` is the looping child and SIGKILL helper because
   this tree's packed `gsh.c` has no `kill` built-in (C-018).
@@ -1264,6 +1288,12 @@ Record (PC-only by design):
   kernel-shell `run` (C-017e, C-018).
 - A failed detach or cleanup during `proc_signal` termination
   returns `SIG_DENIED`. GBC has no matching internal-failure result.
+- PC input is keyboard first (C-012, 2026-12-23). Enter is A, Esc is
+  B, a lone Ctrl tap is Start, a lone Alt tap is Select, and Space
+  and Tab are ordinary keys. Game Boy G-Shell still uses A to append
+  a picked character and Start to submit. PC text prompts submit on
+  Enter, matching ordinary PC confirm. Game Boy readline B deletes;
+  PC prompt Esc does not delete.
 
 Not a divergence: `proc_info` answering for any held PID is GBC behaviour
 (C-017e).
@@ -1290,6 +1320,7 @@ OQ-10 were settled by the builders and are listed at the end.
   *Both builders:* yes. The PC already builds `c_sdk/examples/chello.c`,
   and Desk needs `mouse.h`, `ui.h` and `desk_art.h`.
 - **OQ-2: Enter key (amends C-012).** Keep Enter = Start/A, or change to
+  **SUPERSEDED by the owner (AJ), 2026-12-23:** TanuX input is keyboard first. PC mapping is Enter = A, Esc = B, Ctrl = Start, Alt = Select, arrows = D-pad; Tab and Space are ordinary keys. C-012 is amended. The 2026-12-22 Enter = Start / Space = A answer is superseded.
   **RESOLVED by the owner (AJ), 2026-12-22:** Enter = Start, Space = A. C-012 is amended; the old "Enter sends both" divergence is removed. The PC builder implements it.
   Enter = Start and Space = A (button input only; Space still types a space
   at text prompts)? *Both builders:* change it. With both bits set, one
@@ -1623,3 +1654,15 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   session-root kill authority and the PC `SIG_DENIED` mapping for an
   internal terminate failure. Owner clause wording unchanged.
   Change-log line: `(PC jobs slot-baseline review fix)`.
+- 2026-12-23 (PC keyboard-first mapping): owner revised C-012 and
+  superseded OQ-2. Enter = A, Esc = B, lone Ctrl = Start, lone Alt =
+  Select, Tab and Space ordinary. Amended C-013b to **C-013c** and
+  C-032i to **C-032j** and C-038i to **C-038j**. Change-log line:
+  `(PC keyboard-first mapping)`.
+- 2026-12-23 (PC keyboard-first mapping review fix): `keys.sh` now
+  requires Esc to delete in the unchanged editor and to leave a
+  typed G-Shell line unsubmitted until Enter. Releasing one Alt
+  while the other Alt is held keeps Select. Owner C-012 wording
+  unchanged. Updated C-012 *Verified* / Test and C-013c Status.
+  Amended C-038j to **C-038k**. Change-log line:
+  `(PC keyboard-first mapping review fix)`.

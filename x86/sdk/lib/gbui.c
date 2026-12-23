@@ -90,7 +90,7 @@ int gbui_dialog(const char *title, const char *message, const char *accept,
     (void)accept;
     gbui_window(title);
     ui_label(4, 0, 20, message ? message : "", 0);
-    ui_label(8, 0, 20, cancel ? "Space OK Esc no" : "Space OK", 0);
+    ui_label(8, 0, 20, cancel ? "Enter OK Esc no" : "Enter OK", 0);
     gb_refresh();
     for (;;) {
         key = gb_key();

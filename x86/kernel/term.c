@@ -49,7 +49,7 @@ static void enter_tile(void)
     if (tile_on)
         return;
     tile_on = 1;
-    /* Drop the Enter that launched the app so it is not a GBC A/Start. */
+    /* Drop the Enter that launched the app so it is not a GBC A. */
     kbd_drain();
     pad_holdoff = (uint8_t)kbd_pad_held();
     vga_scroll_lock(1);

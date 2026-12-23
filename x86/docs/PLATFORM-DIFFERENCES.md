@@ -15,7 +15,7 @@ ThinkPad validation.
 | Overlay capacity | 112 records, ~118 KiB blocks | 128 entries, 1 MiB | Owner P4b bound for this slice |
 | `/rom` view | Present | Absent | No cartridge ROM; packed TRD1 is the factory image |
 | Display | 20×18 LCD | VGA text, 2 columns per cell | No graphics canvas yet |
-| Enter | Start only | Start only | Owner mapping 2026-12-22; Space is A for buttons |
+| Keyboard | Handheld buttons; A appends, B deletes, Start submits | Keyboard first: Enter = A, Esc = B, lone Ctrl = Start, lone Alt = Select, Space and Tab ordinary | Owner decision 2026-12-23 revising C-012 and OQ-2. Game Boy buttons emulate a keyboard on a handheld; the PC uses a real keyboard. Enter still submits a text line because that is PC confirm. At a PC text prompt Esc (B) does not submit and does not delete; Backspace deletes. Game Boy readline B deletes the last character |
 | Reboot / shutdown | `restart` or `reboot yes`; no software power-off | `reboot` and `shutdown` with no confirmation word; ABI v0 `sys_reboot` (50) and `sys_poweroff` (51); APM, then QEMU PM1a / isa-debug-exit only when the test-only QEMU methods flag is set, then the safe-to-turn-off halt | PC hardware can reset and power off; GBC confirmation words stay GBC-only. Calls 50 and 51 are PC-only (C-023, C-024b). QEMU ports are not written on the ThinkPad |
 | Kernel-shell return | Recovery `gsh` | Kernel-shell `gsh` relaunches `/usr/bin/gsh` | Owner hardware note 2026-12-22: after G-Shell exit the fallback shell needs a named return command |
 | Fault status | Session abandon | 255 | PC ring-3 recovery |
@@ -23,7 +23,7 @@ ThinkPad validation.
 | SIGKILL default | 137 | 137 | Matches C-015b |
 | Manual reader | On-device manual | `pg MANUAL.TXT` or `pg /MANUAL.TXT` | PC-only pager; `more` and `less` stay reserved |
 | Motd pager hint | Game Boy greeting is edition-specific | `/motd.txt` includes `Type pg MANUAL.TXT for the manual.` | PC ships an 80-column packed manual; the Game Boy LCD is 20 columns |
-| Pager | No catalog pager | PC-only `/usr/bin/pg` from `x86/user/pg.c` | C-007b / C-032i: catalog-free name; VGA 80×25; GBC has no pager yet |
+| Pager | No catalog pager | PC-only `/usr/bin/pg` from `x86/user/pg.c` | C-007b / C-032j: catalog-free name; VGA 80×25; GBC has no pager yet |
 | Jobs probe | GBC `topworker` / G-Shell `kill` on later sources | PC-only `/usr/bin/jobloop` from `x86/user/jobloop.c` | This `gsh.c` has no `kill` built-in. The looping child and SIGKILL helper keep the 137 test inside this G-Shell. The looping child prints `jobloop: live`, then `jobloop: tick` |
 | Process generation | 15-bit GBC generation | 32-bit generation stamp | PC identity already uses a 32-bit stamp. Shared `proc_info` returns `int`, so a stamp past 2³¹ is negative; `-1` still means unavailable |
 | Session-root kill | GBC PID 1 is the session root | Any direct child of kernel PID 1 may signal any other user process | PC PID 1 is the kernel session. G-Shell is one such child; kernel-shell `run` starts another |
@@ -60,8 +60,8 @@ ThinkPad validation.
 - A failed detach or cleanup during `proc_signal` termination returns
   `SIG_DENIED`. GBC has no matching internal-failure result.
 - PC G-Shell history uses Up/Down at the prompt (owner C-012). GBC
-  uses Select+Up/Down. Tab held with Up/Down still gives the GBC
-  Select chord.
+  uses Select+Up/Down. Alt held with Up/Down gives the GBC Select
+  chord. Tab is an ordinary key after the 2026-12-23 mapping.
 - VGA scrollback keeps 400 lines of 80 columns. GBC G-Shell keeps a
   32-row, 20-column circular buffer. The PC buffer is larger because
   the VGA console is 80×25 and ThinkPad output ran off the screen.
@@ -79,7 +79,12 @@ ThinkPad validation.
   character. If another key arrives while Backspace is still held,
   the delayed delete is queued first. A release after auto-repeat
   does not delete an extra character. Button apps still see B on the
-  Backspace press.
+  Backspace press. Esc at that same prompt is B: it does not submit
+  and it does not delete. Owner C-012 makes Backspace the text-entry
+  delete key, so PC readline does not copy Game Boy B-as-delete.
+- Holding Esc or Backspace (B) and then tapping Ctrl gives B+Start.
+  In the unchanged editor that prints `Cancelled.`, matching the
+  Game Boy chord. Lone Ctrl is Start only when no other key is held.
 - The PC hides the VGA hardware cursor while looking back and while
   a GBC-cell app owns the screen. The live text console restores the
   BIOS cursor-start scanline. GBC has no separate hardware cursor.

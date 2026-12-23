@@ -212,15 +212,20 @@ SDK mappings that mirror GBC C semantics:
 | `mem_info` | `mem_info` | bank 0 is kernel; other banks free |
 | `gb_init_switch` | still `-EPERM` | `-1` |
 
-PC keys map to GBC buttons as: arrows = D-pad, Enter = Start,
-Space = A for button input (Space still types a space at text
-prompts), Esc or Backspace = B, Tab = Select. Ctrl+D is B+Start in
-one `gb_key` result and ends text entry. Ctrl+C is SIGINT only.
-At the G-Shell prompt, Up/Down recall history. Tab held with
-Up/Down is Select+Up/Down history. Esc or Backspace held with
-Up/Down is B+Up/Down and scrolls output. Shift+PageUp/PageDown
+PC keys map to GBC buttons as: arrows = D-pad, Enter = A,
+Esc = B, a lone Ctrl tap = Start, a lone Alt tap = Select.
+Backspace deletes in text entry and otherwise also acts as B.
+At a text prompt Esc does not submit and does not delete.
+Holding Esc or Backspace and tapping Ctrl is B+Start.
+Tab and Space are ordinary keys; Space types a space. Ctrl+D is
+B+Start in one `gb_key` result and ends text entry. Ctrl+C is
+SIGINT only and is not delivered yet, so the session stays alive.
+At the G-Shell prompt, Up/Down recall history. Alt
+held with Up/Down is Select+Up/Down history. Esc or Backspace held
+with Up/Down is B+Up/Down and scrolls output. Shift+PageUp/PageDown
 scroll half a VGA screen; Shift+Up/Down scroll one line. Those
-Shift keys set no button bit. The 20×18 GBC cell area
+Shift keys set no button bit. No new SDK call was added for this
+mapping. The 20×18 GBC cell area
 occupies VGA rows 0–17, with each GBC cell spanning two VGA columns.
 Entering or leaving that tile map clears VGA scrollback state and
 hides the hardware cursor while the tile map is on. While the tile
@@ -240,7 +245,7 @@ do not include that header. See [POWER.md](POWER.md) and
 
 | Ramdisk name | Source | Notes |
 |---|---|---|
-| `edit` | `c_sdk/sdcc/edit.c` | `gb_raw_canwrite`, `gb_replace_if`; Space inserts, Enter saves, Ctrl+D cancels |
+| `edit` | `c_sdk/sdcc/edit.c` | `gb_raw_canwrite`, `gb_replace_if`; Enter inserts, lone Ctrl saves, Ctrl+D cancels |
 | `copy` | `c_sdk/sdcc/copy.c` | `open` with `O_WRONLY\|O_CREAT` |
 | `filecopy` | `c_sdk/sdcc/filecopy.c` | Needs the PC `gbui.h` shim and `gb_raw_create` |
 | `sh` | `c_sdk/sdcc/sh.c` | Script runner; file redirects work; a pipe (`\|`) fails closed because `stream_bind` rejects a non-zero writer |
@@ -269,9 +274,12 @@ re-seeks to end before every `write`. Read-only `open` stays
 Overlay `write` commits in 64-byte kernel chunks.
 
 `make -C x86 test` includes `x86/tests/writefs.sh`. That test also
-requires that one Enter in the unchanged editor saves without
-inserting, that Space inserts `a`, and that Ctrl+D prints
-`Cancelled.` without changing the file.
+requires that one lone Ctrl tap in the unchanged editor saves without
+inserting, that Enter inserts `a`, and that Ctrl+D prints
+`Cancelled.` without changing the file. `x86/tests/keys.sh` covers
+Enter/A, Esc deleting in the unchanged editor, Esc leaving a typed
+G-Shell line intact until Enter, lone Ctrl/Start, lone Alt/Select,
+Space, Ctrl+C leaving the session running, and Ctrl+D.
 
 GBC `gb_console_readline` titles stay unchanged in `gsh.c`. The PC
 prompt drops a leading `G-Shell` word so the visible prompt is

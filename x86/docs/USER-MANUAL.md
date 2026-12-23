@@ -39,19 +39,23 @@ Type that command, then read the first page and press `q` to return.
 
 ## 2. Keyboard
 
-Applications see Game Boy buttons. On this PC:
+TanuX input is keyboard first. Game Boy buttons are the handheld
+stand-in for that keyboard. On this PC:
 
 | Key | Meaning |
 |---|---|
 | Arrows | D-pad |
-| Enter | Start |
-| Space | A for button input; Space still types a space at text prompts |
-| Esc or Backspace | B. At a text prompt, Backspace deletes when you release it, or on the first auto-repeat, so Backspace held with an arrow can scroll without erasing. In the editor and other button apps, Backspace still acts as B on press |
-| Tab | Select |
+| Enter | A: select or confirm, as on any PC. At a text prompt Enter still submits the line |
+| Esc | B: cancel or back. In the editor Esc deletes. At a text prompt Esc does not submit the line and does not delete; use Backspace to delete |
+| Backspace | Deletes in text entry. Otherwise also acts as B. At a text prompt, Backspace deletes when you release it, or on the first auto-repeat, so Backspace held with an arrow can scroll without erasing. In the editor and other button apps, Backspace still acts as B on press |
+| Ctrl | Start, only when pressed and released alone. A lone Ctrl tap opens a menu where an app has one. In the editor that saves. Holding Esc or Backspace and then tapping Ctrl is B+Start and cancels the editor |
+| Alt | Select, only when pressed and released alone |
+| Space | Types a space |
+| Tab | Ordinary Tab key |
 | Ctrl+D | B+Start: cancel editor, end text entry, leave G-Shell |
 | Ctrl+C | SIGINT only. This kernel does not yet deliver SIGINT, so Ctrl+C currently leaves the session running |
 | Up / Down at the G-Shell prompt | Command history |
-| Tab held + Up / Down | Older / newer history, matching Game Boy Select+Up/Down |
+| Alt held + Up / Down | Older / newer history, matching Game Boy Select+Up/Down |
 | Esc or Backspace held + Up / Down | Scroll G-Shell output one line |
 | Shift+PageUp / Shift+PageDown | Scroll the VGA console half a screen |
 | Shift+Up / Shift+Down | Scroll the VGA console one line |
@@ -140,16 +144,17 @@ A spawned child inherits its parent's current directory.
 ## 5. Editing, copying, scripts and the pager
 
 `edit FILE` is the unchanged Game Boy editor. It holds at most 200
-bytes of printable text. Space is A and inserts. Enter is Start and
-saves (`Saved.`). Esc or Backspace is B and deletes. Tab is Select
-and inserts a newline. Ctrl+D is B+Start, prints `Cancelled.` and
-exits 0. Saves go to the RAM overlay.
+bytes of printable text. Enter is A and inserts. A lone Ctrl tap is
+Start and saves (`Saved.`). Esc or Backspace is B and deletes. A
+lone Alt tap is Select and inserts a newline. Ctrl+D is B+Start,
+prints `Cancelled.` and exits 0. Space types a space only in text
+entry; in the editor Space is not A. Saves go to the RAM overlay.
 
 `copy SRC DST` copies to a new destination and prints `Copied.` It
 refuses an existing destination.
 
 `filecopy /absolute/source` asks `Copy to: /path`. Type an absolute
-destination, press Enter, then confirm with Space (A). Esc cancels.
+destination, press Enter, then confirm with Enter (A). Esc cancels.
 
 `sh FILE` runs a script, one command per line. Redirects `<`, `>`
 and `>>` work. A pipe such as `cat /motd.txt | cat` is not available:
@@ -276,7 +281,7 @@ One example each. Diagnostic names are marked.
 | `args` | `args one two` | Prints argc, then argv |
 | `sdhello` | `sdhello` | Prints `Hello from SDCC!` |
 | `formattest` | `formattest` | Prints `C -32768 65535 BEEF % !` |
-| `termdemo` | `termdemo` | Tile menu. Space chooses; Esc prints `Menu closed.` |
+| `termdemo` | `termdemo` | Tile menu. Enter chooses; Esc prints `Menu closed.` |
 | `gbtop` | `gbtop` | Task list. Esc prints `Monitor closed.` |
 | `edit` | `edit /home/note.txt` | Opens the editor |
 | `copy` | `copy /motd.txt /home/a` | Prints `Copied.` |

@@ -171,14 +171,17 @@ to `-1` (C-004b).
 `console_readline` follows GBC cancel semantics: Ctrl+D (B+Start)
 returns a negative result and leaves the destination unchanged.
 Up/Down at the prompt recall session history and restore the
-unfinished draft past the newest line. Tab held with Up/Down is
+unfinished draft past the newest line. Alt held with Up/Down is
 Select+Up/Down and also recalls history. Esc or Backspace held with
 Up/Down is B+Up/Down and scrolls the VGA console one line. At a text
 prompt, Backspace deletes on release or the first auto-repeat so a
 held Backspace plus arrow can scroll without erasing. If another key
 arrives while Backspace is still held, the delayed delete is queued
-first. `clear` keeps history. Space types a space. Ctrl+C does not
-cancel readline. The VGA text console keeps a 400-line bounded
+first. `clear` keeps history. Space types a space. Enter submits the
+line. Esc is B and does not submit, and at a PC text prompt Esc does
+not delete either. Game Boy readline B deletes the last character;
+Backspace is the PC delete key in text entry. Ctrl+C does not cancel
+readline. The VGA text console keeps a 400-line bounded
 scrollback in conventional RAM at `0x00080000` (see
 [ARCHITECTURE.md](ARCHITECTURE.md)). Console writes leave the
 interrupt flag unchanged. No new `int 0x80` call was added.
@@ -371,23 +374,27 @@ Keyboard mapping, matching GBC buttons:
 | PC key | GBC mask |
 |---|---|
 | Right / Left / Up / Down | `GB_RIGHT` 1, `GB_LEFT` 2, `GB_UP` 4, `GB_DOWN` 8 |
-| Enter | `GB_START` 128 |
-| Space | `GB_A` 16 for button input; Space still types a space at text prompts |
-| Esc or Backspace | `GB_B` 32. Backspace sets B on press; the text-prompt delete byte is queued on release or the first auto-repeat, and before a later key if Backspace is still held |
-| Tab | `GB_SELECT` 64 |
+| Enter | `GB_A` 16. At a text prompt Enter still types newline and submits |
+| Esc | `GB_B` 32. At a text prompt Esc does not submit and does not delete |
+| Backspace | `GB_B` 32 in button apps. At a text prompt Backspace deletes: the delete byte is queued on release or the first auto-repeat, and before a later key if Backspace is still held |
+| Lone Ctrl press and release | `GB_START` 128. Ctrl used with another key does not emit Start. Holding Esc or Backspace and then tapping Ctrl is B+Start |
+| Lone Alt press and release | `GB_SELECT` 64. Alt held with an arrow is Select plus that D-pad bit. Releasing one Alt while the other Alt is still held keeps Select |
+| Space | ordinary space; no button bit |
+| Tab | ordinary Tab; no button bit |
 | Ctrl+D | `GB_B` 32 and `GB_START` 128 in one `gb_key` result |
 | Ctrl+C | SIGINT only; no button bit |
 | Ctrl+Alt+Del | reboot through the kernel shutdown path; no button bit |
 | Up / Down at the G-Shell prompt | history; not delivered as buttons while readline owns the keyboard |
-| Tab held with Up / Down | Select+Up/Down history at the prompt |
+| Alt held with Up / Down | Select+Up/Down history at the prompt |
 | Esc or Backspace held with Up / Down | B+Up/Down; scrolls VGA output one line |
 | Shift+PageUp / Shift+PageDown | PC scrollback half a screen; no button bit |
 | Shift+Up / Shift+Down | PC scrollback one line; no button bit |
-| Tab or Esc held with arrows | the matching GBC chord bits in one `gb_key` result |
+| Esc or Alt held with arrows | the matching GBC chord bits in one `gb_key` result |
 
 `term_key` blocks until a mapped press and returns the held button
-mask, matching the GBC raw joypad sample so a held Tab or Esc plus an
-arrow is one chord. `term_poll` returns only the rising-edge mask
+mask, matching the GBC raw joypad sample so a held Esc or Alt plus an
+arrow is one chord. A lone Ctrl or Alt tap reports Start or Select on
+release. `term_poll` returns only the rising-edge mask
 when a new press arrived, and 0 when none, matching GBC `poll_key`
 (`docs/ABI.md`, `kernel/monitor.py`). Held keys that did not just
 go down are not reported by poll. `term_getchar` is a raw keyboard

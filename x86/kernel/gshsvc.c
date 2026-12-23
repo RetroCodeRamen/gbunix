@@ -289,8 +289,9 @@ int gsh_console_readline(uint32_t buf, uint32_t title, uint32_t flags)
         if (pad & (KBD_GB_UP | KBD_GB_DOWN | KBD_GB_SELECT | KBD_GB_B |
                    KBD_GB_LEFT | KBD_GB_RIGHT | KBD_GB_A | KBD_GB_START))
             vga_scroll_live();
-        /* Select+Up/Down is history, matching GBC. Up/Down alone also
-         * recall history at the prompt (owner OQ-3). */
+        /* Select+Up/Down is history, matching GBC. Alt held with an
+         * arrow is Select. Up/Down alone also recall history at the
+         * prompt (owner C-012). */
         if (pad & KBD_GB_UP) {
             if (hist_n > 0) {
                 if (!browsing) {

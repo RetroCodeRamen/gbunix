@@ -318,9 +318,9 @@ try:
     type_text(sock, "/home/fc")
     sendkey(sock, "ret")
     time.sleep(0.4)
-    sendkey(sock, "spc")
+    sendkey(sock, "ret")
     time.sleep(0.6)
-    sendkey(sock, "spc")
+    sendkey(sock, "ret")
     wait_prompt_after("filecopy /motd.txt", 10.0)
     rest = require_ok("cat /home/fc", 6.0)
     for line in motd_lines:
@@ -339,20 +339,20 @@ try:
     if not wait_for("> edit /home/ed\n", 6.0):
         raise SystemExit("edit was not reprinted")
     time.sleep(0.5)
-    sendkey(sock, "ret")
+    sendkey(sock, "ctrl")
     if not wait_for("Saved.", 6.0):
-        raise SystemExit("one Enter in the editor did not save")
+        raise SystemExit("one Ctrl tap in the editor did not save")
     wait_prompt_after("edit /home/ed", 6.0)
     rest = require_ok("cat /home/ed", 6.0)
     if rest is None or not rest.startswith(motd):
-        raise SystemExit("one Enter inserted into the editor: %r" % rest)
+        raise SystemExit("one Ctrl tap inserted into the editor: %r" % rest)
     run_line(sock, "edit /home/ed")
     if not wait_for("> edit /home/ed\n", 6.0):
         raise SystemExit("second edit was not reprinted")
     time.sleep(0.5)
-    sendkey(sock, "spc")
-    time.sleep(0.2)
     sendkey(sock, "ret")
+    time.sleep(0.2)
+    sendkey(sock, "ctrl")
     if not wait_for("Saved.", 6.0):
         raise SystemExit("edit did not save")
     wait_prompt_after("edit /home/ed", 6.0)

@@ -4,7 +4,7 @@
 # until the boot greeting is visible, dumps VGA text after a 12-row
 # Shift+PageUp, requires the earlier /ls /usr/bin command and names plus
 # the SCROLL marker, then Shift+PageDown and a typed key return to the
-# live bottom. Backspace must erase a typed character. Up and Tab+Up
+# live bottom. Backspace must erase a typed character. Up and Alt+Up
 # recall a command. Esc+Up, Backspace+Up and Shift+Up each look back
 # one line and must show the ls name that sat just above the live
 # screen, with SCROLL on the last row. gbtop still
@@ -359,7 +359,7 @@ try:
 
     reprints = serial_text().count(SBHIST_REPRINT)
     outputs = serial_text().count("\nsbhist\n")
-    sendkey(sock, "tab-up")
+    sendkey(sock, "alt-up")
     time.sleep(0.2)
     sendkey(sock, "ret")
     deadline = time.time() + 6.0
@@ -368,11 +368,11 @@ try:
             break
         time.sleep(0.05)
     else:
-        raise SystemExit("Tab+Up did not recall echo sbhist")
+        raise SystemExit("Alt+Up did not recall echo sbhist")
     if serial_text().count("\nsbhist\n") < outputs + 1:
-        raise SystemExit("Tab+Up recall produced no extra sbhist output")
+        raise SystemExit("Alt+Up recall produced no extra sbhist output")
     if not wait_prompt_after(SBHIST_REPRINT, 6.0):
-        raise SystemExit("G-Shell prompt missing after Tab+Up recall")
+        raise SystemExit("G-Shell prompt missing after Alt+Up recall")
 
     run_line(sock, "/gbtop")
     if not wait_for("> /gbtop\n", 6.0):

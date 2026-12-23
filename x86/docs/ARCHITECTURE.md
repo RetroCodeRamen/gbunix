@@ -525,9 +525,12 @@ features, a kernel-shell `gsh` return path, and the revised PC key
 mapping. Reboot, shutdown, Ctrl+Alt+Del, kernel-shell commands, and
 ABI calls 50/51 share one shutdown path with a persistence hook list.
 See [POWER.md](POWER.md). QEMU PM1a and isa-debug-exit run only when
-the test-only QEMU methods flag is set. Enter is Start only; Space is A for button
-input. `poll_key` returns rising edges only. Packed `/usr/bin/reboot`
-and `/usr/bin/shutdown` let G-Shell find those names on PATH.
+the test-only QEMU methods flag is set. Owner mapping 2026-12-23:
+Enter is A, Esc is B, a lone Ctrl tap is Start, a lone Alt tap is
+Select, and Space types a space. At a text prompt Esc does not
+submit and does not delete. `poll_key` returns rising edges
+only. Packed `/usr/bin/reboot` and `/usr/bin/shutdown` let G-Shell
+find those names on PATH.
 
 ## Console scrollback
 

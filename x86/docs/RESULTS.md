@@ -1,5 +1,22 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b checkpoint results
 
+## PC keyboard-first mapping status
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. Owner mapping 2026-12-23: Enter = A, Esc = B, lone
+Ctrl = Start, lone Alt = Select, Space types a space. Focused check:
+`make -C x86 keys-test`. Independent review blocked attempt 1: the
+editor sequence Enter, Esc, Ctrl could pass if Esc did nothing, and
+the G-Shell Esc check ran after the prompt was already back. The
+focused test now inserts twice, deletes with Esc, and requires the
+saved file to start with `a` and not `aa`. It also types `echo keepln`,
+sends Esc, requires no G-Shell reprint or `keepln` output before
+Enter, then requires the intact command after Enter. Retained tests
+that used Space as A or Enter as Start now send Enter or a lone Ctrl
+tap. Do not record PASS, sizes, or SHA-256 until the coordinator runs
+an independent `make -C x86 clean` and `make -C x86 test`. This step
+did not run tests. QEMU is not ThinkPad validation.
+
 ## PC jobs and M4a signals status
 
 Status: **PENDING coordinator qualification** — source implemented in

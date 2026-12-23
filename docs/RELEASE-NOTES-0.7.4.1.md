@@ -49,7 +49,7 @@ complete; no hard disk, no floppy write-back. See
 ### Writing and booting the floppy image
 
 The image `tanux-pc-p4c2c-0.7.4.1.img` is exactly 1,474,560 bytes, a raw
-1.44 MB floppy. Check its SHA-256 against `SHA256SUMS` first.
+1.44 MB floppy. Check its SHA-256 against `gbunix-0.7.4.1-SHA256SUMS.txt` first.
 
 - Linux: `sudo dd if=tanux-pc-p4c2c-0.7.4.1.img of=/dev/fd0 bs=512 conv=fsync`
   (or the device of your USB floppy drive, for example `/dev/sdX`; check
@@ -88,4 +88,4 @@ save. Historic filenames and technical identifiers are preserved.
 Choose the standard 128 KiB or the 32 KiB Game Boy Color ROM according to
 cartridge SRAM geometry. Individual GBX files and the GBX zip hold the
 factory executables already in the ROM. The PC image is
-`tanux-pc-p4c2c-0.7.4.1.img`. Verify downloads with `SHA256SUMS`.
+`tanux-pc-p4c2c-0.7.4.1.img`. Verify downloads with `gbunix-0.7.4.1-SHA256SUMS.txt`.

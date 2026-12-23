@@ -129,7 +129,7 @@ TanuX 0.7.4.1 targets the **Game Boy Color**, in CGB mode, with a non-rumble MBC
 | [GBTop GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.1/gbtop-0.7.4.1.gbx) | Native live monitor and launcher; requires the 30FC syscall. |
 | [Demo save](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.1/gbunix-0.7.4.1-demo.sav) | Optional sample files, for full 128 KiB geometry only. |
 | [All factory GBX executables](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.1/gbunix-0.7.4.1-gbx.zip) | 66 applications plus the factory hook, independently packaged. |
-| [SHA-256 checksums](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.1/SHA256SUMS) | Verify the downloaded release assets. |
+| [SHA-256 checksums](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.1/gbunix-0.7.4.1-SHA256SUMS.txt) | Verify the downloaded release assets. |
 | [PC P4c2c floppy image](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.1/tanux-pc-p4c2c-0.7.4.1.img) | Experimental 1.44 MB BIOS image, QEMU verified; files are kept in RAM only, no hard disk support yet. See the release notes for writing it to a floppy. |
 
 All factory programs are already in the ROM. A fresh save is enough to get started. To use the demo save in an emulator, close it and place a copy beside the standard ROM, renamed to match its battery-save naming convention (often gbunix-0.7.4.1.sav).

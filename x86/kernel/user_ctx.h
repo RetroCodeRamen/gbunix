@@ -38,7 +38,8 @@
 #define USER_FD_STDIN         1 /* console read */
 #define USER_FD_STDOUT        2 /* console write */
 #define USER_FD_STDERR        3 /* console write */
-#define USER_FD_FILE          4 /* read-only ramdisk file */
+#define USER_FD_FILE          4 /* ramdisk or overlay file */
+#define USER_FD_OVFILE        5 /* overlay slot in file_index */
 #define USER_FD_TOKEN_MAX     0xFFFFu
 
 /* P3c loaded image: 64 KiB payload+BSS plus a 16 KiB stack. */
@@ -124,6 +125,11 @@ uint32_t user_proc_current_pid(void);
 /* Live CWD of the running identity. PID 1 and a missing slot use "/". */
 const char *user_cwd(void);
 int user_cwd_set(const char *path);
+/* True when any held identity CWD is CANON or a descendant of CANON. */
+int user_cwd_any_under(const char *canon);
+/* Rewrite held CWDs after a same-parent directory rename. */
+int user_cwd_rewrite(const char *old_canon, const char *new_canon);
+int user_cwd_rewrite_fits(const char *old_canon, const char *new_canon);
 
 /*
  * Bind a loaded image as a child of parent_pid. Maps stay installed.
@@ -180,10 +186,20 @@ int user_fd_read(int fd);
 
 /* Public ABI helpers against the live identity table. */
 int user_fd_open_file(uint32_t file_index, uint32_t size);
+int user_fd_open_ov(uint32_t slot, uint32_t size, int writable);
 int user_fd_close(int fd);
 int user_fd_file_info(int fd, uint32_t *index_out, uint32_t *offset_out,
                       uint32_t *size_out);
 int user_fd_file_advance(int fd, uint32_t n);
+int user_fd_file_writable(int fd);
+int user_fd_file_set_offset(int fd, uint32_t offset);
+int user_fd_file_set_size(int fd, uint32_t size);
+int user_fd_is_overlay(int fd);
+int user_fd_ov_slot_busy(int slot);
+int user_fd_bind_redirect(uint32_t child_pid, int in_fd, int out_fd);
+int user_fd_stream_out(void);
+/* Keep child fd 1 and borrowed fd 3 on the same overlay offset. */
+void user_fd_sync_redirect_pair(int fd);
 
 /* Armed handlers. Trap returning 0 resumes ring 3; exit/fault do not return. */
 int user_ctx_on_trap(void);

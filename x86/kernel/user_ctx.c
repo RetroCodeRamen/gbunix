@@ -6,6 +6,7 @@
 #include "serial.h"
 #include "syscall.h"
 #include "term.h"
+#include "overlay.h"
 #include "user_ctx.h"
 #include "user_probe.h"
 #include "vga.h"
@@ -76,6 +77,7 @@ struct user_fd_table {
     uint8_t open_count;
     uint8_t kind[USER_FD_SLOTS];
     uint8_t file_index[USER_FD_SLOTS];
+    uint8_t writable[USER_FD_SLOTS];
     uint32_t offset[USER_FD_SLOTS];
     uint32_t size[USER_FD_SLOTS];
 };
@@ -111,6 +113,7 @@ struct user_proc_slot {
     uint8_t fd_ring3_wrote;
     char cwd[USER_CWD_BYTES];
     char name[USER_NAME_BYTES];
+    int stream_out;
 };
 
 _Static_assert(sizeof(((struct user_proc_slot *)0)->cwd) == USER_CWD_BYTES,
@@ -137,6 +140,7 @@ static uint32_t load_stk0;
 static uint32_t load_stk1;
 static struct user_proc_rec ident;
 static struct user_fd_table fds;
+static int stream_out_fd = -1;
 static uint8_t fd_ring3_wrote;
 static struct user_proc_slot slots[USER_PROC_SLOTS];
 static uint8_t proc_kstack[USER_PROC_SLOTS][USER_PROC_KSTACK_BYTES]
@@ -364,7 +368,20 @@ static int retired_page_ok(uint32_t old, uint32_t new_code, uint32_t new_stack)
 
 static void fd_close_all(void)
 {
+    unsigned fd;
+    int slots_ov[USER_FD_SLOTS];
+    unsigned n = 0;
+
+    for (fd = 0; fd < USER_FD_SLOTS; fd++) {
+        if (fds.kind[fd] == USER_FD_OVFILE)
+            slots_ov[n++] = (int)fds.file_index[fd];
+    }
     memset(&fds, 0, sizeof fds);
+    while (n > 0) {
+        n--;
+        overlay_note_close(slots_ov[n]);
+    }
+    stream_out_fd = -1;
 }
 
 static void fd_install(void)
@@ -382,6 +399,7 @@ static void fd_install(void)
     fds.open_count = 3;
     fds.installed = 1;
     fd_ring3_wrote = 0;
+    stream_out_fd = -1;
 }
 
 static int ident_is_live(void)
@@ -533,6 +551,106 @@ int user_cwd_set(const char *path)
     return USER_CTX_OK;
 }
 
+static int cwd_under(const char *cwd, const char *canon)
+{
+    unsigned n = 0;
+    unsigned i = 0;
+
+    if (cwd == 0 || canon == 0 || canon[0] == 0)
+        return 0;
+    while (canon[n])
+        n++;
+    while (canon[i]) {
+        if (cwd[i] != canon[i])
+            return 0;
+        i++;
+    }
+    return cwd[n] == 0 || cwd[n] == '/';
+}
+
+int user_cwd_any_under(const char *canon)
+{
+    unsigned i;
+
+    if (canon == 0)
+        return 0;
+    for (i = 0; i < USER_PROC_SLOTS; i++) {
+        const char *cwd;
+
+        if (!slots[i].ident.held)
+            continue;
+        cwd = slots[i].cwd[0] ? slots[i].cwd : "/";
+        if (cwd_under(cwd, canon))
+            return 1;
+    }
+    if (cur_slot < 0 && cwd_under(user_cwd(), canon))
+        return 1;
+    return 0;
+}
+
+int user_cwd_rewrite_fits(const char *old_canon, const char *new_canon)
+{
+    unsigned i;
+    unsigned old_n = 0;
+    unsigned new_n = 0;
+
+    if (old_canon == 0 || new_canon == 0)
+        return 0;
+    while (old_canon[old_n])
+        old_n++;
+    while (new_canon[new_n])
+        new_n++;
+    for (i = 0; i < USER_PROC_SLOTS; i++) {
+        const char *cwd;
+        unsigned rest;
+
+        if (!slots[i].ident.held)
+            continue;
+        cwd = slots[i].cwd[0] ? slots[i].cwd : "/";
+        if (!cwd_under(cwd, old_canon))
+            continue;
+        rest = 0;
+        while (cwd[old_n + rest])
+            rest++;
+        if (new_n + rest + 1u > USER_CWD_BYTES)
+            return 0;
+    }
+    return 1;
+}
+
+int user_cwd_rewrite(const char *old_canon, const char *new_canon)
+{
+    unsigned i;
+    unsigned old_n = 0;
+    unsigned new_n = 0;
+
+    if (!user_cwd_rewrite_fits(old_canon, new_canon))
+        return USER_CTX_ERR;
+    while (old_canon[old_n])
+        old_n++;
+    while (new_canon[new_n])
+        new_n++;
+    for (i = 0; i < USER_PROC_SLOTS; i++) {
+        char rebuilt[USER_CWD_BYTES];
+        const char *cwd;
+        unsigned rest;
+
+        if (!slots[i].ident.held)
+            continue;
+        cwd = slots[i].cwd[0] ? slots[i].cwd : "/";
+        if (!cwd_under(cwd, old_canon))
+            continue;
+        rest = 0;
+        while (cwd[old_n + rest])
+            rest++;
+        memset(rebuilt, 0, sizeof rebuilt);
+        memcpy(rebuilt, new_canon, new_n);
+        memcpy(rebuilt + new_n, cwd + old_n, rest + 1u);
+        cwd_copy(slots[i].cwd, rebuilt);
+    }
+    return USER_CTX_OK;
+}
+
 static void proc_save_working(int idx)
 {
     struct user_proc_slot *s;
@@ -563,6 +681,7 @@ static void proc_save_working(int idx)
     s->load_stk0 = load_stk0;
     s->load_stk1 = load_stk1;
     s->fd_ring3_wrote = fd_ring3_wrote;
+    s->stream_out = stream_out_fd;
 }
 
 static void proc_load_working(int idx)
@@ -594,6 +713,7 @@ static void proc_load_working(int idx)
     load_stk0 = s->load_stk0;
     load_stk1 = s->load_stk1;
     fd_ring3_wrote = s->fd_ring3_wrote;
+    stream_out_fd = s->stream_out;
     cur_slot = idx;
 }
 
@@ -1197,6 +1317,7 @@ int user_fd_open_file(uint32_t file_index, uint32_t size)
         if (fds.kind[fd] == USER_FD_CLOSED) {
             fds.kind[fd] = (uint8_t)USER_FD_FILE;
             fds.file_index[fd] = (uint8_t)file_index;
+            fds.writable[fd] = 0;
             fds.offset[fd] = 0;
             fds.size[fd] = size;
             fds.open_count++;
@@ -1208,18 +1329,27 @@ int user_fd_open_file(uint32_t file_index, uint32_t size)
 
 int user_fd_close(int fd)
 {
+    int ov_slot = -1;
+
     if (!fd_owned_live())
         return USER_CTX_ERR;
     if (fd < 0 || (unsigned)fd >= USER_FD_SLOTS)
         return USER_CTX_ERR;
     if (fds.kind[fd] == USER_FD_CLOSED)
         return USER_CTX_ERR;
+    if (fds.kind[fd] == USER_FD_OVFILE)
+        ov_slot = (int)fds.file_index[fd];
     fds.kind[fd] = (uint8_t)USER_FD_CLOSED;
     fds.file_index[fd] = 0;
+    fds.writable[fd] = 0;
     fds.offset[fd] = 0;
     fds.size[fd] = 0;
     if (fds.open_count > 0)
         fds.open_count--;
+    if (ov_slot >= 0)
+        overlay_note_close(ov_slot);
+    if (fd == stream_out_fd)
+        stream_out_fd = -1;
     return USER_CTX_OK;
 }
 
@@ -1230,7 +1360,7 @@ int user_fd_file_info(int fd, uint32_t *index_out, uint32_t *offset_out,
         return USER_CTX_ERR;
     if (fd < 0 || (unsigned)fd >= USER_FD_SLOTS)
         return USER_CTX_ERR;
-    if (fds.kind[fd] != USER_FD_FILE)
+    if (fds.kind[fd] != USER_FD_FILE && fds.kind[fd] != USER_FD_OVFILE)
         return USER_CTX_ERR;
     if (index_out)
         *index_out = fds.file_index[fd];
@@ -1247,11 +1377,196 @@ int user_fd_file_advance(int fd, uint32_t n)
         return USER_CTX_ERR;
     if (fd < 0 || (unsigned)fd >= USER_FD_SLOTS)
         return USER_CTX_ERR;
-    if (fds.kind[fd] != USER_FD_FILE)
+    if (fds.kind[fd] != USER_FD_FILE && fds.kind[fd] != USER_FD_OVFILE)
         return USER_CTX_ERR;
     if (fds.offset[fd] > fds.size[fd] || n > fds.size[fd] - fds.offset[fd])
         return USER_CTX_ERR;
     fds.offset[fd] += n;
+    return USER_CTX_OK;
+}
+
+int user_fd_open_ov(uint32_t slot, uint32_t size, int writable)
+{
+    unsigned fd;
+
+    if (!fd_owned_live())
+        return USER_CTX_ERR;
+    if (slot > 255u)
+        return USER_CTX_ERR;
+    for (fd = 3; fd < USER_FD_SLOTS; fd++) {
+        if (fds.kind[fd] == USER_FD_CLOSED) {
+            fds.kind[fd] = (uint8_t)USER_FD_OVFILE;
+            fds.file_index[fd] = (uint8_t)slot;
+            fds.writable[fd] = writable ? 1u : 0u;
+            fds.offset[fd] = 0;
+            fds.size[fd] = size;
+            fds.open_count++;
+            return (int)fd;
+        }
+    }
+    return USER_CTX_ERR;
+}
+
+int user_fd_file_writable(int fd)
+{
+    if (!fd_owned_live())
+        return 0;
+    if (fd < 0 || (unsigned)fd >= USER_FD_SLOTS)
+        return 0;
+    if (fds.kind[fd] != USER_FD_OVFILE)
+        return 0;
+    return fds.writable[fd] ? 1 : 0;
+}
+
+int user_fd_is_overlay(int fd)
+{
+    if (!fd_owned_live())
+        return 0;
+    if (fd < 0 || (unsigned)fd >= USER_FD_SLOTS)
+        return 0;
+    return fds.kind[fd] == USER_FD_OVFILE;
+}
+
+int user_fd_ov_slot_busy(int slot)
+{
+    unsigned i;
+    unsigned fd;
+
+    if (slot < 0)
+        return 0;
+    if (fds.installed) {
+        for (fd = 0; fd < USER_FD_SLOTS; fd++) {
+            if (fds.kind[fd] == USER_FD_OVFILE &&
+                fds.file_index[fd] == (uint8_t)slot)
+                return 1;
+        }
+    }
+    for (i = 0; i < USER_PROC_SLOTS; i++) {
+        if (!slots[i].fds.installed)
+            continue;
+        if (cur_slot >= 0 && (int)i == cur_slot)
+            continue;
+        for (fd = 0; fd < USER_FD_SLOTS; fd++) {
+            if (slots[i].fds.kind[fd] == USER_FD_OVFILE &&
+                slots[i].fds.file_index[fd] == (uint8_t)slot)
+                return 1;
+        }
+    }
+    return 0;
+}
+
+int user_fd_file_set_offset(int fd, uint32_t offset)
+{
+    if (!fd_owned_live())
+        return USER_CTX_ERR;
+    if (fd < 0 || (unsigned)fd >= USER_FD_SLOTS)
+        return USER_CTX_ERR;
+    if (fds.kind[fd] != USER_FD_FILE && fds.kind[fd] != USER_FD_OVFILE)
+        return USER_CTX_ERR;
+    fds.offset[fd] = offset;
+    return USER_CTX_OK;
+}
+
+int user_fd_file_set_size(int fd, uint32_t size)
+{
+    if (!fd_owned_live())
+        return USER_CTX_ERR;
+    if (fd < 0 || (unsigned)fd >= USER_FD_SLOTS)
+        return USER_CTX_ERR;
+    if (fds.kind[fd] != USER_FD_OVFILE)
+        return USER_CTX_ERR;
+    fds.size[fd] = size;
+    return USER_CTX_OK;
+}
+
+int user_fd_stream_out(void)
+{
+    return stream_out_fd;
+}
+
+void user_fd_sync_redirect_pair(int fd)
+{
+    int other;
+    uint32_t index;
+    uint32_t offset;
+    uint32_t size;
+    uint32_t other_index;
+    uint32_t other_offset;
+    uint32_t other_size;
+
+    if (!fd_owned_live())
+        return;
+    if (fd != 1 && fd != 3)
+        return;
+    other = (fd == 1) ? 3 : 1;
+    if (fds.kind[fd] != USER_FD_OVFILE || fds.kind[other] != USER_FD_OVFILE)
+        return;
+    if (user_fd_file_info(fd, &index, &offset, &size) != 0)
+        return;
+    if (user_fd_file_info(other, &other_index, &other_offset, &other_size) != 0)
+        return;
+    if (index != other_index)
+        return;
+    fds.offset[other] = offset;
+    fds.size[other] = size;
+}
+
+int user_fd_bind_redirect(uint32_t child_pid, int in_fd, int out_fd)
+{
+    uint32_t in_index = 0;
+    uint32_t in_off = 0;
+    uint32_t in_size = 0;
+    uint32_t out_index = 0;
+    uint32_t out_off = 0;
+    uint32_t out_size = 0;
+    int in_kind = USER_FD_CLOSED;
+    int out_kind = USER_FD_CLOSED;
+    int out_wr = 0;
+    int child_idx;
+
+    if (!ident.held)
+        return USER_CTX_ERR;
+    if (in_fd >= 3) {
+        if (user_fd_file_info(in_fd, &in_index, &in_off, &in_size) != 0)
+            return USER_CTX_ERR;
+        in_kind = fds.kind[in_fd];
+    }
+    if (out_fd >= 3) {
+        if (user_fd_file_info(out_fd, &out_index, &out_off, &out_size) != 0)
+            return USER_CTX_ERR;
+        if (!user_fd_file_writable(out_fd))
+            return USER_CTX_ERR;
+        out_kind = fds.kind[out_fd];
+        out_wr = 1;
+    }
+    child_idx = slot_index_pid(child_pid);
+    if (child_idx < 0)
+        return USER_CTX_ERR;
+    if (cur_slot == child_idx)
+        return USER_CTX_ERR;
+    /* Mutate the READY child's saved table. Leave the parent working set. */
+    if (in_kind == USER_FD_FILE || in_kind == USER_FD_OVFILE) {
+        slots[child_idx].fds.kind[0] = (uint8_t)in_kind;
+        slots[child_idx].fds.file_index[0] = (uint8_t)in_index;
+        slots[child_idx].fds.writable[0] = 0;
+        slots[child_idx].fds.offset[0] = in_off;
+        slots[child_idx].fds.size[0] = in_size;
+    }
+    if (out_kind == USER_FD_OVFILE) {
+        slots[child_idx].fds.kind[1] = (uint8_t)USER_FD_OVFILE;
+        slots[child_idx].fds.file_index[1] = (uint8_t)out_index;
+        slots[child_idx].fds.writable[1] = (uint8_t)out_wr;
+        slots[child_idx].fds.offset[1] = out_off;
+        slots[child_idx].fds.size[1] = out_size;
+        if (slots[child_idx].fds.kind[3] == USER_FD_CLOSED)
+            slots[child_idx].fds.open_count++;
+        slots[child_idx].fds.kind[3] = (uint8_t)USER_FD_OVFILE;
+        slots[child_idx].fds.file_index[3] = (uint8_t)out_index;
+        slots[child_idx].fds.writable[3] = 1;
+        slots[child_idx].fds.offset[3] = out_off;
+        slots[child_idx].fds.size[3] = out_size;
+        slots[child_idx].stream_out = 3;
+    }
     return USER_CTX_OK;
 }
 

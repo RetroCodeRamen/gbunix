@@ -72,8 +72,8 @@ stack and overwrite the waiting parent.
 | 9 | `wait` | pid | — | child status |
 
 `spawn` copies a path of at most 37 characters, resolves `/usr/bin/NAME`,
-an explicit packed `/NAME`, a packed basename, or a CWD-relative packed
-name, validates an i386 GBX image, and maps
+an explicit packed `/NAME`, a packed basename, a CWD-relative name, or
+an overlay program path, validates the effective i386 GBX image, and maps
 it at the fixed user base `0x08000000` with a 16 KiB **user** stack at
 `0x08010000`. `argv` is a user `char **` terminated by NULL, at most 8
 strings of at most 37 characters. A NULL `argv` starts the child with

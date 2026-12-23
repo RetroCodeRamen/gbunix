@@ -2,7 +2,7 @@
 # Focused QEMU regression for TanuX P3f G-Shell on the PC build.
 # Boots the floppy image, waits for the G-Shell prompt, lists the
 # ramdisk, cats motd.txt, runs echo and chello as child programs,
-# checks an unknown command, checks a read-only rm, and requires
+# checks an unknown command, checks overlay rm/restore of motd.txt, and requires
 # exit to return to the kernel shell. Command results are matched
 # only in serial text after each command. Writes only under
 # x86/build. Does not touch physical disks or the network. QEMU is
@@ -135,6 +135,6 @@ if [ "$inject_status" -ne 0 ]; then
     exit 1
 fi
 
-echo "PASS: TanuX P3f G-Shell prompt, ls, cat, echo/chello children, unknown command, read-only rm, exit to kernel shell"
+echo "PASS: TanuX P3f G-Shell prompt, ls, cat, echo/chello children, unknown command, overlay rm/restore, exit to kernel shell"
 echo "----- serial -----"
 cat "$SERIAL"

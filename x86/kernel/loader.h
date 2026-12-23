@@ -37,7 +37,8 @@ int loader_boot_gsh(void);
 
 /*
  * P3e: load NAME as a child of the current user process. Does not run the
- * child. argv strings are kernel copies; argv[0] defaults to NAME.
+ * child. Overlay replacements and whiteouts apply to the resolved path.
+ * argv strings are kernel copies; argv[0] defaults to NAME.
  * Returns 0 and fills *pid_out, or a negative SYS_* error.
  */
 int loader_spawn(const char *name, char *const *argv, unsigned argc, int *pid_out);

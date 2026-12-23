@@ -1,0 +1,26 @@
+TanuX PC manual (pre-1.0)
+Press a key at the splash. G-Shell starts at /.
+help lists commands. exit returns to kernel shell.
+cat /MANUAL.TXT prints this file.
+
+mkdir PATH   create directory
+rm PATH      delete or hide a file
+rmdir PATH   remove empty directory
+rename OLD NEW  same directory; dir rename keeps CWD
+A renamed factory directory leaves the old path.
+Overlay names are at most 11 characters.
+restore PATH reveal packed file
+restore fails if that factory path is reused
+ls prints / after a directory. / and /home stay.
+Empty /usr/local/bin can be removed, then restored.
+rm of a program hides it until restore.
+A replacement at a program path is what runs.
+edit FILE    Space insert, Enter save
+copy SRC DST
+sh FILE      run a script
+/ls still lists packed names after an edit save.
+Pipes are not ready; sh reports command failed.
+
+Writes stay in RAM and vanish on reboot.
+Limit: 128 entries, 1 MiB. Persistence later.
+QEMU is not ThinkPad validation.

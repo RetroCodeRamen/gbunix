@@ -1,0 +1,57 @@
+# TanuX PC platform differences
+
+The Game Boy edition is the reference. This file records each PC
+divergence and the reason. Provisional entries are marked. QEMU is not
+ThinkPad validation.
+
+## Recorded divergences
+
+| Topic | Game Boy | PC | Reason |
+|---|---|---|---|
+| Starting directory | `/home` | `/` | Retained P3f/P3h transcripts start at `/` |
+| Prompt | Title bar `G-Shell  /usr/bin` | `/usr/bin> ` | Owner PC prompt, 2026-12-22 |
+| Packed name length | 11 | TRD1 packed names may be 15; overlay create and rename stay at 11 | TRD1 dirent slots are 15 bytes. Overlay names follow GBC 11 so `dir_next` can copy the name, or the name plus `/`, into the 13-byte GBC entry buffer |
+| Writable store | GBUFS on battery SRAM | RAM overlay, lost on reboot | PC persistence is a later Owner step |
+| Overlay capacity | 112 records, ~118 KiB blocks | 128 entries, 1 MiB | Owner P4b bound for this slice |
+| `/rom` view | Present | Absent | No cartridge ROM; packed TRD1 is the factory image |
+| Display | 20×18 LCD | VGA text, 2 columns per cell | No graphics canvas yet |
+| Enter | Start only | Start and A together | Current PC key map; Space is A |
+| Fault status | Session abandon | 255 | PC ring-3 recovery |
+| Killed child | 137 | 255 | No signals yet |
+| Manual reader | On-device manual | `cat /MANUAL.TXT` | `more` is not packed |
+| Persistence | Immediate SRAM | Later floppy write-back | Owner persistence step still pending |
+| Pipes | Byte-stream `writer\|foreground` bind | `stream_bind` with a non-zero writer returns `-1`; `sh` reports `sh: command failed` | PC has no concurrent dispatch yet; silent success would run the reader on the keyboard |
+| Staged wait | Staged children cannot be waited until bound | `wait` can run a READY staged child before bind | Wait-driven table; bind still required for file redirects |
+| Overlay write chunk | GBC raw write up to 255 bytes | Kernel commits overlay writes in 64-byte chunks | Bounded kernel copy buffer; committed prefix still advances the fd |
+| Kernel-shell `run` | Recovery launches factory paths | Kernel-shell `run` still loads packed ramdisk names | Retained P3c/P3d transcripts use the flat packed view; G-Shell `spawn` is overlay-aware |
+| Factory directory IDs | Six GBUFS directory IDs with SRAM bindings | Four synthesized PC dirs (`/usr`, `/usr/bin`, `/usr/local`, `/usr/local/bin`) plus protected `/` and `/home` | PC packed image has no `/bin`, `/boot`, `/lib`, or `/etc`; stable IDs stay 1–5 |
+| Copied `c_sdk` app warnings | SDCC accepts mixed `int`/`unsigned` compares such as `filecopy.c` `n>65520u-total` | Only `filecopy.o` adds `-Wno-error=sign-compare`; the warning stays visible. Other copied apps keep fatal `-Werror` | Shared sources must stay unchanged; PC GCC treats that compare as `-Wsign-compare`. Kernel and `x86/sdk` still fail on it |
+| Open files during namespace change | A8 namespace calls require closed descriptors | Unlink, rename, or restore of an open file keeps that descriptor on the retired slot until the last close | PC descriptors hold a slot index; orphaning the slot prevents a reused entry from aliasing another file |
+
+## Provisional
+
+- Overlay IDs start at 64. `dir_next` keeps packed IDs `32+index`
+  after copy-up so the GBC last-ID-plus-one walk stays valid.
+  `resolve` of a copied-up packed file returns the overlay ID.
+- `gb_replace_if` is atomic in RAM: a failed replace keeps the old bytes.
+
+## Not divergences
+
+Call names, G-Shell builtins, `rm`/`rename`/`mkdir`/`restore` messages,
+`gb_raw_canwrite` (directories return 0), and `gb_replace_if` return
+codes follow the Game Boy sources. An invalid `expected_len` returns
+`-1`. A partial overlay write advances the descriptor by the committed
+prefix. User `spawn` follows the effective overlay path: unlink hides
+the program, and a replacement file is what runs after an i386 header
+check. G-Shell `ls` prints `/` after a directory name, matching GBC
+`console_list`. Writable `open` uses `gb_raw_openwrite`, and `O_APPEND`
+re-seeks before every write. Empty factory directories except `/` and
+`/home` may be renamed or removed; directory rename rewrites live CWDs.
+Factory-directory restore rebinds the original path only when that
+name is free, matching GBC "Never overwrite it" / conflict-free
+restore. A same-parent factory-directory rename keeps children at the
+new path; the original path and its children stop resolving, matching
+GBC stable directory identity. Unchanged `gsh.c` has `rename PATH NAME`
+and no `mv` builtin. `stream_bind` still installs the output file on
+child fd 1 and borrowed fd 3, matching GBC; those two descriptors
+share one overlay offset.

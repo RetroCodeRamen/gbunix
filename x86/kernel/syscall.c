@@ -6,6 +6,7 @@
 #include "ramdisk.h"
 #include "serial.h"
 #include "loader.h"
+#include "overlay.h"
 #include "pit.h"
 #include "syscall.h"
 #include "term.h"
@@ -82,6 +83,17 @@ static int copy_path(uint32_t uptr, char *out)
             return i == 0 ? SYS_EINVAL : 0;
     }
     return SYS_ENAMETOOLONG;
+}
+
+static int canon_path(uint32_t uptr, char *canon)
+{
+    char path[SYS_PATH_MAX];
+    int rc;
+
+    rc = copy_path(uptr, path);
+    if (rc != 0)
+        return rc;
+    return ns_canon(user_cwd(), path, canon);
 }
 
 static int copy_spawn_path(uint32_t uptr, char *out)
@@ -270,6 +282,19 @@ static int32_t sys_read_stdin(uint32_t buf, uint32_t count)
     return (int32_t)n;
 }
 
+static int refresh_ov_fd_size(int fd, uint32_t index, uint32_t *size)
+{
+    uint32_t live = 0;
+
+    if (!user_fd_is_overlay(fd))
+        return 0;
+    if (overlay_slot_size((int)index, &live) != 0)
+        return -1;
+    if (size)
+        *size = live;
+    return user_fd_file_set_size(fd, live) == USER_CTX_OK ? 0 : -1;
+}
+
 static int32_t sys_read_file(int fd, uint32_t buf, uint32_t count)
 {
     uint8_t tmp[64];
@@ -286,6 +311,8 @@ static int32_t sys_read_file(int fd, uint32_t buf, uint32_t count)
         return 0;
     if (user_fd_file_info(fd, &index, &offset, &size) != 0)
         return err(SYS_EBADF);
+    if (refresh_ov_fd_size(fd, index, &size) != 0)
+        return err(SYS_EBADF);
     if (offset >= size)
         return 0;
     if (count > size - offset)
@@ -297,7 +324,10 @@ static int32_t sys_read_file(int fd, uint32_t buf, uint32_t count)
 
         if (chunk > sizeof tmp)
             chunk = (uint32_t)sizeof tmp;
-        got = ramdisk_pread(index, offset + done, tmp, chunk);
+        if (user_fd_is_overlay(fd))
+            got = overlay_pread_slot((int)index, offset + done, tmp, chunk);
+        else
+            got = ramdisk_pread(index, offset + done, tmp, chunk);
         if (got < 0)
             return err(SYS_EBADF);
         if (got == 0)
@@ -311,6 +341,78 @@ static int32_t sys_read_file(int fd, uint32_t buf, uint32_t count)
     if (user_fd_file_advance(fd, done) != 0)
         return err(SYS_EBADF);
     return (int32_t)done;
+}
+
+static int32_t sys_write_file(int fd, uint32_t buf, uint32_t count)
+{
+    uint8_t tmp[64];
+    uint32_t done = 0;
+    uint32_t index;
+    uint32_t offset;
+    uint32_t size;
+    uint32_t new_size = 0;
+
+    if (!user_fd_file_writable(fd) &&
+        !(fd == 1 && user_fd_kind(1) == USER_FD_OVFILE))
+        return err(SYS_EROFS);
+    if (count > SYS_IO_MAX)
+        return err(SYS_EFAULT);
+    if (!user_ctx_owned_range(buf, count == 0 ? 1u : count))
+        return err(SYS_EFAULT);
+    if (count == 0)
+        return 0;
+    if (user_fd_file_info(fd, &index, &offset, &size) != 0)
+        return err(SYS_EBADF);
+    if (refresh_ov_fd_size(fd, index, &size) != 0)
+        return err(SYS_EBADF);
+
+    while (done < count) {
+        uint32_t chunk = count - done;
+        int rc;
+
+        if (chunk > sizeof tmp)
+            chunk = (uint32_t)sizeof tmp;
+        if (user_ctx_copy_from_user(buf + done, tmp, chunk) != 0) {
+            if (done == 0)
+                return err(SYS_EFAULT);
+            if (user_fd_file_set_size(fd, new_size) != 0 ||
+                user_fd_file_advance(fd, done) != 0)
+                return err(SYS_EBADF);
+            user_fd_sync_redirect_pair(fd);
+            return (int32_t)done;
+        }
+        rc = overlay_pwrite_slot((int)index, offset + done, tmp, chunk,
+                                 &new_size);
+        if (rc != 0) {
+            if (done == 0)
+                return err(rc);
+            if (user_fd_file_set_size(fd, new_size) != 0 ||
+                user_fd_file_advance(fd, done) != 0)
+                return err(SYS_EBADF);
+            user_fd_sync_redirect_pair(fd);
+            return (int32_t)done;
+        }
+        done += chunk;
+    }
+    if (user_fd_file_set_size(fd, new_size) != 0)
+        return err(SYS_EBADF);
+    if (user_fd_file_advance(fd, done) != 0)
+        return err(SYS_EBADF);
+    user_fd_sync_redirect_pair(fd);
+    return (int32_t)done;
+}
+
+static int32_t open_overlay_fd(int slot, int writable)
+{
+    uint32_t size = 0;
+    int fd;
+
+    if (overlay_slot_size(slot, &size) != 0)
+        return err(SYS_EBADF);
+    fd = user_fd_open_ov((uint32_t)slot, size, writable);
+    if (fd < 0)
+        return err(SYS_EMFILE);
+    return fd;
 }
 
 static int32_t sys_readdir(uint32_t index, uint32_t buf, uint32_t namelen)
@@ -412,7 +514,7 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
         }
         if (kind == USER_FD_STDIN)
             rc = sys_read_stdin(ecx, edx);
-        else if (kind == USER_FD_FILE)
+        else if (kind == USER_FD_FILE || kind == USER_FD_OVFILE)
             rc = sys_read_file((int)ebx, ecx, edx);
         else
             rc = err(SYS_EBADF);
@@ -427,6 +529,8 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
         }
         if (kind == USER_FD_STDOUT || kind == USER_FD_STDERR)
             rc = sys_write_console((int)ebx, ecx, edx);
+        else if (kind == USER_FD_OVFILE)
+            rc = sys_write_file((int)ebx, ecx, edx);
         else if (kind == USER_FD_FILE)
             rc = err(SYS_EROFS);
         else
@@ -435,10 +539,12 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
 
     case SYS_OPEN: {
         char path[SYS_PATH_MAX];
+        char canon[SYS_PATH_MAX];
         int prc;
         uint32_t index;
         uint32_t size;
         int fd;
+        int oid;
 
         prc = copy_path(ebx, path);
         if (prc != 0) {
@@ -447,6 +553,20 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
         }
         if (!ramdisk_ready()) {
             rc = err(SYS_ENOENT);
+            break;
+        }
+        prc = ns_canon(user_cwd(), path, canon);
+        if (prc != 0) {
+            rc = err(prc);
+            break;
+        }
+        if (ns_kind(canon) == NS_DIR) {
+            rc = err(SYS_EISDIR);
+            break;
+        }
+        oid = overlay_ready() ? overlay_id_of(canon) : -1;
+        if (oid >= OV_ID_BASE) {
+            rc = open_overlay_fd(oid - OV_ID_BASE, 0);
             break;
         }
         prc = ns_open(user_cwd(), path, &index, &size);
@@ -580,25 +700,80 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
         break;
     }
 
-    case SYS_MKDIR:
-        rc = gsh_fs_rofs("mkdir");
-        break;
+    case SYS_MKDIR: {
+        char canon[SYS_PATH_MAX];
+        int prc = canon_path(ebx, canon);
 
-    case SYS_UNLINK:
-        rc = gsh_fs_rofs("unlink");
+        if (prc != 0)
+            rc = err(prc);
+        else {
+            prc = overlay_mkdir(canon);
+            rc = prc ? err(prc) : 0;
+        }
         break;
+    }
 
-    case SYS_RMDIR:
-        rc = gsh_fs_rofs("rmdir");
-        break;
+    case SYS_UNLINK: {
+        char canon[SYS_PATH_MAX];
+        int prc = canon_path(ebx, canon);
 
-    case SYS_RENAME:
-        rc = gsh_fs_rofs("rename");
+        if (prc != 0)
+            rc = err(prc);
+        else {
+            prc = overlay_unlink(canon);
+            rc = prc ? err(prc) : 0;
+        }
         break;
+    }
 
-    case SYS_RESTORE:
-        rc = gsh_fs_rofs("restore");
+    case SYS_RMDIR: {
+        char canon[SYS_PATH_MAX];
+        int prc = canon_path(ebx, canon);
+
+        if (prc != 0) {
+            rc = err(prc);
+            break;
+        }
+        if (user_cwd_any_under(canon)) {
+            rc = err(SYS_EPERM);
+            break;
+        }
+        prc = overlay_rmdir(canon);
+        rc = prc ? err(prc) : 0;
         break;
+    }
+
+    case SYS_RENAME: {
+        char oldc[SYS_PATH_MAX];
+        char newn[SYS_PATH_MAX];
+        int prc = canon_path(ebx, oldc);
+
+        if (prc != 0) {
+            rc = err(prc);
+            break;
+        }
+        prc = copy_path(ecx, newn);
+        if (prc != 0) {
+            rc = err(prc);
+            break;
+        }
+        prc = overlay_rename(oldc, newn);
+        rc = prc ? err(prc) : 0;
+        break;
+    }
+
+    case SYS_RESTORE: {
+        char canon[SYS_PATH_MAX];
+        int prc = canon_path(ebx, canon);
+
+        if (prc != 0)
+            rc = err(prc);
+        else {
+            prc = overlay_restore(canon);
+            rc = prc ? err(prc) : 0;
+        }
+        break;
+    }
 
     case SYS_INIT_SWITCH:
         rc = err(SYS_EPERM);
@@ -737,6 +912,261 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
         else
             rc = 0;
         break;
+
+    case SYS_CREATE: {
+        char canon[SYS_PATH_MAX];
+        int prc = canon_path(ebx, canon);
+        int slot;
+
+        if (prc != 0) {
+            rc = err(prc);
+            break;
+        }
+        slot = overlay_create(canon);
+        if (slot < 0)
+            rc = err(-slot);
+        else
+            rc = open_overlay_fd(slot, 1);
+        break;
+    }
+
+    case SYS_OPENWRITE: {
+        char canon[SYS_PATH_MAX];
+        int prc = canon_path(ebx, canon);
+        int slot;
+
+        if (prc != 0) {
+            rc = err(prc);
+            break;
+        }
+        slot = overlay_openwrite(canon, ecx ? 1 : 0);
+        if (slot < 0)
+            rc = err(-slot);
+        else
+            rc = open_overlay_fd(slot, 1);
+        break;
+    }
+
+    case SYS_SEEK: {
+        uint32_t index;
+        uint32_t offset;
+        uint32_t size;
+
+        if (user_fd_file_info((int)ebx, &index, &offset, &size) != 0) {
+            rc = err(SYS_EBADF);
+            break;
+        }
+        if (refresh_ov_fd_size((int)ebx, index, &size) != 0) {
+            rc = err(SYS_EBADF);
+            break;
+        }
+        if (ecx > size) {
+            rc = err(SYS_EINVAL);
+            break;
+        }
+        if (user_fd_file_set_offset((int)ebx, ecx) != 0)
+            rc = err(SYS_EBADF);
+        else {
+            user_fd_sync_redirect_pair((int)ebx);
+            rc = 0;
+        }
+        break;
+    }
+
+    case SYS_END: {
+        uint32_t index;
+        uint32_t offset;
+        uint32_t size;
+
+        if (user_fd_file_info((int)ebx, &index, &offset, &size) != 0) {
+            rc = err(SYS_EBADF);
+            break;
+        }
+        if (refresh_ov_fd_size((int)ebx, index, &size) != 0) {
+            rc = err(SYS_EBADF);
+            break;
+        }
+        if (user_fd_file_set_offset((int)ebx, size) != 0)
+            rc = err(SYS_EBADF);
+        else {
+            user_fd_sync_redirect_pair((int)ebx);
+            rc = 0;
+        }
+        break;
+    }
+
+    case SYS_TRUNCATE: {
+        uint32_t index;
+        uint32_t offset;
+        uint32_t size;
+        uint32_t new_size = 0;
+        int trc;
+
+        if (!user_fd_is_overlay((int)ebx) || !user_fd_file_writable((int)ebx)) {
+            rc = err(SYS_EROFS);
+            break;
+        }
+        if (user_fd_file_info((int)ebx, &index, &offset, &size) != 0) {
+            rc = err(SYS_EBADF);
+            break;
+        }
+        trc = overlay_truncate_slot((int)index, &new_size);
+        if (trc != 0) {
+            rc = err(trc);
+            break;
+        }
+        if (user_fd_file_set_size((int)ebx, new_size) != 0 ||
+            user_fd_file_set_offset((int)ebx, 0) != 0)
+            rc = err(SYS_EBADF);
+        else {
+            user_fd_sync_redirect_pair((int)ebx);
+            rc = 0;
+        }
+        break;
+    }
+
+    case SYS_CANWRITE: {
+        char canon[SYS_PATH_MAX];
+        int prc = canon_path(ebx, canon);
+        int cw;
+
+        if (prc != 0) {
+            rc = -1;
+            break;
+        }
+        cw = overlay_canwrite(canon);
+        rc = cw;
+        break;
+    }
+
+    case SYS_REPLACE: {
+        uint8_t blob[20];
+        uint32_t path_ptr;
+        uint32_t data_ptr;
+        uint32_t len;
+        uint32_t exp_ptr;
+        uint32_t exp_len;
+        char canon[SYS_PATH_MAX];
+        static uint8_t data[OV_REPLACE_MAX];
+        static uint8_t expected[OV_REPLACE_MAX];
+        int prc;
+        int rrc;
+
+        if (!user_ctx_owned_range(ebx, 20u) ||
+            user_ctx_copy_from_user(ebx, blob, 20u) != 0) {
+            rc = -1;
+            break;
+        }
+        path_ptr = (uint32_t)blob[0] | ((uint32_t)blob[1] << 8) |
+                   ((uint32_t)blob[2] << 16) | ((uint32_t)blob[3] << 24);
+        data_ptr = (uint32_t)blob[4] | ((uint32_t)blob[5] << 8) |
+                   ((uint32_t)blob[6] << 16) | ((uint32_t)blob[7] << 24);
+        len = (uint32_t)blob[8] | ((uint32_t)blob[9] << 8) |
+              ((uint32_t)blob[10] << 16) | ((uint32_t)blob[11] << 24);
+        exp_ptr = (uint32_t)blob[12] | ((uint32_t)blob[13] << 8) |
+                  ((uint32_t)blob[14] << 16) | ((uint32_t)blob[15] << 24);
+        exp_len = (uint32_t)blob[16] | ((uint32_t)blob[17] << 8) |
+                  ((uint32_t)blob[18] << 16) | ((uint32_t)blob[19] << 24);
+        prc = canon_path(path_ptr, canon);
+        if (prc != 0) {
+            rc = -1;
+            break;
+        }
+        if (len > OV_REPLACE_MAX) {
+            rc = -1;
+            break;
+        }
+        if (exp_len != OV_ABSENT && exp_len != OV_ANY &&
+            exp_len > OV_REPLACE_MAX) {
+            rc = -1;
+            break;
+        }
+        if (len > 0) {
+            if (!user_ctx_owned_range(data_ptr, len) ||
+                user_ctx_copy_from_user(data_ptr, data, len) != 0) {
+                rc = -1;
+                break;
+            }
+        }
+        if (exp_len <= OV_REPLACE_MAX && exp_len > 0) {
+            if (!user_ctx_owned_range(exp_ptr, exp_len) ||
+                user_ctx_copy_from_user(exp_ptr, expected, exp_len) != 0) {
+                rc = -1;
+                break;
+            }
+        }
+        rrc = overlay_replace_if(canon, data, len, expected, exp_len);
+        rc = rrc;
+        break;
+    }
+
+    case SYS_STREAM_BIND: {
+        uint8_t blob[16];
+        int writer;
+        int foreground;
+        int in_fd;
+        int out_fd;
+        int child;
+
+        if (!user_ctx_owned_range(ebx, 16u) ||
+            user_ctx_copy_from_user(ebx, blob, 16u) != 0) {
+            rc = err(SYS_EFAULT);
+            break;
+        }
+        writer = (int)((uint32_t)blob[0] | ((uint32_t)blob[1] << 8) |
+                       ((uint32_t)blob[2] << 16) | ((uint32_t)blob[3] << 24));
+        foreground = (int)((uint32_t)blob[4] | ((uint32_t)blob[5] << 8) |
+                           ((uint32_t)blob[6] << 16) | ((uint32_t)blob[7] << 24));
+        in_fd = (int)((uint32_t)blob[8] | ((uint32_t)blob[9] << 8) |
+                      ((uint32_t)blob[10] << 16) | ((uint32_t)blob[11] << 24));
+        out_fd = (int)((uint32_t)blob[12] | ((uint32_t)blob[13] << 8) |
+                       ((uint32_t)blob[14] << 16) | ((uint32_t)blob[15] << 24));
+        if (writer != 0) {
+            rc = err(SYS_EINVAL);
+            break;
+        }
+        child = foreground;
+        if (child < 2 ||
+            user_proc_child_state(user_ident_pid(), (uint32_t)child) !=
+                USER_IDENT_READY) {
+            rc = err(SYS_EINVAL);
+            break;
+        }
+        if (user_fd_bind_redirect((uint32_t)child, in_fd, out_fd) != 0)
+            rc = err(SYS_EINVAL);
+        else
+            rc = 0;
+        break;
+    }
+
+    case SYS_STREAM_OUT:
+        rc = user_fd_stream_out();
+        break;
+
+    case SYS_SPAWN_STAGE: {
+        char path[SYS_SPAWN_PATH_MAX];
+        int prc;
+        int pid = 0;
+        unsigned argc = 0;
+
+        prc = copy_spawn_path(ebx, path);
+        if (prc != 0) {
+            rc = err(prc);
+            break;
+        }
+        prc = copy_spawn_argv(ecx, &argc);
+        if (prc != 0) {
+            rc = err(prc);
+            break;
+        }
+        (void)edx;
+        prc = loader_spawn(path, spawn_argv, argc, &pid);
+        if (prc != 0)
+            rc = prc;
+        else
+            rc = pid;
+        break;
+    }
 
     default:
         rc = err(SYS_ENOSYS);

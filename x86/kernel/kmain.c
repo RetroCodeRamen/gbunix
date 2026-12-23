@@ -9,6 +9,7 @@
 #include "pit.h"
 #include "pmm.h"
 #include "loader.h"
+#include "overlay.h"
 #include "ramdisk.h"
 #include "serial.h"
 #include "shell.h"
@@ -214,6 +215,7 @@ void kernel_main(void)
 
     /* Bad magic or CRC disables the ramdisk and still reaches the shell. */
     ramdisk_init();
+    overlay_init();
 
     if (syscall_demo_run() != 0)
         boot_fail("syscall");

@@ -390,9 +390,9 @@ process table and adds `getpid`, `spawn`, and `wait`.
 
 - User PIDs start at 2. Parent, generation, exit, and collect follow
   the GBC held-identity rules. Zombies hold no pages and no descriptors.
-- `spawn(path, argv)` loads a ramdisk i386 image as a child of the
-  caller. Descriptors 0–2 are console. The child stays ready until
-  `wait`.
+- `spawn(path, argv)` loads the effective i386 image as a child of the
+  caller. Overlay replacements and whiteouts apply. Descriptors 0–2
+  are console. The child stays ready until `wait`.
 - `wait(pid)` runs a ready child to completion while the parent is
   blocked, then returns the exit or fault status. Nested spawn uses
   the same table. There is no preemptive scheduler.
@@ -498,6 +498,16 @@ apps. The G-Shell prompt is `/usr/bin> `. `gbtop_worker` is deferred
 to P4c because it needs concurrent execution. See
 [ABI-X86.md](ABI-X86.md) and [SDK-X86.md](SDK-X86.md).
 
+## Writable RAM overlay (P4b)
+
+Owner direction on 2026-12-22 asks the PC build to catch up with the
+Game Boy edition by running the same TanuX application sources. This
+slice adds a bounded RAM overlay on the immutable TRD1 image: create,
+write, append, truncate, seek, rename, unlink, mkdir, rmdir, and the
+GBC raw calls those apps use. Overlay data lives in PMM pages and is
+lost on reboot. Packed `edit`, `copy`, `filecopy`, and `sh` compile
+from unchanged `c_sdk/sdcc` sources. See [OVERLAY.md](OVERLAY.md).
+
 ## Next hardware, not in this checkpoint
 
 Physical ThinkPad testing waits until the coordinator verifies the shell
@@ -509,9 +519,10 @@ simple packed applications. P3e adds a four-slot process table and
 `spawn`/`wait`. P3f launches G-Shell on the read-only ramdisk and keeps
 the kernel shell as fallback. P3h adds the synthesized read-only
 directory view and per-process CWD. P3i maps the Game Boy console
-API onto VGA text and packs unchanged SDK text/tile apps. It does
-not add a preemptive scheduler, hard-disk driver, writable
-filesystem, or physical hardware changes.
+API onto VGA text and packs unchanged SDK text/tile apps. P4b adds
+a RAM overlay for writes. It does not add a preemptive scheduler,
+hard-disk driver, persistent filesystem, or physical hardware
+changes.
 
 ## Portability rule
 

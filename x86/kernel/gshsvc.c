@@ -113,7 +113,10 @@ static void list_one(const char *name, uint32_t size, int is_dir, void *ctx)
 {
     (void)ctx;
     both_puts(name);
-    if (!is_dir) {
+    if (is_dir) {
+        /* GBC console_list prints '/' after a directory name. */
+        both_puts("/");
+    } else {
         both_puts(" ");
         both_putu32(size);
     }

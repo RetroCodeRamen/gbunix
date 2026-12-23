@@ -51,9 +51,20 @@
 #define SYS_RESOLVE         37u
 #define SYS_DIR_NEXT        38u
 #define SYS_MEM_INFO        39u
+#define SYS_CREATE          40u
+#define SYS_OPENWRITE       41u
+#define SYS_SEEK            42u
+#define SYS_END             43u
+#define SYS_TRUNCATE        44u
+#define SYS_CANWRITE        45u
+#define SYS_REPLACE         46u
+#define SYS_STREAM_BIND     47u
+#define SYS_STREAM_OUT      48u
+#define SYS_SPAWN_STAGE     49u
 
 #define SYS_EPERM           1
 #define SYS_ENOENT          2
+#define SYS_EIO             5
 #define SYS_EBADF           9
 #define SYS_ECHILD          10
 #define SYS_EAGAIN          11
@@ -61,9 +72,15 @@
 #define SYS_EFAULT          14
 #define SYS_EINVAL          22
 #define SYS_EMFILE          24
+#define SYS_ENOSPC          28
 #define SYS_EROFS           30
 #define SYS_ENAMETOOLONG    36
 #define SYS_ENOSYS          38
+#define SYS_ENOTEMPTY       39
+#define SYS_EEXIST          17
+#define SYS_EBUSY           16
+#define SYS_ENOTDIR         20
+#define SYS_EISDIR          21
 
 #define SYS_IO_MAX          4096u
 #define SYS_PATH_MAX        38u

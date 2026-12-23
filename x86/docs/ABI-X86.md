@@ -55,11 +55,11 @@ flags, so CPL 3 resumes with IF clear.
 | 17 | `console_pwd` | — | — | — | 0 after printing the live CWD |
 | 18 | `console_list` | path | — | — | 0 after listing that path |
 | 19 | `chdir` | path | — | — | 0 for a synthesized directory |
-| 20 | `mkdir` | path | — | — | `-EROFS` |
-| 21 | `unlink` | path | — | — | `-EROFS` |
-| 22 | `rmdir` | path | — | — | `-EROFS` |
-| 23 | `rename` | old | new | — | `-EROFS` |
-| 24 | `restore` | path | — | — | `-EROFS` |
+| 20 | `mkdir` | path | — | — | 0 after creating an overlay directory |
+| 21 | `unlink` | path | — | — | 0 after hiding or removing a file |
+| 22 | `rmdir` | path | — | — | 0 after removing an empty overlay directory |
+| 23 | `rename` | old | newname | — | 0 after a same-parent rename |
+| 24 | `restore` | path | — | — | 0 after revealing packed bytes; `-EEXIST` if a factory directory's original path is occupied |
 | 25 | `init_switch` | mode | path | — | `-EPERM` |
 | 26 | `swap_policy` | on | — | — | Previous mode, always 0 |
 | 27 | `term_clear` | — | — | — | 0 |
@@ -75,15 +75,38 @@ flags, so CPL 3 resumes with IF clear.
 | 37 | `resolve` | path | — | — | Directory or file ID, or `-1` |
 | 38 | `dir_next` | dir | start | entry | Entry ID, `-1` end, `-2` bad directory |
 | 39 | `mem_info` | field | — | — | Bank role or 0 |
+| 40 | `create` | path | — | — | Writable overlay fd |
+| 41 | `openwrite` | path | truncate | — | Writable overlay fd |
+| 42 | `seek` | fd | offset | — | 0 |
+| 43 | `end` | fd | — | — | 0 after seeking to EOF |
+| 44 | `truncate` | fd | — | — | 0 after emptying a writable overlay fd |
+| 45 | `canwrite` | path | — | — | 1 writable file, 0 directory or read-only node, `-1` missing |
+| 46 | `replace_if` | arg block | — | — | 0, `-1`, `-2`, or `-3` |
+| 47 | `stream_bind` | arg block | — | — | 0 after a single-stage redirect; `-EINVAL` if writer is non-zero |
+| 48 | `stream_out` | — | — | — | Borrowed output fd, or `-1` |
+| 49 | `spawn_stage` | path | argv | foreground | Child PID; child stays READY until `wait` |
 
-`open` is read-only. It resolves a path against the live CWD or as an
-absolute path in the synthesized namespace. `motd.txt` opens from
-`/`, `/motd.txt` always opens, `motd.txt` from `/home` fails, and
+`open` is a read-only descriptor. It resolves a path against the live
+CWD or as an absolute path in the synthesized namespace, including
+overlay files. `motd.txt` opens from `/`, `/motd.txt` always opens
+unless a whiteout hides it, `motd.txt` from `/home` fails, and
 `/usr/bin/chello` opens while `/usr/local/bin/chello` does not.
-There is no create flag and no writable open. Missing names return
-`-ENOENT`. `chdir` accepts `/`, `.`, `..`, and the synthesized
-directories. A missing path, a file used as a directory, and a path
-longer than 37 characters fail and leave CWD unchanged.
+Missing names return `-ENOENT`. `chdir` accepts `/`, `.`, `..`, the
+synthesized directories, and overlay directories. A missing path, a
+file used as a directory, and a path longer than 37 characters fail
+and leave CWD unchanged.
+
+`create` follows GBC `gb_raw_create`: open an existing overlay file,
+copy up a packed file, or create a missing file. `openwrite` follows
+GBC `sys_create_mode`: it copies up, optionally truncates, and creates
+a missing ordinary file. Writable `open` in the SDK calls `openwrite`.
+`open` of a packed file that has no overlay shadow still uses the
+ramdisk index; only `overlay_has_file` selects overlay bytes.
+`rmdir` and `rename` protect `/` and `/home`. Other empty factory
+directories may be removed or renamed; a directory rename rewrites
+held CWDs under that path. `replace_if` compares, then installs a new
+page chain, so a failed replace keeps the old contents. Writes land
+in PMM-owned RAM and are lost on reboot. See [OVERLAY.md](OVERLAY.md).
 
 `proc_info` returns GBC-shaped fields for any held PID: state `0`
 exited, `2` running, `3` ready; parent; generation; exit status; and
@@ -102,8 +125,13 @@ newline in the returned bytes. `read` on a ramdisk fd copies from the
 current offset and advances it. `read` on fd 1 or 2 returns `-EBADF`.
 
 `write(1, buf, count)` and `write(2, buf, count)` emit the user bytes
-on VGA and COM1. `write` on a ramdisk fd returns `-EROFS`. `write` on
-fd 0 returns `-EBADF`.
+on VGA and COM1 unless `stream_bind` redirected fd 1 to a writable
+overlay file. `write` on a read-only ramdisk fd returns `-EROFS`.
+`write` on a writable overlay fd copies bytes at the current offset
+and extends the file. If the overlay bound stops a write after some
+bytes, `write` returns that committed count and advances the
+descriptor by the same amount. `write` on fd 0 returns `-EBADF` unless
+stdin was redirected to a file.
 
 `readdir` copies the directory name at `index` into `namebuf`,
 NUL-terminates it, and returns the name length. `namelen` must be at
@@ -123,11 +151,18 @@ Unknown call numbers return `-ENOSYS`.
 | `EAGAIN` | 11 | Process table full |
 | `ENOMEM` | 12 | No free page for a spawn image |
 | `EFAULT` | 14 | Bad user pointer or length |
+| `EIO` | 5 | Overlay copy-up could not read packed bytes |
+| `EEXIST` | 17 | Create or rename onto a visible name; restore of a factory directory whose original path is occupied |
+| `EBUSY` | 16 | Reuse of a whiteout slot that still has an open descriptor |
+| `ENOTDIR` | 20 | `rmdir` of a file |
+| `EISDIR` | 21 | Open or unlink of a directory |
 | `EINVAL` | 22 | Empty path, extra `spawn` argv entries, or `readdir` buffer too small |
 | `EMFILE` | 24 | No free descriptor slot |
-| `EROFS` | 30 | Write to a read-only ramdisk fd |
+| `ENOSPC` | 28 | Overlay entry or data bound reached |
+| `EROFS` | 30 | Write or truncate of a read-only ramdisk fd |
 | `ENAMETOOLONG` | 36 | Path longer than the call's limit without NUL |
 | `ENOSYS` | 38 | Unknown call number |
+| `ENOTEMPTY` | 39 | `rmdir` of a directory that still has children |
 
 GBC C calls usually collapse failure to `-1`. A later PC SDK may
 translate these values. This kernel returns the specific negative
@@ -233,11 +268,39 @@ The P3d SDK crt0 also saves `argc`/`argv` so `gb_startup_arg` can
 rebuild GBC-style argument text for unchanged `echo` and `cat`
 sources. See [SDK-X86.md](SDK-X86.md).
 
+## Writable overlay calls (P4b)
+
+`create`, `openwrite`, `seek`, `end`, `truncate`, `canwrite`,
+`replace_if`, `mkdir`, `unlink`, `rmdir`, `rename`, and `restore`
+implement the GBC raw and namespace calls listed in `docs/ABI.md`.
+`replace_if` takes a 20-byte user block of five 32-bit words: path
+pointer, data pointer, length, expected pointer, expected length.
+`stream_bind` takes a 16-byte block of writer PID, foreground PID,
+input fd, and output fd. Writer must be 0 for a single-stage file
+redirect. A non-zero writer is a pipe request and returns `-EINVAL`.
+The GBC C wrapper maps that to `-1`, and `sh` then kills the staged
+children. The foreground child must still be READY. Input `-1` leaves
+stdin alone. Output `-1` leaves stdout alone. A file output is
+installed as child fd 1 and as borrowed fd 3, which `stream_out`
+returns. Those two descriptors share one overlay offset, so a write,
+seek, end, or truncate on either one moves the other. `canwrite` matches GBC: directories return 0. `replace_if`
+returns `-1` for an expected length outside `0..224`, `0xffff`, and
+`0xfffe`.
+The kernel writes those redirects into the READY child's saved
+descriptor table and leaves the parent working context loaded.
+
+Seek is an absolute offset at or below EOF. Truncate releases overlay
+pages and resets the offset. Overlay IDs start at 64. `dir_next` still
+returns the packed ID for a packed name after copy-up. `restore` of a
+factory directory rebinds the original path only when that name is
+free; a reused file or directory, or a colliding child path, returns
+`-EEXIST` and leaves the overlay unchanged. After a factory directory
+rename, lookup of the original path fails. Overlay names are at most
+11 characters. See [OVERLAY.md](OVERLAY.md).
+
 ## What this ABI does not yet provide
 
-- No `seek` or a writable overlay. P3h synthesizes a read-only
-  directory view; P3i adds `resolve` and `dir_next` over that view.
-  See [NS.md](NS.md).
+- Persistence of overlay writes. P4b stores them in RAM only.
 - No private address space per process or preemptive scheduler.
   P3e maps one loaded image at a time. P3f runs G-Shell on that
   same table and falls back to the kernel shell when G-Shell exits.
@@ -264,6 +327,7 @@ Keyboard mapping, matching GBC buttons:
 |---|---|
 | Right / Left / Up / Down | `GB_RIGHT` 1, `GB_LEFT` 2, `GB_UP` 4, `GB_DOWN` 8 |
 | Enter | `GB_START` 128 and `GB_A` 16 |
+| Space | `GB_A` 16 |
 | Esc or Backspace | `GB_B` 32 |
 | Tab | `GB_SELECT` 64 |
 
@@ -273,18 +337,23 @@ byte: `block=1` waits, `block=0` returns `-1` when empty. Text
 `gb_getchar` remains the line-buffered `read(0)` path.
 
 `resolve` returns 255 for `/`, 1–5 for the synthesized directories,
-and `32+index` for a packed file. `dir_next` copies a visible name
+and `32+index` for a packed file that has not been copied up.
+`dir_next` copies a visible name
 into 13 bytes, appends `/` for a directory, and follows GBC start
-and parent rules: start at 0, then pass the last ID plus one. Parent
+and parent rules: start at 0, then pass the last ID plus one. A
+packed name keeps `32+index` in that walk after copy-up. Parent
 walk uses `dir=-1` and `start=255` for the live CWD. Visible names
 in that 13-byte buffer are at most 12 characters, or 11 plus `/`.
 
 See [SDK-X86.md](SDK-X86.md).
 
 `spawn` copies the path, resolves `/usr/bin/NAME`, an explicit
-`/NAME`, a packed basename, or a CWD-relative packed name, and
-returns a child PID. The child inherits the parent CWD. Overlong
-paths or argv strings are rejected, not truncated.
+`/NAME`, a packed basename, a CWD-relative name, or an overlay
+program path, and returns a child PID. The effective overlay file
+is the image that runs, after an i386 GBX header check. A whiteout
+hides the program. The child inherits the parent CWD. Overlong
+paths or argv strings are rejected, not truncated. Overlay `write`
+commits in 64-byte chunks and returns the committed prefix.
 `wait` runs a ready child to completion on that child's trap stack and
 returns its status. A faulting child returns 255. See
 [PROCESS.md](PROCESS.md).

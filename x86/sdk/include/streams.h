@@ -1,15 +1,13 @@
 #ifndef GB_X86_STREAMS_H
 #define GB_X86_STREAMS_H
 
-/* i386 shim: no stream redirection in this checkpoint. cat.c treats a
- * negative stream_output_fd() as console output through gb_putc.
- * static inline so ls.c and pwd.c, which include this header for
- * dir_next only, do not trip -Wunused-function under -Werror. */
-static inline int stream_output_fd(void)
-{
-    return -1;
-}
-
+/* i386 shim of GBC streams.h. spawn_stage leaves the child READY until
+ * wait; stream_bind installs file redirects before that run.
+ * A non-zero writer is rejected until pipes exist.
+ * cat.c treats a negative stream_output_fd() as console output. */
+int spawn_stage(const char *path, const char *args, int foreground);
+int stream_bind(int writer, int foreground, int input, int output);
+int stream_output_fd(void);
 int dir_next(int dir, int start, char *entry);
 
 #endif

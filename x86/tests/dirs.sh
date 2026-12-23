@@ -152,6 +152,6 @@ if after != before:
 print("PASS: G-Shell free-page restore before=%d after=%d" % (before, after))
 PY
 
-echo "PASS: TanuX P3h directories, CWD, path-accurate open, child inheritance, read-only reject, fallback"
+echo "PASS: TanuX P3h directories, CWD, path-accurate open, child inheritance, mkdir/rmdir, fallback"
 echo "----- serial -----"
 cat "$SERIAL"

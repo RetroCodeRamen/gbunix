@@ -1,4 +1,67 @@
-# P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i checkpoint results
+# P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b checkpoint results
+
+## P4b status
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree on the P3i foundation. A bounded RAM overlay sits on the
+read-only TRD1 image. Create, write, append, truncate, seek, rename,
+unlink, mkdir, rmdir, whiteout, and the GBC raw calls used by packed
+apps are implemented. Overlay bytes live in PMM pages and are lost on
+reboot. Unchanged `edit`, `copy`, `filecopy`, and `sh` sources are
+packed, plus the PC helper `ovfill`. Focused check:
+`make -C x86 writefs-test`. `version` may report `TanuX PC P3h`. Do
+not record PASS, sizes, or SHA-256 until the coordinator runs an
+independent clean build and QEMU suite. Attempt 1 was blocked because
+`ns_file` treated every packed file as an overlay file. Packed opens
+now use `overlay_has_file`. Attempt 2 was blocked because
+`stream_bind` ignored a non-zero writer, a partial overlay write left
+the descriptor behind, and the `writefs.sh` edit check could pass on
+`open failed`. Attempt 3 was blocked because `overlay.c` called the
+static `free_entries()` helper before its definition, which is a
+`-Werror` compile error. That declaration is now in place. `ovfill`
+and `writefs.sh` now require the 128-entry count and the 1 MiB data
+total at ENOSPC, and `ovfill clean` checks leftover overlay entries.
+Attempt 4 was blocked because `dir_next` returned the overlay ID
+of a copied-up packed file, so the unchanged `ls.c` walk skipped
+later packed names. Packed names now keep `32+index` in that walk.
+Attempt 5 was blocked because `spawn` still loaded the packed
+program after an overlay replacement or whiteout. User `spawn` now
+loads the effective overlay path and checks its i386 header.
+Attempt 6 was blocked because `writefs.sh` redirected onto
+`/usr/bin/cat` (refused by unchanged `sh.c`), required `version`
+text without running `version`, required G-Shell `ls` to print
+`x/` while `list_one` omitted the slash, and protected factory
+directories without recording or implementing GBC rename/rmdir
+and live-CWD rewrite. Those items are now implemented: G-Shell
+`ls` prints `/` after a directory, empty factory directories
+except `/` and `/home` may be renamed or removed, and a directory
+rename rewrites held CWDs. Attempt 7 was blocked because
+`make -C x86 test` compiled unchanged `c_sdk/sdcc/filecopy.c` with
+`-Werror=sign-compare`. Line 32 compares `int n` with
+`unsigned int` `65520u-total`. Only `filecopy.o` now uses
+`-Wno-error=sign-compare` so that warning stays visible without
+failing that object. Other copied apps, the kernel, and `x86/sdk`
+keep fatal `-Werror`. `c_sdk/` is not edited. Attempt 8 was blocked because
+`overlay_restore` rebound a renamed factory directory without
+checking whether the original path was reused. Restore now returns
+`-EEXIST` and changes nothing when that path holds a live file or
+directory, or when a rewritten child path would collide.
+`writefs.sh` covers that collision. Attempt 9 was blocked because
+`overlay_map_factory` mapped every path under `/usr` through the
+`/usr` binding, so a renamed factory directory stayed reachable at
+its original path. Mapping now rejects the original path of a
+rebound or hidden factory directory before that ancestor match.
+`ns_list` treats a reused original name as an ordinary overlay
+directory. Overlay names stay at 11 characters so `dir_next` fits
+the 13-byte GBC entry. Redirected fd 1 and fd 3 share one overlay
+offset. `writefs.sh` checks the renamed `/usr/local` paths and
+sends the extra `filecopy` Done Enter. Independent gate attempt 4
+failed because `ovfill raw` required a lone 1 MiB file while `/zz`
+still occupied overlay data, so the helper stopped short of the
+cap and `gb_replace_if` did not return `-2`. `ovfill raw` now
+fills the remaining overlay bytes, including a short committed
+prefix, then requires one more write to fail. Independent
+measurement is still pending.
 
 ## P3i status
 

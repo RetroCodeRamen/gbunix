@@ -71,6 +71,55 @@ int spawn_fg(const char *path, const char *args)
     return map_spawn_error(rc);
 }
 
+int spawn_stage(const char *path, const char *args, int foreground)
+{
+    char store[72];
+    char *argv[9];
+    unsigned argc = 0;
+    unsigned n = 0;
+    int rc;
+
+    (void)foreground;
+    if (path == 0)
+        return -1;
+    argv[argc++] = (char *)path;
+    if (args) {
+        while (*args == ' ')
+            args++;
+        while (*args && argc < 8u) {
+            argv[argc++] = store + n;
+            while (*args && *args != ' ') {
+                if (n + 1u >= sizeof store)
+                    return -1;
+                store[n++] = *args++;
+            }
+            if (n >= sizeof store)
+                return -1;
+            store[n++] = 0;
+            while (*args == ' ')
+                args++;
+        }
+        if (*args)
+            return -1;
+    }
+    argv[argc] = 0;
+    rc = tanux_syscall3(TANUX_SYS_SPAWN_STAGE, (int)(unsigned long)path,
+                        (int)(unsigned long)argv, foreground);
+    return map_spawn_error(rc);
+}
+
+int proc_kill(int pid)
+{
+    int gen;
+
+    if (pid < 2)
+        return -1;
+    gen = proc_info(pid, PROC_GENERATION);
+    if (gen < 0)
+        return -1;
+    return proc_kill_gen(pid, gen);
+}
+
 int waitpid(int pid)
 {
     int rc = tanux_syscall3(TANUX_SYS_WAIT, pid, 0, 0);

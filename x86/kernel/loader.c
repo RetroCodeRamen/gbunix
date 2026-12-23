@@ -1,5 +1,6 @@
 #include "loader.h"
 #include "ns.h"
+#include "overlay.h"
 #include "paging.h"
 #include "pmm.h"
 #include "ramdisk.h"
@@ -255,10 +256,23 @@ static int read_file(uint32_t index, uint32_t offset, uint8_t *dst, uint32_t n)
     return 0;
 }
 
-static int loader_map_image(const char *name, uint32_t *entry_out, uint32_t *pages_out)
+static int read_overlay_file(const char *canon, uint32_t offset, uint8_t *dst,
+                             uint32_t n)
 {
-    uint32_t index;
-    uint32_t size;
+    int rc;
+
+    if (canon == 0 || dst == 0)
+        return -1;
+    rc = overlay_pread(canon, offset, dst, n);
+    if (rc < 0 || (uint32_t)rc != n)
+        return -1;
+    return 0;
+}
+
+static int loader_map_bytes(uint32_t size, int from_overlay, uint32_t index,
+                            const char *canon, uint32_t *entry_out,
+                            uint32_t *pages_out)
+{
     uint8_t hdr[GBX_I386_HDR];
     uint32_t payload;
     uint32_t bss;
@@ -267,17 +281,15 @@ static int loader_map_image(const char *name, uint32_t *entry_out, uint32_t *pag
     uint32_t pages;
     uint32_t i;
     uint32_t copied;
+    int rc;
 
-    map_n = 0;
-    if (name == 0 || name[0] == 0)
-        return -SYS_EINVAL;
-    if (!ramdisk_ready())
-        return -SYS_ENOENT;
-    if (ramdisk_lookup(name, &index, &size) != 0)
-        return -SYS_ENOENT;
     if (size < 4u)
         return -SYS_EINVAL;
-    if (read_file(index, 0, hdr, 4u) != 0)
+    if (from_overlay)
+        rc = read_overlay_file(canon, 0, hdr, 4u);
+    else
+        rc = read_file(index, 0, hdr, 4u);
+    if (rc != 0)
         return -SYS_EINVAL;
     if (hdr[0] != (uint8_t)GBX_I386_MAGIC0 ||
         hdr[1] != (uint8_t)GBX_I386_MAGIC1 ||
@@ -287,7 +299,11 @@ static int loader_map_image(const char *name, uint32_t *entry_out, uint32_t *pag
         return -SYS_EINVAL;
     if (size < GBX_I386_HDR)
         return -SYS_EINVAL;
-    if (read_file(index, 0, hdr, GBX_I386_HDR) != 0)
+    if (from_overlay)
+        rc = read_overlay_file(canon, 0, hdr, GBX_I386_HDR);
+    else
+        rc = read_file(index, 0, hdr, GBX_I386_HDR);
+    if (rc != 0)
         return -SYS_EINVAL;
     if (hdr[3] != (uint8_t)GBX_I386_ABI || hdr[4] != (uint8_t)GBX_ARCH_I386)
         return -SYS_EINVAL;
@@ -336,7 +352,11 @@ static int loader_map_image(const char *name, uint32_t *entry_out, uint32_t *pag
         }
         if (chunk > PMM_PAGE_SIZE - ((USER_IMAGE_BASE + copied) & (PMM_PAGE_SIZE - 1u)))
             chunk = PMM_PAGE_SIZE - ((USER_IMAGE_BASE + copied) & (PMM_PAGE_SIZE - 1u));
-        if (read_file(index, GBX_I386_HDR + copied, dst, chunk) != 0) {
+        if (from_overlay)
+            rc = read_overlay_file(canon, GBX_I386_HDR + copied, dst, chunk);
+        else
+            rc = read_file(index, GBX_I386_HDR + copied, dst, chunk);
+        if (rc != 0) {
             release_maps();
             return -SYS_EINVAL;
         }
@@ -350,9 +370,45 @@ static int loader_map_image(const char *name, uint32_t *entry_out, uint32_t *pag
     return 0;
 }
 
+static int loader_map_image(const char *name, uint32_t *entry_out, uint32_t *pages_out)
+{
+    uint32_t index;
+    uint32_t size;
+
+    map_n = 0;
+    if (name == 0 || name[0] == 0)
+        return -SYS_EINVAL;
+    if (!ramdisk_ready())
+        return -SYS_ENOENT;
+    if (ramdisk_lookup(name, &index, &size) != 0)
+        return -SYS_ENOENT;
+    return loader_map_bytes(size, 0, index, 0, entry_out, pages_out);
+}
+
+static int loader_map_spawn(const char *canon, uint32_t *entry_out,
+                            uint32_t *pages_out)
+{
+    uint32_t index;
+    uint32_t size;
+
+    map_n = 0;
+    if (canon == 0 || canon[0] == 0)
+        return -SYS_EINVAL;
+    if (!ramdisk_ready())
+        return -SYS_ENOENT;
+    /* ns_file maps a renamed factory directory back to the packed
+     * path and returns 0xFFFFFFFF for a live overlay image. */
+    if (ns_file(canon, &index, &size) != 0)
+        return -SYS_ENOENT;
+    if (index == 0xFFFFFFFFu)
+        return loader_map_bytes(size, 1, 0, canon, entry_out, pages_out);
+    return loader_map_bytes(size, 0, index, 0, entry_out, pages_out);
+}
+
 int loader_spawn(const char *name, char *const *argv, unsigned argc, int *pid_out)
 {
     char packed[NS_NAME_MAX + 1u];
+    char image[NS_PATH_MAX];
     const char *base;
     uint32_t parent;
     uint32_t entry;
@@ -372,17 +428,17 @@ int loader_spawn(const char *name, char *const *argv, unsigned argc, int *pid_ou
     if (user_proc_held_count() >= (int)USER_PROC_SLOTS)
         return -SYS_EAGAIN;
 
-    rc = ns_spawn(user_cwd(), name, packed);
+    rc = ns_spawn(user_cwd(), name, packed, image);
     if (rc != 0)
         return -rc;
     base = packed;
-    if (base[0] == 0)
+    if (base[0] == 0 || image[0] == 0)
         return -SYS_EINVAL;
 
     if (user_ctx_detach_current() != 0)
         return -SYS_EPERM;
 
-    rc = loader_map_image(base, &entry, &pages);
+    rc = loader_map_spawn(image, &entry, &pages);
     if (rc != 0) {
         user_ctx_attach_pid(parent);
         return rc;

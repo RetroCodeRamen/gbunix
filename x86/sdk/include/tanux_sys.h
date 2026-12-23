@@ -42,6 +42,16 @@
 #define TANUX_SYS_RESOLVE      37
 #define TANUX_SYS_DIR_NEXT     38
 #define TANUX_SYS_MEM_INFO     39
+#define TANUX_SYS_CREATE       40
+#define TANUX_SYS_OPENWRITE    41
+#define TANUX_SYS_SEEK         42
+#define TANUX_SYS_END          43
+#define TANUX_SYS_TRUNCATE     44
+#define TANUX_SYS_CANWRITE     45
+#define TANUX_SYS_REPLACE      46
+#define TANUX_SYS_STREAM_BIND  47
+#define TANUX_SYS_STREAM_OUT   48
+#define TANUX_SYS_SPAWN_STAGE  49
 
 int tanux_syscall3(int nr, int a, int b, int c);
 void tanux_exit(int status);

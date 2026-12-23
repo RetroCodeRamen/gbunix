@@ -1,9 +1,10 @@
-# TanuX PC P3d/P3e/P3f i386 C SDK
+# TanuX PC P3d/P3e/P3f/P3i/P4b i386 C SDK
 
 This note documents the first i386 port of the TanuX C SDK. It sits on
-the P3b `int 0x80` ABI, the P3c loader, and the P3a read-only ramdisk.
-P3f also builds unchanged G-Shell. It is not a writable filesystem
-and not ThinkPad validation.
+the P3b `int 0x80` ABI, the P3c loader, the P3a read-only ramdisk, and
+the P4b RAM overlay. P3f also builds unchanged G-Shell. Overlay writes
+are lost on reboot. Persistence is a later step. This is not ThinkPad
+validation.
 
 QEMU success is not hardware validation. No physical disk is written.
 
@@ -77,10 +78,20 @@ User code uses the documented P3b gate. See [ABI-X86.md](ABI-X86.md).
 | `gb_getchar` / `getchar` | `read(0, …)` one byte |
 | `gb_raw_open` / `open` | path-accurate `open` against the live CWD |
 | `gb_raw_read` / `read` | `read` |
-| `gb_raw_write` / `write` | `write` (console only; ramdisk writes stay `-EROFS`) |
+| `gb_raw_write` / `write` | `write` (console, or overlay fd after create/openwrite) |
 | `gb_raw_close` / `close` | `close` |
+| `gb_raw_create` | `create` |
+| `gb_raw_openwrite` | `openwrite` |
+| `gb_raw_seek` / `seek` | `seek` |
+| `gb_raw_end` | `end` |
+| `gb_raw_truncate` / `truncate` | `truncate` |
+| `gb_raw_canwrite` | `canwrite` |
+| `gb_replace_if` | `replace_if` with a 20-byte argument block |
+| `gb_rename` / `gb_unlink` / `gb_rmdir` / `gb_restore` / `mkdir` | overlay namespace calls |
 | `gb_raw_resolve` | path-accurate `resolve` ID, or `-1` |
 | `gb_startup_arg` | reconstruct name or joined `argv[1…]` from crt0 |
+| `spawn_stage` | `spawn_stage`; child stays READY until `wait` |
+| `stream_bind` / `stream_output_fd` | `stream_bind` / `stream_out`; non-zero writer returns `-1`. File output is child fd 1 and borrowed fd 3, sharing one overlay offset |
 
 GBC C calls collapse failure to `-1`. This SDK does the same at the
 `gb_*` and unistd boundary. The kernel still returns specific negative
@@ -144,9 +155,10 @@ text instead of truncating it. See [PROCESS.md](PROCESS.md).
 P3f copies unchanged `c_sdk/sdcc/gsh.c`, compiles it against the SDK
 shims, and packs ramdisk name `gsh`. The shims now provide every
 `gbunix.h`, `process.h`, `unistd.h`, `stdio.h`, and `shell_path.h` call
-that source uses. Write operations return failure after the kernel
-prints a read-only filesystem message. See [GSH.md](GSH.md). No
-unavoidable `gsh.c` source change was required.
+that source uses. Overlay names are at most 11 characters. P4b makes `rm`, `rename`, `mkdir`, `rmdir`, and
+`restore` operate on the RAM overlay. See [GSH.md](GSH.md) and
+[OVERLAY.md](OVERLAY.md). No unavoidable `gsh.c` source change was
+required.
 
 ## P3i text and tile applications
 
@@ -156,7 +168,7 @@ rule. Packed names:
 | Ramdisk name | Source | Notes |
 |---|---|---|
 | `gbtop` | `c_sdk/sdcc/gbtop.c` | Needs tile console, `poll_key`, process snapshot fields |
-| `ls` | `c_sdk/sdcc/ls.c` | `gb_raw_resolve` plus `dir_next` |
+| `ls` | `c_sdk/sdcc/ls.c` | `gb_raw_resolve` plus `dir_next`; packed names keep packed IDs after copy-up |
 | `pwd` | `c_sdk/sdcc/pwd.c` | Parent walk through `dir_next(-1, …)` |
 | `sort` | `c_sdk/sdcc/sort.c` | File argument; stdin remains line-buffered |
 | `args` | `c_sdk/sdcc/args.c` | Uses crt0 `argc`/`argv` |
@@ -194,8 +206,39 @@ SDK mappings that mirror GBC C semantics:
 | `gb_init_switch` | still `-EPERM` | `-1` |
 
 PC keys map to GBC buttons as: arrows = D-pad, Enter = Start and A,
-Esc or Backspace = B, Tab = Select. The 20×18 GBC cell area occupies
-VGA rows 0–17, with each GBC cell spanning two VGA columns.
+Space = A, Esc or Backspace = B, Tab = Select. The 20×18 GBC cell area
+occupies VGA rows 0–17, with each GBC cell spanning two VGA columns.
+
+## P4b writable overlay applications
+
+| Ramdisk name | Source | Notes |
+|---|---|---|
+| `edit` | `c_sdk/sdcc/edit.c` | `gb_raw_canwrite`, `gb_replace_if`; Space inserts, Enter saves |
+| `copy` | `c_sdk/sdcc/copy.c` | `open` with `O_WRONLY\|O_CREAT` |
+| `filecopy` | `c_sdk/sdcc/filecopy.c` | Needs the PC `gbui.h` shim and `gb_raw_create` |
+| `sh` | `c_sdk/sdcc/sh.c` | Script runner; file redirects work; a pipe (`\|`) fails closed because `stream_bind` rejects a non-zero writer |
+| `ovfill` | `x86/user/ovfill.c` | PC helper for the 128-entry bound, the 1 MiB data bound, copy-up launch, and raw seek/truncate/`replace_if` checks |
+
+Copied `c_sdk` application objects compile with the same
+`-Wall -Wextra -Werror` set as the SDK. Unchanged `filecopy.c`
+compares `int n` from `gb_raw_read` with `unsigned int`
+`65520u-total`. SDCC accepts that compare; PC GCC reports
+`-Wsign-compare`. Only the `filecopy` object adds
+`-Wno-error=sign-compare`, so the warning stays visible without
+failing that one object. Kernel, `x86/sdk`, other copied apps, and
+PC-only helpers such as `ovfill` keep fatal `-Werror`. `c_sdk/` is
+not edited. A portable Game Boy fix would cast the bound:
+`n>(int)(65520u-total)` or `(unsigned int)n>65520u-total` after the
+`n>0` check.
+
+`open` follows the GBC writable-open path: `canwrite`, then
+`gb_raw_openwrite`. `openwrite` creates a missing file. `O_APPEND`
+re-seeks to end before every `write`. Read-only `open` stays
+`O_RDONLY`.
+`spawn` loads the effective overlay file at the resolved path.
+Overlay `write` commits in 64-byte kernel chunks.
+
+`make -C x86 test` includes `x86/tests/writefs.sh`.
 
 GBC `gb_console_readline` titles stay unchanged in `gsh.c`. The PC
 prompt drops a leading `G-Shell` word so the visible prompt is
@@ -208,12 +251,11 @@ prompt drops a leading `G-Shell` word so the visible prompt is
 - Four-slot process table, wait-driven child run, no preemptive
   scheduler. Table-full spawn maps to `-1`. P3f launches G-Shell on
   this table.
-- Files stay read-only; at most 32 packed names; P3h paths follow the
-  synthesized namespace and live CWD
-- `open` accepts `O_RDONLY` only; there is no `seek`, create, or write
-  to files
+- At most 32 packed names; P3h paths follow the synthesized namespace
+  and live CWD. Overlay files live in RAM and vanish on reboot
+- Overlay bounds are 128 entries and 1 MiB of file data
 - `printf` supports `%`, `%c`, `%s`, `%d`, `%u`, `%x`, and `%X`
-- No `malloc`, no full hosted libc, no GBC stream bind/spawn, no GUI
+- No `malloc`, no full hosted libc, no pipes, no full GBUI canvas
 - Argument text reconstructed for `shell_args` is capped at 37 bytes
 - Public text stdin remains the kernel line-buffered keyboard path
 - Tile apps use the 20×18 map on VGA; QEMU is not ThinkPad validation

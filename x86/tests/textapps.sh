@@ -182,16 +182,17 @@ try:
     rest = wait_prompt_after("/ls", 6.0)
     if rest is None:
         raise SystemExit("/ls was not reprinted")
-    exact_output(rest, "home/\nusr/\nREADME.TXT\nmotd.txt\n", "packed ls")
+    exact_output(rest, "home/\nusr/\nMANUAL.TXT\nREADME.TXT\nmotd.txt\n", "packed ls")
 
     run_line(sock, "/ls /usr/bin")
     rest = wait_prompt_after("/ls /usr/bin", 6.0)
     if rest is None:
         raise SystemExit("/ls /usr/bin was not reprinted")
     expect_bin = (
-        "args\nbadarch\nbadhdr\ncat\nchello\necho\nfault\n"
-        "formattest\ngbtop\ngsh\nhello\nls\nnest\norphan\n"
-        "pwd\nsdhello\nsm83gbx\nsort\nspawn\ntermdemo\ntoobig\n"
+        "args\nbadarch\nbadhdr\ncat\nchello\ncopy\necho\nedit\n"
+        "fault\nfilecopy\nformattest\ngbtop\ngsh\nhello\nls\nnest\n"
+        "orphan\novfill\npwd\nsdhello\nsh\nsm83gbx\nsort\nspawn\n"
+        "termdemo\ntoobig\n"
     )
     exact_output(rest, expect_bin, "packed ls /usr/bin")
     if "motd.txt" in rest:

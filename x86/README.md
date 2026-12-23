@@ -10,7 +10,7 @@ and docs/ABI.md.
 TanuX is the shared project identity; this tree is the native 32-bit PC edition. Historical GB/UNIX identifiers are preserved.
 The floppy image path stays `x86/build/gbunix.img` for this checkpoint.
 
-## Implementation slice: P0/P1/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h
+## Implementation slice: P0/P1/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b
 
 Build a native 32-bit BIOS-bootable PC foundation, initially for QEMU i386,
 with the IBM ThinkPad 380ED as the eventual physical target. Use freestanding
@@ -124,6 +124,10 @@ Acceptance:
   process snapshot, and packed text/tile apps from unchanged
   `c_sdk/sdcc` sources. Focused QEMU `textapps.sh`. `gbtop_worker`
   is deferred to P4c. Pending coordinator qualification.
+- P4b: writable RAM overlay on the read-only ramdisk, G-Shell
+  `rm`/`rename`/`mkdir`, and packed `edit`/`copy`/`filecopy`/`sh`.
+  Focused QEMU `writefs.sh`. Overlay writes are lost on reboot.
+  Pending coordinator qualification.
 - Clear architecture and boot documentation, including how to reproduce.
 - Prefer existing toolchain and 32-bit legacy BIOS hardware; no UEFI dependency.
 - No writes to physical disks; image files only.
@@ -145,10 +149,12 @@ P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h boot and 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/RAMDISK.md](docs/RAMDISK.md),
 [docs/ABI-X86.md](docs/ABI-X86.md), [docs/SDK-X86.md](docs/SDK-X86.md),
 [docs/PROCESS.md](docs/PROCESS.md), [docs/GSH.md](docs/GSH.md),
-[docs/NS.md](docs/NS.md).
+[docs/NS.md](docs/NS.md), [docs/OVERLAY.md](docs/OVERLAY.md),
+[docs/USER-MANUAL.md](docs/USER-MANUAL.md),
+[docs/PLATFORM-DIFFERENCES.md](docs/PLATFORM-DIFFERENCES.md).
 Measured checkpoint results: [docs/RESULTS.md](docs/RESULTS.md).
 P1c, P1d, P2a and P2b clean build and QEMU tests passed. P2c, P2d, P2e,
-P2f, P3a, P3b, P3c, P3d, P3e, P3f, P3g and P3h source are in this worktree and await coordinator qualification.
+P2f, P3a, P3b, P3c, P3d, P3e, P3f, P3g, P3h, P3i and P4b source are in this worktree and await coordinator qualification.
 Physical hardware remains pending.
 
 Build and smoke-test from this worktree root:
@@ -175,6 +181,7 @@ make -C x86 gsh-test
 make -C x86 splash-test
 make -C x86 dirs-test
 make -C x86 textapps-test
+make -C x86 writefs-test
 ```
 
 The image is `x86/build/gbunix.img`. The build uses installed `as`/`ld`/

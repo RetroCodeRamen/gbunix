@@ -112,6 +112,10 @@ static int pad_from_code(uint8_t code, int e0, uint8_t *bit_out)
         *bit_out = (uint8_t)(KBD_GB_START | KBD_GB_A);
         return 1;
     }
+    if (code == 0x39) { /* Space = A, so edit insert is distinct from save */
+        *bit_out = KBD_GB_A;
+        return 1;
+    }
     if (code == 0x01 || code == 0x0E) { /* Esc / Backspace = B */
         *bit_out = KBD_GB_B;
         return 1;

@@ -156,13 +156,26 @@ def require_after_reprint(serial, cmd, needle, timeout, label, until_prompt=True
     raise SystemExit("missing after %s: %r" % (label, needle))
 
 
+def find_reprint_line(blob, cmd, start=0):
+    """Find G-Shell's `> cmd` reprint. `/usr/bin> cmd` also ends with that text."""
+    marker = "> " + cmd + "\n"
+    pos = start
+    while True:
+        found = blob.find(marker, pos)
+        if found < 0:
+            return -1
+        if found == 0 or blob[found - 1] == "\n":
+            return found
+        pos = found + 1
+
+
 def command_slices(session, cmd):
     """Return output after each G-Shell reprint of CMD, up to the next prompt."""
     marker = "> " + cmd + "\n"
     slices = []
     start = 0
     while True:
-        found = session.find(marker, start)
+        found = find_reprint_line(session, cmd, start)
         if found < 0:
             break
         rest = session[found + len(marker):]
@@ -232,15 +245,25 @@ def verify_gsh_serial(serial_path, motd_path):
     rm_slices = command_slices(session, "rm motd.txt")
     if not rm_slices:
         raise SystemExit("gsh did not reprint rm motd.txt")
-    if "fs: read-only filesystem" not in rm_slices[0]:
-        raise SystemExit("rm motd.txt missed read-only filesystem error")
-    if "rm failed" not in rm_slices[0]:
-        raise SystemExit("rm motd.txt missed rm failed")
+    if "rm failed" in rm_slices[0]:
+        raise SystemExit("rm motd.txt still failed after the writable overlay")
 
     if len(ls_slices) < 2:
         raise SystemExit("second ls after rm was not reprinted")
-    if "motd.txt " not in ls_slices[1]:
-        raise SystemExit("motd.txt disappeared after read-only rm")
+    if "motd.txt " in ls_slices[1]:
+        raise SystemExit("motd.txt still listed after overlay whiteout")
+    if "chello " not in ls_slices[1] or "README.TXT " not in ls_slices[1]:
+        raise SystemExit("ls after rm lost remaining ramdisk names")
+
+    restore_slices = command_slices(session, "restore motd.txt")
+    if not restore_slices:
+        raise SystemExit("gsh did not reprint restore motd.txt")
+    if "restore failed" in restore_slices[0] or "failed" in restore_slices[0]:
+        raise SystemExit("restore motd.txt reported failure")
+    if len(ls_slices) < 3:
+        raise SystemExit("ls after restore was not reprinted")
+    if "motd.txt " not in ls_slices[2]:
+        raise SystemExit("motd.txt missing after restore")
 
     if GSH_PROMPT not in session:
         raise SystemExit("G-Shell prompt /usr/bin>  missing")
@@ -320,11 +343,24 @@ def run_gsh_session(monitor, serial, motd_path):
         )
         run_gsh_command(sock, serial, "chello", ("Hello from C!",), 6.0, "gsh-chello-child")
         run_gsh_command(sock, serial, "nosuchcmd", ("Command not found",), 4.0, "gsh-unknown")
-        run_gsh_command(
-            sock, serial, "rm motd.txt",
-            ("fs: read-only filesystem", "rm failed"), 4.0, "gsh-rm"
-        )
-        run_gsh_command(sock, serial, "ls", ("motd.txt ",), 4.0, "gsh-ls-after-rm")
+        run_gsh_command(sock, serial, "rm motd.txt", (), 4.0, "gsh-rm")
+        ls_after = serial_len(serial)
+        run_line(sock, "ls")
+        require_after(serial, ls_after, "> ls\n", 4.0, "gsh-ls-after-rm-echo")
+        deadline = time.time() + 4.0
+        while time.time() < deadline:
+            rest = output_after_reprint(serial, "ls", until_prompt=True)
+            if rest is not None and GSH_PROMPT in serial_text(serial)[serial_text(serial).rfind("> ls\n"):]:
+                if "motd.txt " in rest:
+                    raise SystemExit("motd.txt still listed after overlay whiteout")
+                if "chello " not in rest:
+                    raise SystemExit("ls after rm lost remaining ramdisk names")
+                break
+            time.sleep(0.05)
+        else:
+            raise SystemExit("ls after rm did not return to the prompt")
+        run_gsh_command(sock, serial, "restore motd.txt", (), 4.0, "gsh-restore")
+        run_gsh_command(sock, serial, "ls", ("motd.txt ",), 4.0, "gsh-ls-after-restore")
         exit_offset = serial_len(serial)
         run_line(sock, "exit")
         require_after(serial, exit_offset, "G-Shell closed.", 6.0, "gsh-closed")
@@ -427,8 +463,14 @@ def run_dirs_session(monitor, serial, motd_path):
         if pwd_stay is None or not slice_has_line(pwd_stay, "/usr/bin"):
             raise SystemExit("pwd changed after failed cd /nope")
         mk = run_dirs_command(sock, serial, "mkdir x", 4.0, "dirs-mkdir")
-        if mk is None or "fs: read-only filesystem" not in mk:
-            raise SystemExit("mkdir x missed read-only filesystem")
+        if mk is None or "mkdir failed" in mk or "fs: read-only filesystem" in mk:
+            raise SystemExit("mkdir x failed on the writable overlay")
+        ls_x = run_dirs_command(sock, serial, "ls", 4.0, "dirs-ls-mkdir")
+        if ls_x is None or "x/" not in ls_x:
+            raise SystemExit("ls after mkdir x missed x/")
+        rd = run_dirs_command(sock, serial, "rmdir x", 4.0, "dirs-rmdir")
+        if rd is None or "rmdir failed" in rd:
+            raise SystemExit("rmdir x failed")
         exit_offset = serial_len(serial)
         run_line(sock, "exit")
         require_after(serial, exit_offset, "G-Shell closed.", 6.0, "dirs-closed")
@@ -442,7 +484,7 @@ def run_dirs_session(monitor, serial, motd_path):
         ver_off = serial_len(serial)
         run_line(sock, "version")
         require_after(serial, ver_off, "TanuX PC P3h", 4.0, "dirs-version")
-        print("PASS: directory CWD path listing, inheritance, read-only reject, fallback")
+        print("PASS: directory CWD path listing, inheritance, mkdir/rmdir, fallback")
     finally:
         sock.close()
 
@@ -489,8 +531,12 @@ def verify_dirs_serial(serial_path, motd_path):
         raise SystemExit("chello missed Hello from C!")
     if "cd failed" not in last_slice("cd /nope"):
         raise SystemExit("cd /nope missed cd failed")
-    if "fs: read-only filesystem" not in last_slice("mkdir x"):
-        raise SystemExit("mkdir x missed read-only filesystem")
+    if "mkdir failed" in last_slice("mkdir x") or "fs: read-only filesystem" in last_slice("mkdir x"):
+        raise SystemExit("mkdir x failed on the writable overlay")
+    if "x/" not in last_slice("ls"):
+        raise SystemExit("ls after mkdir x missed x/")
+    if "rmdir failed" in last_slice("rmdir x"):
+        raise SystemExit("rmdir x failed")
     if GSH_PROMPT not in session:
         raise SystemExit("G-Shell prompt /usr/bin>  missing")
     if GSH_PROMPT_OLD in blob:

@@ -48,12 +48,13 @@ G-Shell talks to a text console, not the GBC 20×18 tile UI.
 | `gb_console_readline` | Prints the title as an inline prompt. A leading `G-Shell` word and the spaces after it are dropped, then the remainder is printed followed by `> `. An empty remainder prints just `> `. Reads at most 37 characters and returns the length |
 | `gb_console_reset` | Clears VGA and writes a serial newline |
 | `gb_console_pwd` | Prints the live CWD; default G-Shell CWD is `/` |
-| `gb_console_list` | Lists the live CWD or the given synthesized path |
+| `gb_console_list` | Lists the live CWD or the given path. Directories print a trailing `/`, matching GBC `console_list` |
 | `gb_raw_open` / `read` / `close` | Path-accurate read-only files against the live CWD |
-| `gb_raw_resolve` | Path-accurate resolve ID; `/usr/local/bin/NAME` misses |
-| `spawn` / `spawn_fg` / `waitpid` | P3e process table; child inherits parent CWD |
+| `gb_raw_resolve` | Path-accurate resolve ID; empty `/usr/local/bin/NAME` misses |
+| `spawn` / `spawn_fg` / `waitpid` | Overlay-aware launch of the effective path; child inherits parent CWD |
 | `chdir` | `/`, `.`, `..`, and synthesized directories |
-| `rename`, `unlink`, `rmdir`, `mkdir`, `restore` | Print `fs: read-only filesystem (...)` and return an error |
+| `rename`, `unlink`, `rmdir`, `mkdir`, `restore` | Operate on the P4b RAM overlay; packed files whiteout on unlink. Unchanged `gsh.c` has no `mv` builtin; `rename PATH NAME` is the same-directory move |
+| `\|` pipeline | Forwarded to `/usr/bin/sh`; `stream_bind` rejects the writer and `sh` prints `sh: command failed` |
 | `gb_init_switch` | Returns failure; G-Shell then prints `Restart denied` |
 | `proc_swap_policy` | Always reports automatic backing off |
 
@@ -86,8 +87,8 @@ boots the floppy image and uses `x86/tests/inject-keys.py` to drive:
 - `cat motd.txt`
 - `/echo child-echo` and `chello` as child programs
 - an unknown command reporting `Command not found`
-- `rm motd.txt`, which must report `fs: read-only filesystem` and
-  `rm failed`, then a second `ls` that still lists `motd.txt`
+- `rm motd.txt`, which whiteouts the packed file, then `ls` that
+  hides `motd.txt`, then `restore motd.txt` that reveals it again
 - `exit` returning to the kernel shell
 
 The boot syscall demo already writes `motd.txt` to the console, and
@@ -106,8 +107,8 @@ may record P3f PASS.
 
 ## Limitations
 
-- Read-only packed ramdisk with a synthesized directory view; see [NS.md](NS.md)
-- `/home` exists and is empty; no writable overlay, no GBC history or color restore
+- Packed ramdisk with a synthesized directory view and a RAM overlay; see [NS.md](NS.md) and [OVERLAY.md](OVERLAY.md)
+- `/home` starts empty; overlay writes are lost on reboot
 - Wait-driven children; `cmd &` can spawn a ready child but there is no
   concurrent mapped address space
 - `jobs` / `wait` / `proc_kill_gen` exist for G-Shell shutdown, not as a
@@ -118,8 +119,8 @@ may record P3f PASS.
   PID rather than only the caller's children
 - Readline echoes typed keys, then G-Shell reprints `> line`, so each
   command appears twice. Characters past 37 are dropped
-- Automatic swap, init restart, and `restore` of factory overlays are
-  denied
+- Automatic swap and init restart stay denied. `restore` reveals a
+  whiteout or copied-up packed path
 - Four held identities; one mapped user window
 - SM83 GBX binaries still do not run natively
 - QEMU is not ThinkPad validation

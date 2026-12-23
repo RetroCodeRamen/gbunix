@@ -1,9 +1,10 @@
 # TanuX PC P3h directories, CWD, and path semantics
 
-This note documents the P3h read-only logical namespace over the P3a
-TRD1 ramdisk. It follows GBC directory names where those names exist
-on this packed image. It is not a new filesystem format, not a
-writable overlay, not GBUFS, and not ThinkPad validation.
+This note documents the P3h logical namespace over the P3a TRD1
+ramdisk, plus the P4b RAM overlay children. It follows GBC directory
+names where those names exist on this packed image. It is not a new
+on-disk format, not GBUFS, and not ThinkPad validation. Overlay
+writes are lost on reboot.
 
 QEMU success is not hardware validation. No physical disk is written.
 
@@ -18,30 +19,37 @@ packed-file view so retained ramdisk tests keep their transcript.
 ## Synthesized namespace
 
 The packed image is unchanged. The kernel synthesizes these
-read-only directories:
+directories. Overlay rename and rmdir may hide or rename an empty
+factory directory except `/` and `/home`:
 
 | Path | Contents |
 |---|---|
-| `/` | directories `home` and `usr`, plus factory files `README.TXT` and `motd.txt` |
+| `/` | directories `home` and `usr`, plus factory files `MANUAL.TXT`, `README.TXT` and `motd.txt` |
 | `/usr` | directories `bin` and `local` |
 | `/usr/bin` | every packed program and reject fixture |
 | `/usr/local` | directory `bin` |
 | `/usr/local/bin` | empty |
 | `/home` | empty |
 
-Names stay at most 15 characters. There are at most 32 packed files.
-There is no `/proc`, no `/dev`, and no writable overlay.
+Packed TRD1 names stay at most 15 characters. Overlay create and
+rename names stay at most 11 characters so `dir_next` can fill the
+13-byte GBC entry. There are at most 32 packed files.
+There is no `/proc` and no `/dev`. Overlay children also appear in listings.
+A renamed factory directory keeps its children at the new path; the
+original path stops resolving.
 
 Canonical program paths are `/usr/bin/NAME`. Factory text files live
-at `/README.TXT` and `/motd.txt`. `/usr/local/bin/NAME` does not
+at `/README.TXT`, `/motd.txt`, and `/MANUAL.TXT`. `/usr/local/bin/NAME` does not
 resolve.
 
 Retained G-Shell `ls` with no argument still runs at the default CWD
 `/`. That listing prints the synthesized `/` entries and also the
 packed program names, so the P3f transcript still sees `motd.txt` and
-`chello`. Path-accurate `open` and `gb_raw_resolve` do **not** treat
-those program names as files at `/`; `chello` opens only as
-`/usr/bin/chello`.
+`chello`. Whiteout and copy-up of those programs are checked at
+`/usr/bin/NAME`, so `rm /usr/bin/echo` hides `echo` from `ls /` and
+a copy-up of `/usr/bin/cat` prints the overlay size. Path-accurate
+`open` and `gb_raw_resolve` do **not** treat those program names as
+files at `/`; `chello` opens only as `/usr/bin/chello`.
 
 ## Current working directory
 
@@ -72,19 +80,24 @@ and absolute paths:
 - `motd.txt` opens from `/`
 - `/motd.txt` always opens
 - `motd.txt` from `/home` fails
-- `/usr/local/bin/chello` does not resolve
+- `/usr/local/bin/chello` does not resolve until an overlay file
+  exists there
 - `/usr/bin/chello` does resolve
 
-G-Shell PATH search therefore misses `/usr/local/bin` and then
-launches from `/usr/bin`, matching GBC.
+G-Shell PATH search misses an empty `/usr/local/bin` and then
+launches from `/usr/bin`, matching GBC. An overlay file in
+`/usr/local/bin` wins that search. `spawn` then loads that overlay
+image and checks its i386 GBX header.
 
 `spawn` of `/usr/bin/NAME`, an explicit `/NAME` path used by retained
 `/echo`, a packed basename used by retained spawn tests, or a
-CWD-relative packed name under `/usr/bin` still loads that i386
-image.
+CWD-relative name under `/usr/bin` loads the effective file at
+`/usr/bin/NAME`. A whiteout hides that program.
 
-`mkdir`, `unlink`, `rmdir`, `rename`, `restore`, and file writes stay
-`-EROFS`.
+`mkdir`, `unlink`, `rmdir`, `rename`, `restore`, and overlay file
+writes succeed against the P4b RAM overlay. Packed bytes stay
+immutable; unlink of a packed file is a whiteout. See
+[OVERLAY.md](OVERLAY.md).
 
 ## GBC resolve and dir_next (P3i)
 
@@ -100,11 +113,13 @@ Packed `ls` and `pwd` use GBC IDs over this same view:
 | 5 | `/usr/local/bin` |
 | `32+index` | packed file |
 
-`dir_next` copies a visible name into 13 bytes and appends `/` for a
+G-Shell `ls` also appends `/` after a directory name. `dir_next` copies a visible name into 13 bytes and appends `/` for a
 directory. Start at 0 and pass the last ID plus one. `dir=-1` walks
 parents; `start=255` means the live CWD. Path-accurate `dir_next` at
-`/` lists `home/`, `usr/`, `README.TXT`, and `motd.txt`. Packed
-programs appear under `/usr/bin`. G-Shell builtin `ls` still uses
+`/` lists `home/`, `usr/`, `MANUAL.TXT`, `README.TXT`, and `motd.txt`. Packed
+programs appear under `/usr/bin`. A packed name keeps its packed ID
+after copy-up, so that last-ID-plus-one walk still sees every later
+packed entry. G-Shell builtin `ls` still uses
 `console_list`, which also prints packed program names at `/`.
 
 ## Checks
@@ -125,7 +140,8 @@ drive G-Shell over serial:
   and `gsh`
 - `chello` still prints `Hello from C!`
 - `cd /nope` fails and `pwd` stays `/usr/bin`
-- `mkdir x` reports `fs: read-only filesystem`
+- `mkdir x` creates `/usr/bin/x`, `ls` shows `x/`, and `rmdir x`
+  removes it
 - `exit` returns to the kernel shell
 - kernel `ls` still lists packed names
 - free pages return to the pre-G-Shell baseline after fallback
@@ -135,10 +151,10 @@ measurement is still required before RESULTS.md may record P3h PASS.
 
 ## Limitations
 
-- Synthesized read-only directories over packed TRD1 files
-- No writable overlay and no GBUFS
+- Synthesized directories over packed TRD1 files
+- P4b overlay is RAM-only; no GBUFS and no persistence
 - No `/proc` or `/dev`
-- Packed names still at most 15 characters; at most 32 files
+- Packed names still at most 15 characters; overlay names at most 11; at most 32 packed files
 - `/` listing also prints packed program names for the retained
   G-Shell `ls` transcript; those names open only under `/usr/bin`
 - Wait-driven children; no preemptive scheduler

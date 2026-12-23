@@ -137,6 +137,27 @@ int gb_raw_open(const char *path)
     return rc < 0 ? -1 : rc;
 }
 
+int gb_raw_create(const char *path)
+{
+    int rc;
+
+    if (path == 0)
+        return -1;
+    rc = tanux_syscall3(TANUX_SYS_CREATE, (int)(unsigned long)path, 0, 0);
+    return rc < 0 ? -1 : rc;
+}
+
+int gb_raw_openwrite(const char *path, unsigned int truncate)
+{
+    int rc;
+
+    if (path == 0)
+        return -1;
+    rc = tanux_syscall3(TANUX_SYS_OPENWRITE, (int)(unsigned long)path,
+                        (int)truncate, 0);
+    return rc < 0 ? -1 : rc;
+}
+
 int gb_raw_close(int fd)
 {
     int rc = tanux_syscall3(TANUX_SYS_CLOSE, fd, 0, 0);
@@ -166,6 +187,47 @@ int gb_raw_write(int fd, const void *buf, unsigned int count)
         return -1;
     rc = tanux_syscall3(TANUX_SYS_WRITE, fd, (int)(unsigned long)buf, (int)count);
     return rc < 0 ? -1 : rc;
+}
+
+int gb_raw_seek(int fd, unsigned int offset)
+{
+    int rc = tanux_syscall3(TANUX_SYS_SEEK, fd, (int)offset, 0);
+
+    return rc < 0 ? -1 : 0;
+}
+
+int gb_raw_end(int fd)
+{
+    int rc = tanux_syscall3(TANUX_SYS_END, fd, 0, 0);
+
+    return rc < 0 ? -1 : 0;
+}
+
+int gb_raw_truncate(int fd)
+{
+    int rc = tanux_syscall3(TANUX_SYS_TRUNCATE, fd, 0, 0);
+
+    return rc < 0 ? -1 : 0;
+}
+
+int gb_raw_canwrite(const char *path)
+{
+    if (path == 0)
+        return -1;
+    return tanux_syscall3(TANUX_SYS_CANWRITE, (int)(unsigned long)path, 0, 0);
+}
+
+int gb_replace_if(const char *path, const void *data, unsigned int len,
+                  const void *expected, unsigned int expected_len)
+{
+    unsigned int blob[5];
+
+    blob[0] = (unsigned int)(unsigned long)path;
+    blob[1] = (unsigned int)(unsigned long)data;
+    blob[2] = len;
+    blob[3] = (unsigned int)(unsigned long)expected;
+    blob[4] = expected_len;
+    return tanux_syscall3(TANUX_SYS_REPLACE, (int)(unsigned long)blob, 0, 0);
 }
 
 int gb_raw_resolve(const char *path)
@@ -226,6 +288,24 @@ int dir_next(int dir, int start, char *entry)
         return -1;
     return tanux_syscall3(TANUX_SYS_DIR_NEXT, dir, start,
                           (int)(unsigned long)entry);
+}
+
+int stream_bind(int writer, int foreground, int input, int output)
+{
+    int blob[4];
+
+    blob[0] = writer;
+    blob[1] = foreground;
+    blob[2] = input;
+    blob[3] = output;
+    return tanux_syscall3(TANUX_SYS_STREAM_BIND, (int)(unsigned long)blob, 0, 0) < 0
+               ? -1
+               : 0;
+}
+
+int stream_output_fd(void)
+{
+    return tanux_syscall3(TANUX_SYS_STREAM_OUT, 0, 0, 0);
 }
 
 int gb_init_switch(unsigned int mode, const char *path)

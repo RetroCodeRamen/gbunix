@@ -8,8 +8,8 @@
  *   LBA 1-8        stage2, 8 sectors at 0x00008000
  *   LBA 9-168      kernel load window, 160 sectors at 0x00010000
  *   LBA 169        ramdisk, loaded by stage2 at 0x00040000
- *   LBA 700-707    splash stage, loaded by stage2 at 0x00006000
- *   LBA 708-755    splash RLE payload, loaded by stage2 at 0x00010000
+ *   LBA 828-835    splash stage, loaded by stage2 at 0x00006000
+ *   LBA 836-883    splash RLE payload, loaded by stage2 at 0x00010000
  */
     .code16
     .global _start

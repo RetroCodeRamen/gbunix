@@ -185,14 +185,15 @@ try:
     exact_output(rest, "home/\nusr/\nMANUAL.TXT\nREADME.TXT\nmotd.txt\n", "packed ls")
 
     run_line(sock, "/ls /usr/bin")
-    rest = wait_prompt_after("/ls /usr/bin", 6.0)
+    rest = wait_prompt_after("/ls /usr/bin", 8.0)
     if rest is None:
         raise SystemExit("/ls /usr/bin was not reprinted")
     expect_bin = (
-        "args\nbadarch\nbadhdr\ncat\nchello\ncopy\necho\nedit\n"
-        "fault\nfilecopy\nformattest\ngbtop\ngrep\ngsh\nhead\nhello\njobloop\nls\nnest\n"
-        "orphan\novfill\npg\nproc_peer\nproc_root\nprocdemo\npwd\nreboot\nsched\nsdhello\nsh\nshutdown\nsm83gbx\nsort\nspawn\n"
-        "tail\ntermdemo\ntoobig\nwc\n"
+        "args\nbadarch\nbadhdr\nbasename\ncat\nchello\ncmp\ncopy\ndirname\necho\nedit\n"
+        "false\nfault\nfilecopy\nfmtdemo\nformattest\ngbtop\ngrep\ngsh\nhead\nhello\njobloop\nls\nnest\n"
+        "orphan\novfill\npg\nproc_peer\nproc_root\nprocdemo\npwd\nreadline\nreboot\nsched\nsdargs\n"
+        "sdcmp\nsdcp\nsddata\nsdfmt\nsdhello\nsdstream\nsduniq\nsdwc\nsh\nshutdown\nsm83gbx\nsort\nspawn\n"
+        "streamdemo\nstrings\nsum\ntail\ntermdemo\ntoobig\ntrue\nuniq\nwc\n"
     )
     exact_output(rest, expect_bin, "packed ls /usr/bin")
     if "motd.txt" in rest:

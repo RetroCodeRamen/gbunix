@@ -84,7 +84,7 @@ mkdir and rmdir work on empty directories.
 Overlay names are at most 11 characters.
 Packed names may be 15 characters.
 Overlay limit: 128 entries and 1 MiB.
-Packed image limit: 48 names.
+Packed image limit: 80 names and 320 KiB.
 G-Shell ls at / also prints packed program names.
 Packed /ls of / prints only the folders and the
 three factory text files.
@@ -105,7 +105,8 @@ filecopy /motd.txt
 sh FILE
   One command per line. < > >> work.
   A pipe prints sh: command failed.
-Packed grep, head, tail and wc run from a script.
+Packed grep, head, tail, wc, uniq, cmp, sum and
+strings run from a script.
 Save these lines with edit /home/go, then sh /home/go:
   echo alpha one > /home/t
   echo beta two >> /home/t
@@ -115,7 +116,29 @@ Save these lines with edit /home/go, then sh /home/go:
   wc /home/t
 grep prints matching lines. head -1 prints the first
 line. tail -1 prints the last line. wc prints lines,
-words and bytes. Overlay writes vanish at reboot.
+words and bytes. uniq FILE merges adjacent duplicate
+lines. uniq -c FILE counts them. A flag requires FILE.
+cmp FILE FILE prints Files are identical, Differ at
+byte N, or Different lengths. sum FILE prints the
+checksum and block count. strings FILE prints
+printable runs of at least four characters.
+basename PATH prints the last component. dirname PATH
+prints the directory part. true exits 0. false exits 1.
+sdwc, sduniq and sdcmp are the same programs under
+the Game Boy SDCC names. sdwc /home/t prints 2 4 19.
+sdargs alpha beta prints 3, then /usr/bin/sdargs,
+alpha, beta.
+sdcp SRC DST copies to a new file and prints Copied.
+An existing DST prints Destination exists.
+The same path prints Same path.
+sddata prints Z. sdfmt prints the same line as
+formattest.
+fmtdemo prints Value:-3276 then 65535 beef BEEF % !.
+sdstream prints SDCC stream OK.
+streamdemo prints FILE I/O OK.
+readline prints Enter text: then You typed: and the
+typed line. Ctrl+D prints EOF.
+Overlay writes vanish at reboot.
 
 pg FILE... pages files. pg with no arguments reads
 stdin. Each page is 24 rows, then:
@@ -216,9 +239,45 @@ grep         grep TanuX /motd.txt
 head         head -1 /motd.txt
 tail         tail -1 /motd.txt
 wc           wc /motd.txt
+uniq         uniq /home/u
+             uniq -c FILE counts; a flag needs FILE
+cmp          cmp /home/a /home/b
+             Files are identical, or a difference line
+sum          sum /home/t
+strings      strings /motd.txt
+basename     basename /motd.txt
+dirname      dirname /home/t
+true         exits 0
+false        exits 1
+sdwc         sdwc /motd.txt
+             same counts as wc
+sduniq       sduniq /home/u
+             same merge as uniq; a flag needs FILE
+sdcmp        sdcmp /home/a /home/b
+             same compare as cmp
+sdargs       sdargs alpha beta
+             prints 3, then /usr/bin/sdargs,
+             alpha, beta
+sdcp         sdcp /motd.txt /home/cp
+             Copied. Existing DST: Destination exists
+             Same path prints Same path
 args         args one two
 sdhello      sdhello
              Hello from SDCC!
+sddata       sddata
+             Z
+sdfmt        sdfmt
+             C -32768 65535 BEEF % !
+fmtdemo      fmtdemo
+             Value:-3276
+             65535 beef BEEF % !
+sdstream     sdstream
+             SDCC stream OK
+streamdemo   streamdemo
+             FILE I/O OK
+readline     readline
+             Enter text: then You typed:
+             Ctrl+D prints EOF
 formattest   formattest
              C -32768 65535 BEEF % !
 termdemo     termdemo

@@ -5,7 +5,7 @@ SECTIONS
 {
     . = 0x08000000;
     .text : {
-        *(.text.crt0)
+        KEEP(*(.text.crt0))
         *(.text*)
     }
     .rodata : { *(.rodata*) }

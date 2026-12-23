@@ -20,20 +20,20 @@ coordinator qualification.
 | LBA 1–8 | Bounded real-mode stage2, loaded at physical `0x00008000` |
 | LBA 9–168 | Flat 32-bit kernel load window, loaded at physical `0x00010000` |
 | LBA 169 | Read-only ramdisk, loaded by stage2 at physical `0x00040000` |
-| LBA 700–707 | Real-mode TanuX splash stage, loaded by stage2 at physical `0x00006000` |
-| LBA 708–755 | Splash palette and RLE artwork, at most 24 KiB, loaded at `0x00010000` |
-| LBA 756 | Unused on the normal image. Byte 0 `0xA5` disables power-off methods. Byte 1 `0x5A` is the only way to enable QEMU PM1a / isa-debug-exit |
+| LBA 828–835 | Real-mode TanuX splash stage, loaded by stage2 at physical `0x00006000` |
+| LBA 836–883 | Splash palette and RLE artwork, at most 24 KiB, loaded at `0x00010000` |
+| LBA 884 | Unused on the normal image. Byte 0 `0xA5` disables power-off methods. Byte 1 `0x5A` is the only way to enable QEMU PM1a / isa-debug-exit |
 
 The image file is a 1.44 MiB raw floppy (`512 * 2880` bytes) built only
 under `x86/build/`. The path remains `x86/build/gbunix.img`. Stage1 stays
 exactly 512 bytes. Stage2 is capped at 8 sectors (4 KiB). The kernel load
 window is 160 sectors (80 KiB). The splash stage is capped at 8 sectors.
-The splash payload is capped at 24 KiB and placed at LBA 700 so the
+The splash payload is capped at 24 KiB and placed at LBA 828 so the
 kernel window and ramdisk LBAs stay unchanged. The ramdisk is at most
-256 KiB, so even a maximum ramdisk ends at LBA 680 and does not overlap
+320 KiB, so even a maximum ramdisk ends at LBA 808 and does not overlap
 the splash. The Makefile rejects a stage1 that is not 512 bytes, a
 stage2 larger than 8 sectors, a kernel binary larger than 160 sectors, a
-ramdisk larger than 256 KiB, splash code larger than 8 sectors, and
+ramdisk larger than 320 KiB, splash code larger than 8 sectors, and
 splash data larger than 24 KiB. It also checks that the image contains
 those payloads at the LBA offsets above.
 
@@ -69,9 +69,9 @@ These ranges do not overlap:
 | `0x00007C00`–`0x00007DFF` | Stage1 boot sector; real-mode stack grows down from `0x7C00` |
 | `0x00008000`–`0x00008FFF` | Stage2, at most 8 sectors |
 | `0x00010000`–`0x00023FFF` | Splash payload during the splash; later kernel load window, 80 KiB |
-| `0x00040000`–`0x0007FFFF` | Ramdisk conventional load, at most 256 KiB |
-| `0x00080000`–`0x0008F9FF` | VGA 400-line scrollback cells, 64,000 bytes |
-| `0x00090000` | Temporary protected-mode stack used only by the stage2 trampoline |
+| `0x00040000`–`0x0008FFFF` | Ramdisk conventional load, at most 320 KiB |
+| `0x00090000`–`0x0009F9FF` | VGA 400-line scrollback cells, 64,000 bytes, after kernel entry |
+| `0x0009F000` | Temporary protected-mode stack used only by the stage2 trampoline; later inside the scrollback window |
 
 ## Real-mode stage1
 
@@ -96,8 +96,8 @@ diagnostics and before G-Shell. The Game Boy splash sources are not
 edited.
 
 Stage1 still loads only stage2 and still prints `TanuX PC boot` in the
-BIOS text mode. Stage2 then loads the splash stage from LBA 700 and the
-RLE payload from LBA 708, and far-calls the splash while the CPU is
+BIOS text mode. Stage2 then loads the splash stage from LBA 828 and the
+RLE payload from LBA 836, and far-calls the splash while the CPU is
 still in real mode:
 
 1. Sets VGA mode 13h (320×200, 256 colors) with INT 10h.
@@ -139,18 +139,18 @@ kernel window and the ramdisk. After the splash returns, stage2:
    **not** use the QEMU `-m` value as a free-memory size.
 5. Detects APM with INT 15h AX=`5300h` and records the 32-bit
    protected-mode interface when AX=`5303h` succeeds. Writes the power
-   boot block at `0x00005420`. Reads LBA 756 for the test-only
+   boot block at `0x00005420`. Reads LBA 884 for the test-only
    methods-disabled and QEMU-methods flags. See [POWER.md](POWER.md).
 6. Loads the 160-sector kernel window from LBA 9 to `0x00010000`. A
    kernel read failure prints `kernel disk error` and halts.
 7. Loads the ramdisk from LBA 169 to `0x00040000`, using the header
-   `image_bytes` field to decide the sector count, capped at 256 KiB.
+   `image_bytes` field to decide the sector count, capped at 320 KiB.
    A ramdisk read failure leaves the boot-info status unavailable; boot
    continues.
 8. Writes the ramdisk boot-info block at `0x00005400`.
 9. Enables A20 with port `0x92`, then the keyboard-controller method.
 10. Loads a three-entry GDT, sets `CR0.PE`, far-jumps to 32-bit code, sets
-    a temporary stack at `0x00090000`, and jumps to `0x00010000`.
+    a temporary stack at `0x0009F000`, and jumps to `0x00010000`.
 
 Boot map block at `0x00005000` (little-endian):
 

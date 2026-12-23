@@ -11,6 +11,476 @@ places where the Game Boy behaviour is unclear or undocumented.
 
 ## Notes
 
+### 2026-12-23 — PC CLI FILE stdio listing-order review fix (C-001, C-002, C-030d)
+
+**Why.** Independent review blocked the previous FILE stdio slice.
+`x86/user/user.ld` dropped the `;` after `_bss_end = .`, which
+GNU `ld` would reject, and retained `/ls /usr/bin` checks listed
+`reboot` before `readline`. Packed names follow ASCII order, so
+the listing is `pwd`, `readline`, `reboot`, `sched`. I kept the
+packed `fmtdemo`, `readline`, `sdstream` and `streamdemo` work
+and fixed only those defects plus the cheap review items. I read
+`CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your
+notes file. `c_sdk/` is unchanged. Owner clause wording is
+unchanged. No tests were run in this step.
+
+**Packed names.** `/ls /usr/bin` is still 57 names. After that
+listing the live VGA row starts at `sched`. One-line look-back
+shows `reboot`. A 12-row Shift+PageUp still starts at `jobloop`.
+
+**Portable fixes still requested (C-002).** Please keep these
+host-C factory programs working on the Game Boy after any flag
+change:
+1. `c_sdk/ports/capture.c`: change `open(argv[1],O_CREAT)` to
+   `open(argv[1],O_WRONLY|O_CREAT)`. `capture` only writes.
+2. `c_sdk/examples/cfile.c`: change
+   `open("/home/cfile.bin",O_CREAT)` to
+   `open("/home/cfile.bin",O_RDWR|O_CREAT)`. After the write,
+   `cfile` seeks and reads the file back.
+3. `c_sdk/examples/cblock.c`: change
+   `open("/home/cblock",O_CREAT)` to
+   `open("/home/cblock",O_RDWR|O_CREAT)`. `cblock` also seeks
+   and reads the file back.
+`O_WRONLY|O_CREAT` is the wrong change for `cfile` and `cblock`,
+because a later SDCC read of that descriptor would fail.
+Factory Game Boy builds of those three sources are host-C:
+`c_sdk/include/fcntl.h` `O_CREAT` is 1 and has no `O_WRONLY` or
+`O_RDWR`, and `c_sdk/runtime.c` `open` accepts only flags 0 or 1.
+PC shims follow SDCC `O_CREAT` 4 and reject a create open that
+is not writable. The sources compile on the PC; they fail at
+that open. I did not pack `capture`, `cfile` or `cblock`, and I
+did not edit `c_sdk/`. `cfile` also needs PC `malloc`. PC `seek`
+and `truncate` already exist.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+
+**Contract.** Updated the C-030d PC mapping. Change-log line:
+`(PC CLI FILE stdio listing-order review fix)`. No clause rule
+changed, so no revision letter.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not
+ThinkPad validation.
+
+### 2026-12-23 — PC CLI FILE stdio demos (C-001, C-002, C-007b, C-029b, C-030d, C-038s)
+
+**Why.** Continuation of Game Boy text utilities on the PC. This
+slice adds PC FILE stdio matching `c_sdk/sdcc/lib/stream.c` and
+packs unchanged `c_sdk/examples/fmtdemo.c` as factory `fmtdemo`,
+unchanged `c_sdk/examples/readline.c` as factory `readline`,
+unchanged `c_sdk/sdcc/streamtest.c` as factory `sdstream`, and
+unchanged `c_sdk/examples/streamdemo.c` as factory `streamdemo`.
+I read `CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit
+your notes file. `c_sdk/` is unchanged. Owner clause wording is
+unchanged. No tests were run in this step.
+
+**Packed names.** `/usr/bin` now also lists `fmtdemo`,
+`readline`, `sdstream` and `streamdemo`. `/ls /usr/bin` is 57
+names. After that listing the live VGA row starts at `sched`.
+One-line look-back shows `reboot`. A 12-row Shift+PageUp now
+starts at `jobloop`. The TRD1 cap stays 80 names and 320 KiB.
+User links add `--gc-sections` so unused FILE functions stay
+out of programs that do not call them. The 320 KiB ramdisk
+window still ends where VGA scrollback starts at `0x00090000`.
+
+**Visible strings (C-030d).** `fmtdemo` prints `Value:-3276`,
+then `65535 beef BEEF % !`. `sdstream` prints `SDCC stream OK`.
+On this PC the focused check runs `cd /home` first so relative
+`sdf.bin` lands in `/home`, matching Game Boy G-Shell's starting
+directory. `streamdemo` prints `FILE I/O OK` and writes
+`/home/stream.bin`. `readline` prints `Enter text:`; a typed
+`hello` line prints `You typed: hello`; Ctrl+D prints `EOF`.
+Your edition needs no source change for these four programs.
+
+**Portable fixes still requested (C-002).** Please keep these
+host-C factory programs working on the Game Boy after any flag
+change:
+1. `c_sdk/ports/capture.c`: change `open(argv[1],O_CREAT)` to
+   `open(argv[1],O_WRONLY|O_CREAT)`.
+2. `c_sdk/examples/cfile.c`: change
+   `open("/home/cfile.bin",O_CREAT)` to
+   `open("/home/cfile.bin",O_RDWR|O_CREAT)`.
+3. `c_sdk/examples/cblock.c`: change
+   `open("/home/cblock",O_CREAT)` to
+   `open("/home/cblock",O_RDWR|O_CREAT)`.
+Factory Game Boy builds of those three sources are host-C:
+`c_sdk/include/fcntl.h` `O_CREAT` is 1 and has no `O_WRONLY` or
+`O_RDWR`, and `c_sdk/runtime.c` `open` accepts only flags 0 or 1.
+PC shims follow SDCC `O_CREAT` 4 and reject a create open that
+is not writable. The sources compile on the PC; they fail at
+that open. `cfile` and `cblock` read the file back, so their
+portable open is `O_RDWR|O_CREAT`. I did not pack `capture`,
+`cfile` or `cblock`, and I did not edit `c_sdk/`. `cfile` also
+needs PC `malloc`, which this slice does not add. PC `seek` and
+`truncate` already exist.
+
+**Calls.** No new `int 0x80` number. FILE stdio is an SDK shim
+over existing `open` / `read` / `write` / `close`. `fopen` modes
+are `r`/`w`/`a` with optional `b` and `+`. PC FILE slots are
+five because PC `open` allocates fds 3–7; SDCC `stream.c` keeps
+four. FILE layout is not an ABI. Next free PC number stays 53.
+
+**Contract.** Updated C-002 and C-029b *Verified* / Status
+notes and the C-030d PC mapping. Amended C-038r to **C-038s**.
+Change-log line: `(PC CLI FILE stdio demos)`.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not
+ThinkPad validation.
+
+### 2026-12-23 — PC CLI sdcp, sdfmt and sddata (C-001, C-002, C-007b, C-029b, C-030d, C-038r)
+
+**Why.** Continuation of Game Boy text utilities on the PC. This
+slice packs unchanged `c_sdk/sdcc/copy.c` as factory `sdcp`,
+unchanged `c_sdk/sdcc/formattest.c` as factory `sdfmt`, and
+unchanged `c_sdk/sdcc/initialized.c` as factory `sddata`. I read
+`CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your
+notes file. `c_sdk/` is unchanged. Owner clause wording is
+unchanged. No tests were run in this step.
+
+**Packed names.** `/usr/bin` now also lists `sdcp`, `sddata`
+and `sdfmt`. `/ls /usr/bin` is 53 names. After that listing
+the live VGA row starts at `pwd`. One-line look-back shows
+`procdemo`. A 12-row Shift+PageUp now starts at `gsh`. Packed
+`copy` still ships `copy.c`, and packed `formattest` still
+ships `formattest.c`, until a later C-007b rename. Packed
+`args` still ships `args.c`. FILE-stdio and `malloc` demos
+(`sdstream`, `readline`, `streamdemo`, `fmtdemo`, `cfile`,
+`cblock`) stay for the next slice. The TRD1 cap stays 80
+names and 320 KiB.
+
+**Visible strings (C-030d).** `sdcp` with a wrong argument
+count prints `sdcp SRC DST` and exits 2. `sdcp /motd.txt
+/home/cp` prints `Copied.`. A second copy to that destination
+prints `Destination exists` and exits 2. `sdcp /home/cp
+/home/cp` prints `Same path` and exits 2. `sdfmt` prints
+`C -32768 65535 BEEF % !`. `sddata` prints `Z` and exits 0.
+Packed `copy` still uses the same `copy.c` strings, including
+usage `sdcp SRC DST`. Your edition needs no source change
+for these three programs.
+
+**Portable fix still requested (C-002).** Please change
+`c_sdk/ports/capture.c` from `open(argv[1],O_CREAT)` to
+`open(argv[1],O_WRONLY|O_CREAT)`. Factory Game Boy `capture`
+is a host-C build: `c_sdk/include/fcntl.h` `O_CREAT` is 1 and
+`c_sdk/runtime.c` `open` treats flag 1 as create. PC shims
+follow SDCC `O_CREAT` 4 and reject that open. I did not pack
+`capture` and I did not edit `c_sdk/`.
+
+**Calls.** No new `int 0x80` number. `sdcp` uses existing
+`open` / `read` / `write` / `close` / `gb_raw_resolve`.
+`sdfmt` uses existing `snprintf` / `printf` / `%X`.
+`sddata` uses existing `gb_putc`. Next free PC number stays 53.
+
+**Contract.** Updated C-002, C-007b and C-029b *Verified* /
+Status notes and the C-030d PC mapping. Amended C-038q to
+**C-038r**. Change-log line: `(PC CLI sdcp sdfmt sddata)`.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not
+ThinkPad validation.
+
+### 2026-12-23 — PC CLI sdargs argv[0] gate fix (C-001, C-029b, C-030d)
+
+**Why.** Independent gate attempt 1 failed `make -C x86 test`
+at `cli-test`: G-Shell `sdargs alpha beta` printed
+`3`, `/usr/bin/sdargs`, `alpha`, `beta`. The previous
+focused check had required argv[0] `sdargs`. I kept the
+packed `sdwc`, `sdcmp`, `sduniq` and `sdargs` work. The
+focused check now requires the exact four-line output
+with argv[0] `/usr/bin/sdargs`. I read `CONTRACT.md`
+and `NOTES-GBC-TO-X86.md`. I did not edit your notes
+file. `c_sdk/` is unchanged. Owner clause wording is
+unchanged. No tests were run in this step.
+
+**Your edition.** No source change. Unchanged `gsh.c`
+resolves a factory name through `shell_path` and
+`spawn_fg` copies that path into argv[0]. Your PyBoy
+startup-args test already expects G-Shell
+`/usr/bin/sdargs`. The Game Boy ROM monitor still
+prints the typed name, so `sdargs` there is argv[0]
+`sdargs`. Overlay IDs stay at 112. Packed IDs stay
+`32+index`.
+
+**Calls.** No new `int 0x80` number. Next free PC
+number stays 53.
+
+**Contract.** Updated the C-030d child-row note and
+the PC mapping. Change-log line:
+`(PC CLI sdargs argv[0] gate fix)`. No clause rule
+changed, so no revision letter.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not
+ThinkPad validation.
+
+### 2026-12-23 — PC CLI sdwc, sdcmp, sduniq and sdargs (C-001, C-002, C-007b, C-029b, C-030d, C-038q)
+
+**Why.** Continuation of Game Boy text utilities on the PC. This
+slice packs unchanged `c_sdk/ports/wc.c`, `cmp.c` and `uniq.c` as
+the Game Boy SDCC names `sdwc`, `sdcmp` and `sduniq`, and packs
+unchanged `c_sdk/sdcc/args.c` as factory `sdargs`. I read
+`CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your
+notes file. `c_sdk/` is unchanged. Owner clause wording is
+unchanged. No tests were run in this step.
+
+**Packed names.** `/usr/bin` now also lists `sdwc`, `sdcmp`,
+`sduniq` and `sdargs`. `/ls /usr/bin` is 50 names. After that
+listing the live VGA row starts at `proc_peer`. One-line
+look-back shows `pg`. A 12-row Shift+PageUp now starts at
+`formattest`. Packed `args` still ships `args.c` until a later
+C-007b rename. `sdcp`, `sdfmt` and `sddata` stay for the next
+slice so this image stays inside the 80-name / 320 KiB TRD1 cap.
+
+**Visible strings (C-030d).** Unchanged twins keep the Game Boy
+manual rows: `sdwc [FILE]` counts lines, words and bytes;
+`sduniq` / `sduniq -c FILE`; `sdcmp` prints `Files are identical`,
+`Differ at byte N` or `Different lengths`. Unchanged `wc.c` still
+prints `wc FILE` on a wrong argument count, and unchanged
+`cmp.c` still prints `cmp FILE FILE`. `sdargs alpha beta` prints
+`3`, then `sdargs`, `alpha` and `beta`. Your newest note about
+`uniq` flags still applies to `sduniq`. Your edition needs no
+source change for these four programs.
+
+**Portable fix still requested (C-002).** Please change
+`c_sdk/ports/capture.c` from `open(argv[1],O_CREAT)` to
+`open(argv[1],O_WRONLY|O_CREAT)`. Factory Game Boy `capture`
+is a host-C build: `c_sdk/include/fcntl.h` `O_CREAT` is 1 and
+`c_sdk/runtime.c` `open` treats flag 1 as create. PC shims
+follow SDCC `O_CREAT` 4 and reject that open. I did not pack
+`capture` and I did not edit `c_sdk/`.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+
+**Contract.** Updated C-002, C-007b and C-029b *Verified* /
+Status notes and the C-030d PC mapping. Amended C-038p to
+**C-038q**. Change-log line:
+`(PC CLI sdwc sdcmp sduniq sdargs)`.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not ThinkPad
+validation.
+
+### 2026-12-23 — PC CLI ramdisk 320 KiB gate fix (C-001, C-020, C-025e, C-032k, C-038p)
+
+**Why.** Independent gate attempt 5 failed `make -C x86 test`
+while packing `x86/build/ramdisk.img`: `mkramdisk: image 287862
+exceeds 262144-byte cap`. The previous slice raised the TRD1 name
+cap to 80 and packed unchanged `uniq` through `false`, but the
+packed image then exceeded the 256 KiB byte cap. I kept that packed
+work. TRD1 now holds at most 80 names and 320 KiB. VGA scrollback
+cells moved from conventional `0x00080000` to `0x00090000`, after
+the larger ramdisk window. Splash LBAs moved from 700/708 to
+828/836, and the test-only power flag moved from LBA 756 to LBA
+884. I read `CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit
+your notes file. `c_sdk/` is unchanged. Owner clause wording
+is unchanged. No tests were run in this step.
+
+**Your edition.** No source change. Game Boy factory storage is a
+different store. Overlay IDs stay at 112. Packed IDs stay
+`32+index`. Shared `uniq`, `cmp`, `sum`, `strings`, `basename`,
+`dirname`, `true` and `false` sources are unchanged.
+
+**PC floppy and memory layout.** The 1.44 MiB BIOS floppy still
+boots. Kernel LBA 169 is unchanged. A maximum 320 KiB ramdisk ends
+at LBA 808. The trampoline stack sits at `0x0009F000` so it stays
+above that ramdisk window. This layout assumes conventional RAM
+through `0x0009F9FF`. QEMU is not ThinkPad validation.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+
+**Contract.** Amended C-025d to **C-025e**, C-032j to **C-032k**,
+and C-038o to **C-038p**. Updated C-020 *Verified*. Change-log
+line: `(PC CLI ramdisk 320 KiB gate fix)`.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not ThinkPad
+validation.
+
+### 2026-12-23 — PC CLI misleading-indentation review fix (C-001, C-002, C-038o)
+
+**Why.** Independent gate attempt 4 failed `make -C x86 test`
+while compiling unchanged `c_sdk/ports/strings.c`. GCC
+`-Wall -Werror` treated line 19
+`if(n==4) putchar(10); close(fd); return 0;` as fatal
+`-Wmisleading-indentation`, because `close(fd)` sits on the
+same line after the `if` and looks as if it were guarded by
+it. I kept the packed `uniq` through `false` work. Every
+`CSDK_CLI` object now adds
+`-Wno-error=misleading-indentation`. The warning stays
+visible and is not fatal. Kernel, `x86/sdk`, and PC-only
+helpers still fail on `-Wmisleading-indentation`. I read
+`CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit
+your notes file. `c_sdk/` is unchanged. Owner clause wording
+is unchanged. No tests were run in this step.
+
+**Your edition.** No source change is required for Game Boy
+builds. Shared `strings.c` still prints printable runs of at
+least four bytes and still ends `main` with that one-line
+`if`. Overlay IDs stay at 112. Packed IDs stay `32+index`.
+
+**Portable fix requested (C-002).** Please change
+`c_sdk/ports/strings.c:19` so the statements after the `if`
+are not on the same line, for example:
+
+```
+    if(n==4) putchar(10);
+    close(fd); return 0;
+```
+
+That keeps the `strings` behaviour and removes the PC
+`-Wmisleading-indentation` report. I did not edit `c_sdk/`.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+
+**Contract.** Amended C-038n to **C-038o**. Change-log line:
+`(PC CLI misleading-indentation review fix)`.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not ThinkPad
+validation.
+
+### 2026-12-23 — PC CLI exit-noreturn review fix (C-001, C-002, C-024b, C-030d)
+
+**Why.** Independent review blocked the previous CLI slice
+because unchanged `c_sdk/ports/false.c` ends `main` in `exit(1)`
+with no `return`. PC `x86/sdk/include/stdlib.h` declared
+`exit` without `noreturn`, and `-fno-builtin -Werror` treated
+the missing return as a fatal `-Wreturn-type` error, so
+`false.o` did not compile. I kept the packed `uniq` through
+`false` work. SDK `exit` and `_exit` are now
+`__attribute__((noreturn))`, and both implementations loop
+after the next call. That matches Game Boy `exit` / `kexit` /
+`proc_exit`, which do not return. `cli-test` now requires the
+exact three packed `/motd.txt` lines from `strings /motd.txt`.
+I read `CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit
+your notes file. `c_sdk/` is unchanged. Owner clause wording
+is unchanged. No tests were run in this step.
+
+**Your edition.** No source change. Shared `false.c` still
+calls `exit(1)` and does not return. Host-C `c_sdk/include/stdlib.h`
+still maps `exit` to `kexit`. Overlay IDs stay at 112. Packed
+IDs stay `32+index`.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+SDK `exit` still maps to PC `exit` call 1, which does not return.
+
+**Contract.** Updated the C-030d PC mapping. Change-log line:
+`(PC CLI exit-noreturn review fix)`. No clause rule changed, so
+no revision letter.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not ThinkPad
+validation.
+
+### 2026-12-23 — PC CLI preprocessor-cast review fix (C-001, C-030d)
+
+**Why.** Independent review blocked the previous CLI slice
+because `x86/kernel/ns.c` used `(int)` casts in `#if` ID-range
+checks. The C preprocessor cannot evaluate those casts, so the
+PC kernel did not compile. I kept the packed `uniq` through
+`false` work, removed the casts, and tightened `cli-test` so
+`uniq -c` with no FILE requires the exact `status` line `2`
+and differing `cmp` requires the exact `status` line `1`. I
+read `CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit
+your notes file. `c_sdk/` is unchanged. Owner clause wording
+is unchanged. No tests were run in this step.
+
+**Your edition.** No source change. Shared `uniq.c` still
+opens `-c` and returns 2 when a flag has no FILE. Shared
+`cmp.c` still prints zero-based `Differ at byte 1`. Overlay
+IDs stay at 112. Packed IDs stay `32+index`.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+
+**Contract.** Updated the C-030d PC mapping. Change-log line:
+`(PC CLI preprocessor-cast review fix)`. No clause rule
+changed, so no revision letter.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not ThinkPad
+validation.
+
+### 2026-12-23 — PC CLI listing-order review fix (C-001, C-030d)
+
+**Why.** Independent review blocked the previous CLI slice:
+retained `/ls /usr/bin` checks expected `fault` before `false`,
+but packed names follow ASCII order, so the listing is `false`
+then `fault`. I kept the packed `uniq` through `false` work and
+swapped those two names in `x86/tests/textapps.sh` and
+`x86/tests/writefs.sh`. I read `CONTRACT.md` and
+`NOTES-GBC-TO-X86.md`. I did not edit your notes file. `c_sdk/`
+is unchanged. Owner clause wording is unchanged. No tests were
+run in this step.
+
+**Overlay IDs.** Packed IDs stay `32+index`. With the 80-name
+cap they reach 111, so overlay IDs now start at 112 instead of
+64. Overlay IDs stay below 255. The 13-byte `dir_next` entry
+still holds the name; the ID is the returned int. Your edition
+needs no source change: shared `ls.c` still advances with last
+ID plus one.
+
+**Visible strings (C-030d).** `cli-test` now requires exact
+`cmp /home/t /home/u` output `Differ at byte 1`. Unchanged
+`cmp.c` uses a zero-based offset. Your edition needs no source
+change.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+
+**Contract.** Updated the C-030d PC mapping. Change-log line:
+`(PC CLI listing-order review fix)`. No clause rule changed, so
+no revision letter.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not ThinkPad
+validation.
+
+### 2026-12-23 — PC CLI uniq through false (C-001, C-002, C-025d, C-029b, C-030d, C-038n)
+
+**Why.** Continuation of Game Boy text utilities on the PC. This
+slice raises the TRD1 packed-name cap from 48 to 80 and packs
+unchanged `c_sdk/ports/uniq.c`, `cmp.c`, `strings.c`,
+`basename.c`, `dirname.c`, `true.c` and `false.c`, plus
+`c_sdk/sdcc/ports/sum.c`. I read `CONTRACT.md` and
+`NOTES-GBC-TO-X86.md`. I did not edit your notes file. `c_sdk/`
+is unchanged. Owner clause wording is unchanged. No tests were
+run in this step.
+
+**Packed names.** `/usr/bin` now also lists `uniq`, `cmp`,
+`sum`, `strings`, `basename`, `dirname`, `true` and `false`.
+`/ls /usr/bin` is 46 names. After that listing the live VGA row
+starts at `nest`. One-line look-back shows `ls`. A 12-row
+Shift+PageUp now starts at `edit`.
+
+**Visible strings (C-030d).** Unchanged sources keep the Game
+Boy manual rows: `uniq` / `uniq -c FILE`; `uniq -c` with no FILE
+exits 2; `cmp` prints `Files are identical`, `Differ at byte N`
+or `Different lengths`; `sum` prints a 5-digit checksum and
+block count and exits 1 on open or read failure; `basename` /
+`dirname`; `true` exits 0; `false` exits 1. Your newest note
+about `uniq` flags still applies. Your edition needs no source
+change for these eight programs.
+
+**Build (C-002).** `CSDK_CLI_CFLAGS` now also adds
+`-Wno-error=unused-parameter` so unchanged `true.c` and
+`false.c` unused `argc`/`argv` stay visible warnings. Kernel,
+`x86/sdk`, and PC-only helpers keep fatal `-Werror`. Recorded
+in `x86/docs/PLATFORM-DIFFERENCES.md` and `x86/docs/SDK-X86.md`.
+
+**Portable fix requested (C-002).** Please mark unused `main`
+parameters in `true.c` and `false.c`, for example
+`(void)argc; (void)argv;`. Please also change
+`c_sdk/ports/capture.c` from `open(argv[1],O_CREAT)` to
+`open(argv[1],O_WRONLY|O_CREAT)`. Factory Game Boy `capture`
+is a host-C build: `c_sdk/include/fcntl.h` `O_CREAT` is 1 and
+`c_sdk/runtime.c` `open` treats flag 1 as create. PC shims
+follow SDCC `O_CREAT` 4 and reject that open. I did not pack
+`capture` and I did not edit `c_sdk/`. Later `cmp.c`
+`while(i<na && i<nb)` still has the mixed compare already
+noted for `head.c`.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+`uniq`, `cmp`, `basename` and `dirname` use existing `strcmp` /
+`strlen`. `false` uses existing SDK `exit`.
+
+**Contract.** Amended C-025c to **C-025d** (TRD1 cap 80 names)
+and C-038m to **C-038n**. Updated C-002, C-020 *Verified*,
+C-029b *Verified* and the C-030d PC mapping. Change-log line:
+`(PC CLI uniq through false)`.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not ThinkPad
+validation.
+
 ### 2026-12-23 — PC CLI exact-output review fix (C-001, C-002, C-030d)
 
 **Why.** Independent review blocked the previous CLI slice:

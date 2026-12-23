@@ -113,10 +113,13 @@ change in its notes, and the Game Boy builder makes it portably.
 `c_sdk/ports/` and `c_sdk/sdcc/ports/`. Packed P3i names currently include
 `gsh`, `echo`, `cat`, `chello`, `gbtop`, `ls`, `pwd`, `sort`, `args`,
 `sdhello`, `termdemo`, `formattest`, `edit`, `copy`, `filecopy`, `sh`,
-`grep`, `head`, `tail` and `wc` (`x86/docs/SDK-X86.md`,
-`x86/docs/RAMDISK.md`). Desk, Files, Paint and `guidemo` are not
-packed yet. Remaining portable command-line names are listed in
-`x86/docs/PARITY-NOTES.md`.
+`grep`, `head`, `tail`, `wc`, `uniq`, `cmp`, `sum`, `strings`,
+`basename`, `dirname`, `true`, `false`, `sdwc`, `sdcmp`,
+`sduniq`, `sdargs`, `sdcp`, `sdfmt`, `sddata`,
+`fmtdemo`, `readline`, `sdstream` and `streamdemo`
+(`x86/docs/SDK-X86.md`, `x86/docs/RAMDISK.md`). Desk, Files,
+Paint and `guidemo` are not packed yet. Remaining portable
+command-line names are listed in `x86/docs/PARITY-NOTES.md`.
 
 The six headers the owner named are not the full set the apps include.
 `x86/sdk/include/` currently shims `gbunix.h`, `process.h`,
@@ -242,19 +245,23 @@ Source: `docs/USER-MANUAL.md` §4, `docs/PROGRAM-CATALOG.md`, `docs/GBUI.md`
 (content associations), `x86/docs/NS.md`,
 `c_sdk/build_sdcc_apps.py`. Status: GBC current. PC gap:
 - `args`: on the GBC this is the host-C demo (`docs/PROGRAM-CATALOG.md`),
-  and `c_sdk/sdcc/args.c` ships as `sdargs`. The PC packs
-  `c_sdk/sdcc/args.c` as `args`.
+  and `c_sdk/sdcc/args.c` ships as `sdargs`. The PC now also packs
+  `c_sdk/sdcc/args.c` as `sdargs`, and still packs that same source
+  as `args` until a later C-007b rename.
 - `hello`: on the GBC this is a factory program. On the PC it is the loader
   example `x86/user/hello.c`. SDCC `hello.c` is already packed as `sdhello`.
 - `formattest`: the PC packs `c_sdk/sdcc/formattest.c` under this name.
   GBC `sdfmt` is built from that same file (`c_sdk/build_sdcc_apps.py`:
-  `('sdcc/formattest.c', 'sdfmt', False)`).
+  `('sdcc/formattest.c', 'sdfmt', False)`). The PC now also packs
+  that source as factory `sdfmt`.
 
-PC action in the next implementation step: pack `args.c` as `sdargs`, pack
-`formattest.c` as `sdfmt`, and rename the loader example to a name absent
-from `docs/PROGRAM-CATALOG.md` (for example `ldhello`). Test: every PC
-packed name is either in `docs/PROGRAM-CATALOG.md` with the same source, or
-absent from it and listed as PC-only (C-029).
+PC action: `sdargs` is packed from `args.c`. `sdfmt` is packed
+from `formattest.c`. Still stop packing `args.c` as `args`, stop
+packing `formattest.c` as `formattest` once a later slice can
+drop the PC-only name, and rename the loader example to a name
+absent from `docs/PROGRAM-CATALOG.md` (for example `ldhello`).
+Test: every PC packed name is either in `docs/PROGRAM-CATALOG.md`
+with the same source, or absent from it and listed as PC-only (C-029).
 
 #### C-008d Length limits
 - Launch names, argument text and shell input lines are at most 37 bytes.
@@ -459,7 +466,7 @@ when the writable RAM layer lands (C-035), or record it until then. Test:
 the parity transcripts (C-030d) match string for string; a failing `rm`
 prints only `rm failed`.
 
-#### C-032j Console scrollback, history and pager
+#### C-032k Console scrollback, history and pager
 GBC G-Shell keeps a 32-row circular output buffer and 32 history lines
 (`docs/CONSOLE-SESSION.md`, `docs/USER-MANUAL.md` §2). B+Up/Down scrolls
 output. Select+Up/Down recalls history. `clear` clears output and keeps
@@ -469,8 +476,8 @@ history. Both are volatile across reboot.
   alone still recall history at the prompt (C-012). History holds
   32 nonempty lines. The PC VGA text console keeps at least 400 lines of
   80-column output, which is at least the Game Boy 32-row session buffer.
-  Those 64,000 bytes of cells sit in conventional RAM at `0x00080000`,
-  after the ramdisk window, so kernel BSS and stack stay below
+  Those 64,000 bytes of cells sit in conventional RAM at `0x00090000`,
+  after the 320 KiB ramdisk window, so kernel BSS and stack stay below
   `0x00040000`.
 - Shift+PageUp / Shift+PageDown scroll half a VGA screen and
   Shift+Up / Shift+Down scroll one line. Those keys are PC extras (C-012)
@@ -509,7 +516,7 @@ history. Both are volatile across reboot.
 Source: `docs/CONSOLE-SESSION.md`, `docs/USER-MANUAL.md` §2, C-012.
 Status: GBC current. PC current for 32-line prompt history, G-Shell
 scroll chords, 400-line VGA scrollback, conventional placement of
-that ring at `0x00080000`, and PC-only `pg`.
+that ring at `0x00090000`, and PC-only `pg`.
 Test: GBC: after 33 output lines, scrolling
 back reaches line 2 and not line 1; after `clear`, history still
 recalls the last command. PC: `x86/tests/power.sh` case `gsh-history`
@@ -733,7 +740,7 @@ install folder at `C:\TanuX` (*Owner*). Applications see the same file
 semantics on both editions.
 
 *Verified:* Today the PC has a read-only boot ramdisk (TRD1, at most
-48 names and 256 KiB) with a synthesized directory view and a RAM
+80 names and 320 KiB) with a synthesized directory view and a RAM
 overlay for writes (`x86/docs/RAMDISK.md`, `NS.md`, `OVERLAY.md`).
 Floppy write-back does not exist yet. GBUFS semantics carry over to
 the PC: the factory layer, a writable overlay, `restore` and recovery.
@@ -924,7 +931,7 @@ are PC-only `sys_reboot` and `sys_poweroff` (C-023, C-026b). Call 52
 is shared `proc_signal` (C-018). Test: each shared call has a row in
 both ABI documents and a test on each edition that has it.
 
-#### C-025c Memory and size budgets
+#### C-025e Memory and size budgets
 - **The GBC budget binds shared source.** A GBX5 app's code, initialized
   data and BSS must fit the 4,096-byte arena at D000. Measure this from the
   linked area table, not from the GBX length.
@@ -933,7 +940,7 @@ both ABI documents and a test on each edition that has it.
 - The GBC stack is a shared 256-byte reservation. Shared apps keep large
   buffers static, not on the stack.
 - PC limits: payload plus BSS at most 64 KiB, a 16 KiB user stack, 8
-  descriptors, 4 process slots, a ramdisk of at most 48 names and 256 KiB,
+  descriptors, 4 process slots, a ramdisk of at most 80 names and 320 KiB,
   an 80 KiB kernel window and a 1.44 MB floppy.
 - A PC request for an app source change (C-002) states the change. The GBC
   builder measures its byte cost before accepting it. The PC's larger
@@ -944,9 +951,10 @@ both ABI documents and a test on each edition that has it.
 Source: `docs/GBUI.md`, `docs/DESKTOP-ROUNDTRIP.md`, `docs/MEMORY.md`,
 `docs/GBX6-SEGMENTED-DEVELOPMENT.md`, `docs/ABI.md`,
 `x86/docs/ABI-X86.md`, `x86/docs/RAMDISK.md`,
-`x86/docs/BOOT.md`. Status: current on both editions. Test:
+`x86/docs/BOOT.md`. Status: current on both editions. PC TRD1
+holds at most 80 names and 320 KiB. Test:
 the GBC build fails any GBX5 app whose linked code + data + BSS exceeds
-4,096 bytes.
+4,096 bytes. The PC packer rejects a ramdisk image larger than 320 KiB.
 
 ### Power, versions, documentation, tests
 
@@ -1180,8 +1188,12 @@ Status: GBC current. Since the GBC manual step (2026-12-22) §11 lists every
 G-Shell built-in, every factory program in `docs/PROGRAM-CATALOG.md` (64)
 and the ROM monitor and native recovery commands, describing only what the
 current build does. PC current: `x86/docs/USER-MANUAL.md` and the packed `/MANUAL.TXT`
-list packed `grep`, `head`, `tail` and `wc`. Test: review rule 5; every packed
-program appears in its edition's catalog or program list.
+list packed `grep`, `head`, `tail`, `wc`, `uniq`, `cmp`, `sum`,
+`strings`, `basename`, `dirname`, `true`, `false`, `sdwc`,
+`sduniq`, `sdcmp`, `sdargs`, `sdcp`, `sddata`, `sdfmt`,
+`fmtdemo`, `sdstream`, `streamdemo` and `readline`.
+Test: review rule 5; every packed program appears in its
+edition's catalog or program list.
 
 #### C-030d Tests and test parity
 - Every behaviour in this contract that an edition implements has a focused
@@ -1209,8 +1221,12 @@ program appears in its edition's catalog or program list.
   | 40 typed characters at the prompt | first 37 shown and submitted (C-008d) |
 
   `echo a b c` is a G-Shell built-in (`gsh.c:100`), so it does not test a
-  child launch. The child row uses `sdargs` (`c_sdk/sdcc/args.c`). The
-  argv[0] spelling is not compared until both editions document it.
+  child launch. The child row uses `sdargs` (`c_sdk/sdcc/args.c`).
+  Unchanged G-Shell `shell_path` resolves a factory name, so G-Shell
+  argv[0] is the resolved path. Both editions now document that
+  spelling: G-Shell `sdargs alpha beta` prints argv[0]
+  `/usr/bin/sdargs`. The Game Boy ROM monitor still prints the typed
+  name, so `sdargs` there is argv[0] `sdargs`.
 
 - Emulator results are not hardware validation: QEMU is not ThinkPad
   validation, and PyBoy is not a physical GBC.
@@ -1226,13 +1242,17 @@ run):
 | `pwd` at start | `dirs-test` | `/` (C-009 gap) |
 | Unknown command, then `status` | `gsh-test` (first half only) | `Command not found`; `status` not mapped |
 | `cd /nope` | `dirs-test` | CWD unchanged; confirm `cd failed` in the next PC test step |
-| `sdargs alpha beta` | none; `sdkapps-test` runs `run echo a b c` from the kernel shell | packed as `args` until C-007b converges |
+| `sdargs alpha beta` | `cli-test` | exact `3`, then `/usr/bin/sdargs`, `alpha`, `beta`. Packed `args` still ships the same source |
 | `cat` missing file | `dirs-test` (`cat motd.txt` from `/home`) | `open failed` |
 | `exit` | `gsh-test` | `G-Shell closed.` then kernel-shell fallback |
 | `kill` then `wait` | `jobs-test` | G-Shell `kill PID` then `wait` gives 137 |
 | Editor statuses | none | editor is not packed |
 | 40 typed characters | none | drops past 37; echo not documented |
 | CLI script `echo` `>` then `grep`/`head`/`tail`/`wc` | `cli-test` | script creates `/home/t`; exact `sh /home/go` output is `alpha one`, `alpha one`, `beta two`, `2 4 19` |
+| CLI `uniq` / `cmp` / `sum` / `strings` / `basename` / `dirname` / `true` / `false` | `cli-test` | `uniq /home/u` is `aa` then `bb`; `uniq -c /home/u` is `2 aa` then `1 bb`; `uniq -c` status line is `2`; identical `cmp` prints `Files are identical`; differing `cmp /home/t /home/u` prints `Differ at byte 1` and status line is `1`; `strings /motd.txt` reprints the three packed motd lines; `basename /motd.txt` is `motd.txt`; `dirname /home/t` is `/home`; `true` status 0; `false` status 1 |
+| CLI `sdwc` / `sduniq` / `sdcmp` | `cli-test` | `sdwc /home/t` is `2 4 19`; `sduniq /home/u` is `aa` then `bb`; `sduniq -c /home/u` is `2 aa` then `1 bb`; identical `sdcmp` prints `Files are identical`; differing `sdcmp /home/t /home/u` prints `Differ at byte 1` and status line is `1` |
+| CLI `sdcp` / `sdfmt` / `sddata` | `cli-test` | `sdcp` usage is `sdcp SRC DST` and status `2`; `sdcp /motd.txt /home/cp` prints `Copied.` and status `0`; a second copy prints `Destination exists` and status `2`; `sdcp /home/cp /home/cp` prints `Same path` and status `2`; `sdfmt` prints `C -32768 65535 BEEF % !` and status `0`; `sddata` prints `Z` and status `0` |
+| CLI `fmtdemo` / `sdstream` / `streamdemo` / `readline` | `cli-test` | `fmtdemo` prints `Value:-3276` then `65535 beef BEEF % !` and status `0`; `sdstream` prints `SDCC stream OK` and status `0` after `cd /home`; `streamdemo` prints `FILE I/O OK` and status `0`; `readline` prints `Enter text:` then `You typed: hello` after a typed line; Ctrl+D prints `EOF` and status `0`. Retained `/ls /usr/bin` lists `readline` before `reboot` |
 
 GBC mapping (from reading the test sources, not a measured run):
 
@@ -1258,11 +1278,12 @@ of it is recorded yet: the step that added it could not run tests. Until a
 run is recorded these rows are "test added", not PASS.
 
 PC actions in the next PC test step: add the C-030d rows that have no
-test yet, including `sdargs alpha beta` after the C-007b rename, `status`
-after an unknown command, G-Shell `kill` then `wait` once a packed
-`gsh.c` has that built-in, editor statuses once `edit` is packed, and
-the 40-character readline case with the dropped key unechoed. The
-focused SIGKILL 137 check is already `make -C x86 jobs-test`.
+test yet, including `status` after an unknown command, G-Shell
+`kill` then `wait` once a packed `gsh.c` has that built-in, editor
+statuses once `edit` is packed, and the 40-character readline case
+with the dropped key unechoed. `cli-test` now covers
+`sdargs alpha beta`. The focused SIGKILL 137 check is already
+`make -C x86 jobs-test`.
 
 Source: `docs/TESTING.md`, `tests/test_gsh.py`, `tests/test_gsh_pyboy.py`,
 `tests/test_gsh_signals_pyboy.py`, `tests/test_editor.py`,
@@ -1274,14 +1295,19 @@ the gaps are listed above.
 
 ### Divergence register
 
-#### C-038m Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
+#### C-038s Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
 Each PC entry must converge or be recorded with its reason (C-001). Remove
 an entry when it converges or is recorded.
 
 Converge (PC action):
 - Default CWD is `/` (C-009b). Converge to `/home`.
-- Name collisions on `args`, `hello` and `formattest` (C-007b). Pack
-  `sdargs`, `sdfmt` and a PC-only loader-example name.
+- Name collisions on `args`, `hello` and `formattest` (C-007b).
+  `sdargs` is packed from `c_sdk/sdcc/args.c`. Packed `args` still
+  ships that same source. `sdfmt` is packed from
+  `c_sdk/sdcc/formattest.c`. Packed `formattest` still ships that
+  same source. Still pack a PC-only loader-example name, stop
+  packing `args.c` as `args`, and stop packing `formattest.c` as
+  `formattest` once a later slice can drop the PC-only name.
 - Each G-Shell command still shows twice on the PC (C-011).
 - Table-full spawn returns `-1` (C-004b, C-016c).
 - Children start with console descriptors 0–2 (C-017e).
@@ -1306,19 +1332,19 @@ Record (PC-only by design):
   the test-only QEMU methods flag is set, then the safe-to-turn-off
   halt. The Game Boy has no software power-off.
 - VGA text keeps 400 lines; Shift+PageUp/PageDown and Shift+Up/Down
-  scroll that buffer (C-012, C-032j). The 64,000-byte ring lives at
-  conventional `0x00080000` so the kernel stays below the ramdisk.
+  scroll that buffer (C-012, C-032k). The 64,000-byte ring lives at
+  conventional `0x00090000` so the kernel stays below the ramdisk.
 - At a PC text prompt, Backspace deletes on release or the first
-  auto-repeat. GBC B deletes immediately (C-032j). Esc at that
+  auto-repeat. GBC B deletes immediately (C-032k). Esc at that
   prompt is B and does not submit and does not delete. Owner
   C-012 makes Backspace the text-entry delete key.
 - Holding Esc or Backspace and tapping Ctrl is B+Start, matching
   the Game Boy chord (C-013c).
 - The VGA hardware cursor is hidden while looking back and while a
-  GBC-cell app owns the screen (C-032j).
+  GBC-cell app owns the screen (C-032k).
 - While looking back, `SCROLL` overwrites columns 74–79 of the last
-  VGA row (C-032j).
-- PC-only pager `pg` (C-032j). `more` and `less` stay reserved.
+  VGA row (C-032k).
+- PC-only pager `pg` (C-032k). `more` and `less` stay reserved.
   VGA width is hard-coded at 80 until a console-width call exists.
 - PC-only `jobloop` is the looping child and a one-argument SIGKILL
   helper. Packed `gsh.c` now has `kill`. `jobloop` still fills the
@@ -1327,9 +1353,23 @@ Record (PC-only by design):
   unchanged `gsh.c` `while(c=*s++)` stays a visible warning (C-002).
 - Copied `filecopy.o` and every `CSDK_CLI` object add
   `-Wno-error=sign-compare` so mixed `int`/`unsigned` compares in
-  unchanged `filecopy.c`, `head.c`, `tail.c` and `wc.c` stay
-  visible warnings (C-002). Kernel, `x86/sdk`, and PC-only
-  helpers still fail on those compares.
+  unchanged `filecopy.c`, `head.c`, `tail.c`, `wc.c` and `cmp.c`
+  stay visible warnings (C-002). Every `CSDK_CLI` object also
+  adds `-Wno-error=unused-parameter` so unused `argc`/`argv` in
+  unchanged `true.c` and `false.c` stay visible warnings, and
+  `-Wno-error=misleading-indentation` so unchanged `strings.c:19`
+  `if(n==4) putchar(10); close(fd); return 0;` stays a visible
+  warning. Kernel, `x86/sdk`, and PC-only helpers still fail on
+  those compares, unused parameters, and misleading indentation.
+- TRD1 packed-name cap is 80 and the packed-byte cap is 320 KiB
+  (C-025e). Game Boy factory storage is a different store. The
+  48-name and 256 KiB caps could not hold the remaining portable
+  factory command-line programs plus PC-only probes. This slice
+  packs `fmtdemo`, `readline`, `sdstream` and `streamdemo`
+  inside that cap. User links add `--gc-sections` so unused SDK
+  FILE functions stay out of programs that do not call them.
+- PC FILE stdio keeps five slots for fds 3–7. SDCC `stream.c`
+  keeps four slots for fds 3–6. FILE layout is not an ABI.
 - G-Shell `kill 1` prints `No such job`. PID 1 is the kernel session
   and is not a held user identity (C-017e, C-018).
 - Sibling job kill currently skips the GBC terminal-owner check.
@@ -1781,3 +1821,83 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   cannot ignore `-N`. Updated the C-030d PC mapping row. Owner
   clause wording unchanged. No new clause id. Change-log line:
   `(PC CLI exact-output review fix)`.
+- 2026-12-23 (PC CLI uniq through false): raised the TRD1 packed
+  name cap from 48 to 80 and packed unchanged `uniq`, `cmp`,
+  `sum`, `strings`, `basename`, `dirname`, `true` and `false`.
+  Amended C-025c to **C-025d** and C-038m to **C-038n**. Updated
+  C-002, C-020 *Verified*, C-029b *Verified* and the C-030d PC
+  mapping. Owner clause wording unchanged. Change-log line:
+  `(PC CLI uniq through false)`.
+- 2026-12-23 (PC CLI listing-order review fix): retained
+  `/ls /usr/bin` checks now list `false` before `fault`, matching
+  packed ASCII order. Overlay IDs start at 112 so packed IDs
+  through the 80-name cap no longer overlap overlay slots.
+  `cli-test` requires exact `Differ at byte 1`. Updated the
+  C-030d PC mapping. Owner clause wording unchanged. No new
+  clause id. Change-log line: `(PC CLI listing-order review fix)`.
+- 2026-12-23 (PC CLI preprocessor-cast review fix): removed the
+  `(int)` casts from the `ns.c` `#if` ID-range checks so the
+  preprocessor can evaluate them. `cli-test` now requires exact
+  `status` lines `2` after `uniq -c` and `1` after differing
+  `cmp`. Updated the C-030d PC mapping. Owner clause wording
+  unchanged. No new clause id. Change-log line:
+  `(PC CLI preprocessor-cast review fix)`.
+- 2026-12-23 (PC CLI exit-noreturn review fix): SDK `exit` and
+  `_exit` are declared `noreturn` so unchanged `false.c` can
+  compile. `cli-test` now requires the exact `strings /motd.txt`
+  motd lines. Updated the C-030d PC mapping. Owner clause wording
+  unchanged. No new clause id. Change-log line:
+  `(PC CLI exit-noreturn review fix)`.
+- 2026-12-23 (PC CLI misleading-indentation review fix): every
+  `CSDK_CLI` object adds `-Wno-error=misleading-indentation` so
+  unchanged `strings.c:19` compiles while that warning stays
+  visible. Amended C-038n to **C-038o**. Owner clause wording
+  unchanged. Change-log line:
+  `(PC CLI misleading-indentation review fix)`.
+- 2026-12-23 (PC CLI ramdisk 320 KiB gate fix): raised the TRD1
+  packed-byte cap from 256 KiB to 320 KiB so the packed `uniq`
+  through `false` image fits. Moved VGA scrollback to conventional
+  `0x00090000`, the splash to LBA 828, and the test-only power flag
+  to LBA 884. Amended C-025d to **C-025e**, C-032j to **C-032k**,
+  and C-038o to **C-038p**. Updated C-020 *Verified*. Owner clause
+  wording unchanged. Change-log line:
+  `(PC CLI ramdisk 320 KiB gate fix)`.
+- 2026-12-23 (PC CLI sdwc sdcmp sduniq sdargs): packed unchanged
+  `c_sdk/ports/wc.c`, `cmp.c` and `uniq.c` as the Game Boy SDCC
+  names `sdwc`, `sdcmp` and `sduniq`, and packed unchanged
+  `c_sdk/sdcc/args.c` as factory `sdargs`. Updated C-002, C-007b
+  and C-029b *Verified* / Status notes and the C-030d PC mapping.
+  Amended C-038p to **C-038q** for the remaining `args` collision.
+  Owner clause wording unchanged. Change-log line:
+  `(PC CLI sdwc sdcmp sduniq sdargs)`.
+- 2026-12-23 (PC CLI sdargs argv[0] gate fix): independent gate
+  attempt 1 failed `cli-test` because G-Shell `sdargs alpha beta`
+  printed argv[0] `/usr/bin/sdargs`. Unchanged `gsh.c` resolves
+  that factory name through `shell_path`. The focused check and
+  the C-030d PC mapping now require that Game Boy G-Shell
+  spelling. Owner clause wording unchanged. No new clause id:
+  C-030d already compares argv[0]. Change-log line:
+  `(PC CLI sdargs argv[0] gate fix)`.
+- 2026-12-23 (PC CLI sdcp sdfmt sddata): packed unchanged
+  `c_sdk/sdcc/copy.c` as factory `sdcp`, unchanged
+  `c_sdk/sdcc/formattest.c` as factory `sdfmt`, and unchanged
+  `c_sdk/sdcc/initialized.c` as factory `sddata`. Updated C-002,
+  C-007b and C-029b *Verified* / Status notes and the C-030d PC
+  mapping. Amended C-038q to **C-038r** for the remaining
+  `formattest` collision. Owner clause wording unchanged.
+  Change-log line: `(PC CLI sdcp sdfmt sddata)`.
+- 2026-12-23 (PC CLI FILE stdio demos): added PC FILE stdio
+  matching `c_sdk/sdcc/lib/stream.c` and packed unchanged
+  `fmtdemo`, `readline`, `sdstream` and `streamdemo`. Left
+  `cfile` and `cblock` unpacked because unchanged sources call
+  host-C `open(...,O_CREAT)`. Updated C-002 and C-029b
+  *Verified* / Status notes and the C-030d PC mapping. Amended
+  C-038r to **C-038s**. Owner clause wording unchanged.
+  Change-log line: `(PC CLI FILE stdio demos)`.
+- 2026-12-23 (PC CLI FILE stdio listing-order review fix):
+  restored `_bss_end = .;` in `x86/user/user.ld` and listed
+  `readline` before `reboot` in retained `/ls /usr/bin` checks.
+  Updated the C-030d PC mapping. Owner clause wording
+  unchanged. No new clause id: C-030d already requires packed
+  listings to match the image. Change-log line:
+  `(PC CLI FILE stdio listing-order review fix)`.

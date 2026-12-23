@@ -20,7 +20,7 @@ Compile small TanuX C applications for the PC build without editing
 - a `gbunix.h`-compatible header and library for the `gb_*` calls used
   by simple apps
 - a freestanding libc subset: `string.h`, `stdio` `printf`/`puts`/
-  `putchar`, and `unistd` basics
+  `putchar` and FILE streams, and `unistd` basics
 
 Packed programs are architecture-tagged i386 GBX images loaded by
 kernel-shell `run`.
@@ -33,7 +33,7 @@ kernel-shell `run`.
 | `x86/sdk/lib/syscall.c` | `int 0x80` stubs |
 | `x86/sdk/lib/gbunix.c` | `gb_puts`, `gb_putc`, `gb_getchar`, `gb_startup_arg`, raw file calls |
 | `x86/sdk/lib/string.c` | `strlen`, `strcpy`, `strcmp`, `memcpy`, `memset`, `memcmp`, `memmove` |
-| `x86/sdk/lib/stdio.c` | `putchar`, `getchar`, `print`, `puts`, `printf` |
+| `x86/sdk/lib/stdio.c` | `putchar`, `getchar`, `print`, `puts`, `printf`, FILE `fopen`/`fread`/`fwrite`/`fgetc`/`fputc`/`fgets`/`fputs`/`fclose`/`feof`/`ferror`/`clearerr`/`fflush`, `stdin` |
 | `x86/sdk/lib/unistd.c` | `open`, `close`, `read`, `write`, `_exit` |
 | `x86/sdk/lib/stdlib.c` | `atoi`, `exit` |
 | `x86/sdk/lib/ctype.c` | `isspace`, `isdigit`, `isalpha` |
@@ -175,7 +175,7 @@ rule. Packed names:
 | `ls` | `c_sdk/sdcc/ls.c` | `gb_raw_resolve` plus `dir_next`; packed names keep packed IDs after copy-up |
 | `pwd` | `c_sdk/sdcc/pwd.c` | Parent walk through `dir_next(-1, …)` |
 | `sort` | `c_sdk/sdcc/sort.c` | File argument; stdin remains line-buffered |
-| `args` | `c_sdk/sdcc/args.c` | Uses crt0 `argc`/`argv` |
+| `args` | `c_sdk/sdcc/args.c` | Uses crt0 `argc`/`argv`; factory Game Boy name is `sdargs` |
 | `sdhello` | `c_sdk/sdcc/hello.c` | Packed as `sdhello` because `hello` remains the P3c loader example |
 | `termdemo` | `c_sdk/sdcc/termdemo.c` | Uses the `curses.h` shim |
 | `formattest` | `c_sdk/sdcc/formattest.c` | Needs `snprintf` and `%X` |
@@ -261,6 +261,25 @@ do not include that header. See [POWER.md](POWER.md) and
 | `head` | `c_sdk/ports/head.c` | First N lines; needs `atoi` |
 | `tail` | `c_sdk/ports/tail.c` | Last N lines; FILE required; uses `seek` |
 | `wc` | `c_sdk/ports/wc.c` | Line, word and byte count; needs `isspace` |
+| `uniq` | `c_sdk/ports/uniq.c` | Adjacent duplicate lines; `-c`/`-d`/`-u` require FILE |
+| `cmp` | `c_sdk/ports/cmp.c` | Byte compare; prints `Files are identical` or a difference line |
+| `sum` | `c_sdk/sdcc/ports/sum.c` | Rotating checksum; writes `sum:` errors to fd 2 |
+| `strings` | `c_sdk/ports/strings.c` | Printable runs of at least four bytes |
+| `basename` | `c_sdk/ports/basename.c` | Last path component; optional suffix |
+| `dirname` | `c_sdk/ports/dirname.c` | Directory part; `.` if none |
+| `true` | `c_sdk/ports/true.c` | Returns 0; unused `argc`/`argv` |
+| `false` | `c_sdk/ports/false.c` | Calls `exit(1)`; unused `argc`/`argv` |
+| `sdwc` | `c_sdk/ports/wc.c` | Game Boy SDCC twin of `wc`; usage text is still `wc FILE` |
+| `sdcmp` | `c_sdk/ports/cmp.c` | Game Boy SDCC twin of `cmp`; usage text is still `cmp FILE FILE` |
+| `sduniq` | `c_sdk/ports/uniq.c` | Game Boy SDCC twin of `uniq`; `-c`/`-d`/`-u` require FILE |
+| `sdargs` | `c_sdk/sdcc/args.c` | Prints argc, then each argument; factory Game Boy name |
+| `sdcp` | `c_sdk/sdcc/copy.c` | Game Boy factory name of the same source as packed `copy`; refuses an existing DST |
+| `sdfmt` | `c_sdk/sdcc/formattest.c` | Game Boy factory name of the same source as packed `formattest`; needs `snprintf` and `%X` |
+| `sddata` | `c_sdk/sdcc/initialized.c` | Prints initialized `'Z'` and returns BSS `zero` |
+| `fmtdemo` | `c_sdk/examples/fmtdemo.c` | Host-C format demo; needs `snprintf` and `%x` |
+| `readline` | `c_sdk/examples/readline.c` | Host-C line input; needs `fgets` and `stdin` |
+| `sdstream` | `c_sdk/sdcc/streamtest.c` | SDCC FILE streams; prints `SDCC stream OK` |
+| `streamdemo` | `c_sdk/examples/streamdemo.c` | Host-C FILE streams; prints `FILE I/O OK` |
 
 Copied `c_sdk` application objects compile with the same
 `-Wall -Wextra -Werror` set as the SDK, plus
@@ -269,19 +288,30 @@ stays a visible warning. Unchanged `gsh.c` `parse_pid` uses
 `while(c=*s++)`. Unchanged `filecopy.c` compares `int n` from
 `gb_raw_read` with `unsigned int` `65520u-total`. SDCC accepts
 that compare; PC GCC reports `-Wsign-compare`. Unchanged
-`head.c`, `tail.c` and `wc.c` compare `unsigned int` loop
+`head.c`, `tail.c`, `wc.c` and `cmp.c` compare `unsigned int` loop
 indexes with `int` read counts and `write` results the same
-way. `filecopy.o` and every `CSDK_CLI` object add
-`-Wno-error=sign-compare`, so those warnings stay visible
-without failing the objects. Kernel, `x86/sdk`, and PC-only
-helpers such as `ovfill` keep fatal `-Werror`, including
-`-Wparentheses`. `c_sdk/` is not edited. A portable Game Boy fix
+way. Unchanged `true.c` and `false.c` leave `argc` and `argv`
+unused. Unchanged `strings.c` ends `main` with
+`if(n==4) putchar(10); close(fd); return 0;`. PC GCC reports
+`-Wmisleading-indentation` because `close(fd)` sits on the
+same line after the unguarded-looking `if`. `filecopy.o` and
+every `CSDK_CLI` object add `-Wno-error=sign-compare`; every
+`CSDK_CLI` object also adds `-Wno-error=unused-parameter` and
+`-Wno-error=misleading-indentation`, so those warnings stay
+visible without failing the objects. Kernel, `x86/sdk`, and
+PC-only helpers such as `ovfill` keep fatal `-Werror`, including
+`-Wparentheses` and `-Wmisleading-indentation`. `c_sdk/` is not
+edited. A portable Game Boy fix
 for `filecopy.c` would cast the bound: `n>(int)(65520u-total)` or
 `(unsigned int)n>65520u-total` after the `n>0` check. A portable
 fix for `gsh.c` would write `while((c=*s++))`. A portable fix
 for `head.c` would write `i<(unsigned int)got` and
-`write(1,buf,i)!=(int)i`; `tail.c` and `wc.c` need the same
-casts on their `int`/`unsigned` compares.
+`write(1,buf,i)!=(int)i`; `tail.c`, `wc.c` and `cmp.c` need the
+same casts on their `int`/`unsigned` compares. A portable fix
+for `true.c` and `false.c` would mark the unused parameters, for
+example `(void)argc; (void)argv;`. A portable fix for
+`strings.c:19` would put `close(fd); return 0;` on the next
+line after `if(n==4) putchar(10);`.
 
 `open` follows the GBC writable-open path: `canwrite`, then
 `gb_raw_openwrite`. `openwrite` creates a missing file. `O_APPEND`
@@ -332,26 +362,64 @@ added for the merged `kill` built-in.
 `make -C x86 test` also includes `x86/tests/scrollback.sh`, which
 fills the VGA screen, walks Shift+PageUp until the boot greeting is
 visible, requires a 12-row Shift+PageUp to show the earlier
-`/ls /usr/bin` name `badhdr`, returns to the live bottom on
+`/ls /usr/bin` name `gsh`, returns to the live bottom on
 Shift+PageDown and on a typed key, requires Backspace to erase that
 key, recalls history with Up and with Tab+Up, checks Esc+Up and
-Backspace+Up look back one line to the earlier `gsh` name, and
+Backspace+Up look back one line to the earlier `ls` name, and
 checks that gbtop still draws.
 `make -C x86 test` also includes `x86/tests/cli.sh`, which saves a
 script with the unchanged editor, runs `sh /home/go`, and requires
 `echo` with `>` to create `/home/t`, then the exact `sh /home/go`
 output `alpha one`, `alpha one`, `beta two`, `2 4 19`. That
 exact check is what proves `head -1` and `tail -1` honour `-N`
-through SDK `atoi`. Portable command-line sources pack from the
+through SDK `atoi`. The same test then creates `/home/u`, requires
+exact `uniq` / `uniq -c` output, `uniq -c` status 2, exact
+`Files are identical` and `Differ at byte 1` from `cmp`, exact
+`sum /home/t`, exact `strings /motd.txt` motd lines,
+`basename /motd.txt`, `dirname /home/t`, and `true` / `false`
+statuses 0 / 1. The same test then requires exact
+`sdwc /home/t` counts `2 4 19`, exact `sduniq` / `sduniq -c`
+lines, exact `sdcmp` identical and differing results, and
+exact `sdargs alpha beta` output `3`, `/usr/bin/sdargs`,
+`alpha`, `beta`. Unchanged G-Shell `shell_path` resolves
+the factory name, so argv[0] is that path, matching Game
+Boy G-Shell. The same test then requires `sdcp` usage
+`sdcp SRC DST`, exact `Copied.` for `sdcp /motd.txt /home/cp`,
+`Destination exists` on a second copy, `Same path` for
+`sdcp /home/cp /home/cp`, exact `sdfmt` output
+`C -32768 65535 BEEF % !`, and exact `sddata` output `Z`
+with status 0. The same test then requires exact `fmtdemo`
+output `Value:-3276` then `65535 beef BEEF % !`, exact
+`sdstream` output `SDCC stream OK` after `cd /home`, exact
+`streamdemo` output `FILE I/O OK`, `readline` `You typed: hello`
+after a typed line, and `readline` `EOF` after Ctrl+D.
+Portable command-line sources pack from the
 generic `CSDK_CLI` Makefile list and compile with
-`CSDK_CLI_CFLAGS`, which adds `-Wno-error=sign-compare`. See
+`CSDK_CLI_CFLAGS`, which adds `-Wno-error=sign-compare`,
+`-Wno-error=unused-parameter` and
+`-Wno-error=misleading-indentation`. See
 [PARITY-NOTES.md](PARITY-NOTES.md).
 
 `atoi` follows `c_sdk/runtime.c`: no leading-space skip, stop at
-the first non-digit, `unsigned int` result. `exit` calls `_exit`.
+the first non-digit, `unsigned int` result. `exit` and `_exit`
+are declared `__attribute__((noreturn))` in `stdlib.h` and
+`unistd.h`. Both implementations call the next layer, then loop
+forever, so a `main` that ends in `exit` and has no `return` is
+valid. That matches Game Boy `exit` (`kexit` / `proc_exit`),
+which does not return. `exit` calls `_exit`.
 `isspace` matches `c_sdk/sdcc/lib/isspace.c` (space or bytes 9–13).
-`malloc` and `FILE` stdio (`fopen`, `fgets`, …) are not provided
-yet. No new `int 0x80` number. Next free PC number stays 53.
+`strcmp` and `strlen` were already in the string shim. FILE
+stdio follows `c_sdk/sdcc/lib/stream.c`: `fopen` modes `r`/`w`/`a`
+with optional `b` and `+`, `fread`/`fwrite`/`fgetc`/`fputs`/
+`fgets`/`fclose`/`feof`/`ferror`/`clearerr`/`fflush`, and
+`stdin`. PC `open` allocates fds 3–7, so the shim keeps five
+FILE slots. Host-C `FILE` is an opaque token; unchanged
+`streamdemo.c` and `readline.c` treat `FILE` as a pointer.
+User links add `--gc-sections` so unused SDK functions stay
+out of programs that do not call them. The 320 KiB ramdisk
+window ends where VGA scrollback starts at `0x00090000`.
+`malloc` is not provided yet. No new `int 0x80` number. Next
+free PC number stays 53.
 History counts use the G-Shell reprint line `\n> command\n`, so the
 readline echo cannot fake a recall.
 
@@ -360,11 +428,12 @@ readline echo cannot fake a recall.
 - Four-slot process table with PIT round-robin, `yield`, and `sleep`.
   Table-full spawn maps to `-1`. P3f launches G-Shell on this table.
   x87 floating-point state is not saved across a process switch.
-- At most 48 packed names; P3h paths follow the synthesized namespace
+- At most 80 packed names; P3h paths follow the synthesized namespace
   and live CWD. Overlay files live in RAM and vanish on reboot
 - Overlay bounds are 128 entries and 1 MiB of file data
 - `printf` supports `%`, `%c`, `%s`, `%d`, `%u`, `%x`, and `%X`
 - No `malloc`, no full hosted libc, no pipes, no full GBUI canvas
+- FILE stdio is the SDCC stream subset, not a hosted libc
 - Argument text reconstructed for `shell_args` is capped at 37 bytes
 - Public text stdin remains the kernel line-buffered keyboard path
 - Tile apps use the 20×18 map on VGA; QEMU is not ThinkPad validation

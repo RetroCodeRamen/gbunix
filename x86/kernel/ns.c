@@ -535,6 +535,13 @@ int ns_list(const char *canon, ns_list_fn fn, void *ctx)
 #define NS_ID_ROOT       255
 #define NS_ID_FILE0      32
 
+#if NS_ID_FILE0 + RAMDISK_MAX_FILES > OV_ID_BASE
+#error "packed ramdisk IDs overlap overlay IDs"
+#endif
+#if OV_ID_BASE + OV_MAX_ENTRIES >= NS_ID_ROOT
+#error "overlay IDs collide with NS_ID_ROOT"
+#endif
+
 static int dir_id_of_packed(const char *canon)
 {
     if (names_eq(canon, "/"))

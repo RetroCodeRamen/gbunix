@@ -211,7 +211,7 @@ int paging_init(void)
                            RAMDISK_LOAD_PHYS + RAMDISK_MAX_BYTES) != 0)
         return -1;
 
-    /* 400-line VGA scrollback sits after the ramdisk window. Not PMM-owned. */
+    /* 400-line VGA scrollback sits after the 320 KiB ramdisk window. Not PMM-owned. */
     if (map_identity_range(VGA_SB_PHYS, VGA_SB_PHYS + VGA_SB_BYTES) != 0)
         return -1;
 

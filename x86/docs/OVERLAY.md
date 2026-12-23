@@ -103,17 +103,19 @@ the orphaned slot and writes the whiteout into a free entry.
 ## Namespace
 
 The P3h synthesized directories remain. Overlay children appear in
-`ls`, `resolve`, and `dir_next`. Overlay file IDs start at 64.
-After copy-up, `resolve` of that packed path returns the overlay ID.
+`ls`, `resolve`, and `dir_next`. Overlay file IDs start at 112, after
+packed IDs `32+index` through the 80-name ramdisk cap. After copy-up,
+`resolve` of that packed path returns the overlay ID.
 
 `dir_next` keeps the packed ID `32+index` for a packed name even
 after that file is copied up, because the unchanged `ls.c` and
 `file_picker.c` loops start the next call at the last ID plus one.
 Overlay listing then omits those packed paths so each name appears
-once. Overlay-only children still use IDs from 64. Overlay names stay
-at most 11 characters so that 13-byte `dir_next` buffer can hold the
-name, or the name plus `/`. Packed TRD1 names may still be 15
-characters; every current packed name fits in 11.
+once. Overlay-only children still use IDs from 112. Overlay IDs stay
+below 255. The 13-byte `dir_next` buffer holds the name; the ID is
+the returned int. Overlay names stay at most 11 characters so that
+13-byte buffer can hold the name, or the name plus `/`. Packed TRD1
+names may still be 15 characters; every current packed name fits in 11.
 
 G-Shell `ls /` still prints packed program names for the retained
 transcript. Those names are checked at `/usr/bin/NAME`, so a whiteout

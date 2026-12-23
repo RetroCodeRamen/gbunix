@@ -260,13 +260,14 @@ try:
     rest = require_ok("ls /", 4.0)
     if rest is None or ("cat %d\n" % motd_size) not in rest:
         raise SystemExit("G-Shell ls / missed overlay size of copied-up cat: %r" % rest)
-    rest = require_ok("/ls /usr/bin", 6.0)
+    rest = require_ok("/ls /usr/bin", 8.0)
     exact_output(
         rest,
-        "args\nbadarch\nbadhdr\ncat\nchello\ncopy\necho\nedit\n"
-        "fault\nfilecopy\nformattest\ngbtop\ngrep\ngsh\nhead\nhello\njobloop\nls\nnest\n"
-        "orphan\novfill\npg\nproc_peer\nproc_root\nprocdemo\npwd\nreboot\nsched\nsdhello\nsh\nshutdown\nsm83gbx\nsort\nspawn\n"
-        "tail\ntermdemo\ntoobig\nwc\n",
+        "args\nbadarch\nbadhdr\nbasename\ncat\nchello\ncmp\ncopy\ndirname\necho\nedit\n"
+        "false\nfault\nfilecopy\nfmtdemo\nformattest\ngbtop\ngrep\ngsh\nhead\nhello\njobloop\nls\nnest\n"
+        "orphan\novfill\npg\nproc_peer\nproc_root\nprocdemo\npwd\nreadline\nreboot\nsched\nsdargs\n"
+        "sdcmp\nsdcp\nsddata\nsdfmt\nsdhello\nsdstream\nsduniq\nsdwc\nsh\nshutdown\nsm83gbx\nsort\nspawn\n"
+        "streamdemo\nstrings\nsum\ntail\ntermdemo\ntoobig\ntrue\nuniq\nwc\n",
         "packed ls /usr/bin after program copy-up",
     )
     rest = require_ok("/cat /motd.txt", 6.0, needles=("Cannot launch",))
@@ -278,6 +279,14 @@ try:
     for line in motd_lines:
         if line not in rest:
             raise SystemExit("restored packed cat missed %r" % line)
+
+    # Overlay-only /usr/bin child. Packed IDs now run past the old
+    # overlay base 64, so G-Shell ls must still see this name.
+    require_ok("copy /motd.txt /usr/bin/ovname", 8.0, needles=("Copied.",))
+    rest = require_ok("ls /usr/bin", 8.0)
+    if rest is None or "ovname " not in rest:
+        raise SystemExit("G-Shell ls /usr/bin missed overlay ovname: %r" % rest)
+    require_ok("rm /usr/bin/ovname", 4.0, banned=("rm failed",))
 
     require_ok("copy /motd.txt /usr/local/bin/chello", 8.0, needles=("Copied.",))
     rest = require_ok("chello", 6.0, needles=("Cannot launch",), banned=("Hello from C!",))

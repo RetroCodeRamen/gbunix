@@ -14,7 +14,12 @@
 #define OV_MAX_DATA    1048576u
 #define OV_NAME_MAX    11u
 #define OV_PATH_MAX    38u
-#define OV_ID_BASE     64
+/* Packed IDs are 32+index and may reach 32+RAMDISK_MAX_FILES-1.
+ * Overlay IDs start after that packed range so dir_next last-ID-plus-one
+ * walks still see overlay children. Overlay IDs stay below NS_ID_ROOT 255
+ * and inside the 13-byte GBC dir_next entry, which carries the name, not
+ * the ID. The ID itself is an int. */
+#define OV_ID_BASE     112
 #define OV_REPLACE_MAX 224u
 #define OV_ABSENT      0xffffu
 #define OV_ANY         0xfffeu

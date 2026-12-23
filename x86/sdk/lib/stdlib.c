@@ -15,4 +15,6 @@ unsigned int atoi(const char *s)
 void exit(int status)
 {
     _exit(status);
+    for (;;)
+        ;
 }

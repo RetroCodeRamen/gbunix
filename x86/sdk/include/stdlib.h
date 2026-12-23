@@ -11,6 +11,7 @@
 #define EXIT_FAILURE 1
 
 unsigned int atoi(const char *s);
-void exit(int status);
+/* Game Boy exit is kexit / proc_exit: it does not return. */
+void exit(int status) __attribute__((noreturn));
 
 #endif

@@ -18,7 +18,7 @@ ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 BUILD="$ROOT/build"
 IMG="$BUILD/gbunix.img"
 QEMU=${QEMU:-qemu-system-i386}
-FLAG_LBA=756
+FLAG_LBA=884
 
 if [ ! -f "$IMG" ]; then
     echo "missing image: $IMG" >&2
@@ -462,7 +462,7 @@ PY
     fi
 }
 
-# Test-only LBA 756 byte 1 = 0x5A enables QEMU PM1a / isa-debug-exit.
+# Test-only LBA 884 byte 1 = 0x5A enables QEMU PM1a / isa-debug-exit.
 # Shutdown cases use -no-reboot so a reset does not look like power-off.
 QEMUIMG="$BUILD/gbunix-qemu-power.img"
 python3 - "$IMG" "$QEMUIMG" "$FLAG_LBA" <<'PY'
@@ -482,7 +482,7 @@ run_case ksh-reboot "$IMG" "" "-no-shutdown"
 run_case gsh-relaunch "$IMG" "-no-reboot" "-no-shutdown"
 run_case gsh-history "$IMG" "-no-reboot" "-no-shutdown"
 
-# Test-only boot flag at LBA 756 disables power-off methods.
+# Test-only boot flag at LBA 884 disables power-off methods.
 NOPOWER="$BUILD/gbunix-nopower.img"
 python3 - "$IMG" "$NOPOWER" "$FLAG_LBA" <<'PY'
 import pathlib, sys

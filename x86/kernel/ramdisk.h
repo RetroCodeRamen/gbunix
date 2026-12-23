@@ -11,7 +11,7 @@
 #define BOOT_RAMDISK_ADDR       0x00005400u
 #define BOOT_RAMDISK_MAGIC      0x314B4452u /* 'RDK1' little-endian */
 #define RAMDISK_LOAD_PHYS       0x00040000u
-#define RAMDISK_MAX_BYTES       262144u
+#define RAMDISK_MAX_BYTES       327680u
 #define RAMDISK_LOAD_PAGES      (RAMDISK_MAX_BYTES / 4096u)
 
 #define RAMDISK_MAGIC           0x31445254u /* 'TRD1' little-endian */
@@ -19,7 +19,7 @@
 #define RAMDISK_HEADER_BYTES    32u
 #define RAMDISK_DIRENT_BYTES    32u
 #define RAMDISK_NAME_MAX        15u
-#define RAMDISK_MAX_FILES       48u
+#define RAMDISK_MAX_FILES       80u
 #define RAMDISK_CAT_MAX         1024u
 
 struct boot_ramdisk {

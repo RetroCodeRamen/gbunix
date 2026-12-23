@@ -40,6 +40,6 @@ int read(int fd, void *buf, unsigned int count);
 int write(int fd, const void *buf, unsigned int count);
 int seek(int fd, unsigned int offset);
 int truncate(int fd);
-void _exit(int status);
+void _exit(int status) __attribute__((noreturn));
 
 #endif

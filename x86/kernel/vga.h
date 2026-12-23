@@ -15,10 +15,10 @@ void vga_set_row_attr(unsigned row, uint8_t attr);
 
 /*
  * 400-line VGA scrollback: 375 saved rows plus a 25-row live snapshot.
- * Cell storage is 64,000 bytes in conventional RAM at 0x80000, after the
+ * Cell storage is 64,000 bytes in conventional RAM at 0x90000, after the
  * ramdisk window, so kernel BSS and stack stay below 0x40000.
  */
-#define VGA_SB_PHYS  0x00080000u
+#define VGA_SB_PHYS  0x00090000u
 #define VGA_SB_BYTES 64000u
 
 /* Text-console scrollback. Locked while the GBC-cell screen owns VGA. */

@@ -15,7 +15,7 @@
  *   0x00007C00  stage1 / real-mode stack top
  *   0x00008000  this stub, 8 sectors
  *   0x00010000  splash payload during the splash; later kernel, 80 KiB
- *   0x00040000  ramdisk conventional load, at most 256 KiB
+ *   0x00040000  ramdisk conventional load, at most 320 KiB
  */
     .code16
     .global _start
@@ -27,14 +27,14 @@
     .equ RAMDISK_LOAD_SEG, 0x4000
     .equ RAMDISK_LBA_START, 169
     .equ SPLASH_LOAD_SEG, 0x0600
-    .equ SPLASH_LBA_START, 700
+    .equ SPLASH_LBA_START, 828
     .equ SPLASH_SECTORS, 8
     .equ SPLASH_DATA_SEG, 0x1000
-    .equ SPLASH_DATA_LBA, 708
+    .equ SPLASH_DATA_LBA, 836
     .equ SPLASH_DATA_SECTORS, 48
     .equ SPLASH_ENTRY, 0x00006000
-    .equ RAMDISK_MAX_BYTES, 262144
-    .equ RAMDISK_MAX_SECTORS, 512
+    .equ RAMDISK_MAX_BYTES, 327680
+    .equ RAMDISK_MAX_SECTORS, 640
     .equ RAMDISK_MAGIC, 0x31445254
     .equ BOOT_DRIVE_ADDR, 0x0500
     .equ RDINFO_ADDR, 0x5400
@@ -51,7 +51,7 @@
     .equ POWER_FLAG_APM32, 2
     .equ POWER_FLAG_NOPOWER, 4
     .equ POWER_FLAG_QEMU, 8
-    .equ POWER_FLAG_LBA, 756
+    .equ POWER_FLAG_LBA, 884
     .equ POWER_FLAG_BYTE, 0xA5
     .equ POWER_QEMU_BYTE, 0x5A
     .equ POWER_SCRATCH_SEG, 0x0700
@@ -467,7 +467,7 @@ pm_entry:
     movw    %ax, %fs
     movw    %ax, %gs
     movw    %ax, %ss
-    movl    $0x00090000, %esp
+    movl    $0x0009F000, %esp
     movl    $KERNEL_ENTRY, %eax
     jmpl    *%eax
 

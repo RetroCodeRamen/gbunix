@@ -198,7 +198,7 @@ void power_init(void)
         live_power.magic = 0;
         live_power.flags = 0;
     }
-    /* QEMU PM1a / isa-debug-exit stay off unless LBA 756 byte 1 is 0x5A. */
+    /* QEMU PM1a / isa-debug-exit stay off unless LBA 884 byte 1 is 0x5A. */
     publish_flags();
     hook_n = 0;
     gsh_pid = 0;

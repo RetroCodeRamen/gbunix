@@ -2,6 +2,7 @@
 #include "gshsvc.h"
 #include "kbd.h"
 #include "ns.h"
+#include "power.h"
 #include "ramdisk.h"
 #include "serial.h"
 #include "syscall.h"
@@ -11,6 +12,11 @@
 #include <stdint.h>
 
 static int session_on;
+
+#define HIST_MAX 32u
+static char hist[HIST_MAX][CONSOLE_LINE_MAX + 1u];
+static unsigned hist_n;
+static unsigned hist_len[HIST_MAX];
 
 static void both_putc(char c)
 {
@@ -55,6 +61,8 @@ static void both_putu32(uint32_t value)
 int gsh_console_session(uint32_t enable)
 {
     session_on = enable ? 1 : 0;
+    if (session_on)
+        hist_n = 0;
     return 0;
 }
 
@@ -187,13 +195,56 @@ static const char *prompt_remainder(const char *title)
     return p;
 }
 
+static void hist_push(const char *line, unsigned len)
+{
+    unsigned i;
+    unsigned slot;
+
+    if (len == 0)
+        return;
+    if (hist_n < HIST_MAX) {
+        slot = hist_n++;
+    } else {
+        for (i = 1; i < HIST_MAX; i++) {
+            unsigned j;
+            for (j = 0; j <= hist_len[i]; j++)
+                hist[i - 1u][j] = hist[i][j];
+            hist_len[i - 1u] = hist_len[i];
+        }
+        slot = HIST_MAX - 1u;
+    }
+    for (i = 0; i < len; i++)
+        hist[slot][i] = line[i];
+    hist[slot][len] = 0;
+    hist_len[slot] = len;
+}
+
+static void redraw_line(char *line, unsigned *len, const char *next, unsigned nlen)
+{
+    unsigned i;
+
+    while (*len > 0) {
+        both_putc('\b');
+        (*len)--;
+    }
+    for (i = 0; i < nlen; i++) {
+        line[i] = next[i];
+        both_putc(next[i]);
+    }
+    line[nlen] = 0;
+    *len = nlen;
+}
+
 int gsh_console_readline(uint32_t buf, uint32_t title, uint32_t flags)
 {
     char prompt[CONSOLE_TITLE_MAX + 1u];
     char line[CONSOLE_LINE_MAX + 1u];
+    char draft[CONSOLE_LINE_MAX + 1u];
     const char *rest;
     unsigned len = 0;
     unsigned i;
+    unsigned hist_at;
+    int browsing = 0;
 
     (void)flags;
     (void)session_on;
@@ -209,10 +260,49 @@ int gsh_console_readline(uint32_t buf, uint32_t title, uint32_t flags)
         both_puts("> ");
     }
 
+    hist_at = hist_n;
+    draft[0] = 0;
+
     for (;;) {
         int ch;
+        int pad;
 
         cpu_sti();
+        power_poll();
+        (void)kbd_sigint_take();
+        pad = kbd_pad_pressed();
+        if (pad & KBD_GB_UP) {
+            if (hist_n > 0) {
+                if (!browsing) {
+                    for (i = 0; i < len; i++)
+                        draft[i] = line[i];
+                    draft[len] = 0;
+                    hist_at = hist_n;
+                    browsing = 1;
+                }
+                if (hist_at > 0) {
+                    hist_at--;
+                    redraw_line(line, &len, hist[hist_at], hist_len[hist_at]);
+                }
+            }
+            continue;
+        }
+        if (pad & KBD_GB_DOWN) {
+            if (browsing) {
+                if (hist_at + 1u < hist_n) {
+                    hist_at++;
+                    redraw_line(line, &len, hist[hist_at], hist_len[hist_at]);
+                } else {
+                    unsigned dlen = 0;
+                    while (draft[dlen])
+                        dlen++;
+                    redraw_line(line, &len, draft, dlen);
+                    browsing = 0;
+                    hist_at = hist_n;
+                }
+            }
+            continue;
+        }
         ch = kbd_getchar();
         if (ch < 0) {
             cpu_hlt();
@@ -220,9 +310,14 @@ int gsh_console_readline(uint32_t buf, uint32_t title, uint32_t flags)
         }
         cpu_cli();
 
+        if (ch == 0x04) {
+            /* Ctrl+D = B+Start: end of input, destination unchanged. */
+            return -SYS_EINVAL;
+        }
         if (ch == '\n') {
             both_putc('\n');
             line[len] = 0;
+            hist_push(line, len);
             for (i = 0; i <= len; i++) {
                 uint8_t b = (uint8_t)line[i];
                 if (user_ctx_copy_to_user(buf + i, &b, 1u) != 0)
@@ -235,6 +330,7 @@ int gsh_console_readline(uint32_t buf, uint32_t title, uint32_t flags)
                 len--;
                 both_putc('\b');
             }
+            browsing = 0;
             continue;
         }
         if (ch < 32 || ch > 126)
@@ -243,5 +339,6 @@ int gsh_console_readline(uint32_t buf, uint32_t title, uint32_t flags)
             continue;
         line[len++] = (char)ch;
         both_putc((char)ch);
+        browsing = 0;
     }
 }

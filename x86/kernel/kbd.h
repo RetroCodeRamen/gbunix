@@ -19,5 +19,7 @@ unsigned kbd_drops(void);
 int kbd_pad_held(void);
 int kbd_pad_pressed(void);
 void kbd_drain(void);
+int kbd_cad_take(void);
+int kbd_sigint_take(void);
 
 #endif

@@ -10,6 +10,7 @@
 #include "pmm.h"
 #include "loader.h"
 #include "overlay.h"
+#include "power.h"
 #include "ramdisk.h"
 #include "serial.h"
 #include "shell.h"
@@ -99,6 +100,7 @@ static void boot_fail(const char *why)
 void kernel_main(void)
 {
     int serial_ok;
+    int rc_gsh;
     char row0[81];
     uint32_t ticks;
 
@@ -118,6 +120,7 @@ void kernel_main(void)
 
     if (mmap_init() != 0)
         boot_fail("mmap");
+    power_init();
     if (mmap_e820_ok()) {
         both_puts("mmap: e820 entries ");
         both_putu32(mmap_entry_count());
@@ -207,6 +210,8 @@ void kernel_main(void)
     if (!vga_row0_matches(GREETING))
         boot_fail("greeting");
 
+    power_announce();
+
     if (user_probe_run() != 0 || !user_probe_ok())
         boot_fail("user-probe");
 
@@ -222,9 +227,9 @@ void kernel_main(void)
 
     /* P3f: run packed G-Shell as PID 2. Missing, unloadable, or exited
      * gsh prints why and falls through to the retained kernel shell. */
-    (void)loader_boot_gsh();
+    rc_gsh = loader_boot_gsh();
 
     /* Fallback path: interactive kernel shell. No debug-exit success code;
      * the QEMU harness terminates the owned emulator after transcript. */
-    shell_run();
+    shell_run(rc_gsh == 0);
 }

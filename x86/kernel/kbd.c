@@ -11,6 +11,11 @@
 #define SC_LSHIFT 0x2A
 #define SC_RSHIFT 0x36
 #define SC_CAPS   0x3A
+#define SC_LCTRL  0x1D
+#define SC_LALT   0x38
+#define SC_D      0x20
+#define SC_C      0x2E
+#define SC_DEL    0x53
 
 static volatile uint8_t queue[KBD_Q];
 static volatile unsigned q_head;
@@ -21,8 +26,25 @@ static uint8_t e0_prefix;
 static uint8_t shift_down;
 static uint8_t caps_on;
 static uint8_t caps_down;
+static uint8_t lctrl_down;
+static uint8_t rctrl_down;
+static uint8_t lalt_down;
+static uint8_t ralt_down;
+static uint8_t ctrl_d_chord;
 static volatile uint8_t pad_held;
 static volatile uint8_t pad_seen;
+static volatile uint8_t cad_pending;
+static volatile uint8_t sigint_pending;
+
+static int ctrl_held(void)
+{
+    return lctrl_down || rctrl_down;
+}
+
+static int alt_held(void)
+{
+    return lalt_down || ralt_down;
+}
 
 /* US QWERTY set-1 make codes. Unmapped codes stay 0. Backspace is 0x0E. */
 static const char keymap[128] = {
@@ -71,8 +93,15 @@ void kbd_init(void)
     shift_down = 0;
     caps_on = 0;
     caps_down = 0;
+    lctrl_down = 0;
+    rctrl_down = 0;
+    lalt_down = 0;
+    ralt_down = 0;
+    ctrl_d_chord = 0;
     pad_held = 0;
     pad_seen = 0;
+    cad_pending = 0;
+    sigint_pending = 0;
     kbd_flush();
 }
 
@@ -108,12 +137,16 @@ static int pad_from_code(uint8_t code, int e0, uint8_t *bit_out)
         }
         return 0;
     }
-    if (code == 0x1C) { /* Enter = Start and A */
-        *bit_out = (uint8_t)(KBD_GB_START | KBD_GB_A);
+    if (code == 0x1C) { /* Enter = Start only (C-012) */
+        *bit_out = KBD_GB_START;
         return 1;
     }
-    if (code == 0x39) { /* Space = A, so edit insert is distinct from save */
+    if (code == 0x39) { /* Space = A for button input; still types space */
         *bit_out = KBD_GB_A;
+        return 1;
+    }
+    if (code == SC_D && (ctrl_held() || ctrl_d_chord)) { /* Ctrl+D = B+Start */
+        *bit_out = (uint8_t)(KBD_GB_B | KBD_GB_START);
         return 1;
     }
     if (code == 0x01 || code == 0x0E) { /* Esc / Backspace = B */
@@ -153,6 +186,19 @@ void kbd_on_irq(void)
         e0_prefix = 0;
         release = (code & 0x80) != 0;
         code = (uint8_t)(code & 0x7F);
+        if (code == SC_LCTRL) {
+            rctrl_down = release ? 0 : 1;
+            return;
+        }
+        if (code == SC_LALT) {
+            ralt_down = release ? 0 : 1;
+            return;
+        }
+        if (code == SC_DEL && !release && ctrl_held() && alt_held()) {
+            cad_pending = 1;
+            return;
+        }
+        /* Shift+PageUp/PageDown and other E0 keys set no button bit. */
         if (pad_from_code(code, 1, &bit))
             pad_set(bit, !release);
         return;
@@ -171,6 +217,33 @@ void kbd_on_irq(void)
         uint8_t bit = (code == SC_LSHIFT) ? 1u : 2u;
         if (release) shift_down &= (uint8_t)~bit;
         else shift_down |= bit;
+        return;
+    }
+    if (code == SC_LCTRL) {
+        lctrl_down = release ? 0 : 1;
+        return;
+    }
+    if (code == SC_LALT) {
+        lalt_down = release ? 0 : 1;
+        return;
+    }
+    if (code == SC_C && ctrl_held()) {
+        if (!release)
+            sigint_pending = 1;
+        return;
+    }
+    if (code == SC_D && (ctrl_held() || ctrl_d_chord)) {
+        if (!release) {
+            ctrl_d_chord = 1;
+            kbd_enqueue(0x04);
+        } else {
+            ctrl_d_chord = 0;
+        }
+        return;
+    }
+    if (code == SC_DEL && !release && ctrl_held() && alt_held()) {
+        /* Keypad Delete without the E0 prefix, same Ctrl+Alt+Del reboot. */
+        cad_pending = 1;
         return;
     }
     if (code == SC_CAPS) {
@@ -241,5 +314,28 @@ void kbd_drain(void)
     q_tail = 0;
     q_count = 0;
     pad_seen = 0;
+    ctrl_d_chord = 0;
     cpu_sti();
+}
+
+int kbd_cad_take(void)
+{
+    int pending;
+
+    cpu_cli();
+    pending = cad_pending ? 1 : 0;
+    cad_pending = 0;
+    cpu_sti();
+    return pending;
+}
+
+int kbd_sigint_take(void)
+{
+    int pending;
+
+    cpu_cli();
+    pending = sigint_pending ? 1 : 0;
+    sigint_pending = 0;
+    cpu_sti();
+    return pending;
 }

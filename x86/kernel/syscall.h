@@ -61,6 +61,8 @@
 #define SYS_STREAM_BIND     47u
 #define SYS_STREAM_OUT      48u
 #define SYS_SPAWN_STAGE     49u
+#define SYS_REBOOT          50u
+#define SYS_POWEROFF        51u
 
 #define SYS_EPERM           1
 #define SYS_ENOENT          2

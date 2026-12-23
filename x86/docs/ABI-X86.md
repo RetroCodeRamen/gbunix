@@ -85,6 +85,8 @@ flags, so CPL 3 resumes with IF clear.
 | 47 | `stream_bind` | arg block | — | — | 0 after a single-stage redirect; `-EINVAL` if writer is non-zero |
 | 48 | `stream_out` | — | — | — | Borrowed output fd, or `-1` |
 | 49 | `spawn_stage` | path | argv | foreground | Child PID; child stays READY until `wait` |
+| 50 | `sys_reboot` | — | — | — | Does not return on success; `-EPERM` outside the G-Shell session tree |
+| 51 | `sys_poweroff` | — | — | — | Does not return on success; `-EPERM` outside the G-Shell session tree |
 
 `open` is a read-only descriptor. It resolves a path against the live
 CWD or as an absolute path in the synthesized namespace, including
@@ -137,6 +139,20 @@ stdin was redirected to a file.
 NUL-terminates it, and returns the name length. `namelen` must be at
 least name length plus one. This is the listing call for the packed
 ramdisk; it is not GBC `dir_next`.
+
+`sys_reboot` and `sys_poweroff` enter the single kernel shutdown path
+documented in [POWER.md](POWER.md). Both calls are PC-only (C-023).
+The Game Boy edition has no matching power-off call. Success never
+returns to the caller. Failure is `-EPERM` when the caller is not
+G-Shell and is not a descendant of the live G-Shell PID. The SDK
+wrappers `tanux_reboot` and `tanux_poweroff` translate that failure
+to `-1` (C-004b).
+
+`console_readline` follows GBC cancel semantics: Ctrl+D (B+Start)
+returns a negative result and leaves the destination unchanged.
+Up/Down at the prompt recall session history and restore the
+unfinished draft past the newest line. `clear` keeps history.
+Space types a space. Ctrl+C does not cancel readline.
 
 Unknown call numbers return `-ENOSYS`.
 
@@ -326,15 +342,25 @@ Keyboard mapping, matching GBC buttons:
 | PC key | GBC mask |
 |---|---|
 | Right / Left / Up / Down | `GB_RIGHT` 1, `GB_LEFT` 2, `GB_UP` 4, `GB_DOWN` 8 |
-| Enter | `GB_START` 128 and `GB_A` 16 |
-| Space | `GB_A` 16 |
+| Enter | `GB_START` 128 |
+| Space | `GB_A` 16 for button input; Space still types a space at text prompts |
 | Esc or Backspace | `GB_B` 32 |
 | Tab | `GB_SELECT` 64 |
+| Ctrl+D | `GB_B` 32 and `GB_START` 128 in one `gb_key` result |
+| Ctrl+C | SIGINT only; no button bit |
+| Ctrl+Alt+Del | reboot through the kernel shutdown path; no button bit |
+| Up / Down at the G-Shell prompt | history; not delivered as buttons while readline owns the keyboard |
+| Tab or Esc held with arrows | the matching GBC chord bits in one `gb_key` result |
 
-`term_key` blocks until a mapped press. `term_poll` returns the
-rising-edge mask and 0 when none. `term_getchar` is a raw keyboard
+`term_key` blocks until a mapped press and returns the held button
+mask, matching the GBC raw joypad sample so a held Tab or Esc plus an
+arrow is one chord. `term_poll` returns only the rising-edge mask
+when a new press arrived, and 0 when none, matching GBC `poll_key`
+(`docs/ABI.md`, `kernel/monitor.py`). Held keys that did not just
+go down are not reported by poll. `term_getchar` is a raw keyboard
 byte: `block=1` waits, `block=0` returns `-1` when empty. Text
-`gb_getchar` remains the line-buffered `read(0)` path.
+`gb_getchar` remains the line-buffered `read(0)` path. Ctrl+D ends
+that line; an empty line is EOF.
 
 `resolve` returns 255 for `/`, 1–5 for the synthesized directories,
 and `32+index` for a packed file that has not been copied up.

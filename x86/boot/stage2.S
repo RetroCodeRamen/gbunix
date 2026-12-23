@@ -10,6 +10,7 @@
  *   0x00000500  boot drive byte left by stage1
  *   0x00005000  boot mmap block
  *   0x00005400  ramdisk boot-info block
+ *   0x00005420  APM / power boot block
  *   0x00006000  splash stage, at most 8 sectors
  *   0x00007C00  stage1 / real-mode stack top
  *   0x00008000  this stub, 8 sectors
@@ -44,6 +45,16 @@
     .equ MMAP_ENTRY, 24
     .equ FLAG_E820, 1
     .equ FLAG_INT12, 2
+    .equ POWER_ADDR, 0x5420
+    .equ POWER_MAGIC, 0x31525750
+    .equ POWER_FLAG_APM, 1
+    .equ POWER_FLAG_APM32, 2
+    .equ POWER_FLAG_NOPOWER, 4
+    .equ POWER_FLAG_QEMU, 8
+    .equ POWER_FLAG_LBA, 756
+    .equ POWER_FLAG_BYTE, 0xA5
+    .equ POWER_QEMU_BYTE, 0x5A
+    .equ POWER_SCRATCH_SEG, 0x0700
 
 _start:
     cli
@@ -60,6 +71,8 @@ _start:
     call    load_splash
     call    run_splash
     call    collect_mmap
+    call    detect_apm
+    call    read_power_flag
     call    load_kernel
     call    load_ramdisk
     call    enable_a20
@@ -91,6 +104,71 @@ collect_mmap:
     movzwl  %bx, %eax
     movl    %eax, MMAP_ADDR+12
 mmap_done:
+    ret
+
+/* Record APM from INT 15h AX=5300h and the 32-bit PM interface if
+ * AX=5303h succeeds, then disconnect (5304h) so the BIOS is not left
+ * with a connected interface this kernel never polls. Power-off later
+ * returns to real mode because the BIOS ROM is outside the kernel
+ * identity map. */
+detect_apm:
+    xorw    %ax, %ax
+    movw    %ax, %es
+    movw    $POWER_ADDR, %di
+    movw    $16, %cx
+    rep     stosw
+    movl    $POWER_MAGIC, POWER_ADDR
+    movl    $0, POWER_ADDR+4
+
+    movw    $0x5300, %ax
+    xorw    %bx, %bx
+    int     $0x15
+    jc      apm_done
+    cmpw    $0x504D, %bx
+    jne     apm_done
+    movw    %ax, POWER_ADDR+8
+    movw    %cx, POWER_ADDR+10
+    orl     $POWER_FLAG_APM, POWER_ADDR+4
+
+    movw    $0x5303, %ax
+    xorw    %bx, %bx
+    int     $0x15
+    jc      apm_done
+    /* 5303h: AX=32-bit CS, EBX=entry, CX=16-bit CS, DX=DS,
+     * SI=32-bit CS length, DI=data segment length. */
+    movw    %ax, POWER_ADDR+12
+    movl    %ebx, POWER_ADDR+16
+    movw    %si, POWER_ADDR+14
+    movw    %dx, POWER_ADDR+20
+    movw    %di, POWER_ADDR+22
+    movw    %cx, POWER_ADDR+24
+    orl     $POWER_FLAG_APM32, POWER_ADDR+4
+    movw    $0x5304, %ax
+    xorw    %bx, %bx
+    int     $0x15
+apm_done:
+    ret
+
+read_power_flag:
+    movw    $POWER_SCRATCH_SEG, load_seg
+    movw    $POWER_FLAG_LBA, load_lba
+    movw    $1, load_count
+    call    load_sectors
+    jc      flag_done
+    movw    $POWER_SCRATCH_SEG, %ax
+    movw    %ax, %es
+    movb    %es:0, %al
+    movb    %es:1, %ah
+    xorw    %bx, %bx
+    movw    %bx, %es
+    cmpb    $POWER_FLAG_BYTE, %al
+    jne     flag_qemu
+    orl     $POWER_FLAG_NOPOWER, POWER_ADDR+4
+flag_qemu:
+    cmpb    $POWER_QEMU_BYTE, %ah
+    jne     flag_done
+    orl     $POWER_FLAG_QEMU, POWER_ADDR+4
+flag_done:
     ret
 
 collect_e820:

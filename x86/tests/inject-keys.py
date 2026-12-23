@@ -583,7 +583,7 @@ def main():
     try:
         # help
         run_line(sock, "help")
-        require(serial, "commands: help echo clear mem uptime version", 4.0, "help")
+        require(serial, "commands: help echo clear mem uptime version ls cat run gsh reboot shutdown", 4.0, "help")
         require(serial, "tanux> ", 2.0, "prompt-after-help")
 
         # echo
@@ -650,7 +650,7 @@ def main():
 
         # second prompt cycle
         run_line(sock, "help")
-        require(serial, "tanux> clear\n\ntanux> help\ncommands: help echo clear mem uptime version\ntanux> ", 4.0, "help-again")
+        require(serial, "tanux> clear\n\ntanux> help\ncommands: help echo clear mem uptime version ls cat run gsh reboot shutdown\ntanux> ", 4.0, "help-again")
         # Read real VGA text memory after clear/help. The top three rows
         # must be a fresh command transcript and prompt, not just serial.
         dump = os.path.join(os.path.dirname(serial), "shell-vga.bin")
@@ -667,7 +667,7 @@ def main():
         with open(dump, "rb") as fh:
             text = fh.read()[::2]
         rows = [text[i:i+80].rstrip(b" ") for i in range(0, 2000, 80)]
-        if rows[:3] != [b"tanux> help", b"commands: help echo clear mem uptime version", b"tanux>"] or any(rows[3:]):
+        if rows[:3] != [b"tanux> help", b"commands: help echo clear mem uptime version ls cat run gsh reboot shutdown", b"tanux>"] or any(rows[3:]):
             raise SystemExit("VGA clear/help/prompt mismatch: %r" % rows[:4])
         print("PASS: VGA text memory clear/help/prompt")
     finally:

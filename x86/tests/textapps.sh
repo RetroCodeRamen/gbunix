@@ -191,7 +191,7 @@ try:
     expect_bin = (
         "args\nbadarch\nbadhdr\ncat\nchello\ncopy\necho\nedit\n"
         "fault\nfilecopy\nformattest\ngbtop\ngsh\nhello\nls\nnest\n"
-        "orphan\novfill\npwd\nsdhello\nsh\nsm83gbx\nsort\nspawn\n"
+        "orphan\novfill\npwd\nreboot\nsdhello\nsh\nshutdown\nsm83gbx\nsort\nspawn\n"
         "termdemo\ntoobig\n"
     )
     exact_output(rest, expect_bin, "packed ls /usr/bin")
@@ -231,9 +231,9 @@ try:
     else:
         raise SystemExit("termdemo was not reprinted")
     time.sleep(0.4)
-    sendkey(sock, "ret")
+    sendkey(sock, "spc")
     time.sleep(0.3)
-    sendkey(sock, "ret")
+    sendkey(sock, "spc")
     time.sleep(0.3)
     sendkey(sock, "esc")
     if not wait_for("Menu closed.", 6.0):

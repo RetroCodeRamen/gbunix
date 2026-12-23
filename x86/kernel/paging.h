@@ -14,6 +14,7 @@
 /*
  * P2a identity-map policy (supervisor by default, VA == PA):
  *   - boot memory-map page at BOOT_MMAP_ADDR
+ *   - real-mode power-off stub page at 0x00006000
  *   - kernel image through stack (_kernel_start .. _kernel_end)
  *   - VGA text page at 0xB8000
  *   - conventional ramdisk load window at 0x40000 (not PMM-owned)

@@ -5,6 +5,7 @@
 #include "pit.h"
 #include "pmm.h"
 #include "loader.h"
+#include "power.h"
 #include "ramdisk.h"
 #include "serial.h"
 #include "shell.h"
@@ -81,7 +82,7 @@ static int token_eq(const char *line, const char *cmd, const char **rest)
 
 static void cmd_help(void)
 {
-    both_puts("commands: help echo clear mem uptime version\n");
+    both_puts("commands: help echo clear mem uptime version ls cat run gsh reboot shutdown\n");
 }
 
 static void cmd_echo(const char *args)
@@ -275,6 +276,29 @@ static void dispatch(char *line)
         cmd_run(args);
         return;
     }
+    if (token_eq(line, "gsh", &args)) {
+        if (*args == 0) {
+            if (loader_relaunch_gsh() == 0)
+                both_puts("Type gsh to return to G-Shell, or shutdown / reboot.\n");
+        } else {
+            both_puts("unknown command\n");
+        }
+        return;
+    }
+    if (token_eq(line, "reboot", &args)) {
+        if (*args == 0)
+            power_reboot();
+        else
+            both_puts("unknown command\n");
+        return;
+    }
+    if (token_eq(line, "shutdown", &args)) {
+        if (*args == 0)
+            power_off();
+        else
+            both_puts("unknown command\n");
+        return;
+    }
     both_puts("unknown command\n");
 }
 
@@ -288,7 +312,10 @@ static int read_line(char *buf, unsigned cap)
     unsigned len = 0;
 
     for (;;) {
-        int ch = kbd_getchar();
+        int ch;
+
+        power_poll();
+        ch = kbd_getchar();
         if (ch < 0) {
             cpu_sti();
             cpu_hlt();
@@ -314,6 +341,7 @@ static int read_line(char *buf, unsigned cap)
             both_puts("\nshell: line too long\n");
             /* Discard the entire overlong line, including any suffix. */
             while ((ch = kbd_getchar()) != '\n') {
+                power_poll();
                 if (ch < 0) { cpu_sti(); cpu_hlt(); }
             }
             buf[0] = 0;
@@ -324,11 +352,13 @@ static int read_line(char *buf, unsigned cap)
     }
 }
 
-void shell_run(void)
+void shell_run(int gsh_ran)
 {
     char line[SHELL_LINE_MAX];
 
     both_puts("shell: ready\n");
+    if (gsh_ran)
+        both_puts("Type gsh to return to G-Shell, or shutdown / reboot.\n");
     for (;;) {
         prompt();
         if (read_line(line, sizeof line) != 0)

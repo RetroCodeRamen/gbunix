@@ -3,6 +3,7 @@
 #include "kbd.h"
 #include "ns.h"
 #include "pmm.h"
+#include "power.h"
 #include "ramdisk.h"
 #include "serial.h"
 #include "loader.h"
@@ -213,6 +214,8 @@ static int stdin_fill_line(void)
         int ch;
 
         cpu_sti();
+        power_poll();
+        (void)kbd_sigint_take();
         ch = kbd_getchar();
         if (ch < 0) {
             cpu_hlt();
@@ -220,6 +223,10 @@ static int stdin_fill_line(void)
         }
         cpu_cli();
 
+        if (ch == 0x04) {
+            /* Ctrl+D ends text input. Empty line is EOF. */
+            return 0;
+        }
         if (ch == '\b') {
             if (stdin_len > 0) {
                 stdin_len--;
@@ -241,6 +248,7 @@ static int stdin_fill_line(void)
             both_puts("\nsyscall: line too long\n");
             while (ch != '\n') {
                 cpu_sti();
+                power_poll();
                 ch = kbd_getchar();
                 if (ch < 0)
                     cpu_hlt();
@@ -594,6 +602,7 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
         break;
 
     case SYS_YIELD:
+        power_poll();
         rc = 0;
         break;
 
@@ -873,8 +882,15 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
         if ((int)ebx < 1 || ebx > 255u)
             rc = err(SYS_EINVAL);
         else {
+            uint32_t start;
+
             cpu_sti();
-            pit_wait_ticks(ebx);
+            start = pit_ticks();
+            while ((pit_ticks() - start) < ebx) {
+                power_poll();
+                cpu_sti();
+                cpu_hlt();
+            }
             rc = 0;
         }
         break;
@@ -1167,6 +1183,24 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
             rc = pid;
         break;
     }
+
+    case SYS_REBOOT:
+        if (!power_gsh_allowed()) {
+            rc = err(SYS_EPERM);
+            break;
+        }
+        power_reboot();
+        rc = 0;
+        break;
+
+    case SYS_POWEROFF:
+        if (!power_gsh_allowed()) {
+            rc = err(SYS_EPERM);
+            break;
+        }
+        power_off();
+        rc = 0;
+        break;
 
     default:
         rc = err(SYS_ENOSYS);

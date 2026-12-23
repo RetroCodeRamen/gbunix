@@ -13,7 +13,9 @@ Build the unchanged G-Shell source for i386 with the `x86/sdk` shims,
 pack it as ramdisk name `gsh`, and run it as PID 2 after boot
 diagnostics. If `gsh` is missing, fails to load, faults, or exits, the
 kernel prints why and falls back to the retained interactive kernel
-shell.
+shell. Kernel-shell `gsh` relaunches `/usr/bin/gsh` on that same
+loader path. After fallback the kernel prints
+`Type gsh to return to G-Shell, or shutdown / reboot.`
 
 Owner approval on 2026-12-22 permits a public x86 system-call
 interface, an i386 program loader, and a read-only filesystem toward
@@ -34,6 +36,11 @@ After the retained P2c–P3b diagnostics:
    On a recovered ring-3 fault it prints `gsh: faulted`. Then it prints
    `gsh: fallback to kernel shell` and enters `shell_run`.
 
+Kernel-shell `gsh` uses that same loader path. It prints `gsh: relaunch`
+instead of `gsh: boot PID 2`, and it keeps the same `gsh:` failure
+messages. After that relaunched G-Shell exits, the kernel again prints
+`Type gsh to return to G-Shell, or shutdown / reboot.`
+
 PID 1 remains the kernel session. Diagnostic identities used during boot
 are collected before G-Shell starts, so the first loaded program receives
 PID 2.
@@ -45,7 +52,7 @@ G-Shell talks to a text console, not the GBC 20×18 tile UI.
 | G-Shell call | PC behavior |
 |---|---|
 | `gb_console_session` | Records that a root console session is active |
-| `gb_console_readline` | Prints the title as an inline prompt. A leading `G-Shell` word and the spaces after it are dropped, then the remainder is printed followed by `> `. An empty remainder prints just `> `. Reads at most 37 characters and returns the length |
+| `gb_console_readline` | Prints the title as an inline prompt. A leading `G-Shell` word and the spaces after it are dropped, then the remainder is printed followed by `> `. An empty remainder prints just `> `. Reads at most 37 characters and returns the length. Up/Down recall 32 nonempty history lines and restore the unfinished draft past the newest. `clear` keeps history. Ctrl+D cancels, returns a negative result, and G-Shell exits. Ctrl+C is SIGINT only and does not close the prompt |
 | `gb_console_reset` | Clears VGA and writes a serial newline |
 | `gb_console_pwd` | Prints the live CWD; default G-Shell CWD is `/` |
 | `gb_console_list` | Lists the live CWD or the given path. Directories print a trailing `/`, matching GBC `console_list` |
@@ -90,6 +97,10 @@ boots the floppy image and uses `x86/tests/inject-keys.py` to drive:
 - `rm motd.txt`, which whiteouts the packed file, then `ls` that
   hides `motd.txt`, then `restore motd.txt` that reveals it again
 - `exit` returning to the kernel shell
+- packed `reboot` and `shutdown` are visible to `/ls /usr/bin`; the
+  focused power test drives those commands, Up/Down history, `clear`
+  keeping history, Ctrl+C leaving the session, and Ctrl+D closing
+  G-Shell
 
 The boot syscall demo already writes `motd.txt` to the console, and
 G-Shell readline echoes each typed command. The focused test therefore

@@ -1,7 +1,19 @@
 TanuX PC manual (pre-1.0)
 Press a key at the splash. G-Shell starts at /.
 help lists commands. exit returns to kernel shell.
+Type gsh to return to G-Shell, or shutdown / reboot.
 cat /MANUAL.TXT prints this file.
+
+Enter=Start  Space=A (types space at text prompts)
+Esc/Backspace=B  Tab=Select  Ctrl+D=B+Start
+Arrows=D-pad. Up/Down at prompt: history.
+clear keeps history. Ctrl+D at the prompt leaves G-Shell.
+Ctrl+Alt+Del reboots.
+
+reboot     restart
+shutdown   power off, or safe to turn off
+ThinkPad uses APM, then that message.
+gsh        kernel shell: relaunch G-Shell
 
 mkdir PATH   create directory
 rm PATH      delete or hide a file
@@ -15,7 +27,7 @@ ls prints / after a directory. / and /home stay.
 Empty /usr/local/bin can be removed, then restored.
 rm of a program hides it until restore.
 A replacement at a program path is what runs.
-edit FILE    Space insert, Enter save
+edit FILE    Space insert, Enter save, Ctrl+D cancel
 copy SRC DST
 sh FILE      run a script
 /ls still lists packed names after an edit save.

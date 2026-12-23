@@ -3,6 +3,7 @@
 #include "overlay.h"
 #include "paging.h"
 #include "pmm.h"
+#include "power.h"
 #include "ramdisk.h"
 #include "serial.h"
 #include "syscall.h"
@@ -546,7 +547,7 @@ int loader_wait(int pid, int *status_out)
     return 0;
 }
 
-int loader_boot_gsh(void)
+static int loader_start_gsh(int require_pid2)
 {
     uint32_t index;
     uint32_t size;
@@ -557,7 +558,10 @@ int loader_boot_gsh(void)
     int rc;
     int status;
 
-    both_puts("gsh: boot PID 2\n");
+    if (require_pid2)
+        both_puts("gsh: boot PID 2\n");
+    else
+        both_puts("gsh: relaunch\n");
     both_puts("gsh: free_before ");
     both_putu32(pmm_free_count());
     both_puts("\n");
@@ -598,7 +602,7 @@ int loader_boot_gsh(void)
     }
     map_n = 0;
     (void)user_proc_set_name("gsh");
-    if (user_ident_pid() != 2u) {
+    if (require_pid2 && user_ident_pid() != 2u) {
         both_puts("gsh: load failed\n");
         user_ctx_cleanup();
         if (user_ident_held())
@@ -606,12 +610,14 @@ int loader_boot_gsh(void)
         both_puts("gsh: fallback to kernel shell\n");
         return -1;
     }
+    power_set_gsh_pid(user_ident_pid());
     if (user_ctx_set_entry(USER_IMAGE_BASE + entry) != 0 ||
         user_ctx_set_stack(esp) != 0) {
         both_puts("gsh: load failed\n");
         user_ctx_cleanup();
         if (user_ident_held())
             user_ident_collect(user_ident_pid(), user_ident_generation());
+        power_clear_gsh_pid();
         both_puts("gsh: fallback to kernel shell\n");
         return -1;
     }
@@ -634,11 +640,22 @@ int loader_boot_gsh(void)
          user_ident_collect(user_ident_pid(), user_ident_generation()) != 0)) {
         both_puts("gsh: cleanup failed\n");
     }
+    power_clear_gsh_pid();
     both_puts("gsh: fallback to kernel shell\n");
     both_puts("gsh: free_after ");
     both_putu32(pmm_free_count());
     both_puts("\n");
     return 0;
+}
+
+int loader_boot_gsh(void)
+{
+    return loader_start_gsh(1);
+}
+
+int loader_relaunch_gsh(void)
+{
+    return loader_start_gsh(0);
 }
 
 int loader_run(const char *name, const char *args)
@@ -798,6 +815,8 @@ int loader_run(const char *name, const char *args)
     }
     map_n = 0; /* context now owns the pages */
     (void)user_proc_set_name(name);
+    if (name[0] == 'g' && name[1] == 's' && name[2] == 'h' && name[3] == 0)
+        power_set_gsh_pid(user_ident_pid());
 
     if (user_ctx_set_entry(USER_IMAGE_BASE + entry) != 0 ||
         user_ctx_set_stack(esp) != 0) {
@@ -805,6 +824,7 @@ int loader_run(const char *name, const char *args)
         user_ctx_cleanup();
         if (user_ident_held())
             user_ident_collect(user_ident_pid(), user_ident_generation());
+        power_clear_gsh_pid();
         goto done_reject;
     }
 
@@ -829,6 +849,7 @@ int loader_run(const char *name, const char *args)
          user_ident_collect(user_ident_pid(), user_ident_generation()) != 0)) {
         both_puts("loader: cleanup failed\n");
     }
+    power_clear_gsh_pid();
 
     both_puts("loader: free_after ");
     both_putu32(pmm_free_count());

@@ -197,7 +197,7 @@ try:
     if not wait("TanuX PC P3h", 4.0):
         raise SystemExit("missing P3h version after SDK apps")
     run_line("help")
-    if not wait("commands: help echo clear mem uptime version", 4.0):
+    if not wait("commands: help echo clear mem uptime version ls cat run gsh reboot shutdown", 4.0):
         raise SystemExit("shell continuity help failed")
     if not wait("tanux> ", 2.0):
         raise SystemExit("prompt missing after help")
@@ -241,7 +241,7 @@ need "Welcome to TanuX PC."
 need "loader: exit status 0"
 need "shell: ready"
 need "TanuX PC P3h"
-need "commands: help echo clear mem uptime version"
+need "commands: help echo clear mem uptime version ls cat run gsh reboot shutdown"
 
 if grep -F -q "SMOKE:FAIL" "$SERIAL"; then
     echo "kernel reported SMOKE:FAIL" >&2

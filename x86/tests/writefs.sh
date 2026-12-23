@@ -2,7 +2,7 @@
 # Focused QEMU regression for the TanuX P4b writable RAM overlay.
 # Boots the floppy, drives G-Shell, and checks create, append, read-back,
 # rename, delete, mkdir/rmdir, ramdisk whiteout, ENOSPC at the bound,
-# copy, filecopy, an sh script write, and edit save. Writes only under
+# copy, filecopy, an sh script write, edit save, and Ctrl+D cancel. Writes only under
 # x86/build. Does not touch physical disks or the network. QEMU is not
 # ThinkPad validation.
 set -eu
@@ -263,7 +263,7 @@ try:
         rest,
         "args\nbadarch\nbadhdr\ncat\nchello\ncopy\necho\nedit\n"
         "fault\nfilecopy\nformattest\ngbtop\ngsh\nhello\nls\nnest\n"
-        "orphan\novfill\npwd\nsdhello\nsh\nsm83gbx\nsort\nspawn\n"
+        "orphan\novfill\npwd\nreboot\nsdhello\nsh\nshutdown\nsm83gbx\nsort\nspawn\n"
         "termdemo\ntoobig\n",
         "packed ls /usr/bin after program copy-up",
     )
@@ -318,9 +318,9 @@ try:
     type_text(sock, "/home/fc")
     sendkey(sock, "ret")
     time.sleep(0.4)
-    sendkey(sock, "ret")
+    sendkey(sock, "spc")
     time.sleep(0.6)
-    sendkey(sock, "ret")
+    sendkey(sock, "spc")
     wait_prompt_after("filecopy /motd.txt", 10.0)
     rest = require_ok("cat /home/fc", 6.0)
     for line in motd_lines:
@@ -339,6 +339,17 @@ try:
     if not wait_for("> edit /home/ed\n", 6.0):
         raise SystemExit("edit was not reprinted")
     time.sleep(0.5)
+    sendkey(sock, "ret")
+    if not wait_for("Saved.", 6.0):
+        raise SystemExit("one Enter in the editor did not save")
+    wait_prompt_after("edit /home/ed", 6.0)
+    rest = require_ok("cat /home/ed", 6.0)
+    if rest is None or not rest.startswith(motd):
+        raise SystemExit("one Enter inserted into the editor: %r" % rest)
+    run_line(sock, "edit /home/ed")
+    if not wait_for("> edit /home/ed\n", 6.0):
+        raise SystemExit("second edit was not reprinted")
+    time.sleep(0.5)
     sendkey(sock, "spc")
     time.sleep(0.2)
     sendkey(sock, "ret")
@@ -354,6 +365,17 @@ try:
         raise SystemExit("edit save extra bytes: %r" % rest)
     if "open failed" in rest:
         raise SystemExit("edit save left /home/ed unreadable")
+    run_line(sock, "edit /home/ed")
+    if not wait_for("> edit /home/ed\n", 6.0):
+        raise SystemExit("cancel edit was not reprinted")
+    time.sleep(0.5)
+    sendkey(sock, "ctrl-d")
+    if not wait_for("Cancelled.", 6.0):
+        raise SystemExit("Ctrl+D in the editor did not print Cancelled.")
+    wait_prompt_after("edit /home/ed", 6.0)
+    rest = require_ok("cat /home/ed", 6.0)
+    if rest is None or not rest.startswith(want):
+        raise SystemExit("Ctrl+D cancel changed the editor file: %r" % rest)
 
     require_ok("mkdir /home/d", 4.0, banned=("mkdir failed",))
     require_ok("cd /home/d", 4.0, banned=("cd failed",))
@@ -430,7 +452,7 @@ try:
     run_line(sock, "version")
     if not wait_for("TanuX PC P3h", 4.0):
         raise SystemExit("version did not report TanuX PC P3h")
-    print("PASS: overlay create/append/rename/delete, whiteout, ENOSPC, copy/filecopy/sh/edit")
+    print("PASS: overlay create/append/rename/delete, whiteout, ENOSPC, copy/filecopy/sh/edit/cancel")
 finally:
     sock.close()
 PY

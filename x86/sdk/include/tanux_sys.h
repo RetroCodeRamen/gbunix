@@ -52,6 +52,8 @@
 #define TANUX_SYS_STREAM_BIND  47
 #define TANUX_SYS_STREAM_OUT   48
 #define TANUX_SYS_SPAWN_STAGE  49
+#define TANUX_SYS_REBOOT       50
+#define TANUX_SYS_POWEROFF     51
 
 int tanux_syscall3(int nr, int a, int b, int c);
 void tanux_exit(int status);

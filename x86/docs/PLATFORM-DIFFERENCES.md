@@ -15,7 +15,9 @@ ThinkPad validation.
 | Overlay capacity | 112 records, ~118 KiB blocks | 128 entries, 1 MiB | Owner P4b bound for this slice |
 | `/rom` view | Present | Absent | No cartridge ROM; packed TRD1 is the factory image |
 | Display | 20×18 LCD | VGA text, 2 columns per cell | No graphics canvas yet |
-| Enter | Start only | Start and A together | Current PC key map; Space is A |
+| Enter | Start only | Start only | Owner mapping 2026-12-22; Space is A for buttons |
+| Reboot / shutdown | `restart` or `reboot yes`; no software power-off | `reboot` and `shutdown` with no confirmation word; ABI v0 `sys_reboot` (50) and `sys_poweroff` (51); APM, then QEMU PM1a / isa-debug-exit only when the test-only QEMU methods flag is set, then the safe-to-turn-off halt | PC hardware can reset and power off; GBC confirmation words stay GBC-only. Calls 50 and 51 are PC-only (C-023, C-024b). QEMU ports are not written on the ThinkPad |
+| Kernel-shell return | Recovery `gsh` | Kernel-shell `gsh` relaunches `/usr/bin/gsh` | Owner hardware note 2026-12-22: after G-Shell exit the fallback shell needs a named return command |
 | Fault status | Session abandon | 255 | PC ring-3 recovery |
 | Killed child | 137 | 255 | No signals yet |
 | Manual reader | On-device manual | `cat /MANUAL.TXT` | `more` is not packed |
@@ -34,12 +36,16 @@ ThinkPad validation.
   after copy-up so the GBC last-ID-plus-one walk stays valid.
   `resolve` of a copied-up packed file returns the overlay ID.
 - `gb_replace_if` is atomic in RAM: a failed replace keeps the old bytes.
+- Ctrl+C is recorded as SIGINT, but signal delivery is not built yet.
+- Shift+PageUp / Shift+PageDown scrollback is not built yet.
+- PC G-Shell history uses Up/Down at the prompt (owner C-012). GBC
+  uses Select+Up/Down.
 
 ## Not divergences
 
 Call names, G-Shell builtins, `rm`/`rename`/`mkdir`/`restore` messages,
-`gb_raw_canwrite` (directories return 0), and `gb_replace_if` return
-codes follow the Game Boy sources. An invalid `expected_len` returns
+`gb_raw_canwrite` (directories return 0), `gb_replace_if` return
+codes, and `poll_key` rising-edge masks follow the Game Boy sources. An invalid `expected_len` returns
 `-1`. A partial overlay write advances the descriptor by the committed
 prefix. User `spawn` follows the effective overlay path: unlink hides
 the program, and a replacement file is what runs after an i386 header

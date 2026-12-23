@@ -1,13 +1,14 @@
 # TanuX PC user manual
 
-**Edition: PC · pre-1.0 · P4b RAM overlay**
+**Edition: PC · pre-1.0 · P4b RAM overlay with reboot and shutdown**
 
 This is the PC user manual. The on-disk copy is the shorter
 `/MANUAL.TXT`, sized so G-Shell `cat` can print it in full.
 A `more` pager is not packed yet.
 
 QEMU success is not ThinkPad validation. Overlay writes live in RAM and
-are lost on reboot. Persistence is a later step.
+are lost on reboot. Persistence is a later step. A clean `shutdown` or
+`reboot` runs the shutdown hooks; floppy write-back is not hooked yet.
 
 ## Getting started
 
@@ -16,8 +17,42 @@ G-Shell starts and prints `G-Shell ready.` then `help / exit`.
 The PC prompt drops the Game Boy title bar and shows the current path
 with `> `, for example `/usr/bin> `.
 
-`exit` closes G-Shell and falls back to the kernel shell. Type `run gsh`
-there to return if G-Shell is packed.
+`exit` closes G-Shell and falls back to the kernel shell. The kernel
+shell prints `Type gsh to return to G-Shell, or shutdown / reboot.`
+Type `gsh` there to relaunch `/usr/bin/gsh`. `run gsh` still loads the
+packed image if you prefer that path.
+
+## Keys
+
+Applications see Game Boy buttons. On this PC:
+
+| Key | Meaning |
+|---|---|
+| Arrows | D-pad |
+| Enter | Start |
+| Space | A for button input; Space still types a space at text prompts |
+| Esc or Backspace | B |
+| Tab | Select |
+| Ctrl+D | B+Start: cancel editor, end text entry, leave G-Shell |
+| Ctrl+C | SIGINT only |
+| Up / Down at the G-Shell prompt | Command history; `clear` keeps history |
+| Ctrl+Alt+Del | Reboot |
+
+Shift+PageUp and Shift+PageDown scrollback is not ready yet.
+
+## Reboot and shutdown
+
+`reboot` restarts the machine. `shutdown` powers off, or prints
+`It's now safe to turn off your computer.` and halts if no power-off
+method works. On a ThinkPad the expected path is APM, then that
+message. QEMU test ports are not used on that hardware. Both commands
+run as programs in `/usr/bin`. The kernel shell also accepts `reboot`
+and `shutdown`. After kernel-shell `gsh` returns and G-Shell exits,
+the kernel again prints `Type gsh to return to G-Shell, or shutdown / reboot.`
+Ctrl+Alt+Del reboots.
+
+Save files before reboot or shutdown. RAM overlay writes vanish unless
+a later persistence step writes them back.
 
 ## Files and directories
 
@@ -51,17 +86,51 @@ those bytes are not a valid i386 program, G-Shell prints
 
 The overlay holds at most 128 entries and 1 MiB of file data. Hitting
 either bound fails the command (`mkdir failed`, `rm failed`, and so on).
+The packed image holds at most 32 names, including `reboot` and
+`shutdown`. Overlay writes stay in RAM until a later persistence step.
 
 ## Editing
 
 `edit FILE` is the unchanged Game Boy editor. Space is A and inserts.
-Enter is Start and saves. Esc or Backspace is B.
+Enter is Start and saves. Esc or Backspace is B. Ctrl+D is B+Start and
+cancels.
 
-`copy SRC DST` and `filecopy SRC` copy files. `sh FILE` runs a script
-that can redirect one staged child into a writable file. A pipe such
-as `cat /motd.txt | cat` is not available on this PC checkpoint:
-`sh` prints `sh: command failed`. Packed `/ls` still lists every
-visible packed name after `edit` saves a factory file or program.
+`copy SRC DST` and `filecopy SRC` copy files. After a destination
+prompt, Enter accepts the path (Start) and Space confirms a dialog (A).
+`sh FILE` runs a script that can redirect one staged child into a
+writable file. A pipe such as `cat /motd.txt | cat` is not available
+on this PC checkpoint: `sh` prints `sh: command failed`. Packed `/ls`
+still lists every visible packed name after `edit` saves a factory
+file or program.
+
+## Command reference
+
+Man pages wait until Desk runs on the PC. This list is the command
+reference.
+
+### G-Shell built-ins
+
+Same names as the Game Boy G-Shell: `help`, `pwd`, `cd`, `ls`,
+`mkdir`, `cat`, `echo`, `clear`, `status`, `jobs`, `wait`, `exit`,
+and `COMMAND &`. Up/Down at the prompt recall history. `clear`
+keeps that history. Ctrl+D at the prompt leaves G-Shell. `restart`
+is denied on this PC checkpoint (`Restart denied`). Use `reboot`
+instead.
+
+### PC programs in `/usr/bin`
+
+| Command | Effect |
+|---|---|
+| `reboot` | Restart through the kernel shutdown path |
+| `shutdown` | Power off, or show the safe-to-turn-off message |
+
+Other packed names match the Game Boy catalog where the same source
+exists, plus PC loader examples `hello` and `fault`.
+
+### Kernel-shell commands
+
+`help`, `echo`, `clear`, `mem`, `uptime`, `version`, `ls`, `cat`,
+`run`, `gsh`, `reboot`, `shutdown`.
 
 ## Limits
 
@@ -69,4 +138,5 @@ visible packed name after `edit` saves a factory file or program.
 - No floppy write-back yet
 - No pipes yet; redirects with `<`, `>`, and `>>` work
 - One mapped user program at a time
+- Ctrl+C does not yet deliver SIGINT
 - QEMU is not ThinkPad validation

@@ -22,6 +22,7 @@ coordinator qualification.
 | LBA 169 | Read-only ramdisk, loaded by stage2 at physical `0x00040000` |
 | LBA 700–707 | Real-mode TanuX splash stage, loaded by stage2 at physical `0x00006000` |
 | LBA 708–755 | Splash palette and RLE artwork, at most 24 KiB, loaded at `0x00010000` |
+| LBA 756 | Unused on the normal image. Byte 0 `0xA5` disables power-off methods. Byte 1 `0x5A` is the only way to enable QEMU PM1a / isa-debug-exit |
 
 The image file is a 1.44 MiB raw floppy (`512 * 2880` bytes) built only
 under `x86/build/`. The path remains `x86/build/gbunix.img`. Stage1 stays
@@ -63,6 +64,7 @@ These ranges do not overlap:
 | `0x00000500` | Boot drive byte left by stage1 for stage2 |
 | `0x00005000`–`0x0000531F` | Stage2 boot memory-map block |
 | `0x00005400`–`0x00005413` | Stage2 ramdisk boot-info block |
+| `0x00005420`–`0x0000543B` | Stage2 APM / power boot block |
 | `0x00006000`–`0x00006FFF` | Splash stage, at most 8 sectors |
 | `0x00007C00`–`0x00007DFF` | Stage1 boot sector; real-mode stack grows down from `0x7C00` |
 | `0x00008000`–`0x00008FFF` | Stage2, at most 8 sectors |
@@ -134,16 +136,20 @@ kernel window and the ramdisk. After the splash returns, stage2:
 4. On E820 failure, records INT 12h conventional memory in KiB and marks
    the block as fallback. It does **not** invent RAM above 1 MiB and does
    **not** use the QEMU `-m` value as a free-memory size.
-5. Loads the 160-sector kernel window from LBA 9 to `0x00010000`. A
+5. Detects APM with INT 15h AX=`5300h` and records the 32-bit
+   protected-mode interface when AX=`5303h` succeeds. Writes the power
+   boot block at `0x00005420`. Reads LBA 756 for the test-only
+   methods-disabled and QEMU-methods flags. See [POWER.md](POWER.md).
+6. Loads the 160-sector kernel window from LBA 9 to `0x00010000`. A
    kernel read failure prints `kernel disk error` and halts.
-6. Loads the ramdisk from LBA 169 to `0x00040000`, using the header
+7. Loads the ramdisk from LBA 169 to `0x00040000`, using the header
    `image_bytes` field to decide the sector count, capped at 256 KiB.
    A ramdisk read failure leaves the boot-info status unavailable; boot
    continues.
-7. Writes the ramdisk boot-info block at `0x00005400`.
-8. Enables A20 with port `0x92`, then the keyboard-controller method.
-9. Loads a three-entry GDT, sets `CR0.PE`, far-jumps to 32-bit code, sets
-   a temporary stack at `0x00090000`, and jumps to `0x00010000`.
+8. Writes the ramdisk boot-info block at `0x00005400`.
+9. Enables A20 with port `0x92`, then the keyboard-controller method.
+10. Loads a three-entry GDT, sets `CR0.PE`, far-jumps to 32-bit code, sets
+    a temporary stack at `0x00090000`, and jumps to `0x00010000`.
 
 Boot map block at `0x00005000` (little-endian):
 
@@ -164,11 +170,14 @@ Boot map block at `0x00005000` (little-endian):
 and keyboard driver are ready. BSS clear does not touch the boot map at
 `0x00005000`.
 
-`kernel_main` copies and re-validates that map, initializes the physical
+`kernel_main` copies and re-validates that map, records the stage2 APM
+power block, initializes the physical
 page allocator, runs confined allocator self-tests, then builds the P2a
 identity page tables from PMM frames, loads CR3, enables CR0.PG, and runs
 the paging self-test. It then reloads the GDT with user descriptors and a
-TSS (P2b), continues the P1b IDT/PIC/PIT/keyboard/breakpoint path, runs
+TSS (P2b), continues the P1b IDT/PIC/PIT/keyboard/breakpoint path,
+checks that VGA row 0 still holds `TanuX PC 32-bit i386`, prints the
+APM status lines (see [POWER.md](POWER.md)), and runs
 the controlled ring-3 user probe (P2c returning service then P2b terminal
 exit), runs one disposable user context with a kernel-internal identity
 and console descriptor table (PID 2 owns fds 0/1/2, live stdout token,
@@ -190,10 +199,13 @@ report `SMOKE:FAIL` and exit the emulator for fast harness failure.
 
 After boot diagnostics, P3f tries to run packed G-Shell as PID 2. If
 that program is missing, fails to load, faults, or exits, the kernel
-prints why, then prints `shell: ready` and the prompt
-`tanux> ` on VGA and on COM1 when available. Input is interrupt-driven PS/2; idle waits
-use `sti; hlt` so IRQ0/IRQ1 still drain into kernel state. There is no
-shell command that exits QEMU.
+prints why, then prints `shell: ready` and the prompt `tanux> ` on VGA
+and on COM1 when available. If G-Shell actually started and then
+exited, the kernel also prints
+`Type gsh to return to G-Shell, or shutdown / reboot.` before that
+prompt. If G-Shell never started, that hint is omitted. Input is
+interrupt-driven PS/2; idle waits use `sti; hlt` so IRQ0/IRQ1 still
+drain into kernel state.
 
 | Command | Behavior |
 |---|---|
@@ -206,11 +218,13 @@ shell command that exits QEMU.
 | `ls` | Lists ramdisk names and sizes when the ramdisk is valid |
 | `cat NAME` | Prints at most 1024 bytes of a ramdisk file |
 | `run NAME [ARGS]` | Loads and runs an i386 GBX image from the ramdisk |
+| `gsh` | Reloads `/usr/bin/gsh` on the same loader path as boot, with the same `gsh:` failure messages |
+| `reboot` | Runs the kernel shutdown path, then resets |
+| `shutdown` | Runs the kernel shutdown path, then powers off or shows the safe-to-turn-off message |
 | unknown | Prints `unknown command` |
 
-`help` still prints `commands: help echo clear mem uptime version` so
-retained shell tests keep their transcript. `ls` and `cat` are extra
-builtins.
+`help` prints
+`commands: help echo clear mem uptime version ls cat run gsh reboot shutdown`.
 
 Editing: printable ASCII is echoed; Backspace deletes one buffered
 character; Enter submits. The line buffer is 72 bytes; overflow prints
@@ -237,7 +251,8 @@ check, the public syscall (`syscall-test`) check, the i386 loader
 (`loader-test`) check, the i386 SDK app (`sdkapps-test`) check, the
 spawn/wait (`spawn-test`) check, the G-Shell (`gsh-test`) check, and
 the splash (`splash-test`) check, the directory (`dirs-test`) check,
-and the text-app (`textapps-test`) check. Existing harnesses send one QEMU
+the text-app (`textapps-test`) check, the overlay (`writefs-test`)
+check, and the power (`power-test`) check. Existing harnesses send one QEMU
 `sendkey` after `TanuX splash: waiting for key` so headless tests can
 leave the splash; their retained assertions are unchanged.
 Coordinator measurement is required before

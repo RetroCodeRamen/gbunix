@@ -134,9 +134,8 @@ Unchanged sources, compiled with `x86/sdk` shims:
 | `sh` | `c_sdk/sdcc/sh.c` |
 | `ovfill` | `x86/user/ovfill.c` (PC test helper) |
 
-`c_sdk/` is not edited. Space maps to GBC A so `edit` can insert
-without saving. Enter remains Start and A; `edit` treats Start as
-save.
+`c_sdk/` is not edited. Space maps to GBC A so `edit` can insert.
+Enter is Start only and saves. Ctrl+D is B+Start and cancels.
 
 ## Checks
 

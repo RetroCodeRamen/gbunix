@@ -80,7 +80,8 @@ kernel linker script uses separate R-E and RW load segments.
 |---|---|
 | `0x00005000` | Stage2 E820/INT 12h boot map block |
 | `0x00005400` | Stage2 ramdisk boot-info block |
-| `0x00006000` | Splash stage, at most 8 sectors |
+| `0x00005420` | Stage2 APM / power boot block |
+| `0x00006000` | Splash stage, at most 8 sectors; later the real-mode power-off stub |
 | `0x00007C00` | Stage1 boot sector |
 | `0x00008000` | Stage2 real-mode stub, at most 8 sectors |
 | `0x00010000` | Splash payload during the splash; later kernel text/rodata/data/BSS, IDT, queues, allocator bitmaps |
@@ -154,17 +155,21 @@ EFLAGS only).
 ## Shell
 
 `shell_run` never returns. Built-ins are `help`, `echo`, `clear`, `mem`,
-`uptime`, `version`, `ls`, `cat`, and `run`. Output always appears on VGA and mirrors to COM1 when present. `mem`
+`uptime`, `version`, `ls`, `cat`, `run`, `gsh`, `reboot`, and `shutdown`.
+Output always appears on VGA and mirrors to COM1 when present. `mem`
 reports whether the validated E820 map is available, the live free-page
 count from the allocator, and paging status (on/off, table count, overhead).
 `uptime` prints `pit_ticks()` and documents uint32 wrap at 100 Hz. `version`
-prints `TanuX PC P3h`. `help` still prints the retained
-`commands: help echo clear mem uptime version` line. `ls` prints ramdisk
-names and sizes. `cat NAME` prints at most 1024 bytes. `run NAME [ARGS]`
-loads an i386 GBX image from the ramdisk. Line editing supports Backspace, a 72-byte buffer
+prints `TanuX PC P3h`. `help` prints
+`commands: help echo clear mem uptime version ls cat run gsh reboot shutdown`.
+`ls` prints ramdisk names and sizes. `cat NAME` prints at most 1024 bytes.
+`run NAME [ARGS]` loads an i386 GBX image from the ramdisk. `gsh`
+reloads packed G-Shell. `reboot` and `shutdown` enter the kernel power
+path in [POWER.md](POWER.md). On entry after G-Shell exits, the kernel
+prints `Type gsh to return to G-Shell, or shutdown / reboot.`
+Line editing supports Backspace, a 72-byte buffer
 (71 printable characters plus terminator) with overflow discard through Enter,
-and repeated prompts. There is no shell exit/debug-exit command on the
-normal path.
+and repeated prompts.
 
 ## Privilege and isolation (P2b/P2c/P2d)
 
@@ -507,6 +512,17 @@ write, append, truncate, seek, rename, unlink, mkdir, rmdir, and the
 GBC raw calls those apps use. Overlay data lives in PMM pages and is
 lost on reboot. Packed `edit`, `copy`, `filecopy`, and `sh` compile
 from unchanged `c_sdk/sdcc` sources. See [OVERLAY.md](OVERLAY.md).
+
+## Power, G-Shell return, and PC keys
+
+Owner direction on 2026-12-22 asks for reboot and shutdown as core
+features, a kernel-shell `gsh` return path, and the revised PC key
+mapping. Reboot, shutdown, Ctrl+Alt+Del, kernel-shell commands, and
+ABI calls 50/51 share one shutdown path with a persistence hook list.
+See [POWER.md](POWER.md). QEMU PM1a and isa-debug-exit run only when
+the test-only QEMU methods flag is set. Enter is Start only; Space is A for button
+input. `poll_key` returns rising edges only. Packed `/usr/bin/reboot`
+and `/usr/bin/shutdown` let G-Shell find those names on PATH.
 
 ## Next hardware, not in this checkpoint
 

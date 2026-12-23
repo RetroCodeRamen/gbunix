@@ -31,7 +31,8 @@ KERNEL_HDRS := $(ROOT)/kernel/io.h $(ROOT)/kernel/serial.h $(ROOT)/kernel/vga.h 
                $(ROOT)/kernel/ramdisk.h $(ROOT)/kernel/syscall.h \
                $(ROOT)/kernel/loader.h $(ROOT)/kernel/gshsvc.h \
                $(ROOT)/kernel/ns.h $(ROOT)/kernel/shell.h \
-               $(ROOT)/kernel/term.h $(ROOT)/kernel/overlay.h
+               $(ROOT)/kernel/term.h $(ROOT)/kernel/overlay.h \
+               $(ROOT)/kernel/power.h
 
 KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/user_probe_asm.o \
                $(BUILD)/kmain.o $(BUILD)/vga.o $(BUILD)/serial.o $(BUILD)/kstring.o \
@@ -40,7 +41,7 @@ KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/user_probe_asm.o \
                $(BUILD)/user_probe.o $(BUILD)/user_ctx.o $(BUILD)/ramdisk.o \
                $(BUILD)/syscall.o $(BUILD)/loader.o $(BUILD)/gshsvc.o \
                $(BUILD)/ns.o $(BUILD)/shell.o $(BUILD)/term.o \
-               $(BUILD)/overlay.o
+               $(BUILD)/overlay.o $(BUILD)/power.o $(BUILD)/power_rm.o
 
 STAGE2_SECTORS := 8
 KERNEL_SECTORS := 160
@@ -68,7 +69,8 @@ SDK_CFLAGS   := $(USER_CFLAGS) -I$(SDK_INC)
 CSDK_APP_CFLAGS := $(SDK_CFLAGS)
 SDK_LIB_OBJS := $(BUILD)/sdk_crt0.o $(BUILD)/sdk_syscall.o $(BUILD)/sdk_gbunix.o \
                 $(BUILD)/sdk_string.o $(BUILD)/sdk_stdio.o $(BUILD)/sdk_unistd.o \
-                $(BUILD)/sdk_process.o $(BUILD)/sdk_memory.o $(BUILD)/sdk_gbui.o
+                $(BUILD)/sdk_process.o $(BUILD)/sdk_memory.o $(BUILD)/sdk_gbui.o \
+                $(BUILD)/sdk_power.o
 
 # Unchanged C SDK sources. chello lives under examples/; sdcc/chello.c is absent.
 CSDK_CHELLO  := $(CSDK)/examples/chello.c
@@ -88,7 +90,7 @@ CSDK_COPY    := $(CSDK)/sdcc/copy.c
 CSDK_FILECOPY := $(CSDK)/sdcc/filecopy.c
 CSDK_SH      := $(CSDK)/sdcc/sh.c
 
-.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test clean
+.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test clean
 
 all: image
 
@@ -174,6 +176,12 @@ $(BUILD)/term.o: $(ROOT)/kernel/term.c $(KERNEL_HDRS) | $(BUILD)
 $(BUILD)/overlay.o: $(ROOT)/kernel/overlay.c $(KERNEL_HDRS) | $(BUILD)
 	$(CC) $(filter-out -O2,$(CFLAGS)) -Os -c $< -o $@
 
+$(BUILD)/power.o: $(ROOT)/kernel/power.c $(KERNEL_HDRS) | $(BUILD)
+	$(CC) $(filter-out -O2,$(CFLAGS)) -Os -c $< -o $@
+
+$(BUILD)/power_rm.o: $(ROOT)/kernel/power_rm.S | $(BUILD)
+	$(AS) $(ASFLAGS) -o $@ $<
+
 $(BUILD)/user_crt0.o: $(ROOT)/user/crt0.S | $(BUILD)
 	$(AS) $(ASFLAGS) -o $@ $<
 
@@ -220,6 +228,9 @@ $(BUILD)/sdk_memory.o: $(ROOT)/sdk/lib/memory.c $(SDK_INC)/memory.h $(SDK_INC)/t
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
 $(BUILD)/sdk_gbui.o: $(ROOT)/sdk/lib/gbui.c $(SDK_INC)/gbui.h $(SDK_INC)/gbunix.h | $(BUILD)
+	$(CC) $(SDK_CFLAGS) -c $< -o $@
+
+$(BUILD)/sdk_power.o: $(ROOT)/sdk/lib/power.c $(SDK_INC)/tanux_power.h $(SDK_INC)/tanux_sys.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
 # Copy unchanged app sources so quoted includes resolve against x86/sdk/include
@@ -345,6 +356,12 @@ $(BUILD)/sh.o: $(BUILD)/apps/sh.c $(SDK_INC)/gbunix.h $(SDK_INC)/process.h $(SDK
 $(BUILD)/ovfill.o: $(ROOT)/user/ovfill.c $(SDK_INC)/unistd.h $(SDK_INC)/stdio.h $(SDK_INC)/string.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
+$(BUILD)/reboot.o: $(ROOT)/user/reboot.c $(SDK_INC)/tanux_power.h $(SDK_INC)/stdio.h | $(BUILD)
+	$(CC) $(SDK_CFLAGS) -c $< -o $@
+
+$(BUILD)/shutdown.o: $(ROOT)/user/shutdown.c $(SDK_INC)/tanux_power.h $(SDK_INC)/stdio.h | $(BUILD)
+	$(CC) $(SDK_CFLAGS) -c $< -o $@
+
 $(BUILD)/chello.elf: $(SDK_LIB_OBJS) $(BUILD)/chello.o $(ROOT)/user/user.ld
 	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/chello.o
 
@@ -396,6 +413,12 @@ $(BUILD)/sh.elf: $(SDK_LIB_OBJS) $(BUILD)/sh.o $(ROOT)/user/user.ld
 $(BUILD)/ovfill.elf: $(SDK_LIB_OBJS) $(BUILD)/ovfill.o $(ROOT)/user/user.ld
 	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/ovfill.o
 
+$(BUILD)/reboot.elf: $(SDK_LIB_OBJS) $(BUILD)/reboot.o $(ROOT)/user/user.ld
+	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/reboot.o
+
+$(BUILD)/shutdown.elf: $(SDK_LIB_OBJS) $(BUILD)/shutdown.o $(ROOT)/user/user.ld
+	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/shutdown.o
+
 $(BUILD)/chello.bin: $(BUILD)/chello.elf
 	$(OBJCOPY) -O binary $< $@
 
@@ -445,6 +468,12 @@ $(BUILD)/sh.bin: $(BUILD)/sh.elf
 	$(OBJCOPY) -O binary $< $@
 
 $(BUILD)/ovfill.bin: $(BUILD)/ovfill.elf
+	$(OBJCOPY) -O binary $< $@
+
+$(BUILD)/reboot.bin: $(BUILD)/reboot.elf
+	$(OBJCOPY) -O binary $< $@
+
+$(BUILD)/shutdown.bin: $(BUILD)/shutdown.elf
 	$(OBJCOPY) -O binary $< $@
 
 $(BUILD)/spawn.o: $(ROOT)/user/spawn.c $(SDK_INC)/process.h $(SDK_INC)/stdio.h $(SDK_INC)/tanux_sys.h | $(BUILD)
@@ -559,6 +588,14 @@ $(BUILD)/rootfs/ovfill: $(ROOT)/tools/packgbx.py $(BUILD)/ovfill.elf $(BUILD)/ov
 	mkdir -p $(BUILD)/rootfs
 	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/ovfill.elf --bin $(BUILD)/ovfill.bin --out $@
 
+$(BUILD)/rootfs/reboot: $(ROOT)/tools/packgbx.py $(BUILD)/reboot.elf $(BUILD)/reboot.bin | $(BUILD)
+	mkdir -p $(BUILD)/rootfs
+	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/reboot.elf --bin $(BUILD)/reboot.bin --out $@
+
+$(BUILD)/rootfs/shutdown: $(ROOT)/tools/packgbx.py $(BUILD)/shutdown.elf $(BUILD)/shutdown.bin | $(BUILD)
+	mkdir -p $(BUILD)/rootfs
+	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/shutdown.elf --bin $(BUILD)/shutdown.bin --out $@
+
 $(BUILD)/rootfs/spawn: $(ROOT)/tools/packgbx.py $(BUILD)/spawn.elf $(BUILD)/spawn.bin | $(BUILD)
 	mkdir -p $(BUILD)/rootfs
 	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/spawn.elf --bin $(BUILD)/spawn.bin --out $@
@@ -582,7 +619,8 @@ $(BUILD)/ramdisk.img: $(ROOT)/tools/mkramdisk.py $(ROOT)/tools/packgbx.py \
 		$(BUILD)/rootfs/sdhello $(BUILD)/rootfs/termdemo \
 		$(BUILD)/rootfs/formattest $(BUILD)/rootfs/edit \
 		$(BUILD)/rootfs/copy $(BUILD)/rootfs/filecopy \
-		$(BUILD)/rootfs/sh $(BUILD)/rootfs/ovfill | $(BUILD)
+		$(BUILD)/rootfs/sh $(BUILD)/rootfs/ovfill \
+		$(BUILD)/rootfs/reboot $(BUILD)/rootfs/shutdown | $(BUILD)
 	mkdir -p $(BUILD)/rootfs
 	cp $(ROOT)/rootfs/README.TXT $(ROOT)/rootfs/motd.txt \
 		$(ROOT)/rootfs/MANUAL.TXT $(BUILD)/rootfs/
@@ -663,7 +701,10 @@ textapps-test: image
 writefs-test: image
 	sh $(ROOT)/tests/writefs.sh
 
-test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test
+power-test: image
+	sh $(ROOT)/tests/power.sh
+
+test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test
 
 clean:
 	rm -rf $(BUILD)

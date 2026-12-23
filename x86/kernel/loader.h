@@ -35,6 +35,9 @@ int loader_run(const char *name, const char *args);
  */
 int loader_boot_gsh(void);
 
+/* Kernel-shell `gsh`: same loader path as boot, without requiring PID 2. */
+int loader_relaunch_gsh(void);
+
 /*
  * P3e: load NAME as a child of the current user process. Does not run the
  * child. Overlay replacements and whiteouts apply to the resolved path.

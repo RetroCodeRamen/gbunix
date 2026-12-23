@@ -30,6 +30,11 @@ static inline uint32_t cpu_read_cr0(void)
     return value;
 }
 
+static inline void cpu_write_cr0(uint32_t value)
+{
+    __asm__ volatile ("mov %0, %%cr0" : : "r"(value) : "memory");
+}
+
 static inline uint32_t cpu_read_cr3(void)
 {
     uint32_t value;

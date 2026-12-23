@@ -97,14 +97,15 @@ not free conventional memory, boot structures, or pages it does not own.
 A failed copy releases the pages allocated for that attempt.
 
 `ls` prints each name and size. `cat NAME` prints at most 1024 bytes and
-replaces non-printable bytes other than tab and newline with `.`. The
-existing `help` line is unchanged so retained shell tests keep their
-transcript. `ls` and `cat` remain available as extra builtins.
+replaces non-printable bytes other than tab and newline with `.`.
+`help` lists every kernel-shell command:
+`commands: help echo clear mem uptime version ls cat run gsh reboot shutdown`.
 
 Shipped files:
 
 - `x86/rootfs/README.TXT`
 - `x86/rootfs/motd.txt`
+- `x86/rootfs/MANUAL.TXT`
 
 ## Checks
 
@@ -134,6 +135,8 @@ may record P3a PASS.
   See [NS.md](NS.md)
 - P3i raises the packed-file cap from 16 to 32 and adds `gbtop`, `ls`,
   `pwd`, `sort`, `args`, `sdhello`, `termdemo`, and `formattest`
+- Power control packs PC-only `reboot` and `shutdown`. The packed
+  image is at the 32-name cap
 - Conventional load occupies `0x00040000` and assumes the kernel image,
   BSS, and stack stay below that address
 - Floppy INT 13h only; no hard-disk driver

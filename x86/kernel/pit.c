@@ -1,6 +1,7 @@
 #include "cpu.h"
 #include "io.h"
 #include "pit.h"
+#include "power.h"
 
 #define PIT_CH0  0x40
 #define PIT_CMD  0x43
@@ -21,6 +22,8 @@ void pit_init(void)
 void pit_on_irq(void)
 {
     ticks++;
+    /* Reboot on Ctrl+Alt+Del while IF is set, including kernel waits. */
+    power_poll();
 }
 
 uint32_t pit_ticks(void)

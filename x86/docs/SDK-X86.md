@@ -205,19 +205,32 @@ SDK mappings that mirror GBC C semantics:
 | `mem_info` | `mem_info` | bank 0 is kernel; other banks free |
 | `gb_init_switch` | still `-EPERM` | `-1` |
 
-PC keys map to GBC buttons as: arrows = D-pad, Enter = Start and A,
-Space = A, Esc or Backspace = B, Tab = Select. The 20×18 GBC cell area
+PC keys map to GBC buttons as: arrows = D-pad, Enter = Start,
+Space = A for button input (Space still types a space at text
+prompts), Esc or Backspace = B, Tab = Select. Ctrl+D is B+Start in
+one `gb_key` result and ends text entry. Ctrl+C is SIGINT only.
+At the G-Shell prompt, Up/Down recall history. Tab or Esc held with
+arrows still produce the GBC chords. The 20×18 GBC cell area
 occupies VGA rows 0–17, with each GBC cell spanning two VGA columns.
+
+PC-only power wrappers live in `tanux_power.h`: `tanux_reboot` and
+`tanux_poweroff`. Packed `/usr/bin/reboot` and `/usr/bin/shutdown`
+call those wrappers. A denied call returns `-1` at the C boundary
+(C-004b); the kernel still reports `-EPERM`. Shared `c_sdk/` sources
+do not include that header. See [POWER.md](POWER.md) and
+[ABI-X86.md](ABI-X86.md).
 
 ## P4b writable overlay applications
 
 | Ramdisk name | Source | Notes |
 |---|---|---|
-| `edit` | `c_sdk/sdcc/edit.c` | `gb_raw_canwrite`, `gb_replace_if`; Space inserts, Enter saves |
+| `edit` | `c_sdk/sdcc/edit.c` | `gb_raw_canwrite`, `gb_replace_if`; Space inserts, Enter saves, Ctrl+D cancels |
 | `copy` | `c_sdk/sdcc/copy.c` | `open` with `O_WRONLY\|O_CREAT` |
 | `filecopy` | `c_sdk/sdcc/filecopy.c` | Needs the PC `gbui.h` shim and `gb_raw_create` |
 | `sh` | `c_sdk/sdcc/sh.c` | Script runner; file redirects work; a pipe (`\|`) fails closed because `stream_bind` rejects a non-zero writer |
 | `ovfill` | `x86/user/ovfill.c` | PC helper for the 128-entry bound, the 1 MiB data bound, copy-up launch, and raw seek/truncate/`replace_if` checks |
+| `reboot` | `x86/user/reboot.c` | PC-only; packed so G-Shell finds `reboot` on PATH |
+| `shutdown` | `x86/user/shutdown.c` | PC-only; packed so G-Shell finds `shutdown` on PATH |
 
 Copied `c_sdk` application objects compile with the same
 `-Wall -Wextra -Werror` set as the SDK. Unchanged `filecopy.c`
@@ -238,13 +251,19 @@ re-seeks to end before every `write`. Read-only `open` stays
 `spawn` loads the effective overlay file at the resolved path.
 Overlay `write` commits in 64-byte kernel chunks.
 
-`make -C x86 test` includes `x86/tests/writefs.sh`.
+`make -C x86 test` includes `x86/tests/writefs.sh`. That test also
+requires that one Enter in the unchanged editor saves without
+inserting, that Space inserts `a`, and that Ctrl+D prints
+`Cancelled.` without changing the file.
 
 GBC `gb_console_readline` titles stay unchanged in `gsh.c`. The PC
 prompt drops a leading `G-Shell` word so the visible prompt is
 `/usr/bin> `. See [GSH.md](GSH.md) and [ABI-X86.md](ABI-X86.md).
 
 `make -C x86 test` includes `x86/tests/textapps.sh`.
+`make -C x86 test` also includes `x86/tests/power.sh`, which checks
+Up/Down prompt history, `clear` keeping history, Ctrl+C leaving the
+session, and Ctrl+D closing G-Shell.
 
 ## Limitations
 

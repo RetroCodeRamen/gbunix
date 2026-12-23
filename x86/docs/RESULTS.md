@@ -1,5 +1,20 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b checkpoint results
 
+## Power, kernel-shell gsh, and key-map status
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. Reboot, shutdown, Ctrl+Alt+Del, kernel-shell `gsh`,
+and the owner-revised Enter/Space/Ctrl+D mapping are in the tree.
+Focused check: `make -C x86 power-test`, plus `writefs-test` for the
+editor Enter/Space case and Ctrl+D `Cancelled.` `power-test` now also
+covers Up/Down prompt history, `clear` keeping history, Ctrl+C
+leaving the session, and Ctrl+D at the prompt. Do not record PASS,
+sizes, or SHA-256 until the coordinator runs an independent
+`make -C x86 clean` and `make -C x86 test`. This step did not run
+tests. Independent review blocked attempt 2 because those history
+and Ctrl+D prompt checks were missing. QEMU PM1a / `0xF4` now require
+the test-only LBA 756 flag.
+
 ## P4b status
 
 Status: **PENDING coordinator qualification** — source implemented in

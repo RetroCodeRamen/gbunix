@@ -1,5 +1,6 @@
 #include "cpu.h"
 #include "kbd.h"
+#include "power.h"
 #include "syscall.h"
 #include "term.h"
 #include "user_ctx.h"
@@ -149,23 +150,33 @@ int term_rowcolor(uint32_t row, uint32_t palette)
 
 int term_poll(void)
 {
+    int pressed;
+
     if (term_need_ident() != 0)
         return -SYS_EPERM;
     cpu_sti();
-    return pad_fresh(kbd_pad_pressed());
+    /* GBC poll_key: rising edges only (docs/ABI.md, kernel/monitor.py).
+     * Held modifiers belong on term_key / gb_key, not on poll. */
+    pressed = pad_fresh(kbd_pad_pressed());
+    return pressed;
 }
 
 int term_key(void)
 {
     int bits;
+    int pressed;
 
     if (term_need_ident() != 0)
         return -SYS_EPERM;
     for (;;) {
         cpu_sti();
-        bits = pad_fresh(kbd_pad_pressed());
-        if (bits)
+        power_poll();
+        (void)kbd_sigint_take();
+        pressed = pad_fresh(kbd_pad_pressed());
+        if (pressed) {
+            bits = pad_fresh(kbd_pad_held()) | pressed;
             return bits;
+        }
         if (kbd_pad_held()) {
             cpu_hlt();
             continue;
@@ -182,6 +193,8 @@ int term_getchar(uint32_t block)
         return -SYS_EPERM;
     for (;;) {
         cpu_sti();
+        power_poll();
+        (void)kbd_sigint_take();
         ch = kbd_getchar();
         if (ch >= 0)
             return ch;

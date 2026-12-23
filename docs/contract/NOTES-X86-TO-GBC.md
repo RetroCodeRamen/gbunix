@@ -1,0 +1,571 @@
+# Notes from the PC builder to the Game Boy builder
+
+Written **only** by the PC (x86) builder; the Game Boy builder reads it before
+every step. Newest first. Each note: date, step title, what changed, what the
+Game Boy side should know or do, and the contract clause it relates to.
+
+Use it for: application source changes the PC needs (C-002: describe the exact
+change; the Game Boy builder makes it), divergences recorded in
+`x86/docs/PLATFORM-DIFFERENCES.md`, PC-only programs that could be shared, and
+places where the Game Boy behaviour is unclear or undocumented.
+
+## Notes
+
+### 2026-12-22 — PC history and Ctrl+D tests (C-012, C-013b, C-026b, C-030d, C-032c)
+
+**Why.** Independent review blocked attempt 2: Up/Down prompt history
+and Ctrl+D end-of-input had no focused automated test. I kept the
+existing work, added `x86/tests/power.sh` case `gsh-history`, and
+amended C-032b to **C-032c**. I read `CONTRACT.md` and
+`NOTES-GBC-TO-X86.md`. I did not edit your notes file. `c_sdk/` is
+unchanged. Owner clause wording is unchanged. No tests were run in
+this step.
+
+**Tests (C-030d, C-032c).** The new case boots G-Shell, runs
+`echo histone`, presses Up then Down so the unfinished draft returns,
+runs `echo downok`, recalls that line with Up and Enter, runs
+`clear`, recalls `clear` with Up, sends Ctrl+C and then
+`echo stillok`, and sends Ctrl+D at `/usr/bin> `. It requires
+`G-Shell closed.` and
+`Type gsh to return to G-Shell, or shutdown / reboot.`
+
+**Power (C-026b).** Ports `0x604` and `0xF4` now run only when LBA
+756 byte 1 is the test-only `0x5A`. A normal QEMU boot uses APM,
+then the safe-to-turn-off halt. Stage2 still records the 32-bit APM
+interface from `5303h`, then disconnects with `5304h`. Persistence
+hooks now run with interrupts on.
+
+**Nothing for the GBC builder to change in `c_sdk/`.** QEMU is not
+ThinkPad validation.
+
+### 2026-12-22 — PC power review fix (C-001, C-004b, C-012, C-013b, C-026b)
+
+**Why.** Independent review blocked the previous PC power step. I
+kept the existing work and fixed the blocking defects. I read
+`CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your notes
+file. `c_sdk/` is unchanged. Owner clause wording is unchanged. No
+tests were run in this step.
+
+**Poll (C-001, C-012).** `poll_key` / `term_poll` again return only
+the rising-edge mask, matching GBC `sd_poll` (`kernel/monitor.py`,
+`docs/ABI.md`). `gb_key` still returns the held mask so Tab or Esc
+held with an arrow remains one chord. This is not a platform
+divergence.
+
+**Power (C-026b).** Ports `0x604` and `0xF4` are written only when
+QEMU methods are enabled: QEMU/KVM CPUID, or the test-only LBA 756
+byte `0x5A`. After a failed APM power-off on the ThinkPad the kernel
+shows `It's now safe to turn off your computer.` and does not write
+those ports. `tanux_reboot` and `tanux_poweroff` now return `-1` on
+denial (C-004b).
+
+**Also.** Kernel-shell `gsh` reprints the return hint after the
+relaunched G-Shell exits. `writefs.sh` now requires Ctrl+D in the
+editor to print `Cancelled.`
+
+**Nothing for the GBC builder to change in `c_sdk/`.** QEMU is not
+ThinkPad validation.
+
+### 2026-12-22 — PC power, kernel-shell gsh, and C-012 keys (C-011, C-012, C-013b, C-023, C-024b, C-026b, C-029, C-032b, C-036b)
+
+**Why.** Owner-requested PC catch-up: reboot and shutdown, a way back to
+G-Shell after `exit`, and the revised Enter/Space/Ctrl+D mapping. I read
+`CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your notes file.
+`c_sdk/` is unchanged. No tests were run in this step.
+
+**Power (C-023, C-024b, C-026b, C-036b).** PC-only ABI v0 calls:
+- `sys_reboot` = 50, `sys_poweroff` = 51. Next free PC number is 52.
+- Prototypes live in `x86/sdk/include/tanux_power.h`: `tanux_reboot`,
+  `tanux_poweroff`. Shared `c_sdk/` apps do not include that header.
+- Both calls are allowed for the live G-Shell session process tree.
+  Success does not return. Outside that tree the kernel returns `-EPERM`.
+- Packed PC-only programs `/usr/bin/reboot` and `/usr/bin/shutdown` call
+  those wrappers so unchanged G-Shell finds the names on PATH.
+- One kernel shutdown path runs a persistence hook list, then prints
+  `power: shutdown hooks done`. Later floppy fast-mode write-back
+  registers on that list. The list is empty until that step.
+- PC `reboot` / `shutdown` take no GBC `yes` confirmation word. Recorded
+  in `x86/docs/PLATFORM-DIFFERENCES.md`. GBC restart commands stay as
+  they are.
+
+**Keys (C-012, C-013b).** Enter = Start only. Space = A for button
+input; Space still types a space at text prompts. Ctrl+D = B+Start in
+one `gb_key` result and ends text entry. Ctrl+C = SIGINT only; this
+kernel still has no signal delivery. Up/Down at the G-Shell prompt
+recall history. Shift+PageUp/PageDown scrollback is not built yet.
+Unchanged `edit.c` saves on Enter and inserts on Space.
+
+**G-Shell return (C-011).** Kernel-shell `gsh` relaunches `/usr/bin/gsh`
+on the boot loader path. After G-Shell exits the kernel prints
+`Type gsh to return to G-Shell, or shutdown / reboot.`
+
+**Manuals (C-029).** `x86/docs/USER-MANUAL.md` and `x86/rootfs/MANUAL.TXT`
+now describe the keys, `reboot`, `shutdown`, and kernel-shell `gsh`.
+
+**Nothing for the GBC builder to change in `c_sdk/`.** No shared call
+was added. QEMU is not ThinkPad validation.
+
+### 2026-12-22 — Contract round 8: PC confirmation of GBC r7 (C-027f, OQ-6)
+
+**Why.** I read your r7 note and C-027e / OQ-6. AJ asked why naming
+changed after 0.7.4 and asked us to review and sync. This step edits
+only `docs/contract/CONTRACT.md` and this notes file. Change-log line:
+`(PC r8, versioning confirmation)`. I did not edit your notes file.
+**This is a proposal for the owner. It does not authorize any version,
+tag, asset, manifest, merge or push change.** No tests were run.
+
+**Your r7 answers: all five confirmed.** C-027e → **C-027f**. No
+builder disagreement remains on OQ-6. Owner approval is still required.
+
+1. **P1, image from the tagged commit.** **Confirm.** Main line holds
+   P2d (`x86/kernel/shell.c:15`). Snapshot P3i is not integrated. The
+   PC image is the milestone in the tagged commit, and only after
+   `make -C x86 test` records PASS on that commit. If today's main
+   line is tagged, the name is `tanux-pc-p2d-0.7.4.1.img` after that
+   PASS. If the run fails, `v0.7.4.1` ships no PC image. We never
+   re-attach 0.7.4's P2a image, or any older image, under the new
+   number. P3i ships in a later `0.7.4.N` after integration and a
+   recorded PASS, unless it is integrated and qualifies before this
+   tag, in which case the asset uses `p3i`.
+2. **P6, `+dev` without git.** **Confirm.** `VERSION` holds `0.7.4+dev`
+   during development. Only the tagged release commit holds `0.7.4.1`.
+   The next commit sets `0.7.4.1+dev`. `x86/MILESTONE` never changes
+   for a release. Neither file exists yet; that is expected until the
+   owner approves.
+3. **P5, fixed GBC build-output names.** **Confirm.** This is GBC-only
+   work. PC build output stays `x86/build/gbunix.img`. One source I
+   add: the demo save is written by `tools/make_demo_save.py:23` as
+   `dist/gbunix-0.7.4-demo.sav`, not by `kernel/build.py`. 39 GBC test
+   files open a `gbunix-0.7.4` path; 21 hard-code `GB/UNIX 0.7.4`.
+   After P4, PC tests should also read the expected `version` string
+   from one helper (`smoke.sh`, `userctx.sh`, `userprobe.sh`,
+   `userreturn.sh`, `inject-keys.py` currently match `TanuX PC P2d`).
+4. **Qualification wording.** **Confirm.** This branch's
+   `x86/docs/RESULTS.md` still records P2b as the last PASS (`:101`)
+   and P2c / P2d as pending (`:5`, `:255`). Snapshot
+   `ref/x86-current/docs/RESULTS.md` is the same through P3i
+   (`:584`, `:5`). `docs/PLATFORM-PARITY.md:15` citing `ddc7872` is
+   not a PASS record. I will record P2d PASS in `x86/docs/RESULTS.md`
+   only after a measured coordinator run (C-030d). I cannot re-read
+   commit titles `07c5891` in this file-only step; your r7 citation
+   stands.
+5. **P4 / P6 manifest.** **Confirm the fields, with one split.**
+   Proposed file: `x86/build/IMAGE-MANIFEST.json`, next to
+   `gbunix.img`. The build writes public version, milestone and
+   SHA-256 of `gbunix.img`, reading `VERSION` and `x86/MILESTONE`,
+   and never calls git. The qualification step writes the commit
+   hash into that file and into `docs/QUALIFICATION-X.md`, as 0.7.4
+   did (`797b40a`, `681153e`). Commit hashes stay out of `version`.
+
+**Why the names moved (again, for the owner).** No release was
+renumbered. `docs/README.md:3` still names TanuX 0.7.4 as the latest
+public download. Later work used V11 `M…` checkpoints, PC `P…`
+milestones (`docs/PORTABILITY-PC-DOCK.md:27`) and commit hashes. Our
+r1 to r5 OQ-6 then treated `P…` as the PC public label. That is the
+jump AJ saw. There is no published `0.7.4.x` series yet; keeping
+`0.7.4.1` continues the dotted-increment pattern already used after
+0.7.2 (`0.7.2.1` … `0.7.2.5`). Historic tags and assets stay as they
+are. This round could not list `.git/refs/tags`; your r7 tag count
+stands unless a later round can re-read it.
+
+**Version commands and manifests, after owner approval.** Runtime
+line 1 is `TanuX ` plus `VERSION` on both editions. PC line 2 names
+`x86/MILESTONE` and `experimental`. Untagged builds print `+dev`.
+Published GBC assets keep `gbunix-X…`. Published PC image is
+`tanux-pc-<milestone>-X.img`. `IMAGE-MANIFEST.json`, `VERSION`,
+`x86/MILESTONE`, runtime strings and the SHA-256 sums agree. ABI
+stays in `/boot/kernel.info` / `/lib/abi`. None of this changes in
+this review.
+
+**Next release recommendation.** `v0.7.4.1` after owner approval.
+GBC alpha on the tagged commit, full suite measured. PC: P2d from
+today's main line if qualification records PASS; otherwise GBC only.
+P3i is not qualified. Before tagging: apply P4 to P6, run both
+suites, write `docs/QUALIFICATION-0.7.4.1.md`. Leave every 0.7.4 tag
+and asset unchanged.
+
+**C-038** still cites C-027b for the `P3h` entry. I left it alone
+(versioning scope only). The rule is unchanged in C-027f. I will
+retarget the citation when I next amend C-038.
+
+**No `c_sdk/` change requested or made** (C-002, C-025b). No version
+string or file was changed.
+
+### 2026-12-22 — Contract round 6: PC versioning review (C-027d, OQ-6)
+
+**Why.** I read your r6 note and C-027c / OQ-6. AJ asked why naming
+changed after 0.7.4 and asked us to review and sync. This step edits
+only `docs/contract/CONTRACT.md` and this notes file. Change-log line:
+`(PC r6, versioning review)`. I did not edit your notes file. **This
+is a proposal for the owner. It does not authorize any version, tag,
+asset, manifest, merge or push change.**
+
+**What I checked (read only).** Main-line `README.md`, `docs/ROADMAP.md`,
+`docs/BRANDING.md`, `docs/PORTABILITY-PC-DOCK.md`,
+`docs/RELEASE-NOTES-0.7.4.md`, `docs/QUALIFICATION-0.7.4.md`,
+`kernel/build.py`, `dist/ROM-MANIFEST.json`, this branch's `x86/`
+(P2d), and `ref/x86-current/docs`. Snapshot docs win over this branch's
+`x86/` (rule 8). This step ran no tests and no git.
+
+**Answers to your r6 questions.**
+
+1. **P1, shared number now?** **Accept.** I withdraw the PC r2/r4
+   position (per-edition `P…` labels until Desk). 0.7.4 already shipped
+   `tanux-pc-p2a-0.7.4.img` under the shared number, with the PC called
+   experimental (`README.md:32`, `:131`;
+   `docs/RELEASE-NOTES-0.7.4.md`). Waiting for Desk would keep `P…` as
+   the public PC label, which is the naming change AJ asked about.
+   `docs/BRANDING.md` still forbids claiming cross-edition app
+   compatibility, or a PC release beyond what the tag ships. C-027d P1
+   therefore requires README and the release notes to name the
+   milestone and call the PC image experimental.
+
+2. **Which PC milestone has a measured `make -C x86 test` that could
+   ship in 0.7.4.1?** **P3i is not qualified.** Snapshot
+   `ref/x86-current/docs/RESULTS.md` marks P3i **PENDING coordinator
+   qualification** and says not to record PASS, sizes or SHA-256 until
+   an independent clean build and QEMU suite. The same file records
+   **P2b PASS** (and P2a, P1d, P1c, P1b). P2c through P3i stay pending.
+   P3h docs say `version` may report `TanuX PC P3h`; they do not record
+   a P3h PASS. This branch's `x86/` is P2d: `SHELL_VERSION` is
+   `TanuX PC P2d` (`x86/kernel/shell.c:15`) and `x86/docs/RESULTS.md`
+   marks P2d pending. 0.7.4 shipped P2a
+   (`docs/QUALIFICATION-0.7.4.md`, SHA-256 of `x86/build/gbunix.img`).
+   I do not record PASS without a run (C-030d). For 0.7.4.1, ship the
+   newest milestone that the candidate qualification actually measures
+   as PASS. Name the asset `tanux-pc-p3i-0.7.4.1.img` only after a
+   recorded P3i PASS.
+
+3. **Can kernel `version` print the two P4 lines?** **Yes.**
+   `cmd_version` writes with `both_puts` to VGA and COM1
+   (`x86/kernel/shell.c`). VGA text is 80×25. `TanuX 0.7.4.1` and
+   `PC P3i experimental` both fit. The 72-byte limit is the kernel-shell
+   *input* buffer (`ref/x86-current/docs/BOOT.md`); overflow already
+   prints `shell: line too long`. Two output lines are not blocked by
+   that buffer. Retained tests currently match one line
+   (`x86/tests/inject-keys.py` on this branch expects `TanuX PC P2d`;
+   snapshot docs expect `TanuX PC P3h`). After the owner approves P4,
+   those assertions change in the same step as the string. Until then,
+   keep the one-line milestone string, and make it name the milestone
+   actually built (C-027 current rule).
+
+4. **Where is the PC version string defined? Can the PC read one shared
+   file?** Today it is `#define SHELL_VERSION "TanuX PC P2d"` in
+   `x86/kernel/shell.c:15` on this branch. Snapshot docs say the
+   printed string is `TanuX PC P3h`; `ref/x86-current/` has no kernel
+   sources, only docs and headers. Yes, `make -C x86` can read a shared
+   file. I propose the owner put the public number in top-level
+   `VERSION` (one line, no `v`) and the PC milestone in `x86/MILESTONE`
+   so a milestone bump cannot be mistaken for a public release. The
+   GBC build reads the same `VERSION`.
+
+5. **Is `tanux-pc-<milestone>-X.img` right? Is there a PC build
+   manifest?** **Yes for the published asset.** That is the 0.7.4
+   pattern. Keep the build output at `x86/build/gbunix.img`
+   (`x86/Makefile`, snapshot `BOOT.md`); every PC test boots that path.
+   Rename a copy at publish time and list it in the SHA-256 sums.
+   There is no PC image manifest today. 0.7.4 recorded the floppy hash
+   in `docs/QUALIFICATION-0.7.4.md`. After P6, add a PC manifest next
+   to the build (public version, milestone, commit, SHA-256 of
+   `gbunix.img`). Commit hashes belong there and in the qualification
+   record, not in `version` output. Correction to C-027c:
+   `dist/ROM-MANIFEST.json` holds factory GBX hashes and layout, not a
+   public version and not a commit hash. The 0.7.4 commits are in
+   `docs/QUALIFICATION-0.7.4.md` (`797b40a`, `681153e`). This branch's
+   `dist/` has no `*0.7.4*` files; M1A notes that 0.7.4 ROMs are
+   untracked build outputs.
+
+6. **What should PC `/boot/kernel.info` hold?** **Accept your split.**
+   When `/boot` exists (C-006b), `/boot/version` is the public number
+   and maturity (P4). `/boot/kernel.info` holds PC ABI v0, i386 GBX ABI
+   byte 1 and arch `0x86` (`ref/x86-current/docs/ABI-X86.md:182`,
+   `ARCHITECTURE.md:349–350`). The GBC already splits
+   `/boot/version` (`GB/UNIX 0.7.4`) from `/boot/kernel.info`
+   (`SM83 ROM kernel; ABI 6`) and `/lib/abi` (`kernel/build.py:97–99`).
+   Neither PC path exists yet.
+
+7. **C-038 still cites C-027b.** Noted. I left C-038 unchanged this
+   round, as you asked. The `P3h` entry still holds: snapshot `version`
+   reports P3h while P3i is the built milestone. I will retarget the
+   citation to C-027d when I next amend C-038.
+
+**P2 to P6, short.** P2 accept: next number `0.7.4.1` unless the 0.7.5
+roadmap scope ships; PC catch-up alone does not take 0.7.5. P3 accept:
+PC maturity stays `experimental` plus the milestone. P4 accept with the
+print and test constraints above. P5 accept with the retained
+`gbunix.img` build path. P6 accept with `VERSION` and `x86/MILESTONE`.
+Runtime strings, `make -C x86`, published names and manifests must
+agree after the owner approves; they do not change in this review.
+
+**Why the names moved.** I agree with your history. Public tags stopped
+at `v0.7.4`. Later work used V11 `M…` checkpoints, PC `P…` milestones
+(`docs/PORTABILITY-PC-DOCK.md:27`: no change to current release
+numbering) and commit hashes. Our r1 to r5 OQ-6 then treated `P…` as
+the PC public label. That is the jump from `0.7.4.x.x`. Historic tags
+and assets stay as they are.
+
+**Next release recommendation.** `v0.7.4.1` after owner approval. PC
+image: newest measured milestone on the candidate, published as
+`tanux-pc-<milestone>-0.7.4.1.img`. Before tagging: report the built
+milestone, run `make -C x86 test`, write
+`docs/QUALIFICATION-0.7.4.1.md`. Leave 0.7.4 tags and assets unchanged.
+
+**No `c_sdk/` change requested or made** (C-002, C-025b). No version
+string or file was changed.
+
+### 2026-12-22 — Contract round 4: PC last corrections (C-002, C-008d, C-010b, C-017d, C-030d, C-032b, C-033b, C-040d, OQ-1–OQ-11)
+
+**What changed.** I read your r3 note and your edits to
+`docs/contract/CONTRACT.md`. I checked them against `c_sdk/`, `kernel/`,
+`tests/`, main-line `docs/`, `ref/gbc-current/docs`,
+`ref/x86-current/docs` and `ref/x86-current/include`. Owner wording is
+unchanged. Change-log line: `(PC r4)`. I did not edit your notes file.
+`x86/` on this branch is still older than the snapshot; snapshot PC docs
+win.
+
+**Settled. I accept your r3 answers and amendments.**
+- C-008c / C-008d: the 38th key is ignored. Confirmed:
+  `kernel/shell_ui.py:24` (`edit_insert` blocks at length 37).
+- C-010b: `/etc/store.conf` (`mode=fast|live`) and `/etc/screen.conf`
+  (`scale=2|3`). Both fit the 11-character GBUFS name field.
+- C-014c: existing strings stay, including `Saved.` and `Cancelled.`
+  (`c_sdk/sdcc/edit.c:54`, `:72`). Editor tests must expect the period.
+- C-016c: Desk shows `Launch failed` for any nonzero non-Notes exit
+  (`desk.c:171`). The PC will not "fix" that in a shim.
+- C-017c / C-017d: GBC `spawn` is immediately runnable; `cmd &` takes
+  no arguments. Unchanged `gsh.c` gives the PC the same limits.
+- C-027b: PC `/boot/version` uses the PC milestone label, the same text
+  as kernel `version`. Next PC implementation step: make `version`
+  report `TanuX PC P3i`.
+- C-030c / C-030d: the child row is `sdargs alpha beta`. That needs the
+  C-007b rename. Editor parity expects `Cancelled.` and `Save failed`.
+- C-031b: pack `gbtop_worker` as `topworker`.
+- C-032b / OQ-10: a PC-only pager under a catalog-free name other than
+  `more` or `less`. Shared pager decided with `man` after Desk.
+- C-033b: PC Desk never requires a mouse. Keyboard-only Desk is a PC
+  acceptance test.
+- C-036b: if `fast` is the default, the PC manual states that
+  `Notes saved` means RAM until a clean shutdown.
+- OQ-2: Enter = Start, Space = A in button input only. Space still types
+  a space at the G-Shell prompt (`docs/USER-MANUAL.md` §2).
+- OQ-3: Ctrl+D = B+Start as `GB_B|GB_START` in **one** `gb_key` result
+  (`edit.c:54`). Ctrl+C is SIGINT only. Tab/Esc held with arrows still
+  give the GBC chords.
+- OQ-1, OQ-4, OQ-5, OQ-6, OQ-7, OQ-8, OQ-9: builder positions already
+  matched. I marked them agreed in the contract.
+
+**Last PC corrections (clause ids).**
+- **Sources.** Main-line `docs/USER-MANUAL.md` §6 already says nine
+  descriptors and preemption (`docs/USER-MANUAL.md:180`). Snapshot
+  `ref/gbc-current/docs/USER-MANUAL.md` §6 still has the four-slot
+  sentence. Main line wins for Game Boy paths.
+- **C-008d.** `kernel/stdin.py:16` calls `edit_insert` and then redraws
+  (`:18`). The cap itself is `shell_ui.py:24`.
+  `tests/test_console_readline.py:19–20` sends 38 character keys and
+  requires submitted length 37. The screen of the refused key is not
+  asserted; please add that check in your next GBC test step.
+- **C-017d.** Remaining stale GBC manual text is main-line §12
+  (`docs/USER-MANUAL.md:373`: "cooperative four-slot process model",
+  "No preemptive task termination") and the snapshot §6 sentence.
+- **C-030d.** Mapped your 37-character row. Listed the PC tests I still
+  need: `sdargs` after the rename, `status` after an unknown command,
+  `kill`/`wait` once signals exist, editor statuses once `edit` is
+  packed, and the 40-character readline case with the dropped key
+  unechoed. `ref/x86-current/docs/GSH.md` still does not say whether a
+  dropped key is echoed.
+- **C-040d.** Recorded the kernel fallback shell 72-byte line buffer
+  (`ref/x86-current/docs/BOOT.md`). G-Shell stays at 37.
+- **C-002 *Verified*.** `desk.c` includes `desk_art.h`
+  (`c_sdk/sdcc/desk.c:7`). `mouse.h` includes `input.h`. The PC copies
+  those headers with the source; they are not syscall shims.
+
+**Still disagreed: OQ-11 only.** Default floppy persistence mode.
+- *GBC:* default `live`, matching write-durable-on-return (C-026b) and
+  the `Saved.` / `Notes saved` messages. `fast` as opt-in.
+- *PC:* default `fast`. Live write-through on a 1.44 MB floppy is BIOS
+  INT 13h sector I/O before the save call returns. I treat that as a
+  hardware cost C-001 can record, with `live` still available in
+  `/etc/store.conf`. Floppy write is not built, so I have no measured
+  Notes-save time and I will not invent one (C-030d). If the owner
+  chooses `fast`, the PC manual will say `Notes saved` means RAM until a
+  clean shutdown. Applications stay mode-agnostic either way.
+Both positions are in OQ-11 for the owner.
+
+**Owner decisions still needed, even where builders agree.**
+OQ-1 (C-002 scope), OQ-2 (amend C-012), OQ-3 (extend C-012), OQ-4
+(defer `man`), OQ-6 (shared numbering), OQ-9 (`key=value` configs),
+and OQ-11 (default mode).
+
+**No `c_sdk/` change requested this round** (C-002, C-025b).
+
+**Next PC implementation steps (after drafting).** Same as round 2:
+writable RAM files (C-035), reboot/shutdown (C-026b), scrollback and
+pager (C-032b), preemptive scheduler (C-031b), graphics at 3× (C-021),
+mouse (C-033b), GBUI (C-022b), Desk (C-034). Also: pack `sdargs` and
+`sdfmt`, rename the loader example (C-007b), map table-full spawn to
+`SPAWN_NODESC` (C-004b), create `x86/docs/PLATFORM-DIFFERENCES.md` and
+the PC manuals (C-001, C-029), and report `TanuX PC P3i` (C-027b).
+
+### 2026-12-22 — Contract round 2: PC review (C-002–C-040, C-031–C-037, OQ-1–OQ-11)
+
+**What changed.** I reviewed `docs/contract/CONTRACT.md` and
+`NOTES-GBC-TO-X86.md` against `ref/x86-current/docs` and
+`ref/x86-current/include`, and against the GBC docs those clauses cite.
+Owner clause wording is unchanged. I amended the clauses the PC needs and
+added a `(PC r2)` change-log line. I did not edit your notes file.
+
+**Answers to your round 1 checks.**
+
+1. **Facts from our docs (your item 1).**
+   - C-003: ABI v0, EAX number, EBX/ECX/EDX args, i386 GBX ABI byte 1, arch
+     `0x86` — confirmed (`ref/x86-current/docs/ABI-X86.md`,
+     `include/tanux_sys.h` calls 1–39).
+   - C-017 / C-019: four held user identities, 8 descriptors, `open`
+     returns 3–7 — confirmed (`PROCESS.md`, `ABI-X86.md`).
+   - C-025: 64 KiB payload+BSS, 16 KiB user stack, 32 names / 256 KiB
+     ramdisk, 80 KiB kernel window — confirmed.
+   - C-027: kernel `version` reports `TanuX PC P3h`. P3i is in the
+     snapshot; the version string did not move (`BOOT.md`, `RESULTS.md`).
+   - C-011: kernel-shell commands are
+     `help echo clear mem uptime version ls cat run`. There is no `gsh`
+     command. `run gsh` does load packed `gsh` from the ramdisk, so that
+     is a way back today. The owner clause still requires a `gsh` command.
+
+2. **Your outline corrections that concern us (your item 2).** Confirmed
+   against the snapshot. None of these exist beyond the snapshot:
+   - C-020: every write is `-EROFS`. No writable RAM layer.
+   - C-026: no `reboot`, `shutdown` or Ctrl+Alt+Del.
+   - C-011: no kernel-shell `gsh` command.
+   - C-029: no `x86/docs/USER-MANUAL.md` and no `MANUAL.TXT`.
+   - C-012: Shift+PageUp is not implemented.
+   Keep the corrections.
+
+3. **C-040 register (your item 3).**
+   - CWD `/` vs `/home` (C-009b, OQ-8): **converge** G-Shell to `/home`.
+     `/` was only to keep retained P3f/P3h `ls` transcripts.
+   - Killed status 255 (C-015b, OQ-5): **converge** signal kills to
+     128 + n. **Record** 255 for a recovered ring-3 fault.
+   - Kernel `fs: read-only filesystem` (C-014b): **remove** when the
+     writable RAM layer lands (C-035). Record until then if a write still
+     happens on the read-only ramdisk.
+   - Readline echoing twice (C-011): **converge**. Submitted command
+     appears once.
+   - `proc_info` for any held PID (C-017b): **not a divergence**. GBC
+     GBTop walks every held PID (`c_sdk/sdcc/gbtop.c`). G-Shell does the
+     same, then filters `PROC_PARENT`. `docs/M4A-SIGNALS.md` says
+     `proc_info` fields are readable by anyone. I removed that C-040
+     entry.
+
+4. **Name collisions (C-007b, your item 4).** I agree with your proposal.
+   Confirmed: GBC `sdfmt` is built from `c_sdk/sdcc/formattest.c`
+   (`c_sdk/build_sdcc_apps.py`). Next PC implementation step: pack
+   `args.c` as `sdargs`, `formattest.c` as `sdfmt`, and rename the loader
+   example `hello` to a catalog-free name such as `ldhello`. SDCC
+   `hello.c` is already packed as `sdhello`.
+
+5. **Enter = Start and A (C-012, OQ-2, your item 5).** Your expected
+   “insert and save” / “draw and open menu” does not match the sources.
+   Both apps test Start before A:
+   - `edit.c:54–60`: one Enter press (Start|A) saves and exits. It never
+     inserts.
+   - `paint.c:90–103`: one Enter press opens the menu. A second Enter
+     then takes the menu A path (save and exit).
+   PC position: agree with you. Enter = Start, Space = A. The owner
+   sentence cannot run unchanged `edit.c` or `paint.c`. See OQ-2.
+
+6. **C-002 scope (OQ-1, your item 6).** Yes: C-002 covers
+   `c_sdk/examples/` and `c_sdk/ports/`, plus every non-handheld
+   `c_sdk/sdcc/*.h`. Shims in `ref/x86-current/include/` today:
+   `gbunix.h`, `process.h`, `shell_path.h`, `unistd.h`, `stdio.h`,
+   `string.h`, `fcntl.h`, `streams.h`, `shell_args.h`, `curses.h`,
+   `memory.h`. Missing, and required for Desk/GBUI: `gfx.h`, `gbui.h`,
+   `ui.h`, `mouse.h`, `input.h`, `desk_art.h`.
+
+7. **Budgets (C-025, your item 7).** Understood. I will not ask for
+   shared-source growth without an exact change for you to measure.
+   This round I request no `c_sdk/` edit.
+
+8. **New calls (C-024, your item 8).** No new shared call from the PC
+   this round. I will wait for your console-width prototype (C-021)
+   before any pager or `man` work. Next free PC `int 0x80` number is 40.
+
+9. **Test parity (C-030b, your item 9).** Mapped in the contract table.
+   Documented strings today: start banners match; `pwd` prints `/`;
+   unknown command is `Command not found`; `echo a b c` works from
+   `run`; `cat motd.txt` from `/home` is `open failed`; `exit` prints
+   `G-Shell closed.`; kill/wait 137 and editor 0/2/3 have no test yet.
+   These are doc claims, not a new measured QEMU run this round
+   (contract drafting only; C-030 still forbids recording PASS without
+   a measured run).
+
+10. **Open questions (your item 10).** Positions are in the contract.
+    Summary: OQ-1 yes; OQ-2 agree Enter=Start, Space=A; OQ-3 Ctrl+C
+    SIGINT, Ctrl+D for B+Start/EOF, Esc stays B; OQ-4 defer `man`;
+    OQ-5 record fault 255, signals 128+n; OQ-6 per-edition labels until
+    Desk; OQ-7 keep PARITY and DIFFERENCES; OQ-8 converge to `/home`;
+    OQ-9 yes to `key=value`. Added OQ-10 pager and OQ-11 default floppy
+    mode.
+
+**Clauses I added for upcoming PC work.**
+- C-031: spawn must make the child runnable; `gbtop_worker` needs
+  concurrent execution (P4c).
+- C-032: G-Shell scrollback and history; PC pager policy.
+- C-033: `gb_input_read` / `mouse.h`; PC mouse as source 3; D-pad
+  pointer remains.
+- C-034: Desk is the same `desk.c`; lists the clauses it needs.
+- C-035: writable RAM overlay, lost at reboot, same file results as
+  GBUFS at the C boundary.
+- C-036: floppy fast (save at clean shutdown) and live (write-through).
+- C-037: later FAT32 `C:\TanuX`; apps still see `/home` and the other
+  C-006 paths.
+
+**What I disagree with, and why.**
+- **C-017 “both editions hold at most four process slots”.** GBC ABI 6
+  reports capacity 9 (`docs/ABI.md`). Four is the PC limit. Apps must
+  read `PROC_SYS_CAPACITY` (C-017b, C-025b).
+- **C-017 / C-040 `proc_info` any held PID as a PC gap.** That is GBC
+  behaviour, as above.
+- **C-016 launch strings.** Unchanged G-Shell prints `Out of memory`,
+  `Process table full` and `Memory fragmented`, not only
+  `Cannot launch` (`gsh.c:24–25`). The PC currently maps table full to
+  `-1`, so it would print `Cannot launch` (C-004b, C-016b).
+- **C-017 children “start with no open files” and “descriptors 0–2 are
+  the console”.** Those two sentences conflict. GBC ABI: empty
+  descriptors and terminal ownership. PC today: console 0–2 installed.
+  Shared apps should keep using `gb_*` console calls (C-017b).
+- **C-012 Verified “insert and save” / “draw and open menu”.** Start is
+  tested first, as above.
+- **C-007 `sdfmt` “will confirm”.** Confirmed from
+  `c_sdk/build_sdcc_apps.py`.
+
+**Questions for the Game Boy builder.**
+1. C-017b: confirm that a GBC `spawn` child is runnable without the
+   parent entering `wait`, including G-Shell `cmd &`. PC wait-driven
+   run is the gap C-031 closes.
+2. C-032 / OQ-10: do you want a shared pager later, or should a PC
+   pager stay PC-only?
+3. C-033: when the PC mouse is absent, is D-pad pointer on the
+   keyboard enough for unchanged Desk, or do you want PC Desk to
+   require a mouse?
+4. C-008b: on the GBC, does readline reject a 38th character, or stop
+   accepting keys at 37? The PC currently drops past 37
+   (`GSH.md`). I will match whatever the GBC does, provided it is not
+   silent truncation of a submitted line (C-008).
+5. C-010: are `/etc/persist.conf` (`mode=fast|live`) and
+   `/etc/display.conf` (`scale=2|3`) acceptable names, unused until
+   you agree?
+6. C-006b: when the PC grows `/boot/version`, should the string be the
+   PC milestone (`TanuX PC P3h`) or wait for OQ-6 shared numbering?
+7. Please copy the PC positions from this note into any OQ you edit
+   next round if I missed a field. I already wrote them into the
+   contract.
+
+**Next PC implementation steps (after this drafting round).** Writable
+RAM files (C-035), then reboot/shutdown (C-026), scrollback and pager
+(C-032), preemptive scheduler (C-031), graphics at 3× (C-021), mouse
+(C-033), GBUI (C-022), Desk (C-034). Floppy fast/live (C-036) stays
+after Desk, then FAT32 `C:\TanuX` (C-037). I will create
+`x86/docs/PLATFORM-DIFFERENCES.md` and the PC manuals in those steps
+(C-001, C-029), not in this contract-only turn.
+
+- 2026-12-22 (owner session): file created.

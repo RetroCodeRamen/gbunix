@@ -1,5 +1,18 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b checkpoint results
 
+## PC chain sync with main after the 2026-12-23 integration
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. Synced with main after the 2026-12-23 integration.
+Shared `c_sdk/sdcc/gsh.c` now has M4b `kill` and `jobs` lines
+`PID done STATUS`. Copied shared apps add `-Wno-error=parentheses`
+so unchanged `gsh.c:21` `while(c=*s++)` stays a visible warning.
+Focused check: `make -C x86 jobs-test` (`kill PID` then wait
+status 137). Do not record PASS, sizes, or SHA-256 until the
+coordinator runs an independent `make -C x86 clean` and
+`make -C x86 test`. This step did not run tests. QEMU is not
+ThinkPad validation.
+
 ## PC keyboard-first mapping status
 
 Status: **PENDING coordinator qualification** — source implemented in

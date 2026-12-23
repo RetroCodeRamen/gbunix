@@ -127,11 +127,19 @@ gbtop
 COMMAND & takes no arguments.
 It prints N started.
 The child can keep running at the prompt.
-jobs lists children as running or done.
+jobs lists children as running, swapped, or
+done STATUS, with pending when a caught
+signal is waiting.
 wait PID collects a child.
-This G-Shell has no kill, fg, or bg.
+kill PID ends a job at once (SIGKILL, 137).
+kill -TERM PID (143) and kill -INT PID (130)
+ask it to stop. kill -0 PID only checks that
+the job exists and may be signalled.
+A bad kill line prints kill [-SIG] PID.
+Errors: No such job, Not permitted,
+Already done, kill failed.
+This G-Shell has no fg or bg.
 GBTop forced kill reports 143.
-A SIGKILL from proc_signal reports 137.
 If a program faults, its children stop.
 gbtop draws the 20x18 tile map. Esc returns
 and prints Monitor closed.
@@ -167,7 +175,8 @@ cat       works; at most 608 bytes
 echo      works
 clear     works; keeps history
 status    works
-jobs      works; lists running or done children
+jobs      works; lists running, swapped, or done STATUS
+kill PID  works; plain kill is SIGKILL (137)
 wait PID  works for this shell's children
 exit      works; returns to the kernel shell
 rm        works; packed files hide until restore

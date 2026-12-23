@@ -64,10 +64,12 @@ CSDK         := $(abspath $(ROOT)/../c_sdk)
 SDK_INC      := $(ROOT)/sdk/include
 SDK_CFLAGS   := $(USER_CFLAGS) -I$(SDK_INC)
 # Unchanged c_sdk application sources compile with the same SDK flags.
-# filecopy.c is the one copied app that needs a per-object warning
-# relaxation; see the filecopy.o rule. Kernel, x86/sdk, and PC-only
-# user objects keep -Werror.
-CSDK_APP_CFLAGS := $(SDK_CFLAGS)
+# GCC reports -Wparentheses for assignment-in-condition loops such as
+# gsh.c parse_pid (`while(c=*s++)`). Keep that warning visible on copied
+# shared apps; do not fail those objects on it. filecopy.c also needs
+# -Wno-error=sign-compare; see the filecopy.o rule. Kernel, x86/sdk, and
+# PC-only user objects keep fatal -Werror, including -Wparentheses.
+CSDK_APP_CFLAGS := $(SDK_CFLAGS) -Wno-error=parentheses
 SDK_LIB_OBJS := $(BUILD)/sdk_crt0.o $(BUILD)/sdk_syscall.o $(BUILD)/sdk_gbunix.o \
                 $(BUILD)/sdk_string.o $(BUILD)/sdk_stdio.o $(BUILD)/sdk_unistd.o \
                 $(BUILD)/sdk_process.o $(BUILD)/sdk_memory.o $(BUILD)/sdk_gbui.o \
@@ -330,6 +332,9 @@ $(BUILD)/echo.o: $(BUILD)/apps/echo.c $(SDK_INC)/gbunix.h $(SDK_INC)/stdio.h $(S
 $(BUILD)/cat.o: $(BUILD)/apps/cat.c $(SDK_INC)/unistd.h $(SDK_INC)/shell_args.h $(SDK_INC)/streams.h $(SDK_INC)/gbunix.h
 	$(CC) $(CSDK_APP_CFLAGS) -c $< -o $@
 
+# Unchanged gsh.c parse_pid uses `while(c=*s++)`. SDCC accepts that;
+# PC GCC reports -Wparentheses. CSDK_APP_CFLAGS keeps the warning
+# visible without failing this object.
 $(BUILD)/gsh.o: $(BUILD)/apps/gsh.c $(SDK_INC)/gbunix.h $(SDK_INC)/process.h $(SDK_INC)/unistd.h $(SDK_INC)/stdio.h $(SDK_INC)/string.h $(SDK_INC)/shell_path.h
 	$(CC) $(CSDK_APP_CFLAGS) -c $< -o $@
 
@@ -370,7 +375,7 @@ $(BUILD)/copy.o: $(BUILD)/apps/copy.c $(SDK_INC)/stdio.h $(SDK_INC)/unistd.h $(S
 # Unchanged filecopy.c compares int n with unsigned 65520u-total.
 # Keep that warning visible; do not fail this object on it.
 $(BUILD)/filecopy.o: $(BUILD)/apps/filecopy.c $(SDK_INC)/gbui.h $(SDK_INC)/shell_args.h $(SDK_INC)/process.h $(SDK_INC)/unistd.h $(SDK_INC)/string.h
-	$(CC) $(SDK_CFLAGS) -Wno-error=sign-compare -c $< -o $@
+	$(CC) $(CSDK_APP_CFLAGS) -Wno-error=sign-compare -c $< -o $@
 
 $(BUILD)/sh.o: $(BUILD)/apps/sh.c $(SDK_INC)/gbunix.h $(SDK_INC)/process.h $(SDK_INC)/streams.h $(SDK_INC)/shell_args.h $(SDK_INC)/shell_path.h $(SDK_INC)/unistd.h $(SDK_INC)/stdio.h $(SDK_INC)/string.h
 	$(CC) $(CSDK_APP_CFLAGS) -c $< -o $@

@@ -190,11 +190,15 @@ gbtop
 `COMMAND &` takes no arguments (`BG args unsupported`) and refuses
 pipes and redirects (`Foreground only`). It prints `N started`.
 The child can keep running while G-Shell waits for the next key.
-`jobs` lists held children as `running` or `done`. `wait PID`
-collects a child. This G-Shell has no `kill`, `fg`, or `bg`
-built-in. GBTop forced kill reports 143. A SIGKILL from
-`proc_signal` reports 137. If a running program faults, its children
-stop at once.
+`jobs` lists held children as `PID running`, `PID swapped`, or
+`PID done STATUS`, with `pending` when a caught signal is waiting.
+`wait PID` collects a child. `kill PID` ends a job at once
+(SIGKILL, status 137). `kill -TERM PID` (143) and `kill -INT PID`
+(130) ask it to stop. `kill -0 PID` only checks that the job exists
+and may be signalled. A bad `kill` line prints `kill [-SIG] PID`.
+Errors: `No such job`, `Not permitted`, `Already done`, `kill failed`.
+This G-Shell has no `fg` or `bg` built-in. GBTop forced kill reports
+143. If a running program faults, its children stop at once.
 
 `gbtop` draws the 20×18 tile map. Esc or Backspace returns
 (`Monitor closed.`). Suspend and SRAM backing are not available.
@@ -250,7 +254,8 @@ what this image actually does.
 | `echo TEXT` | Works |
 | `clear` | Works. Keeps history |
 | `status` | Works |
-| `jobs` | Works. Lists this shell's children as `running` or `done` |
+| `jobs` | Works. Lists this shell's children as `running`, `swapped`, or `done STATUS`, with `pending` when a caught signal is waiting |
+| `kill [-INT\|-TERM\|-KILL\|-0] PID` | Works. Plain `kill` is SIGKILL (137). `kill` of G-Shell itself prints `Not permitted`. `kill 1` prints `No such job` because PID 1 is the kernel session |
 | `wait PID` | Works for this shell's children |
 | `exit` | Works. Returns to the kernel shell |
 | `rm PATH` | Works. Packed files hide until `restore` |

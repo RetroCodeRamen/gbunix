@@ -462,7 +462,8 @@ nest depth. The scheduler walks
 `USER_PROC_SLOTS` and can use up to 16 slots when that bound is
 raised later. A parent exit or ring-3 fault cancels that parent's
 live descendants before the scheduler picks another identity.
-This slice adds `proc_signal` and G-Shell job control as far as
-unchanged `gsh.c` supports it (`jobs`, `wait`, `COMMAND &`). Pipes
-are still later. Unchanged `gsh.c` has no `kill`, `fg`, or `bg`
-built-in.
+This slice adds `proc_signal` and G-Shell job control from
+unchanged `gsh.c` (`jobs`, `wait`, `kill`, `COMMAND &`). Pipes
+are still later. Unchanged `gsh.c` has no `fg` or `bg` built-in.
+`kill PID` is SIGKILL through `proc_signal`. No new `int 0x80`
+number was added for this sync. Next free PC number stays 53.

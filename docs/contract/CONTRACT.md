@@ -68,9 +68,8 @@ unchanged. `tests/test_contract_gsh.py` still has no measured run.
    feature. From then on the clause applies in full.
 8. **Sources.** Game Boy paths (`docs/…`, `c_sdk/…`, `kernel/…`, `tests/…`)
    are on this repository's main line. PC paths (`x86/docs/…`, `x86/sdk/…`)
-   are on the PC branch. `x86/docs/X` and `x86/docs/X` name the
-   same document; until the PC branch is integrated, the snapshot wins over
-   the older `x86/` on this branch. Main-line Game Boy `docs/` wins over the
+   name the live PC documents on this worktree after the 2026-12-23
+   integration. Main-line Game Boy `docs/` wins over the
    older `ref/gbc-current/docs` snapshot. Rounds 1 to 5 were checked against
    these sources by reading only; no round recorded a measured test run.
 9. **Precedence.** If a source doc and this contract disagree, fix one of
@@ -551,11 +550,10 @@ visible page from a VGA text dump.
 Source: `docs/DESKTOP-ROUNDTRIP.md`, `docs/USER-MANUAL.md` §5, §7, §11,
 `docs/M4B-SUPERVISION.md`, `docs/GBUI.md`, `c_sdk/sdcc/edit.c`. Status:
 GBC current. PC current for `proc_kill_gen` status 143 and SIGKILL
-default status 137. Packed this-tree `gsh.c` has no `kill` built-in,
-so the focused PC check uses PC-only `jobloop PID` to send SIGKILL,
-then G-Shell `wait` and `status`. A recovered ring-3 fault still
-reports 255 (OQ-5). Test: `make -C x86 jobs-test` and the C-030d
-editor-status rows.
+default status 137. Packed `gsh.c` has the M4b `kill` built-in.
+The focused PC check uses G-Shell `kill PID`, then `wait` and
+`status`. A recovered ring-3 fault still reports 255 (OQ-5).
+Test: `make -C x86 jobs-test` and the C-030d editor-status rows.
 
 *Correction to the owner outline:* the outline said editors return nonzero
 when cancelled. They return 0 (`edit.c:54`).
@@ -626,15 +624,15 @@ Source: `docs/ABI.md` (process model), `docs/M1B-PROCESS-TABLE.md`,
 PC current for identity, generation, zombie, collect, immediately
 runnable `spawn`, `wait` that collects an already scheduled child,
 background `cmd &` while G-Shell waits for a key, `jobs` listing
-`running` / `done`, and SIGKILL status 137. A PC parent that exits
-or faults cancels its live descendants at once, matching
-`docs/ABI.md` and `docs/SCHEDULER.md`. PC still holds 4 identities.
-This tree's packed `gsh.c` has `jobs`, `wait`, and `COMMAND &`, and
-has no `kill`, `fg`, or `bg`. The focused 137 check is
-`x86/tests/jobs.sh`: `jobloop &`, `jobs`, `jobloop PID`, `wait`,
-`status` 137, then two background jobs plus a foreground killer so
-one leaked identity cannot launch, and a final `jobs` block that
-matches the pre-job baseline.
+`running` / `done STATUS`, G-Shell `kill`, and SIGKILL status 137.
+A PC parent that exits or faults cancels its live descendants at
+once, matching `docs/ABI.md` and `docs/SCHEDULER.md`. PC still
+holds 4 identities. Packed `gsh.c` has `jobs`, `wait`, `kill`, and
+`COMMAND &`, and has no `fg` or `bg`. The focused 137 check is
+`x86/tests/jobs.sh`: `jobloop &`, `jobs`, `kill PID`, `wait`,
+`status` 137, then two background jobs plus a foreground `jobloop`
+killer so one leaked identity cannot launch, and a final `jobs`
+block that matches the pre-job baseline.
 Test: `make -C x86 jobs-test`. `topworker` is still not packed.
 A reused PID with a new generation is not collected by a stale
 `waitpid`.
@@ -660,16 +658,14 @@ SIGINT, SIGTERM and SIGKILL work as in M4a/M4b:
 
 Source: `docs/M4A-SIGNALS.md`, `docs/M4B-SUPERVISION.md`,
 `tests/test_gsh_signals_pyboy.py`, `c_sdk/sdcc/gsh.c`. Status: GBC
-current for the kernel ABI. This tree's `gsh.c` has no `kill`
-built-in; later GBC G-Shell sources add `kill` (C-030d). PC kernel
+current for the kernel ABI and G-Shell `kill`. PC kernel
 implements probe, SIGINT, SIGTERM, SIGKILL, catch, pending and
-escalation. PC current for SIGKILL 137. PC gap: Ctrl+C is still not
-delivered to a non-root foreground job (C-013b), packed G-Shell has
-no `kill`, and the focused PC test does not yet cover probe, catch,
-pending, SIGINT/SIGTERM default actions, escalation or the denial
-results. Test: `make -C x86 jobs-test` for SIGKILL 137. `kill 1`
-and `kill -INT PID` wait until a G-Shell `kill` built-in is packed
-from a later shared `gsh.c`.
+escalation. Packed `gsh.c` has `kill`. PC current for SIGKILL 137
+through `kill PID`. PC gap: Ctrl+C is still not delivered to a
+non-root foreground job (C-013c), and the focused PC test does not
+yet cover probe, catch, pending, SIGINT/SIGTERM default actions,
+escalation or the denial results. Test: `make -C x86 jobs-test`
+for `kill PID` then wait status 137.
 
 #### C-031c Concurrent execution
 Shared apps may spawn a child and continue, or wait for input, while that
@@ -1212,7 +1208,7 @@ run):
 | `sdargs alpha beta` | none; `sdkapps-test` runs `run echo a b c` from the kernel shell | packed as `args` until C-007b converges |
 | `cat` missing file | `dirs-test` (`cat motd.txt` from `/home`) | `open failed` |
 | `exit` | `gsh-test` | `G-Shell closed.` then kernel-shell fallback |
-| `kill` then `wait` | `jobs-test` | this `gsh.c` has no `kill`; `jobloop PID` then `wait` gives 137 |
+| `kill` then `wait` | `jobs-test` | G-Shell `kill PID` then `wait` gives 137 |
 | Editor statuses | none | editor is not packed |
 | 40 typed characters | none | drops past 37; echo not documented |
 
@@ -1256,7 +1252,7 @@ the gaps are listed above.
 
 ### Divergence register
 
-#### C-038k Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
+#### C-038l Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
 Each PC entry must converge or be recorded with its reason (C-001). Remove
 an entry when it converges or is recorded.
 
@@ -1302,8 +1298,13 @@ Record (PC-only by design):
   VGA row (C-032j).
 - PC-only pager `pg` (C-032j). `more` and `less` stay reserved.
   VGA width is hard-coded at 80 until a console-width call exists.
-- PC-only `jobloop` is the looping child and SIGKILL helper because
-  this tree's packed `gsh.c` has no `kill` built-in (C-018).
+- PC-only `jobloop` is the looping child and a one-argument SIGKILL
+  helper. Packed `gsh.c` now has `kill`. `jobloop` still fills the
+  4-slot jobs table (C-018).
+- Copied shared `c_sdk` apps add `-Wno-error=parentheses` so
+  unchanged `gsh.c` `while(c=*s++)` stays a visible warning (C-002).
+- G-Shell `kill 1` prints `No such job`. PID 1 is the kernel session
+  and is not a held user identity (C-017e, C-018).
 - Sibling job kill currently skips the GBC terminal-owner check.
   The PC does not track terminal ownership yet (C-017e, C-018).
 - Any direct child of kernel PID 1 is treated as session root for
@@ -1525,8 +1526,8 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
     with no gaps or duplicates. Ids are frozen from this draft on (rule 2).
     Notes that cite C-040, C-040c or C-040d mean C-038.
   - Rules: added a **Test** line requirement (rule 7); builder lines under
-    owner clauses may carry Source/Status/Test (rule 3); `x86/docs/X` and
-    `x86/docs/X` name one document (rule 8).
+    owner clauses may carry Source/Status/Test (rule 3); live
+    `x86/docs/X` names the PC document (rule 8).
   - Every clause now has a Source, a Status and a Test. Added Source,
     Status and Test lines to the six owner clauses.
   - Corrected C-027b: main-line `README.md` and `docs/README.md` show
@@ -1718,3 +1719,9 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   PC work, so I left them for the PC builder to amend (see
   NOTES-GBC-TO-X86.md).
 - 2026-12-23 (chain sync): owner session merged main (GBC round trips, manual refresh and contract adoption) into the PC chain after the 2026-12-23 integration. Contract conflicts resolved by keeping both editions' status notes and both change logs; `ref/x86-current/...` paths now point at `x86/...`. Owner clause wording unchanged.
+- 2026-12-23 (PC chain sync with main): packed shared `gsh.c` now
+  has M4b `kill`. Copied shared apps add `-Wno-error=parentheses`.
+  Rule 8 now names live `x86/` paths. Updated C-015b, C-017e, C-018
+  and C-030d Status/Test notes. Amended C-038k to **C-038l**.
+  Owner clause wording unchanged. Change-log line:
+  `(PC chain sync with main)`.

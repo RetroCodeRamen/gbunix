@@ -24,9 +24,11 @@ ThinkPad validation.
 | Manual reader | On-device manual | `pg MANUAL.TXT` or `pg /MANUAL.TXT` | PC-only pager; `more` and `less` stay reserved |
 | Motd pager hint | Game Boy greeting is edition-specific | `/motd.txt` includes `Type pg MANUAL.TXT for the manual.` | PC ships an 80-column packed manual; the Game Boy LCD is 20 columns |
 | Pager | No catalog pager | PC-only `/usr/bin/pg` from `x86/user/pg.c` | C-007b / C-032j: catalog-free name; VGA 80×25; GBC has no pager yet |
-| Jobs probe | GBC `topworker` / G-Shell `kill` on later sources | PC-only `/usr/bin/jobloop` from `x86/user/jobloop.c` | This `gsh.c` has no `kill` built-in. The looping child and SIGKILL helper keep the 137 test inside this G-Shell. The looping child prints `jobloop: live`, then `jobloop: tick` |
+| Jobs probe | GBC `topworker` / G-Shell `kill` | PC-only `/usr/bin/jobloop` from `x86/user/jobloop.c` | `topworker` is not packed yet. Packed `gsh.c` now has `kill`. `jobloop` remains the looping diagnostic that prints `jobloop: live`, then `jobloop: tick`. The one-argument SIGKILL helper still fills the 4-slot jobs table |
+| Copied `gsh.c` parentheses | SDCC accepts `while(c=*s++)` in `parse_pid` | Shared app objects add `-Wno-error=parentheses`; the warning stays visible | Shared sources must stay unchanged. PC GCC treats that assignment as `-Wparentheses` under `-Werror`. Kernel, `x86/sdk`, and PC-only helpers still fail on it |
 | Process generation | 15-bit GBC generation | 32-bit generation stamp | PC identity already uses a 32-bit stamp. Shared `proc_info` returns `int`, so a stamp past 2³¹ is negative; `-1` still means unavailable |
 | Session-root kill | GBC PID 1 is the session root | Any direct child of kernel PID 1 may signal any other user process | PC PID 1 is the kernel session. G-Shell is one such child; kernel-shell `run` starts another |
+| G-Shell `kill 1` | `Not permitted` (PID 1 is the session shell) | `No such job` | PC PID 1 is the kernel session and is not a held user identity, so `proc_signal` returns `SIG_NOPROC` |
 | Pager keys | — | Space page, Enter line, `b` back, `q` quit | PC text keys; GBC stdin is line-oriented, so a later shared pager needs a raw key path |
 | Pager width | 20-column LCD | Hard-coded 80 columns until a console-width call exists | C-021; neither edition has that call yet |
 | Pager screen | — | `gb_console_reset` clears VGA text and scrollback on each page | Need a blank 80×25 page; `gb_clear` would enter the 20×18 tile map |
@@ -38,7 +40,7 @@ ThinkPad validation.
 | Overlay write chunk | GBC raw write up to 255 bytes | Kernel commits overlay writes in 64-byte chunks | Bounded kernel copy buffer; committed prefix still advances the fd |
 | Kernel-shell `run` | Recovery launches factory paths | Kernel-shell `run` still loads packed ramdisk names | Retained P3c/P3d transcripts use the flat packed view; G-Shell `spawn` is overlay-aware |
 | Factory directory IDs | Six GBUFS directory IDs with SRAM bindings | Four synthesized PC dirs (`/usr`, `/usr/bin`, `/usr/local`, `/usr/local/bin`) plus protected `/` and `/home` | PC packed image has no `/bin`, `/boot`, `/lib`, or `/etc`; stable IDs stay 1–5 |
-| Copied `c_sdk` app warnings | SDCC accepts mixed `int`/`unsigned` compares such as `filecopy.c` `n>65520u-total` | Only `filecopy.o` adds `-Wno-error=sign-compare`; the warning stays visible. Other copied apps keep fatal `-Werror` | Shared sources must stay unchanged; PC GCC treats that compare as `-Wsign-compare`. Kernel and `x86/sdk` still fail on it |
+| Copied `c_sdk` app warnings | SDCC accepts mixed `int`/`unsigned` compares such as `filecopy.c` `n>65520u-total` | Only `filecopy.o` adds `-Wno-error=sign-compare`; the warning stays visible. Copied apps keep `-Wno-error=parentheses` | Shared sources must stay unchanged; PC GCC treats that compare as `-Wsign-compare`. Kernel and `x86/sdk` still fail on it |
 | Open files during namespace change | A8 namespace calls require closed descriptors | Unlink, rename, or restore of an open file keeps that descriptor on the retired slot until the last close | PC descriptors hold a slot index; orphaning the slot prevents a reused entry from aliasing another file |
 
 ## Provisional

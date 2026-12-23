@@ -128,17 +128,19 @@ may record P3f PASS.
 - `/home` starts empty; overlay writes are lost on reboot
 - One mapped user window; the PIT switches among runnable children.
   `cmd &` prints `N started`, and the child can run while G-Shell
-  waits for the next key. `jobs` lists those children as `running` or
-  `done`. Unchanged `gsh.c` has no `kill`, `fg`, or `bg`. Pipes are
-  still later.
-- `jobs` / `wait` / `proc_kill_gen` follow the Game Boy job surface in
-  this `gsh.c`. `proc_kill_gen` reports 143. SIGKILL reports 137.
-  Packed PC-only `jobloop` is the focused looping child and SIGKILL
-  helper, because this G-Shell has no `kill` built-in. The looping
-  child prints `jobloop: live`, then `jobloop: tick` while it runs.
-  The focused check is `make -C x86 jobs-test`. After collect it
-  fills the 4-slot table so one leaked identity cannot launch, and
-  requires the final `jobs` block to match the baseline
+  waits for the next key. `jobs` lists those children as `running`,
+  `swapped`, or `done STATUS`, with `pending` when a caught signal
+  is waiting. Unchanged `gsh.c` has `kill` and no `fg` or `bg`.
+  Pipes are still later.
+- `jobs` / `wait` / `kill` / `proc_kill_gen` follow the Game Boy job
+  surface in this `gsh.c`. `proc_kill_gen` reports 143. SIGKILL
+  reports 137. Packed PC-only `jobloop` is the focused looping
+  child. The looping child prints `jobloop: live`, then
+  `jobloop: tick` while it runs. The focused check is
+  `make -C x86 jobs-test`: `kill PID` after `jobloop &`, wait
+  status 137, then after collect two background jobs plus a
+  `jobloop PID` killer so one leaked identity cannot launch, and
+  the final `jobs` block matching the baseline
 - Unchanged G-Shell enumerates held PIDs with `proc_next` and then
   queries `PROC_PARENT`, so `proc_info` currently answers for any held
   PID rather than only the caller's children

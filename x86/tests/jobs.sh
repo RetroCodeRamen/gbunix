@@ -1,10 +1,11 @@
 #!/bin/sh
 # Focused QEMU check for PC job control and SIGKILL.
 # A background jobloop runs while G-Shell accepts commands, jobs lists
-# it, SIGKILL ends a looping child with wait status 137, and held slots
-# return to the pre-job baseline. After the first collect, two background
-# jobs plus a foreground killer fill the 4-slot table, so one leaked
-# identity cannot launch. The final jobs block must match the baseline.
+# it, G-Shell `kill PID` ends a looping child with wait status 137, and
+# held slots return to the pre-job baseline. After the first collect, two
+# background jobs plus a foreground killer fill the 4-slot table, so one
+# leaked identity cannot launch. The final jobs block must match the
+# baseline. M4b `jobs` prints `PID done STATUS`.
 # Writes only under x86/build. Does not touch physical disks or the
 # network. QEMU is not ThinkPad validation.
 set -eu
@@ -190,6 +191,7 @@ def latest_started_pid(blob):
     return found[-1] if found else None
 
 JOBS_REPRINT = re.compile(r"(?m)^> jobs\n")
+JOBS_LINE = re.compile(r"(?m)^\d+ (?:swapped(?: pending)?|running(?: pending)?|done \d+)$")
 
 def jobs_reprints(blob):
     # Serial shows "/usr/bin> jobs\n> jobs\n": the typed echo, then the
@@ -222,7 +224,7 @@ try:
     baseline_jobs = jobs_output(text(), 1)
     if baseline_jobs is None:
         raise SystemExit("could not capture baseline jobs output")
-    if re.search(r"(?m)^\d+ (running|done|swapped)$", baseline_jobs):
+    if JOBS_LINE.search(baseline_jobs):
         raise SystemExit("baseline jobs listed a held child: %r" % baseline_jobs)
 
     run_line("jobloop &")
@@ -255,19 +257,19 @@ try:
     if not wait_prompt_after("%s running" % pid, 4.0):
         raise SystemExit("prompt missing after jobs")
 
-    run_line("jobloop %s" % pid)
-    if not wait("jobloop: killed", 6.0):
-        raise SystemExit("SIGKILL helper did not kill the looping child")
-    if not wait_prompt_after("jobloop: killed", 4.0):
-        raise SystemExit("prompt missing after jobloop PID")
+    run_line("kill %s" % pid)
+    if not wait("> kill %s\n" % pid, 4.0):
+        raise SystemExit("kill PID was not reprinted")
+    if not wait_prompt_after("> kill %s\n" % pid, 6.0):
+        raise SystemExit("prompt missing after kill PID")
 
     jobs_before = text().count("> jobs\n")
     run_line("jobs")
     if not wait_count("> jobs\n", jobs_before + 1, 4.0):
         raise SystemExit("done jobs was not reprinted")
-    if not wait("%s done" % pid, 4.0):
-        raise SystemExit("jobs did not list killed PID %s as done" % pid)
-    if not wait_prompt_after("%s done" % pid, 4.0):
+    if not wait("%s done 137" % pid, 4.0):
+        raise SystemExit("jobs did not list killed PID %s as done 137" % pid)
+    if not wait_prompt_after("%s done 137" % pid, 4.0):
         raise SystemExit("prompt missing after done jobs")
 
     run_line("wait %s" % pid)

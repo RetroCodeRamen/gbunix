@@ -188,8 +188,10 @@ Unchanged `gbtop.c` uses `PROC_SUSPEND` and `PROC_RESUME` from the
 GBC `process.h`. The PC shim defines those names; `proc_swap` for
 those operations still returns `-1` because this kernel has no SRAM
 backing. The same source trips GCC `-Wparentheses` and
-`-Wsign-compare`. Those two warnings are disabled only for the
-`gbtop` object. `c_sdk/` is not edited. Shim helpers in `streams.h`
+`-Wsign-compare`. Those two warnings are silenced only for the
+`gbtop` object. Copied shared apps keep `-Wparentheses` visible
+and add `-Wno-error=parentheses` so unchanged `gsh.c`
+`while(c=*s++)` does not fail `-Werror`. `c_sdk/` is not edited. Shim helpers in `streams.h`
 and `curses.h` are `static inline` so unused subset members do not
 fail `-Werror` in `ls`, `pwd`, or `termdemo`.
 
@@ -255,16 +257,19 @@ do not include that header. See [POWER.md](POWER.md) and
 | `pg` | `x86/user/pg.c` | PC-only pager; `pg FILE...` or stdin; Space/Enter/`b`/`q` |
 
 Copied `c_sdk` application objects compile with the same
-`-Wall -Wextra -Werror` set as the SDK. Unchanged `filecopy.c`
-compares `int n` from `gb_raw_read` with `unsigned int`
-`65520u-total`. SDCC accepts that compare; PC GCC reports
-`-Wsign-compare`. Only the `filecopy` object adds
-`-Wno-error=sign-compare`, so the warning stays visible without
-failing that one object. Kernel, `x86/sdk`, other copied apps, and
-PC-only helpers such as `ovfill` keep fatal `-Werror`. `c_sdk/` is
-not edited. A portable Game Boy fix would cast the bound:
-`n>(int)(65520u-total)` or `(unsigned int)n>65520u-total` after the
-`n>0` check.
+`-Wall -Wextra -Werror` set as the SDK, plus
+`-Wno-error=parentheses` so an assignment used as a loop condition
+stays a visible warning. Unchanged `gsh.c` `parse_pid` uses
+`while(c=*s++)`. Unchanged `filecopy.c` compares `int n` from
+`gb_raw_read` with `unsigned int` `65520u-total`. SDCC accepts
+that compare; PC GCC reports `-Wsign-compare`. Only the `filecopy`
+object adds `-Wno-error=sign-compare`, so the warning stays visible
+without failing that one object. Kernel, `x86/sdk`, and PC-only
+helpers such as `ovfill` keep fatal `-Werror`, including
+`-Wparentheses`. `c_sdk/` is not edited. A portable Game Boy fix
+for `filecopy.c` would cast the bound: `n>(int)(65520u-total)` or
+`(unsigned int)n>65520u-total` after the `n>0` check. A portable
+fix for `gsh.c` would write `while((c=*s++))`.
 
 `open` follows the GBC writable-open path: `canwrite`, then
 `gb_raw_openwrite`. `openwrite` creates a missing file. `O_APPEND`
@@ -306,10 +311,12 @@ Packed names `procdemo`, `proc_root`, `proc_peer`, and PC-only
 `jobloop` ship on the ramdisk. `make -C x86 test` includes
 `x86/tests/jobs.sh`, which starts `jobloop &`, requires the prompt
 to accept `echo` while that child keeps printing `jobloop: tick`,
-lists the job, SIGKILLs it through `jobloop PID`, requires wait
-status 137, then after collect starts two more background jobs and
-a foreground killer so one leaked slot cannot launch, and requires
-the final `jobs` block to match the pre-job baseline.
+lists the job, SIGKILLs it through G-Shell `kill PID`, requires
+`jobs` to show `done 137` and wait status 137, then after collect
+starts two more background jobs and a foreground `jobloop PID`
+killer so one leaked slot cannot launch, and requires the final
+`jobs` block to match the pre-job baseline. No new SDK call was
+added for the merged `kill` built-in.
 `make -C x86 test` also includes `x86/tests/scrollback.sh`, which
 fills the VGA screen, walks Shift+PageUp until the boot greeting is
 visible, requires a 12-row Shift+PageUp to show the earlier

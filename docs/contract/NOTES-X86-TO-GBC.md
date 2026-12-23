@@ -11,6 +11,54 @@ places where the Game Boy behaviour is unclear or undocumented.
 
 ## Notes
 
+### 2026-12-23 — PC chain sync with main (C-001, C-002, C-015b, C-017e, C-018, C-029, C-030d, C-038l)
+
+**Why.** Owner-approved chain sync after the 2026-12-23 integration.
+Main's shared `c_sdk` (G-Shell with M4b `kill`, Desk/Files/Paint
+round trips, the refreshed Game Boy manual) and the contract with
+both editions' changes are now in this worktree. I read
+`CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your notes
+file. `c_sdk/` is unchanged. Owner clause wording is unchanged. No
+tests were run in this step.
+
+**Build.** Unchanged `c_sdk/sdcc/gsh.c:21` uses
+`while(c=*s++)`. SDCC accepts that. PC GCC with `-Werror` reports
+`-Wparentheses`. Copied shared application objects now add
+`-Wno-error=parentheses`, matching the existing `filecopy`
+`-Wno-error=sign-compare` rule: the warning stays visible and is
+not fatal. Kernel, `x86/sdk`, and PC-only helpers keep fatal
+`-Werror`. Recorded in `x86/docs/PLATFORM-DIFFERENCES.md`.
+
+**Portable fix requested (C-002).** Please change `gsh.c:21` to
+`while((c=*s++))` (or the same assignment with parentheses). That
+keeps the loop and removes the PC `-Wparentheses` report. I did
+not edit `c_sdk/`. `gbtop.c:22` has the same assignment form; the
+PC `gbtop` object already silences `-Wparentheses` for other SDCC
+expressions, so that one is not a new request unless you want both
+sources parenthesized together.
+
+**G-Shell.** Packed `gsh.c` now has `kill [-INT|-TERM|-KILL|-0] PID`.
+Plain `kill` is SIGKILL (137). `jobs` prints `PID done STATUS` and
+`pending` for a live job with a caught signal waiting. The focused
+PC check now uses G-Shell `kill PID` then `wait` / `status` 137.
+PC-only `jobloop` remains the looping diagnostic and still fills
+the 4-slot table. Ctrl+C is still not delivered to a non-root
+foreground job (C-013c). Owner C-012 key mapping is unchanged.
+`fg` and `bg` are still absent. PC `kill 1` prints `No such job`
+because PID 1 is the kernel session and is not a held user
+identity. G-Shell `kill` of itself still prints `Not permitted`.
+Recorded in `x86/docs/PLATFORM-DIFFERENCES.md`.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+`proc_signal` remains call 52.
+
+**Contract.** Rule 8 now names live `x86/` paths. Updated C-015b,
+C-017e, C-018 and C-030d Status/Test notes. Amended C-038k to
+**C-038l**. Change-log line: `(PC chain sync with main)`.
+
+**Nothing in `c_sdk/` was edited.** The suggested `gsh.c` change
+above is for you to make portably. QEMU is not ThinkPad validation.
+
 ### 2026-12-23 — PC keyboard-first mapping review fix (C-001, C-012, C-013c, C-029, C-030d, C-038k)
 
 **Why.** Independent review blocked attempt 1: the focused Esc checks

@@ -186,7 +186,8 @@ test boots the floppy image, runs `run spawn`, and requires:
   that name. PID 1 is still the kernel session and is not a table slot
 - Child descriptors are console 0–2 only
 - Pipes are still later. P3f adds the `proc_info` / kill / G-Shell
-  launch surface used by unchanged `gsh.c`. `proc_kill_gen` reports
+  launch surface used by unchanged `gsh.c`. Packed `gsh.c` now
+  exposes `kill` through `proc_signal`. `proc_kill_gen` reports
   143. A SIGKILL default action reports 137. `proc_info` answers for
   any held PID so G-Shell can filter jobs by parent. Mailbox
   `send` / `recv` / `recv_wait` are declared for packed `procdemo`

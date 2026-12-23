@@ -26,6 +26,9 @@ System › Exit to shell, with the change persisted in SRAM.
 Branch `v11-gbc-notes-development` from 797b40a. Userspace only: Desk
 changed; edit, Files, kernel, ABI and save format unchanged.
 
+- (Superseded in 0.7.5: Apps › Notes now runs the graphical editor
+  `/usr/bin/notes`; see [GBUI](GBUI.md) and the user manual. The record
+  below describes this step as it was.)
 - Apps › Notes runs `/usr/bin/edit /home/notes.txt` as before. The editor
   keeps its controls (B delete, Start save and exit, B+Start cancel) and
   its exit codes: 0 saved or cancelled, 2 refused the file, 3 not saved.

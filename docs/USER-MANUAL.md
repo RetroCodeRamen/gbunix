@@ -132,7 +132,7 @@ Enter `desk`. A blank save is enough. The arrow is a pointer: tap the D-pad to m
 | **System** | Task Manager (GBTop), About Desk, Exit to shell |
 | **Tasks** on the lower panel | GBTop. The digit at the right is the number of live processes when the panel was drawn (`+` for more than 9) |
 
-- **Notes** opens the editor on `/home/notes.txt` (created on the first save). When you return, the Desk status bar says `Notes saved` if the file changed, or `Notes not saved` if the editor could not save. Cancelling (B+Start) or saving unchanged text shows nothing.
+- **Notes** opens the graphical text editor [Notes](#notes) on `/home/notes.txt` (created on the first save). When you return, the Desk status bar says `Notes saved` if the file changed, or `Notes not saved` if you closed Notes with changes it had not saved (a failed save, or **Discard**). Closing with nothing changed, or after saving unchanged text, shows nothing.
 - **Paint** opens `/home/paint.gfx` the same way. After Start then A, Desk says `Picture saved` if the picture changed, or `Picture not saved` if Paint could not open the file (for example a damaged one). Start then B (quit), a save with no change, or a failed save that you then quit show nothing.
 - For every other action, Desk shows `Launch failed` if the program could not start **or** ended with a nonzero status (for example a killed GBTop).
 - **About Desk** shows a small card; click its X or B Back, or press B.
@@ -158,10 +158,10 @@ Enter `files` (starts in `/home`) or `files /absolute/folder`, or use Desk **Pla
 
 An empty folder shows `(empty)`; one that cannot be read shows `Unavailable`. `Entry changed` means the item vanished or changed type since the listing; `Path too long` means the full path would exceed 37 characters.
 
-**Preview.** Opening a file shows its first 160 bytes (non-text bytes as dots) and offers one action button: **Edit** for writable text, **Run** for a GBX program, or **Paint** for a 68-byte GBP1 picture in a writable place. The button is disabled otherwise. **Back**, Close or B returns to the list.
+**Preview.** Opening a file shows its first 160 bytes (non-text bytes as dots) and offers an action button: **Run** for a GBX program, **Paint** for a 68-byte GBP1 picture in a writable place, or, for writable text, two buttons: **Notes** (the graphical editor, above) and **Edit** (the text editor). The action button is disabled otherwise. **Back**, Close or B returns to the list.
 
-- After a successful **Edit** or **Paint** save that changed the file, Files returns to the same folder with `Saved` on its status line until the next redraw. Cancelling or saving unchanged content shows nothing.
-- If the editor could not save, Files shows a `Not saved` notice. If the editor or Paint refused the file, or a program started with **Run** ended with a nonzero status, Files shows `Unable to open`.
+- After a successful **Notes**, **Edit** or **Paint** save that changed the file, Files returns to the same folder with `Saved` on its status line until the next redraw. Cancelling or saving unchanged content shows nothing.
+- If the editor could not save, or you closed Notes discarding changes, Files shows a `Not saved` notice. If an editor or Paint refused the file, or a program started with **Run** ended with a nonzero status, Files shows `Unable to open`.
 
 **File tools** (Tools button):
 
@@ -213,6 +213,29 @@ The small picture at the top right shows the real-size icon. If saving fails, `S
 | `No free blocks`, `File changed`, `Save failed` | 3: nothing was saved |
 
 The editor refuses directories, `/rom` files and virtual devices. Saving goes through the [replacement journal](DURABILITY.md), so a save is all or nothing; after an interruption, boot the same build again to finish recovery. A new file needs a free record, and a file over 47 bytes may need a free data block; an existing block is reused even on a full volume. If another program changed the file while you were editing, the editor says `File changed`, keeps the other version and exits; your edits are lost. The check compares the bytes, so an identical replacement counts as unchanged. Callers such as Desk and Files tell "saved" from "cancelled" by checking whether the file's bytes changed.
+
+### Notes
+
+`notes [FILE]` is the graphical text editor (default `/home/notes.txt`; Desk **Apps > Notes**, or **Notes** in a Files preview). It edits the same files as `edit`, with the same limits: up to 200 bytes of printable ASCII and line feeds, refusing folders, `/rom` files, devices and non-text files (`Cannot open text`, status 2). `edit` stays the text editor for G-Shell.
+
+The window title shows the file name, with `*` after it while there are unsaved changes. Rows 1–13 are the text, which wraps after 20 characters and scrolls to keep the cursor (reverse video) in view; a line feed ends a line. Row 14 is the hint or the last save result. Rows 15–17 are the character picker: letters, space, common punctuation and Enter on the first page; digits and every other symbol on the second.
+
+| Button | In the text | In the picker |
+|---|---|---|
+| D-pad | Move the cursor (Up/Down one screen line) | Choose a key |
+| A | Go to the picker | Type the chosen key at the cursor |
+| B | Delete the character before the cursor | Back to the text |
+| Select | Switch picker page | Switch picker page |
+| Start | File menu | File menu |
+| B + Start | Close | Close |
+
+**File menu** (click with the pointer; B or Start dismisses it): **Save** writes the file (`Saved`, or `Not saved` if the save failed, for example on a full volume or when another program changed the file meanwhile); **Save as** asks for a name on the keyboard (Start accepts, B+Start cancels) and saves to a *new* file, which then becomes the open file; an existing name is refused (`Not saved`). **Revert** goes back to the last loaded or saved text. **Close** leaves Notes. Revert and Close ask `Discard changes?` first if there are unsaved changes: **Discard** goes ahead, **Cancel** or B returns to the text. Saving is all or nothing, as with `edit`.
+
+| Result | Exit status |
+|---|---|
+| Closed with nothing unsaved (saved, or never changed) | 0 |
+| Refused the file, or input failed | 2 |
+| Closed discarding unsaved changes | 3 |
 
 ## 6. Text utilities, scripts and pipes
 
@@ -392,7 +415,9 @@ A failed built-in sets status 2.
 | `files [/FOLDER]` | Graphical file browser; default `/home` (section 5) |
 | `paint [/FILE]` | 16 × 16 four-tone picture editor; default `/home/paint.gfx`. Exit 0 after save or quit, 2 if it refused the file |
 | `guidemo` | Example of the standard GBUI window, menu, dialog and prompt |
-| `fileview /FILE` | Files' preview window (normally started by Files). Exit 10 Edit, 11 Run, 13 Paint, 0 Back |
+| `notes [FILE]` | Graphical text editor, 200 bytes; default `/home/notes.txt` (section 5). Exit 0 closed with nothing unsaved, 2 refused, 3 closed discarding changes |
+| `notesmenu` | Internal Notes helper (File menu and `Discard changes?` dialog); not for direct use |
+| `fileview /FILE` | Files' preview window (normally started by Files). Exit 10 Edit, 11 Run, 13 Paint, 14 Notes, 0 Back |
 | `fileops /PATH` | Files' File tools window (normally started by Files). Exit 12 asks Files to run Copy |
 | `filecopy /FILE` | Files' non-overwriting copy (asks for the destination) |
 | `gbtop` | Task manager and launcher (section 7) |
@@ -401,7 +426,7 @@ A failed built-in sets status 2.
 
 | Command | Purpose and limits |
 |---|---|
-| `edit FILE` | Text editor, 200 bytes (section 5). Exit 0 saved or cancelled, 2 refused, 3 not saved |
+| `edit FILE` | Text editor, 200 bytes (section 5; `notes` is the graphical one). Exit 0 saved or cancelled, 2 refused, 3 not saved |
 | `capture FILE` | Write typed lines to FILE, replacing it, until B+Start; prints `Saved.` |
 | `cat [FILE]` | Copy FILE (or stdin) exactly to the output. As a bare command G-Shell's built-in `cat` runs instead; use `/usr/bin/cat` or a pipe |
 | `echo TEXT` | Print TEXT (factory program; used in pipes and scripts) |
@@ -451,7 +476,7 @@ These show the SDK; most just print a few lines. Multi-bank and prelinked demos 
 | `cbank`, `fardemo` | Segmented (GBX6) multi-bank programs and far calls |
 | `procdemo` | Process IPC (needs the ROM monitor) |
 
-The [factory program catalog](PROGRAM-CATALOG.md) lists all 64 programs with sizes; [utility provenance](../c_sdk/PORTS.md) lists differences from FUZIX.
+The [factory program catalog](PROGRAM-CATALOG.md) lists all 66 programs with sizes; [utility provenance](../c_sdk/PORTS.md) lists differences from FUZIX.
 
 ### 11.6 ROM monitor commands
 

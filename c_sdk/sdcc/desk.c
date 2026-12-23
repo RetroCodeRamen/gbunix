@@ -14,8 +14,9 @@ static const char files[]="/usr/bin/files";
 static const char notes[]="/home/notes.txt";
 static const char art[]="/home/paint.gfx";
 /* Launch table by action: Apps (Paint, Notes, Tasks), Places (Home,
- * Programs, Processes). Paint gets its default path explicitly. */
-static const char *const paths[]={"/usr/bin/paint","/usr/bin/edit","/usr/bin/gbtop",files,files,files};
+ * Programs, Processes). Paint gets its default path explicitly. Notes is
+ * the graphical editor; edit stays the text editor for G-Shell. */
+static const char *const paths[]={"/usr/bin/paint","/usr/bin/notes","/usr/bin/gbtop",files,files,files};
 static const char *const args[]={art,notes,"","/home","/usr/bin","/proc"};
 /* Status after Paint (0) or Notes (1): [action] not saved, [2+action] saved. */
 static const char *const outcome[]={"Picture not saved","Notes not saved","Picture saved","Notes saved"};
@@ -29,10 +30,11 @@ static const u8 left[]={0,0,4,5};
 static const char *note;
 static u8 tone;
 
-/* Apps > Paint and Notes: both exit 0 after a save and after a quit or
- * cancel, so Desk confirms a save only if the file's bytes changed: a
+/* Apps > Paint and Notes: Paint exits 0 after a save and after a quit,
+ * and notes exits 0 after closing with nothing unsaved (saved or never
+ * changed), so Desk confirms a save only if the file's bytes changed: a
  * Fletcher-style pair of 8-bit sums over the content, read a byte at a time
- * through the raw file gates, at most 255 bytes (paint.gfx is 68, edit
+ * through the raw file gates, at most 255 bytes (paint.gfx is 68, notes
  * holds 200 and refuses longer files with status 2).
  * 0 means absent; any existing file sets bit 0. */
 static unsigned int fingerprint(const char *path){
@@ -172,8 +174,9 @@ int main(void){
         stamp=fingerprint(arg);
         child=spawn_fg(paths[action],arg);
         rc=child<0?-1:waitpid(child);
-        /* Paint and Notes: any nonzero status (Paint 2 or edit 2 refused the
-         * file, edit 3 edits not saved, or a signal) means nothing was saved. */
+        /* Paint and Notes: any nonzero status (Paint 2 or notes 2 refused the
+         * file, notes 3 closed with changes not saved, or a signal) means
+         * the last changes were not saved. */
         note=0;tone=5;
         if(action<2&&rc>=0){
             if(!rc){

@@ -1,4 +1,5 @@
-/* File preview helper: 10 = edit, 11 = run, 0 = back. No child slot needed. */
+/* File preview helper: 10 = edit, 11 = run, 13 = paint, 14 = notes,
+ * 0 = back. No child slot needed. */
 #include "gbui.h"
 #include "process.h"
 #include "shell_args.h"
@@ -11,7 +12,7 @@ static const ui_control chrome[]={
 };
 static int viewer(void){
     int fd,n,k,id;
-    u8 i,j,v,run=0,edit=0,art=0,at=0;
+    u8 i,j,v,run=0,edit=0,art=0,at=0,text;
     fd=gb_raw_open(chosen);
     n=fd<0?-1:gb_raw_read(fd,preview,160);
     if(fd>=0 && gb_raw_close(fd))n=-1;
@@ -38,7 +39,11 @@ static int viewer(void){
         }
         line[j]=0;ui_label(i,0,20,line,0);
     }
+    /* Text files offer both editors: Notes (graphical) on row 14 above
+     * Edit (text) on row 15. Other types leave row 14 blank. */
+    text=edit&&!art;
     ui_label(14,0,20,"",0);
+    if(text)ui_button(14,0,10,"   Notes",1);
     ui_button(15,0,10,run?"    Run":art?"   Paint":"   Edit",run||art||edit);
     for(;;){
         k=ui_poll();
@@ -46,6 +51,7 @@ static int viewer(void){
         if(k&GB_POINTER_SECONDARY)break;
         if(!(k&GB_POINTER_PRIMARY))continue;
         if(gbui_close(k)||ui_hit(15,10,10,1))break;
+        if(text&&ui_hit(14,0,10,1)){ui_end();return 14;}
         if((run||art||edit)&&ui_hit(15,0,10,1)){
             ui_end();
             return run?11:art?13:10;

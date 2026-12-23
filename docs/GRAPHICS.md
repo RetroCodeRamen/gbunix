@@ -61,7 +61,7 @@ The call waits for the next frame with interrupts enabled. It briefly disables i
 
 ## Applications and storage
 
-[Desk](../c_sdk/sdcc/desk.c) uses a generated landscape and three icons. Regenerate the header with `python -m tools.desk_art`. Each application selection runs a real foreground executable and collects its exit status. G-Shell, Desk and a launched child normally occupy three of four slots. A full group or leased workspace can prevent launch. Notes runs the existing editor on /home/notes.txt. Tasks runs GBTop.
+[Desk](../c_sdk/sdcc/desk.c) uses a generated landscape and three icons. Regenerate the header with `python -m tools.desk_art`. Each application selection runs a real foreground executable and collects its exit status. G-Shell, Desk and a launched child normally occupy three of four slots. A full group or leased workspace can prevent launch. Notes runs the graphical editor /usr/bin/notes on /home/notes.txt (0.7.5; edit stays the text editor), which runs its notesmenu helper as a fourth program for the File menu. Tasks runs GBTop.
 
 [Paint](../c_sdk/sdcc/paint.c) uses eight swatches for solid cells and the cursor plus four pattern tiles for its live preview. Its one file, /home/paint.gfx, contains ASCII GBP1 followed by 64 bytes in top-left, top-right, bottom-left, bottom-right tile order. A missing file starts blank. A malformed file is rejected. Saving calls gb_replace_if with the originally loaded bytes or the absent sentinel. A conflict or lack of storage leaves the editor open. Start then B discards unsaved changes.
 

@@ -17,6 +17,7 @@ only through System > Exit to shell. One session from G-Shell:
 Paint/Notes/Tasks B and Start behaviour is also covered by
 test_graphics_pyboy; the editor's own controls (B delete, Start save,
 B+Start cancel) are the documented exception and are not changed here."""
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from pyboy import PyBoy
@@ -152,7 +153,7 @@ with TemporaryDirectory() as td:
     for suffix in ('', '-32k'):
         label = suffix or '128k'
         rom = td / ('controls%s.gbc' % suffix)
-        rom.write_bytes((P / ('dist/gbunix-0.7.4%s.gbc' % suffix)).read_bytes())
+        rom.write_bytes((P / (('dist/gbunix-'+_TV+'%s.gbc') % suffix)).read_bytes())
         ram = Path(str(rom) + '.ram')
         save = import_file(import_file(profile(blank, suffix), 'note.txt', b'abc'), 'big.txt', BIG)
         ram.write_bytes(save)

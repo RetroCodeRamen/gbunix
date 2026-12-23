@@ -1,4 +1,5 @@
 """Native SDCC and real emulator tests of WRAM ownership and leases."""
+from tools.version import VERSION as _TV, BANNER as _TB
 from tools.capture_screenshots import boot_recovery
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -123,10 +124,10 @@ with TemporaryDirectory() as td:
  assert c.command('pages').startswith('Banks: KS.....H\nB5 owner: 00000')
  assert not inspect(c.sram)[2]
  print('PASS: native SDCC five-bank allocation, bank 5 as executable or lease (never both), 255-byte copies and bounds, live bank roles and stack sample, dynamic task leases, cross-task rejection, kill/exit/foreground return/bgstop cleanup and zeroed reuse.',flush=True)
- rom=p/'workspace.gbc';shutil.copyfile('dist/gbunix-0.7.4.gbc',rom);Path(str(rom)+'.ram').write_bytes(s)
+ rom=p/'workspace.gbc';shutil.copyfile('dist/gbunix-'+_TV+'.gbc',rom);Path(str(rom)+'.ram').write_bytes(s)
  g=PyBoy(str(rom),window='null',cgb=True,sound_emulated=False)
  try:
-  g.set_emulation_speed(0);boot_recovery(g);wait(g,lambda:tiles(g).startswith(b'GB/UNIX 0.7.4'),'boot')
+  g.set_emulation_speed(0);boot_recovery(g);wait(g,lambda:tiles(g).startswith(_TB.encode()),'boot')
   for cmd,expected in [('wstest','Workspace OK'),('wsroot','Group lease OK'),('bg /usr/bin/wsworker','Started PID 2'),('pages','B5 owner: 00002'),('wsattach','Worker owns bank'),('kill 2','Job terminated.'),('wsattach','Root owns bank'),('bgstop','Background stopped.'),('pages','Banks: KS.....H')]:
    g.tick(30,False);type_command(g,cmd);wait(g,lambda:shell_has(g,expected),cmd)
   assert not any(g.memory[T.LEASES+i] for i in range(len(T.POOL_BANKS)))

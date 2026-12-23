@@ -163,7 +163,7 @@ The kernel prints:
 Type gsh to return to G-Shell, or shutdown / reboot.
 Commands: help echo clear mem uptime version ls
 cat run gsh reboot shutdown
-version prints TanuX PC P3h.
+version prints the release and PC milestone.
 run NAME loads a packed ramdisk name.
 Kernel-shell lines hold at most 72 bytes.
 

@@ -8,6 +8,8 @@
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+# C-027f P4: kernel `version` line 2 comes from x86/MILESTONE.
+PC_VERSION_LINE="PC $(cat "$ROOT/MILESTONE") experimental"; export PC_VERSION_LINE
 BUILD="$ROOT/build"
 IMG="$BUILD/gbunix.img"
 SERIAL="$BUILD/dirs-serial.log"
@@ -88,7 +90,7 @@ need "gsh: fallback to kernel shell"
 need "gsh: free_after "
 need "shell: ready"
 need "tanux> "
-need "TanuX PC P3h"
+need "$PC_VERSION_LINE"
 
 if ! python3 "$ROOT/tests/inject-keys.py" verify-dirs "$SERIAL" "$ROOT/rootfs/motd.txt"; then
     echo "post-command directory serial checks failed" >&2

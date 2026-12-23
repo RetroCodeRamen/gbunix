@@ -19,6 +19,7 @@ Places > Home -> Files.
    B+Start closes at once, Files shows no "Saved".
 Then Close Files -> Desk -> System > Exit to shell. SRAM: note.txt "aabc",
 new.txt "aaabc", keep.txt "keep"."""
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from pyboy import PyBoy
@@ -220,7 +221,7 @@ def profile(blank, suffix):
 
 def run(td, suffix, save):
     rom = td / ('filenotes%s.gbc' % suffix)
-    rom.write_bytes((P / ('dist/gbunix-0.7.4%s.gbc' % suffix)).read_bytes())
+    rom.write_bytes((P / (('dist/gbunix-'+_TV+'%s.gbc') % suffix)).read_bytes())
     ram = Path(str(rom) + '.ram')
     ram.write_bytes(save)
     g = PyBoy(str(rom), window='null', cgb=True, sound_emulated=False)

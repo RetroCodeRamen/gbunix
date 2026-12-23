@@ -6,6 +6,8 @@
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+# C-027f P4: kernel `version` line 2 comes from x86/MILESTONE.
+PC_VERSION_LINE="PC $(cat "$ROOT/MILESTONE") experimental"; export PC_VERSION_LINE
 BUILD="$ROOT/build"
 IMG="$BUILD/gbunix.img"
 SERIAL="$BUILD/syscall-serial.log"
@@ -129,8 +131,8 @@ def run_line(line):
 
 try:
     run_line("version")
-    if not wait("TanuX PC P3h", 4.0):
-        raise SystemExit("missing P3h version after public syscall demo")
+    if not wait(__import__("os").environ["PC_VERSION_LINE"], 4.0):
+        raise SystemExit("missing PC milestone version after public syscall demo")
     run_line("help")
     if not wait("commands: help echo clear mem uptime version ls cat run gsh reboot shutdown", 4.0):
         raise SystemExit("shell continuity help failed")
@@ -179,7 +181,7 @@ need "syscall: efault"
 need "syscall: exit status 7"
 need "syscall: ok (public int 0x80 ABI v0)"
 need "shell: ready"
-need "TanuX PC P3h"
+need "$PC_VERSION_LINE"
 need "commands: help echo clear mem uptime version ls cat run gsh reboot shutdown"
 
 if grep -F -q "SMOKE:FAIL" "$SERIAL"; then

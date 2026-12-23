@@ -14,6 +14,7 @@ the launch, as for Notes. Row 17 after Paint returns:
 (e) a malformed 68-byte non-GBP1 paint.gfx: Paint refuses it with status 2
     and Desk shows "Picture not saved"; the file is unchanged.
 Each session ends with System > Exit to shell."""
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from pyboy import PyBoy
@@ -125,7 +126,7 @@ def refused(g):
 
 def run(td, suffix, save, case):
     rom = td / ('deskpaint%s.gbc' % suffix)
-    rom.write_bytes((P / ('dist/gbunix-0.7.4%s.gbc' % suffix)).read_bytes())
+    rom.write_bytes((P / (('dist/gbunix-'+_TV+'%s.gbc') % suffix)).read_bytes())
     ram = Path(str(rom) + '.ram')
     ram.write_bytes(save)
     g = PyBoy(str(rom), window='null', cgb=True, sound_emulated=False)

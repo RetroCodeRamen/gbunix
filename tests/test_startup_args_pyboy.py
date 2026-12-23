@@ -3,6 +3,7 @@ shipped launch context. Init-started G-Shell foreground child (argv),
 shell_args child, sh redirect stage, pipeline writer (spawn_writer) plus
 foreground reader, sh script, G-Shell background job, then ROM recovery
 standalone, persistent-recovery background job and attached foreground."""
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 import re, tempfile, shutil
 from pyboy import PyBoy
@@ -25,7 +26,7 @@ def recovery(g, cmd, *expect):
 
 with tempfile.TemporaryDirectory() as td:
     f = Path(td) / 'args.gbc'
-    shutil.copyfile(ROOT / 'dist/gbunix-0.7.4.gbc', f)
+    shutil.copyfile(ROOT / ('dist/gbunix-'+_TV+'.gbc'), f)
     g = PyBoy(str(f), window='null', cgb=True, sound_emulated=False)
     try:
         g.set_emulation_speed(0)
@@ -47,7 +48,7 @@ with tempfile.TemporaryDirectory() as td:
         gsh(g, 'status', '0')
         g.tick(30, False)
         type_command(g, 'exit')
-        wait(g, lambda: tiles(g).startswith(b'GB/UNIX 0.7.4') and shell_has(g, 'G-Shell closed.'), 'recovery')
+        wait(g, lambda: tiles(g).startswith(_TB.encode()) and shell_has(g, 'G-Shell closed.'), 'recovery')
         recovery(g, 'sdargs rho  sigma', 'rho', 'sigma')
         recovery(g, 'bg /usr/bin/sdargs', 'Started PID 2')
         assert g.memory[BACKGROUND_ACTIVE] == 1

@@ -52,7 +52,7 @@ def session(path, command, message):
             assert events['blocks'] >= 2 * ROUNDS and events['launches'] >= 10 * ROUNDS
         g.tick(20, False)
         type_command(g, 'exit')
-        wait(g, lambda: tiles(g).startswith(b'GB/UNIX ' + VERSION.encode()), 'recovery')
+        wait(g, lambda: tiles(g).startswith(('TanuX ' + VERSION).encode()), 'recovery')
         g.tick(30, False)
         print('PASS', command, events, flush=True)
     finally:

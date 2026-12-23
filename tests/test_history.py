@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Machine-code tests of the v5 patch manager and power-cut recovery."""
+from tools.version import VERSION as _TV, BANNER as _TB
 from tests.test import CPU, sym
 from tests.test_slice import abi, block
 J=0x1e06; MARK=0x1e05; H=0x1d10; P=0x1f00; MAP=0x1c10
-PATH='/boot/version'; FACTORY='GB/UNIX 0.7.4'
+PATH='/boot/version'; FACTORY=_TB
 def stage(c,value,path=PATH):
  assert c.command('write new '+value)=='Saved.'
  assert c.command('patch stage '+path+' new')=='Patch staged.'

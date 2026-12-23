@@ -10,6 +10,8 @@
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+# C-027f P4: kernel `version` line 2 comes from x86/MILESTONE.
+PC_VERSION_LINE="PC $(cat "$ROOT/MILESTONE") experimental"; export PC_VERSION_LINE
 BUILD="$ROOT/build"
 IMG="$BUILD/gbunix.img"
 SERIAL="$BUILD/gsh-serial.log"
@@ -88,7 +90,7 @@ need "gsh: exit status 0"
 need "gsh: fallback to kernel shell"
 need "shell: ready"
 need "tanux> "
-need "TanuX PC P3h"
+need "$PC_VERSION_LINE"
 
 # Command results must come from text after each G-Shell reprint.
 # Boot already prints motd.txt, and readline echoes typed commands, so

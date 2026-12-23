@@ -1,4 +1,5 @@
 """Real native file picker, child lifecycle, controls and both CGB save profiles."""
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import sys
@@ -88,7 +89,7 @@ with TemporaryDirectory() as td:
         s=import_file(s,name,data)
     assert not inspect(s)[2]
     for suffix in ('','-32k'):
-        f=td/('gui'+suffix+'.gbc');f.write_bytes((P/f'dist/gbunix-0.7.4{suffix}.gbc').read_bytes())
+        f=td/('gui'+suffix+'.gbc');f.write_bytes((P/f'dist/gbunix-{_TV}{suffix}.gbc').read_bytes())
         ram=Path(str(f)+'.ram');save=bytearray(s[:32768] if suffix else s)
         if suffix:save[6]=49
         assert not inspect(save)[2];ram.write_bytes(save)
@@ -121,7 +122,7 @@ with TemporaryDirectory() as td:
             choose(g,b'z11');click(g,20,108);assert b'z11' not in b''.join(row(g,j) for j in range(4,13))
             click(g,132,12);path(g,b'/');go(g,b'rom/');path(g,b'/rom')
             go(g,b'boot/');path(g,b'/rom/boot');go(g,b'version');screen(g,4,b'File preview')
-            assert b'GB/UNIX 0.7.4' in row(g,3) and (g.memory[1,0x9c00+32*15]&7)==0
+            assert _TB.encode() in row(g,3) and (g.memory[1,0x9c00+32*15]&7)==0
             tap(g,'b');screen(g,3,b'Files');path(g,b'/rom/boot')
             close(g);screen(g,2,b'\x02Apps Places System')
             tap(g,'b');assert g.memory[TERMINAL_PID]==2

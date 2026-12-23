@@ -13,6 +13,7 @@ Kernel = instructions with PC below 0x8000. Context traffic = bytes read or
 written in WRAM bank 6. SVBK = writes to FF70. Frames are real PyBoy CGB
 frames at 1-frame resolution.
 """
+from tools.version import VERSION as _TV, BANNER as _TB
 import argparse, json, shutil
 from copy import deepcopy
 from pathlib import Path
@@ -118,7 +119,7 @@ class Bench(t.CPU):
 
 
 def use(tree):
-    t.rom = (tree / 'dist/gbunix-0.7.4.gbc').read_bytes()
+    t.rom = (tree / ('dist/gbunix-'+_TV+'.gbc')).read_bytes()
     t.sym = {n: int(a, 16) for a, n in (l.split() for l in (tree / 'dist/symbols.txt').read_text().splitlines())}
 
 
@@ -141,7 +142,7 @@ def frames(tree, sram):
     out = {}
     with TemporaryDirectory() as td:
         rom = Path(td) / 'b.gbc'
-        shutil.copyfile(tree / 'dist/gbunix-0.7.4.gbc', rom)
+        shutil.copyfile(tree / ('dist/gbunix-'+_TV+'.gbc'), rom)
         Path(str(rom) + '.ram').write_bytes(sram)
         g = PyBoy(str(rom), window='null', cgb=True, sound_emulated=False)
         try:

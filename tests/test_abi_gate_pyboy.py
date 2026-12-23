@@ -13,6 +13,7 @@ failing check prints the ROM shell's exit status instead. The shell must
 answer afterwards.
 
 Usage: python -m tests.test_abi_gate_pyboy <sdcc>"""
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 import sys, shutil
 from tempfile import TemporaryDirectory
@@ -39,7 +40,7 @@ def boot(rom, ram=None):
 def session(suffix, imgs):
     with TemporaryDirectory() as td:
         rom = Path(td) / 'a.gbc'
-        shutil.copyfile(str(ROOT / 'dist/gbunix-0.7.4') + suffix + '.gbc', rom)
+        shutil.copyfile(str(ROOT / ('dist/gbunix-'+_TV)) + suffix + '.gbc', rom)
         g = boot(rom)
         try:
             wait(g, lambda: shell_has(g, 'G-Shell ready.') and g.memory[INIT_READY], 'format boot')

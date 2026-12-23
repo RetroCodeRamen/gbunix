@@ -23,6 +23,7 @@ GBP1 file (blank art: tone 3 everywhere).
     session records that fact instead of faking a "Save failed!": with
     every block allocated, ink, Start then A must save (no "Save failed!"
     footer), Files shows Saved, and pic.gfx holds the new pixel."""
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from pyboy import PyBoy
@@ -183,7 +184,7 @@ def full_pool(g, polls):
 
 def run(td, suffix, save, case):
     rom = td / ('filespaint%s.gbc' % suffix)
-    rom.write_bytes((P / ('dist/gbunix-0.7.4%s.gbc' % suffix)).read_bytes())
+    rom.write_bytes((P / (('dist/gbunix-'+_TV+'%s.gbc') % suffix)).read_bytes())
     ram = Path(str(rom) + '.ram')
     ram.write_bytes(save)
     g = PyBoy(str(rom), window='null', cgb=True, sound_emulated=False)

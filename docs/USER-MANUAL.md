@@ -4,7 +4,7 @@
 
 TanuX is an original native, Unix-inspired operating system for the Game Boy Color. It is not Linux and not a desktop simulator. Until 0.7.3 it was called GB/UNIX. This manual describes what works in the current development build. The latest published download is 0.7.4. TanuX is alpha software, not stable: keep backups.
 
-**Names on screen.** The runtime rebrand is not finished. The ROM prompt banner, `/boot/version`, the editor title and the About Desk card still read `GB/UNIX` or `GB/UNIX 0.7.4`. They name this same system. Release asset names keep the `gbunix-` prefix.
+**Names on screen.** The runtime rebrand is not finished. Since 0.7.4.1 the ROM prompt banner, `ver` and `/boot/version` read `TanuX` and the release number. The welcome line and the editor title still read `GB/UNIX`, and the About Desk card still reads `GB/UNIX 0.7.4`. They name this same system. Release asset names keep the `gbunix-` prefix.
 
 ## Contents
 

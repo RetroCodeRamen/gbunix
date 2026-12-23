@@ -1,4 +1,5 @@
 """Real CGB GBTop explicit suspension/resumption via the joypad, both profiles."""
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 import re, tempfile, shutil
 from pyboy import PyBoy
@@ -11,7 +12,7 @@ class Mem:
 
 for suffix in ('','-32k'):
     with tempfile.TemporaryDirectory() as td:
-        f=Path(td)/'swap.gbc';shutil.copyfile(ROOT/('dist/gbunix-0.7.4'+suffix+'.gbc'),f)
+        f=Path(td)/'swap.gbc';shutil.copyfile(ROOT/('dist/gbunix-'+_TV+suffix+'.gbc'),f)
         g=PyBoy(str(f),window='null',cgb=True,sound_emulated=False);t=Table(Mem(g))
         try:
             g.set_emulation_speed(0)

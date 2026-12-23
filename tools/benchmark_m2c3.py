@@ -19,6 +19,7 @@ Each span records instructions, bank-6 bytes read/written, stack-pool bytes
 written and FF70 writes. `nine` holds every descriptor: a root leader plus
 eight workers alternating shallow (bw) and deep (bd, ~150-byte frame).
 """
+from tools.version import VERSION as _TV, BANNER as _TB
 import argparse, hashlib, json, shutil, subprocess, time
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -126,7 +127,7 @@ def frames(tree, sram, names):
     out = {}
     with TemporaryDirectory() as td:
         rom = Path(td) / 'b.gbc'
-        shutil.copyfile(tree / 'dist/gbunix-0.7.4.gbc', rom)
+        shutil.copyfile(tree / ('dist/gbunix-'+_TV+'.gbc'), rom)
         Path(str(rom) + '.ram').write_bytes(sram)
         g = PyBoy(str(rom), window='null', cgb=True, sound_emulated=False)
         try:

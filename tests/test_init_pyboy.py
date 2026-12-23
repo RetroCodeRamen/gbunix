@@ -1,4 +1,5 @@
 """Real CGB boots: persistent config, power cycle after ready, failure and manual recovery."""
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from pyboy import PyBoy
@@ -19,7 +20,7 @@ def ready(g):
  assert g.memory[0xa004]==0
 with TemporaryDirectory() as td:
  for profile in ('','-32k'):
-  f=Path(td)/('cart'+profile+'.gbc');shutil.copyfile(ROOT/'dist'/('gbunix-0.7.4'+profile+'.gbc'),f)
+  f=Path(td)/('cart'+profile+'.gbc');shutil.copyfile(ROOT/'dist'/('gbunix-'+_TV+profile+'.gbc'),f)
   g=open_game(f)
   try:ready(g)
   finally:g.stop(save=True)

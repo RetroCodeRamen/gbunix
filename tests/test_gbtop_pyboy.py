@@ -7,6 +7,7 @@ perform a generation-confirmed kill leaving a zombie that holds no bank,
 admit a new process with a fresh PID into the freed bank, and hand off
 cleanly to a fresh shell. PIDs are read from the screen, never assumed.
 """
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 import re,tempfile,shutil
 from pyboy import PyBoy
@@ -22,7 +23,7 @@ class Mem:
 
 with tempfile.TemporaryDirectory() as td:
     f=Path(td)/'gbtop.gbc'
-    shutil.copyfile(ROOT/'dist/gbunix-0.7.4.gbc',f)
+    shutil.copyfile(ROOT/('dist/gbunix-'+_TV+'.gbc'),f)
     g=PyBoy(str(f),window='null',cgb=True,sound_emulated=False)
     t=Table(Mem(g))
     try:

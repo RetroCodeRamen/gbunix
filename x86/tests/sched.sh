@@ -11,6 +11,8 @@
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+# C-027f P4: kernel `version` line 2 comes from x86/MILESTONE.
+PC_VERSION_LINE="PC $(cat "$ROOT/MILESTONE") experimental"; export PC_VERSION_LINE
 BUILD="$ROOT/build"
 IMG="$BUILD/gbunix.img"
 SERIAL="$BUILD/sched-serial.log"
@@ -234,8 +236,8 @@ try:
     if "loader: exit status 0" not in blob[blob.rfind("loader: entering sched"):]:
         raise SystemExit("lone sched S did not exit 0")
     run_line("version")
-    if not wait("TanuX PC P3h", 4.0):
-        raise SystemExit("missing P3h version after sched checks")
+    if not wait(__import__("os").environ["PC_VERSION_LINE"], 4.0):
+        raise SystemExit("missing PC milestone version after sched checks")
     print("PASS: two CPU-bound children overlap, sleepers wake, lone sleeper resumes, faulting parent cancels child, slots and free pages return")
 finally:
     sock.close()
@@ -280,7 +282,7 @@ need "sched: slots ok"
 need "sched: ok"
 need "loader: exit status 0"
 need "shell: ready"
-need "TanuX PC P3h"
+need "$PC_VERSION_LINE"
 
 if grep -F -q "SMOKE:FAIL" "$SERIAL"; then
     echo "kernel reported SMOKE:FAIL" >&2

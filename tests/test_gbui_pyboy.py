@@ -1,4 +1,5 @@
 """GBUI real native controls, modal lifecycle, file operations and saved CWD."""
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import sys
@@ -110,7 +111,7 @@ with TemporaryDirectory() as td:
     for name,data in [('source.bin',payload),('art.gfx',original),('.gbcopy',b'keeper'),('rdchild',child),('rdparent',parent)]:
         s=import_file(s,name,data)
     for suffix in ('','-32k'):
-        f=td/('gbui'+suffix+'.gbc');f.write_bytes((P/f'dist/gbunix-0.7.4{suffix}.gbc').read_bytes())
+        f=td/('gbui'+suffix+'.gbc');f.write_bytes((P/f'dist/gbunix-{_TV}{suffix}.gbc').read_bytes())
         ram=Path(str(f)+'.ram');save=bytearray(s[:32768] if suffix else s)
         if suffix:save[6]=49
         assert not inspect(save)[2];ram.write_bytes(save)

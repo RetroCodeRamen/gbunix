@@ -1,4 +1,5 @@
 """Real CGB emulator: boot, native shell, native child, exit to recovery."""
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 import tempfile,shutil
 from pyboy import PyBoy
@@ -6,7 +7,7 @@ from tools.capture_screenshots import tiles,wait,type_command,shell_has
 ROOT=Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory() as td:
     f=Path(td)/'gsh.gbc'
-    shutil.copyfile(ROOT/'dist/gbunix-0.7.4.gbc',f)
+    shutil.copyfile(ROOT/('dist/gbunix-'+_TV+'.gbc'),f)
     g=PyBoy(str(f),window='null',cgb=True,sound_emulated=False)
     try:
         g.set_emulation_speed(0)
@@ -20,6 +21,6 @@ with tempfile.TemporaryDirectory() as td:
         wait(g,lambda:shell_has(g,'alpha') and shell_has(g,'beta') and tiles(g)[180]==62,'native argv child')
         g.tick(30,False)
         type_command(g,'exit')
-        wait(g,lambda:tiles(g).startswith(b'GB/UNIX 0.7.4') and shell_has(g,'G-Shell closed.'),'recovery return')
+        wait(g,lambda:tiles(g).startswith(_TB.encode()) and shell_has(g,'G-Shell closed.'),'recovery return')
     finally:g.stop(save=False)
 print('PASS: PyBoy CGB boot, on-screen keyboard, G-Shell, native child args, recovery.')

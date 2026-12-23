@@ -9,6 +9,9 @@ import os
 import sys
 import time
 
+# C-027f P4: kernel `version` line 2 comes from x86/MILESTONE.
+PC_VERSION_LINE = "PC " + open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "MILESTONE")).read().strip() + " experimental"
+
 
 def serial_text(path):
     try:
@@ -369,7 +372,7 @@ def run_gsh_session(monitor, serial, motd_path):
         require_after(serial, exit_offset, "tanux> ", 4.0, "ksh-prompt")
         version_offset = serial_len(serial)
         run_line(sock, "version")
-        require_after(serial, version_offset, "TanuX PC P3h", 4.0, "version")
+        require_after(serial, version_offset, PC_VERSION_LINE, 4.0, "version")
         verify_gsh_serial(serial, motd_path)
         print("PASS: G-Shell prompt, ls, cat, child echo/chello, unknown, rm, exit")
     finally:
@@ -483,7 +486,7 @@ def run_dirs_session(monitor, serial, motd_path):
         require_after(serial, ls_off, "chello ", 4.0, "dirs-ksh-ls-chello")
         ver_off = serial_len(serial)
         run_line(sock, "version")
-        require_after(serial, ver_off, "TanuX PC P3h", 4.0, "dirs-version")
+        require_after(serial, ver_off, PC_VERSION_LINE, 4.0, "dirs-version")
         print("PASS: directory CWD path listing, inheritance, mkdir/rmdir, fallback")
     finally:
         sock.close()
@@ -606,7 +609,7 @@ def main():
 
         # version
         run_line(sock, "version")
-        require(serial, "TanuX PC P3h", 4.0, "version")
+        require(serial, PC_VERSION_LINE, 4.0, "version")
 
         # unknown
         run_line(sock, "nosuch")

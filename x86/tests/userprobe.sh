@@ -5,6 +5,8 @@
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+# C-027f P4: kernel `version` line 2 comes from x86/MILESTONE.
+PC_VERSION_LINE="PC $(cat "$ROOT/MILESTONE") experimental"; export PC_VERSION_LINE
 BUILD="$ROOT/build"
 IMG="$BUILD/gbunix.img"
 SERIAL="$BUILD/userprobe-serial.log"
@@ -122,7 +124,7 @@ def run_line(line):
 
 try:
     run_line("version")
-    if not wait("TanuX PC P3h", 4.0):
+    if not wait(__import__("os").environ["PC_VERSION_LINE"], 4.0):
         raise SystemExit("missing P2e version after user probe")
     run_line("help")
     if not wait("commands: help echo clear mem uptime version ls cat run gsh reboot shutdown", 4.0):
@@ -168,7 +170,7 @@ need "user: trap returned to kernel"
 need "user: frame cs=0x0000001b ss=0x00000023 magic ok"
 need "user: probe ok (returning+terminal ring3 diagnostic only)"
 need "shell: ready"
-need "TanuX PC P3h"
+need "$PC_VERSION_LINE"
 need "commands: help echo clear mem uptime version ls cat run gsh reboot shutdown"
 
 if grep -F -q "SMOKE:FAIL" "$SERIAL"; then

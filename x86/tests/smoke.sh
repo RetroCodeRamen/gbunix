@@ -5,6 +5,8 @@
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+# C-027f P4: kernel `version` line 2 comes from x86/MILESTONE.
+PC_VERSION_LINE="PC $(cat "$ROOT/MILESTONE") experimental"; export PC_VERSION_LINE
 BUILD="$ROOT/build"
 IMG="$BUILD/gbunix.img"
 SERIAL="$BUILD/serial.log"
@@ -133,7 +135,8 @@ need "mem: map available"
 need "mem: free_pages "
 need "uptime: ticks "
 need "uint32 wrap"
-need "TanuX PC P3h"
+need "TanuX $(cat "$ROOT/../VERSION")"
+need "$PC_VERSION_LINE"
 need "mem: paging on"
 need "mem: page_tables "
 need "mem: paging_overhead "

@@ -43,5 +43,6 @@ for l in (ROOT/'docs/PROGRAM-CATALOG.md').read_text().splitlines():
     catalog[name]=len(data)
     assert header_offsets(data) and all(data[o]==S.SYSCALL_ABI for o in header_offsets(data)),(name,'ABI byte')
 assert set(catalog)=={f['name'] for f in manifest['files']}
-assert verify(rom,manifest,ROOT/'apps')==len(catalog)==64
-print('PASS: %d compiled direct slots, gate at %04X with %d extended IDs, and 64 compiled/cataloged factory executables built for ABI %d'%(len(S.DIRECT),S.GATE,len(S.EXTENDED),S.SYSCALL_ABI))
+# 66 since notes and notesmenu (0.7.5 graphical editor) joined the catalog.
+assert verify(rom,manifest,ROOT/'apps')==len(catalog)==66
+print('PASS: %d compiled direct slots, gate at %04X with %d extended IDs, and 66 compiled/cataloged factory executables built for ABI %d'%(len(S.DIRECT),S.GATE,len(S.EXTENDED),S.SYSCALL_ABI))

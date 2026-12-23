@@ -15,8 +15,9 @@ SERVICE_CAPACITY=16384
 def plan(directory):
     apps=[]
     # Append new programs after the historical 49 to keep factory IDs stable.
+    # notes and notesmenu (0.7.5 graphical editor) follow guidemo for the same reason.
     extra={'cat','echo','ls','pwd','sh','sort'}
-    for p in sorted(Path(directory).iterdir(),key=lambda f:({'recovery':1,'install':2,'files':3,'fileview':4,'fileops':5,'filecopy':6,'guidemo':7}.get(f.name,0),f.name in ('desk','paint'),f.name in extra,f.name)):
+    for p in sorted(Path(directory).iterdir(),key=lambda f:({'recovery':1,'install':2,'files':3,'fileview':4,'fileops':5,'filecopy':6,'guidemo':7,'notes':8,'notesmenu':9}.get(f.name,0),f.name in ('desk','paint'),f.name in extra,f.name)):
         if not p.is_file():continue
         b=p.read_bytes()
         if b[:3]!=b'GBX':continue

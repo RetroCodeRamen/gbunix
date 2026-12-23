@@ -90,7 +90,7 @@ CSDK_COPY    := $(CSDK)/sdcc/copy.c
 CSDK_FILECOPY := $(CSDK)/sdcc/filecopy.c
 CSDK_SH      := $(CSDK)/sdcc/sh.c
 
-.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test clean
+.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test clean
 
 all: image
 
@@ -724,7 +724,10 @@ scrollback-test: image
 pager-test: image
 	sh $(ROOT)/tests/pager.sh
 
-test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test
+manual-test: image
+	sh $(ROOT)/tests/manual.sh
+
+test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test
 
 clean:
 	rm -rf $(BUILD)

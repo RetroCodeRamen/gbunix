@@ -88,6 +88,11 @@ flags, so CPL 3 resumes with IF clear.
 | 50 | `sys_reboot` | — | — | — | Does not return on success; `-EPERM` outside the G-Shell session tree |
 | 51 | `sys_poweroff` | — | — | — | Does not return on success; `-EPERM` outside the G-Shell session tree |
 
+The PC user-manual slice added no `int 0x80` number. Next free PC
+number stays 52. Packed `/MANUAL.TXT` is read with the existing
+`open` / `read` / `seek` path. No new call was added for the
+manual or for motd text.
+
 `open` is a read-only descriptor. It resolves a path against the live
 CWD or as an absolute path in the synthesized namespace, including
 overlay files. `motd.txt` opens from `/`, `/motd.txt` always opens

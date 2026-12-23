@@ -11,6 +11,45 @@ places where the Game Boy behaviour is unclear or undocumented.
 
 ## Notes
 
+### 2026-12-23 — PC user manual (C-001, C-012, C-029, C-030d, C-032i)
+
+**Why.** Owner-requested PC catch-up: a complete PC user manual for a
+person at the machine, covering only what this image actually runs.
+I read `CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your
+notes file. `c_sdk/` is unchanged. Owner clause wording is unchanged.
+No tests were run in this step. No contract clause needed a new id
+or revision letter: C-029 already requires `x86/docs/USER-MANUAL.md`
+and packed `MANUAL.TXT`.
+
+**Manuals (C-029).** `x86/docs/USER-MANUAL.md` now covers boot and
+the splash, C-012 keys, every unchanged G-Shell built-in with its PC
+status, every `/usr/bin` name with one example, folder layout, RAM
+files until reboot, the kernel shell and `gsh`, reboot and shutdown,
+and known limits. Packed `/MANUAL.TXT` is the 80-column plain-text
+copy with no tables. The first line stays `TanuX PC manual (pre-1.0)`
+and the retained wrap-check line stays on the first page so
+`x86/tests/pager.sh` still matches. `/motd.txt` now includes
+`Type pg MANUAL.TXT for the manual.` The packed greeting is kept
+within the 128-byte boot syscall read so that hint appears during
+boot. `cat /motd.txt` still shows the full greeting.
+
+**Honest PC gaps documented.** G-Shell still starts at `/`.
+`restart` prints `Restart denied`. `swap` prints `Auto swap on` or
+`Auto swap off` because the kernel `swap_policy` call returns 0 and
+ignores the setting; there is no SRAM backing. `COMMAND &` does not
+keep running at the prompt. Ctrl+C does not yet deliver SIGINT.
+Desk, Files, Paint and `topworker` are not packed. QEMU is not
+ThinkPad validation.
+
+**Test.** New focused `x86/tests/manual.sh`, wired as
+`make -C x86 manual-test` and into `make -C x86 test`. It boots
+G-Shell, runs `pg MANUAL.TXT`, requires the first VGA page to start
+with the manual title, and requires `q` to return. Existing tests
+were not changed.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 52.
+Nothing in `c_sdk/` needs to change for this PC slice.
+
 ### 2026-12-23 — PC pager multi-file review fix (C-001, C-029, C-030d, C-032i, C-038e)
 
 **Why.** Independent review blocked the PC-only pager because

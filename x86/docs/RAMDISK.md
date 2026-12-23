@@ -104,8 +104,8 @@ replaces non-printable bytes other than tab and newline with `.`.
 Shipped files:
 
 - `x86/rootfs/README.TXT`
-- `x86/rootfs/motd.txt`
-- `x86/rootfs/MANUAL.TXT`
+- `x86/rootfs/motd.txt` (includes `Type pg MANUAL.TXT for the manual.`)
+- `x86/rootfs/MANUAL.TXT` (80-column packed PC user manual)
 
 ## Checks
 

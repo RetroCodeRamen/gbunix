@@ -145,7 +145,7 @@ Expected exact output:
 
 - `chello`: `Hello from C!` plus newline
 - `echo a b c`: `a b c` plus newline
-- `cat motd.txt`: the three `motd.txt` lines, including the trailing
+- `cat motd.txt`: the packed `motd.txt` lines, including the trailing
   newline
 
 `version` reports `TanuX PC P3h`. P3e also packs `spawn`, `nest`, and
@@ -281,6 +281,11 @@ column 80, pages two packed files, returns on a short file and on
 `Unable to open`, and pages typed keyboard stdin. It asserts the
 visible page from a VGA text dump. Pipes are not available yet, so
 that test does not use `ls | pg`.
+`make -C x86 test` also includes `x86/tests/manual.sh`, which runs
+`pg MANUAL.TXT`, requires the first VGA page to start with
+`TanuX PC manual (pre-1.0)`, and requires `q` to return to G-Shell.
+This documentation slice added no SDK call. Next free PC `int 0x80`
+number stays 52.
 `make -C x86 test` also includes `x86/tests/scrollback.sh`, which
 fills the VGA screen, walks Shift+PageUp until the boot greeting is
 visible, requires Shift+PageUp to show earlier lines, returns to the

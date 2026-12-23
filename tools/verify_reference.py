@@ -7,12 +7,24 @@ manifest=json.loads((ROOT/'dist/ROM-MANIFEST.json').read_text())
 version=re.search(r'Release v([0-9.]+)',(ROOT/'docs/ABI.md').read_text()).group(1)
 rom=(ROOT/'dist'/f'gbunix-{version}.gbc').read_bytes()
 symbols={n:int(a,16) for a,n in (l.split() for l in (ROOT/'dist/symbols.txt').read_text().splitlines())}
-rows=re.findall(r'^\| ([0-9A-F]{4}) \| ([a-zA-Z_][a-zA-Z_0-9]*) \|', (ROOT/'docs/ABI.md').read_text(),re.M)
-assert len(rows)==106
-for i,(address,name) in enumerate(rows):
+from c_sdk import syscalls as S
+from tools.rebuild_factory import header_offsets
+abi_text=(ROOT/'docs/ABI.md').read_text()
+rows=re.findall(r'^\| ([0-9A-F]{4}) \| ([a-zA-Z_][a-zA-Z_0-9]*) \|', abi_text,re.M)
+assert len(rows)==len(S.DIRECT)==S.GATE_ID
+for (i,label,name,cls),(address,doc) in zip(S.DIRECT,rows):
     a=int(address,16)
-    assert a==0x3000+3*i and rom[a]==0xc3,(a,name)
-    assert int.from_bytes(rom[a+1:a+3],'little')==symbols[name],(a,name)
+    assert a==S.address(i) and doc==label and rom[a]==0xc3,(a,label,doc)
+    assert int.from_bytes(rom[a+1:a+3],'little')==symbols[label],(a,label)
+# Gate and extended table: the bytes the registry promises.
+assert symbols['sys_gate']==S.GATE and rom[S.GATE:S.GATE+4]==bytes([0xd6,S.FIRST_EXT,0xfe,len(S.EXTENDED)])
+ext=re.findall(r'^\| ([0-9]{3}) \| ([a-z_]+) \| (resident|service) \|',abi_text,re.M)
+assert [(int(i),n,k) for i,n,k in ext]==[(i,n,k) for i,n,k,_,_ in S.EXTENDED],ext
+table=symbols['sys_ext_table']
+for k,(i,name,kind,label,_) in enumerate(S.EXTENDED):
+    w=int.from_bytes(rom[table+2*k:table+2*k+2],'little')
+    assert (w>>15)==(kind=='service') and (kind=='service' or w==symbols[label]),(name,hex(w))
+assert not S.stale(),S.stale()
 modes={'Normal':0,'Compact':1,'Prelinked pair':2,'Group leader':3,'Segmented':0}
 catalog={}
 for l in (ROOT/'docs/PROGRAM-CATALOG.md').read_text().splitlines():
@@ -29,6 +41,7 @@ for l in (ROOT/'docs/PROGRAM-CATALOG.md').read_text().splitlines():
         assert image.extra_banks+1==int(banks) and image.kind==modes[mode],name
     assert len(data)==int(size.replace(',','')),name
     catalog[name]=len(data)
+    assert header_offsets(data) and all(data[o]==S.SYSCALL_ABI for o in header_offsets(data)),(name,'ABI byte')
 assert set(catalog)=={f['name'] for f in manifest['files']}
 assert verify(rom,manifest,ROOT/'apps')==len(catalog)==64
-print('PASS: 106 compiled ABI jump slots and 64 compiled/cataloged factory executables')
+print('PASS: %d compiled direct slots, gate at %04X with %d extended IDs, and 64 compiled/cataloged factory executables built for ABI %d'%(len(S.DIRECT),S.GATE,len(S.EXTENDED),S.SYSCALL_ABI))

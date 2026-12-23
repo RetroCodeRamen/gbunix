@@ -1,0 +1,65 @@
+# Tiered validation
+
+Owner direction (2026-12-21): iterate faster without weakening any test.
+Choose the smallest tier that covers the change. Run the full suite once
+per candidate at a boundary, not after every edit. Run everything serially.
+
+| Tier | When | Command |
+|---|---|---|
+| Quick | After every rebuild during development | `python -m tools.test_profiles` (verify_reference, ABI gate, state, compact; ~3 s, no SDCC) |
+| Focused (changed area) | While developing a slice | `python -m tools.test_profiles <area> --sdcc PATH`, where area is `abi`, `signals`, `supervision`, `scheduler`, `swap`, `storage`, `gbui`, `install`, `sdk` or `contract` (the platform-contract parity rows, `docs/contract/CONTRACT.md` C-030d) |
+| Integration | Risky changes that cross subsystems (scheduler, signals, swap, ABI, shell) | `python -m tools.test_profiles integration --sdcc PATH` |
+| Full + reproducibility | Major section boundaries, release or publication gates, cross-cutting changes (ABI, image format, scheduler contract), and the final candidate of such a change | `python -m tools.test_profiles full --sdcc PATH --prepare --progress P.json --budget 330 --record docs/benchmarks/<name>.json`, then an independent clean rebuild of all tracked artifacts |
+
+`--list PROFILE` prints a profile's exact modules. Modules that need the
+compiler are marked `[sdcc]`.
+
+## Runner rules (tools/test_profiles.py)
+
+* One module at a time, each as its own subprocess, with
+  `OPENBLAS_NUM_THREADS=1` (the Bash sandbox allows only 32 processes).
+  There is no compiler concurrency until it is shown to be safe.
+* `FULL` lists every `tests/test_*.py` module explicitly. If a module on
+  disk is missing from the list, or a listed module is missing on disk, the
+  runner stops. A module that needs SDCC makes the run fail when `--sdcc` is
+  absent. Nothing is skipped silently.
+* Output goes to one log file per module (`--logs`, never a pipe). The
+  runner records each module's return code, duration and last lines.
+* `--progress` and `--budget` split a long run into foreground calls under
+  10 minutes each. Finished modules are kept, so call it again to continue.
+* `--prepare` first rebuilds the ROM, the demo/full saves and the QA saves.
+  The full suite depends on these untracked artifacts.
+
+## Reusing evidence
+
+A result can stand for a later candidate only if the ROM, saves and
+factory executables are byte-identical (same SHA-256) and the module's own
+sources and inputs are unchanged. Record the hashes with the result.
+Documentation-only commits reuse the last full result. Any kernel, SDK,
+tool or test change gets at least the focused tier. A change that touches
+the ABI, the image or save format, or the scheduler contract gets the full
+tier again.
+
+## Recorded durations
+
+M4a full suite (117 modules, 2026-12-21): 36.5 min serial. The longest
+modules were `test_relocation` (250 s), `test_preemption` (198 s),
+`test_swap_auto` (118 s), `test_scheduler` (89 s) and `test_gsh_swap_pyboy`
+(73 s).
+
+ABI 6 final candidate (120 modules, 2026-12-21): 34.6 min serial, run as
+six budgeted calls. Longest: `test_relocation` 224 s, `test_preemption`
+180 s, `test_swap_auto` 96 s, `test_scheduler` 80 s, `test_gsh_swap_pyboy`
+68 s. Per-module durations are in
+[abi6-full-regressions.json](benchmarks/abi6-full-regressions.json). The
+quick tier takes about 3 s. The `abi` profile is about 8 min, mostly
+`test_preemption`.
+
+M4b (2026-12-21, userspace only): the `supervision` profile (9 modules) took
+4.7 min and the `signals` profile 3.6 min. `test_gsh_signals_pyboy` takes
+about 119 s for both profiles; set `GBUNIX_SDCC_CACHE` to reuse its compiled
+workers. The full suite was not rerun: no kernel, ABI, format or scheduler
+contract changed, and 62 of 64 executables are byte-identical.
+The `supervision` profile now has 10 modules: `test_contract_gsh` (the
+instruction-harness contract parity rows, C-030d) was added after M4b and has
+no recorded timing yet.

@@ -27,8 +27,10 @@ def build_kernel_boot(g):
  for i,v in enumerate([0x42,0x55,10],1): ld(v); put(0xa000+i)
  # Commit signature last: interruption before this point repeats initialization.
  call('capacity_marker'); put(0xa006); ld(0x47); put(0xa000)
- label('fsready'); call('boot_begin'); call('history_boot'); call('publish_replay'); zero(); call('swap_sweep'); call('app_boot'); call('factory_init'); call('boot_guard'); ld(4); put(CWD); hl(SCREEN); bc(360); label('screenclear'); ld(32); emit(0x22,0x0b,0x78,0xb1); jnz('screenclear')
+ label('fsready'); call('boot_begin'); call('history_boot'); call('publish_replay'); zero(); call('swap_sweep'); call('app_boot'); call('factory_init'); call('boot_guard'); call('splash'); ld(4); put(CWD); hl(SCREEN); bc(360); label('screenclear'); ld(32); emit(0x22,0x0b,0x78,0xb1); jnz('screenclear')
  copy('banner',SCREEN); copy('rule',SCREEN+20); copy('controls1',SCREEN+320); copy('controls2',SCREEN+340); call('clearout'); printstr('welcome'); get(SAFE); emit(0xb7); jz('bootnormalmsg'); printstr('safebanner'); label('bootnormalmsg'); call('drawui'); call('render'); ld(0x91); ldhput(0x40)
  call('boot_success'); call('init_start')
  # Incompatible signed saves are never silently reformatted.
  jp('main'); label('oldsave'); hl(SCREEN); bc(360); label('oldscreen'); ld(32); emit(0x22,0x0b,0x78,0xb1); jnz('oldscreen'); copy('banner',SCREEN); copy('oldsave1',SCREEN+40); copy('oldsave2',SCREEN+60); copy('oldsave3',SCREEN+80); call('render'); ld(0x91); ldhput(0x40); label('oldsavehalt'); jp('oldsavehalt')
+ # TanuX splash after safe initialization, before any launch (kernel/splash.py).
+ from kernel.splash import build_splash; build_splash(g)

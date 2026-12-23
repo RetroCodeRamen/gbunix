@@ -52,7 +52,8 @@ depending on Desk.
   single-button notice. Only modal buttons or B end it; clicks outside
   cannot propagate to underlying controls. 0 accept, 1 cancel, -1 input
   or render failure. Caller must redraw covered content; no saved VRAM
-  buffer. ui_notice is a compact standalone one-button equivalent.
+  buffer. ui_notice is a compact standalone one-button equivalent; it
+  draws a full window, so OK, B and its title-bar Close all dismiss it.
 - gbui_prompt(title,out,max): switches to the existing text-console
   keyboard, so the native joypad keyboard and future external producer
   share the same event contract. Destination must have max+1 bytes;
@@ -69,6 +70,10 @@ depending on Desk.
   displayed directory within that process. Cancel/error leave out
   unchanged. The picker is not reentrant; do not invoke two concurrent
   sessions in a process or depend on a saved canvas after another session.
+  gbui_status (const char *): optional one-shot row-16 status line for the
+  next browser/picker listing, cleared by that listing; no modal or
+  acknowledgement. Files sets " Saved" after an edit that changed the
+  file; the picker's own "Path too long" / "Entry changed" use the same row.
 - gfx.h remains available for artwork/games requiring their own
   foreground canvas; Paint uses the pad for individual pixel editing.
   Raw native programs can continue using kernel graphics/input directly.
@@ -83,11 +88,19 @@ and a configurable association registry are follow-on toolkit work.
 From Desk choose Places -> Home, or G-Shell 'files /home'. Open selects
 a directory or previews a file; Tools (bottom left) acts on the selected
 item or on the displayed folder when nothing is selected. File tools
-offers New file/New folder on directories; Rename (same parent), Delete
-(empty directories only) and Copy (files) according to the path/type.
+offers New file/New folder/New picture on writable directories; Rename
+(same parent), Delete (empty directories only) and Copy (files)
+according to the path/type. New picture (row 15) creates a blank
+68-byte GBP1 icon ("GBP1" + 64 bytes of 0xFF, the blank Paint starts
+from) under the typed name, so it previews as a GBP1 icon with the
+Paint button. The Folder/File type label is on row 16.
 Text uses the on-screen keyboard; Start submits, B+Start cancels.
 Delete is explicitly confirmed; outside clicks are ignored. Folder
-creation and empty files use native mkdir and compare-and-replace.
+creation uses native mkdir; empty files and new pictures use
+compare-and-replace with GB_ABSENT, so an existing name is refused
+(Failed / Operation refused). A new picture is not inline (more than
+47 bytes) and needs one free data block; with none free it fails and
+creates no entry.
 The file helper re-resolves the named entry and checks its current
 identity/type before destructive use, but record IDs are not permanent
 generation handles. The kernel still makes all final namespace checks.
@@ -112,7 +125,10 @@ prefix offers Edit (editor validates full text); writable 68-byte GBP1
 icon offers Paint (Paint validates full image and conditionally saves
 at that exact path). Binary/virtual/read-only targets disable edit
 actions. The standalone Paint command defaults to /home/paint.gfx
-but accepts an absolute artwork path. No dynamic associations yet.
+but accepts an absolute artwork path. No dynamic associations yet:
+File tools › New picture only writes a blank GBP1 icon, which then
+matches the fixed GBP1 rule above. It does not register a file type,
+an extension or a handler (the name need not end in .gfx).
 
 Files runs as a group leader and reaps fileview/fileops before spawning
 editor/Paint/copier/selected app. G-Shell -> Desk -> Files -> helper

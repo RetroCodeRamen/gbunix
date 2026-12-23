@@ -1,0 +1,112 @@
+{
+  "abi": 6,
+  "gate": "313E",
+  "extended_ids": 2,
+  "paths": {
+    "direct_resident getpid (3090 -> sd_pid)": {
+      "to_handler": 1,
+      "handler_return_to_caller": 0,
+      "stack_below_caller_sp": 4
+    },
+    "direct_service proc_info (309C -> thunk -> service_sd_info)": {
+      "to_handler": 10,
+      "handler_return_to_caller": 8,
+      "stack_below_caller_sp": 6
+    },
+    "gate_service sys_abi (stub -> gate -> service_sys_abi)": {
+      "to_handler": 27,
+      "handler_return_to_caller": 8,
+      "stack_below_caller_sp": 6
+    },
+    "gate_resident sig_wait (stub -> gate -> sd_sig_wait)": {
+      "to_handler": 17,
+      "handler_return_to_caller": 0,
+      "stack_below_caller_sp": 2
+    },
+    "gate ENOSYS (stub -> gate -> RET)": {
+      "whole_call": 9,
+      "stack_below_caller_sp": 2
+    }
+  },
+  "loops_8192_calls_instructions": {
+    "empty": {
+      "total": 62138,
+      "per_call_over_empty_loop": 0.0
+    },
+    "getpid_direct": {
+      "total": 193900,
+      "per_call_over_empty_loop": 16.08
+    },
+    "proc_info_direct_service": {
+      "total": 342126,
+      "per_call_over_empty_loop": 34.18
+    },
+    "sys_abi_gate_service": {
+      "total": 588377,
+      "per_call_over_empty_loop": 64.24
+    },
+    "enosys_gate": {
+      "total": 177955,
+      "per_call_over_empty_loop": 14.14
+    }
+  },
+  "loops_8192_calls_pyboy_frames": {
+    "empty": {
+      "frames_trials": [
+        9,
+        9,
+        9
+      ],
+      "median": 9
+    },
+    "getpid_direct": {
+      "frames_trials": [
+        36,
+        36,
+        36
+      ],
+      "median": 36
+    },
+    "proc_info_direct_service": {
+      "frames_trials": [
+        65,
+        65,
+        65
+      ],
+      "median": 65
+    },
+    "sys_abi_gate_service": {
+      "frames_trials": [
+        87,
+        87,
+        87
+      ],
+      "median": 87
+    },
+    "enosys_gate": {
+      "frames_trials": [
+        30,
+        30,
+        30
+      ],
+      "median": 30
+    }
+  },
+  "resources": {
+    "c5c32b9": {
+      "fixed_rom_free": 1205,
+      "bank1_free": 121,
+      "bank15_free": 5357
+    },
+    "abi6": {
+      "fixed_rom_free": 992,
+      "bank1_free": 113,
+      "bank15_free": 5287
+    },
+    "delta": {
+      "fixed_rom_free": -213,
+      "bank1_free": -8,
+      "bank15_free": -70
+    }
+  }
+}

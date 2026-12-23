@@ -20,10 +20,10 @@ All 64 GBX files are provided at /usr/bin through GBUFS; writable shadows take p
 | diagpeer | Internal IPC diagnostic peer | 118 | 1 | Compact |
 | diagsram | Internal mapper diagnostic | 452 | 1 | Compact |
 | dirname | Path directory component | 1,303 | 1 | Normal |
-| desk | Panel desktop and shared input mouse | 4,178 | 1 | Group leader |
-| files | Native graphical file browser and picker | 4,275 | 1 | Group leader |
+| desk | Panel desktop and shared input mouse | 4,420 | 1 | Group leader |
+| files | Native graphical file browser and picker; confirms changed Edit and Paint saves (Saved status line) | 4,331 | 1 | Group leader |
 | fileview | Native bounded file preview and action dialog (Files helper) | 2,579 | 1 | Compact |
-| fileops | Native GBUI file-management helper | 4,103 | 1 | Compact |
+| fileops | Native GBUI file-management helper; New picture creates a blank GBP1 icon | 4,228 | 1 | Compact |
 | filecopy | Staged non-overwriting graphical copy | 3,014 | 1 | Compact |
 | guidemo | Independent GBUI window/menu/modal/text example | 2,376 | 1 | Compact |
 | edit | Text editor | 4,033 | 1 | Compact |
@@ -31,9 +31,9 @@ All 64 GBX files are provided at /usr/bin through GBUFS; writable shadows take p
 | fardemo | Far-call demonstration | 211 | 3 | Segmented |
 | filedemo | Native file example | 101 | 1 | Normal |
 | fmtdemo | Formatting example | 3,613 | 1 | Normal |
-| gbtop | Task manager and launcher | 4,599 | 1 | Group leader |
+| gbtop | Task manager and launcher | 4,571 | 1 | Group leader |
 | grep | Literal text search | 2,961 | 1 | Normal |
-| gsh | Independent G-Shell with user-first PATH | 4,361 | 1 | Group leader |
+| gsh | Independent G-Shell with user-first PATH | 4,643 | 1 | Group leader |
 | head | First N lines | 3,593 | 1 | Normal |
 | hello | Native hello world | 41 | 1 | Normal |
 | hwtest | Integrated hardware self-test | 4,312 | 1 | Group leader |
@@ -66,5 +66,5 @@ All 64 GBX files are provided at /usr/bin through GBUFS; writable shadows take p
 | sh | G-Shell script and pipeline runner, shared PATH | 3,104 | 1 | Group leader |
 | sort | Bytewise text line sort | 852 | 1 | Compact |
 | wc | Line, word and byte count | 3,392 | 1 | Normal |
-| install | Validate and atomically publish a staged component | 2,617 | 1 | Compact |
+| install | Validate and atomically publish a staged component | 2,621 | 1 | Compact |
 | recovery | Native factory repair, bounded file editing, diagnostics, reboot and full reset | 3,420 | 1 | Compact |

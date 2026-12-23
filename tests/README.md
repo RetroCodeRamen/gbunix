@@ -18,6 +18,16 @@ Tests are executable modules, not a pytest-discovery suite: several have top-lev
 assertions or share helpers. Keep new tests here and run them from the root.
 Historical results are in [TEST-RESULTS.txt](../docs/TEST-RESULTS.txt).
 
+Use `python -m tools.test_profiles [PROFILE] [--sdcc PATH]` to run an explicit, serial
+tier (quick by default; full only at boundaries). See [tiered validation](../docs/TESTING.md).
+
+## System-call ABI 6
+
+`tests.test_abi_gate` (no SDCC), `tests.test_abi_gate_native <sdcc>` and
+`tests.test_abi_gate_pyboy <sdcc>`: registry vs ROM, the numbered gate, ENOSYS,
+`sys_abi`, blocking `sig_wait`, IRQs and preemption, both profiles. Shared programs
+are in `tests/abi_sources.py`. See [ABI expansion](../docs/ABI-EXPANSION.md).
+
 ## Init and automatic shell startup (0.6.5.6)
 
 Run `python -m tests.test_init /path/to/sdcc` for the instruction-level boot supervisor tests and `python -m tests.test_init_pyboy` with PyBoy installed for real joypad, battery-save and both cartridge profile boot tests. `tests.test_gsh_pyboy` exercises the automatic G-Shell path. Recovery-specific tests hold B at boot; the CPU harness boot() intentionally does the same. For normal startup, step the CPU directly to stdin_poll (or main for expected recovery).
@@ -124,7 +134,45 @@ rename, delete, staged copy and collisions, GBP1 Paint association,
 read-only originals, standalone GBUI menus and unified text prompts.
 Run tests.test_gbui_copy_fail_pyboy for both profiles with exactly one
 free block: partial stage write must be reclaimed, original source
-unchanged, no destination, and clean allocation check. Run existing
+unchanged, no destination, and clean allocation check. Run
+tests.test_desk_edit_pyboy for the desktop round trip on both profiles:
+G-Shell, Desk, Places > Home, Files, preview, Edit, save, back to Files,
+Desk and System > Exit to shell with the edit persisted; with no free
+blocks (128 KiB) Files must say Not saved and the file stays unchanged.
+Run tests.test_desk_notes_pyboy for Desk > Apps > Notes on both profiles:
+create /home/notes.txt, save, back in Desk with the pointer unmoved and
+Notes saved in the status bar, reopen, cancel an insertion (no notice),
+System > Exit to shell with the file persisted; with a 47-byte notes.txt
+and no free blocks, Desk must say Notes not saved and the file stays
+unchanged.
+Run tests.test_files_save_pyboy for Files edit feedback on both
+profiles: after Edit saves a change, Files is back at /home with Saved on
+the status row (no modal); Refresh clears it; an identical save and a
+B+Start cancel show nothing; Close > Desk > System > Exit to shell with
+the file persisted. With a 47-byte file and no free blocks, Files still
+shows the Not saved modal, no Saved line, and the file stays unchanged.
+Run tests.test_desk_controls_pyboy for the desktop controls contract on
+both profiles: B stays on the bare desktop and closes About Desk; Files
+B goes up (and stops at /); preview and File tools return to Files on B
+and Close; the Unable to open notice (edit refuses a 201-byte file) is
+dismissed by its Close and by B; Files Cancel returns to Desk; Paint
+Start then B quits without saving; System > Exit to shell.
+Run tests.test_desk_paint_pyboy for Desk > Apps > Paint on both
+profiles: with paint.gfx absent, one ink pixel and Start then A make Desk
+say Picture saved (pointer unmoved) and write a 68-byte GBP1 file with
+that pixel; a changed picture quit with Start then B and an unchanged
+save each show nothing; with every block allocated the Save failed
+footer appears, Start then B quits, no notice and no file; a malformed
+68-byte paint.gfx makes Paint exit 2 and Desk say Picture not saved.
+Run tests.test_files_paint_pyboy for Paint launched from Files on both
+profiles: a seeded 68-byte GBP1 /home/pic.gfx previews as GBP1 icon with
+a Paint button; one ink pixel and Start then A bring Files back at /home
+with Saved on row 16 (Refresh clears it); a changed picture quit with
+Start then B and an unchanged save show nothing; Edit of note.txt in the
+same session still shows Saved. With every block allocated the overwrite
+still saves (bounded replacement reuses the old block), so there is no
+Save failed case for an existing file; the test asserts that it saves.
+Run existing
 tests.test_gui_pyboy for the original native browser workflows and
 independent picker. The expanded tests.test_overlay_lifecycle exercises
 saved CWDs, unstarted peers, redirected-output guard, new spill flag and

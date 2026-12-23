@@ -21,17 +21,44 @@ KEYS='qwertyuiopasdfghjkl zxcvbnm.,/1234567890'
 def tiles(g):
     return b''.join(bytes(g.memory[0,0x9800+32*y:0x9800+32*y+20]) for y in range(18))
 
-def wait(g,predicate,description,frames=1800):
+# The TanuX boot splash is the only state with the LCD on and LCDC bit 4
+# clear (signed tiles at 9000h); see kernel/splash.py.
+SPLASH_LCDC=0x81
+
+def splash_visible(g):
+    return g.memory[0xff40]==SPLASH_LCDC
+
+def press_start(g,hold=8):
+    """Press and release A at the TanuX splash, as a user does after power-on."""
+    assert splash_visible(g),'TanuX splash is not displayed'
+    g.button_press('a')
+    g.tick(hold,False)
+    assert splash_visible(g),'splash continued while A was still held'
+    g.button_release('a')
+    for _ in range(60):
+        g.tick(1,False)
+        if not splash_visible(g):
+            break
+    else:
+        raise AssertionError('TanuX splash did not continue after A was released')
+
+def wait(g,predicate,description,frames=1800,splash=True):
+    """Tick until predicate. A normal boot stops at the TanuX splash; unless
+    splash=False, press and release A there explicitly, like the user."""
     for _ in range(frames//5):
         g.tick(5,False)
         if predicate():
             return
+        if splash and splash_visible(g):
+            press_start(g)
     raise AssertionError(description+': '+repr(tiles(g)))
 
 def boot_recovery(g):
-    """Intentionally bypass automatic init in current-ROM recovery tests."""
+    """Intentionally bypass automatic init in current-ROM recovery tests.
+    Held B is the recovery chord: the TanuX splash must not appear."""
     g.button_press('b')
-    wait(g,lambda:g.memory[0xc9da] in (3,4,5,6,7,8) and tiles(g).startswith(b'GB/UNIX'),'ROM recovery boot')
+    wait(g,lambda:(splash_visible(g) and 'splash') or (g.memory[0xc9da] in (3,4,5,6,7,8) and tiles(g).startswith(b'GB/UNIX')),'ROM recovery boot',splash=False)
+    assert not splash_visible(g),'TanuX splash shown while B was held'
     g.tick(10,False)
     g.button_release('b')
     g.tick(10,False)

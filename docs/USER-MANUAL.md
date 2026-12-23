@@ -1,54 +1,61 @@
-# GB/UNIX User Manual
+# TanuX User Manual
 
-**Edition 1 · Alpha v0.7.4 · Game Boy Color**
+**Edition 2 · Game Boy Color · development build after Alpha v0.7.4**
 
-GB/UNIX is an original native, Unix-inspired operating system for the Game Boy Color, not Linux or a desktop simulator. This manual describes the released software. Keep backups: this is experimental alpha software.
+TanuX is an original native, Unix-inspired operating system for the Game Boy Color. It is not Linux and not a desktop simulator. Until 0.7.3 it was called GB/UNIX. This manual describes what works in the current development build. The latest published download is 0.7.4. TanuX is alpha software, not stable: keep backups.
+
+**Names on screen.** The runtime rebrand is not finished. The ROM prompt banner, `/boot/version`, the editor title and the About Desk card still read `GB/UNIX` or `GB/UNIX 0.7.4`. They name this same system. Release asset names keep the `gbunix-` prefix.
 
 ## Contents
 
 1. [Getting started](#1-getting-started)
-2. [The screen and keyboard](#2-the-screen-and-keyboard)
+2. [The screen and buttons](#2-the-screen-and-buttons)
 3. [First session](#3-first-session)
 4. [Files and directories](#4-files-and-directories)
-5. [Editing and utilities](#5-editing-and-utilities)
-6. [Jobs and GBTop](#6-jobs-and-gbtop)
-7. [Installing applications](#7-installing-applications)
-8. [Recovery and configuration](#8-recovery-and-configuration)
-9. [Storage diagnostics](#9-storage-diagnostics)
-10. [Command reference](#10-command-reference)
-11. [Troubleshooting](#11-troubleshooting)
-12. [Limits and further reading](#12-limits-and-further-reading)
+5. [Desk, Files, Paint and the editor](#5-desk-files-paint-and-the-editor)
+6. [Text utilities, scripts and pipes](#6-text-utilities-scripts-and-pipes)
+7. [Jobs, signals and GBTop](#7-jobs-signals-and-gbtop)
+8. [Installing and updating programs](#8-installing-and-updating-programs)
+9. [Recovery and configuration](#9-recovery-and-configuration)
+10. [Storage and hardware diagnostics](#10-storage-and-hardware-diagnostics)
+11. [Command reference](#11-command-reference)
+12. [Troubleshooting](#12-troubleshooting)
+13. [Limits and further reading](#13-limits-and-further-reading)
 
 ## 1. Getting started
 
-Download from the [release page](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.7.4). Choose the standard .gbc file for normal 128 KiB-header operation, or -32k.gbc for flashcarts requiring a 32 KiB save header. Both contain the same OS and 64 factory GBX programs. The 256 KiB ROM requires CGB mode and compatible MBC5 ROM and battery-save mapping.
+Download the 0.7.4 release from the [release page](https://github.com/RetroCodeRamen/gbunix/releases/tag/v0.7.4). Choose the standard `.gbc` file for a normal 128 KiB save header, or `-32k.gbc` for flashcarts that need a 32 KiB save header. Both contain the same system and the same 64 factory programs. The 256 KiB ROM needs CGB mode and MBC5 ROM and battery-save mapping.
 
-**Emulator:** select Game Boy Color mode and load the ROM with a fresh battery save. The optional demo and full saves are 128 KiB raw battery images, not emulator save states; use only with full geometry. Close the emulator before replacing a save. Match its battery filename (often ROM basename + .sav; some use .ram). Never reuse emulator snapshots with a different ROM.
+**Emulator:** choose Game Boy Color mode and load the ROM with a fresh battery save. The optional demo and full saves are 128 KiB raw battery images, not emulator save states; use them only with full geometry. Close the emulator before replacing a save, and match its battery filename (often the ROM name plus `.sav`; some emulators use `.ram`). Never reuse emulator snapshots with a different ROM.
 
 **Physical GBC:** back up the original cartridge files. Copy the ROM using your flashcart's documented procedure. Start with disposable storage and test persistence. See [SRAM geometry](SRAM-GEOMETRY.md). A header cannot create physical RAM. Do not flash unknown firmware. Full physical validation of this build is pending.
 
-A normal boot starts G-Shell in /home on a fresh volume. If you see recovery instead, consult section 8.
+**Start screen.** After power-on and the kernel's start-up checks, the cream TanuX screen shows the copper leaf, the TanuX wordmark and PRESS A TO START. It waits with no timeout. Press and release A to continue. If A was already held at power-on, release it and press it again. The A press never types into the shell. Holding B (one-boot recovery) or Start + Select (factory recovery) at power-on skips the start screen, and so does an automatic safe recovery. Use the normal cartridge power-off procedure; interrupted startup may select recovery on the next boot.
 
-## 2. The screen and keyboard
+A normal boot then starts G-Shell in `/home`. If you see recovery instead, see section 9.
 
-The 160 × 144 LCD provides 20 columns × 18 text rows. G-Shell displays output, input and an on-screen keyboard. The input limit is 37 characters including spaces.
+## 2. The screen and buttons
 
-| Buttons | G-Shell / native line editor | ROM recovery |
+The 160 × 144 LCD shows 20 columns × 18 text rows. G-Shell shows a title bar (`G-Shell  /usr/bin`), output, the input line and an on-screen keyboard with three pages: lowercase, uppercase, and symbols with digits. An input line holds at most 37 characters, including spaces. At 37 characters a further character key is ignored: it is not inserted and not shown.
+
+| Buttons | G-Shell line editor | ROM monitor |
 |---|---|---|
-| D-pad | Navigate keys | Navigate keys |
-| A / B | Append / delete last character | Append / delete last character |
-| Start | Submit | Execute |
-| Select | Cycle keyboard page | Cycle keyboard page |
-| B + Up / Down | Scroll output | Scroll current output |
-| Select + Up / Down | Older/newer root command | No history recall |
-| B + Select | Not a clear-line shortcut | Clear command |
-| B + Start | Cancel / EOF; exits G-Shell | Not native EOF |
+| D-pad | Move on the keyboard | Move on the keyboard |
+| A / B | Type the key / delete the last character | Type / delete |
+| Start | Submit the line | Execute |
+| Select | Next keyboard page | Next keyboard page |
+| B + Up / Down | Scroll output | Scroll output |
+| Select + Up / Down | Older / newer command from history | No history |
+| B + Select | Does not clear the line | Clear the line |
+| B + Start | Cancel / end of input; at the prompt this exits G-Shell | Not end of input |
+| Start + Select | Interrupt the foreground job (SIGINT, section 7) | — |
+| A + B + Select + Start, held about 1 s | Emergency break to the ROM monitor (section 7) | — |
 
-Release buttons between actions. Press modifier and direction together for chords. History holds 32 nonempty submitted commands; moving beyond the newest restores the unfinished draft. Editing is suffix/backspace only. The circular output buffer retains 32 rows of 20 cells. Both are volatile, not persistent after reboot. Child input is excluded from root history. See [console session](CONSOLE-SESSION.md).
+Release buttons between actions. For a chord, press the buttons together. History keeps 32 submitted lines; moving past the newest restores your unfinished line. Editing works at the end of the line only. The output buffer keeps the last 32 rows. History and output are lost at reboot. A child program's input is not added to history. `clear` clears the output and keeps history. See [console session](CONSOLE-SESSION.md).
 
 ## 3. First session
 
-Enter each line individually, pressing Start after each:
+Enter each line and press Start after it:
 
 ```text
 help
@@ -61,22 +68,35 @@ sdargs alpha beta
 status
 ```
 
-G-Shell is independently compiled native software. Built-ins execute directly; other bare commands search /usr/local/bin first, then /usr/bin. Explicit executable paths work. ROM recovery built-ins are not directly executed by G-Shell. Status reports the previous command's numeric result, generally 0 for success. A foreground pipeline accepts two native commands and file redirects. Wildcards, quoting and variables are unsupported. Native argv splits on spaces; background launch accepts no arguments.
+`help` prints the built-in list. `pwd` prints `/home`. `sdargs alpha beta` prints `3` (the argument count, including the program itself), then the program's own name, `alpha` and `beta`. `status` prints the previous command's result: 0 for success.
+
+G-Shell runs built-in commands itself (section 11.1). Any other word is a program name: G-Shell looks in `/usr/local/bin` first, then `/usr/bin`. A name with a `/` is used as a path. Arguments are split on spaces. There are no wildcards, quotes or variables. `COMMAND &` starts a background job; it takes no arguments. A line with `|`, `<` or `>` is handed to the `sh` runner (section 6). Messages you may see:
+
+| Message | Meaning | `status` |
+|---|---|---|
+| `Command not found` | No such program on the search path | 2 |
+| `Out of memory` / `Memory fragmented` | No free executable memory for the program | 2 |
+| `Process table full` | All process descriptors are in use | 2 |
+| `Cannot launch` | Any other launch failure | 2 |
+| `cd failed`, `rm failed`, … | A built-in failed; nothing changed | 2 |
+
+Otherwise `status` is the program's own exit status.
 
 ## 4. Files and directories
 
-GBUFS combines immutable ROM and writable battery SRAM. Names are case-sensitive, 1–11 printable ASCII characters per component without spaces or slashes. / is the root, . the current directory, .. its parent.
+The filesystem, GBUFS, combines the read-only factory files in ROM with writable battery SRAM. Names are case-sensitive, 1–11 printable ASCII characters per component, with no spaces or slashes. `/` is the root, `.` the current directory and `..` its parent. File types are recognised by content (GBX header, GBP1 picture, text), not by extension.
 
 | Path | Purpose |
 |---|---|
-| /home | User files |
-| /etc | Configuration, including init.conf |
-| /usr/bin | Factory applications and legacy writable shadows |
-| /usr/local/bin | Preferred user-installed native applications (create on demand) |
+| /home | Your files; the starting directory |
+| /etc | Configuration, such as `init.conf` |
+| /usr/bin | Factory programs (a writable copy here shadows the factory one) |
+| /usr/local/bin | Your installed programs; searched first (create it when needed) |
 | /bin | ROM recovery commands |
-| /boot, /lib | Kernel information and resources |
+| /boot, /lib | Kernel information and resources, such as `/boot/version` |
 | /proc | Generated system information |
-| /dev/null, /dev/zero | Virtual character devices |
+| /dev/null, /dev/zero | Virtual devices |
+| /rom | Read-only view of the original factory files |
 
 Try in G-Shell:
 
@@ -87,95 +107,143 @@ pwd
 edit note.txt
 ls
 cat note.txt
-cd ..
-```
-
-For ROM file-management commands, enter exit, then at recovery:
-
-```text
-cd /home
-write note.txt hello
-append note.txt world
-cat note.txt
 rename note.txt new.txt
 rm new.txt
-mkdir tmp
-rmdir tmp
-df
-stat
+cd ..
+rmdir work
 ```
 
-Write replaces text; append adds text without a separator; touch creates an empty file if absent; rm removes a file; rmdir removes an empty directory. Rename an existing ordinary file to a new name in the same directory. Use disposable filenames for this exercise. Enter gsh to return. G-Shell cat displays at most 608 bytes, substituting dots for nonprintable characters except LF. It is not a binary transfer utility.
+G-Shell `cat` shows at most 608 bytes and replaces non-printable bytes (except line feeds) with dots; it then prints `Output limit`. For exact bytes, use `/usr/bin/cat FILE` or `cat` inside a pipe. `rename` renames within the same directory.
 
-## 5. Editing and utilities
+**Factory view.** Unchanged files are read straight from ROM and use no SRAM. `ls /rom` or `cd /rom/usr/bin` shows the original factory files; `cat /rom/boot/version` always shows the ROM build's version. `/rom` is read-only and has no live `/proc` or device contents. Every ordinary file elsewhere is editable whether its bytes come from ROM or SRAM: for example `edit /boot/version` or `echo updated > /boot/version`. `rm PATH` deletes a file, including hiding a factory file. `restore PATH` brings back the original factory file at that path. `restore` does not reset children of a directory. A renamed factory file is copied to its new name; restoring the original does not delete the copy. Renaming a directory keeps its children. `/home` and the live virtual nodes cannot be removed. Stop background jobs before such namespace changes. Ordinary byte writes and appends are not yet guaranteed atomic across power loss; the editor, Paint and File tools save atomically (section 5).
 
-### Desk and Paint
+Commands that write text directly (`write`, `append`, `touch`) and the storage reports `df` and `stat` are not G-Shell commands. `write`, `append`, `touch` and `df` are in both native recovery and the ROM monitor; `stat` is only in the ROM monitor (sections 9 and 11.6).
 
-From G-Shell, enter `desk` and press Start. A blank save is enough. Tap the D-pad for precise motion or hold it to accelerate. Point the arrow tip at an icon or menu and click with A. B dismisses a window or menu and leaves the desktop running. To return to G-Shell, click **System**, release A, then click **Exit to shell**.
+## 5. Desk, Files, Paint and the editor
 
-| Control | What it opens |
+### Desk
+
+Enter `desk`. A blank save is enough. The arrow is a pointer: tap the D-pad to move one step, hold it to speed up, and click with A on the arrow's tip. B closes an open menu; on the bare desktop B does nothing. Start opens the Apps menu.
+
+| Control | What it does |
 |---|---|
-| Apps or Start | Paint, Notes and Tasks. Notes edits /home/notes.txt. Tasks opens GBTop. |
-| Places | Open native Files in Home, Programs or Processes. Select a row and click Open. Prev/Next page, Up/B navigates to parent, Home/Root jump. Close or Cancel returns to Desk. |
-| System | Task Manager, About Desk and Exit to shell. |
-| Tasks on the lower panel | GBTop. The count at right shows occupied process slots when the panel was drawn. |
+| Desktop icons, or **Apps** | Paint, Notes and Tasks |
+| **Places** | Files in Home (`/home`), Programs (`/usr/bin`) or Processes (`/proc`) |
+| **System** | Task Manager (GBTop), About Desk, Exit to shell |
+| **Tasks** on the lower panel | GBTop. The digit at the right is the number of live processes when the panel was drawn (`+` for more than 9) |
 
-Apps have their own controls. Closing a child returns to Desk. If launching fails, check available process slots and workspace. A writable copy of an older Desk can shadow the factory program. Use the matching version of Desk and the kernel. See [Desk](DESK.md).
+- **Notes** opens the editor on `/home/notes.txt` (created on the first save). When you return, the Desk status bar says `Notes saved` if the file changed, or `Notes not saved` if the editor could not save. Cancelling (B+Start) or saving unchanged text shows nothing.
+- **Paint** opens `/home/paint.gfx` the same way. After Start then A, Desk says `Picture saved` if the picture changed, or `Picture not saved` if Paint could not open the file (for example a damaged one). Start then B (quit), a save with no change, or a failed save that you then quit show nothing.
+- For every other action, Desk shows `Launch failed` if the program could not start **or** ended with a nonzero status (for example a killed GBTop).
+- **About Desk** shows a small card; click its X or B Back, or press B.
+- To leave Desk, click **System**, release A, then click **Exit to shell**. This is the only way out of Desk.
+
+A writable copy of an older Desk can shadow the factory one; use matching Desk and kernel versions. See [Desk](DESK.md).
 
 ![Desk](screenshots/0.7.4/desk.png) ![Files](screenshots/0.7.4/files.png) ![Paint](screenshots/0.7.4/paint.png)
 
-Type `files [absolute directory]` to browse directly. Open a file to preview up to 160 bytes, then explicitly choose available Edit or Run actions. The native editor validates complete text and saves conditionally. Close or Back from preview returns to Files. /rom remains read-only; normal paths retain editable overlays. From Files select Tools to create files/folders, rename, copy or delete; if no row is selected Tools acts on the displayed folder. Use the keyboard to enter names, Start to accept, B+Start to cancel. Opening a valid GBP1 icon offers Paint at the selected path. Run guidemo to try standard GBUI controls. See [GBUI and file tools](GBUI.md).
+### Files
 
-You can also enter `paint` directly. Move with the D-pad. A draws one pixel, B erases and Select cycles the three ink tones. The small picture at top right shows the actual 16 × 16 icon. Press Start to open the menu. A saves and exits, B discards and exits, and Start resumes editing. On a save failure your edits remain on screen. The one image lives in /home/paint.gfx. A file in another format is left untouched. Keep a copy before replacing an existing picture.
+Enter `files` (starts in `/home`) or `files /absolute/folder`, or use Desk **Places**. The window shows the folder path and up to 9 names per page; folders end in `/`.
 
-
-The native editor (edit FILE) handles up to 200 bytes of printable ASCII and LF and can create missing files.
-
-| Editor button | Action |
+| Control | Action |
 |---|---|
-| Left / Right | Move cursor |
-| Up / Down | Cycle character |
-| A | Insert |
-| B | Delete preceding character |
-| Select | Insert LF |
+| Click a name | Select it; its name appears below the list |
+| **Open** | Open the selected folder, or preview the selected file |
+| **Up** or B | Parent folder |
+| **Home** / **Root** | Jump to `/home` / `/` |
+| **< Prev** / **Next >** / **Refresh** | Previous page / next page / back to the first page |
+| **Tools** (bottom left) | File tools for the selected item, or for the shown folder if nothing is selected |
+| **Cancel** or **Close** | Leave Files (back to Desk or G-Shell) |
+
+An empty folder shows `(empty)`; one that cannot be read shows `Unavailable`. `Entry changed` means the item vanished or changed type since the listing; `Path too long` means the full path would exceed 37 characters.
+
+**Preview.** Opening a file shows its first 160 bytes (non-text bytes as dots) and offers one action button: **Edit** for writable text, **Run** for a GBX program, or **Paint** for a 68-byte GBP1 picture in a writable place. The button is disabled otherwise. **Back**, Close or B returns to the list.
+
+- After a successful **Edit** or **Paint** save that changed the file, Files returns to the same folder with `Saved` on its status line until the next redraw. Cancelling or saving unchanged content shows nothing.
+- If the editor could not save, Files shows a `Not saved` notice. If the editor or Paint refused the file, or a program started with **Run** ended with a nonzero status, Files shows `Unable to open`.
+
+**File tools** (Tools button):
+
+| Tool | Available when | Effect |
+|---|---|---|
+| New file | The target is a writable folder: the selected folder, or the shown folder when no row is selected | Prompts for a name (11 max) and creates an empty file in it |
+| New folder | Same | Creates a folder |
+| New picture | Same | Creates a blank 16 × 16 GBP1 picture (68 bytes) that opens in Paint. Needs one free data block |
+| Rename | A writable file or folder (not `/`) | New name in the same folder |
+| Delete | Same | Asks first; removes a file or an empty folder |
+| Copy | A file is selected | Asks for an absolute destination path, asks `Create new file?`, then copies |
+
+Type names on the keyboard; Start accepts and B+Start cancels. A tool ends with a `Done` dialog or `Failed` / `Operation refused`. Creating fails if the name exists. Copy never overwrites: it refuses an existing destination (`Invalid or exists`), writes a temporary `.gbcopy` file in the destination folder and renames it when complete (`File copied`, or `Copy refused`). Cancelling the destination prompt or the question copies nothing. `/dev/null` and `/dev/zero` cannot be copied (`Unable to open`). Nothing in `/rom` or the virtual devices can be changed. See [GBUI and file tools](GBUI.md).
+
+**guidemo** is a small example of the standard window: an Edit menu that asks for a name, an About dialog, a disabled Print item, and Close or B to quit.
+
+### Paint
+
+Enter `paint` (edits `/home/paint.gfx`) or `paint /absolute/file`. It edits one 16 × 16 four-tone picture (GBP1 format, 68 bytes).
+
+| Button | Action |
+|---|---|
+| D-pad | Move the cursor |
+| A | Draw with the current ink |
+| B | Erase (background tone) |
+| Select | Next of the three ink tones |
+| Start | Menu: then A saves and exits, B quits without saving, any other button resumes drawing |
+
+The small picture at the top right shows the real-size icon. If saving fails, `Save failed!` appears and your drawing stays on screen. A file that is not a valid GBP1 picture is left untouched: Paint prints `Cannot open art` and exits with status 2. A new file is created on the first save. Keep a copy before replacing a picture you want to keep.
+
+### The editor
+
+`edit FILE` edits up to 200 bytes of printable ASCII and line feeds, and creates a missing file on save. Line feeds show as `|`.
+
+| Button | Action |
+|---|---|
+| Left / Right | Move the cursor |
+| Up / Down | Choose the character to insert (shown after `Insert:`) |
+| A | Insert that character |
+| B | Delete the character before the cursor |
+| Select | Insert a line feed |
 | Start | Save and exit |
-| B + Start | Cancel without saving |
+| B + Start | Cancel without saving (`Cancelled.`) |
 
-The editor accepts writable text across all 112 record IDs and rejects directories, immutable resources and virtual devices. Start saves through the [replacement journal](DURABILITY.md). After an interruption, boot this release again to finish recovery. A new file may need a free record. Expanding past 47 bytes may require a free data block. An existing block can be reused even on a full volume.
+| Message | Exit status |
+|---|---|
+| `Saved.` or `Cancelled.` | 0 |
+| `Not writable text`, `File too large`, `Text only`, `Read failed`, `Input failed`, `edit FILE` | 2: refused, or input failed |
+| `No free blocks`, `File changed`, `Save failed` | 3: nothing was saved |
 
-If another program changes the file while you edit it, the editor reports File changed, preserves the current file and exits. Your unsaved buffer is lost. Reopen the file before trying again. The comparison checks the bytes, so an identical replacement is treated as unchanged. Save failed and No free blocks also exit without saving. Keep backups, especially before changing ROMs.
+The editor refuses directories, `/rom` files and virtual devices. Saving goes through the [replacement journal](DURABILITY.md), so a save is all or nothing; after an interruption, boot the same build again to finish recovery. A new file needs a free record, and a file over 47 bytes may need a free data block; an existing block is reused even on a full volume. If another program changed the file while you were editing, the editor says `File changed`, keeps the other version and exits; your edits are lost. The check compares the bytes, so an identical replacement counts as unchanged. Callers such as Desk and Files tell "saved" from "cancelled" by checking whether the file's bytes changed.
 
-Capture lines using capture notes until B+Start (truncates existing file). With the optional demo save, try:
+## 6. Text utilities, scripts and pipes
+
+With the optional demo save, try:
 
 ```text
 wc sample.txt
 head -2 sample.txt
 grep alpha sample.txt
 uniq -c repeat.txt
+sort repeat.txt
 sdcp sample.txt copy.txt
 cmp sample.txt same.txt
 strings words.bin
 ```
 
-sdcp refuses an existing destination. Utilities are bounded subsets of Unix commands. Use text filters for pipelines. Full-screen programs can draw directly on the console.
+The utilities are small bounded subsets of Unix commands; section 11.3 lists each one's limits. `capture FILE` writes the lines you type to FILE (replacing it) until B+Start.
 
-### Scripts and pipes
-
-Try `echo hello | wc` and expect `1 1 6`. On the demo save, run `sh demo.sh` to filter sample.txt and count the original file. To make your own script, use the editor to save one command per line, then run `sh FILE`. Start a comment line with #. The runner stops at the first failure. Use `status` at the prompt to see the result.
+**Pipes and redirection.** Try `echo hello | wc` and expect `1 1 6`. A line may join two programs with `|`, read a file with `<`, and write a file with `>` (create or replace) or `>>` (append):
 
     sort repeat.txt | uniq > unique.txt
     wc < unique.txt
     echo done >> log.txt
 
-Use > to create or replace a file and >> to append. Back up important files first. These writes can leave partial results. The two stages together use all available process slots with the shell and runner. Finish background jobs before starting a pipe. Keep lines to 37 bytes. See [language and limits](STREAMS.md).
+Each stage is a program found on the search path, so `ls`, `cat`, `echo` and `pwd` here are the factory programs, not the G-Shell built-ins. Redirection writes can leave a partial file. A pipe runs the `sh` runner and both programs at once, so it needs three free process descriptors; finish background jobs first if a pipe will not start. `&` cannot be combined with pipes (`Foreground only`). A failed pipe prints `sh: command failed`. See [language and limits](STREAMS.md).
 
-## 6. Jobs and GBTop
+**Scripts.** Save one command per line with the editor, then run `sh FILE`. Lines starting with `#` are comments. Lines are at most 37 bytes. In scripts `cd` and `mkdir` work as commands; every other word is a program. `exit` ends the script. The script stops at the first command that fails and returns its status; check it with `status`. On the demo save, `sh demo.sh` filters `sample.txt` and counts the original file.
 
-**Interrupt a foreground job** — Press Start+Select together without A or B. In M2e this ends the non-root terminal-owning job with status 130 and returns to its waiting parent; unrelated background jobs continue. Unsaved job data is lost. Since V11 M4a this is SIGINT. A program that catches SIGINT is only notified and may finish its own way; press the chord again (after releasing it) to end it anyway.
+## 7. Jobs, signals and GBTop
 
-**Emergency break** — If a native program spins, hold A+B+Select+Start together for about a second, then release when “User break” appears. GB/UNIX discards the whole session and returns to the safe ROM prompt. Unsaved work is lost. The timer needs 64 eligible native samples, so this may take longer during system calls. If the prompt never returns, reset while holding B. Back up your save before further changes.
-
-G-Shell occupies one of four cooperative task slots. Each child occupies one 4 KiB executable bank; workspace leases also reduce available slots. Background tasks must yield, sleep or block to let others run.
+**Processes.** Every program runs as a process with a PID; PID 1 is the session's shell. This build has 9 process descriptors (GBTop shows live/capacity as `Proc`). Each running program uses one descriptor and one 4 KiB executable area; workspace leases also use memory. A finished job keeps its descriptor until it is collected. Programs in the same session share the CPU by timer preemption at safe points, so a background job keeps running while you type.
 
 ```text
 topworker &
@@ -183,32 +251,40 @@ jobs
 gbtop
 ```
 
+`topworker &` prints `N started` and returns to the prompt. `jobs` lists this shell's background jobs as `PID running`, `PID swapped`, `PID done STATUS`, with `pending` when a caught signal is waiting. `wait PID` collects a job's status and returns it. Before each new launch, G-Shell reports and collects finished jobs (`PID exit STATUS`). Exiting G-Shell ends its jobs.
+
+**Interrupt the foreground job.** Press Start+Select together, without A or B. This sends SIGINT. A program that does not catch it ends with status 130 and you return to the program that started it; background jobs continue. A program that catches SIGINT is only notified; press the chord again (after releasing it) to end it anyway. Unsaved data in that program is lost.
+
+**Signals from G-Shell.** `kill PID` ends a job at once (SIGKILL, status 137; it cannot be caught). `kill -TERM PID` (143) and `kill -INT PID` (130) ask it to stop; a job that catches the signal shows `pending` in `jobs`, and a second signal ends it. `kill -0 PID` only checks that the job exists and may be signalled. G-Shell never signals PID 1 or itself. Errors: `No such job`, `Not permitted`, `Already done`, `kill failed`; a bad command line prints `kill [-SIG] PID`. See [M4b supervision](M4B-SUPERVISION.md).
+
+**Emergency break.** If a program hangs, hold A+B+Select+Start for about a second and release when `User break` appears. TanuX discards the whole session and returns to the ROM monitor. Unsaved work is lost. During long system calls this can take longer. If the prompt never returns, reset while holding B. Back up your save before further changes.
+
+**Automatic swap.** `swap on` lets the session move one idle job to SRAM when a launch needs memory; `swap off` turns it off and `swap` shows the state (`Auto swap on` / `Auto swap off`). Only the session shell may change it (`Swap denied`). `jobs` shows a moved job as `swapped`. See [backing integration](M3C-BACKING-INTEGRATION.md).
+
+### GBTop
+
 ![GBTop on v0.7.1](screenshots/0.7.1/gbtop.png)
 
-GBTop displays real PIDs, parents, states, names, sampled CPU share/ticks/dispatches (CPU-share denominator includes observed scheduler-switch overhead), memory roles and selected path or exit status. A worker continues running while G-Shell waits for input.
+GBTop shows idle share, live processes and capacity, free memory, workspace leases, a bank map, and a list of processes with PID, state letter (one of `ZNRSBWLT`, the legend shown below the list when no action is available; `Z` is a finished process not yet collected, `W` waits for a child, `T` is suspended to SRAM), a signal marker (`!` a caught signal is pending, `c` catches signals) and name. The selected process shows its parent, what it waits for, or its exit status, and its path.
 
 | Button | Action |
 |---|---|
-| Up / Down | Select task |
-| Left | Toggle sorting |
-| Start | Cycle share, ticks and dispatches; when a non-root task action is armed, suspend/resume (M3a) |
-| Select | Arm/cancel task action, or restart confirmation on PID 1 |
-| A | Confirm the pending action or open the launch prompt |
-| B | Return to shell |
+| Up / Down | Select the previous / next process |
+| Left / Right | Move a page of processes |
+| Start | Next column: share %, bytes, ticks, turns. When an action is armed on a non-root process: suspend to SRAM / resume |
+| Select | Arm or cancel the action for the selected process (kill; restart on PID 1) |
+| A | Confirm the armed action, or open the launch prompt |
+| B | Leave GBTop (`Monitor closed.`) |
 
-At the launch prompt enter an exact path and optional arguments, e.g. /usr/bin/sdargs alpha beta. Start submits; empty input or B+Start cancels. Only compatible single-bank programs fit. GBTop waits for the launched child and displays its result. PID 1 and GBTop itself are protected. A stale confirmation is dismissed safely. Killing a permitted sibling sets status 143; return to G-Shell and enter wait PID (e.g. wait 2) to collect it. Unreaped exits may prevent PID reuse even when a bank is free.
+At the launch prompt (`Run path [args]`) enter an exact path and optional arguments, for example `/usr/bin/sdargs alpha beta`. Start runs it and GBTop shows `Run exit: N`, `Path not found` or `Launch failed`. Empty input or B+Start cancels. GBTop's kill cannot be caught and sets status 143; then return to G-Shell and `wait PID` to collect it. PID 1 and GBTop itself are protected. `Target changed` means the selection changed after arming; nothing was done. `Refused` means a suspend or resume was not allowed. The terminal owner, its ancestors, segmented programs and workspace leases cannot be suspended. Suspension does not survive power-off.
 
-**M3a development ROM:** Select an eligible task, press and release Select, then press Start to suspend it into SRAM (state T); repeat to resume. Do not press both buttons together. A still confirms kill. Resume can be refused if the original memory range is in use. The terminal owner, its ancestors, segmented apps and workspace leases cannot be suspended. Suspension is not persistent across power-off, and preserves at least four free filesystem blocks.
+**Restart.** In a G-Shell started by init, `restart` ends all jobs and reloads the configured shell; `restart /usr/bin/alt` tries another installed shell once. In GBTop select PID 1, press Select, then A. Restart clears history. A missing or invalid target leaves you in recovery. A shell you started by hand prints `Restart denied`. Save your work first. See [init](INIT.md).
 
-**Save your work before restarting.** In an init-launched G-Shell, type `restart` to reload the configured shell. Use `restart /usr/bin/alt` to try a different installed native shell once. In GBTop, select PID 1, press Select, then A. Select again cancels. Restart ends all jobs and clears command history. A missing or invalid target leaves you at ROM recovery. A manually launched shell lacks this permission. See [init](INIT.md).
+## 8. Installing and updating programs
 
-Jobs lists known background PIDs; wait PID waits for a child and collects its result. G-Shell reports completed jobs and collects their status before a new external launch. Exiting G-Shell ends its jobs. In recovery use bg /usr/bin/topworker, jobs, kill 2, bgstop (ends the group). See [process supervision](PROCESS-SUPERVISION.md).
+Factory programs are already in ROM. A compatible native GBX file can be added without rebuilding the ROM. GBX is the TanuX executable format, not a cartridge ROM. The host tool needs a raw, initialized GBUFS v10 save with no pending journal, and the matching repository ROM.
 
-## 7. Installing applications
-
-Factory programs are already in ROM. A compatible native GBX file can be imported without rebuilding the kernel. GBX is a native SM83 executable, not a Game Boy cartridge ROM. The host tool expects a raw initialized GBUFS v10 save with no pending journal and the matching repository ROM.
-
-On a computer, from a checkout of the matching release, with the emulator stopped and original save backed up:
+On a computer, from a checkout of the matching build, with the emulator stopped and the original save backed up:
 
 ```sh
 python3 -m tools.save_tool check old.sav
@@ -216,20 +292,30 @@ python3 -m tools.save_tool import old.sav hello.gbx myhello new.sav --local-bin
 python3 -m tools.save_tool check new.sav
 ```
 
-Install the new copy under the emulator's battery-save filename, boot, then enter myhello. Omit --local-bin to install an ordinary file in /home. --bin is retained for legacy imports. Import never modifies the input or overwrites an existing output; it refuses duplicate writable names. A writable /usr/bin program shadows a same-named factory program. To remove a shadow and reveal the factory original, use restore /usr/bin/NAME in G-Shell or verified native recovery; rm instead hides the effective path. Do not remove an unrelated file.
+Install the new copy under the emulator's battery-save filename, boot, then enter `myhello`. Without `--local-bin` the file goes to `/home`; `--bin` is kept for older imports. Import never changes the input or overwrites an existing output, and refuses duplicate writable names. A writable `/usr/bin` program shadows the factory program of the same name; `restore /usr/bin/NAME` removes the shadow, while `rm` hides the path.
 
-The offline tool can explicitly migrate intact old v8/v9 ordinary files to a new v10 save; it rejects pending recovery and unsupported overlay history. Do not reuse unsupported saves directly. See [filesystem specification](GBUFS.md) and [developer guide](../c_sdk/README.md).
+**On the Game Boy.** To update a native component with a compatible GBX already in `/home`:
 
-## 8. Recovery and configuration
+    install stage /usr/bin/gsh
+
+`install` checks the GBX header, length, mode and bank layout, then publishes atomically and consumes `stage` (`Installed`). It prints `Invalid GBX`, `Open failed` or `Install refused` otherwise, and keeps the staged file. The running program is not changed; restart to use a new shell. `install -r stage /boot/version` copies bytes without GBX checks. To get a writable copy of a factory file, use `sdcp /rom/usr/bin/gsh stage`. Close files, stop background jobs, and do not use pipes or redirection with `install`.
+
+The offline tool can also migrate intact v8/v9 ordinary files to a new v10 save. See [filesystem specification](GBUFS.md) and [developer guide](../c_sdk/README.md).
+
+## 9. Recovery and configuration
 
 | Boot action | Result |
 |---|---|
-| Normal | Init selects configured shell or effective /usr/bin/gsh; shell=factory bypasses shadows |
-| Hold B at power-on | Skip automatic native shell for this boot |
-| Hold Start + Select at power-on | Verified native factory recovery; ordinary native execution and covers blocked |
-| G-Shell exit or B+Start | Return to ROM recovery |
+| Normal | Start screen (press A), then init starts the configured shell, or `/usr/bin/gsh`. `shell=factory` ignores writable shadows |
+| Hold B at power-on | ROM monitor; no automatic shell this boot |
+| Hold Start + Select at power-on | Verified native factory recovery; ordinary programs and shadows blocked |
+| `exit` or B+Start in G-Shell | ROM monitor |
 
-Invalid configuration, missing/invalid shell, pre-ready reset and restart-limit failure automatically start verified native recovery once. Hold B for the resident ROM monitor instead. Type recovery in that monitor to start the native program manually. It supports help, pwd, ls, cd, bounded cat, df, mkdir, rmdir, rename PATH NAME, touch, write PATH TEXT, append PATH TEXT (bounded to 224 bytes), rm PATH, restore PATH, status and restore yes. Use reboot yes to restart without erasing saves, or reset erase for a deliberate logical factory reset. Exit returns to the legacy monitor for advanced repair. It cannot launch children. To select native recovery at every boot, enter these commands from the ROM monitor:
+Invalid configuration, a missing or invalid shell, a reset before the shell was ready, or too many restarts start verified native recovery once. In the ROM monitor, `recovery` starts native recovery by hand and `gsh` starts G-Shell.
+
+**Native recovery** commands: `help`, `ls [PATH]`, `cd PATH`, `pwd`, `cat FILE`, `status`, `df`, `clear`, `mkdir`, `rmdir`, `rename PATH NAME`, `write PATH TEXT`, `append PATH TEXT` (224 bytes at most), `touch PATH`, `rm PATH`, `restore PATH`, `restore yes` (use the factory G-Shell at next boot), `reboot yes` (restart without erasing), `reset erase` (erase **all** writable files, settings and overlays and reboot to the factory filesystem; `reset` alone only warns; this is not secure erasure) and `exit` (to the ROM monitor). It cannot launch programs.
+
+**`/etc/init.conf`** holds exactly one line: `shell=factory`, `shell=recovery` or `shell=/absolute/path` (37 bytes at most), with an optional LF or CRLF and nothing else. A missing file means the default shell. Invalid content falls back once to native recovery and the file is kept so you can fix it. To use native recovery at every boot, from the ROM monitor:
 
 ```text
 cd /etc
@@ -243,13 +329,13 @@ rm /etc/init.conf
 gsh
 ```
 
-An alternate installed shell can be selected using a one-line init.conf containing shell=/usr/bin/alt. Init accepts an absolute path up to 37 bytes, optional LF/CRLF, no extra lines or comments. The command editor's total line length is also 37, so use a short path or import an appropriate file through an application. Invalid configuration/load falls back once to native recovery; normal shell exit returns to the ROM monitor. A pre-ready reset triggers safe recovery; there is no post-ready watchdog or automatic restart.
+There is no automatic restart after the shell is ready; a normal shell exit returns to the ROM monitor.
 
-Factory mode bypasses covers; patch normal re-enables native execution only when integrity permits. Repair configuration or remove an offending writable shadow before re-enabling. The advanced patch commands apply to legacy ROM resources, not versioned covers of archived /usr/bin executables. Back up before changing overlays. See [init](INIT.md) and [GBUFS](GBUFS.md).
+Factory mode (`patch safe`) ignores covers; `patch normal` re-enables native programs only when integrity allows. Repair the configuration or remove a bad shadow first. The `patch` commands apply to legacy ROM resources, not to `/usr/bin` programs. Back up before changing overlays. See [init](INIT.md) and [GBUFS](GBUFS.md).
 
-## 9. Storage diagnostics
+## 10. Storage and hardware diagnostics
 
-Enter exit to use recovery df and stat. Storage can run out of directory records even with data blocks available.
+`df` (data blocks used / total) works in native recovery and the ROM monitor; `stat` (directory records) is only in the ROM monitor. Storage can run out of directory records while data blocks remain.
 
 | Detected SRAM | Data blocks | Block payload |
 |---|---:|---:|
@@ -258,131 +344,169 @@ Enter exit to use recovery df and stat. Storage can run out of directory records
 | 64 KiB | 112 | 56,448 B |
 | 128 KiB | 240 | 120,960 B |
 
-Ordinary writes now recover completed inline, block-delta and allocation/link commits after an interrupted SRAM byte write. Large writes and redirected commands can leave a committed prefix; for an all-or-nothing small file replacement use the editor, or stage a complete larger file and publish it. Do not power off during cartridge save activity. There are 112 writable records total; fresh storage uses one for /home. Inline files up to 47 bytes use no data block. Maximum ordinary file is 65,520 bytes, additionally constrained by actual free capacity.
+There are 112 writable records; a fresh volume uses one for `/home`. Files up to 47 bytes are stored inline and use no data block. The largest ordinary file is 65,520 bytes, if space allows. Ordinary writes recover completed inline, block-delta and allocation commits after an interrupted SRAM write. Large writes and redirections can leave a committed prefix; for an all-or-nothing small replacement use the editor, or write a complete file under a new name and rename it. Do not power off while the cartridge is saving.
 
-### Hardware qualification
+**Hardware qualification.** For the [hardware kit](HARDWARE-QUALIFICATION.md), start from the matching disposable test save. Run `sh qa`, wait for `QA COMPLETE`, then `exit`. Let the flashcart save. Boot cold, run `sh check` and look for `CHECK COMPLETE`. Exit again before copying the save off. A passing script alone does not prove that a power cycle happened.
 
-For the [hardware kit](HARDWARE-QUALIFICATION.md), start from the correct disposable test save. Run `sh qa`, wait for QA COMPLETE, then type `exit`. Let the flashcart persist the save. Boot cold, run `sh check` and look for CHECK COMPLETE. Exit again before exporting a copy for offline inspection. A passing script alone cannot establish that a power cycle occurred.
+**Self-tests.** Use a fresh disposable save, with no background jobs. `hwtest` (type it in G-Shell; native recovery cannot launch programs): answer the palette prompts (A pass, B fail, Start skip), then press all eight buttons, Start last; photograph the final report including F/R/P/S; B returns. `storcheck`, on another fresh save: A or Right switches between the raw SRAM map and the filesystem trace; B exits. Both create scratch files and may overwrite their reserved names. A full pool gives SKIP, not PASS or FAIL. Raw probes are not exhaustive SRAM tests. See [hardware self-test](HARDWARE-TEST.md) and [storage trace](STORAGE-TRACE.md).
 
-### Storage and interactive diagnostics
+## 11. Command reference
 
-Use a **fresh disposable save** for diagnostics. Run hwtest in G-Shell or recovery, with no background workers. Follow palette prompts (A pass, B fail, Start skip), then press all eight buttons, Start last. Photograph the final report including F/R/P/S. B returns to shell. Run storcheck separately on another fresh save; A or Right switches between raw SRAM mapping and filesystem trace, B exits. Both create scratch files and may overwrite their reserved names. Occupied pools cause SKIP, not a pass or a failure. Raw probes are not exhaustive tests of SRAM. See [hardware self-test](HARDWARE-TEST.md) and [storage trace](STORAGE-TRACE.md).
+There is no `man` command yet. This section is the reference for every G-Shell built-in and every factory program. Man pages come later, after the desktop runs on the PC edition.
 
-## 10. Command reference
+Notation: PATH and FILE are arguments; `[ ]` marks an optional part (do not type the brackets); PID is a process number. Commands are case-sensitive and every line fits in 37 characters. "stdin" means the program reads typed lines (end with B+Start) or a pipe/redirect when no FILE is given. Unless noted, a program exits 0 on success and 2 on a usage or file error.
 
-Notation: PATH and FILE are arguments, [ ] means optional (do not type brackets), PID is a process number. Commands are case-sensitive. Each command fits within 37 input bytes.
+### 11.1 G-Shell built-ins
 
-### G-Shell built-ins
+| Command | Effect | Failure message |
+|---|---|---|
+| `help` | List the built-ins and the search path | — |
+| `pwd` | Print the current directory | — |
+| `cd [PATH]` | Change directory; no argument goes to `/home` | `cd failed` |
+| `ls [PATH]` | List a directory; default `.` (folders end in `/`) | `ls failed` |
+| `mkdir PATH` | Create a directory | `mkdir failed` |
+| `rmdir PATH` | Remove an empty directory | `rmdir failed` |
+| `rm PATH` | Remove a file (hides a factory file) | `rm failed` |
+| `rename PATH NAME` | Rename within the same directory | `rename failed`; usage `rename PATH NAME` |
+| `restore PATH` | Bring back the factory file at PATH | `restore failed` |
+| `cat FILE` | Show at most 608 bytes as text, then `Output limit` if cut | `open failed`, `read failed`; usage `cat FILE` |
+| `echo TEXT` | Print TEXT | — |
+| `clear` | Clear output; keep history | — |
+| `status` | Print the previous command's status | — |
+| `jobs` | List this shell's background jobs (section 7) | — |
+| `wait PID` | Wait for a job and return its status | `No such job`, `wait failed`; usage `wait PID` |
+| `kill [-INT\|-TERM\|-KILL\|-0] PID` | Signal a job; plain `kill` is SIGKILL (137) | `No such job`, `Not permitted`, `Already done`, `kill failed`; usage `kill [-SIG] PID` |
+| `swap [on\|off]` | Show or set automatic swap (section 7) | `Swap denied`; usage `swap [on\|off]` |
+| `restart [/PATH]` | End the session and reload the configured shell, or try PATH once | `Restart denied` |
+| `exit` | End G-Shell (`G-Shell closed.`), ending its jobs | — |
+| `COMMAND &` | Start COMMAND in the background (`N started`); no arguments | `BG args unsupported`, `Foreground only` |
+| `A \| B`, `< FILE`, `> FILE`, `>> FILE` | Run through `sh` (section 6) | `sh: command failed` |
+
+A failed built-in sets status 2.
+
+### 11.2 Desktop and graphical programs
+
+| Command | Purpose |
+|---|---|
+| `desk` | Desktop with Apps, Places, System and Tasks (section 5) |
+| `files [/FOLDER]` | Graphical file browser; default `/home` (section 5) |
+| `paint [/FILE]` | 16 × 16 four-tone picture editor; default `/home/paint.gfx`. Exit 0 after save or quit, 2 if it refused the file |
+| `guidemo` | Example of the standard GBUI window, menu, dialog and prompt |
+| `fileview /FILE` | Files' preview window (normally started by Files). Exit 10 Edit, 11 Run, 13 Paint, 0 Back |
+| `fileops /PATH` | Files' File tools window (normally started by Files). Exit 12 asks Files to run Copy |
+| `filecopy /FILE` | Files' non-overwriting copy (asks for the destination) |
+| `gbtop` | Task manager and launcher (section 7) |
+
+### 11.3 Text and file utilities
+
+| Command | Purpose and limits |
+|---|---|
+| `edit FILE` | Text editor, 200 bytes (section 5). Exit 0 saved or cancelled, 2 refused, 3 not saved |
+| `capture FILE` | Write typed lines to FILE, replacing it, until B+Start; prints `Saved.` |
+| `cat [FILE]` | Copy FILE (or stdin) exactly to the output. As a bare command G-Shell's built-in `cat` runs instead; use `/usr/bin/cat` or a pipe |
+| `echo TEXT` | Print TEXT (factory program; used in pipes and scripts) |
+| `ls [PATH]` | One name per line (factory program; used in pipes and scripts) |
+| `pwd` | Print the directory (factory program; used in pipes and scripts) |
+| `wc [FILE]` / `sdwc [FILE]` | Lines, words and bytes of FILE or stdin |
+| `head [-N] [FILE]` | First N lines (default 10) of FILE or stdin |
+| `tail [-N] FILE` | Last N lines (default 10); FILE required |
+| `grep TEXT [FILE]` | Lines containing TEXT literally (case-sensitive, no patterns); lines up to 128 bytes. Exit 0 found, 1 none, 2 error |
+| `sort [FILE]` | Sort lines bytewise, keeping duplicates; up to 96 lines, 1,536 bytes, 128 bytes per line |
+| `uniq [FILE]` / `sduniq [FILE]`; `uniq -c\|-d\|-u FILE` / `sduniq …` | Merge adjacent duplicate lines from FILE or stdin; `-c` counts, `-d` only repeated, `-u` only unique. A flag requires FILE (`uniq -c` with no FILE exits 2). Lines up to 128 bytes |
+| `cmp FILE FILE` / `sdcmp FILE FILE` | Compare bytes: `Files are identical` (0), `Differ at byte N` or `Different lengths` (1), error (2) |
+| `strings FILE` | Printable runs of at least four characters |
+| `sum [FILE …]` | Rotating checksum and block count; without FILE, stdin. Open failure prints `sum: can't open FILE`; a named-file read error prints `sum: read error on FILE`. Both exit 1 |
+| `basename PATH [SUF]` | Last path component, minus optional suffix SUF |
+| `dirname PATH` | Directory part of PATH (`.` if none) |
+| `sdcp SRC DST` | Copy to a new file: `Copied.`; refuses an existing DST (`Destination exists`, `Same path`) |
+| `true` / `false` | Exit 0 / 1 |
+| `sh FILE` | Run a script; `sh` also runs pipe and redirect lines (section 6) |
+| `install [-r] SRC DST` | Check and publish a staged program (section 8). Exit 1 on `Open failed`, `Invalid GBX` or `Install refused`; usage error exits 2 |
+
+Do not give `/dev/zero` to a program that reads until the end: it never ends.
+
+### 11.4 System and diagnostic programs
+
+| Command | Purpose |
+|---|---|
+| `gsh` | G-Shell; from the ROM monitor type `gsh` (native recovery cannot launch it: `exit` to the monitor first) |
+| `recovery` | Native recovery (section 9); started automatically after a failed boot |
+| `hwtest` / `storcheck` | Hardware self-test / storage trace; run from G-Shell; disposable saves only (section 10) |
+| `topworker` | Endless background workload for trying jobs and GBTop; start it with `topworker &` and stop it with `kill` |
+| `diagdisk`, `diagfs`, `diagpeer`, `diagsram`, `tracepool` | Internal helpers for `hwtest` and `storcheck`; not user commands |
+
+### 11.5 Developer examples
+
+These show the SDK; most just print a few lines. Multi-bank and prelinked demos such as `procdemo` need the ROM monitor outside persistent background mode; not every example runs inside G-Shell.
+
+| Command | Example of |
+|---|---|
+| `sdhello`, `hello`, `chello` | Hello world (SDCC, native assembly, host C subset) |
+| `sdargs [ARG …]`, `args` | Argument passing: `sdargs` prints the count, then each argument |
+| `sddata`, `sdfmt`, `fmtdemo` | Initialized data; number formatting |
+| `sdstream`, `streamdemo` | Byte streams |
+| `readline`, `termdemo` | Line input; full-screen terminal drawing |
+| `cfile`, `filedemo`, `cblock` | File and block I/O |
+| `allocdemo`, `bankdemo`, `bigdemo` | Bump allocator; banked workspace; large image |
+| `cbank`, `fardemo` | Segmented (GBX6) multi-bank programs and far calls |
+| `procdemo` | Process IPC (needs the ROM monitor) |
+
+The [factory program catalog](PROGRAM-CATALOG.md) lists all 64 programs with sizes; [utility provenance](../c_sdk/PORTS.md) lists differences from FUZIX.
+
+### 11.6 ROM monitor commands
+
+The ROM monitor is the built-in prompt reached by `exit`, B+Start, or holding B at power-on. It shares `help`, `pwd`, `cd`, `ls`, `mkdir`, `cat`, `echo` and `clear` with G-Shell, with different limits, and has:
 
 | Command | Effect |
 |---|---|
-| help | Short help |
-| pwd | Current directory |
-| cd [PATH] | Change directory; defaults to /home |
-| ls [PATH] | List directory; defaults to . |
-| mkdir PATH | Create directory |
-| cat FILE | Bounded text display |
-| echo TEXT | Print text |
-| clear | Clear output, preserve history |
-| status | Previous exit status |
-| jobs | Known jobs |
-| wait PID | Collect child status |
-| sh FILE | Run a line-oriented script in a separate process |
-| restart [ABSOLUTE_PATH] | End session and reload configuration or try one shell once |
-| exit | End shell session |
-| COMMAND & | Start argument-free native background job |
+| `help2` … `help5` | More help pages |
+| `write PATH TEXT` / `append PATH TEXT` | Replace / append text |
+| `touch PATH` / `rm PATH` | Create an empty file / remove a file |
+| `rmdir PATH` / `rename OLD NEW` | Remove an empty directory / rename |
+| `run PATH` | Run a short semicolon-separated recovery script (no nesting) |
+| `mount` / `path` | Mount map / search path |
+| `df` / `stat` | Blocks / records |
+| `ver` / `mem` / `abi` / `pages` / `ps` | Kernel and resource information |
+| `bg PATH` / `jobs` / `kill PID` / `bgstop` | Persistent recovery background mode (`bgstop` ends the group) |
+| `patch stage DST SRC` / `patch commit PATH` | Stage and activate a legacy cover |
+| `patch history PATH` / `patch rollback PATH N` | Cover history / roll back |
+| `patch restore PATH` | Restore a factory resource |
+| `patch safe` / `patch normal` | Factory mode / enable covers |
+| `patch reset yes` | Remove all covers (factory mode only; destroys cover history) |
+| `filter TEXT` | Output through the optional terminal hook |
+| `ir send FILE` / `ir recv FILE` | Experimental infrared transfer; physical timing unverified |
+| `recovery` / `gsh` | Start native recovery / G-Shell |
 
-### ROM recovery commands
-
-Shared commands include help, pwd, cd, ls, mkdir, cat, echo and clear, but implementation and output bounds differ.
-
-| Command | Effect |
-|---|---|
-| help2, help3, help4, help5 | Additional help pages |
-| write PATH TEXT / append PATH TEXT | Replace/append text |
-| touch PATH / rm PATH | Create empty file/remove file |
-| rmdir PATH / rename OLD NEW | Remove empty directory/rename file |
-| run PATH | Limited semicolon-delimited recovery script; no nested run |
-| mount / path | Mount map/search path |
-| df / stat | Blocks/records |
-| ver / mem / abi / pages / ps | Kernel and resource information |
-| bg PATH / jobs / kill PID / bgstop | Persistent recovery background mode |
-| patch stage DST SRC / patch commit PATH | Stage and activate legacy cover |
-| patch history PATH / patch rollback PATH N | View history/rollback |
-| patch restore PATH | Restore factory resource |
-| patch safe / patch normal | Factory mode / enable covers |
-| patch reset yes | Remove covers (factory mode only; destructive to cover history) |
-| filter TEXT | Output through optional terminal hook |
-| ir send FILE / ir recv FILE | Experimental bounded optical transfer; physical timing unverified |
-
-### Native utilities
-
-| Command | Purpose / restrictions |
-|---|---|
-| edit FILE | Small text editor; see section 5 |
-| capture FILE | Console lines to file, truncates |
-| wc FILE / sdwc FILE | Line, word and byte counts |
-| cmp FILE FILE / sdcmp FILE FILE | Binary comparison, 0 equal, 1 different, 2 error |
-| head [-N] FILE / tail [-N] FILE | First/last N lines, default 10 |
-| grep TEXT FILE | Literal case-sensitive match, no regex; bounded lines |
-| uniq [-c] FILE / sduniq [-c] FILE | Adjacent duplicates; one of -c/-d/-u |
-| strings FILE | Printable runs of at least four characters |
-| basename PATH [SUF] | Last path component; optional suffix |
-| dirname PATH | Directory portion |
-| sdcp SRC DST | Copy to a new file; refuses existing destination |
-| sum [FILE ...] | Rotating checksum and block count; without file, interactive stdin |
-| true / false | Return 0 / 1 |
-| gbtop | Live task manager |
-| hwtest / storcheck | Hardware/storage diagnostics; disposable saves |
-| gsh | Native shell; use from recovery |
-| sdhello / sdargs [ARG ...] | Native program and argument demonstrations |
-
-Do not pass /dev/zero to utilities that read until EOF: it is infinite and can hang a cooperative task.
-
-Other installed names are developer examples or internal diagnostic helpers; not all can run inside G-Shell. In particular, multi-bank and prelinked task demos (e.g. procdemo) require ROM recovery outside persistent background mode. See the [factory program catalog](PROGRAM-CATALOG.md) for all 64 names and [utility provenance](../c_sdk/PORTS.md) for differences from FUZIX.
-
-## 11. Troubleshooting
+## 12. Troubleshooting
 
 | Symptom | What to do |
 |---|---|
-| Boots recovery instead of G-Shell | Check init.conf, ensure a compatible shell exists; remove invalid writable shadow; see section 8. |
-| Native apps blocked | Factory mode or invalid journal; inspect and back up save, do not blindly reset. |
-| Cannot launch | Check path/name, GBX compatibility, free task banks and workspace leases; reap completed jobs. Try standalone from recovery for multi-bank images. |
-| Command not found | Check spelling and shell. ROM commands such as write and df require recovery. |
-| File slots full | Directory record limit reached; back up and remove unused files. |
-| Storage full or short write | Check df in recovery; preserve existing data and free space before retry. |
-| Not writable text from edit | Check the path is a regular writable file, not a directory, ROM resource or virtual device. |
-| Wrong save size / geometry mismatch | Preserve original save, initialize a disposable save with matching geometry. |
-| Stack fault / Safe mode | The kernel abandoned active tasks. Unsaved work is lost. Back up the save, use the ROM prompt to inspect files and avoid relaunching the failing program. Use patch normal only after identifying the cause. |
-| Stack fault! RESET | Timer detected an unsafe stack. The CPU stopped. Reset, hold B for recovery and preserve the save before further writes. An interrupted write may be incomplete. |
-| Scheduler fault | GB/UNIX rejected inconsistent task state and returned to safe mode. Preserve the save and record the last program and actions. |
-| Status 125 | Every live task was blocked. Check child waits and mailbox senders. |
-| Worker appears stuck | A task may be blocked or interrupt delivery may be deferred. Try Start+Select for the foreground job, then the emergency break in section 6 if necessary. |
-| No input response | Wait for the current operation; if truly hung, reset after backing up whenever possible, then hold B or factory chord. |
-| Storage diagnostic FAIL | Photograph both trace pages and final hex status; retain ROM version, cart model, save geometry and reproduction steps. |
+| Boots recovery instead of G-Shell | Check `/etc/init.conf` and that the shell exists; remove a bad writable shadow (section 9) |
+| Native programs blocked | Factory mode or an invalid journal; back up the save and inspect it; do not reset blindly |
+| `Cannot launch`, `Out of memory`, `Process table full`, `Memory fragmented` | Check the name; collect finished jobs (`jobs`, `wait PID`) and stop background jobs; for multi-bank demos try the ROM monitor |
+| `Command not found` | Check spelling. ROM commands such as `write` and `df` need native recovery or the ROM monitor; `stat` needs the ROM monitor |
+| `Launch failed` in Desk | The program could not start or ended with a nonzero status; check free process slots |
+| File slots full | No directory records left; back up and remove unused files |
+| Storage full or short write | Check `df` in recovery; free space before retrying |
+| `Not writable text` from `edit` | The path is a folder, a `/rom` file or a device |
+| Wrong save size / geometry mismatch | Keep the original save; start a disposable save with matching geometry |
+| Stack fault / Safe mode | The kernel abandoned the session; unsaved work is lost. Back up the save, inspect files from the ROM monitor, and avoid relaunching the failing program. Use `patch normal` only after finding the cause |
+| `Stack fault! RESET` | The timer found an unsafe stack and the CPU stopped. Reset, hold B, and preserve the save before writing |
+| Scheduler fault | TanuX rejected inconsistent task state and returned to safe mode. Preserve the save and note the last program and actions |
+| Status 125 | Every live task was blocked; check waits and senders |
+| Job seems stuck | Try Start+Select for the foreground job, then the emergency break (section 7) |
+| No input response | Wait for the current operation; if hung, back up if possible, reset and hold B or the factory chord |
+| Storage diagnostic FAIL | Photograph both trace pages and the final status; note ROM, cartridge, save geometry and steps |
 
-When reporting an issue, include exact ROM filename, hardware/emulator version, steps, screen photo and whether a fresh disposable save reproduces it. Do not publish private save contents unless you intend to share them.
+When reporting an issue, include the exact ROM file name, hardware or emulator version, the steps, a screen photo, and whether a fresh disposable save reproduces it. Do not publish private save contents unless you mean to share them.
 
-## 12. Limits and further reading
+## 13. Limits and further reading
 
-Current alpha: 37-character command input, 32 output rows and 32 root-history entries, cooperative four-slot process model, 4 KiB single-bank children, 256-byte active stack reservation, finite GBUFS records and blocks. No preemptive task termination, hardware memory isolation, external keyboard/dock driver, window manager, network stack or native on-device compiler. Optical IR is experimental, not validated physical transfer. Ordinary writes are not fully crash-atomic. Backup before updates; cross-alpha compatibility is not guaranteed.
+Current alpha limits: 37-character input lines; 32 output rows and 32 history lines; 9 process descriptors; 4 KiB per single-bank program (larger programs use GBX6 segments); a shared 256-byte stack reservation; 112 writable records and a finite number of data blocks. Programs in a session are preempted at safe points; the kernel itself is not preemptible, and there is no hardware memory protection. There is no external keyboard or dock driver, no overlapping windows, no network and no on-device compiler. Infrared transfer is experimental. Ordinary writes are not fully crash-atomic. Saves, the ABI and file formats can change between alpha builds; back up before updating.
 
-- [Documentation index](README.md) — current references, historical notes, and plans.
-- [Architecture](ARCHITECTURE.md) — how the OS works.
-- [Developer SDK](../c_sdk/README.md) — compile and install native apps.
-- [Roadmap](ROADMAP.md) — planned capabilities and acceptance gates.
-- [Hardware diagnostics](HARDWARE-TEST.md) — test procedure and report codes.
-
-## Factory view and system updates (since 0.7.2.2)
-
-GBUFS is the editable filesystem. It reads unchanged files directly from ROM, without consuming SRAM. Type `ls /rom` or `cd /rom/usr/bin` to browse the original factory files. `cat /rom/boot/version` always shows the ROM build's version. The view is read-only, including relative paths; it omits live virtual device/process contents. Normal paths such as /boot, /bin, /lib and /usr/bin can contain writable files.
-
-To update an existing native component with a compatible GBX already staged in /home:
-
-    install stage /usr/bin/gsh
-
-The installer verifies the GBX header, file length, mode and bank layout; it consumes the stage only on successful atomic publication. The running executable is not modified. Restart or reboot to activate the new shell. For byte-for-byte data replacement, `install -r stage /boot/version` explicitly skips GBX validation. To copy the original file into writable storage, use `sdcp /rom/usr/bin/gsh stage`. A failed or refused publication preserves the staged source. Close descriptors, stop background jobs, and install without piping or redirection.
-
-If an update fails, boot with the manual recovery chord, type `recovery` in the ROM monitor, and use `restore yes` to select the immutable factory G-Shell on the next boot. `reset erase` in verified recovery resets ALL writable files, settings and overlays, including invalid journals; `reset` alone displays a warning. It reboots to the original factory filesystem. It is not secure data erasure. Do not use it on a save you wish to retain.
-
-Ordinary files are editable whether their bytes currently come from ROM or SRAM. For example, edit /boot/version or use echo updated > /boot/version. The read-only /rom/boot/version remains unchanged. Use rm PATH to delete (including hiding a factory file), rename PATH NAME to rename in the same directory, rmdir PATH to remove an empty directory, and restore PATH to recover the original factory path. Restore does not recursively reset children. A renamed factory file is copied to its new name; restoring the original does not delete that new file. Directory rename preserves children and their current-directory identity. The /home anchor and live virtual nodes cannot be removed. Stop background jobs before namespace changes. Ordinary byte writes and appends are not yet guaranteed atomic across power loss.
+- [Documentation index](README.md): current references, history and plans.
+- [Architecture](ARCHITECTURE.md): how the system works.
+- [Developer SDK](../c_sdk/README.md): build and install native programs.
+- [Roadmap](ROADMAP.md): planned features and acceptance gates.
+- [Hardware diagnostics](HARDWARE-TEST.md): test procedure and report codes.
+- [Platform contract](contract/CONTRACT.md): rules shared with the PC edition.

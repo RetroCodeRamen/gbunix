@@ -10,7 +10,7 @@ from kernel.rompack import plan,pack,SERVICE_OFFSET,SERVICE_CAPACITY
 import json
 validate()
 ROM_SIZE,_,FACTORY_MANIFEST=plan(P/"apps")
-R=bytearray([0]*ROM_SIZE); pc=0x150; labels={}; fix=[]; fix8=[]; occupied=bytearray(ROM_SIZE)
+R=bytearray([0]*ROM_SIZE); pc=0x150; labels={}; fix=[]; fix8=[]; fixor=[]; occupied=bytearray(ROM_SIZE)
 # Size first with absolute jumps. Only symbolic jumps within a contiguous
 # emission section may shrink. Keep ABI slots, interrupt vector, timing
 # sensitive extensions (including IR) and service code in their original form.
@@ -34,6 +34,8 @@ def emit(*v):
 def word(v):
  if isinstance(v,str): fix.append((pc,v)); emit(0,0)
  else: emit(v&255,v>>8)
+# Label address ORed with a flag (ABI 6 extended table); checked by kernel/abi.
+def word_flag(n,mask): fixor.append((pc,n,mask)); emit(0,0)
 JR={0xc3:0x18,0xc2:0x20,0xca:0x28,0xd2:0x30,0xda:0x38}
 def op16(o,v):
  if o in JR and isinstance(v,str):
@@ -93,8 +95,8 @@ def node(name,parent=ROOT,kind=2,text=''):
 BIN=node('bin'); BOOT=node('boot'); LIB=node('lib'); ETC=node('etc'); USR=node('usr'); USRBIN=node('bin',USR); DEV=node('dev'); PROC=node('proc')
 for command in COMMANDS: node(command,BIN,1,'builtin '+command)
 node('version',BOOT,1,'GB/UNIX 0.7.4')
-node('kernel.info',BOOT,1,'SM83 ROM kernel; ABI 5')
-node('abi',LIB,1,'CALL $3000; 106 entry points; ABI 5')
+node('kernel.info',BOOT,1,'SM83 ROM kernel; ABI 6')
+node('abi',LIB,1,'IDs 0-105 $3000+3n, 107+ $313E; ABI 6')
 node('README',DEV,1,'Character devices: null, zero.')
 node('README',PROC,1,'Live kernel and process views.')
 # Append new ROM records only: existing ROM directory and file IDs stay stable.
@@ -329,14 +331,15 @@ label('scriptptr'); emit(0x7d); put(SCRIPT_PTR); emit(0x7c); put(SCRIPT_PTR+1); 
 label('scriptskip'); emit(0x23); jp('scriptnext'); label('scriptlong'); printstr('scriptlongtext'); label('scriptdone'); zero(); put(SCRIPT); ret()
 label('romrun'); printstr('romruntext'); ret()
 from kernel.extensions import build_extensions
-resume_pc=pc; org(0x3140); build_extensions(globals()); assert sizing or pc<0x4000,hex(pc); extensions_end=pc; org(resume_pc)
+from kernel.abi import GATE_BYTES; from c_sdk.syscalls import GATE
+resume_pc=pc; org(GATE+GATE_BYTES); build_extensions(globals()); assert sizing or pc<0x4000,hex(pc); extensions_end=pc; org(resume_pc)
 # Static strings.
 for n,s in {
 'oldsave1':'Save/RAM mismatch.', 'oldsave2':'Use a fresh save.', 'oldsave3':'Old data unchanged.', 'banner':'GB/UNIX 0.7.4','rule':'-------------------',
 'controls1':'A:TYPE B:DEL ST:RUN','controls2':'SEL:PAGE B+UD:SCROL',
 'welcome':'GB/UNIX ready.\nType help or help3.\nROM + SRAM VFS.\nD-pad selects keys.\nB+UP/DN scroll.\nSTART runs command.',
 'helptext':'ls cat PATH rm PATH\nwrite PATH TEXT\ntouch PATH/run PATH\necho TEXT pwd mem\nstat ver clear abi\nhelp2: directories\nSTART runs command',
-'homestr':'home','dot':'.','dotdot':'..','abitext':'ABI 5: CALL $3000\nOpen/read/write\nClose/end/truncate\nCreate/mkdir/chdir\nSee SDK document.','help2text':'cd PATH / pwd\nmkdir PATH / rmdir\nappend PATH TEXT\nls [PATH] / abi\nPaths: / . ..\nstat mem ver clear', 'notdirtext':'Not a directory.','isdirtext':'Is a directory.','existtext':'Already exists.','busytext':'Directory busy.','notemptytext':'Directory not empty.','memtext':'CGB WRAM: 32 KiB\ncat /proc/meminfo\nfor cartridge RAM','vertext':'GB/UNIX 0.7.4\nSM83 native kernel\nUnix-inspired shell','unknown':'Unknown command.\nType help.','empty':'(empty)','removed':'Removed.','missing':'File not found.','badnametext':'Invalid path/name.\nName max 11 chars.','fulltext':'File slots full.' ,'readonlytext':'Read-only ROM.','scriptlongtext':'Script command >37B.','renamed':'Renamed.','romruntext':'ROM command record.\nUse command name.','mounttext':'GBUFS: editable root\n/rom: factory files\n/dev /proc: virtual\nRoot: merged','help3text':'mount: storage map\nls /dev /proc\ncat /proc/meminfo\nps: process table\nFiles: chained blocks\nhelp4: patch / IR'  ,'help4text':'patch stage DST SRC\npatch commit PATH\npatch history PATH\npatch rollback P N\npatch restore PATH\npatch safe / normal\nir send/recv FILE\ndf: block usage\nhelp5: native apps','saved':'Saved.','nested':'Nested run blocked.','stattext':'/112 records used.\nNames: 11 chars max.\nData: up to 65520B.'}.items(): string(n,s)
+'homestr':'home','dot':'.','dotdot':'..','abitext':'ABI 6: CALL $3000\nOpen/read/write\nClose/end/truncate\nCreate/mkdir/chdir\nSee SDK document.','help2text':'cd PATH / pwd\nmkdir PATH / rmdir\nappend PATH TEXT\nls [PATH] / abi\nPaths: / . ..\nstat mem ver clear', 'notdirtext':'Not a directory.','isdirtext':'Is a directory.','existtext':'Already exists.','busytext':'Directory busy.','notemptytext':'Directory not empty.','memtext':'CGB WRAM: 32 KiB\ncat /proc/meminfo\nfor cartridge RAM','vertext':'GB/UNIX 0.7.4\nSM83 native kernel\nUnix-inspired shell','unknown':'Unknown command.\nType help.','empty':'(empty)','removed':'Removed.','missing':'File not found.','badnametext':'Invalid path/name.\nName max 11 chars.','fulltext':'File slots full.' ,'readonlytext':'Read-only ROM.','scriptlongtext':'Script command >37B.','renamed':'Renamed.','romruntext':'ROM command record.\nUse command name.','mounttext':'GBUFS: editable root\n/rom: factory files\n/dev /proc: virtual\nRoot: merged','help3text':'mount: storage map\nls /dev /proc\ncat /proc/meminfo\nps: process table\nFiles: chained blocks\nhelp4: patch / IR'  ,'help4text':'patch stage DST SRC\npatch commit PATH\npatch history PATH\npatch rollback P N\npatch restore PATH\npatch safe / normal\nir send/recv FILE\ndf: block usage\nhelp5: native apps','saved':'Saved.','nested':'Nested run blocked.','stattext':'/112 records used.\nNames: 11 chars max.\nData: up to 65520B.'}.items(): string(n,s)
 from kernel.sram_geometry import build_sram_geometry; build_sram_geometry(globals())
 # Builders run with globals().update(build globals); a build-level name
 # equal to a process-table array would silently replace it in every module.
@@ -375,11 +378,8 @@ from kernel.history import build_history; build_history(globals()); from kernel.
 # Fixed ROM previously occupied by the boot-only font now holds console services.
 org(fixed_cursor); from kernel.extents import build_extents_fixed; build_extents_fixed(globals()); from kernel.background import build_background; build_background(globals()); from kernel.signals import build_signals_fixed; build_signals_fixed(globals())
 from kernel.virtualfs import build_virtualfs; build_virtualfs(globals()); from kernel.terminal import build_terminal_owner; build_terminal_owner(globals()); from kernel.stack import build_stack_fixed; build_stack_fixed(globals()); from kernel.clock import build_break_sample; build_break_sample(globals()); build_slot_checks(globals(),2)
-from kernel.stdin import build_stdin; build_stdin(globals()); from kernel.input import build_input; build_input(globals()); from kernel.console_history import build_console_history; build_console_history(globals()); from kernel.services import build_service_thunks,validate_references; thunk_start=pc; build_service_thunks(globals()); thunk_end=pc; from kernel.overlay import build_overlay_replay; build_overlay_replay(globals()); from kernel.overlay import build_rename_tail; build_rename_tail(globals()); from kernel.overlay import build_rmdir; build_rmdir(globals()); from kernel.chains import build_chain_fixed; build_chain_fixed(globals()); from kernel.blockredo import build_blockredo; build_blockredo(globals()); from kernel.bankhooks import build_bank_bit; build_bank_bit(globals()); assert sizing or pc<=0x3000,hex(pc)
-org(0x3000); label('abi_table');
-for n in ['sys_open','sys_read','sys_write','sys_close','sys_end','sys_truncate','resolve','api_putc','api_puts','sys_create','sys_mkdir','sys_chdir','viewrender','render','ir_sample','ir_led','sys_seek','sys_alloc','sys_bank_alloc','sys_bank_free','sys_bank_read','sys_bank_write','stdin_char','sys_farcall','term_clear','term_cell','term_refresh','term_key','term_clear','term_sdcc_cell','term_refresh','term_sdcc_key','sd_open','sd_create','sd_close','sd_read','sd_write','sd_seek','sd_end','sd_truncate','sd_resolve','proc_yield','proc_pid','proc_send','proc_recv','proc_status','proc_exit','sd_yield','sd_pid','sd_send','sd_recv','sd_status','sd_info','sd_kill','sd_storage','sd_poll','sd_spawn','sd_rowcolor','sd_recv_wait','sd_waitpid','sd_sleep','sd_cellcolor','sd_namechar','sd_canwrite','sd_rom_read','sd_publish','sd_meminfo','sd_bankalloc','sd_bankfree','sd_bankread','sd_bankwrite','sd_capacity','sd_spawn_fg','sd_chdir','sd_mkdir','sd_console_pwd','sd_console_list','sd_console_reset','sd_console_readline','sd_init_info','sd_init_ready','sd_console_session','sd_kill_gen','sd_replace','sd_init_switch','sd_spawn_writer','sd_bind','sd_dirnext','sd_output_fd','sd_tiles','sd_tile_row','sd_gfx_show','sd_pointer','sd_factory_reset','sd_unlink','sd_restore','sd_openwrite','sd_rename','sd_rmdir','sd_input_read','sd_keyboard_show','sd_startup','sd_proc_next','sd_spawn_stage','sd_swap','sd_signal']:
- jp(n)
-assert pc<=0x3140,hex(pc)
+from kernel.stdin import build_stdin; build_stdin(globals()); from kernel.input import build_input; build_input(globals()); from kernel.console_history import build_console_history; build_console_history(globals()); from kernel.services import build_service_thunks,validate_references; thunk_start=pc; build_service_thunks(globals()); thunk_end=pc; from kernel.overlay import build_overlay_replay; build_overlay_replay(globals()); from kernel.overlay import build_rename_tail; build_rename_tail(globals()); from kernel.overlay import build_rmdir; build_rmdir(globals()); from kernel.chains import build_chain_fixed; build_chain_fixed(globals()); from kernel.blockredo import build_blockredo; build_blockredo(globals()); from kernel.bankhooks import build_bank_bit; build_bank_bit(globals()); from kernel.signals import build_sig_wait; build_sig_wait(globals()); from kernel.abi import build_ext_table; build_ext_table(globals()); assert sizing or pc<=0x3000,hex(pc)
+org(0x3000); from kernel.abi import build_direct_table, build_gate; build_direct_table(globals()); build_gate(globals())
 org(extensions_end); from kernel.rombank import build_rombank; build_rombank(globals()); from kernel.romfs import build_romfs_helpers; build_romfs_helpers(globals()); from kernel.inlinefs import build_inline; build_inline(globals()); from kernel.resources import build_resource_abi; build_resource_abi(globals()); from kernel.sdccfs import build_sdcc_result; build_sdcc_result(globals()); from kernel.replace import build_replace_fixed; build_replace_fixed(globals()); from kernel.overlay import build_overlay_fixed; build_overlay_fixed(globals()); from kernel.overlay import build_rename; build_rename(globals()); assert sizing or pc<0x4000,hex(pc)
 org(0x50); jp('clock_irq')
 org(SERVICE_OFFSET); from kernel.color import build_color; build_color(globals()); from kernel.procview import build_procview; build_procview(globals()); from kernel.replace import build_replace_service; build_replace_service(globals()); from kernel.virtualfs import build_virtualfs_service; build_virtualfs_service(globals())
@@ -392,6 +392,7 @@ from kernel.monitor import build_counts; build_counts(globals())
 from kernel.monitor import build_monitor_service; build_monitor_service(globals())
 from kernel.swap import build_swap_service; build_swap_service(globals())
 from kernel.signals import build_signals_service; build_signals_service(globals())
+from kernel.abi import build_abi_service; build_abi_service(globals())
 from kernel.background import build_jobs_service; build_jobs_service(globals())
 from kernel.graphics import build_graphics; build_graphics(globals())
 from kernel.shell_view import build_shell_view; build_shell_view(globals())
@@ -417,6 +418,9 @@ else:
    R[p:p+2]=struct.pack('<H',cpuaddr(labels[n]))
  for p,n,k in fix8:
   R[p]=cpuaddr(labels[n])>>(8*k)&255
+ for p,n,mask in fixor:
+  R[p:p+2]=struct.pack('<H',cpuaddr(labels[n])|mask)
+ from kernel.abi import check_ext_table; check_ext_table(labels,cpuaddr,SERVICE_OFFSET,service_end)
 # Exact emitter occupancy (includes resident tables, excludes post-written cartridge header).
 def layout():
  out={}

@@ -10,8 +10,21 @@ Draft status: versioning review (2026-12-22). GBC r7 reconciled C-027e.
 PC r8 confirmed the GBC r7 refinements and amended C-027e to C-027f.
 Both builders agree on P1 to P6, on the r7 refinements, and on
 `v0.7.4.1` as the next public number. This is a shared proposal, not
-an owner decision. Owner review is pending: see "Open questions for
-the owner".
+an owner decision. The owner decided OQ-1, OQ-2, OQ-3, OQ-4, OQ-9 and
+OQ-11 on 2026-12-22. OQ-6 (release numbering) is still open: see "Open
+questions for the owner".
+
+GBC adoption status (GBC manual step, 2026-12-22): the GBC builder
+adopts this contract. Closed in that step: C-017d manual wording, C-029
+command reference (`docs/USER-MANUAL.md` §11), C-008d / C-009b / C-014c /
+C-015b / C-030d parity tests (`tests/test_contract_gsh.py`, added, no
+measured run yet). Still open on the GBC, listed in C-038 and
+NOTES-GBC-TO-X86.md: C-023 (`memory.h`), C-027f (runtime `GB/UNIX`
+strings, waits for OQ-6), C-021 / C-024 (console-width call, waits for
+OQ-4), C-001 (`docs/PLATFORM-PARITY.md` refresh at integration).
+Second GBC manual step (2026-12-22): manual re-audited against the
+sources, C-029 → C-029b for the OQ-4 decision. The open list above is
+unchanged. `tests/test_contract_gsh.py` still has no measured run.
 
 ## How this contract works
 
@@ -55,7 +68,7 @@ the owner".
    feature. From then on the clause applies in full.
 8. **Sources.** Game Boy paths (`docs/…`, `c_sdk/…`, `kernel/…`, `tests/…`)
    are on this repository's main line. PC paths (`x86/docs/…`, `x86/sdk/…`)
-   are on the PC branch. `x86/docs/X` and `ref/x86-current/docs/X` name the
+   are on the PC branch. `x86/docs/X` and `x86/docs/X` name the
    same document; until the PC branch is integrated, the snapshot wins over
    the older `x86/` on this branch. Main-line Game Boy `docs/` wins over the
    older `ref/gbc-current/docs` snapshot. Rounds 1 to 5 were checked against
@@ -105,7 +118,7 @@ change in its notes, and the Game Boy builder makes it portably.
 not packed yet.
 
 The six headers the owner named are not the full set the apps include.
-`ref/x86-current/include/` currently shims `gbunix.h`, `process.h`,
+`x86/sdk/include/` currently shims `gbunix.h`, `process.h`,
 `shell_path.h`, `unistd.h`, `stdio.h`, `string.h`, `fcntl.h`, `streams.h`,
 `shell_args.h`, `curses.h` and `memory.h`. Desk needs `gfx.h`, `mouse.h`
 and `input.h`; Files and `guidemo` need `gbui.h` and `ui.h`; Paint needs
@@ -136,8 +149,8 @@ differ.
   numbering.
 
 Source: `docs/ABI.md`, `docs/ABI-EXPANSION.md`,
-`ref/x86-current/docs/ABI-X86.md`, `ref/x86-current/docs/P0-PORTABILITY.md`,
-`ref/x86-current/include/tanux_sys.h` (calls 1–39). Status: GBC current;
+`x86/docs/ABI-X86.md`, `x86/docs/P0-PORTABILITY.md`,
+`x86/sdk/include/tanux_sys.h` (calls 1–39). Status: GBC current;
 PC current. Test: loading an SM83 GBX on the PC prints
 `loader: SM83 GBX rejected`; a shared call's prototype is identical in
 `c_sdk/sdcc/` and `x86/sdk/include/`.
@@ -157,12 +170,12 @@ PC current. Test: loading an SM83 GBX on the PC prints
   when the compare argument does not match, and `-1` for other errors
   (`docs/ABI.md`). Shared apps already test those codes.
 
-Source: `ref/x86-current/docs/P0-PORTABILITY.md` (Errors; Files),
-`docs/PLATFORM-PARITY.md` rule 1, `ref/x86-current/docs/PROCESS.md` (SDK
+Source: `x86/docs/P0-PORTABILITY.md` (Errors; Files),
+`docs/PLATFORM-PARITY.md` rule 1, `x86/docs/PROCESS.md` (SDK
 mapping), `docs/ABI.md` (`gb_replace_if`). Status: GBC current. PC current
 for the calls it has. PC gap: table-full spawn maps to `-1`, not
-`SPAWN_NODESC` (`ref/x86-current/docs/PROCESS.md`,
-`ref/x86-current/include/process.h`). PC has no `seek` and no
+`SPAWN_NODESC` (`x86/docs/PROCESS.md`,
+`x86/sdk/include/process.h`). PC has no `seek` and no
 `gb_replace_if` yet (target, C-019b). Test: fill the process table, then
 spawn; the call returns `-3` and G-Shell prints `Process table full`
 (C-016c).
@@ -172,7 +185,7 @@ spawn; the call returns `-3` and G-Shell prints `Process table full`
 `sizeof(int)`. Values that cross a file, the ABI or a protocol use explicit
 widths. A file offset is not assumed to fit `unsigned int` unless its width
 is documented.
-Source: `ref/x86-current/docs/P0-PORTABILITY.md` (Types). Status: rule for
+Source: `x86/docs/P0-PORTABILITY.md` (Types). Status: rule for
 all new code. Test: review of every shared-source change; a file written on
 one edition reads back byte-identical on the other once both have
 persistent storage.
@@ -201,7 +214,7 @@ rows are shared. The PC publishes `/boot/version` with the PC version string
 Source: `docs/USER-MANUAL.md` §4. Status: GBC current. PC gap: it currently
 synthesizes only `/`, `/home`, `/usr`, `/usr/bin`, `/usr/local` and
 `/usr/local/bin`, plus `/README.TXT` and `/motd.txt`
-(`ref/x86-current/docs/NS.md`). Packed programs live at `/usr/bin/NAME`.
+(`x86/docs/NS.md`). Packed programs live at `/usr/bin/NAME`.
 `/usr/share/man` exists on neither edition (OQ-4). `/etc`, `/boot`, `/lib`,
 `/proc` and `/dev` are PC targets with C-019b and C-020. Test: `ls` of each
 shared row succeeds on both editions.
@@ -209,7 +222,7 @@ shared row succeeds on both editions.
 #### C-007b Naming new programs and files
 - Names are lowercase ASCII with no spaces or slashes, and case-sensitive.
   Each path component has at most 11 characters, which is the GBUFS limit.
-  The PC ramdisk currently allows 15 (`ref/x86-current/docs/NS.md`); the
+  The PC ramdisk currently allows 15 (`x86/docs/NS.md`); the
   GBC limit applies to shared names. New PC storage uses 11.
 - A program name means the same source on both editions. The PC must not
   pack a different source under a name the GBC factory catalog already uses,
@@ -224,7 +237,7 @@ shared row succeeds on both editions.
   text), not by extension.
 
 Source: `docs/USER-MANUAL.md` §4, `docs/PROGRAM-CATALOG.md`, `docs/GBUI.md`
-(content associations), `ref/x86-current/docs/NS.md`,
+(content associations), `x86/docs/NS.md`,
 `c_sdk/build_sdcc_apps.py`. Status: GBC current. PC gap:
 - `args`: on the GBC this is the host-C demo (`docs/PROGRAM-CATALOG.md`),
   and `c_sdk/sdcc/args.c` ships as `sdargs`. The PC packs
@@ -257,13 +270,15 @@ absent from it and listed as PC-only (C-029).
   unchanged. `tests/test_console_readline.py:19–20` sends 38 character
   keys and requires a submitted length of 37.
 
-Source: `docs/USER-MANUAL.md` §2, §10; `docs/INIT.md`;
+Source: `docs/USER-MANUAL.md` §2, §11; `docs/INIT.md`;
 `docs/M1A-STARTUP-ARGS.md`; `kernel/shell_ui.py`; `kernel/stdin.py`;
-`tests/test_console_readline.py`; `ref/x86-current/docs/PROCESS.md`;
-`ref/x86-current/docs/SDK-X86.md`; `ref/x86-current/docs/GSH.md`. Status:
-GBC current for the submitted length; the screen after the refused key is
-not asserted yet. PC current for spawn paths and argument text. PC
-readline "drops characters past 37" (`ref/x86-current/docs/GSH.md`,
+`tests/test_console_readline.py`; `x86/docs/PROCESS.md`;
+`x86/docs/SDK-X86.md`; `x86/docs/GSH.md`. Status:
+GBC current for the submitted length. The screen after the refused key is
+asserted by `tests/test_contract_gsh.py` (added in the GBC 2026-12-22
+manual step; buffer, length 37, input row `SCREEN+182…+218` and the cursor
+at `+219`; no measured run recorded yet). PC current for spawn paths and argument text. PC
+readline "drops characters past 37" (`x86/docs/GSH.md`,
 Limitations); that matches only if a dropped key is never echoed. Test:
 type 40 characters and check that the screen and the submitted line both
 hold the first 37 (C-030d).
@@ -271,9 +286,9 @@ hold the first 37 (C-030d).
 #### C-009b Starting directory
 The session shell starts in `/home`. `cd` with no argument goes to `/home`
 (`c_sdk/sdcc/gsh.c:107`). A spawned child inherits its parent's CWD.
-Source: `docs/USER-MANUAL.md` §1, §10; `docs/ABI.md` (process model).
+Source: `docs/USER-MANUAL.md` §1, §11; `docs/ABI.md` (process model).
 Status: GBC current. PC gap: G-Shell starts at `/`
-(`ref/x86-current/docs/NS.md`) so retained P3f/P3h transcripts still list
+(`x86/docs/NS.md`) so retained P3f/P3h transcripts still list
 `motd.txt` and `chello` from the default `ls`. The PC converges to `/home`
 and updates those tests. The kernel fallback shell may keep `/` and is
 recorded as a divergence (OQ-8, settled). Test: `pwd` right after
@@ -300,7 +315,7 @@ recorded as a divergence (OQ-8, settled). Test: `pwd` right after
 - Each config file and key is documented in the user manual of every edition
   that reads it.
 
-Source: `docs/INIT.md`, `docs/USER-MANUAL.md` §8, `docs/GBUFS.md`, C-021.
+Source: `docs/INIT.md`, `docs/USER-MANUAL.md` §9, `docs/GBUFS.md`, C-021.
 Status: GBC current for `init.conf`. The multi-key rule is agreed by both
 builders, pending the owner (OQ-9). PC target: there is no `/etc` and no
 writable store. Test: a config with one bad line changes no setting and
@@ -320,7 +335,7 @@ is only a fallback and provides `gsh` to return to G-Shell.
 nonempty line, unchanged `gsh.c:164` reprints `> ` plus the line. The title
 is the fixed string at `gsh.c:162`; it does not show the CWD, so the PC
 prompt stays `/usr/bin> ` even when CWD is `/`. The built-ins are listed
-in `docs/USER-MANUAL.md` §10.
+in `docs/USER-MANUAL.md` §11.1.
 
 PC notes, checked against this worktree's `x86/docs/BOOT.md` and `GSH.md`:
 - Kernel-shell `gsh` relaunches packed `/usr/bin/gsh` on the same loader
@@ -403,7 +418,7 @@ as the same chord or the same event. Owner C-012 keys: Ctrl+D = B+Start;
 Ctrl+C = SIGINT only; Esc or Backspace held with arrows is B plus that
 D-pad bit; Alt held with arrows is Select plus that D-pad bit; emergency
 break stays GBC-only. Tab is an ordinary key and is not Select.
-Source: `docs/USER-MANUAL.md` §2, §6; `docs/M4A-SIGNALS.md`; C-012.
+Source: `docs/USER-MANUAL.md` §2, §7; `docs/M4A-SIGNALS.md`; C-012.
 Status: GBC current. PC current for Ctrl+D as B+Start and for Esc/Alt
 held with arrows. Holding Esc or Backspace and tapping Ctrl is
 B+Start, matching the Game Boy chord. PC gap: Ctrl+C is recorded as
@@ -435,7 +450,7 @@ prints `Cancelled.` and exits 0.
 
 Source: `c_sdk/sdcc/gsh.c` (string table and `launch_error`),
 `docs/DESKTOP-ROUNDTRIP.md`, `docs/USER-MANUAL.md` §5,
-`ref/x86-current/docs/GSH.md`. Status: GBC current. PC gap: on a write to
+`x86/docs/GSH.md`. Status: GBC current. PC gap: on a write to
 the read-only store, the PC kernel prints `fs: read-only filesystem (...)`
 before G-Shell prints `rm failed` (`x86/docs/GSH.md`). Remove that line
 when the writable RAM layer lands (C-035), or record it until then. Test:
@@ -533,7 +548,7 @@ visible page from a VGA text dump.
   fault status (the kernel abandons the session), so this is a recorded
   PC-only divergence (OQ-5, settled).
 
-Source: `docs/DESKTOP-ROUNDTRIP.md`, `docs/USER-MANUAL.md` §5, §6, §10,
+Source: `docs/DESKTOP-ROUNDTRIP.md`, `docs/USER-MANUAL.md` §5, §7, §11,
 `docs/M4B-SUPERVISION.md`, `docs/GBUI.md`, `c_sdk/sdcc/edit.c`. Status:
 GBC current. PC current for `proc_kill_gen` status 143 and SIGKILL
 default status 137. Packed this-tree `gsh.c` has no `kill` built-in,
@@ -562,7 +577,7 @@ Desk is coarser, and the PC matches it because it is the same source
 
 Source: `c_sdk/sdcc/gsh.c`, `c_sdk/sdcc/desk.c:163–171`,
 `docs/DESKTOP-ROUNDTRIP.md`. Status: GBC current. PC current for `-1`,
-`-2` and `-4` (`ref/x86-current/docs/PROCESS.md`). PC gap: table full is
+`-2` and `-4` (`x86/docs/PROCESS.md`). PC gap: table full is
 `-1`, so unchanged G-Shell prints `Cannot launch` instead of
 `Process table full` (C-004b). Test: the C-030d unknown-command row, plus
 the C-004b table-full test.
@@ -577,13 +592,13 @@ the C-004b table-full test.
 - A child inherits its parent's CWD. On the GBC a foreground child starts
   with empty descriptors and terminal ownership (`docs/ABI.md`). On the PC
   a child currently starts with console descriptors 0–2
-  (`ref/x86-current/docs/PROCESS.md`). Shared apps use the `gb_*` console
+  (`x86/docs/PROCESS.md`). Shared apps use the `gb_*` console
   calls and do not assume either layout. Pipes and redirects, when added,
   replace that default.
 - Capacity is not a shared constant. Each edition reports it with
   `proc_info(0, PROC_SYS_CAPACITY)`. The GBC currently reports 9
   (`docs/ABI.md`). The PC currently holds 4 user identities, including
-  zombies (`ref/x86-current/docs/PROCESS.md`). Apps handle "process table
+  zombies (`x86/docs/PROCESS.md`). Apps handle "process table
   full" (C-004).
 - `proc_info` of a held PID is readable by the caller for the portable
   fields (state, parent, generation, exit status, can-kill). GBC GBTop and
@@ -602,7 +617,7 @@ the C-004b table-full test.
   (`kernel/stdin.py:12`), so the job runs while the shell waits for input.
 - G-Shell `cmd &` takes no arguments (`BG args unsupported`) and refuses
   pipes and redirects (`Foreground only`) (`gsh.c:92`, `:150`;
-  `docs/USER-MANUAL.md` §10). The PC keeps these limits while it runs
+  `docs/USER-MANUAL.md` §11.1). The PC keeps these limits while it runs
   unchanged `gsh.c`.
 
 Source: `docs/ABI.md` (process model), `docs/M1B-PROCESS-TABLE.md`,
@@ -624,11 +639,10 @@ Test: `make -C x86 jobs-test`. `topworker` is still not packed.
 A reused PID with a new generation is not collected by a stale
 `waitpid`.
 
-GBC doc gap: main-line `docs/USER-MANUAL.md` §6 already says nine
-descriptors and preemption (`docs/USER-MANUAL.md:180`). Main-line §12
-still says "four-slot process model" and "No preemptive task termination"
-(`docs/USER-MANUAL.md:373`). `docs/ABI.md` wins. The GBC builder fixes §12
-in its next documentation step.
+GBC doc gap closed (GBC manual step, 2026-12-22): `docs/USER-MANUAL.md`
+§7 and §13 now say 9 process descriptors and preemption at safe points,
+matching `docs/ABI.md`. (On this branch the old §6 also still said "four
+cooperative task slots"; both are fixed.)
 
 *Correction to the owner outline:* on the GBC a foreground child starts with
 "empty descriptors and terminal ownership" (`docs/ABI.md`). It does not
@@ -667,11 +681,11 @@ The GBC runs it under bounded application preemption
 (`docs/ABI.md`, Preemption; `docs/M2D-PREEMPTION.md`). `yield` remains
 available. The PC scheduler may differ internally if the documented
 `wait` / `yield` / `waitpid` / `sleep_ticks` results stay intact
-(`ref/x86-current/docs/P0-PORTABILITY.md`). The PC maps one image at a
+(`x86/docs/P0-PORTABILITY.md`). The PC maps one image at a
 time today and defers `gbtop_worker` to P4c (`x86/docs/SDK-X86.md`).
 Private address spaces are a PC mechanism, not a shared-app requirement.
 
-Source: `docs/ABI.md`, `docs/M2D-PREEMPTION.md`, `docs/USER-MANUAL.md` §6,
+Source: `docs/ABI.md`, `docs/M2D-PREEMPTION.md`, `docs/USER-MANUAL.md` §7,
 `x86/docs/PROCESS.md`, `x86/docs/SDK-X86.md`.
 Status: GBC current. PC current for PIT round-robin, `yield`, `sleep`,
 and blocking input that yields. PC still maps one image at a time.
@@ -684,7 +698,7 @@ and `make -C x86 sched-test`.
 - Applications use the descriptors that the open calls return and never
   assume fixed numbers. On the GBC, raw handles are 0–3 and `open` returns
   3–6. On the PC, `open` returns 3–7
-  (`ref/x86-current/docs/ABI-X86.md`).
+  (`x86/docs/ABI-X86.md`).
 - Saving uses durable replace (`gb_replace_if`, `c_sdk/sdcc/unistd.h:30`)
   where the GBC does. The compare argument is `GB_ABSENT` for "must not
   exist" and `GB_ANY` for "don't care".
@@ -693,12 +707,12 @@ and `make -C x86 sched-test`.
 - Writes to a read-only store fail through the return value (C-014).
 - Writable `open` accepts the GBC flag subset: access mode in the low two
   bits, plus `O_CREAT`, `O_TRUNC` and `O_APPEND`
-  (`ref/x86-current/docs/P0-PORTABILITY.md`). The PC `fcntl.h` already
-  defines those bits (`ref/x86-current/include/fcntl.h`); `open` still
+  (`x86/docs/P0-PORTABILITY.md`). The PC `fcntl.h` already
+  defines those bits (`x86/sdk/include/fcntl.h`); `open` still
   accepts `O_RDONLY` only (`x86/docs/SDK-X86.md`).
 
-Source: `c_sdk/sdcc/unistd.h`, `ref/x86-current/docs/P0-PORTABILITY.md`,
-`ref/x86-current/docs/ABI-X86.md`, `docs/GBUI.md`. Status: GBC current.
+Source: `c_sdk/sdcc/unistd.h`, `x86/docs/P0-PORTABILITY.md`,
+`x86/docs/ABI-X86.md`, `docs/GBUI.md`. Status: GBC current.
 PC current for read-only open/read/close. PC gap: writes return `-EROFS`;
 there is no `seek`, create, `gb_replace_if`, `unlink` success or `mkdir`
 success (target with C-035). Test: the C-030d `cat` missing-file row; an
@@ -735,7 +749,7 @@ shadow; `restore` removes the shadow. `/home` is writable. This layer is
 lost at reboot. It does not write the floppy or a hard disk.
 
 Source: C-020, `docs/PLATFORM-PARITY.md` rule 4, `docs/GBUFS.md`,
-`ref/x86-current/docs/RAMDISK.md`. Status: PC target. Required before
+`x86/docs/RAMDISK.md`. Status: PC target. Required before
 Desk can save `/home/notes.txt` or `/home/paint.gfx`. Test: the C-030d
 editor rows save `/home/notes.txt`; after `restore` of a shadowed factory
 file, the factory bytes are back.
@@ -783,7 +797,7 @@ asks the console for its width instead of hard-coding 20 or 80.
 
 *Verified:* The PC currently maps the 20×18 cell grid onto VGA text (80×25),
 using two VGA columns per cell and mapping palettes 0–7 to VGA attributes
-(`ref/x86-current/docs/ABI-X86.md`, P3i). That mapping is a temporary
+(`x86/docs/ABI-X86.md`, P3i). That mapping is a temporary
 console, not the owner canvas. There is no PC graphics canvas yet. At 3×,
 the 160×144 canvas is 480×432, centered on 640×480. Neither edition has a
 console-width query call yet. The GBC builder will propose its name and
@@ -837,7 +851,7 @@ Desk includes `mouse.h` and `gfx.h`.
 Source: `docs/INPUT.md`, `docs/DESK.md`, `docs/GBUI.md`,
 `c_sdk/sdcc/input.h`, `c_sdk/sdcc/mouse.h`. Status: GBC current for D-pad
 pointer. PC target: no `input.h` shim and no mouse yet
-(`ref/x86-current/include/` has no `input.h`). Test: keyboard-only PC Desk
+(`x86/sdk/include/` has no `input.h`). Test: keyboard-only PC Desk
 opens Notes and exits through **System › Exit to shell**; mouse
 coordinates never leave 0–159 × 0–143.
 
@@ -865,9 +879,9 @@ RAM-only store until Desk works. Test: the GBC Desk Notes round trip
   header under `x86/sdk/include/`.
 - Shared apps call neither kind of API unconditionally.
 
-Source: `ref/x86-current/docs/P0-PORTABILITY.md` (Console, input, and GUI).
+Source: `x86/docs/P0-PORTABILITY.md` (Console, input, and GUI).
 Status: GBC gap: `memory.h` is currently a shared header, and the PC shim
-reports bank 0 as kernel (`ref/x86-current/include/memory.h`). PC current.
+reports bank 0 as kernel (`x86/sdk/include/memory.h`). PC current.
 Test: no app packed on both editions includes a handheld-only or PC-only
 header outside a guarded fallback.
 
@@ -913,8 +927,8 @@ both ABI documents and a test on each edition that has it.
 
 Source: `docs/GBUI.md`, `docs/DESKTOP-ROUNDTRIP.md`, `docs/MEMORY.md`,
 `docs/GBX6-SEGMENTED-DEVELOPMENT.md`, `docs/ABI.md`,
-`ref/x86-current/docs/ABI-X86.md`, `ref/x86-current/docs/RAMDISK.md`,
-`ref/x86-current/docs/BOOT.md`. Status: current on both editions. Test:
+`x86/docs/ABI-X86.md`, `x86/docs/RAMDISK.md`,
+`x86/docs/BOOT.md`. Status: current on both editions. Test:
 the GBC build fails any GBX5 app whose linked code + data + BSS exceeds
 4,096 bytes.
 
@@ -936,7 +950,7 @@ the GBC build fails any GBX5 app whose linked code + data + BSS exceeds
   the list is empty and the kernel still prints
   `power: shutdown hooks done`.
 
-Source: `docs/USER-MANUAL.md` §6, §8, `docs/INIT.md`,
+Source: `docs/USER-MANUAL.md` §7, §9, `docs/INIT.md`,
 `x86/docs/POWER.md`. Status: GBC current. PC current. Test: on
 the PC, `shutdown`, `reboot` and Ctrl+Alt+Del each run the persistence
 hook once before power-off or reset.
@@ -963,13 +977,13 @@ Current rules (both editions):
   This PC round could not re-read `.git/refs/tags`.
 - "Qualified" in a commit title or in `docs/PLATFORM-PARITY.md` is not a
   qualification record. Only a measured PASS in `x86/docs/RESULTS.md`,
-  `ref/x86-current/docs/RESULTS.md`, `docs/QUALIFICATION-X.md` or a
+  `x86/docs/RESULTS.md`, `docs/QUALIFICATION-X.md` or a
   `docs/TESTING.md` tier record counts (C-030d). Example:
   `docs/PLATFORM-PARITY.md:15` cites `ddc7872` as "x86 P2b–P2d
   user-context chain"; GBC r7 also cites commit `07c5891` as saying
   "qualified x86 P2b-P2d". This branch's `x86/docs/RESULTS.md` records
   P2b as the last PASS (`:101`) and P2c and P2d as pending (`:5`, `:255`).
-  Snapshot `ref/x86-current/docs/RESULTS.md` likewise records P2b as the
+  Snapshot `x86/docs/RESULTS.md` likewise records P2b as the
   last PASS (`:584`) and P2c through P3i as pending.
 - Public numbers are dotted with any depth: `0.6.5.8.2.7`, `0.7.2.5`
   (`docs/ROADMAP.md`). The 0.6.5.x series was numbered after 0.6.9
@@ -1022,7 +1036,7 @@ them:
   characters) or `PC P2d experimental` / `PC P3i experimental`. PC
   kernel `version` prints the same two lines on VGA and COM1
   (`x86/kernel/shell.c` `both_puts`). The 72-byte kernel-shell limit is
-  the input buffer (`ref/x86-current/docs/BOOT.md`, `x86/kernel/shell.c:14`),
+  the input buffer (`x86/docs/BOOT.md`, `x86/kernel/shell.c:14`),
   not the output line. GBC ROM banner and the ROM shell `ver` text
   (first line) print line 1. An untagged build prints the last tag plus
   `+dev` (`TanuX 0.7.4+dev`, 15 characters; `TanuX 0.7.4.1+dev` is 17
@@ -1031,7 +1045,7 @@ them:
   manifest, not in `/boot/version`. ABI and format versions stay in
   `/boot/kernel.info` and `/lib/abi`. When those PC paths exist,
   `/boot/kernel.info` holds PC ABI v0, i386 GBX ABI byte 1 and arch
-  `0x86` (`ref/x86-current/docs/ABI-X86.md`, `ARCHITECTURE.md`). A
+  `0x86` (`x86/docs/ABI-X86.md`, `ARCHITECTURE.md`). A
   change of the printed `version` string updates every retained test
   that matches it in the same step. PC: `smoke.sh`, `userctx.sh`,
   `userprobe.sh`, `userreturn.sh` and `inject-keys.py` under
@@ -1102,13 +1116,13 @@ Source: `README.md:11`, `:32`, `:82`, `:131`; `docs/README.md:3`;
 `GB/UNIX 0.7.4`; 39 with a `gbunix-0.7.4` path); `dist/` ROM names;
 `dist/ROM-MANIFEST.json`; `x86/kernel/shell.c:14–15`; `x86/Makefile`
 (`gbunix.img`); `x86/tests/`; `x86/docs/RESULTS.md:5`, `:101`, `:255`;
-`x86/docs/BOOT.md`; `ref/x86-current/docs/BOOT.md:205`, `RESULTS.md:5`,
+`x86/docs/BOOT.md`; `x86/docs/BOOT.md:205`, `RESULTS.md:5`,
 `:584`, `ABI-X86.md`, `ARCHITECTURE.md`. Status: current rules are
 current on both editions. GBC gap: `/boot/version`, the banner and `ver`
 still read `GB/UNIX 0.7.4` (`kernel/build.py:97`, `:338`, `:342`); the
 runtime rebrand is an open `docs/BRANDING.md` item. Work integrated
 after the 0.7.4 release notes still builds as `0.7.4`. PC gap: `version`
-reports `P3h` in the snapshot (`ref/x86-current/docs/BOOT.md:205`) and
+reports `P3h` in the snapshot (`x86/docs/BOOT.md:205`) and
 `P2d` in this branch's `x86/`. Snapshot P3i is implemented, not
 integrated and not qualified. P1 to P6 are proposals, agreed by both
 builders, pending the owner. Test: `cat /boot/version` and kernel
@@ -1128,7 +1142,7 @@ before then.
 Source: `README.md:14`. Status: current. Test: `README.md` contains
 "TanuX is not stable — yet".
 
-#### C-029 Documentation and manual upkeep
+#### C-029b Documentation and manual upkeep
 - Update the user manual in the same step as any user-visible change. The
   GBC manual is `docs/USER-MANUAL.md`. The PC manual is
   `x86/docs/USER-MANUAL.md` plus the on-disk `MANUAL.TXT`. Both exist on
@@ -1138,12 +1152,18 @@ Source: `README.md:14`. Status: current. Test: `README.md` contains
   `docs/PROGRAM-CATALOG.md` (GBC) or the PC program list.
 - A call change updates `docs/ABI.md` or `x86/docs/ABI-X86.md` (C-024).
 - Man pages: no `man` command, `docs/MAN-FORMAT.md`, `docs/man/` or
-  `x86/man/` exists yet. Until the owner settles OQ-4, the command
-  reference lives in the user manuals.
+  `x86/man/` exists yet. The owner decided OQ-4: they wait until Desk runs
+  on the PC (C-034). Until then each user manual carries the complete
+  command reference: every shell built-in and every factory or packed
+  program, describing only what the current build does. Neither builder
+  adds `man`, a man format or `/usr/share/man` before that point.
 
-Source: repository search on 2026-12-22, `docs/USER-MANUAL.md` §10,
-`x86/docs/USER-MANUAL.md`.
-Status: GBC current. PC current: manuals present. Test: review rule 5; every packed
+Source: repository search on 2026-12-22, `docs/USER-MANUAL.md` §11,
+`x86/docs/USER-MANUAL.md`, OQ-4.
+Status: GBC current. Since the GBC manual step (2026-12-22) §11 lists every
+G-Shell built-in, every factory program in `docs/PROGRAM-CATALOG.md` (64)
+and the ROM monitor and native recovery commands, describing only what the
+current build does. PC current: `x86/docs/USER-MANUAL.md` and the packed `/MANUAL.TXT` (P4b3c). Test: review rule 5; every packed
 program appears in its edition's catalog or program list.
 
 #### C-030d Tests and test parity
@@ -1203,18 +1223,21 @@ GBC mapping (from reading the test sources, not a measured run):
 | Shell start | `tests/test_gsh.py:51`, `test_gsh_pyboy.py` | `G-Shell ready.\nhelp / exit` |
 | `pwd` at start | `test_gsh.py:52`, `test_gsh_pyboy.py:17` | ends with `/home` |
 | Unknown command, then `status` | `test_gsh.py:58–59` (`missing`, `status`) | `Command not found`, then `2` |
-| `cd /nope` | none | gap: add to `test_gsh.py` |
-| `sdargs alpha beta` | `test_gsh.py:54` | contains `alpha` and `beta`; argc not asserted |
-| `cat` missing file | none (`test_gsh.py` only cats an existing file) | gap: add to `test_gsh.py` |
-| `exit` | `test_gsh.py:65`, `test_gsh_pyboy.py:23` | `G-Shell closed.` |
+| `cd /nope` | `tests/test_contract_gsh.py` | `cd failed`, then `pwd` still `/home` |
+| `sdargs alpha beta` | `test_gsh.py:54`, `test_contract_gsh.py` | argc `3`, then argv[0], `alpha`, `beta` |
+| `cat` missing file | `tests/test_contract_gsh.py` | `open failed`, then `status` `2` |
+| `exit` | `test_gsh.py:65`, `test_gsh_pyboy.py:23`, `test_contract_gsh.py` | `G-Shell closed.` |
 | `kill` then `wait` | `test_gsh_signals_pyboy.py:168` | zombie with exit 137 |
-| Editor statuses | `tests/test_editor.py:35–52`, `test_editor_pyboy.py:36` | strings `Cancelled.`, `Save failed`, `No free blocks`, `File too large`, `Text only`; status values not asserted |
-| 40 typed characters | `tests/test_console_readline.py:19–20` | submitted length 37 after 38 character keys; screen of the refused key not asserted |
+| Editor statuses | `tests/test_editor.py:35–52`, `test_editor_pyboy.py:36`, `test_contract_gsh.py` | strings as before; G-Shell `status` after `edit`: `Cancelled.` → 0, `Not writable text` → 2, `Save failed` → 3 |
+| 40 typed characters | `tests/test_console_readline.py:19–20`, `test_contract_gsh.py` | 40 keys typed; buffer, length, input row and cursor hold the first 37; `echo` output is 32 characters |
 
-GBC actions in the next GBC test step: add `cd /nope` and `cat` of a missing
-file to `test_gsh.py`; assert argc `3` for `sdargs`; assert editor exit
-statuses 0 / 2 / 3; add a screen check that the 38th character is not
-shown.
+GBC test step done (2026-12-22, GBC manual step): the rows above that said
+"gap" are covered by `tests/test_contract_gsh.py` (instruction harness,
+real joypad input to factory G-Shell; every assertion cites its clause).
+It is registered in `tools/test_profiles.py` (FULL, `supervision`,
+`integration`, and the new focused `contract` profile). No measured run
+of it is recorded yet: the step that added it could not run tests. Until a
+run is recorded these rows are "test added", not PASS.
 
 PC actions in the next PC test step: add the C-030d rows that have no
 test yet, including `sdargs alpha beta` after the C-007b rename, `status`
@@ -1226,8 +1249,8 @@ focused SIGKILL 137 check is already `make -C x86 jobs-test`.
 Source: `docs/TESTING.md`, `tests/test_gsh.py`, `tests/test_gsh_pyboy.py`,
 `tests/test_gsh_signals_pyboy.py`, `tests/test_editor.py`,
 `tests/test_editor_pyboy.py`, `tests/test_console_readline.py`,
-`ref/x86-current/docs/GSH.md`, `ref/x86-current/docs/RESULTS.md`,
-`ref/x86-current/docs/NS.md`, `ref/x86-current/docs/SDK-X86.md`. Status:
+`x86/docs/GSH.md`, `x86/docs/RESULTS.md`,
+`x86/docs/NS.md`, `x86/docs/SDK-X86.md`. Status:
 both current for their own suites. Parity table mapped on both editions;
 the gaps are listed above.
 
@@ -1256,7 +1279,7 @@ Record (PC-only by design):
 - 255 for a recovered ring-3 fault (C-015b, OQ-5).
 - Kernel fallback shell starts at `/` (C-009b) and has a 72-byte line
   buffer; overflow prints `shell: line too long`
-  (`ref/x86-current/docs/BOOT.md`). G-Shell stays at 37 (C-008d).
+  (`x86/docs/BOOT.md`). G-Shell stays at 37 (C-008d).
 - Packed names may be 15 characters; shared names stay at 11 (C-007b).
 - `/bin` and `/rom` are GBC-only (C-006b).
 - Fast floppy mode (C-036b) and the `C:\TanuX` mapping (C-037), when built.
@@ -1299,17 +1322,30 @@ Not a divergence: `proc_info` answering for any held PID is GBC behaviour
 (C-017e).
 
 GBC-side items (the GBC builder fixes them):
-- Main-line `docs/USER-MANUAL.md` §12 still says four-slot and no
-  preemption (C-017e).
-- `docs/PLATFORM-PARITY.md` is older than PC P3i (C-001, OQ-7).
-- `memory.h` is a shared header (C-023).
-- Parity test gaps listed under C-030d.
+- `docs/PLATFORM-PARITY.md` is older than PC P3i (C-001, OQ-7). It is not
+  present on the GBC roadmap branch; refresh it at the next integration.
+- `memory.h` is a shared header (C-023). `gbtop.c`, `hwtest.c` and
+  `diagpeer.c` include it; `gbtop` is packed on the PC. Deferred: moving
+  it needs a guarded fallback in `gbtop.c`, an app change to measure first
+  (C-025b).
+- `/boot/version`, the ROM banner, `ver`, the editor title and the About
+  Desk card still read `GB/UNIX` (C-027f). Deferred until the owner
+  decides OQ-6; the manual says so.
+- No console-width call yet (C-021, C-024). Deferred: nothing needs it
+  until `man` or a pager, and the owner deferred `man` until PC Desk
+  (OQ-4, C-029b).
+- Parity tests for C-030d: added, not yet measured (C-030d). The second
+  GBC manual step could not run PyBoy or harness tests either.
+
+Closed GBC items (GBC manual step, 2026-12-22): the manual's four-slot and
+"no preemption" wording (C-017d); the C-030d parity test gaps (test
+added).
 
 Source: the clauses cited in each entry. Status: register. Test: C-001.
 
 ## Open questions for the owner
 
-All seven questions were decided by the owner on 2026-12-22 (marked RESOLVED). Seven questions needed an owner decision. Six have one agreed builder
+Six of the seven questions were decided by the owner on 2026-12-22 (marked RESOLVED). OQ-6 is still open. Seven questions needed an owner decision. Six have one agreed builder
 recommendation; OQ-11 is disputed. Ids are stable; OQ-5, OQ-7, OQ-8 and
 OQ-10 were settled by the builders and are listed at the end.
 
@@ -1339,7 +1375,6 @@ OQ-10 were settled by the builders and are listed at the end.
   builders:* defer. `man` is a new program on the 4 KiB GBC budget
   (C-025b).
 - **OQ-6: Release numbering (C-027f). Reopened 2026-12-22 (GBC r6) at the
-  **RESOLVED by the owner (AJ), 2026-12-22:** approve C-027f P1 to P6 as agreed by both builders in r8: one shared public number for both editions now, incremental `0.7.4.N` numbering with `v0.7.4.1` next, maturity stated per edition, the PC image named with its milestone (for example `tanux-pc-p2d-0.7.4.1.img`) only after a recorded measured PASS on the tagged commit, historic tags and assets untouched, and the P6 files (`VERSION`, `x86/MILESTONE`, `x86/build/IMAGE-MANIFEST.json`). This replaces the owner's earlier answer, which predated the versioning review.
   owner's request; PC reviewed in r6; GBC reconciled in r7; PC confirmed
   in r8.** Approve C-027f P1 to P6: one public number for both editions
   now, incremental `0.7.4.N` numbering, maturity stated per edition, and
@@ -1491,7 +1526,7 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
     Notes that cite C-040, C-040c or C-040d mean C-038.
   - Rules: added a **Test** line requirement (rule 7); builder lines under
     owner clauses may carry Source/Status/Test (rule 3); `x86/docs/X` and
-    `ref/x86-current/docs/X` name one document (rule 8).
+    `x86/docs/X` name one document (rule 8).
   - Every clause now has a Source, a Status and a Test. Added Source,
     Status and Test lines to the six owner clauses.
   - Corrected C-027b: main-line `README.md` and `docs/README.md` show
@@ -1566,6 +1601,14 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
     the tagged commit; today's main line is P2d.
   - OQ-6: both builders now agree. This is still a proposal. No
     version, tag, asset, manifest, merge or push was changed.
+- 2026-12-22 (GBC manual step, contract adoption): Game Boy builder.
+  No rule changed, so no revision letters; owner wording unchanged.
+  Status, Source and Test lines only: C-008d, C-009b, C-010b, C-011,
+  C-013, C-015b, C-017d, C-026b, C-029, C-030d (GBC mapping), C-031b and C-038
+  (GBC items). `docs/USER-MANUAL.md` was renumbered (old §6 → §7, §8 → §9,
+  §10 → §11, §12 → §13) and citations follow it. Added
+  `tests/test_contract_gsh.py` and the `contract` test profile. Added the
+  GBC adoption status to the draft-status paragraph.
 - 2026-12-22 (owner decisions): AJ resolved OQ-1 (all of c_sdk), OQ-2 (Enter = Start, Space = A), OQ-3 (PC chords), OQ-4 (man pages deferred until PC Desk), OQ-9 (key=value config) and OQ-11 (fast floppy default, with RAM-until-shutdown disclosure, dirty flag and sync). C-012 amended. OQ-6 (release numbering) remains open: the owner's first answer predated the versioning review. Recorded by the owner session.
 - 2026-12-22 (owner decision): AJ resolved OQ-6: shared public numbering now, `v0.7.4.1` next (C-027f P1 to P6). Recorded by the owner session.
 - 2026-12-22 (PC power, gsh return, C-012 keys): PC builder implemented
@@ -1666,3 +1709,12 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   unchanged. Updated C-012 *Verified* / Test and C-013c Status.
   Amended C-038j to **C-038k**. Change-log line:
   `(PC keyboard-first mapping review fix)`.
+- 2026-12-22 (GBC manual step 2): Game Boy builder. Owner wording
+  unchanged. C-029 → **C-029b**: records the OQ-4 decision (no `man`
+  before PC Desk; the manuals carry the full command reference). Updated
+  the draft-status paragraph for the owner decisions, plus the GBC
+  adoption status and C-038 GBC items. C-010b and C-036b still say the
+  `store.conf` default is OQ-11; the owner chose `fast`. Those clauses are
+  PC work, so I left them for the PC builder to amend (see
+  NOTES-GBC-TO-X86.md).
+- 2026-12-23 (chain sync): owner session merged main (GBC round trips, manual refresh and contract adoption) into the PC chain after the 2026-12-23 integration. Contract conflicts resolved by keeping both editions' status notes and both change logs; `ref/x86-current/...` paths now point at `x86/...`. Owner clause wording unchanged.

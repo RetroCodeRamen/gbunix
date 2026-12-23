@@ -213,3 +213,7 @@ gb_init_info(field) and gb_init_ready() are declared in gbunix.h. Init launches 
 ## Console session (0.6.5.7)
 
 gb_console_session(1) enables session scrollback and 32-command root readline history. gb_console_reset clears output alone. History is volatile. See docs/CONSOLE-SESSION.md.
+
+## System-call ABI 6 (V11 ABI expansion)
+
+Stable logical IDs in c_sdk/syscalls.py and the generated gbsys.h. The direct slots 3000–313B (IDs 0–105) are unchanged. New services go through the numbered gate at 313E using generated gb.lib stubs (sys_abi 107, sig_wait 108). GBX5 header byte 14 records ABI 6. All factory programs were rebuilt; each changed only in that byte. See docs/ABI-EXPANSION.md.

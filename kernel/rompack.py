@@ -1,10 +1,12 @@
-"""Deterministic mounted ROM archive and bank-aligned boot font.
+"""Deterministic mounted ROM archive, bank-aligned boot font and TanuX splash art.
+The splash blob (kernel/splash_art.py) follows the font in the same bank.
 Bank 2 starts RFS1, count:u16, record size:u16, followed by fixed 20-byte
 records (name[12], absolute offset:u32, length:u16, reserved:u16).
 """
 from pathlib import Path
 import struct,hashlib,json
 from kernel.font import tiles
+from kernel.splash_art import BLOB as SPLASH_BLOB, TILE_COUNT as SPLASH_TILES
 
 SERVICE_BANK=15
 SERVICE_OFFSET=SERVICE_BANK*16384
@@ -38,12 +40,16 @@ def plan(directory):
         payload.extend(b);pos+=len(b)
     font_offset=(pos+16383)&~16383
     font=tiles()[0:2048:2]
-    assert font_offset+len(font)<=SERVICE_OFFSET, "ROM archive overlaps reserved kernel service bank"
+    # Boot-only TanuX splash art shares the bank-aligned boot font bank.
+    splash=SPLASH_BLOB
+    splash_offset=font_offset+len(font)
+    assert len(font)+len(splash)<=16384, "boot font and splash art must share one ROM bank"
+    assert splash_offset+len(splash)<=SERVICE_OFFSET, "ROM archive overlaps reserved kernel service bank"
     size=32768
     while size<SERVICE_OFFSET+SERVICE_CAPACITY:size*=2
     assert size<=8*1024*1024
-    archive=b'RFS1'+struct.pack('<HH',len(apps),20)+b''.join(records)+payload+b'\xff'*(font_offset-pos)+font
-    return size,archive,{'format':'RFS1','index_offset':32768,'index_bytes':8+20*len(apps),'rom_bytes':size,'payload_bytes':len(payload),'padding_bytes':size-pos-len(font)-SERVICE_CAPACITY,'service_bank':SERVICE_BANK,'service_offset':SERVICE_OFFSET,'service_capacity':SERVICE_CAPACITY,'font_offset':font_offset,'font_bytes':len(font),'files':manifest}
+    archive=b'RFS1'+struct.pack('<HH',len(apps),20)+b''.join(records)+payload+b'\xff'*(font_offset-pos)+font+splash
+    return size,archive,{'format':'RFS1','index_offset':32768,'index_bytes':8+20*len(apps),'rom_bytes':size,'payload_bytes':len(payload),'padding_bytes':size-pos-len(font)-len(splash)-SERVICE_CAPACITY,'service_bank':SERVICE_BANK,'service_offset':SERVICE_OFFSET,'service_capacity':SERVICE_CAPACITY,'font_offset':font_offset,'font_bytes':len(font),'splash_offset':splash_offset,'splash_bytes':len(splash),'splash_tiles':SPLASH_TILES,'files':manifest}
 
 def pack(kernel,directory,services=b''):
     assert len(kernel)==32768

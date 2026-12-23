@@ -19,6 +19,7 @@ never holds an extent. Extents are pinned for the lifetime of the image.
   while streaming them from the open file; any invalid record fails the
   launch before anything is published.
 """
+from c_sdk.syscalls import SYSCALL_ABI
 from kernel.state import GROUP_ACTIVE, CURRENT_PID, NATIVE_ACTIVE
 from kernel import proctable as T
 from kernel.proctable import (NDESC, BANK, XBASE, XLAST, LEASES, POOL_BANKS, XI, XS, XE, XBEST,
@@ -174,12 +175,17 @@ def build_extents_resident(g):
     # A = fd, B = flags byte, DE = payload length. Carry if invalid.
     # Relocatable: payload <= memory <= 4096. Fixed: memory = whole bank
     # (or the payload length for multi-bank images), no records.
-    # Entry offset and reserved word must be zero.
+    # Entry offset and byte 15 must be zero. Byte 14 is the system-call ABI
+    # the image was built for (c_sdk/syscalls.py): 0 (ABI 5, direct tier
+    # only, still valid) or 6. Anything else is refused; ABI 5 kernels
+    # refuse 6, because they required the whole word to be zero.
     label('gbx_header2'); emit(0xc5, 0xd5); emit(0x47); hl(LHDR); emit(0x0e, 8); call('segment_read')
     emit(0xd1, 0xc1); jc('rel_bad'); cp(8); jnz('rel_bad')
     emit(0x7b); put(LPAY); emit(0x7a); put(LPAY + 1)
-    for a in (LHDR + 2, LHDR + 3, LHDR + 6, LHDR + 7):
+    for a in (LHDR + 2, LHDR + 3, LHDR + 7):
         get(a); emit(0xb7); jnz('rel_bad')
+    get(LHDR + 6); emit(0xb7); jz('hdr_abi_ok'); cp(SYSCALL_ABI); jnz('rel_bad')
+    label('hdr_abi_ok')
     emit(0x78, 0xe6, 0x7c); jnz('rel_bad')
     # memory length M: min(P, 4096) <= M <= 4096
     get(LHDR + 1); cp(0x10); jc('hdr_m_le'); jnz('rel_bad'); get(LHDR); emit(0xb7); jnz('rel_bad')

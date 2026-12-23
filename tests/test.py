@@ -6,6 +6,7 @@ from pathlib import Path
 P=Path(__file__).resolve().parent.parent
 rom=(P/'dist'/'gbunix-0.7.4.gbc').read_bytes()
 sym={name:int(addr,16) for addr,name in (l.split() for l in (P/'dist'/'symbols.txt').read_text().splitlines())}
+SPLASH_HOOKS=frozenset(sym[n] for n in ('splash_press','splash_settle') if n in sym)
 class CPU:
  def __init__(self,sram=None):
   self.m=bytearray(65536); self.rom=rom; self.m[:32768]=rom[:32768]; self.r=[0]*8; self.z=self.n=self.h=self.c=0; self.pc=0x100; self.sp=0xfffe; self.sram=sram if sram is not None else bytearray(131072); self.sram.extend(bytes(max(0,131072-len(self.sram)))); self.bank=0; self.rombank=1; self.wbank=1; self.wram=[bytearray(4096) for _ in range(8)]; self.ir_input=0; self.ir_writes=[]; self.enabled=False; self.buttons=0; self.joyselect=0x30; self.ly=0; self.vbank=0; self.vram1=bytearray(8192)
@@ -155,9 +156,19 @@ class CPU:
    else:c=v&1;w=v>>1
    w&=255;self.rs(r,w);self.z=w==0;self.n=self.h=0;self.c=c;return
   raise AssertionError(f'Unknown opcode {o:02x} at {at:04x}')
+ # TanuX boot splash: like the user, press A once the splash waits for a
+ # fresh press, release it when the routine starts checking release. Set
+ # splash_user=False to drive the splash joypad states explicitly.
+ splash_user=True; splash_passes=0
+ def splash_event(self,pc):
+  if pc==sym['splash_press'] and not self.buttons&16:self.buttons|=16;self.splash_held=True
+  elif pc==sym['splash_settle'] and getattr(self,'splash_held',False):self.buttons&=~16;self.splash_held=False;self.splash_passes+=1
  def until(self,addr,maxsteps=2000000):
+  hooks=SPLASH_HOOKS if self.splash_user else ()
   for _ in range(maxsteps):
-   if self.pc==addr:return
+   pc=self.pc
+   if pc==addr:return
+   if pc in hooks:self.splash_event(pc)
    self.step()
   raise AssertionError(f'timeout at {self.pc:04x}, target {addr:04x}')
  def boot(self):

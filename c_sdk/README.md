@@ -40,7 +40,7 @@ Back up existing SRAM and close the emulator before installing a save. Boot with
 
 ## Executable profiles and resource rules
 
-GBX ABI 5 (development): ordinary native flag 0, compact SDCC flag 1, prelinked pair flag 2, cooperative group leader flag 3. SDCC uses --sdcccall 0 and a compact relocatable image in a bank-local extent in D000–DFFF, with no general heap. Keep large buffers static, and reserve headroom in the 256-byte active stack for kernel calls and interrupts. For leaders use process_sdk.pack_leader; see ABI and tests for examples. No MMU or isolation from kernel memory.
+GBX5 images, system-call ABI 6 (development; header byte 14 = 6, stamped by the SDK packers): ordinary native flag 0, compact SDCC flag 1, prelinked pair flag 2, cooperative group leader flag 3. SDCC uses --sdcccall 0 and a compact relocatable image in a bank-local extent in D000–DFFF, with no general heap. Keep large buffers static, and reserve headroom in the 256-byte active stack for kernel calls and interrupts. For leaders use process_sdk.pack_leader; see ABI and tests for examples. No MMU or isolation from kernel memory.
 
 Use memory.h with mem_info(MEM_STACK_PEAK) for estimated global depth in bytes and mem_info(MEM_STACK_HEADROOM) for the current margin after guard and IRQ allowance. Budget for all nested calls and additional pushes. See [stack contract and measurement](../docs/STACK-SAFETY.md).
 
@@ -61,9 +61,13 @@ File IDs are opaque. Use gb_raw_canwrite() rather than record-number assumptions
 - memory.h: allocate/read/write/free banked workspace; banks 2–5 are shared between executables (lowest first) and leases (highest first), never both at once. mem_info(MEM_BANK_OWNER+b) returns the owning PID. Transfer buffers must be in the app arena, counts <=255, and offsets bounded to a 4096-byte bank.
 - gbunix.h: console, key, init, color, ROM-reader and session calls. Do not manipulate bank registers directly. G-Shell is a native flag-3 program, not a kernel component.
 
+## System-call IDs and the portable contract (ABI 6)
+
+`c_sdk/syscalls.py` assigns every kernel service a stable logical ID; `gbsys.h` (generated, included by process.h) defines `GB_SYS_<NAME>` for all of them plus `GB_SYSCALL_ABI` and `GB_ENOSYS`. Existing SDK calls (IDs 0–105) still compile to the fixed direct slots at 3000 + 3×ID, unchanged. New services (IDs 107 and up, currently `sys_abi` and `sig_wait`) are ordinary C functions whose `gb.lib` stub loads the ID into A and jumps to the gate at 313E; the stub (5 bytes) is linked only into programs that call it. An ID the running kernel does not dispatch returns `GB_ENOSYS` (-38); use `sys_abi(SYS_ABI_LIMIT)` to check what a kernel provides. After changing the registry run `python -m c_sdk.syscalls --write`; `tools/verify_reference` and `tests/test_abi_gate` fail on stale generated files. The ID, name and C prototype are the portable contract for other targets (the planned native x86 SDK binds the same IDs); GBX images themselves are SM83 code and never run elsewhere. Raw register entries (class `raw`) are SM83 assembly only. Rebuild all factory programs with `python -m tools.rebuild_factory --sdcc PATH`. See [ABI](../docs/ABI.md) and [ABI expansion](../docs/ABI-EXPANSION.md).
+
 ## Validation
 
-Run the modules in [tests/README.md](../tests/README.md) with the matching toolchain and PyBoy. Consult [PORTS.md](PORTS.md) for utility provenance. Physical cartridge validation remains outstanding. Compatibility is not frozen until 1.0.
+Run the modules in [tests/README.md](../tests/README.md) with the matching toolchain and PyBoy, by tier with `tools/test_profiles.py` ([tiered validation](../docs/TESTING.md)). Consult [PORTS.md](PORTS.md) for utility provenance. Physical cartridge validation remains outstanding. Compatibility is not frozen until 1.0.
 
 ### Supervised restart in 0.6.5.8.3
 

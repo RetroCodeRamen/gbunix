@@ -1,37 +1,32 @@
 {
   "fixed": {
     "capacity_bytes": 16048,
-    "emitted_bytes": 14843,
-    "free_bytes": 1205,
+    "emitted_bytes": 15216,
+    "free_bytes": 832,
     "gaps": [
       {
-        "start": "0x2bca",
+        "start": "0x2d15",
         "end_exclusive": "0x3000",
-        "bytes": 1078
+        "bytes": 747
       },
       {
-        "start": "0x313e",
-        "end_exclusive": "0x3140",
-        "bytes": 2
-      },
-      {
-        "start": "0x3f83",
+        "start": "0x3fab",
         "end_exclusive": "0x4000",
-        "bytes": 125
+        "bytes": 85
       }
     ]
   },
   "mapped": {
     "capacity_bytes": 16384,
-    "emitted_bytes": 16263,
-    "free_bytes": 121,
+    "emitted_bytes": 16271,
+    "free_bytes": 113,
     "gaps": [
       {
-        "start": "0x7f87",
+        "start": "0x7f8f",
         "end_exclusive": "0x8000",
-        "bytes": 121
+        "bytes": 113
       }
     ],
-    "legacy_directory_bytes": 1873
+    "legacy_directory_bytes": 1875
   }
 }

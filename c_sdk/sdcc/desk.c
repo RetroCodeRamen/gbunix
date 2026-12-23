@@ -4,16 +4,46 @@
 #include "mouse.h"
 #include "process.h"
 #include "desk_art.h"
+#include <unistd.h>
 typedef gfx_u8 u8;
 static gfx_cell line[20];
 #define x gb_mouse_x
 #define y gb_mouse_y
 static u8 menu;
-static const char *const paths[]={"/usr/bin/paint","/usr/bin/edit","/usr/bin/gbtop"};
-static const char *const labels[]={"Paint","Notes","Tasks","Home","Programs","Processes","Task Manager","About Desk","Exit to shell"};
-static const char *const dirs[]={"/home","/usr/bin","/proc"};
+static const char files[]="/usr/bin/files";
+static const char notes[]="/home/notes.txt";
+static const char art[]="/home/paint.gfx";
+/* Launch table by action: Apps (Paint, Notes, Tasks), Places (Home,
+ * Programs, Processes). Paint gets its default path explicitly. */
+static const char *const paths[]={"/usr/bin/paint","/usr/bin/edit","/usr/bin/gbtop",files,files,files};
+static const char *const args[]={art,notes,"","/home","/usr/bin","/proc"};
+/* Status after Paint (0) or Notes (1): [action] not saved, [2+action] saved. */
+static const char *const outcome[]={"Picture not saved","Notes not saved","Picture saved","Notes saved"};
+/* Shared literals: "About Desk"+5 is the " Desk" panel, " Tasks"+1 a label. */
+static const char about_desk[]="About Desk";
+static const char tasks[]=" Tasks";
+static const char *const labels[]={"Paint","Notes",tasks+1,"Home","Programs","Processes","Task Manager",about_desk,"Exit to shell"};
+static const char *arg;
 static const u8 colors[]={12,10,13};
 static const u8 left[]={0,0,4,5};
+static const char *note;
+static u8 tone;
+
+/* Apps > Paint and Notes: both exit 0 after a save and after a quit or
+ * cancel, so Desk confirms a save only if the file's bytes changed: a
+ * Fletcher-style pair of 8-bit sums over the content, read a byte at a time
+ * through the raw file gates, at most 255 bytes (paint.gfx is 68, edit
+ * holds 200 and refuses longer files with status 2).
+ * 0 means absent; any existing file sets bit 0. */
+static unsigned int fingerprint(const char *path){
+    static int fd;
+    static u8 a,b,c,n;
+    a=b=n=0;
+    if((fd=gb_raw_open(path))<0)return 0;
+    while(--n&&gb_raw_read(fd,&c,1)==1){a+=c;b+=a;}
+    gb_raw_close(fd);
+    return (b<<8|a)|1;
+}
 
 static void bar(u8 row,u8 col,u8 width,u8 pal,const char *text){
     u8 i;
@@ -38,14 +68,17 @@ static void desktop(void){
     if(menu)for(i=0;i<3;i++)bar(5+4*i,1,5,2,labels[i]);
 }
 
+/* Menu titles at columns 0, 6 and 13, seven wide; each overwrites the
+ * previous title's last column. Then the logo tile at column 0. */
+static const char *const heads[]={" Apps","Places","System"};
+static const u8 edge[]={0,6,13};
 static void panels(void){
-    int i;u8 n='0';
-    bar(0,0,6,menu==1," Apps");
-    bar(0,6,7,menu==2,"Places");
-    bar(0,13,7,menu==3,"System");
-    line[0].tile=2;line[0].attr=8;gb_tile_row(0,0,1,line);
-    bar(17,0,7,1," Desk");
-    bar(17,7,13,0," Tasks");
+    int i;u8 n;
+    for(n=0;n<3;n++)bar(0,edge[n],7,menu==n+1,heads[n]);
+    bar(0,0,1,8,"\x02");
+    n='0';
+    bar(17,0,7,1,about_desk+5);
+    bar(17,7,13,0,tasks);
     /* Live processes of any PID; no fixed task count. proc_next returns
      * -1 at the end, so the cursor must be a signed int. */
     for(i=proc_next(0);i>0;i=proc_next(i))if(proc_info(i,PROC_STATE)>0)n++;
@@ -78,16 +111,14 @@ static int mouse(void){
     return result;
 }
 
+/* About Desk, rows 3-9 at columns 2-17, then the X on the title row. */
+static const char *const card[]={about_desk,""," GB/UNIX 0.7.4"," Native desktop"," A Click B Back","","        B Back"};
+static const u8 shade[]={1,0,0,0,0,0,2};
 static void about(void){
     int k;
-    bar(3,2,16,1,"About Desk");
+    u8 i;
+    for(i=0;i<7;i++)bar(3+i,2,16,shade[i],card[i]);
     bar(3,16,2,5," X");
-    bar(4,2,16,0,"");
-    bar(5,2,16,0," GB/UNIX 0.7.4");
-    bar(6,2,16,0," Native desktop");
-    bar(7,2,16,0," A Click B Back");
-    bar(8,2,16,0,"");
-    bar(9,2,16,2,"        B Back");
     for(;;){
         k=mouse();
         if(k<0||k&GB_POINTER_SECONDARY)return;
@@ -96,7 +127,8 @@ static void about(void){
 }
 
 int main(void){
-    int key,child,rc=0;
+    int key,child,rc;
+    unsigned int stamp;
     u8 h,action;
     x=32;y=34;
     for(;;){
@@ -104,7 +136,7 @@ int main(void){
             if(gb_tiles(h,8,patterns+16u*h))return 1;
         if(gb_tiles(255,1,arrow))return 1;
         menu=0;desktop();panels();highlight();
-        if(rc)bar(17,0,16,5,"Launch failed");
+        if(note)bar(17,0,17,tone,note);
         if(gb_gfx_show(1))return 1;
         gb_mouse_old=255;gb_mouse_held=0;
         for(;;){
@@ -136,7 +168,19 @@ int main(void){
             desktop();panels();highlight();
         }
         gb_gfx_show(0);
-        child=spawn_fg(action<3?paths[action]:"/usr/bin/files",action>=3?dirs[action-3]:action==1?"/home/notes.txt":"");
+        arg=args[action];
+        stamp=fingerprint(arg);
+        child=spawn_fg(paths[action],arg);
         rc=child<0?-1:waitpid(child);
+        /* Paint and Notes: any nonzero status (Paint 2 or edit 2 refused the
+         * file, edit 3 edits not saved, or a signal) means nothing was saved. */
+        note=0;tone=5;
+        if(action<2&&rc>=0){
+            if(!rc){
+                if(fingerprint(arg)==stamp)continue;   /* quit, cancel or same bytes */
+                action+=2;tone=1;
+            }
+            note=outcome[action];
+        }else if(rc)note="Launch failed";
     }
 }

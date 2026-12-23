@@ -58,7 +58,7 @@ group deadlock 125).
 """
 from kernel.state import GROUP_ACTIVE, CURRENT_PID
 from kernel import proctable as T
-from kernel.proctable import NDESC, STATE, GEN, SIGS
+from kernel.proctable import NDESC, STATE, GEN, SIGS, SLEEP, S_SLEEP, S_READY
 
 SIGINT, SIGKILL, SIGTERM = 2, 9, 15
 STATUS = {SIGINT: 130, SIGKILL: 137, SIGTERM: 143}
@@ -66,6 +66,7 @@ P_INT, P_TERM = 1, 2               # pending bits and user mask bits
 CAUGHT = 4                         # caught bits = mask << CAUGHT
 OP_CATCH, OP_PENDING = 0x40, 0x41  # pid 0 operations on the caller
 EINVAL, ESRCH, EPERM, EEXITED = 0xffff, 0xfffe, 0xfffd, 0xfffc
+WAITING = 0x80                     # SIGS bit 7: blocked in sig_wait (ABI 6)
 ERRORS = {'invalid': -1, 'no_such_process': -2, 'not_permitted': -3, 'exited': -4}
 assert SIGS // 256 == (SIGS + NDESC - 1) // 256 and 0xd000 <= SIGS and SIGS + NDESC <= 0xe000
 
@@ -95,8 +96,45 @@ def build_signals_fixed(g):
     emit(0x78, 0x3d); T.at(emit, SIGS); emit(0x7e, 0xe6, (P_INT << CAUGHT) | P_INT)
     cp(P_INT << CAUGHT); jnz('sig_chord_default')
     emit(0xcb, 0xc6)                                                  # SET 0,(HL)
-    bank6_leave(g); ret()
+    # ABI 6: a recorded signal wakes a sig_wait sleeper (bit 7, S_SLEEP).
+    emit(0xcb, 0x7e); jz('sig_chord_out')                             # BIT 7,(HL)
+    emit(0x78, 0x3d); T.at(emit, STATE); emit(0x7e); cp(S_SLEEP); jnz('sig_chord_out')
+    emit(0x36, S_READY, 0x78, 0x3d); T.at(emit, SLEEP); emit(0x36, 0)  # awake => SLEEP 0
+    label('sig_chord_out'); bank6_leave(g); ret()
     label('sig_chord_default'); bank6_leave(g); ld(STATUS[SIGINT]); jp('stop_child')
+
+
+def build_sig_wait(g):
+    """ABI 6 extended ID 108, resident: int sig_wait(int ticks).
+
+    Reached through the numbered gate by JP, so the stack is a direct
+    call's: [return][ticks]. Sleeps until a caught signal is pending or
+    ``ticks`` (1..255) timer ticks pass. Returns the pending mask (1..3,
+    not cleared; read it with sig_pending) or 0 on timeout; -1 outside a
+    group, for ticks outside 1..255, or if the caller catches nothing.
+    Blocking follows sd_sleep exactly (SLEEP count, S_SLEEP, yield_save);
+    SIGS bit 7 marks the wait so signal_op and sig_chord wake it at once
+    (READY, SLEEP 0). After every wake the pending bits are tested first, so
+    a wake with nothing pending is the timeout. An M3 suspend/resume keeps
+    S_SLEEP and the count. Each wake is a safe swap boundary (recv_wait)."""
+    globals().update(g)
+    def at(b): T.at(emit, b)
+    label('sd_sig_wait'); get(GROUP_ACTIVE); emit(0xb7); jz('sd_fail')
+    hl(2); emit(0x39, 0x2a, 0x47, 0x7e, 0xb7); jnz('sd_fail'); emit(0x78, 0xb7); jz('sd_fail')
+    emit(0x16, 0xff, 0x0e, 0); call('sigw_op')                        # read
+    emit(0xe6, P_INT << CAUGHT | P_TERM << CAUGHT); jz('sd_fail')      # catches nothing
+    emit(0x48); get(CURRENT_PID); emit(0x3d, 0x47); at(SLEEP); emit(0x71)  # B = d, SLEEP[d] = ticks
+    # B survives swap_boundary and yield_save (both preserve BC/DE/HL).
+    label('sigw_loop'); call('swap_boundary'); emit(0xf3)
+    emit(0x16, 0xff, 0x0e, 0); call('sigw_op'); emit(0xe6, P_INT | P_TERM); jnz('sigw_done')
+    emit(0x78); at(SLEEP); emit(0x7e, 0xb7); jz('sigw_done')          # timed out: A = 0
+    emit(0x0e, WAITING); call('sigw_op')                               # mark the wait
+    emit(0x78); at(STATE); emit(0x36, S_SLEEP); call('yield_save'); jp('sigw_loop')
+    label('sigw_done'); emit(0x4f, 0x16, 0xff ^ WAITING, 0xc5, 0x0e, 0); call('sigw_op'); emit(0xc1)
+    emit(0x78); at(SLEEP); emit(0x36, 0, 0xfb, 0x79, 0xb7); jp('sd_result')
+    # SIGS[caller] = SIGS & D | C; A = new value. SVBK restored; clobbers E, HL.
+    label('sigw_op'); ldhget(0x70); emit(0x5f); ld(6); ldhput(0x70)
+    get(CURRENT_PID); emit(0x3d); at(SIGS); emit(0x7e, 0xa2, 0xb1, 0x77, 0x67, 0x7b); ldhput(0x70); emit(0x7c); ret()
 
 
 def build_signals_service(g):
@@ -133,7 +171,13 @@ def build_signals_service(g):
     label('sg_catchable'); emit(0x7b); at(SIGS); emit(0xf3); bank6_enter(g)
     emit(0x79, 0xcb, 0x37, 0xa6); jz('sg_default')                     # not caught
     emit(0x79, 0xa6); jnz('sg_default')                                # already pending
-    emit(0x79, 0xb6, 0x77); bank6_leave(g); emit(0xfb); jp('sg_ok')
+    emit(0x79, 0xb6, 0x77)
+    # ABI 6: wake the target if it sleeps in sig_wait (SIGS bit 7): READY
+    # with SLEEP 0, the scheduler audit's invariant for every awake task.
+    emit(0x87); jnc('sg_recorded')                                     # bit 7 -> carry
+    emit(0x7b); at(STATE); emit(0x7e); cp(S_SLEEP); jnz('sg_recorded'); emit(0x36, S_READY)
+    emit(0x7b); at(SLEEP); emit(0x36, 0)
+    label('sg_recorded'); bank6_leave(g); emit(0xfb); jp('sg_ok')
     label('sg_default'); bank6_leave(g); emit(0xfb, 0x78)
     label('sg_act'); emit(0x43, 0x04); de(0); emit(0xb7); ret()        # A = status, B = d+1
     label('sg_ok'); ret_de(0)

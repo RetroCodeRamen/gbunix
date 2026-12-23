@@ -1,12 +1,12 @@
 # GB/UNIX native ABI — current reference
 
-**Release v0.7.4 · GBX ABI 5 (development) · 106 fixed jump-table entries · GBUFS 10**
+**Release v0.7.4 · system-call ABI 6 (development): 106 direct slots + numbered gate, 2 extended IDs · GBX5 images · GBUFS 10**
 
 This is the original GB/UNIX ABI, not Unix/FUZIX binary compatibility. Prior alpha contracts are preserved in [ABI history](ABI-HISTORY.md). The current source, headers and tagged binary are authoritative; compatibility before 1.0 is not guaranteed.
 
 ## Calling conventions
 
-Native code executes on SM83 at normal CGB speed. CALL a fixed three-byte JP slot at 3000–313B. Raw assembly arguments are register-based; carry signals errors unless noted. File/byte operations usually return A=FF with carry set on failure, and A with carry clear on success (FF can be valid). Registers and flags are volatile unless documented. SDCC uses --sdcccall 0: stack arguments are 16-bit words, first at SP+2, result in DE, -1 denotes error unless specified. The GBX5 compiler runtime uses ordinary relocatable linker symbols for gb_puts/gb_putc/gb_getchar. See [SDK](../c_sdk/README.md) for the public C headers.
+Native code executes on SM83 at normal CGB speed. Every system call has a stable logical ID (see [System-call IDs](#system-call-ids-abi-6)). IDs 0–105: CALL the fixed three-byte JP slot at 3000 + 3×ID (3000–313B). IDs 107 and up: load the ID into A and JP (not CALL) to the gate at 313E, as the SDK stubs do. Raw assembly arguments are register-based; carry signals errors unless noted. File/byte operations usually return A=FF with carry set on failure, and A with carry clear on success (FF can be valid). Registers and flags are volatile unless documented. SDCC uses --sdcccall 0: stack arguments are 16-bit words, first at SP+2, result in DE, -1 denotes error unless specified. The GBX5 compiler runtime uses ordinary relocatable linker symbols for gb_puts/gb_putc/gb_getchar. See [SDK](../c_sdk/README.md) for the public C headers.
 
 Kernel calls expect SRAM enabled and mapped to bank zero, ROM bank 1 mapped at 4000–7FFF, a valid stack, and correct WRAM arena. Do not directly manipulate mapper or interrupt state, invoke OS calls from interrupts, or rely on pointer validation. No hardware isolation. Calls are synchronous; some block and explicitly schedule other tasks. Keep fixed stack within CF00–CFFF, including call frames and IRQ headroom. Internal bank-15 services add one return address (two bytes) and transient register saves; the fixed public ABI and calling convention are unchanged. Large buffers should be static in D000–DFFF.
 
@@ -22,7 +22,8 @@ Kernel calls expect SRAM enabled and mapped to bank zero, ROM bank 1 mapped at 4
 | 8–9 | Required primary-segment memory bytes, including zero-filled BSS |
 | 10–11 | Entry offset (zero in this implementation) |
 | 12–13 | Relocation record count |
-| 14–15 | Reserved (zero) |
+| 14 | System-call ABI the image was built for: 6, or 0 for an ABI-5 (direct-tier-only) image; other values are refused |
+| 15 | Reserved (zero) |
 
 GBX5 stores a 16-byte header, the payload, and ordered nonoverlapping relocation records. Each record is a little-endian u16 with the low 14 bits giving a payload offset and the high two bits selecting a 16-bit word (0), low-byte fixup with appended high byte (1), or high-byte fixup with appended low byte (2); 3 is invalid. The target must lie within the original D000-based image or its one-past-end pointer. The loader adds the actual load-address displacement. Root, fixed, and multibank images retain D000 entry; relocatable children may reside at any allocated 16-byte-aligned extent. The entire owned extent is cleared before loading. Entry uses HL for transient raw launch arguments; RET with A returns status. Use startup syscall 312F for stable arguments. GBX4 is temporarily accepted for transition tests as a fixed whole-bank image, not a promised compatibility contract. GBX is native code, not an emulator ROM.
 
@@ -37,9 +38,30 @@ GBX6 contains an 8-byte header (GBX/06, count 2–6, three zero bytes), then eac
 
 Recovery resolves bare names /bin then /usr/bin. G-Shell resolves bare native names /usr/local/bin then /usr/bin. The dynamic spawn paths require explicit resolvable files. spawn accepts flag 0/1 only and is root-only, with no argument text; spawn_fg accepts 0/1/3, requires terminal ownership, copies up to 37-byte path and arguments each, and joins the existing group. Flag 2 and multi-bank children are rejected. Foreground spawn returns -2 for unresolved path, -1 other failure, positive PID on success.
 
+## System-call IDs (ABI 6)
+
+`c_sdk/syscalls.py` is the single registry; `c_sdk/sdcc/gbsys.h` (generated) defines `GB_SYS_<NAME>` for every ID, `GB_SYSCALL_ABI`, `GB_SYS_FIRST_EXT`, `GB_SYS_EXT_CAPACITY`, `GB_SYS_INVALID` and `GB_ENOSYS`. The ID, name and C prototype are the portable contract; another architecture binds the same IDs its own way and never runs GBX code. See [ABI expansion](ABI-EXPANSION.md) for the design and measurements.
+
+| IDs | Tier | Binding on SM83 |
+|---|---|---|
+| 0–105 | Direct | CALL 3000 + 3×ID; raw register or SDCC stack ABI per entry (table below) |
+| 106 | Gate | 313E itself; never a service |
+| 107–234 | Extended (128) | A = ID, JP 313E; SDCC stack ABI; generated stub `LD A,#id ; JP 0x313e` in `gb.lib` |
+| 235–254 | Reserved | ENOSYS |
+| 255 | Invalid | ENOSYS, never assigned |
+
+Gate contract: entered by JP with A = ID and the caller's return address on the stack. Resident handlers see the stack exactly as after a direct CALL (arguments at SP+2) and may block, yield and be resumed or preempted around as any direct entry. Bank-15 service handlers run under the service-bank rules with one gate frame (arguments at SP+4). The gate consumes A, HL and flags and never touches BC, DE (on dispatch), IME, SVBK or VBK. An ID it does not dispatch returns DE = −38 (GB_ENOSYS), A = FF, carry set, with BC and the stack unchanged. The gate is fixed-ROM kernel code and is never preempted; a timer interrupt there is declined and retried. Cost: +16 instructions per call to a resident handler, +17 to a bank-15 service, no extra stack beyond a direct thunk.
+
+Extended IDs:
+
+| ID | Name | Class | Arguments / result |
+|---|---|---|---|
+| 107 | sys_abi | service | sys_abi(field): 0 ABI 6, 1 direct IDs (106), 2 first extended ID (107), 3 one past the highest dispatched ID (109), 4 one past the last assignable extended ID (235); otherwise −1 with carry |
+| 108 | sig_wait | resident | sig_wait(ticks): sleep until a caught signal is pending or 1–255 ticks pass; pending mask (not cleared) or 0 on timeout; −1 outside a group, bad ticks, or nothing caught. A signal recorded while waiting (proc_signal or Start+Select) wakes it at once; PROC_SIGNALS bit 7 shows the wait. Same blocking rules as sleep_ticks; each wake is a swap boundary |
+
 ## System calls
 
-The complete address map below uses current source labels. All numeric addresses are hexadecimal. See headers for exact C types.
+The complete direct-tier address map below uses current source labels; ID = (address − 3000) / 3. All numeric addresses are hexadecimal. See headers for exact C types.
 
 | Address | Kernel label | Arguments / SDK call | Result |
 |---|---|---|---|
@@ -237,6 +259,6 @@ Call stream_bind(writer,foreground,input,output) with writer zero for a single-s
 
 dir_next(dir,start,entry) requires 13 writable bytes. The iterator copies a visible name, appends / for a directory, and returns the ID. Start at zero and pass the last ID plus one to advance. For parent traversal set dir to -1 and start to a record ID or 255 for the current directory. This mode copies a component and returns its parent. See [streams](STREAMS.md).
 
-## Planned ABI evaluation
+## ABI evaluation history
 
-The [consolidation plan](DESIGN-DIRECTION.md) evaluated a numbered syscall entry, potentially a fixed-bank RST vector, against the current jump table and SDCC bridges. Measured v0.7.2 prototype: a projected 70-byte table saving, same call-site size, 2,048 calls in 12 vs 10 PyBoy frames. Retain ABI 4 and the append-only jump table. See [results](CONSOLIDATION.md). A new ABI requires measured benefit, invalid-number/stack/interrupt/mapper and blocking-call tests, rebuilt SDK and factory executables, version checks, and updated compiled metadata.
+The 0.7.2 [consolidation](CONSOLIDATION.md) measured a fully numbered RST entry for every ID (+41% instructions, +20% frames, 70 B saved only if all slots retired) and kept the jump table. ABI 6 keeps every direct slot and adds the numbered gate only for new IDs, where it saves fixed ROM (2 B per service instead of a 3 B slot plus a 9 B bank-15 thunk). See [ABI expansion](ABI-EXPANSION.md).

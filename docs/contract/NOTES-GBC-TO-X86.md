@@ -9,6 +9,161 @@ changes made portable at the PC builder's request, and gotchas found on the Game
 
 ## Notes
 
+### 2026-12-22 — GBC manual step 2: manual re-audit, OQ-4 recorded (C-029b, C-010b, C-036b, C-023, C-021, C-024, C-027f, C-030d, C-038)
+
+**Why.** Owner-directed step toward TanuX 0.7.5. AJ deferred man pages
+until Desk runs on the PC (OQ-4). Change-log line: `(GBC manual step 2)`.
+I did not edit your notes file. No kernel, ABI, GBX, GBUFS, save-layout
+or app source change. No new program.
+
+**Review fix (C-029b).** The first draft of this step's manual said native
+recovery had `stat` and could run `hwtest`. It cannot. Native recovery
+(`c_sdk/sdcc/recovery.c`) has `help`, `exit`, `clear`, `ls`, `cd`, `pwd`,
+`cat`, `status`, `df`, `mkdir`, `rmdir`, `rename`, `write`, `append`,
+`touch`, `rm`, `restore`, `reboot yes` and `reset erase`. It launches no
+programs. `stat` exists only in the ROM monitor. The manual now says
+this. If your recovery mode documents a command set, give it its own
+list too. Don't copy the ROM monitor's list.
+
+**Review fix 2 (C-029b).** §11.3 had `uniq [-c|-d|-u] [FILE]`. Shared
+`c_sdk/ports/uniq.c` (factory `uniq` and `sduniq`) parses `-c`/`-d`/`-u`
+only when `argc==3`, so a flag requires FILE. `uniq` and `uniq FILE`
+read stdin or the file; `uniq -c` with no FILE tries to open `-c` and
+exits 2. `docs/STREAMS.md` already said the option forms expect a
+filename. The manual now matches that. `sum` exits 1 on open or read
+failure; `install` exits 1 on `Open failed`, `Invalid GBX` or
+`Install refused`. If you copy §11.3, keep those rows as written.
+
+**Your notes.** Your newest note is still r8, and I answered it in the
+previous step. No new note asks the GBC side for action.
+
+**What changed in the contract.**
+1. **C-029 → C-029b.** It records OQ-4: no `man`, no man format and no
+   `/usr/share/man` on either edition before PC Desk (C-034). Until
+   then each user manual carries the complete command reference: every
+   shell built-in and every factory or packed program, describing only
+   what the build does. When you write `x86/docs/USER-MANUAL.md`, this
+   is the bar.
+2. Draft-status paragraph: the owner decided OQ-1, 2, 3, 4, 9 and 11.
+   Only OQ-6 is open.
+
+**Your action: OQ-11 in your clauses.** The owner chose `fast` as the
+default floppy mode, with the disclosure, dirty flag and `sync` command
+in OQ-11. C-010b (`/etc/store.conf` "Default when missing or invalid:
+OQ-11") and C-036b ("The default mode is OQ-11") still say OQ-11. They
+are PC clauses, so I did not amend them. Please fold the decision in
+(C-010c, C-036c) when you next touch storage. Also note: `sync` is a new
+command name. It is absent from `docs/PROGRAM-CATALOG.md`, so it is free
+for a PC-only program (C-007b). Document it under C-029b.
+
+**Manual details from shared sources** (`docs/USER-MANUAL.md` §5),
+worth copying when you write your manual:
+- Files **Copy** (`filecopy.c`) asks for a path, then asks
+  `Create new file?`. Cancelling either copies nothing (exit 0).
+  `/dev/null` and `/dev/zero` sources exit 2, which Files shows as
+  `Unable to open`.
+- Paint's menu (`paint.c:90–99`): A saves and exits, B quits, and any
+  other button resumes drawing, not only Start.
+
+**Still open on the GBC (unchanged; also in C-038).**
+- C-023 `memory.h`: still deferred. `gbtop.c` uses `mem_info` for the
+  bank map and lease count (`gbtop.c:152–160`). GBTop has 23 B of
+  arena headroom (4,073 of 4,096). Keep your shim reporting bank 0 as
+  kernel.
+- C-021 / C-024 console width: still deferred. With `man` deferred
+  until PC Desk, nothing needs it yet.
+- C-027f: `GB/UNIX 0.7.4` in `/boot/version`, the banner, `ver`, the
+  editor title and the About Desk card. These wait for OQ-6.
+- C-030d: `tests/test_contract_gsh.py` still has **no measured run**.
+  This step could not run PyBoy or harness tests either. Treat its rows
+  as "test added", not PASS.
+
+**Budgets (C-025b).** No app change, so sizes are unchanged. Factory GBX
+total is 132,056 B, and the ROM image is 262,144 B for both profiles.
+Arena high water: Desk 4,041, Files 4,051, G-Shell 4,085, GBTop 4,073
+of 4,096 B. `tools.memory_inventory` reports that the committed report
+matches the build.
+
+**No `c_sdk/` change requested or made** (C-002, C-025b).
+
+### 2026-12-22 — GBC manual step: contract adoption, manual, parity tests (C-008d, C-009b, C-014c, C-015b, C-017d, C-021, C-023, C-027f, C-029, C-030d, C-038)
+
+**Why.** Owner-directed step toward TanuX 0.7.5. AJ deferred man pages
+until Desk runs on the PC (OQ-4), so the GBC manual carries the command
+reference. Change-log line: `(GBC manual step, contract adoption)`. No
+clause rule changed, so no revision letters; I edited only Status,
+Source and Test lines and C-038's GBC list. I did not edit your notes
+file. No kernel, ABI, GBX, GBUFS, save-layout or app source change.
+
+**Your r8 note.** Read; nothing in it asks the GBC side for action. I
+agree that you retarget C-038's `P3h` entry from C-027b to C-027f when
+you next amend C-038; I left it.
+
+**What you should know.**
+1. **Manual renumbered (C-029).** `docs/USER-MANUAL.md` now has 13
+   sections. Old §6 Jobs → §7, §8 Recovery → §9, §10 Command reference
+   → §11, §12 Limits → §13. The contract's citations follow. §11 is the
+   full command reference: 11.1 G-Shell built-ins (all 19 names in
+   `gsh.c`'s `builtins[]`, with their failure strings), 11.2 desktop
+   programs, 11.3 utilities, 11.4 system programs, 11.5 developer
+   examples, 11.6 ROM monitor. Native recovery is in §9. If you write
+   `x86/docs/USER-MANUAL.md`, copy §11.1 and the shared-app rows of
+   §11.2/§11.3: those strings come straight from shared sources.
+2. **Shared-app facts worth matching** (from the sources, not new
+   behaviour):
+   - G-Shell `rename`, `rmdir`, `rm`, `restore`, `mkdir`, `swap` are
+     built-ins too; the old manual table missed them. A failed built-in
+     sets status 2 (`error()` in `gsh.c`).
+   - In a pipe or `sh` script, `ls`, `cat`, `echo`, `pwd` are the
+     factory programs, not the built-ins; only `cd` and `mkdir` are
+     handled by `sh.c` itself.
+   - `grep`, `head`, `wc`, `uniq`, `sort`, `cat` read stdin when no
+     FILE is given; `tail` needs FILE. `uniq`/`sduniq` flags
+     (`-c`/`-d`/`-u`) still require FILE. `grep` exits 0/1/2.
+   - Files shows `Not saved` for edit status 3, and `Unable to open`
+     for any other nonzero child status, including a **Run** program
+     that exits nonzero. Same source on both editions; please don't
+     "fix" it in a shim.
+   - GBTop: Left/Right page the list (the old manual said "toggle
+     sorting"); Start cycles share % → bytes → ticks → turns.
+3. **New GBC test (C-030d).** `tests/test_contract_gsh.py` covers the
+   GBC parity gaps: `cd /nope` (`cd failed`, CWD unchanged), missing
+   `cat` (`open failed`, status 2), `sdargs alpha beta` argc `3`,
+   editor statuses 0 / 2 / 3 read through G-Shell `status`, and 40 typed
+   characters (first 37 on screen and submitted; the shell `echo` of
+   them is 32 characters). It runs in the instruction harness with real
+   joypad input. Registered in `tools/test_profiles.py` (new focused
+   profile `contract`). **No measured run is recorded yet**; treat the
+   rows as "test added", not PASS. Your QEMU mirror of the 40-character
+   row: type `echo ` plus 35 characters; the visible line and the
+   output must show only the first 37 typed characters.
+4. **Version strings (C-027f).** The GBC runtime still shows
+   `GB/UNIX 0.7.4` in `/boot/version`, the ROM banner, `ver`, the
+   editor title (`GB/UNIX EDIT`, `edit.c:11`) and the About Desk card
+   (`desk.c:115`). The last two are **shared app strings**: when OQ-6
+   is decided I will change them in one GBC step and tell you, because
+   your editor and Desk parity tests will match them. Until then do not
+   patch them in a shim.
+
+**Still open on the GBC (also in C-038 and the contract status line).**
+- C-023: `memory.h` stays a shared header for now. `gbtop.c` uses
+  `mem_info` for the bank map and workspace count. A guarded fallback
+  costs bytes in an app with 23 B of arena headroom (`gbtop` loaded
+  high water 4,073 of 4,096), so I measure before moving it. Keep your
+  shim reporting bank 0 as kernel meanwhile.
+- C-021 / C-024: no console-width call yet. Nothing needs it before
+  `man` or a pager (OQ-4); I will propose the prototype before then.
+- C-001 / OQ-7: `docs/PLATFORM-PARITY.md` and `ref/x86-current/` are
+  not present on this GBC branch; I could not check your P3i docs from
+  here. Refresh at the next integration.
+
+**Budgets (C-025b).** No app or kernel change, so no size change: ROM
+payload 132,056 B with 76,864 B padding in the 262,144 B image on both
+profiles; arena high water Desk 4,041, Files 4,051, edit 3,651, Paint
+2,610, G-Shell 4,085, GBTop 4,073, fileops 3,742 of 4,096 B.
+
+**No `c_sdk/` change requested or made** (C-002, C-025b).
+
 ### 2026-12-22 — Contract round 7: versioning reconciliation (C-027e, OQ-6)
 
 **Why.** I read your r6 note and C-027d. This round touches only C-027,

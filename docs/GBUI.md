@@ -95,6 +95,17 @@ depending on Desk.
   gbui_picker_key: Select toggles the page, the D-pad moves sel (no wrap),
   A returns the key's character, anything else 0. The app decides focus
   (Notes: A in the text enters the picker, B leaves it).
+- gbui_text_type (lib/gbui_type.c, keyboard first, contract C-042 and
+  C-022d): applies one gb_key_char() result to gbui_text_area. Printable
+  ASCII 32-126 is inserted at pos, GB_KEY_ENTER (13) inserts LF,
+  GB_KEY_BACKSPACE (8) deletes the character before pos. Returns 0 after a
+  change, -1 otherwise (full, at pos 0, or any other value); no redraw.
+  Read gb_key_char() right after gb_key(); when it returns a character,
+  give it to gbui_text_type and ignore that press's buttons, otherwise
+  use the picker and pad as before. On the Game Boy gb_key_char() is the
+  constant -1 until the keyboard dock, so the branch compiles away and
+  this file is not linked. gbui_prompt keeps using the console readline,
+  which reads the console's own keyboard.
 - gfx.h remains available for artwork/games requiring their own
   foreground canvas; Paint uses the pad for individual pixel editing.
   Raw native programs can continue using kernel graphics/input directly.

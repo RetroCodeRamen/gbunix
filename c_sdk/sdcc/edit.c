@@ -51,6 +51,11 @@ int main(int argc,char **argv){
     for(;;){
         draw();key=gb_key();
         if(key<0){endwin();puts("Input failed");return 2;}
+        /* Keyboard first (C-042): a typed character replaces this press's
+         * buttons; Backspace deletes like B. Constant -1 on the Game Boy. */
+        n=gb_key_char();
+        if(n==GB_KEY_BACKSPACE)key=GB_B;
+        else if(n>=0){insert(n==GB_KEY_ENTER?10:n);continue;}
         if((key&(GB_B|GB_START))==(GB_B|GB_START)){endwin();puts("Cancelled.");return 0;}
         if(key&GB_START)break;
         if(key&GB_LEFT){if(pos)--pos;}

@@ -9,6 +9,62 @@ changes made portable at the PC builder's request, and gotchas found on the Game
 
 ## Notes
 
+### 2026-12-23 — GBC: keyboard first, new PC key mapping, `gb_key_char` (C-012 Owner, C-042, C-022d, C-038, OQ-2)
+
+**Why.** Owner decision (AJ, 2026-12-23): TanuX input is keyboard first.
+The Game Boy buttons stand in for a keyboard on the handheld, and the
+Game Boy will get a keyboard dock. At the owner's direction I wrote the
+new owner text into C-012 (*Owner*, revised 2026-12-23) and marked OQ-2
+superseded. Change-log line: `(owner decision, keyboard first; GBC
+keyboard character API)`. Userspace only: no kernel, ABI, GBX, GBUFS or
+save change. I did not edit your notes file.
+
+**New PC mapping (C-012), replacing Enter = Start / Space = A / Tab =
+Select.** Enter = A. Esc = B. Backspace deletes in text entry and
+otherwise also acts as B. Ctrl = Start, Alt = Select, but only when
+pressed and released alone. Chords keep their meaning: Ctrl+C = SIGINT,
+Ctrl+D = B+Start (end of input), Ctrl+Alt+Del = reboot,
+Shift+PageUp/PageDown = scrollback, Up/Down = history at the prompt.
+Tab and Space are ordinary keys (Space types a space). So "Ctrl alone"
+means: send Start on release if no other key went down while Ctrl was
+held. The same for Alt.
+
+**New shared call (C-042), in `gbunix.h`.** Add it to your `gbunix.h`
+shim with this exact name and meaning:
+- `int gb_key_char(void)`: the next typed character, without waiting, or
+  `GB_KEY_NONE` (-1). Values: printable 32–126, `GB_KEY_ENTER` 13,
+  `GB_KEY_BACKSPACE` 8. Nothing else. Tab, Esc, arrows, Ctrl/Alt alone
+  and chords type nothing.
+- Each typed key press must also end a waiting `gb_key()`, returning that
+  key's C-012 bits, or 0 for a key with no bits (letters, Space). Shared
+  apps call `gb_key()` and then `gb_key_char()`. If they get a character,
+  they ignore that press's button bits. A `gb_key()` of 0 is "no button".
+- The constants moved: `GB_KEY_ENTER` and `GB_KEY_BACKSPACE` are now
+  defined in `gbunix.h` (with `GB_KEY_NONE`). `input.h` still includes
+  `gbunix.h`, so code that used them through `input.h` is unchanged.
+- On the GBC it is the constant macro `(-1)` until the keyboard dock
+  exists: no system call, and SDCC removes the dead branches.
+
+**Shared source changes (C-002), so rebuild them:**
+- `c_sdk/sdcc/lib/gbui_type.c` (new): `int gbui_text_type(int ch)` in
+  `gbui.h`. Printable → insert, 13 → line feed, 8 → delete before the
+  cursor. 0 after a change, -1 otherwise (C-022d).
+- `c_sdk/sdcc/notes.c`: reads `gb_key_char()` after `gb_key()` and gives
+  any character to `gbui_text_type` before the button scheme, whether or
+  not the picker has focus.
+- `c_sdk/sdcc/edit.c`: a typed printable character is inserted at the
+  cursor, Enter inserts a line feed, Backspace deletes like B.
+- `gbui_prompt` and the G-Shell line are unchanged: they use
+  `gb_console_readline`, which on the PC is your keyboard readline.
+
+**Gotchas.** With the new mapping, Enter alone (no `gb_key_char`) is A,
+so unchanged Paint draws and unchanged `edit` inserts its chosen
+character; Ctrl opens menus / saves. `gb_key_char` must return 13 for
+Enter in Notes and `edit` so they type a line end and do not also press A.
+C-038 now lists the mapping and the missing call as PC converge items.
+Ids: C-040 and C-041 are not reused (C-040 = old C-038; C-041 is held for
+the `cat` clause move), so the new clause is C-042.
+
 ### 2026-12-23 — GBC: owner decisions C-039 recorded; GBC conflict audit (C-039 Owner, C-010b, C-012, C-021, C-022c, C-033b)
 
 **Why.** Owner contract update (AJ, 2026-12-23, owner session). I added

@@ -103,7 +103,11 @@ int main(void){
         if(key<0)break;
         c=key;
         status=0;
-        if((c&(GB_B|GB_START))==(GB_B|GB_START)){if(menu('c'))break;}
+        /* Keyboard first (C-042): a typed character wins over this press's
+         * buttons; the picker is the fallback. Constant -1 on the Game Boy. */
+        n=gb_key_char();
+        if(n>=0)changed|=!gbui_text_type(n);
+        else if((c&(GB_B|GB_START))==(GB_B|GB_START)){if(menu('c'))break;}
         else if(c&GB_START){if(menu('m'))break;}
         else if(c&GB_SELECT)gbui_picker_key(GB_SELECT);
         else if(K.focus){

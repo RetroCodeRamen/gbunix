@@ -51,6 +51,24 @@ The 160 × 144 LCD shows 20 columns × 18 text rows. G-Shell shows a title bar (
 | Start + Select | Interrupt the foreground job (SIGINT, section 7) | — |
 | A + B + Select + Start, held about 1 s | Emergency break to the ROM monitor (section 7) | — |
 
+**Keyboard first.** TanuX is designed for a keyboard. On the Game Boy the buttons stand in for one: the on-screen keyboards and pickers emulate typing. A keyboard dock for the Game Boy is planned but does not exist yet, so on the Game Boy everything works with the buttons exactly as described in this manual. Programs that take text (Notes, the editor) read typed characters first, when a keyboard is present, and fall back to the buttons. On the PC edition the keys map to the buttons like this:
+
+| PC key | Acts as |
+|---|---|
+| Enter | A (select, confirm); in Notes and the editor it starts a new line |
+| Esc | B (cancel, back) |
+| Backspace | Deletes the character before the cursor when typing text; otherwise B |
+| Ctrl, pressed and released on its own | Start (menu) |
+| Alt, pressed and released on its own | Select |
+| Arrow keys | D-pad; Up / Down recall history at the G-Shell prompt |
+| Ctrl+C | Interrupt the foreground job (SIGINT) |
+| Ctrl+D | B + Start: cancel, end of input |
+| Ctrl+Alt+Del | Restart the PC |
+| Shift+PageUp / PageDown | Scroll output |
+| Space, Tab, letters, digits | Ordinary keys; Space types a space |
+
+The PC edition does not have this mapping yet; it still uses an older one (Enter = Start, Space = A, Tab = Select) until it is updated. Programmers: see [input](INPUT.md) for the `gb_key_char` call.
+
 Release buttons between actions. For a chord, press the buttons together. History keeps 32 submitted lines; moving past the newest restores your unfinished line. Editing works at the end of the line only. The output buffer keeps the last 32 rows. History and output are lost at reboot. A child program's input is not added to history. `clear` clears the output and keeps history. See [console session](CONSOLE-SESSION.md).
 
 ## 3. First session
@@ -206,6 +224,8 @@ The small picture at the top right shows the real-size icon. If saving fails, `S
 | Start | Save and exit |
 | B + Start | Cancel without saving (`Cancelled.`) |
 
+With a keyboard (not on the Game Boy yet, section 2), a typed character is inserted at the cursor, Enter inserts a line feed and Backspace deletes like B; the buttons keep working.
+
 | Message | Exit status |
 |---|---|
 | `Saved.` or `Cancelled.` | 0 |
@@ -228,6 +248,8 @@ The window title shows the file name, with `*` after it while there are unsaved 
 | Select | Switch picker page | Switch picker page |
 | Start | File menu | File menu |
 | B + Start | Close | Close |
+
+With a keyboard (not on the Game Boy yet, section 2), typing goes straight into the text at the cursor, whether or not the picker is selected: Enter starts a new line and Backspace deletes the character before the cursor. The picker and buttons still work.
 
 **File menu** (click with the pointer; B or Start dismisses it): **Save** writes the file (`Saved`, or `Not saved` if the save failed, for example on a full volume or when another program changed the file meanwhile); **Save as** asks for a name on the keyboard (Start accepts, B+Start cancels) and saves to a *new* file, which then becomes the open file; an existing name is refused (`Not saved`). **Revert** goes back to the last loaded or saved text. **Close** leaves Notes. Revert and Close ask `Discard changes?` first if there are unsaved changes: **Discard** goes ahead, **Cancel** or B returns to the text. Saving is all or nothing, as with `edit`.
 
@@ -415,7 +437,7 @@ A failed built-in sets status 2.
 | `files [/FOLDER]` | Graphical file browser; default `/home` (section 5) |
 | `paint [/FILE]` | 16 × 16 four-tone picture editor; default `/home/paint.gfx`. Exit 0 after save or quit, 2 if it refused the file |
 | `guidemo` | Example of the standard GBUI window, menu, dialog and prompt |
-| `notes [FILE]` | Graphical text editor, 200 bytes; default `/home/notes.txt` (section 5). Exit 0 closed with nothing unsaved, 2 refused, 3 closed discarding changes |
+| `notes [FILE]` | Graphical text editor, 200 bytes; default `/home/notes.txt` (section 5). Takes typed characters from a keyboard when one is present, else the picker. Exit 0 closed with nothing unsaved, 2 refused, 3 closed discarding changes |
 | `notesmenu` | Internal Notes helper (File menu and `Discard changes?` dialog); not for direct use |
 | `fileview /FILE` | Files' preview window (normally started by Files). Exit 10 Edit, 11 Run, 13 Paint, 14 Notes, 0 Back |
 | `fileops /PATH` | Files' File tools window (normally started by Files). Exit 12 asks Files to run Copy |
@@ -426,7 +448,7 @@ A failed built-in sets status 2.
 
 | Command | Purpose and limits |
 |---|---|
-| `edit FILE` | Text editor, 200 bytes (section 5; `notes` is the graphical one). Exit 0 saved or cancelled, 2 refused, 3 not saved |
+| `edit FILE` | Text editor, 200 bytes (section 5; `notes` is the graphical one). Takes typed characters from a keyboard when one is present. Exit 0 saved or cancelled, 2 refused, 3 not saved |
 | `capture FILE` | Write typed lines to FILE, replacing it, until B+Start; prints `Saved.` |
 | `cat [-v] [FILE]` | Copy FILE (or stdin) exactly to the output; one FILE. `-v` (display mode, what G-Shell's `cat` uses) shows non-printable bytes except line feed as dots, prints `open failed` for a missing file and ends console output with a line feed. Typed bare, `cat FILE` is display mode; use `/usr/bin/cat` or a pipe for exact bytes. `/dev/zero` is refused (exit 2) |
 | `echo TEXT` | Print TEXT (factory program; used in pipes and scripts) |

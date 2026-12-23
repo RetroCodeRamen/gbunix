@@ -19,6 +19,18 @@ int gb_getchar(void);
 #define GB_B 32
 #define GB_SELECT 64
 #define GB_START 128
+/* C-042 keyboard character input (keyboard first, C-012).
+ * int gb_key_char(void): the next typed character, without waiting:
+ * printable 32..126, GB_KEY_ENTER or GB_KEY_BACKSPACE (input.h TEXT codes);
+ * GB_KEY_NONE (-1) when there is no keyboard or nothing was typed. Read it
+ * right after gb_key(): a character replaces that press's button bits, and
+ * a gb_key() of 0 (a typed key with no button) means no button. The Game
+ * Boy has no keyboard until the dock, so this is the constant -1: no system
+ * call, and SDCC drops the dead branch. The PC shim returns real keys. */
+#define GB_KEY_NONE (-1)
+#define GB_KEY_ENTER 13
+#define GB_KEY_BACKSPACE 8
+#define gb_key_char() (-1)
 #define GB_REVERSE 128
 #define gb_rowcolor ((int (*)(unsigned int,unsigned int))0x30abu)
 #define gb_cellcolor ((int (*)(unsigned int,unsigned int,unsigned int))0x30b7u)

@@ -6,6 +6,71 @@ producer, keyboard adapter and pointer path now use one frame sampler, not
 three independently maintained edge histories. Future peripherals implement
 this contract; they are not installed or simulated as present in this release.
 
+## Keyboard first (owner decision, 2026-12-23)
+
+TanuX input is keyboard first. The Game Boy buttons are the stand-in that
+emulates a keyboard on a handheld (the on-screen keyboards and pickers),
+not the reverse, and the Game Boy will get a hardware keyboard dock.
+Programs that take text read typed characters first and fall back to their
+on-screen picker or button scheme (contract C-012, C-042).
+
+PC key mapping (contract C-012, *Owner*, revised 2026-12-23):
+
+| PC key | Game Boy button | Notes |
+|---|---|---|
+| Enter | A | Select / confirm. In text entry it types a line end |
+| Esc | B | Cancel / back |
+| Backspace | B | Deletes the character before the cursor in text entry |
+| Ctrl, pressed and released alone | Start | Menu |
+| Alt, pressed and released alone | Select | |
+| Arrows | D-pad | Up/Down are history at the G-Shell prompt |
+| Ctrl+C | — | SIGINT only |
+| Ctrl+D | B + Start | End of input / cancel |
+| Ctrl+Alt+Del | — | Reboot (PC only, never a button) |
+| Shift+PageUp / PageDown | — | Scrollback (PC only, never a button) |
+| Tab, Space, letters, digits | — | Ordinary keys: Space types a space |
+
+### Keyboard character call
+
+`gbunix.h` declares one portable call both editions implement:
+
+```c
+int gb_key_char(void);  /* next typed character, or GB_KEY_NONE (-1) */
+```
+
+- It never waits. It returns `-1` when there is no keyboard or nothing was
+  typed.
+- Results are printable ASCII 32–126, `GB_KEY_ENTER` (13) and
+  `GB_KEY_BACKSPACE` (8), the same codes as TEXT mode below. Tab, Esc,
+  arrows, Ctrl or Alt alone and chords type nothing.
+- With a keyboard, each typed key press also ends a waiting `gb_key()`,
+  with that key's button bits from the table, or 0 for a key that has
+  none. Call `gb_key_char()` right after `gb_key()`. If it returns a
+  character, handle the character and ignore that press's button bits.
+  Otherwise handle the buttons as before. Ignore a `gb_key()` result of 0.
+- Text programs store Enter as a line feed (10). Backspace deletes the
+  character before the cursor.
+
+```c
+key = gb_key();
+ch = gb_key_char();
+if (ch >= 0) { /* typed: insert ch, Enter = LF, Backspace = delete */ }
+else { /* buttons: D-pad, A, B, Start, Select as before */ }
+```
+
+**Game Boy today.** There is no keyboard until the dock exists, so
+`gb_key_char()` is the constant expression `-1` in `gbunix.h`. It makes no
+system call and needs no kernel, ABI, GBX or save change; SDCC removes the
+dead `ch >= 0` branch, so a program that tests it costs no bytes. Every
+program behaves exactly as before. The dock step replaces the macro with a
+real call and keeps the prototype.
+
+**Users.** GBUI `gbui_text_type(ch)` (`lib/gbui_type.c`) applies one result
+to the text area: Notes calls it before the picker. The editor `edit`
+inserts typed characters at the cursor. `gbui_prompt` and the G-Shell line
+use the console readline, which reads the console's own keyboard (the PC
+console; the kernel on-screen keyboard on the Game Boy).
+
 ## Native SDK
 
 Use [input.h](../c_sdk/sdcc/input.h) with SDCC call(0). The input ABI remains

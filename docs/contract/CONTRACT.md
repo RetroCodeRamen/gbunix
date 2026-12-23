@@ -80,8 +80,11 @@ closed by C-039 (`gb_console_size`, header constant on the GBC).
 
 ## Clauses
 
-Clauses run C-001 to C-039 with no gaps. Sections group them by topic, so
-ids are not in numeric order within the file.
+Clauses run C-001 to C-039 with no gaps, plus C-042. Sections group them
+by topic, so ids are not in numeric order within the file. C-039 is used
+twice (the `cat` clause and the owner decisions; read by heading). C-040
+is the old name of C-038, and C-041 is reserved for the `cat` clause's
+move (NOTES-GBC-TO-X86.md, 2026-12-23), so neither is reused.
 
 ### Foundations
 
@@ -126,7 +129,7 @@ The six headers the owner named are not the full set the apps include.
 `shell_args.h`, `curses.h` and `memory.h`. Desk needs `gfx.h`, `mouse.h`
 and `input.h`; Files and `guidemo` need `gbui.h` and `ui.h`; Paint needs
 `gfx.h`; Notes needs `gbui.h`, `ui.h` and `process.h`. Those shims do not
-exist yet (C-022c, C-034). `desk.c` also
+exist yet (C-022d, C-034). `desk.c` also
 includes `desk_art.h` (`c_sdk/sdcc/desk.c:6`); the PC build copies that
 header with the source. See OQ-1.
 **Source:** `ref/OWNER-SESSION-OUTLINE.md` C-002. **Status:** GBC current;
@@ -357,33 +360,44 @@ start and `exit` rows; the PC prompt reads `/usr/bin> `; kernel-shell
 `gsh` prints `G-Shell ready.`; one typed command appears once on screen.
 
 #### C-012 Logical buttons and keys (*Owner* for the PC mapping)
+TanuX input is keyboard first (*Owner*, revised 2026-12-23, supersedes
+OQ-2). The Game Boy buttons are the stand-in that emulates a keyboard
+interface on a handheld (on-screen keyboards and pickers), not the
+reverse, and the Game Boy will get a hardware keyboard dock.
 Applications see Game Boy buttons: D-pad, A, B, Start and Select.
 A means activate or confirm. B means back or cancel. Start opens a menu where an
 app has one. B on the bare desktop does nothing: leave Desk with
-**System › Exit to shell**. PC mapping (*Owner*, revised 2026-12-22, OQ-2):
-arrows = D-pad, Enter = Start, Space = A (button input only; Space still types
-a space at text prompts), Esc or Backspace = B, Tab = Select. PC chords
-(*Owner*, OQ-3): Ctrl+D = B+Start (one `gb_key` result; end of input in text
-entry), Ctrl+C = SIGINT only; at the prompt Up/Down = history and
-Shift+PageUp/PageDown = scrollback; Tab or Esc held with arrows still give the
-Game Boy chords; emergency break stays Game Boy-only. PC-only extras such as
+**System › Exit to shell**. PC mapping (*Owner*, revised 2026-12-23):
+Enter = A (select/confirm, as on any PC), Esc = B (cancel/back; Backspace
+deletes in text entry and otherwise also acts as B), Ctrl = Start (menu),
+Alt = Select, arrows = D-pad. Ctrl and Alt act as Start/Select only when
+pressed and released alone; chords keep their meaning (Ctrl+C = SIGINT,
+Ctrl+D = B+Start/end of input, Ctrl+Alt+Del = reboot,
+Shift+PageUp/PageDown scrollback, Up/Down history at the prompt). Tab and
+Space are ordinary keys again (Space types a space). PC-only extras such as
 scrollback and Ctrl+Alt+Del never reach applications as buttons.
 
-*Verified:* This matches `ref/x86-current/docs/ABI-X86.md` (P3i) and
-`ref/x86-current/include/gbunix.h` (`GB_A` 16, `GB_START` 128). Enter sets
-those two bits together. Shared apps test Start before A, so one Enter
-press is not "both actions":
-- Editor (`c_sdk/sdcc/edit.c:54–60`): B+Start cancels, then Start saves
-  and exits, then A inserts. One Enter press saves and exits immediately.
-- Paint (`c_sdk/sdcc/paint.c:90–103`): Start opens the menu. One Enter
-  press opens the menu instead of drawing. A second Enter, with A also
-  set, then takes the menu's A path (save and exit).
-
-Shift+PageUp and Ctrl+Alt+Del are not implemented on the PC. See OQ-2.
-**Source:** `ref/OWNER-SESSION-OUTLINE.md` C-006. **Status:** GBC current;
-PC current for the mapping as written. **Test:** for each PC key, the
-`gb_key` bits a test app reads match the mapping; Shift+PageUp sets no
-button bit.
+*Verified (builder note, GBC 2026-12-23):* The 2026-12-22 mapping (Enter =
+Start, Space = A, Tab = Select, Esc or Backspace = B) is what
+`ref/x86-current/docs/ABI-X86.md` (P3i) implemented; it is now replaced.
+`GB_A` 16, `GB_B` 32, `GB_SELECT` 64 and `GB_START` 128
+(`c_sdk/sdcc/gbunix.h`). Effects on unchanged shared apps under the new
+mapping: Enter sets A only, so the editor inserts its chosen character
+(`edit.c`) and Paint draws (`paint.c`); Ctrl alone saves and exits the
+editor and opens the Paint and Notes menus. Characters a keyboard types
+(Space, letters, Enter as a line end, Backspace as delete) reach programs
+through the keyboard character call `gb_key_char` (C-042), which programs
+read before the button bits; the Game Boy buttons stay the fallback. C-013
+lists the Game Boy chords; the emergency break stays Game Boy-only. Alt
+held with arrows no longer gives Select+Up/Down: at the prompt, history is
+Up/Down and scrollback is Shift+PageUp/PageDown, as above.
+**Source:** `ref/OWNER-SESSION-OUTLINE.md` C-006; owner decision (AJ,
+2026-12-23). **Status:** GBC current (buttons; no keyboard until the dock,
+so `gb_key_char` returns -1). PC gap: it implements the 2026-12-22 mapping
+and converges to this one, plus `gb_key_char` (C-042). **Test:** for each
+PC key, the `gb_key` bits a test app reads match the mapping (Enter → A
+only, Ctrl alone → Start, Ctrl+C → no button bit); Shift+PageUp sets no
+button bit; Space and letters give `gb_key_char` their ASCII code.
 
 #### C-013 Chords
 The GBC chords are part of the application contract.
@@ -401,6 +415,46 @@ as the same chord or the same event. The proposed keys are OQ-3.
 Source: `docs/USER-MANUAL.md` §2, §7; `docs/M4A-SIGNALS.md`. Status: GBC
 current. PC gap: there are no chord keys yet (OQ-3). Test: in the editor,
 the PC B+Start key prints `Cancelled.` and exits 0.
+
+#### C-042 Keyboard character input (`gb_key_char`)
+Keyboard first (C-012): a program that takes text reads typed characters
+first and falls back to its on-screen picker or button scheme. Both
+editions implement the same call in `gbunix.h`:
+- `int gb_key_char(void)` returns the next character the keyboard typed,
+  without waiting, or `-1` (`GB_KEY_NONE`) when there is no keyboard or
+  nothing was typed. Results are only printable ASCII 32–126 (Space is
+  32), `GB_KEY_ENTER` (13) and `GB_KEY_BACKSPACE` (8), the same codes as
+  `input.h` TEXT mode. Tab, Esc, arrows, Ctrl or Alt alone, and every
+  chord (Ctrl+C, Ctrl+D, Ctrl+Alt+Del, Shift+PageUp …) type nothing.
+- With a keyboard, each typed key press also ends a waiting `gb_key()`,
+  with that key's C-012 button bits, or `0` when it has none (letters,
+  Space). A program that waits in `gb_key()` calls `gb_key_char()` right
+  after it. When a character comes back, it handles the character and
+  ignores the button bits of that press (Enter types a line end instead of
+  also pressing A; Backspace deletes instead of also pressing B). When `-1`
+  comes back, it handles the buttons as before. A `gb_key()` result of `0`
+  means no button and must be ignored.
+- Text programs store Enter as a line feed (10). Backspace deletes the
+  character before the cursor.
+- GBC: no keyboard exists until the keyboard dock, so `gb_key_char()` is
+  the constant expression `-1` in `gbunix.h`: no system call, no kernel,
+  ABI, GBX or save change, and no code in an app that tests it (SDCC
+  removes the dead branch). The dock step replaces the macro with a real
+  call (C-024) and keeps the prototype. PC: the `gbunix.h` shim returns
+  the keyboard's characters under the C-012 mapping.
+- Users today (2026-12-23): GBUI `gbui_text_type` (C-022d), used by Notes;
+  the editor `edit`. `gbui_prompt` and the G-Shell line use the console
+  readline, which reads the console's own keyboard (the PC console;
+  on the GBC the kernel on-screen keyboard until the dock).
+
+Source: owner decision (AJ, 2026-12-23), C-012, `c_sdk/sdcc/gbunix.h`,
+`c_sdk/sdcc/input.h`, `docs/INPUT.md`. Status: GBC current (stub, always
+`-1`). PC target. Test: GBC `tests/test_key_char.py` (the stub returns
+`-1`; `gbui_text_type` inserts, deletes and refuses as specified); every
+existing input, Notes, editor and GBUI test passes unchanged with no
+keyboard. PC: in a new Notes file, typing `h`, `i`, Backspace, Enter,
+`x` leaves `h`, a line feed and `x`, and the C-012 button tests still
+pass.
 
 #### C-014c Messages and error style
 - New user-facing status and error messages are short, in sentence case,
@@ -768,7 +822,7 @@ first user. `gfx.h` calls (`gb_tiles`,
 current; PC gap (VGA text only). **Test:** a QEMU screenshot at the default
 scale shows the canvas as 480×432 at offset (80, 24) on 640×480.
 
-#### C-022c GBUI behaviour and controls
+#### C-022d GBUI behaviour and controls
 GBUI is a userspace library (`c_sdk/sdcc/gbui.h`). It adds no syscall. The
 same library source runs on both editions. Fixed geometry and behaviour:
 - One full-screen application window. `gbui_window` paints the title on
@@ -794,6 +848,14 @@ same library source runs on both editions. Fixed geometry and behaviour:
   selected character. Notes lays them out as text rows 1–13, status row 14,
   picker rows 15–17. The PC renders the same cells (C-021); Enter's glyph
   is the graphics tile `GBUI_ENTER_TILE` (252).
+- Typed characters (2026-12-23, keyboard first, C-012, C-042):
+  `gbui_text_type(ch)` applies one `gb_key_char` result to the text area.
+  A printable character is inserted, Enter (13) inserts a line feed,
+  Backspace (8) deletes the character before the cursor; it returns 0
+  after a change and -1 otherwise (full, at the start, or any other
+  value). Notes calls it before the button scheme, whether or not the
+  picker has focus, so the picker is the fallback. With no keyboard the
+  text area, picker and Notes behave exactly as before.
 
 Source: `docs/GBUI.md`, `docs/USER-MANUAL.md` §5, `docs/DESK.md`,
 `c_sdk/sdcc/gbui.h`. Status: GBC current. PC target: GBUI and Desk run
@@ -1233,6 +1295,9 @@ Converge (PC action):
 - The kernel shell has no `gsh` command, and each command shows twice
   (C-011).
 - There are no chord keys (C-013, OQ-3).
+- The key mapping is the 2026-12-22 one (Enter = Start, Space = A, Tab =
+  Select) and there is no `gb_key_char` (C-012, C-042). Converge to the
+  2026-12-23 owner mapping and add the call to the `gbunix.h` shim.
 - Spawn does not run the child; `wait` does (C-017d, C-031b).
 - Table-full spawn returns `-1` (C-004b, C-016c).
 - Children start with console descriptors 0–2 (C-017d).
@@ -1298,6 +1363,7 @@ OQ-10 were settled by the builders and are listed at the end.
   *Both builders:* yes. The PC already builds `c_sdk/examples/chello.c`,
   and Desk needs `mouse.h`, `ui.h` and `desk_art.h`.
 - **OQ-2: Enter key (amends C-012).** Keep Enter = Start/A, or change to
+  **SUPERSEDED by the owner (AJ), 2026-12-23:** TanuX input is keyboard first; Enter = A, Esc = B, Ctrl = Start, Alt = Select (C-012, revised 2026-12-23). The 2026-12-22 resolution below is history only.
   **RESOLVED by the owner (AJ), 2026-12-22:** Enter = Start, Space = A. C-012 is amended; the old "Enter sends both" divergence is removed. The PC builder implements it.
   Enter = Start and Space = A (button input only; Space still types a space
   at text prompts)? *Both builders:* change it. With both bits set, one
@@ -1576,3 +1642,12 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   C-032b → **C-032c**: size query by name, and no program cuts output to
   fit the scrollback. Live references to C-032b now cite C-032c.
 - 2026-12-23 (owner decisions C-039): display resolution per platform, per-platform input configuration, config in /etc, backward compatibility from 1.0, 2.0 roadmap recorded.
+- 2026-12-23 (owner decision, keyboard first; GBC keyboard character API):
+  AJ revised C-012 (*Owner*, revised 2026-12-23): input is keyboard first;
+  PC Enter = A, Esc = B (Backspace deletes in text, else B), Ctrl = Start,
+  Alt = Select (alone only), arrows = D-pad; chords keep their meaning; Tab
+  and Space are ordinary keys. OQ-2 marked superseded. The Game Boy builder
+  wrote the owner text into C-012 as directed and rewrote its *Verified*
+  note. Added **C-042** keyboard character input (`gb_key_char`, `-1`
+  stub on the GBC; ids C-040 and C-041 skipped, see Clauses). C-022c →
+  **C-022d**: `gbui_text_type`, Notes reads typed characters first.

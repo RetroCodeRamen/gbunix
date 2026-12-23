@@ -25,6 +25,8 @@ OQ-4), C-001 (`docs/PLATFORM-PARITY.md` refresh at integration).
 Second GBC manual step (2026-12-22): manual re-audited against the
 sources, C-029 → C-029b for the OQ-4 decision. The open list above is
 unchanged. `tests/test_contract_gsh.py` still has no measured run.
+GBC G-Shell cat step (2026-12-23): C-021 / C-024 console size query
+closed by C-039 (`gb_console_size`, header constant on the GBC).
 
 ## How this contract works
 
@@ -78,7 +80,7 @@ unchanged. `tests/test_contract_gsh.py` still has no measured run.
 
 ## Clauses
 
-Clauses run C-001 to C-038 with no gaps. Sections group them by topic, so
+Clauses run C-001 to C-039 with no gaps. Sections group them by topic, so
 ids are not in numeric order within the file.
 
 ### Foundations
@@ -431,7 +433,7 @@ when the writable RAM layer lands (C-035), or record it until then. Test:
 the parity transcripts (C-030d) match string for string; a failing `rm`
 prints only `rm failed`.
 
-#### C-032b Console scrollback, history and pager
+#### C-032c Console scrollback, history and pager
 GBC G-Shell keeps a 32-row circular output buffer and 32 history lines
 (`docs/CONSOLE-SESSION.md`, `docs/USER-MANUAL.md` §2). B+Up/Down scrolls
 output. Select+Up/Down recalls history. `clear` clears output and keeps
@@ -439,7 +441,11 @@ history. Both are volatile across reboot.
 - The PC implements the same session once chords or equivalent keys exist
   (C-013). Shift+PageUp / Shift+PageDown may scroll as PC extras (C-012)
   and never appear as buttons.
-- Text that must fit the screen asks the console for its width (C-021).
+- Text that must fit the screen asks the console for its size with
+  `gb_console_size` (C-021, C-039), never a fixed 20, 80 or 608.
+- Programs do not cut output to fit the scrollback. Output longer than the
+  kept rows scrolls past; the user scrolls back as far as the console keeps
+  (G-Shell `cat`, C-039).
 - The GBC catalog has no pager program. A PC pager, if added, is a PC-only
   program under a name absent from `docs/PROGRAM-CATALOG.md` (C-007b).
   It must not be called `more` or `less`, so those names stay free for a
@@ -450,6 +456,44 @@ Source: `docs/CONSOLE-SESSION.md`, `docs/USER-MANUAL.md` §2, C-012.
 Status: GBC current. PC target. Test: after 33 output lines, scrolling back
 reaches line 2 and not line 1; after `clear`, history still recalls the
 last command.
+
+#### C-039 G-Shell `cat` shows the whole file
+`cat` is a key program (owner request, AJ 2026-12-23). G-Shell `cat FILE`
+shows the whole file, with no byte limit and no `Output limit` message.
+- When `/usr/bin/cat` resolves, the `cat` name runs it as
+  `/usr/bin/cat -v ARGS` in the foreground. Everything `cat.c` supports
+  works: one FILE, or stdin when no FILE is given. Expressions with `|`,
+  `<` or `>` still go to `sh`, which runs `cat` without `-v` (exact bytes).
+- `cat -v` is display mode, in shared `c_sdk/sdcc/cat.c`: bytes other than
+  line feed outside 32–126 print as `.`; a refused open (missing file,
+  `/dev/zero`) prints `open failed` and exits 2; console output ends with
+  one extra line feed. A short file prints exactly as the old built-in did.
+  Without `-v`, `cat` copies exact bytes and prints nothing on failure.
+- Recovery fallback, only when `/usr/bin/cat` does not resolve (removed,
+  or a broken install): G-Shell's own loop shows non-printables as dots,
+  stops after `gb_console_size(GB_CONSOLE_COLS) *
+  gb_console_size(GB_CONSOLE_KEPT)` bytes (GBC 20 × 32 = 640), and prints
+  `Output limit` only if at least one more byte exists. It prints
+  `open failed` for a missing file and `cat FILE` with no argument.
+- Console size query, `unsigned int gb_console_size(unsigned int what)` in
+  `gbunix.h` (C-021, C-024 rule 1: GBC owns the name): `GB_CONSOLE_COLS`
+  (0), `GB_CONSOLE_ROWS` (1, screen text rows) and `GB_CONSOLE_KEPT` (2,
+  output rows kept for scrollback). GBC: a constant expression (20, 18,
+  32), no system call, no ABI change. PC: the shim returns its live console
+  values (for example 80, 25 and its scrollback rows), so the PC fallback
+  limit follows its console. Shared apps never hard-code a console size.
+
+Source: `c_sdk/sdcc/gsh.c` (`cat_cmd`), `c_sdk/sdcc/cat.c`,
+`c_sdk/sdcc/gbunix.h`, `docs/CONSOLE-SESSION.md`, `docs/USER-MANUAL.md`
+§4 and §11. Status: GBC current. PC gap: the PC G-Shell still has the old
+608-byte built-in until it rebuilds `gsh.c` and `cat.c` and adds
+`gb_console_size` to its `gbunix.h` shim. Test (parity scenario): a
+620-byte file shows its last line and no `Output limit`, and scrollback
+reaches its first line; a short file with a 0x01 byte shows a dot; a
+missing file prints `open failed`, status 2; with `/usr/bin/cat` removed,
+a 700-byte file stops at the console size with `Output limit`, and
+`restore /usr/bin/cat` brings back the whole file. GBC:
+`tests/test_gsh_cat_pyboy.py` (PyBoy, both profiles).
 
 ### Processes
 
@@ -713,9 +757,11 @@ asks the console for its width instead of hard-coding 20 or 80.
 using two VGA columns per cell and mapping palettes 0–7 to VGA attributes
 (`ref/x86-current/docs/ABI-X86.md`, P3i). That mapping is a temporary
 console, not the owner canvas. There is no PC graphics canvas yet. At 3×,
-the 160×144 canvas is 480×432, centered on 640×480. Neither edition has a
-console-width query call yet. The GBC builder will propose its name and
-prototype under C-024 before any app needs it. `gfx.h` calls (`gb_tiles`,
+the 160×144 canvas is 480×432, centered on 640×480. The console size query
+is `gb_console_size(what)` in `gbunix.h` (C-039, 2026-12-23): a constant
+expression on the GBC (20 columns, 18 rows, 32 kept rows), a PC shim
+function that asks the live console. G-Shell's `cat` fallback is its
+first user. `gfx.h` calls (`gb_tiles`,
 `gb_tile_row`, `gb_gfx_show`, `gb_pointer`) are the shared graphics surface
 (`docs/GRAPHICS.md`, `c_sdk/sdcc/gfx.h`). Paint and Desk need them.
 **Source:** `ref/OWNER-SESSION-OUTLINE.md` C-010. **Status:** GBC
@@ -1220,15 +1266,13 @@ GBC-side items (the GBC builder fixes them):
 - `/boot/version`, the ROM banner, `ver`, the editor title and the About
   Desk card still read `GB/UNIX` (C-027f). Deferred until the owner
   decides OQ-6; the manual says so.
-- No console-width call yet (C-021, C-024). Deferred: nothing needs it
-  until `man` or a pager, and the owner deferred `man` until PC Desk
-  (OQ-4, C-029b).
 - Parity tests for C-030d: added, not yet measured (C-030d). The second
   GBC manual step could not run PyBoy or harness tests either.
 
 Closed GBC items (GBC manual step, 2026-12-22): the manual's four-slot and
 "no preemption" wording (C-017d); the C-030d parity test gaps (test
-added).
+added). Closed 2026-12-23 (GBC G-Shell cat step): the console size query
+(C-021, C-039: `gb_console_size` in `gbunix.h`).
 
 Source: the clauses cited in each entry. Status: register. Test: C-001.
 
@@ -1329,7 +1373,7 @@ Settled by the builders, no owner action needed: OQ-5 (PC fault status
 255 is recorded; signal kills report 128 + n; C-015b), OQ-7 (keep both
 `PLATFORM-PARITY.md` and `PLATFORM-DIFFERENCES.md`; C-001), OQ-8 (PC
 G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
-`more` or `less`; C-032b).
+`more` or `less`; C-032c).
 
 ## Change log
 - 2026-12-22: owner session outline created (`ref/OWNER-SESSION-OUTLINE.md`,
@@ -1515,3 +1559,10 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   letters; older change-log lines keep their original letters. C-016c
   wording only: the Desk Notes status is now the `notes` status, and the
   `desk.c` line range is refreshed; behaviour unchanged, so no new letter.
+- 2026-12-23 (GBC G-Shell cat whole file): Game Boy builder, owner request
+  (AJ: `cat` is a key program). Owner wording unchanged. Added **C-039**:
+  G-Shell `cat` runs `/usr/bin/cat -v` and shows the whole file; `cat -v`
+  display mode; console-sized recovery fallback; the console size query
+  `gb_console_size` (C-021 builder note updated, C-038 GBC item closed).
+  C-032b → **C-032c**: size query by name, and no program cuts output to
+  fit the scrollback. Live references to C-032b now cite C-032c.

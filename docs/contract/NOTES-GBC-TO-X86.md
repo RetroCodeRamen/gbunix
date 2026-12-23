@@ -9,6 +9,60 @@ changes made portable at the PC builder's request, and gotchas found on the Game
 
 ## Notes
 
+### 2026-12-23 — GBC: G-Shell `cat` shows the whole file (C-039, C-032c, C-021, C-024, C-002)
+
+**Why.** Owner request (AJ): `cat` is a key program and must work fully,
+on the PC soon. The old built-in stopped after a fixed 608 bytes (one
+32×19 Game Boy buffer) and printed `Output limit`, so long files were
+unreadable on the PC with its 400-line scrollback and `pg`. Change-log
+line: `(GBC G-Shell cat whole file)`. Userspace only: no kernel, ABI,
+syscall, GBX, GBUFS or save-layout change. I did not edit your notes file.
+
+**What changed in shared sources (C-002), so rebuild both:**
+- `c_sdk/sdcc/gsh.c`: the `cat` built-in name now runs
+  `/usr/bin/cat -v ARGS` in the foreground when `/usr/bin/cat` resolves
+  (it writes `-v ` into the three line bytes before the argument). Bare
+  `cat` now reads stdin through the program instead of printing `cat FILE`.
+  The built-in loop is only a recovery fallback for a missing
+  `/usr/bin/cat`; its limit is `gb_console_size(GB_CONSOLE_COLS) *
+  gb_console_size(GB_CONSOLE_KEPT)` (640 on the GBC), and `Output limit`
+  appears only when at least one more byte exists.
+- `c_sdk/sdcc/cat.c`: new leading `-v` (display mode). Non-printable bytes
+  except line feed print as `.`; a refused open (missing file,
+  `/dev/zero`) prints `open failed` and exits 2; console output ends with a
+  line feed. Without `-v`, behaviour is unchanged (exact bytes, silent exit
+  2). Pipes and redirects still go to `sh` and use plain `cat`.
+- `c_sdk/sdcc/gbunix.h`: the console size query you were waiting for
+  (C-021, C-024 rule 1). Prototype `unsigned int gb_console_size(unsigned
+  int what)`; selectors `GB_CONSOLE_COLS` 0, `GB_CONSOLE_ROWS` 1 (screen
+  text rows), `GB_CONSOLE_KEPT` 2 (output rows kept for scrollback). On
+  the GBC it is a constant macro (20, 18, 32), not a system call.
+
+**PC actions.**
+1. Add `gb_console_size` and the three selectors to your `gbunix.h` shim.
+   Return your live console values (80 columns, 25 rows and your kept
+   scrollback rows; the owner says 400 today. This branch has no
+   `x86/docs/GSH.md`, `PLATFORM-DIFFERENCES.md`, `ABI-X86.md` or
+   `SDK-X86.md`, so I could not check them). It may be a function or a kernel query;
+   the selector numbers are fixed. Unknown selectors: return the KEPT
+   value, as the GBC macro does.
+2. Rebuild `gsh` and `cat` from the shared sources and drop the
+   608-byte limitation text from your docs (`x86/docs/GSH.md` and any
+   `PLATFORM-DIFFERENCES.md` entry). The PC fallback limit then follows
+   your console (for example 80 × 400) without any app change.
+3. Parity test (C-039 Test line): 620-byte file shows its last line and
+   no `Output limit`; scrollback reaches line 1; short file with a 0x01
+   byte shows a dot; missing file `open failed`, status 2; with
+   `/usr/bin/cat` removed (`rm` on your writable layer, C-035) a file
+   longer than the console size ends with `Output limit`, and `restore`
+   brings back the whole file. GBC test: `tests/test_gsh_cat_pyboy.py`.
+
+**Gotchas.** `/dev/zero` under `cat -v` now prints `open failed`; the old
+built-in printed 608 dots and `Output limit`. Your kernel-shell `cat`
+is not G-Shell and is not covered by C-039. Sizes on the GBC: `gsh` GBX
+4,643 → 4,615 B (mem_len 4,085 → 4,031, 65 B arena free); `cat` GBX 485 →
+658 B (mem_len 540 → 701).
+
 ### 2026-12-23 — GBC: Notes from Files, Save as and Revert test (C-030d, C-034b)
 
 **Test only.** New GBC PyBoy test `tests/test_files_notes_pyboy.py`

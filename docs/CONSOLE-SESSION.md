@@ -22,3 +22,9 @@ SDCC call(0), gb_console_session(unsigned int enable) at 30F3 accepts 0/1 and re
 Instruction tests cover 100 rows, wrapping, eviction, viewport, 40 commands, history bounds and draft, context isolation and child/stream exclusion. PyBoy drives actual history and scroll chords, suffix editing, clear and recovery. Physical validation is mandatory before graphics.
 
 0.6.5.8.1: GBTop foreground return and palette restoration are regression-tested. No session layout changes.
+
+## Console size and G-Shell cat (0.7.5 step, contract C-039)
+
+`gb_console_size(what)` in `gbunix.h` answers the console size (contract C-021): `GB_CONSOLE_COLS` 20, `GB_CONSOLE_ROWS` 18 and `GB_CONSOLE_KEPT` 32 (rows this ring keeps). The GBC console is fixed, so it is a constant expression, not a system call; ABI, kernel and ring layout are unchanged. The PC shim answers from its own console.
+
+The `cat` built-in no longer cuts output at 608 bytes. When `/usr/bin/cat` resolves, G-Shell writes `-v ` into the three line bytes before the argument (they held the `cat` name) and launches `/usr/bin/cat -v FILE` in the foreground, as for any program. `-v` is cat's display mode: non-printable bytes except line feed become `.`, a refused open prints `open failed` (exit 2), and console output ends with a line feed, matching the old built-in for short files. The ring keeps the last 32 rows; B+Up reaches the start of a file only while it is within them (C-032b). If `/usr/bin/cat` is missing (for example after `rm /usr/bin/cat`), a recovery fallback in G-Shell reads byte by byte up to `gb_console_size(GB_CONSOLE_COLS) * gb_console_size(GB_CONSOLE_KEPT)` bytes (640) and prints `Output limit` only when at least one more byte exists. Expressions with `|`, `<` or `>` still go to `sh` and copy exact bytes. Test: `tests/test_gsh_cat_pyboy.py` (both profiles).

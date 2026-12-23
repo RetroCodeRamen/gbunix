@@ -113,7 +113,7 @@ cd ..
 rmdir work
 ```
 
-G-Shell `cat` shows at most 608 bytes and replaces non-printable bytes (except line feeds) with dots; it then prints `Output limit`. For exact bytes, use `/usr/bin/cat FILE` or `cat` inside a pipe. `rename` renames within the same directory.
+G-Shell `cat FILE` shows the whole file, however long, and replaces non-printable bytes (except line feeds) with dots. It runs `/usr/bin/cat -v FILE`. Long output scrolls past; the console keeps the last 32 rows, so use B+Up to scroll back, or `head`/`tail` for one part of a bigger file. Plain `cat` (no FILE) shows typed lines until B+Start. For exact bytes, use `/usr/bin/cat FILE` or `cat` inside a pipe or redirect. If `/usr/bin/cat` has been removed, G-Shell falls back to a small built-in that shows only as much as the console keeps (20 × 32 = 640 bytes) and then prints `Output limit`; `restore /usr/bin/cat` brings back the full program. `rename` renames within the same directory.
 
 **Factory view.** Unchanged files are read straight from ROM and use no SRAM. `ls /rom` or `cd /rom/usr/bin` shows the original factory files; `cat /rom/boot/version` always shows the ROM build's version. `/rom` is read-only and has no live `/proc` or device contents. Every ordinary file elsewhere is editable whether its bytes come from ROM or SRAM: for example `edit /boot/version` or `echo updated > /boot/version`. `rm PATH` deletes a file, including hiding a factory file. `restore PATH` brings back the original factory file at that path. `restore` does not reset children of a directory. A renamed factory file is copied to its new name; restoring the original does not delete the copy. Renaming a directory keeps its children. `/home` and the live virtual nodes cannot be removed. Stop background jobs before such namespace changes. Ordinary byte writes and appends are not yet guaranteed atomic across power loss; the editor, Paint and File tools save atomically (section 5).
 
@@ -392,7 +392,7 @@ Notation: PATH and FILE are arguments; `[ ]` marks an optional part (do not type
 | `rm PATH` | Remove a file (hides a factory file) | `rm failed` |
 | `rename PATH NAME` | Rename within the same directory | `rename failed`; usage `rename PATH NAME` |
 | `restore PATH` | Bring back the factory file at PATH | `restore failed` |
-| `cat FILE` | Show at most 608 bytes as text, then `Output limit` if cut | `open failed`, `read failed`; usage `cat FILE` |
+| `cat [FILE]` | Show the whole FILE (or typed lines) as text, non-printable bytes as dots; runs `/usr/bin/cat -v`. Without `/usr/bin/cat`: at most 640 bytes, then `Output limit` | `open failed`; fallback only: usage `cat FILE` |
 | `echo TEXT` | Print TEXT | — |
 | `clear` | Clear output; keep history | — |
 | `status` | Print the previous command's status | — |
@@ -428,7 +428,7 @@ A failed built-in sets status 2.
 |---|---|
 | `edit FILE` | Text editor, 200 bytes (section 5; `notes` is the graphical one). Exit 0 saved or cancelled, 2 refused, 3 not saved |
 | `capture FILE` | Write typed lines to FILE, replacing it, until B+Start; prints `Saved.` |
-| `cat [FILE]` | Copy FILE (or stdin) exactly to the output. As a bare command G-Shell's built-in `cat` runs instead; use `/usr/bin/cat` or a pipe |
+| `cat [-v] [FILE]` | Copy FILE (or stdin) exactly to the output; one FILE. `-v` (display mode, what G-Shell's `cat` uses) shows non-printable bytes except line feed as dots, prints `open failed` for a missing file and ends console output with a line feed. Typed bare, `cat FILE` is display mode; use `/usr/bin/cat` or a pipe for exact bytes. `/dev/zero` is refused (exit 2) |
 | `echo TEXT` | Print TEXT (factory program; used in pipes and scripts) |
 | `ls [PATH]` | One name per line (factory program; used in pipes and scripts) |
 | `pwd` | Print the directory (factory program; used in pipes and scripts) |

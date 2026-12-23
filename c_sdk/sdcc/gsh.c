@@ -77,7 +77,23 @@ static unsigned char restore_colors=1;
    clears the policy at every group start, and only the session root may set
    it, so the mirror starts off and changes only after the kernel accepts. */
 static unsigned char autoswap;
-static char catbuf[33];
+/* C-039: the cat name runs the full program, which shows the whole file.
+   "-v " (display mode: dots, open failed, final newline) goes into the
+   three line bytes before the argument, which only held the "cat" name;
+   -1 asks execute to launch it. Without /usr/bin/cat, the recovery
+   fallback shows as many bytes as the console keeps (C-021): kc reaches 0
+   only when one more byte exists. Shares the kill statics. */
+static unsigned char catc;
+static const char catpath[]="/usr/bin/cat";
+static int cat_cmd(void){
+    if(gb_raw_resolve(catpath)>=0){*--ka=' ';*--ka='v';*--ka='-';return -1;}
+    if(!*ka)return error("cat FILE");
+    if((kp=gb_raw_open(ka))<0)return error("open failed");
+    kc=gb_console_size(GB_CONSOLE_COLS)*gb_console_size(GB_CONSOLE_KEPT)+1;
+    while(gb_raw_read(kp,&catc,1)>0 && --kc)
+        putchar(catc!=10 && (unsigned char)(catc-32)>94?'.':catc);
+    gb_raw_close(kp);putchar(10);if(!kc)puts("Output limit");return 0;
+}
 static int execute(char *cmd){
     char *arg,*end;int p,i,rc,bg=0;
     while(*cmd==' ')++cmd;
@@ -116,17 +132,9 @@ static int execute(char *cmd){
     case B_RM:return *arg&&!gb_unlink(arg)?0:error("rm failed");
     case B_RESTORE:return *arg&&!gb_restore(arg)?0:error("restore failed");
     case B_MKDIR:return *arg&&!mkdir(arg)?0:error("mkdir failed");
-    case B_CAT:{
-        int fd,n=0,j;unsigned int left=608;
-        if(!*arg)return error("cat FILE");
-        fd=gb_raw_open(arg);if(fd<0)return error("open failed");
-        while(left && (n=gb_raw_read(fd,catbuf,left<32?left:32))>0){
-            for(j=0;j<n;++j)if((catbuf[j]<32 || catbuf[j]>=127) && catbuf[j]!=10)catbuf[j]='.';
-            catbuf[n]=0;gb_puts(catbuf);
-            left-=n;
-        }
-        gb_raw_close(fd);putchar(10);if(!left)puts("Output limit");return n<0?error("read failed"):0;
-    }
+    case B_CAT:
+        ka=arg;if((rc=cat_cmd())>=0)return rc;
+        arg=ka;cmd=(char *)catpath;goto external;
     case B_JOBS:jobs();return 0;
     case B_SWAP:
         /* Re-asserting the mirror reads the kernel mode without changing it. */

@@ -363,8 +363,10 @@ class Catalog(unittest.TestCase):
         r = json.loads(path.read_text())
         self.assertTrue(r['totals']['all_match_committed'])
         self.assertTrue(r['totals']['all_match_rom_manifest'])
-        # Baselines predate notes (64 programs); the current report has 66.
-        self.assertEqual(r['totals']['gbx_executables'], mi.CURRENT_PROGRAMS if current else mi.BASELINE_PROGRAMS)
+        # Baselines before notes hold 64 programs, later ones and the current
+        # report 66.
+        want = mi.CURRENT_PROGRAMS if current else mi.BASELINE_PROGRAMS_BY_REPORT.get(path.name, mi.BASELINE_PROGRAMS)
+        self.assertEqual(r['totals']['gbx_executables'], want)
         for n, rec in r['executables'].items():
             if current:
                 self.assertEqual(hashlib.sha256((ROOT / 'apps' / n).read_bytes()).hexdigest(), rec['sha256'], n)

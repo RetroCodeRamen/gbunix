@@ -29,6 +29,15 @@ int gb_getchar(void);
 #define gb_console_reset ((int (*)(void))0x30e7u)
 /* buf must hold 38 bytes; title max 20 cells; -1 on EOF/error. */
 #define gb_console_readline ((int (*)(char *,const char *,unsigned int))0x30eau)
+/* C-021 console size query: unsigned int gb_console_size(unsigned int what).
+ * COLS = text columns, ROWS = screen text rows, KEPT = output rows the
+ * console keeps for scrollback. The GBC console is fixed (20 x 18, a
+ * 32-row G-Shell ring), so this is a constant expression with no system
+ * call; the PC shim answers from its live console. */
+#define GB_CONSOLE_COLS 0
+#define GB_CONSOLE_ROWS 1
+#define GB_CONSOLE_KEPT 2
+#define gb_console_size(what) ((what)==GB_CONSOLE_COLS?20u:(what)==GB_CONSOLE_ROWS?18u:32u)
 /* Successful session changes never return. Only PID 1 may replace.
  * A waiting root's direct foreground child may also request restart. */
 #define gb_init_switch ((int (*)(unsigned int,const char *))0x30fcu)

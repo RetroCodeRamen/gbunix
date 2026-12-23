@@ -35,7 +35,7 @@ All 66 GBX files are provided at /usr/bin through GBUFS; writable shadows take p
 | fmtdemo | Formatting example | 3,613 | 1 | Normal |
 | gbtop | Task manager and launcher | 4,571 | 1 | Group leader |
 | grep | Literal text search | 2,961 | 1 | Normal |
-| gsh | Independent G-Shell with user-first PATH | 4,643 | 1 | Group leader |
+| gsh | Independent G-Shell with user-first PATH; `cat` runs `/usr/bin/cat -v` (whole file) | 4,615 | 1 | Group leader |
 | head | First N lines | 3,593 | 1 | Normal |
 | hello | Native hello world | 41 | 1 | Normal |
 | hwtest | Integrated hardware self-test | 4,312 | 1 | Group leader |
@@ -60,7 +60,7 @@ All 66 GBX files are provided at /usr/bin through GBUFS; writable shadows take p
 | tracepool | Internal full-pool diagnostic helper | 1,956 | 1 | Compact |
 | true | Return success | 599 | 1 | Normal |
 | uniq | Adjacent-line utility | 4,388 | 1 | Normal |
-| cat | Binary stream copy | 485 | 1 | Compact |
+| cat | Binary stream copy; `-v` shows non-printable bytes as dots | 658 | 1 | Compact |
 | echo | Write arguments and newline | 117 | 1 | Compact |
 | paint | Four-tone icon editor | 2,866 | 1 | Compact |
 | pwd | Stream current directory | 375 | 1 | Compact |

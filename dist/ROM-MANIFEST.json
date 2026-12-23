@@ -3,8 +3,8 @@
   "index_offset": 32768,
   "index_bytes": 1328,
   "rom_bytes": 262144,
-  "payload_bytes": 138829,
-  "padding_bytes": 70051,
+  "payload_bytes": 138974,
+  "padding_bytes": 69906,
   "service_bank": 15,
   "service_offset": 245760,
   "service_capacity": 16384,
@@ -203,342 +203,342 @@
       "offset": 72331,
       "bank": 4,
       "bank_offset": 6795,
-      "bytes": 4643,
-      "sha256": "1b2b8619d6a4bb5c8d0d936952888d33c1f522d0e5e53fc3c6b2be6de14222ae"
+      "bytes": 4615,
+      "sha256": "f1e5284c812b7a117375c286083f04278756a580e484fb4d4d808082bf59a6e8"
     },
     {
       "name": "head",
-      "offset": 76974,
+      "offset": 76946,
       "bank": 4,
-      "bank_offset": 11438,
+      "bank_offset": 11410,
       "bytes": 3593,
       "sha256": "5f6d2b4464f595f8dfe04b33c3dbf9193e49c5edd237f824e1c789609d8bf7f2"
     },
     {
       "name": "hello",
-      "offset": 80567,
+      "offset": 80539,
       "bank": 4,
-      "bank_offset": 15031,
+      "bank_offset": 15003,
       "bytes": 41,
       "sha256": "3aeaf40ecebc189d6e3f6b8f301bf2b8e0cb6f4a6865f8489494a77574852e19"
     },
     {
       "name": "hwtest",
-      "offset": 80608,
+      "offset": 80580,
       "bank": 4,
-      "bank_offset": 15072,
+      "bank_offset": 15044,
       "bytes": 4312,
       "sha256": "6d2cec94b02893977ab6ddf63ca3e5c4176b2d949f774b9b2c51cac53c30d8a7"
     },
     {
       "name": "procdemo",
-      "offset": 84920,
+      "offset": 84892,
       "bank": 5,
-      "bank_offset": 3000,
+      "bank_offset": 2972,
       "bytes": 408,
       "sha256": "1964b96c7f1e4d93058c8ee9995c0e935b242df9acb558ddbcf6847e728884db"
     },
     {
       "name": "readline",
-      "offset": 85328,
+      "offset": 85300,
       "bank": 5,
-      "bank_offset": 3408,
+      "bank_offset": 3380,
       "bytes": 1208,
       "sha256": "fc398bc9a03be417f64c66ec199cbd0de0787735e45a0f2a27e829bf0e272bab"
     },
     {
       "name": "sdargs",
-      "offset": 86536,
+      "offset": 86508,
       "bank": 5,
-      "bank_offset": 4616,
+      "bank_offset": 4588,
       "bytes": 608,
       "sha256": "59977aa2ea213dcbc69403421bc9b3a5f7be8391be52b58659a4917e7115acb5"
     },
     {
       "name": "sdcmp",
-      "offset": 87144,
+      "offset": 87116,
       "bank": 5,
-      "bank_offset": 5224,
+      "bank_offset": 5196,
       "bytes": 2271,
       "sha256": "46f5cab452a3c611b7804de320663091cac9653a65c7f141ad1e292bab173b11"
     },
     {
       "name": "sdcp",
-      "offset": 89415,
+      "offset": 89387,
       "bank": 5,
-      "bank_offset": 7495,
+      "bank_offset": 7467,
       "bytes": 1939,
       "sha256": "03d0440156a10ae1f75e9bd235440ca388204bc5c62b818df52340a9c7ffdb55"
     },
     {
       "name": "sddata",
-      "offset": 91354,
+      "offset": 91326,
       "bank": 5,
-      "bank_offset": 9434,
+      "bank_offset": 9406,
       "bytes": 93,
       "sha256": "228ed9d55388a41970b03f3555509f640303caf5e6e873f1080666cbae76d161"
     },
     {
       "name": "sdfmt",
-      "offset": 91447,
+      "offset": 91419,
       "bank": 5,
-      "bank_offset": 9527,
+      "bank_offset": 9499,
       "bytes": 1329,
       "sha256": "ec9fbe6cd4e535b3331580bdaff188c0c04a333908a053f72222d90cbf0bc85f"
     },
     {
       "name": "sdhello",
-      "offset": 92776,
+      "offset": 92748,
       "bank": 5,
-      "bank_offset": 10856,
+      "bank_offset": 10828,
       "bytes": 99,
       "sha256": "8a95854495ed6cad74f6600b43d66b27ed793893a4224d815cfed731686e9d4b"
     },
     {
       "name": "sdstream",
-      "offset": 92875,
+      "offset": 92847,
       "bank": 5,
-      "bank_offset": 10955,
+      "bank_offset": 10927,
       "bytes": 3142,
       "sha256": "b9f551a4334e17c7787a6846137ead712e9c05f14b2adbfb33175cbbab189252"
     },
     {
       "name": "sduniq",
-      "offset": 96017,
+      "offset": 95989,
       "bank": 5,
-      "bank_offset": 14097,
+      "bank_offset": 14069,
       "bytes": 2425,
       "sha256": "e380f164bbc1fca970f9fd47e595271c096839ae98fc6df876285d7a261fd577"
     },
     {
       "name": "sdwc",
-      "offset": 98442,
+      "offset": 98414,
       "bank": 6,
-      "bank_offset": 138,
+      "bank_offset": 110,
       "bytes": 2202,
       "sha256": "feb39812292de91ca14db2723bdbbe37aef084cfd20f3ed5b05014ca3c3fb1b8"
     },
     {
       "name": "storcheck",
-      "offset": 100644,
+      "offset": 100616,
       "bank": 6,
-      "bank_offset": 2340,
+      "bank_offset": 2312,
       "bytes": 3969,
       "sha256": "5037b6512626eaff15858d3840aceccdc62b37265f1e3062e5ab5acb3d67b26e"
     },
     {
       "name": "streamdemo",
-      "offset": 104613,
+      "offset": 104585,
       "bank": 6,
-      "bank_offset": 6309,
+      "bank_offset": 6281,
       "bytes": 4020,
       "sha256": "cf7ac38e0e226aaf7181cdf77a3b3d690393f0e3c3ab8863ffcd513b5e96de3e"
     },
     {
       "name": "strings",
-      "offset": 108633,
+      "offset": 108605,
       "bank": 6,
-      "bank_offset": 10329,
+      "bank_offset": 10301,
       "bytes": 2665,
       "sha256": "c39a6dc86b3a2e9ddcb9c097e8813edfafa0e58e4ede975cb7bec39d8b534de1"
     },
     {
       "name": "sum",
-      "offset": 111298,
+      "offset": 111270,
       "bank": 6,
-      "bank_offset": 12994,
+      "bank_offset": 12966,
       "bytes": 3090,
       "sha256": "7a8f8975c5e6115166e3c78b777bccf1fd678b058913afc92e27f316d4630be6"
     },
     {
       "name": "tail",
-      "offset": 114388,
+      "offset": 114360,
       "bank": 6,
-      "bank_offset": 16084,
+      "bank_offset": 16056,
       "bytes": 4186,
       "sha256": "48b7bb47890d32fb8499ab8185a55bd80fafa401f09ba68e8322adc879ca4861"
     },
     {
       "name": "termdemo",
-      "offset": 118574,
+      "offset": 118546,
       "bank": 7,
-      "bank_offset": 3886,
+      "bank_offset": 3858,
       "bytes": 921,
       "sha256": "b1d2b38a13539e9e2dbd6ac1f3806c4f3484773aa3017b44bb0a7c98fe8ba6c9"
     },
     {
       "name": "topworker",
-      "offset": 119495,
+      "offset": 119467,
       "bank": 7,
-      "bank_offset": 4807,
+      "bank_offset": 4779,
       "bytes": 1318,
       "sha256": "05132b5848ffb5b8096c6fd0184a7c41343ea7f62e02a87e677b3a84d93021bf"
     },
     {
       "name": "tracepool",
-      "offset": 120813,
+      "offset": 120785,
       "bank": 7,
-      "bank_offset": 6125,
+      "bank_offset": 6097,
       "bytes": 1956,
       "sha256": "f82a74371043fdd88f22262e145c19e0b36fed050047276831b8772e2f52067e"
     },
     {
       "name": "true",
-      "offset": 122769,
+      "offset": 122741,
       "bank": 7,
-      "bank_offset": 8081,
+      "bank_offset": 8053,
       "bytes": 599,
       "sha256": "665d1b9ad7585fa1a0ff35f471da7b25596a196fd4d16e5e832bf838a384009a"
     },
     {
       "name": "uniq",
-      "offset": 123368,
+      "offset": 123340,
       "bank": 7,
-      "bank_offset": 8680,
+      "bank_offset": 8652,
       "bytes": 4388,
       "sha256": "960ffc3cd3ca8e6ea671c2ce073df16736eff1f1a1a01841f834c7e1910265d6"
     },
     {
       "name": "wc",
-      "offset": 127756,
+      "offset": 127728,
       "bank": 7,
-      "bank_offset": 13068,
+      "bank_offset": 13040,
       "bytes": 3392,
       "sha256": "e9f258f62e31029de48311ae4691f6bd7239e6c396f05f25514d82ebf654a656"
     },
     {
       "name": "cat",
-      "offset": 131148,
+      "offset": 131120,
       "bank": 8,
-      "bank_offset": 76,
-      "bytes": 485,
-      "sha256": "522a7028ec616d042247e3cc3c2490f3f918b38873042e72c713aff10959d6e0"
+      "bank_offset": 48,
+      "bytes": 658,
+      "sha256": "8f18f30af8f3046f6a78b3074c0f4e10eec9aa9fd5c8ae3f7ef88ff1f4b5f01b"
     },
     {
       "name": "echo",
-      "offset": 131633,
+      "offset": 131778,
       "bank": 8,
-      "bank_offset": 561,
+      "bank_offset": 706,
       "bytes": 117,
       "sha256": "198028fa10c1605d347a8086f581aa2464edaa02e25c545f133526f4ec5cfefb"
     },
     {
       "name": "ls",
-      "offset": 131750,
+      "offset": 131895,
       "bank": 8,
-      "bank_offset": 678,
+      "bank_offset": 823,
       "bytes": 216,
       "sha256": "3c35c9657cef4bace504ea159cace400c162e7a47e2b1b1783ead281bb5ac02e"
     },
     {
       "name": "pwd",
-      "offset": 131966,
+      "offset": 132111,
       "bank": 8,
-      "bank_offset": 894,
+      "bank_offset": 1039,
       "bytes": 375,
       "sha256": "1a3280c42d0f1386ff691d08d1b558feb491ae2e72cea60f6016d00ce114dd24"
     },
     {
       "name": "sh",
-      "offset": 132341,
+      "offset": 132486,
       "bank": 8,
-      "bank_offset": 1269,
+      "bank_offset": 1414,
       "bytes": 3104,
       "sha256": "0cdfbb218759f76d96e1c2531acb9528254c98b81f19b11ebf5b2ea6a6168e79"
     },
     {
       "name": "sort",
-      "offset": 135445,
+      "offset": 135590,
       "bank": 8,
-      "bank_offset": 4373,
+      "bank_offset": 4518,
       "bytes": 852,
       "sha256": "7c61a7b46ab45011685f5f60de15ab0ba68bf890cea8a1c06dd813bbbb49223e"
     },
     {
       "name": "desk",
-      "offset": 136297,
+      "offset": 136442,
       "bank": 8,
-      "bank_offset": 5225,
+      "bank_offset": 5370,
       "bytes": 4421,
       "sha256": "83686db7b5302bb21937cbc9cfb3ceeb19ffff637c5423fbcfbfad3382ec1d36"
     },
     {
       "name": "paint",
-      "offset": 140718,
+      "offset": 140863,
       "bank": 8,
-      "bank_offset": 9646,
+      "bank_offset": 9791,
       "bytes": 2866,
       "sha256": "7d8b29d91ffa1fc80fb0860eb813f2616c5f636d273890cda304efe36373229c"
     },
     {
       "name": "recovery",
-      "offset": 143584,
+      "offset": 143729,
       "bank": 8,
-      "bank_offset": 12512,
+      "bank_offset": 12657,
       "bytes": 3420,
       "sha256": "b1871d589177c5709a1a205c868a67f5860b4064705506ebfd660d802f43cea4"
     },
     {
       "name": "install",
-      "offset": 147004,
+      "offset": 147149,
       "bank": 8,
-      "bank_offset": 15932,
+      "bank_offset": 16077,
       "bytes": 2621,
       "sha256": "249ecf2435495ce58d1ab759ed4a6f8f97e3bb1e47d4f0c6189b9aff097a4eb8"
     },
     {
       "name": "files",
-      "offset": 149625,
+      "offset": 149770,
       "bank": 9,
-      "bank_offset": 2169,
+      "bank_offset": 2314,
       "bytes": 4354,
       "sha256": "2b2a142e9e40dbff2541f07359e17bad58b50b2a525586a85938c89cd7749ae1"
     },
     {
       "name": "fileview",
-      "offset": 153979,
+      "offset": 154124,
       "bank": 9,
-      "bank_offset": 6523,
+      "bank_offset": 6668,
       "bytes": 2674,
       "sha256": "0b40ebae9f496e572ecf8d1ace4c488893864172ed0b5a650f1af5787650ec7b"
     },
     {
       "name": "fileops",
-      "offset": 156653,
+      "offset": 156798,
       "bank": 9,
-      "bank_offset": 9197,
+      "bank_offset": 9342,
       "bytes": 4228,
       "sha256": "e18829557dd2917f5c12d606319b36b207cefaa382d197f5400b2a4a7e47a125"
     },
     {
       "name": "filecopy",
-      "offset": 160881,
+      "offset": 161026,
       "bank": 9,
-      "bank_offset": 13425,
+      "bank_offset": 13570,
       "bytes": 3014,
       "sha256": "2e3413367798e61df670ac49d9bc730254193bd1dcf5cf872567e30bd3447031"
     },
     {
       "name": "guidemo",
-      "offset": 163895,
+      "offset": 164040,
       "bank": 10,
-      "bank_offset": 55,
+      "bank_offset": 200,
       "bytes": 2376,
       "sha256": "605f571f86da3afb418c7d7807e086835634ec14ab601e6309249474562433f4"
     },
     {
       "name": "notes",
-      "offset": 166271,
+      "offset": 166416,
       "bank": 10,
-      "bank_offset": 2431,
+      "bank_offset": 2576,
       "bytes": 4648,
       "sha256": "2339b866f04a190c3dbb3d1edb3efcf0f3f49445fb155618e4966d2b684dd2ae"
     },
     {
       "name": "notesmenu",
-      "offset": 170919,
+      "offset": 171064,
       "bank": 10,
-      "bank_offset": 7079,
+      "bank_offset": 7224,
       "bytes": 2006,
       "sha256": "3b1401ba7660b578a93eca25524730ebe07f36944b546fcbec282f8040e272fe"
     }

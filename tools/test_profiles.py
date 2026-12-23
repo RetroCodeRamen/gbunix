@@ -57,10 +57,10 @@ FULL = [
     'test_043', 'test_abi_gate', 'test_abi_gate_native', 'test_abi_gate_pyboy', 'test_background',
     'test_banked', 'test_bankhooks', 'test_blocking', 'test_blockredo', 'test_blockredo_pyboy', 'test_c',
     'test_cbank', 'test_chains', 'test_compact', 'test_console_readline', 'test_console_service',
-    'test_console_session', 'test_console_session_pyboy', 'test_coverredo', 'test_coverredo_pyboy',
-    'test_covers', 'test_dense', 'test_desk_edit_pyboy', 'test_desk_notes_pyboy', 'test_durability', 'test_editor', 'test_editor_pyboy',
+    'test_console_session', 'test_console_session_pyboy', 'test_contract_gsh', 'test_coverredo', 'test_coverredo_pyboy',
+    'test_covers', 'test_dense', 'test_desk_controls_pyboy', 'test_desk_edit_pyboy', 'test_desk_notes_pyboy', 'test_desk_paint_pyboy', 'test_durability', 'test_editor', 'test_editor_pyboy',
     'test_eight_resident_pyboy', 'test_extent_heap', 'test_extents', 'test_factory_recovery',
-    'test_five_resident', 'test_format', 'test_four', 'test_gbtop_pyboy', 'test_gbui_copy_fail_pyboy',
+    'test_files_newpic_pyboy', 'test_files_paint_pyboy', 'test_files_save_pyboy', 'test_five_resident', 'test_format', 'test_four', 'test_gbtop_pyboy', 'test_gbui_copy_fail_pyboy',
     'test_gbui_pyboy', 'test_graphics', 'test_graphics_pyboy', 'test_gsh', 'test_gsh_pyboy',
     'test_gsh_signals_pyboy', 'test_gsh_swap_pyboy', 'test_gui_pyboy', 'test_handoff', 'test_history', 'test_hwtest', 'test_init',
     'test_init_pyboy', 'test_inline_atomic', 'test_inline_publish', 'test_input_events',
@@ -90,7 +90,10 @@ PROFILES = {
             'test_segmented_format', 'test_overlay_foundation', 'test_memory_inventory', 'test_preemption'],
     'signals': ['test_signals', 'test_signals_native', 'test_abi_gate', 'test_abi_gate_native', 'test_m2e_scheduler',
                 'test_m2e_interrupt_pyboy', 'test_gsh_signals_pyboy'],
-    'supervision': ['test_gsh', 'test_gsh_pyboy', 'test_gsh_signals_pyboy', 'test_gbtop_pyboy', 'test_gsh_swap_pyboy',
+    # Contract parity rows (docs/contract/CONTRACT.md C-030d) on the GBC.
+    'contract': ['test_contract_gsh', 'test_gsh', 'test_gsh_pyboy', 'test_gsh_signals_pyboy', 'test_editor',
+                 'test_console_readline'],
+    'supervision': ['test_gsh', 'test_gsh_pyboy', 'test_contract_gsh','test_gsh_signals_pyboy', 'test_gbtop_pyboy', 'test_gsh_swap_pyboy',
                     'test_supervision', 'test_swap_pyboy', 'test_signals', 'test_signals_native'],
     'scheduler': ['test_scheduler', 'test_scheduler_pyboy', 'test_preemption', 'test_preemption_pyboy',
                   'test_m2e_scheduler', 'test_pinned_contexts', 'test_blocking', 'test_lifecycle', 'test_stack'],
@@ -100,7 +103,9 @@ PROFILES = {
                 'test_overlay_foundation', 'test_covers', 'test_storage_v9', 'test_sram32', 'test_sram_capacity'],
     'gbui': ['test_gbui_pyboy', 'test_gbui_copy_fail_pyboy', 'test_gui_pyboy', 'test_graphics',
              'test_graphics_pyboy', 'test_input_events', 'test_input_events_pyboy', 'test_editor_pyboy',
-             'test_desk_edit_pyboy', 'test_desk_notes_pyboy'],
+             'test_desk_edit_pyboy', 'test_desk_notes_pyboy', 'test_files_save_pyboy',
+             'test_desk_controls_pyboy', 'test_desk_paint_pyboy', 'test_files_paint_pyboy',
+             'test_files_newpic_pyboy'],
     'install': ['test_overlay_foundation', 'test_overlay_pyboy', 'test_overlay_lifecycle', 'test_memory_inventory',
                 'test_factory_recovery'],
     'sdk': ['test_sdcc_bridge', 'test_sdcc_runtime', 'test_sdcc_real', 'test_sdcc_hlcheck', 'test_relocation',
@@ -108,7 +113,7 @@ PROFILES = {
 }
 PROFILES['integration'] = list(dict.fromkeys(
     PROFILES['abi'] + PROFILES['signals'] + PROFILES['scheduler'] + PROFILES['swap'] +
-    ['test_gsh', 'test_gsh_pyboy', 'test_gsh_signals_pyboy', 'test_supervision', 'test_gbtop_pyboy', 'test_init_pyboy',
+    ['test_gsh', 'test_gsh_pyboy', 'test_contract_gsh', 'test_gsh_signals_pyboy', 'test_supervision', 'test_gbtop_pyboy', 'test_init_pyboy',
      'test_recovery_native_pyboy', 'test_splash', 'test_splash_pyboy', 'test_stack_pyboy', 'test_qualification']))
 PROFILES['full'] = FULL
 

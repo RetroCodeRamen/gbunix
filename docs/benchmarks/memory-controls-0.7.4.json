@@ -1,0 +1,5994 @@
+{
+ "schema": "gbunix-memory-m0/1",
+ "baseline": "v0.7.4 V11 M4b + desktop round trips 1-2 + Files save feedback + controls audit, ABI 6 (GBX 5/6 / GBUFS 10), apps/ and dist/ROM-MANIFEST.json",
+ "toolchain": {
+  "sdcc": "SDCC : z80/sm83/mos6502/mos65c02 TD- 4.6.2 #16705 (Linux)",
+  "python": "3.12.3"
+ },
+ "totals": {
+  "gbx_executables": 64,
+  "hooks": 1,
+  "all_match_committed": true,
+  "all_match_rom_manifest": true,
+  "rom_manifest_entries": 64,
+  "disk_bytes_gbx": 131909,
+  "current_reservation_bytes_if_each_launched_once": 124576,
+  "loaded_high_water_bytes_sum_single_bank": 121757,
+  "by_family": {
+   "asm-app_sdk": 6,
+   "asm-banked": 1,
+   "cc-banked": 1,
+   "cc-subset": 18,
+   "hook": 1,
+   "sdcc": 22,
+   "sdcc-argv": 8,
+   "sdcc-leader": 8
+  },
+  "unknown_fields": [
+   "allocdemo:code_data_split",
+   "allocdemo:heap",
+   "args:code_data_split",
+   "args:heap",
+   "bankdemo:code_data_split",
+   "bankdemo:heap",
+   "bigdemo:code_data_split",
+   "bigdemo:heap",
+   "cfile:heap",
+   "fardemo:code_data_split",
+   "fardemo:heap",
+   "filedemo:code_data_split",
+   "filedemo:heap",
+   "hello:code_data_split",
+   "hello:heap"
+  ]
+ },
+ "executables": {
+  "allocdemo": {
+   "family": "asm-app_sdk",
+   "category": "alloc-code-ipc",
+   "gbx_file_bytes": 52,
+   "header": {
+    "payload_bytes": 32,
+    "extra_banks": 0,
+    "flag": 0,
+    "mem_len": 32,
+    "relocatable": true,
+    "relocation_count": 2,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "native (bump heap to bank end)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 32,
+   "sha256": "20ebfaa31247a2908d4a87d711d028c9d5bc70cd9048a143dd1e4ffbdb1ee166",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "code_bytes": null,
+    "initialized_data_bytes": null,
+    "linked_high_water_bytes": 32,
+    "loaded_high_water_bytes": 32,
+    "disk_payload_bytes": 32,
+    "zero_tail_not_on_disk_bytes": 0,
+    "arena_tail_free_bytes": 4064,
+    "unknown": "hand-assembled App stream has no code/data distinction: app_sdk.examples"
+   },
+   "segments": [
+    {
+     "image_bytes": 32,
+     "relocations": 2
+    }
+   ],
+   "relocations": {
+    "emitter_symbolic_fixups": 2,
+    "linker_relocatable_total": 2,
+    "method": "app_sdk.App symbolic fixup list"
+   },
+   "heap": {
+    "available": true,
+    "demand_bytes": null,
+    "reason": "hand-assembled; sys_alloc use is not tracked by the emitter"
+   }
+  },
+  "args": {
+   "family": "asm-app_sdk",
+   "category": "small-startup",
+   "gbx_file_bytes": 21,
+   "header": {
+    "payload_bytes": 5,
+    "extra_banks": 0,
+    "flag": 0,
+    "mem_len": 5,
+    "relocatable": true,
+    "relocation_count": 0,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "native (bump heap to bank end)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 16,
+   "sha256": "faf6ceda1185cb6673acfaa492ffa4e669af1aae329ff9e5261031f3c00e5b64",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "code_bytes": null,
+    "initialized_data_bytes": null,
+    "linked_high_water_bytes": 5,
+    "loaded_high_water_bytes": 5,
+    "disk_payload_bytes": 5,
+    "zero_tail_not_on_disk_bytes": 0,
+    "arena_tail_free_bytes": 4091,
+    "unknown": "hand-assembled App stream has no code/data distinction: app_sdk.examples"
+   },
+   "segments": [
+    {
+     "image_bytes": 5,
+     "relocations": 0
+    }
+   ],
+   "relocations": {
+    "emitter_symbolic_fixups": 0,
+    "linker_relocatable_total": 0,
+    "method": "app_sdk.App symbolic fixup list"
+   },
+   "heap": {
+    "available": true,
+    "demand_bytes": null,
+    "reason": "hand-assembled; sys_alloc use is not tracked by the emitter"
+   }
+  },
+  "bankdemo": {
+   "family": "asm-app_sdk",
+   "category": "alloc-code-ipc",
+   "gbx_file_bytes": 121,
+   "header": {
+    "payload_bytes": 81,
+    "extra_banks": 0,
+    "flag": 0,
+    "mem_len": 90,
+    "relocatable": true,
+    "relocation_count": 12,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "native (bump heap to bank end)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 96,
+   "sha256": "0fef59806210e8b1b512de577679c8f44ede4cc87c495a6120f52a63476f5e5c",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "code_bytes": null,
+    "initialized_data_bytes": null,
+    "linked_high_water_bytes": 90,
+    "loaded_high_water_bytes": 90,
+    "disk_payload_bytes": 81,
+    "zero_tail_not_on_disk_bytes": 9,
+    "arena_tail_free_bytes": 4006,
+    "unknown": "hand-assembled App stream has no code/data distinction: app_sdk.examples"
+   },
+   "segments": [
+    {
+     "image_bytes": 90,
+     "relocations": 12
+    }
+   ],
+   "relocations": {
+    "emitter_symbolic_fixups": 12,
+    "linker_relocatable_total": 12,
+    "method": "app_sdk.App symbolic fixup list"
+   },
+   "heap": {
+    "available": true,
+    "demand_bytes": null,
+    "reason": "hand-assembled; sys_alloc use is not tracked by the emitter"
+   }
+  },
+  "basename": {
+   "family": "cc-subset",
+   "category": "text-file-stream",
+   "gbx_file_bytes": 1674,
+   "header": {
+    "payload_bytes": 1466,
+    "extra_banks": 0,
+    "flag": 0,
+    "mem_len": 1469,
+    "relocatable": true,
+    "relocation_count": 96,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "native (bump heap to bank end)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 1472,
+   "sha256": "89550f0d8bc47279ed459b58c820c9899f117a81f573b7989af18419b184a645",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "code_bytes": 1330,
+    "initialized_data_bytes": 29,
+    "zero_data_on_disk_bytes": 110,
+    "linked_high_water_bytes": 1469,
+    "loaded_high_water_bytes": 1469,
+    "disk_payload_bytes": 1466,
+    "zero_tail_not_on_disk_bytes": 3,
+    "arena_tail_free_bytes": 2627
+   },
+   "segments": [
+    {
+     "code_bytes": 1330,
+     "initialized_data_bytes": 29,
+     "zero_data_on_disk_bytes": 110,
+     "image_bytes": 1469,
+     "relocations": 96,
+     "kalloc_sites": 0,
+     "far_call_sites": 0
+    }
+   ],
+   "relocations": {
+    "emitter_symbolic_fixups": 96,
+    "linker_relocatable_total": 96,
+    "method": "host C-subset fixup table after branch relaxation"
+   },
+   "heap": {
+    "available": true,
+    "kalloc_sites": 0,
+    "demand_bytes": 0,
+    "reason": "no reachable kalloc call emitted"
+   }
+  },
+  "bigdemo": {
+   "family": "asm-app_sdk",
+   "category": "alloc-code-ipc",
+   "gbx_file_bytes": 644,
+   "header": {
+    "payload_bytes": 626,
+    "extra_banks": 0,
+    "flag": 0,
+    "mem_len": 627,
+    "relocatable": true,
+    "relocation_count": 1,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "native (bump heap to bank end)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 640,
+   "sha256": "928c36693fb129f18bd364429e18c7704dfcbcd1a31a60e14d41766f8243f948",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "code_bytes": null,
+    "initialized_data_bytes": null,
+    "linked_high_water_bytes": 627,
+    "loaded_high_water_bytes": 627,
+    "disk_payload_bytes": 626,
+    "zero_tail_not_on_disk_bytes": 1,
+    "arena_tail_free_bytes": 3469,
+    "unknown": "hand-assembled App stream has no code/data distinction: app_sdk.examples"
+   },
+   "segments": [
+    {
+     "image_bytes": 627,
+     "relocations": 1
+    }
+   ],
+   "relocations": {
+    "emitter_symbolic_fixups": 1,
+    "linker_relocatable_total": 1,
+    "method": "app_sdk.App symbolic fixup list"
+   },
+   "heap": {
+    "available": true,
+    "demand_bytes": null,
+    "reason": "hand-assembled; sys_alloc use is not tracked by the emitter"
+   }
+  },
+  "capture": {
+   "family": "cc-subset",
+   "category": "text-file-stream",
+   "gbx_file_bytes": 2921,
+   "header": {
+    "payload_bytes": 2591,
+    "extra_banks": 0,
+    "flag": 0,
+    "mem_len": 2604,
+    "relocatable": true,
+    "relocation_count": 157,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "native (bump heap to bank end)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 2608,
+   "sha256": "7db1fba16bf25df7491dfcfc4ca6116c81a74a769e2142c879e9e5a4efda023b",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "code_bytes": 2387,
+    "initialized_data_bytes": 47,
+    "zero_data_on_disk_bytes": 170,
+    "linked_high_water_bytes": 2604,
+    "loaded_high_water_bytes": 2604,
+    "disk_payload_bytes": 2591,
+    "zero_tail_not_on_disk_bytes": 13,
+    "arena_tail_free_bytes": 1492
+   },
+   "segments": [
+    {
+     "code_bytes": 2387,
+     "initialized_data_bytes": 47,
+     "zero_data_on_disk_bytes": 170,
+     "image_bytes": 2604,
+     "relocations": 157,
+     "kalloc_sites": 0,
+     "far_call_sites": 0
+    }
+   ],
+   "relocations": {
+    "emitter_symbolic_fixups": 157,
+    "linker_relocatable_total": 157,
+    "method": "host C-subset fixup table after branch relaxation"
+   },
+   "heap": {
+    "available": true,
+    "kalloc_sites": 0,
+    "demand_bytes": 0,
+    "reason": "no reachable kalloc call emitted"
+   }
+  },
+  "cat": {
+   "family": "sdcc",
+   "category": "text-file-stream",
+   "gbx_file_bytes": 485,
+   "header": {
+    "payload_bytes": 437,
+    "extra_banks": 0,
+    "flag": 1,
+    "mem_len": 540,
+    "relocatable": true,
+    "relocation_count": 15,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "compact SDCC (no heap)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 544,
+   "sha256": "522a7028ec616d042247e3cc3c2490f3f918b38873042e72c713aff10959d6e0",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 438,
+    "initialized_data_bytes": 0,
+    "initializer_shadow_bytes": 0,
+    "uninitialized_data_bytes": 102,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 540,
+    "loaded_high_water_bytes": 540,
+    "disk_payload_bytes": 437,
+    "zero_tail_not_on_disk_bytes": 103,
+    "arena_tail_free_bytes": 3556
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     438
+    ],
+    "_DATA": [
+     "0xd1b6",
+     102
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "cat"
+   ],
+   "relocations": {
+    "word": 13,
+    "low_byte": 1,
+    "high_byte": 1,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 15,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 8
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "cbank": {
+   "family": "cc-banked",
+   "category": "alloc-code-ipc",
+   "gbx_file_bytes": 2527,
+   "header": {
+    "payload_bytes": 2207,
+    "extra_banks": 2,
+    "flag": 0,
+    "mem_len": 825,
+    "relocatable": true,
+    "segment_memory_bytes": [
+     825,
+     199,
+     1192
+    ],
+    "relocation_count": 129,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "native (bump heap to bank end)"
+   },
+   "current_banks": 3,
+   "current_runtime_reservation_bytes": 2240,
+   "sha256": "3f16e55917ff05473baa1f8191278cbe4fac847a7eccc507f8c665ef19bc8ed1",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "code_bytes": 2007,
+    "initialized_data_bytes": 78,
+    "zero_data_on_disk_bytes": 131,
+    "linked_high_water_bytes": 825,
+    "loaded_high_water_bytes": 825,
+    "disk_payload_bytes": 2207,
+    "zero_tail_not_on_disk_bytes": 0,
+    "arena_tail_free_bytes": 3271
+   },
+   "segments": [
+    {
+     "code_bytes": 706,
+     "initialized_data_bytes": 23,
+     "zero_data_on_disk_bytes": 96,
+     "image_bytes": 825,
+     "relocations": 49,
+     "kalloc_sites": 0,
+     "far_call_sites": 1
+    },
+    {
+     "code_bytes": 166,
+     "initialized_data_bytes": 27,
+     "zero_data_on_disk_bytes": 6,
+     "image_bytes": 199,
+     "relocations": 12,
+     "kalloc_sites": 0,
+     "far_call_sites": 1
+    },
+    {
+     "code_bytes": 1135,
+     "initialized_data_bytes": 28,
+     "zero_data_on_disk_bytes": 29,
+     "image_bytes": 1192,
+     "relocations": 68,
+     "kalloc_sites": 0,
+     "far_call_sites": 0
+    }
+   ],
+   "relocations": {
+    "emitter_symbolic_fixups": 129,
+    "linker_relocatable_total": 129,
+    "method": "host C-subset fixup table after branch relaxation"
+   },
+   "heap": {
+    "available": false,
+    "kalloc_sites": 0,
+    "demand_bytes": 0,
+    "reason": "no reachable kalloc call emitted"
+   }
+  },
+  "cblock": {
+   "family": "cc-subset",
+   "category": "io-runtime",
+   "gbx_file_bytes": 2921,
+   "header": {
+    "payload_bytes": 2667,
+    "extra_banks": 0,
+    "flag": 0,
+    "mem_len": 2680,
+    "relocatable": true,
+    "relocation_count": 119,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "native (bump heap to bank end)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 2688,
+   "sha256": "bd1e8a21d75ad1ae860612743810211a2ad602b25c5a48064410255fe4db7e9b",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "code_bytes": 2012,
+    "initialized_data_bytes": 26,
+    "zero_data_on_disk_bytes": 642,
+    "linked_high_water_bytes": 2680,
+    "loaded_high_water_bytes": 2680,
+    "disk_payload_bytes": 2667,
+    "zero_tail_not_on_disk_bytes": 13,
+    "arena_tail_free_bytes": 1416
+   },
+   "segments": [
+    {
+     "code_bytes": 2012,
+     "initialized_data_bytes": 26,
+     "zero_data_on_disk_bytes": 642,
+     "image_bytes": 2680,
+     "relocations": 119,
+     "kalloc_sites": 0,
+     "far_call_sites": 0
+    }
+   ],
+   "relocations": {
+    "emitter_symbolic_fixups": 119,
+    "linker_relocatable_total": 119,
+    "method": "host C-subset fixup table after branch relaxation"
+   },
+   "heap": {
+    "available": true,
+    "kalloc_sites": 0,
+    "demand_bytes": 0,
+    "reason": "no reachable kalloc call emitted"
+   }
+  },
+  "cfile": {
+   "family": "cc-subset",
+   "category": "io-runtime",
+   "gbx_file_bytes": 2662,
+   "header": {
+    "payload_bytes": 2386,
+    "extra_banks": 0,
+    "flag": 0,
+    "mem_len": 2399,
+    "relocatable": true,
+    "relocation_count": 130,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "native (bump heap to bank end)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 2400,
+   "sha256": "c3848d9dfb9b8ab39b5f5c338c217c0ff5b25378855e41764b4615cad78af2ae",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "code_bytes": 2321,
+    "initialized_data_bytes": 32,
+    "zero_data_on_disk_bytes": 46,
+    "linked_high_water_bytes": 2399,
+    "loaded_high_water_bytes": 2399,
+    "disk_payload_bytes": 2386,
+    "zero_tail_not_on_disk_bytes": 13,
+    "arena_tail_free_bytes": 1697
+   },
+   "segments": [
+    {
+     "code_bytes": 2321,
+     "initialized_data_bytes": 32,
+     "zero_data_on_disk_bytes": 46,
+     "image_bytes": 2399,
+     "relocations": 130,
+     "kalloc_sites": 1,
+     "far_call_sites": 0
+    }
+   ],
+   "relocations": {
+    "emitter_symbolic_fixups": 130,
+    "linker_relocatable_total": 130,
+    "method": "host C-subset fixup table after branch relaxation"
+   },
+   "heap": {
+    "available": true,
+    "kalloc_sites": 1,
+    "demand_bytes": null,
+    "reason": "bump heap from image end to DFFF; demand is data dependent and unmeasured"
+   }
+  },
+  "chello": {
+   "family": "cc-subset",
+   "category": "small-startup",
+   "gbx_file_bytes": 785,
+   "header": {
+    "payload_bytes": 677,
+    "extra_banks": 0,
+    "flag": 0,
+    "mem_len": 678,
+    "relocatable": true,
+    "relocation_count": 46,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "native (bump heap to bank end)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 688,
+   "sha256": "ca5abc38c57646de4178178c710caf917b4fe6e08fccdaf7a15260d351bc72a8",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "code_bytes": 561,
+    "initialized_data_bytes": 21,
+    "zero_data_on_disk_bytes": 96,
+    "linked_high_water_bytes": 678,
+    "loaded_high_water_bytes": 678,
+    "disk_payload_bytes": 677,
+    "zero_tail_not_on_disk_bytes": 1,
+    "arena_tail_free_bytes": 3418
+   },
+   "segments": [
+    {
+     "code_bytes": 561,
+     "initialized_data_bytes": 21,
+     "zero_data_on_disk_bytes": 96,
+     "image_bytes": 678,
+     "relocations": 46,
+     "kalloc_sites": 0,
+     "far_call_sites": 0
+    }
+   ],
+   "relocations": {
+    "emitter_symbolic_fixups": 46,
+    "linker_relocatable_total": 46,
+    "method": "host C-subset fixup table after branch relaxation"
+   },
+   "heap": {
+    "available": true,
+    "kalloc_sites": 0,
+    "demand_bytes": 0,
+    "reason": "no reachable kalloc call emitted"
+   }
+  },
+  "cmp": {
+   "family": "cc-subset",
+   "category": "text-file-stream",
+   "gbx_file_bytes": 3705,
+   "header": {
+    "payload_bytes": 3265,
+    "extra_banks": 0,
+    "flag": 0,
+    "mem_len": 3278,
+    "relocatable": true,
+    "relocation_count": 212,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "native (bump heap to bank end)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 3280,
+   "sha256": "fe52e8d7d5b55c696401cff95734ebf7dc7373396e69c165fcf1ece9cb207ffd",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "code_bytes": 2766,
+    "initialized_data_bytes": 120,
+    "zero_data_on_disk_bytes": 392,
+    "linked_high_water_bytes": 3278,
+    "loaded_high_water_bytes": 3278,
+    "disk_payload_bytes": 3265,
+    "zero_tail_not_on_disk_bytes": 13,
+    "arena_tail_free_bytes": 818
+   },
+   "segments": [
+    {
+     "code_bytes": 2766,
+     "initialized_data_bytes": 120,
+     "zero_data_on_disk_bytes": 392,
+     "image_bytes": 3278,
+     "relocations": 212,
+     "kalloc_sites": 0,
+     "far_call_sites": 0
+    }
+   ],
+   "relocations": {
+    "emitter_symbolic_fixups": 212,
+    "linker_relocatable_total": 212,
+    "method": "host C-subset fixup table after branch relaxation"
+   },
+   "heap": {
+    "available": true,
+    "kalloc_sites": 0,
+    "demand_bytes": 0,
+    "reason": "no reachable kalloc call emitted"
+   }
+  },
+  "desk": {
+   "family": "sdcc-leader",
+   "category": "desktop-editing",
+   "gbx_file_bytes": 4389,
+   "header": {
+    "payload_bytes": 3947,
+    "extra_banks": 0,
+    "flag": 3,
+    "mem_len": 4011,
+    "relocatable": true,
+    "relocation_count": 205,
+    "spawnable_child": false,
+    "spawnable_foreground": true,
+    "flag_name": "group leader"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 4016,
+   "sha256": "40286a5c218bb509b157b64c73026e778b6e0b0efd2788802cf3a9383219bedf",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 3948,
+    "initialized_data_bytes": 0,
+    "initializer_shadow_bytes": 0,
+    "uninitialized_data_bytes": 63,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 4011,
+    "loaded_high_water_bytes": 4011,
+    "disk_payload_bytes": 3947,
+    "zero_tail_not_on_disk_bytes": 64,
+    "arena_tail_free_bytes": 85
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     3948
+    ],
+    "_DATA": [
+     "0xdf6c",
+     63
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "desk"
+   ],
+   "relocations": {
+    "word": 189,
+    "low_byte": 8,
+    "high_byte": 8,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 205,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 19
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "diagdisk": {
+   "family": "sdcc",
+   "category": "diagnostics-install",
+   "gbx_file_bytes": 1863,
+   "header": {
+    "payload_bytes": 1741,
+    "extra_banks": 0,
+    "flag": 1,
+    "mem_len": 1994,
+    "relocatable": true,
+    "relocation_count": 50,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "compact SDCC (no heap)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 2000,
+   "sha256": "78f37dda298bdbc5a08b1c845917d495ec9044df9489f4dc0b14ec64719819c8",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 1742,
+    "initialized_data_bytes": 0,
+    "initializer_shadow_bytes": 0,
+    "uninitialized_data_bytes": 252,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 1994,
+    "loaded_high_water_bytes": 1994,
+    "disk_payload_bytes": 1741,
+    "zero_tail_not_on_disk_bytes": 253,
+    "arena_tail_free_bytes": 2102
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     1742
+    ],
+    "_DATA": [
+     "0xd6ce",
+     252
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "diagdisk"
+   ],
+   "relocations": {
+    "word": 44,
+    "low_byte": 3,
+    "high_byte": 3,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 50,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 30
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "diagfs": {
+   "family": "sdcc",
+   "category": "diagnostics-install",
+   "gbx_file_bytes": 374,
+   "header": {
+    "payload_bytes": 338,
+    "extra_banks": 0,
+    "flag": 1,
+    "mem_len": 387,
+    "relocatable": true,
+    "relocation_count": 9,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "compact SDCC (no heap)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 400,
+   "sha256": "223d0ba80fd340dc2a18e7c6354e5e2cb2b8d50d54edbeaecd83ca8bfc2c23a5",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 339,
+    "initialized_data_bytes": 0,
+    "initializer_shadow_bytes": 0,
+    "uninitialized_data_bytes": 48,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 387,
+    "loaded_high_water_bytes": 387,
+    "disk_payload_bytes": 338,
+    "zero_tail_not_on_disk_bytes": 49,
+    "arena_tail_free_bytes": 3709
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     339
+    ],
+    "_DATA": [
+     "0xd153",
+     48
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "diagfs"
+   ],
+   "relocations": {
+    "word": 7,
+    "low_byte": 1,
+    "high_byte": 1,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 9,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 9
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "diagpeer": {
+   "family": "sdcc",
+   "category": "diagnostics-install",
+   "gbx_file_bytes": 118,
+   "header": {
+    "payload_bytes": 100,
+    "extra_banks": 0,
+    "flag": 1,
+    "mem_len": 100,
+    "relocatable": true,
+    "relocation_count": 1,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "compact SDCC (no heap)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 112,
+   "sha256": "5998a2f59b115713c728d15965873a0ecaaea66362b9716d30e0ef4a354d7226",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 100,
+    "initialized_data_bytes": 0,
+    "initializer_shadow_bytes": 0,
+    "uninitialized_data_bytes": 0,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 100,
+    "loaded_high_water_bytes": 100,
+    "disk_payload_bytes": 100,
+    "zero_tail_not_on_disk_bytes": 0,
+    "arena_tail_free_bytes": 3996
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     100
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "diagpeer"
+   ],
+   "relocations": {
+    "word": 1,
+    "low_byte": 0,
+    "high_byte": 0,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 1,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 5
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "diagsram": {
+   "family": "sdcc",
+   "category": "diagnostics-install",
+   "gbx_file_bytes": 452,
+   "header": {
+    "payload_bytes": 402,
+    "extra_banks": 0,
+    "flag": 1,
+    "mem_len": 434,
+    "relocatable": true,
+    "relocation_count": 13,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "compact SDCC (no heap)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 448,
+   "sha256": "6b7b08dad1bfc74360f6cf4ebd9ffe93d86573aefd68fe7792a208574ed5d017",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 402,
+    "initialized_data_bytes": 0,
+    "initializer_shadow_bytes": 0,
+    "uninitialized_data_bytes": 32,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 434,
+    "loaded_high_water_bytes": 434,
+    "disk_payload_bytes": 402,
+    "zero_tail_not_on_disk_bytes": 32,
+    "arena_tail_free_bytes": 3662
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     402
+    ],
+    "_DATA": [
+     "0xd192",
+     32
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "diagsram"
+   ],
+   "relocations": {
+    "word": 5,
+    "low_byte": 4,
+    "high_byte": 4,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 13,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "sram": 10,
+    "syscall_gate": 1
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "dirname": {
+   "family": "cc-subset",
+   "category": "text-file-stream",
+   "gbx_file_bytes": 1303,
+   "header": {
+    "payload_bytes": 1147,
+    "extra_banks": 0,
+    "flag": 0,
+    "mem_len": 1150,
+    "relocatable": true,
+    "relocation_count": 70,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "native (bump heap to bank end)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 1152,
+   "sha256": "14c564ee71bd991d17cecc30a0d9e3c96a3da10b5affb9968fffe6874938f87e",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "code_bytes": 1025,
+    "initialized_data_bytes": 23,
+    "zero_data_on_disk_bytes": 102,
+    "linked_high_water_bytes": 1150,
+    "loaded_high_water_bytes": 1150,
+    "disk_payload_bytes": 1147,
+    "zero_tail_not_on_disk_bytes": 3,
+    "arena_tail_free_bytes": 2946
+   },
+   "segments": [
+    {
+     "code_bytes": 1025,
+     "initialized_data_bytes": 23,
+     "zero_data_on_disk_bytes": 102,
+     "image_bytes": 1150,
+     "relocations": 70,
+     "kalloc_sites": 0,
+     "far_call_sites": 0
+    }
+   ],
+   "relocations": {
+    "emitter_symbolic_fixups": 70,
+    "linker_relocatable_total": 70,
+    "method": "host C-subset fixup table after branch relaxation"
+   },
+   "heap": {
+    "available": true,
+    "kalloc_sites": 0,
+    "demand_bytes": 0,
+    "reason": "no reachable kalloc call emitted"
+   }
+  },
+  "echo": {
+   "family": "sdcc",
+   "category": "small-startup",
+   "gbx_file_bytes": 117,
+   "header": {
+    "payload_bytes": 89,
+    "extra_banks": 0,
+    "flag": 1,
+    "mem_len": 127,
+    "relocatable": true,
+    "relocation_count": 6,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "compact SDCC (no heap)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 128,
+   "sha256": "198028fa10c1605d347a8086f581aa2464edaa02e25c545f133526f4ec5cfefb",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 89,
+    "initialized_data_bytes": 0,
+    "initializer_shadow_bytes": 0,
+    "uninitialized_data_bytes": 38,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 127,
+    "loaded_high_water_bytes": 127,
+    "disk_payload_bytes": 89,
+    "zero_tail_not_on_disk_bytes": 38,
+    "arena_tail_free_bytes": 3969
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     89
+    ],
+    "_DATA": [
+     "0xd059",
+     38
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "echo",
+    "puts.rel"
+   ],
+   "relocations": {
+    "word": 6,
+    "low_byte": 0,
+    "high_byte": 0,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 6,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 1
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "edit": {
+   "family": "sdcc-argv",
+   "category": "desktop-editing",
+   "gbx_file_bytes": 4033,
+   "header": {
+    "payload_bytes": 3651,
+    "extra_banks": 0,
+    "flag": 1,
+    "mem_len": 3651,
+    "relocatable": true,
+    "relocation_count": 176,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "compact SDCC (no heap)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 3664,
+   "sha256": "a32d8dda4d15e45d4d7b20bb2bd682f1b5900b7a02c1f25649d7bb3d83b9dcfd",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 3117,
+    "initialized_data_bytes": 1,
+    "initializer_shadow_bytes": 1,
+    "uninitialized_data_bytes": 533,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 3652,
+    "loaded_high_water_bytes": 3651,
+    "disk_payload_bytes": 3651,
+    "zero_tail_not_on_disk_bytes": 0,
+    "arena_tail_free_bytes": 445
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     3117
+    ],
+    "_DATA": [
+     "0xdc2d",
+     533
+    ],
+    "_INITIALIZED": [
+     "0xde42",
+     1
+    ],
+    "_INITIALIZER": [
+     "0xde43",
+     1
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "startup",
+    "io.rel",
+    "puts.rel"
+   ],
+   "relocations": {
+    "word": 162,
+    "low_byte": 7,
+    "high_byte": 7,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 176,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 24
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "false": {
+   "family": "cc-subset",
+   "category": "small-startup",
+   "gbx_file_bytes": 602,
+   "header": {
+    "payload_bytes": 518,
+    "extra_banks": 0,
+    "flag": 0,
+    "mem_len": 521,
+    "relocatable": true,
+    "relocation_count": 34,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "native (bump heap to bank end)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 528,
+   "sha256": "e2d573bbbc0bdae952757bc3605e0c2fd705cf62075e1163e87d8d179430cf79",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "code_bytes": 423,
+    "initialized_data_bytes": 6,
+    "zero_data_on_disk_bytes": 92,
+    "linked_high_water_bytes": 521,
+    "loaded_high_water_bytes": 521,
+    "disk_payload_bytes": 518,
+    "zero_tail_not_on_disk_bytes": 3,
+    "arena_tail_free_bytes": 3575
+   },
+   "segments": [
+    {
+     "code_bytes": 423,
+     "initialized_data_bytes": 6,
+     "zero_data_on_disk_bytes": 92,
+     "image_bytes": 521,
+     "relocations": 34,
+     "kalloc_sites": 0,
+     "far_call_sites": 0
+    }
+   ],
+   "relocations": {
+    "emitter_symbolic_fixups": 34,
+    "linker_relocatable_total": 34,
+    "method": "host C-subset fixup table after branch relaxation"
+   },
+   "heap": {
+    "available": true,
+    "kalloc_sites": 0,
+    "demand_bytes": 0,
+    "reason": "no reachable kalloc call emitted"
+   }
+  },
+  "fardemo": {
+   "family": "asm-banked",
+   "category": "alloc-code-ipc",
+   "gbx_file_bytes": 211,
+   "header": {
+    "payload_bytes": 129,
+    "extra_banks": 2,
+    "flag": 0,
+    "mem_len": 56,
+    "relocatable": true,
+    "segment_memory_bytes": [
+     56,
+     59,
+     17
+    ],
+    "relocation_count": 10,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "native (bump heap to bank end)"
+   },
+   "current_banks": 3,
+   "current_runtime_reservation_bytes": 160,
+   "sha256": "6d48a5661c3840a66b063b6e59f757733473c8bdba4352bb5edf7fb81b90b4a8",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "code_bytes": null,
+    "initialized_data_bytes": null,
+    "linked_high_water_bytes": 56,
+    "loaded_high_water_bytes": 56,
+    "disk_payload_bytes": 129,
+    "zero_tail_not_on_disk_bytes": 0,
+    "arena_tail_free_bytes": 4040,
+    "unknown": "hand-assembled App stream has no code/data distinction: banked_sdk.demo"
+   },
+   "segments": [
+    {
+     "image_bytes": 56,
+     "relocations": 5
+    },
+    {
+     "image_bytes": 59,
+     "relocations": 4
+    },
+    {
+     "image_bytes": 17,
+     "relocations": 1
+    }
+   ],
+   "relocations": {
+    "emitter_symbolic_fixups": 10,
+    "linker_relocatable_total": 10,
+    "method": "app_sdk.App symbolic fixup list"
+   },
+   "heap": {
+    "available": false,
+    "demand_bytes": null,
+    "reason": "hand-assembled; sys_alloc use is not tracked by the emitter"
+   }
+  },
+  "filecopy": {
+   "family": "sdcc",
+   "category": "desktop-editing",
+   "gbx_file_bytes": 3014,
+   "header": {
+    "payload_bytes": 2674,
+    "extra_banks": 0,
+    "flag": 1,
+    "mem_len": 3050,
+    "relocatable": true,
+    "relocation_count": 159,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "compact SDCC (no heap)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 3056,
+   "sha256": "2e3413367798e61df670ac49d9bc730254193bd1dcf5cf872567e30bd3447031",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 2674,
+    "initialized_data_bytes": 0,
+    "initializer_shadow_bytes": 0,
+    "uninitialized_data_bytes": 376,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 3050,
+    "loaded_high_water_bytes": 3050,
+    "disk_payload_bytes": 2674,
+    "zero_tail_not_on_disk_bytes": 376,
+    "arena_tail_free_bytes": 1046
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     2674
+    ],
+    "_DATA": [
+     "0xda72",
+     376
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "filecopy",
+    "strcpy.rel",
+    "gbui_prompt.rel",
+    "ui_session.rel",
+    "gbui_dialog.rel",
+    "ui_controls.rel",
+    "memcpy.rel",
+    "strlen.rel",
+    "strcmp.rel",
+    "gbui_window.rel"
+   ],
+   "relocations": {
+    "word": 153,
+    "low_byte": 3,
+    "high_byte": 3,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 159,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 27
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "filedemo": {
+   "family": "asm-app_sdk",
+   "category": "io-runtime",
+   "gbx_file_bytes": 101,
+   "header": {
+    "payload_bytes": 73,
+    "extra_banks": 0,
+    "flag": 0,
+    "mem_len": 74,
+    "relocatable": true,
+    "relocation_count": 6,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "native (bump heap to bank end)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 80,
+   "sha256": "cd72d6959bf6bf08cb49972a3bb2abb3e6cabc4d6558daa9f73acbb26d57c1c8",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "code_bytes": null,
+    "initialized_data_bytes": null,
+    "linked_high_water_bytes": 74,
+    "loaded_high_water_bytes": 74,
+    "disk_payload_bytes": 73,
+    "zero_tail_not_on_disk_bytes": 1,
+    "arena_tail_free_bytes": 4022,
+    "unknown": "hand-assembled App stream has no code/data distinction: app_sdk.examples"
+   },
+   "segments": [
+    {
+     "image_bytes": 74,
+     "relocations": 6
+    }
+   ],
+   "relocations": {
+    "emitter_symbolic_fixups": 6,
+    "linker_relocatable_total": 6,
+    "method": "app_sdk.App symbolic fixup list"
+   },
+   "heap": {
+    "available": true,
+    "demand_bytes": null,
+    "reason": "hand-assembled; sys_alloc use is not tracked by the emitter"
+   }
+  },
+  "fileops": {
+   "family": "sdcc",
+   "category": "desktop-editing",
+   "gbx_file_bytes": 4103,
+   "header": {
+    "payload_bytes": 3623,
+    "extra_banks": 0,
+    "flag": 1,
+    "mem_len": 3623,
+    "relocatable": true,
+    "relocation_count": 222,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "compact SDCC (no heap)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 3632,
+   "sha256": "e6eb24a4dd54d4aaa3b250cbb839c0aae49b4c2362280becb8a3bebc5845748a",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 3352,
+    "initialized_data_bytes": 35,
+    "initializer_shadow_bytes": 35,
+    "uninitialized_data_bytes": 236,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 3658,
+    "loaded_high_water_bytes": 3623,
+    "disk_payload_bytes": 3623,
+    "zero_tail_not_on_disk_bytes": 0,
+    "arena_tail_free_bytes": 473
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     3352
+    ],
+    "_DATA": [
+     "0xdd18",
+     236
+    ],
+    "_INITIALIZED": [
+     "0xde04",
+     35
+    ],
+    "_INITIALIZER": [
+     "0xde27",
+     35
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "fileops",
+    "strcpy.rel",
+    "gbui_prompt.rel",
+    "ui_session.rel",
+    "gbui_dialog.rel",
+    "gbui_menu.rel",
+    "ui_controls.rel",
+    "strlen.rel",
+    "strcmp.rel",
+    "gbui_window.rel"
+   ],
+   "relocations": {
+    "word": 202,
+    "low_byte": 10,
+    "high_byte": 10,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 222,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 27
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "files": {
+   "family": "sdcc-leader",
+   "category": "desktop-editing",
+   "gbx_file_bytes": 4340,
+   "header": {
+    "payload_bytes": 3690,
+    "extra_banks": 0,
+    "flag": 3,
+    "mem_len": 4058,
+    "relocatable": true,
+    "relocation_count": 305,
+    "spawnable_child": false,
+    "spawnable_foreground": true,
+    "flag_name": "group leader"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 4064,
+   "sha256": "386249d232dad0e7020f7923a4e8945d7beac2b93dc0e54d2423c52b42db151b",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 3690,
+    "initialized_data_bytes": 0,
+    "initializer_shadow_bytes": 0,
+    "uninitialized_data_bytes": 368,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 4058,
+    "loaded_high_water_bytes": 4058,
+    "disk_payload_bytes": 3690,
+    "zero_tail_not_on_disk_bytes": 368,
+    "arena_tail_free_bytes": 38
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     3690
+    ],
+    "_DATA": [
+     "0xde6a",
+     368
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "files",
+    "file_picker.rel",
+    "ui_session.rel",
+    "ui_controls.rel",
+    "ui_notice.rel",
+    "memcpy.rel",
+    "strlen.rel",
+    "gbui_window.rel",
+    "strcpy.rel"
+   ],
+   "relocations": {
+    "word": 281,
+    "low_byte": 12,
+    "high_byte": 12,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 305,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 17
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "fileview": {
+   "family": "sdcc",
+   "category": "desktop-editing",
+   "gbx_file_bytes": 2579,
+   "header": {
+    "payload_bytes": 2317,
+    "extra_banks": 0,
+    "flag": 1,
+    "mem_len": 2630,
+    "relocatable": true,
+    "relocation_count": 118,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "compact SDCC (no heap)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 2640,
+   "sha256": "8bd7b47cf1c56be2a22473a77395ff729fbc5c5b389dc03296f39380f65c3270",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 2317,
+    "initialized_data_bytes": 0,
+    "initializer_shadow_bytes": 0,
+    "uninitialized_data_bytes": 313,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 2630,
+    "loaded_high_water_bytes": 2630,
+    "disk_payload_bytes": 2317,
+    "zero_tail_not_on_disk_bytes": 313,
+    "arena_tail_free_bytes": 1466
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     2317
+    ],
+    "_DATA": [
+     "0xd90d",
+     313
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "fileview",
+    "strcpy.rel",
+    "ui_session.rel",
+    "ui_controls.rel",
+    "memcmp.rel",
+    "strlen.rel",
+    "gbui_window.rel"
+   ],
+   "relocations": {
+    "word": 108,
+    "low_byte": 5,
+    "high_byte": 5,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 118,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 14
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "fmtdemo": {
+   "family": "cc-subset",
+   "category": "io-runtime",
+   "gbx_file_bytes": 3613,
+   "header": {
+    "payload_bytes": 3055,
+    "extra_banks": 0,
+    "flag": 0,
+    "mem_len": 3066,
+    "relocatable": true,
+    "relocation_count": 271,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "native (bump heap to bank end)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 3072,
+   "sha256": "8c69b902f2152b1d81ddff13bd36b440c972c7f10076ad6133ff60e5afb7d1a2",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "code_bytes": 2951,
+    "initialized_data_bytes": 25,
+    "zero_data_on_disk_bytes": 90,
+    "linked_high_water_bytes": 3066,
+    "loaded_high_water_bytes": 3066,
+    "disk_payload_bytes": 3055,
+    "zero_tail_not_on_disk_bytes": 11,
+    "arena_tail_free_bytes": 1030
+   },
+   "segments": [
+    {
+     "code_bytes": 2951,
+     "initialized_data_bytes": 25,
+     "zero_data_on_disk_bytes": 90,
+     "image_bytes": 3066,
+     "relocations": 271,
+     "kalloc_sites": 0,
+     "far_call_sites": 0
+    }
+   ],
+   "relocations": {
+    "emitter_symbolic_fixups": 271,
+    "linker_relocatable_total": 271,
+    "method": "host C-subset fixup table after branch relaxation"
+   },
+   "heap": {
+    "available": true,
+    "kalloc_sites": 0,
+    "demand_bytes": 0,
+    "reason": "no reachable kalloc call emitted"
+   }
+  },
+  "gbtop": {
+   "family": "sdcc-leader",
+   "category": "shell-supervision",
+   "gbx_file_bytes": 4571,
+   "header": {
+    "payload_bytes": 4073,
+    "extra_banks": 0,
+    "flag": 3,
+    "mem_len": 4073,
+    "relocatable": true,
+    "relocation_count": 233,
+    "spawnable_child": false,
+    "spawnable_foreground": true,
+    "flag_name": "group leader"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 4080,
+   "sha256": "b4c54245aaa00f02d046d13c841dfbb86c8bd737e996e91db73577255fefa3bf",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 3960,
+    "initialized_data_bytes": 3,
+    "initializer_shadow_bytes": 3,
+    "uninitialized_data_bytes": 110,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 4076,
+    "loaded_high_water_bytes": 4073,
+    "disk_payload_bytes": 4073,
+    "zero_tail_not_on_disk_bytes": 0,
+    "arena_tail_free_bytes": 23
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     3960
+    ],
+    "_DATA": [
+     "0xdf78",
+     110
+    ],
+    "_INITIALIZED": [
+     "0xdfe6",
+     3
+    ],
+    "_INITIALIZER": [
+     "0xdfe9",
+     3
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "gbtop"
+   ],
+   "relocations": {
+    "word": 217,
+    "low_byte": 8,
+    "high_byte": 8,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 233,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 52
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "grep": {
+   "family": "cc-subset",
+   "category": "text-file-stream",
+   "gbx_file_bytes": 2961,
+   "header": {
+    "payload_bytes": 2623,
+    "extra_banks": 0,
+    "flag": 0,
+    "mem_len": 2634,
+    "relocatable": true,
+    "relocation_count": 161,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "native (bump heap to bank end)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 2640,
+   "sha256": "1bdf5b3cdf769a29929b9f541138ba2882b2922058b43e540734dd9ae2272336",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "code_bytes": 2338,
+    "initialized_data_bytes": 38,
+    "zero_data_on_disk_bytes": 258,
+    "linked_high_water_bytes": 2634,
+    "loaded_high_water_bytes": 2634,
+    "disk_payload_bytes": 2623,
+    "zero_tail_not_on_disk_bytes": 11,
+    "arena_tail_free_bytes": 1462
+   },
+   "segments": [
+    {
+     "code_bytes": 2338,
+     "initialized_data_bytes": 38,
+     "zero_data_on_disk_bytes": 258,
+     "image_bytes": 2634,
+     "relocations": 161,
+     "kalloc_sites": 0,
+     "far_call_sites": 0
+    }
+   ],
+   "relocations": {
+    "emitter_symbolic_fixups": 161,
+    "linker_relocatable_total": 161,
+    "method": "host C-subset fixup table after branch relaxation"
+   },
+   "heap": {
+    "available": true,
+    "kalloc_sites": 0,
+    "demand_bytes": 0,
+    "reason": "no reachable kalloc call emitted"
+   }
+  },
+  "gsh": {
+   "family": "sdcc-leader",
+   "category": "shell-supervision",
+   "gbx_file_bytes": 4643,
+   "header": {
+    "payload_bytes": 4085,
+    "extra_banks": 0,
+    "flag": 3,
+    "mem_len": 4085,
+    "relocatable": true,
+    "relocation_count": 266,
+    "spawnable_child": false,
+    "spawnable_foreground": true,
+    "flag_name": "group leader"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 4096,
+   "sha256": "1b2b8619d6a4bb5c8d0d936952888d33c1f522d0e5e53fc3c6b2be6de14222ae",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 3961,
+    "initialized_data_bytes": 1,
+    "initializer_shadow_bytes": 1,
+    "uninitialized_data_bytes": 123,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 4086,
+    "loaded_high_water_bytes": 4085,
+    "disk_payload_bytes": 4085,
+    "zero_tail_not_on_disk_bytes": 0,
+    "arena_tail_free_bytes": 11
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     3961
+    ],
+    "_DATA": [
+     "0xdf79",
+     123
+    ],
+    "_INITIALIZED": [
+     "0xdff4",
+     1
+    ],
+    "_INITIALIZER": [
+     "0xdff5",
+     1
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "gsh",
+    "print.rel",
+    "putchar.rel",
+    "print_uint.rel",
+    "puts.rel",
+    "strlen.rel",
+    "strcmp.rel"
+   ],
+   "relocations": {
+    "word": 256,
+    "low_byte": 5,
+    "high_byte": 5,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 266,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 39
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "guidemo": {
+   "family": "sdcc",
+   "category": "desktop-editing",
+   "gbx_file_bytes": 2376,
+   "header": {
+    "payload_bytes": 2146,
+    "extra_banks": 0,
+    "flag": 1,
+    "mem_len": 2150,
+    "relocatable": true,
+    "relocation_count": 105,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "compact SDCC (no heap)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 2160,
+   "sha256": "605f571f86da3afb418c7d7807e086835634ec14ab601e6309249474562433f4",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 2044,
+    "initialized_data_bytes": 12,
+    "initializer_shadow_bytes": 12,
+    "uninitialized_data_bytes": 94,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 2162,
+    "loaded_high_water_bytes": 2150,
+    "disk_payload_bytes": 2146,
+    "zero_tail_not_on_disk_bytes": 4,
+    "arena_tail_free_bytes": 1946
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     2044
+    ],
+    "_DATA": [
+     "0xd7fc",
+     94
+    ],
+    "_INITIALIZED": [
+     "0xd85a",
+     12
+    ],
+    "_INITIALIZER": [
+     "0xd866",
+     12
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "guidemo",
+    "gbui_prompt.rel",
+    "ui_session.rel",
+    "gbui_dialog.rel",
+    "gbui_menu.rel",
+    "ui_controls.rel",
+    "gbui_window.rel",
+    "strcpy.rel"
+   ],
+   "relocations": {
+    "word": 101,
+    "low_byte": 2,
+    "high_byte": 2,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 105,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 9
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "head": {
+   "family": "cc-subset",
+   "category": "text-file-stream",
+   "gbx_file_bytes": 3593,
+   "header": {
+    "payload_bytes": 3185,
+    "extra_banks": 0,
+    "flag": 0,
+    "mem_len": 3200,
+    "relocatable": true,
+    "relocation_count": 196,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "native (bump heap to bank end)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 3200,
+   "sha256": "5f6d2b4464f595f8dfe04b33c3dbf9193e49c5edd237f824e1c789609d8bf7f2",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "code_bytes": 2895,
+    "initialized_data_bytes": 37,
+    "zero_data_on_disk_bytes": 268,
+    "linked_high_water_bytes": 3200,
+    "loaded_high_water_bytes": 3200,
+    "disk_payload_bytes": 3185,
+    "zero_tail_not_on_disk_bytes": 15,
+    "arena_tail_free_bytes": 896
+   },
+   "segments": [
+    {
+     "code_bytes": 2895,
+     "initialized_data_bytes": 37,
+     "zero_data_on_disk_bytes": 268,
+     "image_bytes": 3200,
+     "relocations": 196,
+     "kalloc_sites": 0,
+     "far_call_sites": 0
+    }
+   ],
+   "relocations": {
+    "emitter_symbolic_fixups": 196,
+    "linker_relocatable_total": 196,
+    "method": "host C-subset fixup table after branch relaxation"
+   },
+   "heap": {
+    "available": true,
+    "kalloc_sites": 0,
+    "demand_bytes": 0,
+    "reason": "no reachable kalloc call emitted"
+   }
+  },
+  "hello": {
+   "family": "asm-app_sdk",
+   "category": "small-startup",
+   "gbx_file_bytes": 41,
+   "header": {
+    "payload_bytes": 23,
+    "extra_banks": 0,
+    "flag": 0,
+    "mem_len": 24,
+    "relocatable": true,
+    "relocation_count": 1,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "native (bump heap to bank end)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 32,
+   "sha256": "3aeaf40ecebc189d6e3f6b8f301bf2b8e0cb6f4a6865f8489494a77574852e19",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "code_bytes": null,
+    "initialized_data_bytes": null,
+    "linked_high_water_bytes": 24,
+    "loaded_high_water_bytes": 24,
+    "disk_payload_bytes": 23,
+    "zero_tail_not_on_disk_bytes": 1,
+    "arena_tail_free_bytes": 4072,
+    "unknown": "hand-assembled App stream has no code/data distinction: app_sdk.examples"
+   },
+   "segments": [
+    {
+     "image_bytes": 24,
+     "relocations": 1
+    }
+   ],
+   "relocations": {
+    "emitter_symbolic_fixups": 1,
+    "linker_relocatable_total": 1,
+    "method": "app_sdk.App symbolic fixup list"
+   },
+   "heap": {
+    "available": true,
+    "demand_bytes": null,
+    "reason": "hand-assembled; sys_alloc use is not tracked by the emitter"
+   }
+  },
+  "hwtest": {
+   "family": "sdcc-leader",
+   "category": "diagnostics-install",
+   "gbx_file_bytes": 4312,
+   "header": {
+    "payload_bytes": 3930,
+    "extra_banks": 0,
+    "flag": 3,
+    "mem_len": 3982,
+    "relocatable": true,
+    "relocation_count": 175,
+    "spawnable_child": false,
+    "spawnable_foreground": true,
+    "flag_name": "group leader"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 3984,
+   "sha256": "6d2cec94b02893977ab6ddf63ca3e5c4176b2d949f774b9b2c51cac53c30d8a7",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 3931,
+    "initialized_data_bytes": 0,
+    "initializer_shadow_bytes": 0,
+    "uninitialized_data_bytes": 51,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 3982,
+    "loaded_high_water_bytes": 3982,
+    "disk_payload_bytes": 3930,
+    "zero_tail_not_on_disk_bytes": 52,
+    "arena_tail_free_bytes": 114
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     3931
+    ],
+    "_DATA": [
+     "0xdf5b",
+     51
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "hwtest"
+   ],
+   "relocations": {
+    "word": 159,
+    "low_byte": 8,
+    "high_byte": 8,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 175,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 91
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "install": {
+   "family": "sdcc-argv",
+   "category": "diagnostics-install",
+   "gbx_file_bytes": 2621,
+   "header": {
+    "payload_bytes": 2387,
+    "extra_banks": 0,
+    "flag": 1,
+    "mem_len": 2569,
+    "relocatable": true,
+    "relocation_count": 106,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "compact SDCC (no heap)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 2576,
+   "sha256": "249ecf2435495ce58d1ab759ed4a6f8f97e3bb1e47d4f0c6189b9aff097a4eb8",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 2387,
+    "initialized_data_bytes": 0,
+    "initializer_shadow_bytes": 0,
+    "uninitialized_data_bytes": 182,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 2569,
+    "loaded_high_water_bytes": 2569,
+    "disk_payload_bytes": 2387,
+    "zero_tail_not_on_disk_bytes": 182,
+    "arena_tail_free_bytes": 1527
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     2387
+    ],
+    "_DATA": [
+     "0xd953",
+     182
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "startup",
+    "memcmp.rel",
+    "puts.rel",
+    "strcmp.rel"
+   ],
+   "relocations": {
+    "word": 100,
+    "low_byte": 3,
+    "high_byte": 3,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 106,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 18
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "ls": {
+   "family": "sdcc",
+   "category": "text-file-stream",
+   "gbx_file_bytes": 216,
+   "header": {
+    "payload_bytes": 182,
+    "extra_banks": 0,
+    "flag": 1,
+    "mem_len": 233,
+    "relocatable": true,
+    "relocation_count": 9,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "compact SDCC (no heap)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 240,
+   "sha256": "3c35c9657cef4bace504ea159cace400c162e7a47e2b1b1783ead281bb5ac02e",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 182,
+    "initialized_data_bytes": 0,
+    "initializer_shadow_bytes": 0,
+    "uninitialized_data_bytes": 51,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 233,
+    "loaded_high_water_bytes": 233,
+    "disk_payload_bytes": 182,
+    "zero_tail_not_on_disk_bytes": 51,
+    "arena_tail_free_bytes": 3863
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     182
+    ],
+    "_DATA": [
+     "0xd0b6",
+     51
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "ls",
+    "puts.rel"
+   ],
+   "relocations": {
+    "word": 9,
+    "low_byte": 0,
+    "high_byte": 0,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 9,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 3
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "paint": {
+   "family": "sdcc",
+   "category": "desktop-editing",
+   "gbx_file_bytes": 2866,
+   "header": {
+    "payload_bytes": 2610,
+    "extra_banks": 0,
+    "flag": 1,
+    "mem_len": 2610,
+    "relocatable": true,
+    "relocation_count": 116,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "compact SDCC (no heap)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 2624,
+   "sha256": "7d8b29d91ffa1fc80fb0860eb813f2616c5f636d273890cda304efe36373229c",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 2304,
+    "initialized_data_bytes": 42,
+    "initializer_shadow_bytes": 42,
+    "uninitialized_data_bytes": 264,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 2652,
+    "loaded_high_water_bytes": 2610,
+    "disk_payload_bytes": 2610,
+    "zero_tail_not_on_disk_bytes": 0,
+    "arena_tail_free_bytes": 1486
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     2304
+    ],
+    "_DATA": [
+     "0xd900",
+     264
+    ],
+    "_INITIALIZED": [
+     "0xda08",
+     42
+    ],
+    "_INITIALIZER": [
+     "0xda32",
+     42
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "paint",
+    "gfx_bitmap.rel",
+    "gfx_ui.rel",
+    "strcpy.rel",
+    "memset.rel",
+    "memcpy.rel",
+    "strlen.rel"
+   ],
+   "relocations": {
+    "word": 108,
+    "low_byte": 4,
+    "high_byte": 4,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 116,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 18
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "procdemo": {
+   "family": "sdcc-leader",
+   "category": "alloc-code-ipc",
+   "gbx_file_bytes": 408,
+   "header": {
+    "payload_bytes": 362,
+    "extra_banks": 0,
+    "flag": 3,
+    "mem_len": 400,
+    "relocatable": true,
+    "relocation_count": 15,
+    "spawnable_child": false,
+    "spawnable_foreground": true,
+    "flag_name": "group leader"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 400,
+   "sha256": "1964b96c7f1e4d93058c8ee9995c0e935b242df9acb558ddbcf6847e728884db",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 362,
+    "initialized_data_bytes": 0,
+    "initializer_shadow_bytes": 0,
+    "uninitialized_data_bytes": 38,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 400,
+    "loaded_high_water_bytes": 400,
+    "disk_payload_bytes": 362,
+    "zero_tail_not_on_disk_bytes": 38,
+    "arena_tail_free_bytes": 3696
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     362
+    ],
+    "_DATA": [
+     "0xd16a",
+     38
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "procdemo",
+    "puts.rel"
+   ],
+   "relocations": {
+    "word": 15,
+    "low_byte": 0,
+    "high_byte": 0,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 15,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 10
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "pwd": {
+   "family": "sdcc",
+   "category": "text-file-stream",
+   "gbx_file_bytes": 375,
+   "header": {
+    "payload_bytes": 321,
+    "extra_banks": 0,
+    "flag": 1,
+    "mem_len": 590,
+    "relocatable": true,
+    "relocation_count": 16,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "compact SDCC (no heap)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 592,
+   "sha256": "1a3280c42d0f1386ff691d08d1b558feb491ae2e72cea60f6016d00ce114dd24",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 321,
+    "initialized_data_bytes": 0,
+    "initializer_shadow_bytes": 0,
+    "uninitialized_data_bytes": 269,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 590,
+    "loaded_high_water_bytes": 590,
+    "disk_payload_bytes": 321,
+    "zero_tail_not_on_disk_bytes": 269,
+    "arena_tail_free_bytes": 3506
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     321
+    ],
+    "_DATA": [
+     "0xd141",
+     269
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "pwd",
+    "puts.rel"
+   ],
+   "relocations": {
+    "word": 10,
+    "low_byte": 3,
+    "high_byte": 3,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 16,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 1
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "readline": {
+   "family": "cc-subset",
+   "category": "io-runtime",
+   "gbx_file_bytes": 1208,
+   "header": {
+    "payload_bytes": 1066,
+    "extra_banks": 0,
+    "flag": 0,
+    "mem_len": 1076,
+    "relocatable": true,
+    "relocation_count": 63,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "native (bump heap to bank end)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 1088,
+   "sha256": "fc398bc9a03be417f64c66ec199cbd0de0787735e45a0f2a27e829bf0e272bab",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "code_bytes": 978,
+    "initialized_data_bytes": 28,
+    "zero_data_on_disk_bytes": 70,
+    "linked_high_water_bytes": 1076,
+    "loaded_high_water_bytes": 1076,
+    "disk_payload_bytes": 1066,
+    "zero_tail_not_on_disk_bytes": 10,
+    "arena_tail_free_bytes": 3020
+   },
+   "segments": [
+    {
+     "code_bytes": 978,
+     "initialized_data_bytes": 28,
+     "zero_data_on_disk_bytes": 70,
+     "image_bytes": 1076,
+     "relocations": 63,
+     "kalloc_sites": 0,
+     "far_call_sites": 0
+    }
+   ],
+   "relocations": {
+    "emitter_symbolic_fixups": 63,
+    "linker_relocatable_total": 63,
+    "method": "host C-subset fixup table after branch relaxation"
+   },
+   "heap": {
+    "available": true,
+    "kalloc_sites": 0,
+    "demand_bytes": 0,
+    "reason": "no reachable kalloc call emitted"
+   }
+  },
+  "recovery": {
+   "family": "sdcc",
+   "category": "shell-supervision",
+   "gbx_file_bytes": 3420,
+   "header": {
+    "payload_bytes": 3010,
+    "extra_banks": 0,
+    "flag": 1,
+    "mem_len": 3531,
+    "relocatable": true,
+    "relocation_count": 193,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "compact SDCC (no heap)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 3536,
+   "sha256": "b1871d589177c5709a1a205c868a67f5860b4064705506ebfd660d802f43cea4",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 3010,
+    "initialized_data_bytes": 0,
+    "initializer_shadow_bytes": 0,
+    "uninitialized_data_bytes": 521,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 3531,
+    "loaded_high_water_bytes": 3531,
+    "disk_payload_bytes": 3010,
+    "zero_tail_not_on_disk_bytes": 521,
+    "arena_tail_free_bytes": 565
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     3010
+    ],
+    "_DATA": [
+     "0xdbc2",
+     521
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "recovery",
+    "memcpy.rel",
+    "print_uint.rel",
+    "puts.rel",
+    "strlen.rel",
+    "strcmp.rel"
+   ],
+   "relocations": {
+    "word": 185,
+    "low_byte": 4,
+    "high_byte": 4,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 193,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 32
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "sdargs": {
+   "family": "sdcc-argv",
+   "category": "small-startup",
+   "gbx_file_bytes": 608,
+   "header": {
+    "payload_bytes": 540,
+    "extra_banks": 0,
+    "flag": 1,
+    "mem_len": 658,
+    "relocatable": true,
+    "relocation_count": 22,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "compact SDCC (no heap)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 672,
+   "sha256": "59977aa2ea213dcbc69403421bc9b3a5f7be8391be52b58659a4917e7115acb5",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 540,
+    "initialized_data_bytes": 0,
+    "initializer_shadow_bytes": 0,
+    "uninitialized_data_bytes": 118,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 658,
+    "loaded_high_water_bytes": 658,
+    "disk_payload_bytes": 540,
+    "zero_tail_not_on_disk_bytes": 118,
+    "arena_tail_free_bytes": 3438
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     540
+    ],
+    "_DATA": [
+     "0xd21c",
+     118
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "startup",
+    "putchar.rel",
+    "print_uint.rel",
+    "puts.rel"
+   ],
+   "relocations": {
+    "word": 14,
+    "low_byte": 4,
+    "high_byte": 4,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 22,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 2
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "sdcmp": {
+   "family": "sdcc-argv",
+   "category": "text-file-stream",
+   "gbx_file_bytes": 2271,
+   "header": {
+    "payload_bytes": 2079,
+    "extra_banks": 0,
+    "flag": 1,
+    "mem_len": 2457,
+    "relocatable": true,
+    "relocation_count": 82,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "compact SDCC (no heap)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 2464,
+   "sha256": "46f5cab452a3c611b7804de320663091cac9653a65c7f141ad1e292bab173b11",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 2079,
+    "initialized_data_bytes": 0,
+    "initializer_shadow_bytes": 0,
+    "uninitialized_data_bytes": 378,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 2457,
+    "loaded_high_water_bytes": 2457,
+    "disk_payload_bytes": 2079,
+    "zero_tail_not_on_disk_bytes": 378,
+    "arena_tail_free_bytes": 1639
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     2079
+    ],
+    "_DATA": [
+     "0xd81f",
+     378
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "startup",
+    "print.rel",
+    "io.rel",
+    "putchar.rel",
+    "print_uint.rel",
+    "puts.rel"
+   ],
+   "relocations": {
+    "word": 70,
+    "low_byte": 6,
+    "high_byte": 6,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 82,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 13
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "sdcp": {
+   "family": "sdcc-argv",
+   "category": "text-file-stream",
+   "gbx_file_bytes": 1939,
+   "header": {
+    "payload_bytes": 1781,
+    "extra_banks": 0,
+    "flag": 1,
+    "mem_len": 2158,
+    "relocatable": true,
+    "relocation_count": 66,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "compact SDCC (no heap)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 2160,
+   "sha256": "03d0440156a10ae1f75e9bd235440ca388204bc5c62b818df52340a9c7ffdb55",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 1781,
+    "initialized_data_bytes": 0,
+    "initializer_shadow_bytes": 0,
+    "uninitialized_data_bytes": 377,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 2158,
+    "loaded_high_water_bytes": 2158,
+    "disk_payload_bytes": 1781,
+    "zero_tail_not_on_disk_bytes": 377,
+    "arena_tail_free_bytes": 1938
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     1781
+    ],
+    "_DATA": [
+     "0xd6f5",
+     377
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "startup",
+    "io.rel",
+    "puts.rel",
+    "strcmp.rel"
+   ],
+   "relocations": {
+    "word": 56,
+    "low_byte": 5,
+    "high_byte": 5,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 66,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 14
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "sddata": {
+   "family": "sdcc",
+   "category": "small-startup",
+   "gbx_file_bytes": 93,
+   "header": {
+    "payload_bytes": 67,
+    "extra_banks": 0,
+    "flag": 1,
+    "mem_len": 67,
+    "relocatable": true,
+    "relocation_count": 5,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "compact SDCC (no heap)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 80,
+   "sha256": "228ed9d55388a41970b03f3555509f640303caf5e6e873f1080666cbae76d161",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 65,
+    "initialized_data_bytes": 1,
+    "initializer_shadow_bytes": 1,
+    "uninitialized_data_bytes": 1,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 68,
+    "loaded_high_water_bytes": 67,
+    "disk_payload_bytes": 67,
+    "zero_tail_not_on_disk_bytes": 0,
+    "arena_tail_free_bytes": 4029
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     65
+    ],
+    "_DATA": [
+     "0xd041",
+     1
+    ],
+    "_INITIALIZED": [
+     "0xd042",
+     1
+    ],
+    "_INITIALIZER": [
+     "0xd043",
+     1
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "initialized"
+   ],
+   "relocations": {
+    "word": 5,
+    "low_byte": 0,
+    "high_byte": 0,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 5,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {},
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "sdfmt": {
+   "family": "sdcc",
+   "category": "io-runtime",
+   "gbx_file_bytes": 1329,
+   "header": {
+    "payload_bytes": 1151,
+    "extra_banks": 0,
+    "flag": 1,
+    "mem_len": 1175,
+    "relocatable": true,
+    "relocation_count": 80,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "compact SDCC (no heap)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 1184,
+   "sha256": "ec9fbe6cd4e535b3331580bdaff188c0c04a333908a053f72222d90cbf0bc85f",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 1151,
+    "initialized_data_bytes": 0,
+    "initializer_shadow_bytes": 0,
+    "uninitialized_data_bytes": 24,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 1175,
+    "loaded_high_water_bytes": 1175,
+    "disk_payload_bytes": 1151,
+    "zero_tail_not_on_disk_bytes": 24,
+    "arena_tail_free_bytes": 2921
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     1151
+    ],
+    "_DATA": [
+     "0xd47f",
+     24
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "formattest",
+    "format.rel",
+    "putchar.rel",
+    "strcmp.rel"
+   ],
+   "relocations": {
+    "word": 78,
+    "low_byte": 1,
+    "high_byte": 1,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 80,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "sram": 1,
+    "vram": 2
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "sdhello": {
+   "family": "sdcc",
+   "category": "small-startup",
+   "gbx_file_bytes": 99,
+   "header": {
+    "payload_bytes": 75,
+    "extra_banks": 0,
+    "flag": 1,
+    "mem_len": 76,
+    "relocatable": true,
+    "relocation_count": 4,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "compact SDCC (no heap)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 80,
+   "sha256": "8a95854495ed6cad74f6600b43d66b27ed793893a4224d815cfed731686e9d4b",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 76,
+    "initialized_data_bytes": 0,
+    "initializer_shadow_bytes": 0,
+    "uninitialized_data_bytes": 0,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 76,
+    "loaded_high_water_bytes": 76,
+    "disk_payload_bytes": 75,
+    "zero_tail_not_on_disk_bytes": 1,
+    "arena_tail_free_bytes": 4020
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     76
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "hello"
+   ],
+   "relocations": {
+    "word": 4,
+    "low_byte": 0,
+    "high_byte": 0,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 4,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {},
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "sdstream": {
+   "family": "sdcc",
+   "category": "io-runtime",
+   "gbx_file_bytes": 3142,
+   "header": {
+    "payload_bytes": 2974,
+    "extra_banks": 0,
+    "flag": 1,
+    "mem_len": 2975,
+    "relocatable": true,
+    "relocation_count": 74,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "compact SDCC (no heap)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 2976,
+   "sha256": "b9f551a4334e17c7787a6846137ead712e9c05f14b2adbfb33175cbbab189252",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 2938,
+    "initialized_data_bytes": 9,
+    "initializer_shadow_bytes": 9,
+    "uninitialized_data_bytes": 28,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 2984,
+    "loaded_high_water_bytes": 2975,
+    "disk_payload_bytes": 2974,
+    "zero_tail_not_on_disk_bytes": 1,
+    "arena_tail_free_bytes": 1121
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     2938
+    ],
+    "_DATA": [
+     "0xdb7a",
+     28
+    ],
+    "_INITIALIZED": [
+     "0xdb96",
+     9
+    ],
+    "_INITIALIZER": [
+     "0xdb9f",
+     9
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "streamtest",
+    "stream.rel",
+    "memcmp.rel",
+    "puts.rel",
+    "io.rel"
+   ],
+   "relocations": {
+    "word": 70,
+    "low_byte": 2,
+    "high_byte": 2,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 74,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 11
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "sduniq": {
+   "family": "sdcc-argv",
+   "category": "text-file-stream",
+   "gbx_file_bytes": 2425,
+   "header": {
+    "payload_bytes": 2249,
+    "extra_banks": 0,
+    "flag": 1,
+    "mem_len": 2629,
+    "relocatable": true,
+    "relocation_count": 73,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "compact SDCC (no heap)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 2640,
+   "sha256": "e380f164bbc1fca970f9fd47e595271c096839ae98fc6df876285d7a261fd577",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 2249,
+    "initialized_data_bytes": 0,
+    "initializer_shadow_bytes": 0,
+    "uninitialized_data_bytes": 380,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 2629,
+    "loaded_high_water_bytes": 2629,
+    "disk_payload_bytes": 2249,
+    "zero_tail_not_on_disk_bytes": 380,
+    "arena_tail_free_bytes": 1467
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     2249
+    ],
+    "_DATA": [
+     "0xd8c9",
+     380
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "startup",
+    "io.rel",
+    "putchar.rel",
+    "print_uint.rel",
+    "puts.rel",
+    "strcmp.rel"
+   ],
+   "relocations": {
+    "word": 59,
+    "low_byte": 7,
+    "high_byte": 7,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 73,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 13
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "sdwc": {
+   "family": "sdcc-argv",
+   "category": "text-file-stream",
+   "gbx_file_bytes": 2202,
+   "header": {
+    "payload_bytes": 2036,
+    "extra_banks": 0,
+    "flag": 1,
+    "mem_len": 2286,
+    "relocatable": true,
+    "relocation_count": 68,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "compact SDCC (no heap)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 2288,
+   "sha256": "feb39812292de91ca14db2723bdbbe37aef084cfd20f3ed5b05014ca3c3fb1b8",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 2036,
+    "initialized_data_bytes": 0,
+    "initializer_shadow_bytes": 0,
+    "uninitialized_data_bytes": 250,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 2286,
+    "loaded_high_water_bytes": 2286,
+    "disk_payload_bytes": 2036,
+    "zero_tail_not_on_disk_bytes": 250,
+    "arena_tail_free_bytes": 1810
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     2036
+    ],
+    "_DATA": [
+     "0xd7f4",
+     250
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "startup",
+    "isspace.rel",
+    "io.rel",
+    "putchar.rel",
+    "print_uint.rel",
+    "puts.rel"
+   ],
+   "relocations": {
+    "word": 54,
+    "low_byte": 7,
+    "high_byte": 7,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 68,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 13
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "sh": {
+   "family": "sdcc-leader",
+   "category": "shell-supervision",
+   "gbx_file_bytes": 3104,
+   "header": {
+    "payload_bytes": 2752,
+    "extra_banks": 0,
+    "flag": 3,
+    "mem_len": 2752,
+    "relocatable": true,
+    "relocation_count": 164,
+    "spawnable_child": false,
+    "spawnable_foreground": true,
+    "flag_name": "group leader"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 2752,
+   "sha256": "0cdfbb218759f76d96e1c2531acb9528254c98b81f19b11ebf5b2ea6a6168e79",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 2523,
+    "initialized_data_bytes": 2,
+    "initializer_shadow_bytes": 2,
+    "uninitialized_data_bytes": 227,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 2754,
+    "loaded_high_water_bytes": 2752,
+    "disk_payload_bytes": 2752,
+    "zero_tail_not_on_disk_bytes": 0,
+    "arena_tail_free_bytes": 1344
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     2523
+    ],
+    "_DATA": [
+     "0xd9db",
+     227
+    ],
+    "_INITIALIZED": [
+     "0xdabe",
+     2
+    ],
+    "_INITIALIZER": [
+     "0xdac0",
+     2
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "sh",
+    "puts.rel",
+    "strlen.rel",
+    "strcmp.rel"
+   ],
+   "relocations": {
+    "word": 156,
+    "low_byte": 4,
+    "high_byte": 4,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 164,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 37
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "sort": {
+   "family": "sdcc",
+   "category": "text-file-stream",
+   "gbx_file_bytes": 852,
+   "header": {
+    "payload_bytes": 714,
+    "extra_banks": 0,
+    "flag": 1,
+    "mem_len": 2549,
+    "relocatable": true,
+    "relocation_count": 55,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "compact SDCC (no heap)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 2560,
+   "sha256": "7c61a7b46ab45011685f5f60de15ab0ba68bf890cea8a1c06dd813bbbb49223e",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 714,
+    "initialized_data_bytes": 0,
+    "initializer_shadow_bytes": 0,
+    "uninitialized_data_bytes": 1835,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 2549,
+    "loaded_high_water_bytes": 2549,
+    "disk_payload_bytes": 714,
+    "zero_tail_not_on_disk_bytes": 1835,
+    "arena_tail_free_bytes": 1547
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     714
+    ],
+    "_DATA": [
+     "0xd2ca",
+     1835
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "sort",
+    "puts.rel",
+    "strcmp.rel"
+   ],
+   "relocations": {
+    "word": 43,
+    "low_byte": 6,
+    "high_byte": 6,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 55,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 5
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "storcheck": {
+   "family": "sdcc-leader",
+   "category": "diagnostics-install",
+   "gbx_file_bytes": 3969,
+   "header": {
+    "payload_bytes": 3373,
+    "extra_banks": 0,
+    "flag": 3,
+    "mem_len": 3508,
+    "relocatable": true,
+    "relocation_count": 282,
+    "spawnable_child": false,
+    "spawnable_foreground": true,
+    "flag_name": "group leader"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 3520,
+   "sha256": "5037b6512626eaff15858d3840aceccdc62b37265f1e3062e5ab5acb3d67b26e",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 3374,
+    "initialized_data_bytes": 0,
+    "initializer_shadow_bytes": 0,
+    "uninitialized_data_bytes": 134,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 3508,
+    "loaded_high_water_bytes": 3508,
+    "disk_payload_bytes": 3373,
+    "zero_tail_not_on_disk_bytes": 135,
+    "arena_tail_free_bytes": 588
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     3374
+    ],
+    "_DATA": [
+     "0xdd2e",
+     134
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "storcheck"
+   ],
+   "relocations": {
+    "word": 266,
+    "low_byte": 8,
+    "high_byte": 8,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 282,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "sram": 11,
+    "syscall_gate": 34
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "streamdemo": {
+   "family": "cc-subset",
+   "category": "io-runtime",
+   "gbx_file_bytes": 4020,
+   "header": {
+    "payload_bytes": 3586,
+    "extra_banks": 0,
+    "flag": 0,
+    "mem_len": 3613,
+    "relocatable": true,
+    "relocation_count": 209,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "native (bump heap to bank end)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 3616,
+   "sha256": "cf7ac38e0e226aaf7181cdf77a3b3d690393f0e3c3ab8863ffcd513b5e96de3e",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "code_bytes": 3464,
+    "initialized_data_bytes": 60,
+    "zero_data_on_disk_bytes": 89,
+    "linked_high_water_bytes": 3613,
+    "loaded_high_water_bytes": 3613,
+    "disk_payload_bytes": 3586,
+    "zero_tail_not_on_disk_bytes": 27,
+    "arena_tail_free_bytes": 483
+   },
+   "segments": [
+    {
+     "code_bytes": 3464,
+     "initialized_data_bytes": 60,
+     "zero_data_on_disk_bytes": 89,
+     "image_bytes": 3613,
+     "relocations": 209,
+     "kalloc_sites": 0,
+     "far_call_sites": 0
+    }
+   ],
+   "relocations": {
+    "emitter_symbolic_fixups": 209,
+    "linker_relocatable_total": 209,
+    "method": "host C-subset fixup table after branch relaxation"
+   },
+   "heap": {
+    "available": true,
+    "kalloc_sites": 0,
+    "demand_bytes": 0,
+    "reason": "no reachable kalloc call emitted"
+   }
+  },
+  "strings": {
+   "family": "cc-subset",
+   "category": "text-file-stream",
+   "gbx_file_bytes": 2665,
+   "header": {
+    "payload_bytes": 2361,
+    "extra_banks": 0,
+    "flag": 0,
+    "mem_len": 2368,
+    "relocatable": true,
+    "relocation_count": 144,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "native (bump heap to bank end)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 2368,
+   "sha256": "c39a6dc86b3a2e9ddcb9c097e8813edfafa0e58e4ede975cb7bec39d8b534de1",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "code_bytes": 2090,
+    "initialized_data_bytes": 21,
+    "zero_data_on_disk_bytes": 257,
+    "linked_high_water_bytes": 2368,
+    "loaded_high_water_bytes": 2368,
+    "disk_payload_bytes": 2361,
+    "zero_tail_not_on_disk_bytes": 7,
+    "arena_tail_free_bytes": 1728
+   },
+   "segments": [
+    {
+     "code_bytes": 2090,
+     "initialized_data_bytes": 21,
+     "zero_data_on_disk_bytes": 257,
+     "image_bytes": 2368,
+     "relocations": 144,
+     "kalloc_sites": 0,
+     "far_call_sites": 0
+    }
+   ],
+   "relocations": {
+    "emitter_symbolic_fixups": 144,
+    "linker_relocatable_total": 144,
+    "method": "host C-subset fixup table after branch relaxation"
+   },
+   "heap": {
+    "available": true,
+    "kalloc_sites": 0,
+    "demand_bytes": 0,
+    "reason": "no reachable kalloc call emitted"
+   }
+  },
+  "sum": {
+   "family": "sdcc-argv",
+   "category": "text-file-stream",
+   "gbx_file_bytes": 3090,
+   "header": {
+    "payload_bytes": 2892,
+    "extra_banks": 0,
+    "flag": 1,
+    "mem_len": 2894,
+    "relocatable": true,
+    "relocation_count": 83,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "compact SDCC (no heap)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 2896,
+   "sha256": "7a8f8975c5e6115166e3c78b777bccf1fd678b058913afc92e27f316d4630be6",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 2252,
+    "initialized_data_bytes": 8,
+    "initializer_shadow_bytes": 8,
+    "uninitialized_data_bytes": 634,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 2902,
+    "loaded_high_water_bytes": 2894,
+    "disk_payload_bytes": 2892,
+    "zero_tail_not_on_disk_bytes": 2,
+    "arena_tail_free_bytes": 1202
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     2252
+    ],
+    "_DATA": [
+     "0xd8cc",
+     634
+    ],
+    "_INITIALIZED": [
+     "0xdb46",
+     8
+    ],
+    "_INITIALIZER": [
+     "0xdb4e",
+     8
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "startup",
+    "io.rel",
+    "strlen.rel"
+   ],
+   "relocations": {
+    "word": 67,
+    "low_byte": 8,
+    "high_byte": 8,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 83,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 13
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "tail": {
+   "family": "cc-subset",
+   "category": "text-file-stream",
+   "gbx_file_bytes": 4186,
+   "header": {
+    "payload_bytes": 3704,
+    "extra_banks": 0,
+    "flag": 0,
+    "mem_len": 3719,
+    "relocatable": true,
+    "relocation_count": 233,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "native (bump heap to bank end)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 3728,
+   "sha256": "48b7bb47890d32fb8499ab8185a55bd80fafa401f09ba68e8322adc879ca4861",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "code_bytes": 3424,
+    "initialized_data_bytes": 20,
+    "zero_data_on_disk_bytes": 275,
+    "linked_high_water_bytes": 3719,
+    "loaded_high_water_bytes": 3719,
+    "disk_payload_bytes": 3704,
+    "zero_tail_not_on_disk_bytes": 15,
+    "arena_tail_free_bytes": 377
+   },
+   "segments": [
+    {
+     "code_bytes": 3424,
+     "initialized_data_bytes": 20,
+     "zero_data_on_disk_bytes": 275,
+     "image_bytes": 3719,
+     "relocations": 233,
+     "kalloc_sites": 0,
+     "far_call_sites": 0
+    }
+   ],
+   "relocations": {
+    "emitter_symbolic_fixups": 233,
+    "linker_relocatable_total": 233,
+    "method": "host C-subset fixup table after branch relaxation"
+   },
+   "heap": {
+    "available": true,
+    "kalloc_sites": 0,
+    "demand_bytes": 0,
+    "reason": "no reachable kalloc call emitted"
+   }
+  },
+  "termdemo": {
+   "family": "sdcc",
+   "category": "io-runtime",
+   "gbx_file_bytes": 921,
+   "header": {
+    "payload_bytes": 801,
+    "extra_banks": 0,
+    "flag": 1,
+    "mem_len": 808,
+    "relocatable": true,
+    "relocation_count": 52,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "compact SDCC (no heap)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 816,
+   "sha256": "b1d2b38a13539e9e2dbd6ac1f3806c4f3484773aa3017b44bb0a7c98fe8ba6c9",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 802,
+    "initialized_data_bytes": 0,
+    "initializer_shadow_bytes": 0,
+    "uninitialized_data_bytes": 6,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 808,
+    "loaded_high_water_bytes": 808,
+    "disk_payload_bytes": 801,
+    "zero_tail_not_on_disk_bytes": 7,
+    "arena_tail_free_bytes": 3288
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     802
+    ],
+    "_DATA": [
+     "0xd322",
+     6
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "termdemo"
+   ],
+   "relocations": {
+    "word": 52,
+    "low_byte": 0,
+    "high_byte": 0,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 52,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 4
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "topworker": {
+   "family": "sdcc",
+   "category": "alloc-code-ipc",
+   "gbx_file_bytes": 1318,
+   "header": {
+    "payload_bytes": 1242,
+    "extra_banks": 0,
+    "flag": 1,
+    "mem_len": 1246,
+    "relocatable": true,
+    "relocation_count": 28,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "compact SDCC (no heap)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 1248,
+   "sha256": "05132b5848ffb5b8096c6fd0184a7c41343ea7f62e02a87e677b3a84d93021bf",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 1242,
+    "initialized_data_bytes": 0,
+    "initializer_shadow_bytes": 0,
+    "uninitialized_data_bytes": 4,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 1246,
+    "loaded_high_water_bytes": 1246,
+    "disk_payload_bytes": 1242,
+    "zero_tail_not_on_disk_bytes": 4,
+    "arena_tail_free_bytes": 2850
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     1242
+    ],
+    "_DATA": [
+     "0xd4da",
+     4
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "gbtop_worker",
+    "io.rel"
+   ],
+   "relocations": {
+    "word": 24,
+    "low_byte": 2,
+    "high_byte": 2,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 28,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 14
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "tracepool": {
+   "family": "sdcc",
+   "category": "diagnostics-install",
+   "gbx_file_bytes": 1956,
+   "header": {
+    "payload_bytes": 1698,
+    "extra_banks": 0,
+    "flag": 1,
+    "mem_len": 1959,
+    "relocatable": true,
+    "relocation_count": 119,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "compact SDCC (no heap)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 1968,
+   "sha256": "f82a74371043fdd88f22262e145c19e0b36fed050047276831b8772e2f52067e",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 1698,
+    "initialized_data_bytes": 0,
+    "initializer_shadow_bytes": 0,
+    "uninitialized_data_bytes": 261,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 1959,
+    "loaded_high_water_bytes": 1959,
+    "disk_payload_bytes": 1698,
+    "zero_tail_not_on_disk_bytes": 261,
+    "arena_tail_free_bytes": 2137
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     1698
+    ],
+    "_DATA": [
+     "0xd6a2",
+     261
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "tracepool"
+   ],
+   "relocations": {
+    "word": 115,
+    "low_byte": 2,
+    "high_byte": 2,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 119,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 21
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "true": {
+   "family": "cc-subset",
+   "category": "small-startup",
+   "gbx_file_bytes": 599,
+   "header": {
+    "payload_bytes": 515,
+    "extra_banks": 0,
+    "flag": 0,
+    "mem_len": 518,
+    "relocatable": true,
+    "relocation_count": 34,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "native (bump heap to bank end)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 528,
+   "sha256": "665d1b9ad7585fa1a0ff35f471da7b25596a196fd4d16e5e832bf838a384009a",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "code_bytes": 421,
+    "initialized_data_bytes": 5,
+    "zero_data_on_disk_bytes": 92,
+    "linked_high_water_bytes": 518,
+    "loaded_high_water_bytes": 518,
+    "disk_payload_bytes": 515,
+    "zero_tail_not_on_disk_bytes": 3,
+    "arena_tail_free_bytes": 3578
+   },
+   "segments": [
+    {
+     "code_bytes": 421,
+     "initialized_data_bytes": 5,
+     "zero_data_on_disk_bytes": 92,
+     "image_bytes": 518,
+     "relocations": 34,
+     "kalloc_sites": 0,
+     "far_call_sites": 0
+    }
+   ],
+   "relocations": {
+    "emitter_symbolic_fixups": 34,
+    "linker_relocatable_total": 34,
+    "method": "host C-subset fixup table after branch relaxation"
+   },
+   "heap": {
+    "available": true,
+    "kalloc_sites": 0,
+    "demand_bytes": 0,
+    "reason": "no reachable kalloc call emitted"
+   }
+  },
+  "uniq": {
+   "family": "cc-subset",
+   "category": "text-file-stream",
+   "gbx_file_bytes": 4388,
+   "header": {
+    "payload_bytes": 3874,
+    "extra_banks": 0,
+    "flag": 0,
+    "mem_len": 3892,
+    "relocatable": true,
+    "relocation_count": 249,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "native (bump heap to bank end)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 3904,
+   "sha256": "960ffc3cd3ca8e6ea671c2ce073df16736eff1f1a1a01841f834c7e1910265d6",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "code_bytes": 3463,
+    "initialized_data_bytes": 14,
+    "zero_data_on_disk_bytes": 415,
+    "linked_high_water_bytes": 3892,
+    "loaded_high_water_bytes": 3892,
+    "disk_payload_bytes": 3874,
+    "zero_tail_not_on_disk_bytes": 18,
+    "arena_tail_free_bytes": 204
+   },
+   "segments": [
+    {
+     "code_bytes": 3463,
+     "initialized_data_bytes": 14,
+     "zero_data_on_disk_bytes": 415,
+     "image_bytes": 3892,
+     "relocations": 249,
+     "kalloc_sites": 0,
+     "far_call_sites": 0
+    }
+   ],
+   "relocations": {
+    "emitter_symbolic_fixups": 249,
+    "linker_relocatable_total": 249,
+    "method": "host C-subset fixup table after branch relaxation"
+   },
+   "heap": {
+    "available": true,
+    "kalloc_sites": 0,
+    "demand_bytes": 0,
+    "reason": "no reachable kalloc call emitted"
+   }
+  },
+  "wc": {
+   "family": "cc-subset",
+   "category": "text-file-stream",
+   "gbx_file_bytes": 3392,
+   "header": {
+    "payload_bytes": 3002,
+    "extra_banks": 0,
+    "flag": 0,
+    "mem_len": 3015,
+    "relocatable": true,
+    "relocation_count": 187,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "native (bump heap to bank end)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 3024,
+   "sha256": "e9f258f62e31029de48311ae4691f6bd7239e6c396f05f25514d82ebf654a656",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "code_bytes": 2710,
+    "initialized_data_bytes": 39,
+    "zero_data_on_disk_bytes": 266,
+    "linked_high_water_bytes": 3015,
+    "loaded_high_water_bytes": 3015,
+    "disk_payload_bytes": 3002,
+    "zero_tail_not_on_disk_bytes": 13,
+    "arena_tail_free_bytes": 1081
+   },
+   "segments": [
+    {
+     "code_bytes": 2710,
+     "initialized_data_bytes": 39,
+     "zero_data_on_disk_bytes": 266,
+     "image_bytes": 3015,
+     "relocations": 187,
+     "kalloc_sites": 0,
+     "far_call_sites": 0
+    }
+   ],
+   "relocations": {
+    "emitter_symbolic_fixups": 187,
+    "linker_relocatable_total": 187,
+    "method": "host C-subset fixup table after branch relaxation"
+   },
+   "heap": {
+    "available": true,
+    "kalloc_sites": 0,
+    "demand_bytes": 0,
+    "reason": "no reachable kalloc call emitted"
+   }
+  },
+  "upper.gbh": {
+   "family": "hook",
+   "category": "hook",
+   "gbx_file_bytes": 17,
+   "header": {
+    "magic": "GBH\u0001"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 4096,
+   "sha256": "2c390c25fee421fe31d04dd75f71d5e110bca5121f596830e5759c368eb03499",
+   "matches_committed": true,
+   "matches_rom_manifest": null,
+   "in_rom_archive": false,
+   "note": "SDK example hook in apps/; kernel/rompack.py packs only GBX files, so it is not a factory ROM entry. The kernel keeps bank 7 reserved for putc.hook execution.",
+   "footprint": {
+    "code_bytes": 13,
+    "loaded_high_water_bytes": 13,
+    "disk_payload_bytes": 13
+   },
+   "relocations": {
+    "linker_relocatable_total": null,
+    "reason": "raw bytes from app_sdk.upper_hook; executes only at bank 7 D000 per putc"
+   },
+   "heap": {
+    "available": false
+   },
+   "stack": {
+    "peak_bytes": null,
+    "reason": "runs on caller stack"
+   }
+  }
+ },
+ "contexts": {
+  "layout_bank6": {
+   "stack_snapshots": [
+    "0xd000",
+    "0xd900"
+   ],
+   "fds": [
+    "0xd900",
+    "0xd990"
+   ],
+   "cwd": [
+    "0xd990",
+    "0xd999"
+   ],
+   "paths": [
+    "0xd999",
+    "0xdaef"
+   ],
+   "args": [
+    "0xdaef",
+    "0xdc45"
+   ]
+  },
+  "layout_bank7_history": [
+   "0xd100",
+   "0xd5e6"
+  ],
+  "per_task_reserved_bytes": 349,
+  "history_bytes": 1254,
+  "current_slots": 9,
+  "descriptor_storage_limit": 9,
+  "descriptor_limit_basis": "verified fixed WRAM placement; bank 6 reserves maximum context bytes",
+  "current_used_bytes": 3141,
+  "bank6_free_bytes": 955,
+  "fixed_wram_table_bytes": 226,
+  "contexts_349_fit_with_history": 8,
+  "contexts_349_fit_without_history": 11,
+  "eight_contexts_bytes": 2792,
+  "sixteen_contexts_bytes": 5584,
+  "note": "Reserved maxima. Actual snapshot bytes are the live stack depth at the switch (measured 33-85 bytes in 0.7.4 desktop/procdemo benchmarks), which is workload dependent."
+ },
+ "simulation": {
+  "assumptions": [
+   "Pool = WRAM banks 1-5 (current reservations kept: bank 0 kernel/stack, 6 contexts, 7 hook/history).",
+   "An extent never spans banks; no compaction of live extents; free extents coalesce per bank.",
+   "Per-instance resident bytes = loaded high water (bridge+code+initialized+BSS; SDCC dead initializer shadow excluded) rounded to granularity.",
+   "Images with unmeasured bump-heap demand are simulated with heap 0 and flagged; their true need may be larger.",
+   "Segmented images (fardemo, cbank) are excluded from single-extent simulation; actual member reservations are reported separately.",
+   "Context storage is accounted separately (bank 6), not from this pool.",
+   "Arithmetic over measured sizes only; no timing, SRAM traffic or hardware behaviour is implied."
+  ],
+  "unknown_heap_images": [
+   "allocdemo",
+   "args",
+   "bankdemo",
+   "bigdemo",
+   "cfile",
+   "filedemo",
+   "hello"
+  ],
+  "current_model": {
+   "rule": "historical fixed-bank comparison, not current M2c admission",
+   "max_live_native_processes": 4,
+   "max_resident_single_bank_images_by_banks": 5
+  },
+  "workloads": {
+   "desktop": {
+    "apps": [
+     "gsh",
+     "desk",
+     "files",
+     "fileview",
+     "fileops"
+    ],
+    "g16_first": {
+     "admitted": 5,
+     "failed": [],
+     "resident_bytes": 18448,
+     "free_bytes": 2032,
+     "largest_hole": 1456,
+     "probes": 11
+    },
+    "g16_best": {
+     "admitted": 5,
+     "failed": [],
+     "resident_bytes": 18448,
+     "free_bytes": 2032,
+     "largest_hole": 1456,
+     "probes": 21
+    },
+    "g64_first": {
+     "admitted": 5,
+     "failed": [],
+     "resident_bytes": 18560,
+     "free_bytes": 1920,
+     "largest_hole": 1408,
+     "probes": 9
+    },
+    "g64_best": {
+     "admitted": 5,
+     "failed": [],
+     "resident_bytes": 18560,
+     "free_bytes": 1920,
+     "largest_hole": 1408,
+     "probes": 19
+    },
+    "g256_first": {
+     "admitted": 5,
+     "failed": [],
+     "resident_bytes": 18944,
+     "free_bytes": 1536,
+     "largest_hole": 1280,
+     "probes": 6
+    },
+    "g256_best": {
+     "admitted": 5,
+     "failed": [],
+     "resident_bytes": 18944,
+     "free_bytes": 1536,
+     "largest_hole": 1280,
+     "probes": 16
+    },
+    "g16_offline_count_bounds": {
+     "achievable_smallest_first": 5,
+     "upper_bound_by_bytes": 5
+    },
+    "sum_need_bytes": 18407,
+    "pool_bytes": 20480,
+    "current_model_fits": false,
+    "current_model_banks_needed": 5
+   },
+   "desktop+edit+gbtop": {
+    "apps": [
+     "gsh",
+     "desk",
+     "files",
+     "fileview",
+     "edit",
+     "gbtop",
+     "topworker",
+     "filecopy"
+    ],
+    "g16_first": {
+     "admitted": 6,
+     "failed": [
+      "gbtop",
+      "filecopy"
+     ],
+     "resident_bytes": 19728,
+     "free_bytes": 752,
+     "largest_hole": 432,
+     "probes": 22
+    },
+    "g16_best": {
+     "admitted": 6,
+     "failed": [
+      "gbtop",
+      "filecopy"
+     ],
+     "resident_bytes": 19728,
+     "free_bytes": 752,
+     "largest_hole": 432,
+     "probes": 33
+    },
+    "g64_first": {
+     "admitted": 6,
+     "failed": [
+      "gbtop",
+      "filecopy"
+     ],
+     "resident_bytes": 19904,
+     "free_bytes": 576,
+     "largest_hole": 384,
+     "probes": 17
+    },
+    "g64_best": {
+     "admitted": 6,
+     "failed": [
+      "gbtop",
+      "filecopy"
+     ],
+     "resident_bytes": 19904,
+     "free_bytes": 576,
+     "largest_hole": 384,
+     "probes": 28
+    },
+    "g256_first": {
+     "admitted": 6,
+     "failed": [
+      "gbtop",
+      "filecopy"
+     ],
+     "resident_bytes": 20224,
+     "free_bytes": 256,
+     "largest_hole": 256,
+     "probes": 10
+    },
+    "g256_best": {
+     "admitted": 6,
+     "failed": [
+      "gbtop",
+      "filecopy"
+     ],
+     "resident_bytes": 20224,
+     "free_bytes": 256,
+     "largest_hole": 256,
+     "probes": 21
+    },
+    "g16_offline_count_bounds": {
+     "achievable_smallest_first": 6,
+     "upper_bound_by_bytes": 6
+    },
+    "sum_need_bytes": 26804,
+    "pool_bytes": 20480,
+    "current_model_fits": false,
+    "current_model_banks_needed": 8
+   },
+   "shell-pipelines-8": {
+    "apps": [
+     "gsh",
+     "sh",
+     "cat",
+     "grep",
+     "sort",
+     "sdwc",
+     "gbtop",
+     "topworker"
+    ],
+    "g16_first": {
+     "admitted": 7,
+     "failed": [
+      "gbtop"
+     ],
+     "resident_bytes": 16128,
+     "free_bytes": 4352,
+     "largest_hole": 1808,
+     "probes": 18
+    },
+    "g16_best": {
+     "admitted": 7,
+     "failed": [
+      "gbtop"
+     ],
+     "resident_bytes": 16128,
+     "free_bytes": 4352,
+     "largest_hole": 1808,
+     "probes": 33
+    },
+    "g64_first": {
+     "admitted": 7,
+     "failed": [
+      "gbtop"
+     ],
+     "resident_bytes": 16256,
+     "free_bytes": 4224,
+     "largest_hole": 1792,
+     "probes": 18
+    },
+    "g64_best": {
+     "admitted": 7,
+     "failed": [
+      "gbtop"
+     ],
+     "resident_bytes": 16256,
+     "free_bytes": 4224,
+     "largest_hole": 1792,
+     "probes": 33
+    },
+    "g256_first": {
+     "admitted": 7,
+     "failed": [
+      "gbtop"
+     ],
+     "resident_bytes": 16640,
+     "free_bytes": 3840,
+     "largest_hole": 1792,
+     "probes": 18
+    },
+    "g256_best": {
+     "admitted": 7,
+     "failed": [
+      "gbtop"
+     ],
+     "resident_bytes": 16640,
+     "free_bytes": 3840,
+     "largest_hole": 1792,
+     "probes": 33
+    },
+    "g16_offline_count_bounds": {
+     "achievable_smallest_first": 7,
+     "upper_bound_by_bytes": 8
+    },
+    "sum_need_bytes": 20165,
+    "pool_bytes": 20480,
+    "current_model_fits": false,
+    "current_model_banks_needed": 8
+   },
+   "shell-pipelines-16": {
+    "apps": [
+     "gsh",
+     "sh",
+     "cat",
+     "grep",
+     "sort",
+     "sdwc",
+     "gbtop",
+     "topworker",
+     "head",
+     "tail",
+     "uniq",
+     "strings",
+     "ls",
+     "pwd",
+     "echo",
+     "sum"
+    ],
+    "g16_first": {
+     "admitted": 10,
+     "failed": [
+      "gbtop",
+      "head",
+      "tail",
+      "uniq",
+      "strings",
+      "sum"
+     ],
+     "resident_bytes": 17088,
+     "free_bytes": 3392,
+     "largest_hole": 1808,
+     "probes": 43
+    },
+    "g16_best": {
+     "admitted": 10,
+     "failed": [
+      "gbtop",
+      "head",
+      "tail",
+      "uniq",
+      "strings",
+      "sum"
+     ],
+     "resident_bytes": 17088,
+     "free_bytes": 3392,
+     "largest_hole": 1808,
+     "probes": 65
+    },
+    "g64_first": {
+     "admitted": 10,
+     "failed": [
+      "gbtop",
+      "head",
+      "tail",
+      "uniq",
+      "strings",
+      "sum"
+     ],
+     "resident_bytes": 17280,
+     "free_bytes": 3200,
+     "largest_hole": 1792,
+     "probes": 43
+    },
+    "g64_best": {
+     "admitted": 10,
+     "failed": [
+      "gbtop",
+      "head",
+      "tail",
+      "uniq",
+      "strings",
+      "sum"
+     ],
+     "resident_bytes": 17280,
+     "free_bytes": 3200,
+     "largest_hole": 1792,
+     "probes": 64
+    },
+    "g256_first": {
+     "admitted": 10,
+     "failed": [
+      "gbtop",
+      "head",
+      "tail",
+      "uniq",
+      "strings",
+      "sum"
+     ],
+     "resident_bytes": 17920,
+     "free_bytes": 2560,
+     "largest_hole": 1792,
+     "probes": 36
+    },
+    "g256_best": {
+     "admitted": 10,
+     "failed": [
+      "gbtop",
+      "head",
+      "tail",
+      "uniq",
+      "strings",
+      "sum"
+     ],
+     "resident_bytes": 17920,
+     "free_bytes": 2560,
+     "largest_hole": 1792,
+     "probes": 56
+    },
+    "g16_offline_count_bounds": {
+     "achievable_smallest_first": 9,
+     "upper_bound_by_bytes": 11
+    },
+    "sum_need_bytes": 37188,
+    "pool_bytes": 20480,
+    "current_model_fits": false,
+    "current_model_banks_needed": 16
+   },
+   "workers-16": {
+    "apps": [
+     "gsh",
+     "gbtop",
+     "topworker",
+     "topworker",
+     "topworker",
+     "topworker",
+     "topworker",
+     "topworker",
+     "topworker",
+     "topworker",
+     "topworker",
+     "topworker",
+     "topworker",
+     "topworker",
+     "topworker",
+     "topworker"
+    ],
+    "g16_first": {
+     "admitted": 11,
+     "failed": [
+      "topworker",
+      "topworker",
+      "topworker",
+      "topworker",
+      "topworker"
+     ],
+     "resident_bytes": 19408,
+     "free_bytes": 1072,
+     "largest_hole": 352,
+     "probes": 49
+    },
+    "g16_best": {
+     "admitted": 11,
+     "failed": [
+      "topworker",
+      "topworker",
+      "topworker",
+      "topworker",
+      "topworker"
+     ],
+     "resident_bytes": 19408,
+     "free_bytes": 1072,
+     "largest_hole": 352,
+     "probes": 65
+    },
+    "g64_first": {
+     "admitted": 11,
+     "failed": [
+      "topworker",
+      "topworker",
+      "topworker",
+      "topworker",
+      "topworker"
+     ],
+     "resident_bytes": 19712,
+     "free_bytes": 768,
+     "largest_hole": 256,
+     "probes": 35
+    },
+    "g64_best": {
+     "admitted": 11,
+     "failed": [
+      "topworker",
+      "topworker",
+      "topworker",
+      "topworker",
+      "topworker"
+     ],
+     "resident_bytes": 19712,
+     "free_bytes": 768,
+     "largest_hole": 256,
+     "probes": 51
+    },
+    "g256_first": {
+     "admitted": 11,
+     "failed": [
+      "topworker",
+      "topworker",
+      "topworker",
+      "topworker",
+      "topworker"
+     ],
+     "resident_bytes": 19712,
+     "free_bytes": 768,
+     "largest_hole": 256,
+     "probes": 35
+    },
+    "g256_best": {
+     "admitted": 11,
+     "failed": [
+      "topworker",
+      "topworker",
+      "topworker",
+      "topworker",
+      "topworker"
+     ],
+     "resident_bytes": 19712,
+     "free_bytes": 768,
+     "largest_hole": 256,
+     "probes": 51
+    },
+    "g16_offline_count_bounds": {
+     "achievable_smallest_first": 14,
+     "upper_bound_by_bytes": 14
+    },
+    "sum_need_bytes": 25602,
+    "pool_bytes": 20480,
+    "current_model_fits": false,
+    "current_model_banks_needed": 16
+   },
+   "small-16": {
+    "apps": [
+     "gsh",
+     "echo",
+     "true",
+     "false",
+     "sdhello",
+     "pwd",
+     "echo",
+     "true",
+     "false",
+     "sdhello",
+     "pwd",
+     "echo",
+     "true",
+     "false",
+     "sdhello",
+     "pwd"
+    ],
+    "g16_first": {
+     "admitted": 16,
+     "failed": [],
+     "resident_bytes": 9664,
+     "free_bytes": 10816,
+     "largest_hole": 4096,
+     "probes": 19
+    },
+    "g16_best": {
+     "admitted": 16,
+     "failed": [],
+     "resident_bytes": 9664,
+     "free_bytes": 10816,
+     "largest_hole": 4096,
+     "probes": 65
+    },
+    "g64_first": {
+     "admitted": 16,
+     "failed": [],
+     "resident_bytes": 10240,
+     "free_bytes": 10240,
+     "largest_hole": 4096,
+     "probes": 16
+    },
+    "g64_best": {
+     "admitted": 16,
+     "failed": [],
+     "resident_bytes": 10240,
+     "free_bytes": 10240,
+     "largest_hole": 4096,
+     "probes": 60
+    },
+    "g256_first": {
+     "admitted": 16,
+     "failed": [],
+     "resident_bytes": 12544,
+     "free_bytes": 7936,
+     "largest_hole": 4096,
+     "probes": 18
+    },
+    "g256_best": {
+     "admitted": 16,
+     "failed": [],
+     "resident_bytes": 12544,
+     "free_bytes": 7936,
+     "largest_hole": 4096,
+     "probes": 59
+    },
+    "g16_offline_count_bounds": {
+     "achievable_smallest_first": 16,
+     "upper_bound_by_bytes": 16
+    },
+    "sum_need_bytes": 9581,
+    "pool_bytes": 20480,
+    "current_model_fits": false,
+    "current_model_banks_needed": 16
+   }
+  },
+  "sensitivity_one_more_bank_g16": {
+   "pool_banks": 6,
+   "workloads": {
+    "desktop": {
+     "online_first_fit_admitted": 5,
+     "achievable_smallest_first": 5,
+     "upper_bound_by_bytes": 5
+    },
+    "desktop+edit+gbtop": {
+     "online_first_fit_admitted": 7,
+     "achievable_smallest_first": 7,
+     "upper_bound_by_bytes": 7
+    },
+    "shell-pipelines-8": {
+     "online_first_fit_admitted": 8,
+     "achievable_smallest_first": 8,
+     "upper_bound_by_bytes": 8
+    },
+    "shell-pipelines-16": {
+     "online_first_fit_admitted": 11,
+     "achievable_smallest_first": 10,
+     "upper_bound_by_bytes": 12
+    },
+    "workers-16": {
+     "online_first_fit_admitted": 14,
+     "achievable_smallest_first": 15,
+     "upper_bound_by_bytes": 15
+    },
+    "small-16": {
+     "online_first_fit_admitted": 16,
+     "achievable_smallest_first": 16,
+     "upper_bound_by_bytes": 16
+    }
+   },
+   "assumption": "hypothetical: one reserved bank reclaimed; not a proposal to drop the hook or context bank"
+  },
+  "max_copies_g16": {
+   "allocdemo": {
+    "need_bytes": 32,
+    "heap_known": false,
+    "copies_with_gsh": 512
+   },
+   "args": {
+    "need_bytes": 5,
+    "heap_known": false,
+    "copies_with_gsh": 1024
+   },
+   "bankdemo": {
+    "need_bytes": 90,
+    "heap_known": false,
+    "copies_with_gsh": 168
+   },
+   "basename": {
+    "need_bytes": 1469,
+    "heap_known": true,
+    "copies_with_gsh": 8
+   },
+   "bigdemo": {
+    "need_bytes": 627,
+    "heap_known": false,
+    "copies_with_gsh": 24
+   },
+   "capture": {
+    "need_bytes": 2604,
+    "heap_known": true,
+    "copies_with_gsh": 4
+   },
+   "cat": {
+    "need_bytes": 540,
+    "heap_known": true,
+    "copies_with_gsh": 28
+   },
+   "cblock": {
+    "need_bytes": 2680,
+    "heap_known": true,
+    "copies_with_gsh": 4
+   },
+   "cfile": {
+    "need_bytes": 2399,
+    "heap_known": false,
+    "copies_with_gsh": 4
+   },
+   "chello": {
+    "need_bytes": 678,
+    "heap_known": true,
+    "copies_with_gsh": 20
+   },
+   "cmp": {
+    "need_bytes": 3278,
+    "heap_known": true,
+    "copies_with_gsh": 4
+   },
+   "desk": {
+    "need_bytes": 4011,
+    "heap_known": true,
+    "copies_with_gsh": 4
+   },
+   "diagdisk": {
+    "need_bytes": 1994,
+    "heap_known": true,
+    "copies_with_gsh": 8
+   },
+   "diagfs": {
+    "need_bytes": 387,
+    "heap_known": true,
+    "copies_with_gsh": 40
+   },
+   "diagpeer": {
+    "need_bytes": 100,
+    "heap_known": true,
+    "copies_with_gsh": 144
+   },
+   "diagsram": {
+    "need_bytes": 434,
+    "heap_known": true,
+    "copies_with_gsh": 36
+   },
+   "dirname": {
+    "need_bytes": 1150,
+    "heap_known": true,
+    "copies_with_gsh": 12
+   },
+   "echo": {
+    "need_bytes": 127,
+    "heap_known": true,
+    "copies_with_gsh": 128
+   },
+   "edit": {
+    "need_bytes": 3651,
+    "heap_known": true,
+    "copies_with_gsh": 4
+   },
+   "false": {
+    "need_bytes": 521,
+    "heap_known": true,
+    "copies_with_gsh": 28
+   },
+   "filecopy": {
+    "need_bytes": 3050,
+    "heap_known": true,
+    "copies_with_gsh": 4
+   },
+   "filedemo": {
+    "need_bytes": 74,
+    "heap_known": false,
+    "copies_with_gsh": 204
+   },
+   "fileops": {
+    "need_bytes": 3623,
+    "heap_known": true,
+    "copies_with_gsh": 4
+   },
+   "files": {
+    "need_bytes": 4058,
+    "heap_known": true,
+    "copies_with_gsh": 4
+   },
+   "fileview": {
+    "need_bytes": 2630,
+    "heap_known": true,
+    "copies_with_gsh": 4
+   },
+   "fmtdemo": {
+    "need_bytes": 3066,
+    "heap_known": true,
+    "copies_with_gsh": 4
+   },
+   "gbtop": {
+    "need_bytes": 4073,
+    "heap_known": true,
+    "copies_with_gsh": 4
+   },
+   "grep": {
+    "need_bytes": 2634,
+    "heap_known": true,
+    "copies_with_gsh": 4
+   },
+   "gsh": {
+    "need_bytes": 4085,
+    "heap_known": true,
+    "copies_with_gsh": 4
+   },
+   "guidemo": {
+    "need_bytes": 2150,
+    "heap_known": true,
+    "copies_with_gsh": 4
+   },
+   "head": {
+    "need_bytes": 3200,
+    "heap_known": true,
+    "copies_with_gsh": 4
+   },
+   "hello": {
+    "need_bytes": 24,
+    "heap_known": false,
+    "copies_with_gsh": 512
+   },
+   "hwtest": {
+    "need_bytes": 3982,
+    "heap_known": true,
+    "copies_with_gsh": 4
+   },
+   "install": {
+    "need_bytes": 2569,
+    "heap_known": true,
+    "copies_with_gsh": 4
+   },
+   "ls": {
+    "need_bytes": 233,
+    "heap_known": true,
+    "copies_with_gsh": 68
+   },
+   "paint": {
+    "need_bytes": 2610,
+    "heap_known": true,
+    "copies_with_gsh": 4
+   },
+   "procdemo": {
+    "need_bytes": 400,
+    "heap_known": true,
+    "copies_with_gsh": 40
+   },
+   "pwd": {
+    "need_bytes": 590,
+    "heap_known": true,
+    "copies_with_gsh": 24
+   },
+   "readline": {
+    "need_bytes": 1076,
+    "heap_known": true,
+    "copies_with_gsh": 12
+   },
+   "recovery": {
+    "need_bytes": 3531,
+    "heap_known": true,
+    "copies_with_gsh": 4
+   },
+   "sdargs": {
+    "need_bytes": 658,
+    "heap_known": true,
+    "copies_with_gsh": 24
+   },
+   "sdcmp": {
+    "need_bytes": 2457,
+    "heap_known": true,
+    "copies_with_gsh": 4
+   },
+   "sdcp": {
+    "need_bytes": 2158,
+    "heap_known": true,
+    "copies_with_gsh": 4
+   },
+   "sddata": {
+    "need_bytes": 67,
+    "heap_known": true,
+    "copies_with_gsh": 204
+   },
+   "sdfmt": {
+    "need_bytes": 1175,
+    "heap_known": true,
+    "copies_with_gsh": 12
+   },
+   "sdhello": {
+    "need_bytes": 76,
+    "heap_known": true,
+    "copies_with_gsh": 204
+   },
+   "sdstream": {
+    "need_bytes": 2975,
+    "heap_known": true,
+    "copies_with_gsh": 4
+   },
+   "sduniq": {
+    "need_bytes": 2629,
+    "heap_known": true,
+    "copies_with_gsh": 4
+   },
+   "sdwc": {
+    "need_bytes": 2286,
+    "heap_known": true,
+    "copies_with_gsh": 4
+   },
+   "sh": {
+    "need_bytes": 2752,
+    "heap_known": true,
+    "copies_with_gsh": 4
+   },
+   "sort": {
+    "need_bytes": 2549,
+    "heap_known": true,
+    "copies_with_gsh": 4
+   },
+   "storcheck": {
+    "need_bytes": 3508,
+    "heap_known": true,
+    "copies_with_gsh": 4
+   },
+   "streamdemo": {
+    "need_bytes": 3613,
+    "heap_known": true,
+    "copies_with_gsh": 4
+   },
+   "strings": {
+    "need_bytes": 2368,
+    "heap_known": true,
+    "copies_with_gsh": 4
+   },
+   "sum": {
+    "need_bytes": 2894,
+    "heap_known": true,
+    "copies_with_gsh": 4
+   },
+   "tail": {
+    "need_bytes": 3719,
+    "heap_known": true,
+    "copies_with_gsh": 4
+   },
+   "termdemo": {
+    "need_bytes": 808,
+    "heap_known": true,
+    "copies_with_gsh": 20
+   },
+   "topworker": {
+    "need_bytes": 1246,
+    "heap_known": true,
+    "copies_with_gsh": 12
+   },
+   "tracepool": {
+    "need_bytes": 1959,
+    "heap_known": true,
+    "copies_with_gsh": 8
+   },
+   "true": {
+    "need_bytes": 518,
+    "heap_known": true,
+    "copies_with_gsh": 28
+   },
+   "uniq": {
+    "need_bytes": 3892,
+    "heap_known": true,
+    "copies_with_gsh": 4
+   },
+   "wc": {
+    "need_bytes": 3015,
+    "heap_known": true,
+    "copies_with_gsh": 4
+   }
+  },
+  "churn": {
+   "g16_first": {
+    "ops": 4000,
+    "seed": 74,
+    "admission_failures": 546,
+    "failures_despite_enough_total_free": 441,
+    "peak_live_including_gsh": 18,
+    "mean_live_including_gsh": 6.68,
+    "probes": 7340
+   },
+   "g16_best": {
+    "ops": 4000,
+    "seed": 74,
+    "admission_failures": 502,
+    "failures_despite_enough_total_free": 336,
+    "peak_live_including_gsh": 18,
+    "mean_live_including_gsh": 6.89,
+    "probes": 11769
+   },
+   "g64_first": {
+    "ops": 4000,
+    "seed": 74,
+    "admission_failures": 498,
+    "failures_despite_enough_total_free": 377,
+    "peak_live_including_gsh": 14,
+    "mean_live_including_gsh": 6.13,
+    "probes": 6585
+   },
+   "g64_best": {
+    "ops": 4000,
+    "seed": 74,
+    "admission_failures": 558,
+    "failures_despite_enough_total_free": 369,
+    "peak_live_including_gsh": 16,
+    "mean_live_including_gsh": 6.64,
+    "probes": 10675
+   }
+  }
+ },
+ "swap_arithmetic": {
+  "per_image": {
+   "allocdemo": {
+    "resident_bytes": 32,
+    "pages_504": 1,
+    "raw_sram_bytes": 512,
+    "full_bank_pages": 9
+   },
+   "args": {
+    "resident_bytes": 5,
+    "pages_504": 1,
+    "raw_sram_bytes": 512,
+    "full_bank_pages": 9
+   },
+   "bankdemo": {
+    "resident_bytes": 90,
+    "pages_504": 1,
+    "raw_sram_bytes": 512,
+    "full_bank_pages": 9
+   },
+   "basename": {
+    "resident_bytes": 1469,
+    "pages_504": 3,
+    "raw_sram_bytes": 1536,
+    "full_bank_pages": 9
+   },
+   "bigdemo": {
+    "resident_bytes": 627,
+    "pages_504": 2,
+    "raw_sram_bytes": 1024,
+    "full_bank_pages": 9
+   },
+   "capture": {
+    "resident_bytes": 2604,
+    "pages_504": 6,
+    "raw_sram_bytes": 3072,
+    "full_bank_pages": 9
+   },
+   "cat": {
+    "resident_bytes": 540,
+    "pages_504": 2,
+    "raw_sram_bytes": 1024,
+    "full_bank_pages": 9
+   },
+   "cblock": {
+    "resident_bytes": 2680,
+    "pages_504": 6,
+    "raw_sram_bytes": 3072,
+    "full_bank_pages": 9
+   },
+   "cfile": {
+    "resident_bytes": 2399,
+    "pages_504": 5,
+    "raw_sram_bytes": 2560,
+    "full_bank_pages": 9
+   },
+   "chello": {
+    "resident_bytes": 678,
+    "pages_504": 2,
+    "raw_sram_bytes": 1024,
+    "full_bank_pages": 9
+   },
+   "cmp": {
+    "resident_bytes": 3278,
+    "pages_504": 7,
+    "raw_sram_bytes": 3584,
+    "full_bank_pages": 9
+   },
+   "desk": {
+    "resident_bytes": 4011,
+    "pages_504": 8,
+    "raw_sram_bytes": 4096,
+    "full_bank_pages": 9
+   },
+   "diagdisk": {
+    "resident_bytes": 1994,
+    "pages_504": 4,
+    "raw_sram_bytes": 2048,
+    "full_bank_pages": 9
+   },
+   "diagfs": {
+    "resident_bytes": 387,
+    "pages_504": 1,
+    "raw_sram_bytes": 512,
+    "full_bank_pages": 9
+   },
+   "diagpeer": {
+    "resident_bytes": 100,
+    "pages_504": 1,
+    "raw_sram_bytes": 512,
+    "full_bank_pages": 9
+   },
+   "diagsram": {
+    "resident_bytes": 434,
+    "pages_504": 1,
+    "raw_sram_bytes": 512,
+    "full_bank_pages": 9
+   },
+   "dirname": {
+    "resident_bytes": 1150,
+    "pages_504": 3,
+    "raw_sram_bytes": 1536,
+    "full_bank_pages": 9
+   },
+   "echo": {
+    "resident_bytes": 127,
+    "pages_504": 1,
+    "raw_sram_bytes": 512,
+    "full_bank_pages": 9
+   },
+   "edit": {
+    "resident_bytes": 3651,
+    "pages_504": 8,
+    "raw_sram_bytes": 4096,
+    "full_bank_pages": 9
+   },
+   "false": {
+    "resident_bytes": 521,
+    "pages_504": 2,
+    "raw_sram_bytes": 1024,
+    "full_bank_pages": 9
+   },
+   "filecopy": {
+    "resident_bytes": 3050,
+    "pages_504": 7,
+    "raw_sram_bytes": 3584,
+    "full_bank_pages": 9
+   },
+   "filedemo": {
+    "resident_bytes": 74,
+    "pages_504": 1,
+    "raw_sram_bytes": 512,
+    "full_bank_pages": 9
+   },
+   "fileops": {
+    "resident_bytes": 3623,
+    "pages_504": 8,
+    "raw_sram_bytes": 4096,
+    "full_bank_pages": 9
+   },
+   "files": {
+    "resident_bytes": 4058,
+    "pages_504": 9,
+    "raw_sram_bytes": 4608,
+    "full_bank_pages": 9
+   },
+   "fileview": {
+    "resident_bytes": 2630,
+    "pages_504": 6,
+    "raw_sram_bytes": 3072,
+    "full_bank_pages": 9
+   },
+   "fmtdemo": {
+    "resident_bytes": 3066,
+    "pages_504": 7,
+    "raw_sram_bytes": 3584,
+    "full_bank_pages": 9
+   },
+   "gbtop": {
+    "resident_bytes": 4073,
+    "pages_504": 9,
+    "raw_sram_bytes": 4608,
+    "full_bank_pages": 9
+   },
+   "grep": {
+    "resident_bytes": 2634,
+    "pages_504": 6,
+    "raw_sram_bytes": 3072,
+    "full_bank_pages": 9
+   },
+   "gsh": {
+    "resident_bytes": 4085,
+    "pages_504": 9,
+    "raw_sram_bytes": 4608,
+    "full_bank_pages": 9
+   },
+   "guidemo": {
+    "resident_bytes": 2150,
+    "pages_504": 5,
+    "raw_sram_bytes": 2560,
+    "full_bank_pages": 9
+   },
+   "head": {
+    "resident_bytes": 3200,
+    "pages_504": 7,
+    "raw_sram_bytes": 3584,
+    "full_bank_pages": 9
+   },
+   "hello": {
+    "resident_bytes": 24,
+    "pages_504": 1,
+    "raw_sram_bytes": 512,
+    "full_bank_pages": 9
+   },
+   "hwtest": {
+    "resident_bytes": 3982,
+    "pages_504": 8,
+    "raw_sram_bytes": 4096,
+    "full_bank_pages": 9
+   },
+   "install": {
+    "resident_bytes": 2569,
+    "pages_504": 6,
+    "raw_sram_bytes": 3072,
+    "full_bank_pages": 9
+   },
+   "ls": {
+    "resident_bytes": 233,
+    "pages_504": 1,
+    "raw_sram_bytes": 512,
+    "full_bank_pages": 9
+   },
+   "paint": {
+    "resident_bytes": 2610,
+    "pages_504": 6,
+    "raw_sram_bytes": 3072,
+    "full_bank_pages": 9
+   },
+   "procdemo": {
+    "resident_bytes": 400,
+    "pages_504": 1,
+    "raw_sram_bytes": 512,
+    "full_bank_pages": 9
+   },
+   "pwd": {
+    "resident_bytes": 590,
+    "pages_504": 2,
+    "raw_sram_bytes": 1024,
+    "full_bank_pages": 9
+   },
+   "readline": {
+    "resident_bytes": 1076,
+    "pages_504": 3,
+    "raw_sram_bytes": 1536,
+    "full_bank_pages": 9
+   },
+   "recovery": {
+    "resident_bytes": 3531,
+    "pages_504": 8,
+    "raw_sram_bytes": 4096,
+    "full_bank_pages": 9
+   },
+   "sdargs": {
+    "resident_bytes": 658,
+    "pages_504": 2,
+    "raw_sram_bytes": 1024,
+    "full_bank_pages": 9
+   },
+   "sdcmp": {
+    "resident_bytes": 2457,
+    "pages_504": 5,
+    "raw_sram_bytes": 2560,
+    "full_bank_pages": 9
+   },
+   "sdcp": {
+    "resident_bytes": 2158,
+    "pages_504": 5,
+    "raw_sram_bytes": 2560,
+    "full_bank_pages": 9
+   },
+   "sddata": {
+    "resident_bytes": 67,
+    "pages_504": 1,
+    "raw_sram_bytes": 512,
+    "full_bank_pages": 9
+   },
+   "sdfmt": {
+    "resident_bytes": 1175,
+    "pages_504": 3,
+    "raw_sram_bytes": 1536,
+    "full_bank_pages": 9
+   },
+   "sdhello": {
+    "resident_bytes": 76,
+    "pages_504": 1,
+    "raw_sram_bytes": 512,
+    "full_bank_pages": 9
+   },
+   "sdstream": {
+    "resident_bytes": 2975,
+    "pages_504": 6,
+    "raw_sram_bytes": 3072,
+    "full_bank_pages": 9
+   },
+   "sduniq": {
+    "resident_bytes": 2629,
+    "pages_504": 6,
+    "raw_sram_bytes": 3072,
+    "full_bank_pages": 9
+   },
+   "sdwc": {
+    "resident_bytes": 2286,
+    "pages_504": 5,
+    "raw_sram_bytes": 2560,
+    "full_bank_pages": 9
+   },
+   "sh": {
+    "resident_bytes": 2752,
+    "pages_504": 6,
+    "raw_sram_bytes": 3072,
+    "full_bank_pages": 9
+   },
+   "sort": {
+    "resident_bytes": 2549,
+    "pages_504": 6,
+    "raw_sram_bytes": 3072,
+    "full_bank_pages": 9
+   },
+   "storcheck": {
+    "resident_bytes": 3508,
+    "pages_504": 7,
+    "raw_sram_bytes": 3584,
+    "full_bank_pages": 9
+   },
+   "streamdemo": {
+    "resident_bytes": 3613,
+    "pages_504": 8,
+    "raw_sram_bytes": 4096,
+    "full_bank_pages": 9
+   },
+   "strings": {
+    "resident_bytes": 2368,
+    "pages_504": 5,
+    "raw_sram_bytes": 2560,
+    "full_bank_pages": 9
+   },
+   "sum": {
+    "resident_bytes": 2894,
+    "pages_504": 6,
+    "raw_sram_bytes": 3072,
+    "full_bank_pages": 9
+   },
+   "tail": {
+    "resident_bytes": 3719,
+    "pages_504": 8,
+    "raw_sram_bytes": 4096,
+    "full_bank_pages": 9
+   },
+   "termdemo": {
+    "resident_bytes": 808,
+    "pages_504": 2,
+    "raw_sram_bytes": 1024,
+    "full_bank_pages": 9
+   },
+   "topworker": {
+    "resident_bytes": 1246,
+    "pages_504": 3,
+    "raw_sram_bytes": 1536,
+    "full_bank_pages": 9
+   },
+   "tracepool": {
+    "resident_bytes": 1959,
+    "pages_504": 4,
+    "raw_sram_bytes": 2048,
+    "full_bank_pages": 9
+   },
+   "true": {
+    "resident_bytes": 518,
+    "pages_504": 2,
+    "raw_sram_bytes": 1024,
+    "full_bank_pages": 9
+   },
+   "uniq": {
+    "resident_bytes": 3892,
+    "pages_504": 8,
+    "raw_sram_bytes": 4096,
+    "full_bank_pages": 9
+   },
+   "wc": {
+    "resident_bytes": 3015,
+    "pages_504": 6,
+    "raw_sram_bytes": 3072,
+    "full_bank_pages": 9
+   }
+  },
+  "workloads_online_first_fit_g16": {
+   "desktop": {
+    "nonresident_images": [],
+    "backing_pages_504": 0,
+    "backing_raw_sram_bytes": 0,
+    "whole_bank_alternative_pages": 0,
+    "largest_single_swap_out_plus_in_image_bytes": 0,
+    "fits_proposed_pool": {
+     "8KiB": true,
+     "32KiB": true,
+     "64KiB": true,
+     "128KiB": true
+    }
+   },
+   "desktop+edit+gbtop": {
+    "nonresident_images": [
+     "gbtop",
+     "filecopy"
+    ],
+    "backing_pages_504": 16,
+    "backing_raw_sram_bytes": 8192,
+    "whole_bank_alternative_pages": 18,
+    "largest_single_swap_out_plus_in_image_bytes": 8146,
+    "fits_proposed_pool": {
+     "8KiB": false,
+     "32KiB": true,
+     "64KiB": true,
+     "128KiB": true
+    }
+   },
+   "shell-pipelines-8": {
+    "nonresident_images": [
+     "gbtop"
+    ],
+    "backing_pages_504": 9,
+    "backing_raw_sram_bytes": 4608,
+    "whole_bank_alternative_pages": 9,
+    "largest_single_swap_out_plus_in_image_bytes": 8146,
+    "fits_proposed_pool": {
+     "8KiB": true,
+     "32KiB": true,
+     "64KiB": true,
+     "128KiB": true
+    }
+   },
+   "shell-pipelines-16": {
+    "nonresident_images": [
+     "gbtop",
+     "head",
+     "tail",
+     "uniq",
+     "strings",
+     "sum"
+    ],
+    "backing_pages_504": 43,
+    "backing_raw_sram_bytes": 22016,
+    "whole_bank_alternative_pages": 54,
+    "largest_single_swap_out_plus_in_image_bytes": 8146,
+    "fits_proposed_pool": {
+     "8KiB": false,
+     "32KiB": true,
+     "64KiB": true,
+     "128KiB": true
+    }
+   },
+   "workers-16": {
+    "nonresident_images": [
+     "topworker",
+     "topworker",
+     "topworker",
+     "topworker",
+     "topworker"
+    ],
+    "backing_pages_504": 15,
+    "backing_raw_sram_bytes": 7680,
+    "whole_bank_alternative_pages": 45,
+    "largest_single_swap_out_plus_in_image_bytes": 2492,
+    "fits_proposed_pool": {
+     "8KiB": false,
+     "32KiB": true,
+     "64KiB": true,
+     "128KiB": true
+    }
+   },
+   "small-16": {
+    "nonresident_images": [],
+    "backing_pages_504": 0,
+    "backing_raw_sram_bytes": 0,
+    "whole_bank_alternative_pages": 0,
+    "largest_single_swap_out_plus_in_image_bytes": 0,
+    "fits_proposed_pool": {
+     "8KiB": true,
+     "32KiB": true,
+     "64KiB": true,
+     "128KiB": true
+    }
+   }
+  },
+  "proposed_v11_pool_pages": {
+   "8KiB": 10,
+   "32KiB": 56,
+   "64KiB": 118,
+   "128KiB": 244
+  },
+  "note": "V11 geometry is a draft; image bytes only, excluding context, metadata, leases, staging, existing files and filesystem floor. \"fits\" compares with the whole empty data pool; it is an upper bound, not a support claim."
+ },
+ "downstream_audit": {
+  "kernel_arena_pointer_checks_D0_E0": {
+   "count": 12,
+   "locations": [
+    "kernel/clock.py:78",
+    "kernel/clock.py:97",
+    "kernel/extents.py:40",
+    "kernel/extents.py:153",
+    "kernel/native.py:32",
+    "kernel/native.py:62",
+    "kernel/native.py:66",
+    "kernel/processes.py:50",
+    "kernel/processes.py:331",
+    "kernel/resources.py:32",
+    "kernel/segments.py:22",
+    "kernel/stack.py:55"
+   ]
+  },
+  "kernel_pid_equals_bank_svbk_writes_of_pid": {
+   "count": 0,
+   "locations": []
+  },
+  "kernel_four_slot_loops": {
+   "count": 0,
+   "locations": []
+  },
+  "sdk_proc_max_or_fixed_5_arrays": {
+   "count": 4,
+   "locations": [
+    "c_sdk/sdcc/install.c:10",
+    "c_sdk/sdcc/install.c:22",
+    "c_sdk/sdcc/install.c:60",
+    "c_sdk/sdcc/storcheck.c:92"
+   ]
+  },
+  "sdk_kernel_wram_literals": {
+   "count": 0,
+   "locations": []
+  },
+  "sdk_bridge_literals": {
+   "count": 0,
+   "locations": []
+  },
+  "tests_hardcoded_pid_or_slot": {
+   "count": 3,
+   "locations": [
+    "tests/test_gbtop_pyboy.py:40",
+    "tests/test_gui_pyboy.py:144",
+    "tests/test_swap_auto_direct.py:246"
+   ]
+  },
+  "tests_slot_state_addresses": {
+   "count": 0,
+   "locations": []
+  },
+  "kernel_proc_generation_15bit_fixed4": {
+   "count": 0,
+   "locations": []
+  }
+ }
+}

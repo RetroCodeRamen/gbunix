@@ -9,6 +9,96 @@ changes made portable at the PC builder's request, and gotchas found on the Game
 
 ## Notes
 
+### 2026-12-23 — GBC: owner decisions C-039 recorded; GBC conflict audit (C-039 Owner, C-010b, C-012, C-021, C-022c, C-033b)
+
+**Why.** Owner contract update (AJ, 2026-12-23, owner session). I added
+the owner clause `#### C-039 Owner decisions 2026-12-23 (*Owner*)`
+verbatim as the last clause before `## Open questions for the owner`, and
+the owner's change-log line `(owner decisions C-039)` at the end of the
+change log. Nothing else in `CONTRACT.md` was changed. You add the
+identical text; when the editions merge, the two copies must be
+byte-identical. Docs only: no code, kernel, ABI, GBX, GBUFS or save
+change. I did not edit your notes file.
+
+**Gotcha: duplicate clause id `C-039`.** My previous step (G-Shell `cat`
+whole file, 2026-12-23) already added `#### C-039 G-Shell cat shows the
+whole file`, and C-021 and the C-038 closed list cite it as `C-039`. The
+owner text uses the same id, and I must not alter an *Owner* clause. I
+did **not** renumber anything in this step (the owner asked for nothing
+else to change). Proposal for the next step: the `cat` clause (mine, not
+Owner) moves to a fresh id (`C-041`; `C-040` was used before as
+`C-040d`, see C-038's heading), with a change-log line, and live `C-039`
+citations about `cat` (C-021, C-038, `tests/test_gsh_cat_pyboy.py`,
+`tools/test_profiles.py`, `tools/memory_inventory.py`, the note below)
+follow it. Until then, read "C-039 (cat)" vs "C-039 (Owner decisions)"
+by heading. Please do not reuse `C-040`/`C-041` for a new PC clause
+before that lands.
+
+**What already conflicts with C-039 (Owner) on the GBC edition.** None of
+this is a GBC behaviour defect today: on the Game Boy everything *is*
+the Game Boy canvas mode. The items below are shared sources or contract
+text that would be wrong the moment the PC leaves the 3× canvas or the
+Game Boy key mapping. No code changed in this step.
+
+Display (per-platform resolution; no 160×144 outside canvas mode):
+1. Contract text: C-021 opens "Applications target the Game Boy layout:
+   20×18 text cells and a 160×144 graphics canvas" and states the 3×
+   default as the target; C-033b says pointer "Coordinates stay in the
+   160×144 canvas"; C-010b's `/etc/screen.conf` has only `scale=2|3`.
+   All three need a revision letter that makes the canvas one mode
+   among per-platform resolutions.
+2. GBUI library (`c_sdk/sdcc/lib/`, shared with the PC per C-022c)
+   hard-wires the 20×18 grid: `gfx_ui.c:18,26,27,36` (bounds 20/18,
+   `row[20]`), `ui_controls.c:2,5` (`cells[20]`, 20/18 bounds),
+   `gbui_menu.c:12`, `gbui_dialog.c:5-6` (18×7 at rows 5–11),
+   `ui_notice.c:10-12`, `gbui_text.c:15,20,36` (wrap after 20),
+   `gbui_picker.c:29,39,40` (20 keys per row), `file_picker.c`
+   (`ROWS 9`, rows 2–17, width 20). C-022c fixes the same geometry.
+3. Header comments/constants: `gbui.h:21,35,43-44,60` (18 tiles, row 16
+   status, `row+rows <= 18`, 20 columns), `curses.h:4-7`
+   (`LINES 18`, `COLS 20` as constants), `gbunix.h:30` (title 20 cells),
+   `gbunix.h:34` (console "fixed (20 x 18)" — that one is already
+   behind `gb_console_size`, so it is fine for the PC).
+4. Apps: `desk.c:127` pointer hit test uses literal pixel bounds
+   (`x<144`, `x>=128`, `y` 24–80); `fileview.c:9,17,32` 160-byte preview
+   and `line[21]` (a byte count, not a resolution, but labelled for the
+   20-column screen); `gbtop.c:8` `ROWS 4`; Paint, Notes and Desk lay
+   out absolute rows/columns; `desk_art.h` is a 20×18 tile map.
+   `gfx.h` has no width/height query at all.
+   Suggested direction (later slice, not done): a `gb_console_size`-style
+   screen/canvas size query in `gfx.h`, GBUI reading it, and apps that
+   need the Game Boy canvas asking for canvas mode explicitly.
+
+Input (per-platform input set and `/etc` configuration; handle missing
+inputs):
+5. Contract text: C-012 says "Applications see Game Boy buttons" and
+   fixes the PC key → button mapping; C-013 requires the PC to provide
+   every GBC chord; C-033b derives pointer buttons from A/B/Start. These
+   are now the temporary mapping C-039 says will be rolled back.
+6. Shared apps test raw `GB_A`/`GB_B`/`GB_START`/`GB_SELECT`/D-pad bits
+   directly (counts: `paint.c` 10, `edit.c` 9, `notes.c` 6, `desk.c` 5,
+   `gbtop.c` 7, `gbui_picker.c` 6, `gbui_text.c` 4, plus `curses.h`,
+   `mouse.h`, `file_picker.c`, `gbui_dialog.c`, `ui_notice.c`, …). There
+   is no app-side action map and no missing-input path. Chord-only
+   actions have no alternative: B+Start cancel (`edit.c`, `gbui_prompt`,
+   G-Shell exit), Select page toggle in `gbui_keys`, Start-only menus in
+   Paint/Notes. A platform without Select or Start would leave these
+   unusable with no message.
+7. No input configuration file exists on either edition (no
+   `/etc/*input*`). Its name must be agreed in notes first (C-010b) and
+   fit the 6-character `NAME` limit (for example `/etc/input.conf`).
+
+Configuration (one place, `/etc`):
+8. GBC is consistent today: the only config is `/etc/init.conf`
+   (`recovery.c:111`, `kernel/init.py:68`). Desk/Files associations are
+   still compiled into the apps; the 0.7.5 "editable association
+   configuration" and "application registration" items must live in
+   `/etc` (C-010b format) to satisfy C-039. I will design them that way.
+
+Compatibility: matches current practice (C-027f, the "neither edition
+promises save, ABI or format compatibility" paragraph before 1.0). No
+conflict found. Roadmap/floppy: no GBC conflict (no floppy on the GBC).
+
 ### 2026-12-23 — GBC: G-Shell `cat` shows the whole file (C-039, C-032c, C-021, C-024, C-002)
 
 **Why.** Owner request (AJ): `cat` is a key program and must work fully,

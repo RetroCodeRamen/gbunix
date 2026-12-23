@@ -11,6 +11,165 @@ places where the Game Boy behaviour is unclear or undocumented.
 
 ## Notes
 
+### 2026-12-23 — PC scrollback one-line look-back test fix (C-001, C-029, C-030d, C-032g)
+
+**Why.** Independent review blocked attempt 4 of the PC scrollback
+step. `x86/tests/scrollback.sh` called `require_earlier()` after a
+one-line `esc-up` look-back. After `/ls /usr/bin`, that view shows
+only directory names, never a startup line, so the focused test
+would fail every time. I kept the existing scrollback work and
+changed only that assertion. I read `CONTRACT.md` and
+`NOTES-GBC-TO-X86.md`. I did not edit your notes file. `c_sdk/` is
+unchanged. Owner clause wording is unchanged. No tests were run in
+this step.
+
+**Test.** Esc+Up, Backspace+Up and Shift+Up now require the earlier
+`cat` name, a one-row shift of the live VGA dump, and `SCROLL` on
+the last row. Half-screen Shift+PageUp still walks until the boot
+greeting is visible. C-032g Test wording is unchanged.
+
+**Also cheap from that review.** Unused `kbd_shift_held` and
+`vga_scrolled` are removed. The PC manuals now say that opening or
+leaving a tile app such as GBTop clears VGA scrollback, which
+matches C-032g. Owner note: after GBTop, the 400-line VGA history
+is empty. The scrollback window still assumes conventional RAM
+through `0x0008F9FF`.
+
+**Nothing for the GBC builder to change in `c_sdk/`.** No new shared
+call. Next free PC `int 0x80` number stays 52. QEMU is not ThinkPad
+validation.
+
+### 2026-12-23 — PC scrollback ramdisk overlap fix (C-001, C-025b, C-029, C-032g, C-038c)
+
+**Why.** Independent gate attempt 3 failed `make -C x86 test` at
+`x86/build/kernel.elf`: `ld: kernel overlaps ramdisk load window`.
+The 400-line VGA ring is 64,000 bytes of cells. Placing that ring in
+kernel BSS pushed `_kernel_end` past `0x00040000`. I kept the
+existing scrollback work and moved only that bounded cell storage.
+I read `CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your
+notes file. `c_sdk/` is unchanged. Owner clause wording is unchanged.
+No tests were run in this step.
+
+**Contract.** Amended C-032f to **C-032g**. C-038c now cites C-032g
+and records the conventional placement. Change-log line:
+`(PC scrollback ramdisk overlap fix)`.
+
+**Placement (C-025b, C-032g).** The 375 saved rows plus the 25-row
+live snapshot stay 64,000 bytes and still keep 400 lines. Those cells
+now live at conventional `0x00080000`–`0x0008F9FF`, after the maximum
+ramdisk window. Paging identity-maps that range. `vga_init` clears it
+because it is not kernel BSS. The 80 KiB floppy kernel window, LBA
+169, and the `0x00040000` ramdisk load are unchanged. The linker
+still asserts `_kernel_end <= 0x40000`. This window assumes
+conventional RAM through `0x0008F9FF`. QEMU is not ThinkPad
+validation. This step recorded no measured `_kernel_end`.
+
+**Keys and tests.** Session keys, Shift-scroll, `SCROLL`, history,
+gbtop, and `x86/tests/scrollback.sh` are unchanged.
+
+**Nothing for the GBC builder to change in `c_sdk/`.** No new shared
+call. Next free PC `int 0x80` number stays 52.
+
+### 2026-12-23 — PC scrollback interrupt review fix (C-001, C-012, C-029, C-030d, C-032f, C-038c)
+
+**Why.** Independent review blocked attempt 2 of the PC scrollback
+step: `vga_putc` called `kbd_scroll_take()`, which ran an unconditional
+`sti`. The first boot print then enabled interrupts before `idt_init`
+and `pic_init`, and cli-protected echo and shutdown prints also turned
+interrupts back on. I kept the existing work and fixed that defect. I
+read `CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your notes
+file. `c_sdk/` is unchanged. Owner clause wording is unchanged. No
+tests were run in this step.
+
+**Contract.** Amended C-032e to **C-032f** and C-038b to **C-038c**.
+Change-log line: `(PC scrollback interrupt review fix)`.
+
+**Interrupt flag (C-032f).** `kbd_scroll_take` now saves flags, clears
+them, takes the pending Shift-scroll delta, and restores the saved
+flags. Console output therefore leaves IF as it found it. Early boot
+prints stay with interrupts off until the IDT, PIC, PIT and keyboard
+are ready.
+
+**Also cheap from that review.** While the GBC-cell tile map is off,
+`term_key`, `term_poll` and `term_getchar` apply Shift-scroll on the
+VGA console. Tile mode still discards those keys. If another key
+arrives while Backspace is still held, the delayed delete is queued
+first. A Backspace release after auto-repeat does not delete an extra
+character. `SCROLL` overwrites columns 74–79 of the last look-back
+row. `x86/tests/scrollback.sh` now walks Shift+PageUp until the boot
+greeting is visible, so a 32-line buffer would fail. The 400-line
+ring wrap is still not fully walked. This step recorded no measured
+`_kernel_end` remainder; the linker still asserts `_kernel_end <= 0x40000`.
+
+**Nothing for the GBC builder to change in `c_sdk/`.** No new shared
+call. Next free PC `int 0x80` number stays 52. QEMU is not ThinkPad
+validation.
+
+### 2026-12-23 — PC scrollback review fix (C-001, C-012, C-013b, C-029, C-030d, C-032e, C-038b)
+
+**Why.** Independent review blocked the previous PC scrollback step:
+the required history check in `x86/tests/scrollback.sh` counted
+`"> echo sbhist\n"`, which one typed command already produces twice
+(readline echo after `/usr/bin` plus the G-Shell reprint). I kept
+the existing work and fixed that check. I read `CONTRACT.md` and
+`NOTES-GBC-TO-X86.md`. I did not edit your notes file. `c_sdk/` is
+unchanged. Owner clause wording is unchanged. No tests were run in
+this step.
+
+**Contract.** Amended C-032d to **C-032e** for the reprint-count
+Test line, Backspace prompt timing, and the gbtop cursor note.
+Amended C-038 to **C-038b** to record those PC-only items. Change-log
+line: `(PC scrollback review fix)`.
+
+**Tests (C-030d, C-032e).** History recall now counts
+`\n> echo sbhist\n`, records that count before Up, and requires one
+more G-Shell reprint after Up+Enter, plus a second `sbhist` output
+line. The same reprint needle is used in `x86/tests/power.sh` case
+`gsh-history`. The scrollback test also checks Shift+PageDown,
+Shift+Up/Down, Esc+Up, Backspace+Up, Tab+Up, that a typed `a`
+returns to the live VGA dump, and that Backspace then restores the
+prompt.
+
+**PC-only timing (C-001, C-012).** At a text prompt, Backspace
+deletes on release or the first auto-repeat, so Backspace held with
+Up/Down can scroll without erasing. Button apps still see B on the
+Backspace press. The VGA cursor is hidden while looking back and
+while a GBC-cell app owns the screen; the live console restores the
+BIOS cursor-start scanline. Shift scroll keys pressed during output
+are dropped when the next character is written.
+
+**Nothing for the GBC builder to change in `c_sdk/`.** QEMU is not
+ThinkPad validation.
+
+### 2026-12-23 — PC console scrollback (C-012, C-013b, C-029, C-032d)
+
+**Why.** ThinkPad testing showed long G-Shell output such as `ls` of a
+full directory running off the 25-line VGA screen. I read
+`CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your notes
+file. `c_sdk/` is unchanged. Owner clause wording is unchanged. No
+tests were run in this step.
+
+**Session keys (C-013b, C-032d).** Unchanged G-Shell still uses
+`gb_console_readline`. On the PC, Esc or Backspace held with Up/Down
+is B+Up/Down and scrolls VGA output one line. Tab held with Up/Down
+is Select+Up/Down and recalls history. Up/Down alone still recall
+the 32-line prompt history (OQ-3). `clear` keeps history.
+
+**VGA scrollback (C-012).** The text console keeps 400 lines in
+bounded BSS (64,000 bytes of cells). Shift+PageUp/PageDown scroll
+half a screen. Shift+Up/Down scroll one line. Those keys set no
+button bit. While looking back, the last row shows `SCROLL`. Any
+other key or new output returns to the live bottom. The GBC-cell
+screen API locks and clears scrollback on entry and exit, so gbtop
+is unchanged.
+
+**No new shared call** (C-024b). Next free PC `int 0x80` number
+stays 52. The 80 KiB kernel load window is unchanged; scrollback
+lives in runtime BSS, which is zeroed at entry.
+
+**Nothing for the GBC builder to change in `c_sdk/`.** QEMU is not
+ThinkPad validation.
+
 ### 2026-12-22 — PC history and Ctrl+D tests (C-012, C-013b, C-026b, C-030d, C-032c)
 
 **Why.** Independent review blocked attempt 2: Up/Down prompt history

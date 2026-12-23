@@ -170,7 +170,8 @@ test requires:
   write the floppy.
 - Ctrl+C is recorded as SIGINT, but this kernel has no signal delivery
   yet, so Ctrl+C currently has no process effect.
-- Shift+PageUp / Shift+PageDown scrollback is not implemented yet.
+- Shift+PageUp / Shift+PageDown scroll the VGA console; see
+  ARCHITECTURE.md.
 - isa-debug-exit and PIIX4 `0x604` run only when the test-only QEMU
   methods flag is set. They are not ThinkPad power methods.
 - This kernel still enters ring 3 with IF clear, so a busy-looping

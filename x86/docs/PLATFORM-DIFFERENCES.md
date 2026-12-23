@@ -37,9 +37,33 @@ ThinkPad validation.
   `resolve` of a copied-up packed file returns the overlay ID.
 - `gb_replace_if` is atomic in RAM: a failed replace keeps the old bytes.
 - Ctrl+C is recorded as SIGINT, but signal delivery is not built yet.
-- Shift+PageUp / Shift+PageDown scrollback is not built yet.
 - PC G-Shell history uses Up/Down at the prompt (owner C-012). GBC
-  uses Select+Up/Down.
+  uses Select+Up/Down. Tab held with Up/Down still gives the GBC
+  Select chord.
+- VGA scrollback keeps 400 lines of 80 columns. GBC G-Shell keeps a
+  32-row, 20-column circular buffer. The PC buffer is larger because
+  the VGA console is 80×25 and ThinkPad output ran off the screen.
+  Those 64,000 bytes sit at conventional `0x00080000` so kernel BSS
+  and stack stay below the ramdisk at `0x00040000`. That window
+  assumes conventional RAM through `0x0008F9FF`.
+- Shift+PageUp/PageDown and Shift+Up/Down are PC-only scroll keys
+  (C-012). They never appear as Game Boy buttons.
+- While scrolled back, the PC paints `SCROLL` on columns 74–79 of
+  the last VGA row. Those six cells hide look-back text. GBC shows
+  its own control line.
+- At a PC text prompt, Backspace deletes on release or on the first
+  auto-repeat. GBC B deletes immediately. The delay lets Backspace
+  held with Up/Down act as B+Up/Down without first erasing a
+  character. If another key arrives while Backspace is still held,
+  the delayed delete is queued first. A release after auto-repeat
+  does not delete an extra character. Button apps still see B on the
+  Backspace press.
+- The PC hides the VGA hardware cursor while looking back and while
+  a GBC-cell app owns the screen. The live text console restores the
+  BIOS cursor-start scanline. GBC has no separate hardware cursor.
+- Shift scroll keys pressed while a program is printing are dropped.
+  New output already returns to the live bottom, so a queued delta
+  would otherwise apply late at the next prompt.
 
 ## Not divergences
 

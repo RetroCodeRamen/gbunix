@@ -42,8 +42,10 @@ await coordinator qualification.
 - Bounded real-mode stage2 with INT 15h E820 collection and INT 12h fallback
 - Early flat protected-mode GDT (null, kernel code, kernel data), then P2b
   reload with user code/data and a single 386 TSS (SS0/ESP0)
-- Kernel stack, BSS clear, and C entry `kernel_main`
-- VGA text console at `0xB8000`, 80×25, with clear and backspace
+- Kernel stack, BSS clear, C entry `kernel_main`, and `vga_init` clear of the conventional scrollback window
+- VGA text console at `0xB8000`, 80×25, with clear, backspace, and a
+  400-line scrollback ring (375 saved lines plus the live 25;
+  64,000 bytes of cell storage at conventional `0x00080000`)
 - COM1 16550A diagnostics at `0x3F8`, 115200 8N1
 - 256-entry protected-mode IDT and CPU exception stubs; one DPL=3 probe gate
   (armed only for the diagnostic) and a public DPL=3 `int 0x80` syscall gate
@@ -86,6 +88,7 @@ kernel linker script uses separate R-E and RW load segments.
 | `0x00008000` | Stage2 real-mode stub, at most 8 sectors |
 | `0x00010000` | Splash payload during the splash; later kernel text/rodata/data/BSS, IDT, queues, allocator bitmaps |
 | `0x00040000` | Conventional ramdisk load, at most 256 KiB |
+| `0x00080000`–`0x0008F9FF` | VGA scrollback cells, 64,000 bytes; not PMM-owned |
 | after BSS | 16 KiB C kernel stack; P3e also keeps a 4 KiB boot TSS trap stack and one 4 KiB BSS trap stack per process slot |
 | `0x00090000` | Temporary protected-mode stack used only by the boot trampoline |
 | `0x000A0000` | VGA mode 13h framebuffer during the splash only |
@@ -114,7 +117,8 @@ Identity-mapped, present, writable, supervisor by default (`U/S=0`):
 2. Kernel image through stack (`_kernel_start` .. `_kernel_end`, page-rounded)
 3. VGA text page at `0xB8000`
 4. Conventional ramdisk window at `0x00040000` (not PMM-owned)
-5. Every PMM-managed page in the 1 MiB–64 MiB window (allocator access)
+5. VGA scrollback window at `0x00080000` (64,000 bytes, not PMM-owned)
+6. Every PMM-managed page in the 1 MiB–64 MiB window (allocator access)
 
 Left not-present where safe:
 
@@ -523,6 +527,38 @@ See [POWER.md](POWER.md). QEMU PM1a and isa-debug-exit run only when
 the test-only QEMU methods flag is set. Enter is Start only; Space is A for button
 input. `poll_key` returns rising edges only. Packed `/usr/bin/reboot`
 and `/usr/bin/shutdown` let G-Shell find those names on PATH.
+
+## Console scrollback
+
+Owner feedback from ThinkPad testing asked that long output such as a
+full `ls` stay readable on the 25-line VGA screen. The text console
+keeps 400 lines: the live 25 plus 375 earlier lines in a bounded
+64,000-byte conventional window at `0x00080000`, after the ramdisk
+load, so kernel BSS and stack stay below `0x00040000`.
+Shift+PageUp/PageDown scroll half a screen;
+Shift+Up/Down scroll one line. Esc or Backspace held with Up/Down
+matches GBC B+Up/Down. While looking back, the last row shows
+`SCROLL` and the hardware cursor is hidden. Any other key or new
+output returns to the live bottom. Shift keys queued while a program
+is printing are dropped on the next console write. Dropping those keys
+must leave the interrupt flag unchanged: early boot prints run before
+the IDT and PIC are ready, and some echo and shutdown prints run with
+interrupts off. At a text prompt, Backspace deletes on release or the
+first auto-repeat. If another key arrives while Backspace is still
+held, the delayed delete is queued first. A release after auto-repeat
+does not delete an extra character. A P4a text wait on the VGA console
+applies Shift-scroll; tile mode still discards those keys. The GBC-cell
+screen API locks scrollback and clears that state on entry and exit.
+gbtop still draws the same 20×18 cells; the hardware cursor stays
+hidden while that tile map is on. The live text console restores the
+BIOS cursor-start scanline. `SCROLL` is painted over columns 74–79 of
+the last look-back row. Runtime kernel BSS still sits after the loaded
+kernel image; the 80 KiB floppy load window is unchanged because BSS
+is zeroed at entry, not stored in `kernel.bin`. `vga_init` clears the
+scrollback window because it is not kernel BSS. The linker still
+asserts `_kernel_end <= 0x40000`. This step did not record a measured
+`_kernel_end` remainder. The scrollback window assumes conventional
+RAM through `0x0008F9FF`. QEMU is not ThinkPad validation.
 
 ## Next hardware, not in this checkpoint
 

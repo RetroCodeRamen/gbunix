@@ -357,12 +357,16 @@ Enter sets `GB_START` only. Space sets `GB_A` for button input and still
 types a space at text prompts. Ctrl+D sets `GB_B|GB_START` in one result.
 Ctrl+C sets no button bit. Unchanged `edit.c` therefore saves on Enter
 without inserting, and inserts on Space. Ctrl+Alt+Del reboots and never
-reaches applications as a button. Shift+PageUp / Shift+PageDown scrollback
-is not implemented yet. `x86/tests/power.sh` gsh-history sends Up, Down,
-Ctrl+C and Ctrl+D at the G-Shell prompt.
+reaches applications as a button. Shift+PageUp / Shift+PageDown and
+Shift+Up / Shift+Down scroll the VGA console and set no button bit.
+`x86/tests/power.sh` gsh-history sends Up, Down,
+Ctrl+C and Ctrl+D at the G-Shell prompt. `x86/tests/scrollback.sh`
+checks Shift+PageUp and that gbtop still draws. At a text prompt,
+Backspace sets `GB_B` on press and queues the delete byte on release
+or the first auto-repeat. A later key queues that delayed delete first.
 **Source:** `ref/OWNER-SESSION-OUTLINE.md` C-006, OQ-2, OQ-3.
-**Status:** GBC current; PC current for the mapping as written, except
-scrollback. **Test:** for each PC key, the `gb_key` bits a test app reads
+**Status:** GBC current; PC current for the mapping as written.
+**Test:** for each PC key, the `gb_key` bits a test app reads
 match the mapping; Shift+PageUp sets no button bit; one Enter in the
 unchanged editor saves without inserting, and Space inserts.
 
@@ -418,14 +422,36 @@ when the writable RAM layer lands (C-035), or record it until then. Test:
 the parity transcripts (C-030d) match string for string; a failing `rm`
 prints only `rm failed`.
 
-#### C-032c Console scrollback, history and pager
+#### C-032g Console scrollback, history and pager
 GBC G-Shell keeps a 32-row circular output buffer and 32 history lines
 (`docs/CONSOLE-SESSION.md`, `docs/USER-MANUAL.md` §2). B+Up/Down scrolls
 output. Select+Up/Down recalls history. `clear` clears output and keeps
 history. Both are volatile across reboot.
-- The PC implements the same session once chords or equivalent keys exist
-  (C-013). Shift+PageUp / Shift+PageDown may scroll as PC extras (C-012)
-  and never appear as buttons.
+- The PC implements the same session keys: Esc or Backspace held with
+  Up/Down scrolls output; Tab held with Up/Down recalls history; Up/Down
+  alone still recall history at the prompt (C-012, OQ-3). History holds
+  32 nonempty lines. The PC VGA text console keeps at least 400 lines of
+  80-column output, which is at least the Game Boy 32-row session buffer.
+  Those 64,000 bytes of cells sit in conventional RAM at `0x00080000`,
+  after the ramdisk window, so kernel BSS and stack stay below
+  `0x00040000`.
+- Shift+PageUp / Shift+PageDown scroll half a VGA screen and
+  Shift+Up / Shift+Down scroll one line. Those keys are PC extras (C-012)
+  and never appear as buttons. While looking back, the last VGA row shows
+  `SCROLL` over columns 74–79 of that row. Any other key or new output
+  returns to the live bottom. Shift keys pressed while a program is
+  printing are dropped on the next console write. That drop, and every
+  other console write, leaves the interrupt flag unchanged. At a text
+  prompt, Backspace deletes on release or the first auto-repeat so
+  Backspace held with Up/Down can scroll without erasing. If another
+  key arrives while Backspace is still held, the delayed delete is
+  queued first. A release after auto-repeat does not delete an extra
+  character. Button apps still see B on the Backspace press.
+- The P4a GBC-cell screen API and gbtop clear scrollback state on entry
+  and exit. gbtop still draws the same 20×18 cells. The VGA hardware
+  cursor is hidden while looking back and while the tile map is on,
+  then restored on the live text console. While the tile map is off,
+  a P4a text wait applies Shift-scroll on the VGA console.
 - Text that must fit the screen asks the console for its width (C-021).
 - The GBC catalog has no pager program. A PC pager, if added, is a PC-only
   program under a name absent from `docs/PROGRAM-CATALOG.md` (C-007b).
@@ -434,13 +460,20 @@ history. Both are volatile across reboot.
   builders (OQ-10).
 
 Source: `docs/CONSOLE-SESSION.md`, `docs/USER-MANUAL.md` §2, C-012.
-Status: GBC current. PC current for 32-line prompt history on Up/Down.
-PC target for scrollback. Test: GBC: after 33 output lines, scrolling
+Status: GBC current. PC current for 32-line prompt history, G-Shell
+scroll chords, 400-line VGA scrollback, and conventional placement of
+that ring at `0x00080000`.
+Test: GBC: after 33 output lines, scrolling
 back reaches line 2 and not line 1; after `clear`, history still
 recalls the last command. PC: `x86/tests/power.sh` case `gsh-history`
 reruns a recalled command, restores the unfinished draft on Down,
 keeps history after `clear`, leaves the session running after Ctrl+C,
 and prints `G-Shell closed.` after Ctrl+D at the prompt.
+`x86/tests/scrollback.sh` fills the screen, walks Shift+PageUp until
+the boot greeting `TanuX PC 32-bit i386` is visible, Shift+PageUp
+shows earlier lines in a VGA text dump, a key returns to the bottom,
+history recall works by counting one extra G-Shell reprint
+`\n> echo sbhist\n` after Up, and gbtop still draws correctly.
 
 ### Processes
 
@@ -1145,7 +1178,7 @@ the gaps are listed above.
 
 ### Divergence register
 
-#### C-038 Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
+#### C-038c Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
 Each PC entry must converge or be recorded with its reason (C-001). Remove
 an entry when it converges or is recorded.
 
@@ -1178,6 +1211,15 @@ Record (PC-only by design):
 - PC power-off uses APM, then QEMU PM1a / isa-debug-exit only when
   the test-only QEMU methods flag is set, then the safe-to-turn-off
   halt. The Game Boy has no software power-off.
+- VGA text keeps 400 lines; Shift+PageUp/PageDown and Shift+Up/Down
+  scroll that buffer (C-012, C-032g). The 64,000-byte ring lives at
+  conventional `0x00080000` so the kernel stays below the ramdisk.
+- At a PC text prompt, Backspace deletes on release or the first
+  auto-repeat. GBC B deletes immediately (C-032g).
+- The VGA hardware cursor is hidden while looking back and while a
+  GBC-cell app owns the screen (C-032g).
+- While looking back, `SCROLL` overwrites columns 74–79 of the last
+  VGA row (C-032g).
 
 Not a divergence: `proc_info` answering for any held PID is GBC behaviour
 (C-017d).
@@ -1469,3 +1511,28 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   isa-debug-exit now require the LBA 756 test flag only. Owner clause
   wording unchanged. Updated C-012 *Verified* and C-038. Change-log
   line: `(PC history and Ctrl+D tests)`.
+- 2026-12-23 (PC console scrollback): VGA text keeps 400 lines.
+  G-Shell B+Up/Down and Select+Up/Down match the Game Boy session.
+  Amended C-032c to **C-032d**. Updated C-012 *Verified* / Status.
+  Owner clause wording unchanged. Change-log line:
+  `(PC console scrollback)`.
+- 2026-12-23 (PC scrollback review fix): history checks count the
+  G-Shell reprint `\n> command\n`. Recorded Backspace delete-on-release,
+  VGA cursor hide, and dropped Shift keys during output. Amended
+  C-032d to **C-032e** and C-038 to **C-038b**. Updated C-012
+  *Verified*. Owner clause wording unchanged. Change-log line:
+  `(PC scrollback review fix)`.
+- 2026-12-23 (PC scrollback interrupt review fix): console writes
+  leave the interrupt flag unchanged. Text waits apply Shift-scroll
+  while the tile map is off. Backspace queues a pending delete before
+  a later key and does not extra-delete on release after auto-repeat.
+  The focused test walks Shift+PageUp until the boot greeting is
+  visible. Amended C-032e to **C-032f** and C-038b to **C-038c**.
+  Updated C-012 *Verified*. Owner clause wording unchanged. Change-log
+  line: `(PC scrollback interrupt review fix)`.
+- 2026-12-23 (PC scrollback ramdisk overlap fix): the 400-line VGA
+  ring no longer sits in kernel BSS. 64,000 bytes of cells live at
+  conventional `0x00080000` so `_kernel_end` stays below the ramdisk
+  at `0x00040000`. Amended C-032f to **C-032g**. C-038c cites C-032g.
+  Owner clause wording unchanged. Change-log line:
+  `(PC scrollback ramdisk overlap fix)`.

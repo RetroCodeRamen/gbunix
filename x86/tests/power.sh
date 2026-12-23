@@ -332,13 +332,16 @@ elif name == "gsh-relaunch":
 
 elif name == "gsh-history":
     def wait_reprint(cmd, count, timeout):
-        needle = "> %s\n" % cmd
+        # Leading newline matches the G-Shell reprint, not the readline
+        # echo after /usr/bin>. One typed command already contains
+        # "> cmd" twice without that prefix.
+        needle = "\n> %s\n" % cmd
         if not wait_count(needle, count, timeout):
             raise SystemExit("%s: missing reprint %r x%d" % (name, cmd, count))
 
     def wait_output_line(cmd, line, count, timeout):
         deadline = time.time() + timeout
-        needle = "> %s\n" % cmd
+        needle = "\n> %s\n" % cmd
         while time.time() < deadline:
             blob = serial_text()
             found = 0
@@ -398,7 +401,7 @@ elif name == "gsh-history":
     if not wait_for(HINT, 4.0):
         raise SystemExit("kernel-shell return hint missing after Ctrl+D")
     blob = serial_text()
-    if blob.count("> echo histone\n") < 1:
+    if blob.count("\n> echo histone\n") < 1:
         raise SystemExit("history lost the first echo command")
     if "G-Shell closed." not in blob[blob.find("echo stillok"):]:
         raise SystemExit("Ctrl+C closed G-Shell")

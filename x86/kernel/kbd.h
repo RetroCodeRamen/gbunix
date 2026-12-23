@@ -21,5 +21,6 @@ int kbd_pad_pressed(void);
 void kbd_drain(void);
 int kbd_cad_take(void);
 int kbd_sigint_take(void);
+int kbd_scroll_take(void);
 
 #endif

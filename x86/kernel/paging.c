@@ -3,6 +3,7 @@
 #include "paging.h"
 #include "pmm.h"
 #include "ramdisk.h"
+#include "vga.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -210,6 +211,10 @@ int paging_init(void)
                            RAMDISK_LOAD_PHYS + RAMDISK_MAX_BYTES) != 0)
         return -1;
 
+    /* 400-line VGA scrollback sits after the ramdisk window. Not PMM-owned. */
+    if (map_identity_range(VGA_SB_PHYS, VGA_SB_PHYS + VGA_SB_BYTES) != 0)
+        return -1;
+
     /* Every managed frame stays reachable after CR0.PG. */
     for (i = 0; i < pmm_managed_pages(); i++) {
         addr = PMM_MIN_PHYS + i * PMM_PAGE_SIZE;
@@ -282,6 +287,20 @@ int paging_selftest(void)
     if (paging_probe(VGA_TEXT_PAGE, &pte) == 0)
         return -1;
     if ((pte & PAGE_MASK) != VGA_TEXT_PAGE)
+        return -1;
+    if (pte & PTE_USER)
+        return -1;
+
+    if (paging_probe(VGA_SB_PHYS, &pte) == 0)
+        return -1;
+    if ((pte & PAGE_MASK) != VGA_SB_PHYS)
+        return -1;
+    if (pte & PTE_USER)
+        return -1;
+    addr = page_down(VGA_SB_PHYS + VGA_SB_BYTES - 1u);
+    if (paging_probe(addr, &pte) == 0)
+        return -1;
+    if ((pte & PAGE_MASK) != addr)
         return -1;
     if (pte & PTE_USER)
         return -1;
@@ -365,6 +384,9 @@ static int user_page_forbidden(uint32_t phys)
     if (phys >= k0 && phys < k1)
         return 1;
     if (phys == VGA_TEXT_PAGE)
+        return 1;
+    if (phys >= page_down(VGA_SB_PHYS) &&
+        phys < page_up(VGA_SB_PHYS + VGA_SB_BYTES))
         return 1;
     if (phys == page_down(BOOT_MMAP_ADDR))
         return 1;

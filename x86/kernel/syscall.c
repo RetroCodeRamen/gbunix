@@ -216,11 +216,13 @@ static int stdin_fill_line(void)
         cpu_sti();
         power_poll();
         (void)kbd_sigint_take();
+        vga_scroll_service();
         ch = kbd_getchar();
         if (ch < 0) {
             cpu_hlt();
             continue;
         }
+        vga_scroll_live();
         cpu_cli();
 
         if (ch == 0x04) {
@@ -249,11 +251,14 @@ static int stdin_fill_line(void)
             while (ch != '\n') {
                 cpu_sti();
                 power_poll();
+                vga_scroll_service();
                 ch = kbd_getchar();
                 if (ch < 0)
                     cpu_hlt();
-                else
+                else {
+                    vga_scroll_live();
                     cpu_cli();
+                }
             }
             stdin_len = 0;
             stdin_pos = 0;

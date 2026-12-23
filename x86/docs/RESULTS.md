@@ -1,5 +1,27 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b checkpoint results
 
+## Console scrollback status
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. VGA text keeps a 400-line bounded scrollback.
+Shift+PageUp/PageDown, Shift+Up/Down, and G-Shell B+Up/Down /
+Select+Up/Down keys are in the tree. History checks count the
+G-Shell reprint `\n> command\n`. Console writes leave the interrupt
+flag unchanged. The focused scrollback test walks Shift+PageUp until
+the boot greeting is visible. Independent gate attempt 3 failed
+because the 64,000-byte ring in kernel BSS pushed `_kernel_end` into
+the ramdisk load window at `0x00040000`. Those cells now live at
+conventional `0x00080000`. Independent review attempt 4 blocked
+because Esc+Up called `require_earlier` after a one-line look-back
+that can show only `ls /usr/bin` names. That check now requires the
+revealed `cat` line, a one-row shift of the live dump, and `SCROLL`.
+Focused check: `make -C x86 scrollback-test`. Do not record PASS,
+sizes, SHA-256, or `_kernel_end` until the coordinator runs an
+independent `make -C x86 clean` and `make -C x86 test`. This step
+did not run tests. QEMU is not ThinkPad validation. Opening gbtop
+clears the 400-line VGA history, matching C-032g. The scrollback
+window still assumes conventional RAM through `0x0008F9FF`.
+
 ## Power, kernel-shell gsh, and key-map status
 
 Status: **PENDING coordinator qualification** — source implemented in

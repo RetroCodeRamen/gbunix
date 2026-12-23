@@ -31,14 +31,29 @@ Applications see Game Boy buttons. On this PC:
 | Arrows | D-pad |
 | Enter | Start |
 | Space | A for button input; Space still types a space at text prompts |
-| Esc or Backspace | B |
+| Esc or Backspace | B. At a text prompt, Backspace deletes when you release it, or on the first auto-repeat, so Backspace held with an arrow can scroll without erasing. In the editor and other button apps, Backspace still acts as B on press |
 | Tab | Select |
 | Ctrl+D | B+Start: cancel editor, end text entry, leave G-Shell |
 | Ctrl+C | SIGINT only |
 | Up / Down at the G-Shell prompt | Command history; `clear` keeps history |
+| Tab held + Up / Down | Older / newer history, matching Game Boy Select+Up/Down |
+| Esc or Backspace held + Up / Down | Scroll G-Shell output one line |
+| Shift+PageUp / Shift+PageDown | Scroll the VGA console half a screen |
+| Shift+Up / Shift+Down | Scroll the VGA console one line |
 | Ctrl+Alt+Del | Reboot |
 
-Shift+PageUp and Shift+PageDown scrollback is not ready yet.
+The VGA text console keeps at least 400 lines. While you are looking
+back, the last row shows `SCROLL` on its right-hand columns and the
+hardware cursor is hidden. Any other key, or new output, returns to
+the live bottom. Shift keys pressed while a program is printing are
+dropped, because new output already returns to the live bottom.
+Shift-scroll also works while a text program is waiting for a key.
+If you type another key while Backspace is still held, the delayed
+delete is applied first. GBTop and other tile apps still draw the
+same 20×18 cells. The hardware cursor is hidden while a tile app
+owns the screen, then restored when you leave. Opening or leaving
+a tile app clears the VGA scrollback, so earlier text is gone after
+GBTop returns to G-Shell.
 
 ## Reboot and shutdown
 
@@ -112,8 +127,13 @@ reference.
 
 Same names as the Game Boy G-Shell: `help`, `pwd`, `cd`, `ls`,
 `mkdir`, `cat`, `echo`, `clear`, `status`, `jobs`, `wait`, `exit`,
-and `COMMAND &`. Up/Down at the prompt recall history. `clear`
-keeps that history. Ctrl+D at the prompt leaves G-Shell. `restart`
+and `COMMAND &`. Up/Down at the prompt recall history. Tab held
+with Up/Down also recalls history. Esc or Backspace held with
+Up/Down scrolls output. Shift+PageUp/PageDown and Shift+Up/Down
+scroll the VGA console. Backspace at the prompt deletes on release
+or the first auto-repeat, and that delayed delete is queued before a
+later key. `clear` keeps history. Ctrl+D at the prompt
+leaves G-Shell. `restart`
 is denied on this PC checkpoint (`Restart denied`). Use `reboot`
 instead.
 

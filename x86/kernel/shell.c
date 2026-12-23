@@ -315,12 +315,14 @@ static int read_line(char *buf, unsigned cap)
         int ch;
 
         power_poll();
+        vga_scroll_service();
         ch = kbd_getchar();
         if (ch < 0) {
             cpu_sti();
             cpu_hlt();
             continue;
         }
+        vga_scroll_live();
 
         if (ch == '\n') {
             buf[len] = 0;
@@ -342,6 +344,7 @@ static int read_line(char *buf, unsigned cap)
             /* Discard the entire overlong line, including any suffix. */
             while ((ch = kbd_getchar()) != '\n') {
                 power_poll();
+                vga_scroll_service();
                 if (ch < 0) { cpu_sti(); cpu_hlt(); }
             }
             buf[0] = 0;

@@ -151,8 +151,17 @@ to `-1` (C-004b).
 `console_readline` follows GBC cancel semantics: Ctrl+D (B+Start)
 returns a negative result and leaves the destination unchanged.
 Up/Down at the prompt recall session history and restore the
-unfinished draft past the newest line. `clear` keeps history.
-Space types a space. Ctrl+C does not cancel readline.
+unfinished draft past the newest line. Tab held with Up/Down is
+Select+Up/Down and also recalls history. Esc or Backspace held with
+Up/Down is B+Up/Down and scrolls the VGA console one line. At a text
+prompt, Backspace deletes on release or the first auto-repeat so a
+held Backspace plus arrow can scroll without erasing. If another key
+arrives while Backspace is still held, the delayed delete is queued
+first. `clear` keeps history. Space types a space. Ctrl+C does not
+cancel readline. The VGA text console keeps a 400-line bounded
+scrollback in conventional RAM at `0x00080000` (see
+[ARCHITECTURE.md](ARCHITECTURE.md)). Console writes leave the
+interrupt flag unchanged. No new `int 0x80` call was added.
 
 Unknown call numbers return `-ENOSYS`.
 
@@ -344,12 +353,16 @@ Keyboard mapping, matching GBC buttons:
 | Right / Left / Up / Down | `GB_RIGHT` 1, `GB_LEFT` 2, `GB_UP` 4, `GB_DOWN` 8 |
 | Enter | `GB_START` 128 |
 | Space | `GB_A` 16 for button input; Space still types a space at text prompts |
-| Esc or Backspace | `GB_B` 32 |
+| Esc or Backspace | `GB_B` 32. Backspace sets B on press; the text-prompt delete byte is queued on release or the first auto-repeat, and before a later key if Backspace is still held |
 | Tab | `GB_SELECT` 64 |
 | Ctrl+D | `GB_B` 32 and `GB_START` 128 in one `gb_key` result |
 | Ctrl+C | SIGINT only; no button bit |
 | Ctrl+Alt+Del | reboot through the kernel shutdown path; no button bit |
 | Up / Down at the G-Shell prompt | history; not delivered as buttons while readline owns the keyboard |
+| Tab held with Up / Down | Select+Up/Down history at the prompt |
+| Esc or Backspace held with Up / Down | B+Up/Down; scrolls VGA output one line |
+| Shift+PageUp / Shift+PageDown | PC scrollback half a screen; no button bit |
+| Shift+Up / Shift+Down | PC scrollback one line; no button bit |
 | Tab or Esc held with arrows | the matching GBC chord bits in one `gb_key` result |
 
 `term_key` blocks until a mapped press and returns the held button
@@ -358,9 +371,11 @@ arrow is one chord. `term_poll` returns only the rising-edge mask
 when a new press arrived, and 0 when none, matching GBC `poll_key`
 (`docs/ABI.md`, `kernel/monitor.py`). Held keys that did not just
 go down are not reported by poll. `term_getchar` is a raw keyboard
-byte: `block=1` waits, `block=0` returns `-1` when empty. Text
-`gb_getchar` remains the line-buffered `read(0)` path. Ctrl+D ends
-that line; an empty line is EOF.
+byte: `block=1` waits, `block=0` returns `-1` when empty. While the
+tile map is off, those waits apply Shift-scroll on the VGA console.
+Tile mode still discards Shift-scroll. Text `gb_getchar` remains the
+line-buffered `read(0)` path. Ctrl+D ends that line; an empty line
+is EOF.
 
 `resolve` returns 255 for `/`, 1–5 for the synthesized directories,
 and `32+index` for a packed file that has not been copied up.

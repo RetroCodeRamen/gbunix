@@ -51,6 +51,7 @@ static void enter_tile(void)
     /* Drop the Enter that launched the app so it is not a GBC A/Start. */
     kbd_drain();
     pad_holdoff = (uint8_t)kbd_pad_held();
+    vga_scroll_lock(1);
     vga_fill(0x07);
     for (r = 0; r < TERM_GB_ROWS; r++) {
         row_pal[r] = 0;
@@ -71,6 +72,7 @@ void term_leave(void)
     tile_on = 0;
     pad_holdoff = 0;
     kbd_drain();
+    vga_scroll_lock(0);
     vga_clear();
 }
 
@@ -80,6 +82,16 @@ static int pad_fresh(int bits)
 
     pad_holdoff = (uint8_t)(pad_holdoff & held);
     return bits & ~(int)pad_holdoff;
+}
+
+/* Tile mode owns the screen, so Shift-scroll is discarded. A P4a text
+ * wait still uses the VGA console and must apply those keys. */
+static void term_take_scroll(void)
+{
+    if (tile_on)
+        (void)kbd_scroll_take();
+    else
+        vga_scroll_service();
 }
 
 static int term_need_ident(void)
@@ -157,7 +169,10 @@ int term_poll(void)
     cpu_sti();
     /* GBC poll_key: rising edges only (docs/ABI.md, kernel/monitor.py).
      * Held modifiers belong on term_key / gb_key, not on poll. */
+    term_take_scroll();
     pressed = pad_fresh(kbd_pad_pressed());
+    if (pressed && !tile_on)
+        vga_scroll_live();
     return pressed;
 }
 
@@ -172,8 +187,11 @@ int term_key(void)
         cpu_sti();
         power_poll();
         (void)kbd_sigint_take();
+        term_take_scroll();
         pressed = pad_fresh(kbd_pad_pressed());
         if (pressed) {
+            if (!tile_on)
+                vga_scroll_live();
             bits = pad_fresh(kbd_pad_held()) | pressed;
             return bits;
         }
@@ -195,9 +213,13 @@ int term_getchar(uint32_t block)
         cpu_sti();
         power_poll();
         (void)kbd_sigint_take();
+        term_take_scroll();
         ch = kbd_getchar();
-        if (ch >= 0)
+        if (ch >= 0) {
+            if (!tile_on)
+                vga_scroll_live();
             return ch;
+        }
         if (!block)
             return -1;
         cpu_hlt();

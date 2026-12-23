@@ -209,9 +209,18 @@ PC keys map to GBC buttons as: arrows = D-pad, Enter = Start,
 Space = A for button input (Space still types a space at text
 prompts), Esc or Backspace = B, Tab = Select. Ctrl+D is B+Start in
 one `gb_key` result and ends text entry. Ctrl+C is SIGINT only.
-At the G-Shell prompt, Up/Down recall history. Tab or Esc held with
-arrows still produce the GBC chords. The 20×18 GBC cell area
+At the G-Shell prompt, Up/Down recall history. Tab held with
+Up/Down is Select+Up/Down history. Esc or Backspace held with
+Up/Down is B+Up/Down and scrolls output. Shift+PageUp/PageDown
+scroll half a VGA screen; Shift+Up/Down scroll one line. Those
+Shift keys set no button bit. The 20×18 GBC cell area
 occupies VGA rows 0–17, with each GBC cell spanning two VGA columns.
+Entering or leaving that tile map clears VGA scrollback state and
+hides the hardware cursor while the tile map is on. While the tile
+map is off, `term_key`, `term_poll`, and `term_getchar` apply
+Shift-scroll on the VGA console. At a text prompt, Backspace deletes
+on release or the first auto-repeat. No new SDK call was added for
+scrollback.
 
 PC-only power wrappers live in `tanux_power.h`: `tanux_reboot` and
 `tanux_poweroff`. Packed `/usr/bin/reboot` and `/usr/bin/shutdown`
@@ -264,6 +273,15 @@ prompt drops a leading `G-Shell` word so the visible prompt is
 `make -C x86 test` also includes `x86/tests/power.sh`, which checks
 Up/Down prompt history, `clear` keeping history, Ctrl+C leaving the
 session, and Ctrl+D closing G-Shell.
+`make -C x86 test` also includes `x86/tests/scrollback.sh`, which
+fills the VGA screen, walks Shift+PageUp until the boot greeting is
+visible, requires Shift+PageUp to show earlier lines, returns to the
+live bottom on Shift+PageDown and on a typed key, requires Backspace
+to erase that key, recalls history with Up and with Tab+Up, checks
+Esc+Up and Backspace+Up look back one line to the earlier `cat`
+name, and checks that gbtop still draws.
+History counts use the G-Shell reprint line `\n> command\n`, so the
+readline echo cannot fake a recall.
 
 ## Limitations
 

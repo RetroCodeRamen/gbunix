@@ -138,7 +138,8 @@ may record P3a PASS.
 - Power control packs PC-only `reboot` and `shutdown`. The packed
   image is at the 32-name cap
 - Conventional load occupies `0x00040000` and assumes the kernel image,
-  BSS, and stack stay below that address
+  BSS, and stack stay below that address. The 400-line VGA scrollback
+  ring lives at `0x00080000`, after the maximum ramdisk extent
 - Floppy INT 13h only; no hard-disk driver
 - QEMU is not ThinkPad validation
 - Physical removable-media boot remains an owner-only test

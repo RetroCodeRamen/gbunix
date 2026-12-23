@@ -270,7 +270,26 @@ int gsh_console_readline(uint32_t buf, uint32_t title, uint32_t flags)
         cpu_sti();
         power_poll();
         (void)kbd_sigint_take();
+        vga_scroll_service();
         pad = kbd_pad_pressed();
+        {
+            int held = kbd_pad_held() | pad;
+
+            /* GBC B+Up/Down scrolls output one row. Esc or Backspace is B. */
+            if ((held & KBD_GB_B) && (pad & KBD_GB_UP)) {
+                vga_scroll_by(-1);
+                continue;
+            }
+            if ((held & KBD_GB_B) && (pad & KBD_GB_DOWN)) {
+                vga_scroll_by(1);
+                continue;
+            }
+        }
+        if (pad & (KBD_GB_UP | KBD_GB_DOWN | KBD_GB_SELECT | KBD_GB_B |
+                   KBD_GB_LEFT | KBD_GB_RIGHT | KBD_GB_A | KBD_GB_START))
+            vga_scroll_live();
+        /* Select+Up/Down is history, matching GBC. Up/Down alone also
+         * recall history at the prompt (owner OQ-3). */
         if (pad & KBD_GB_UP) {
             if (hist_n > 0) {
                 if (!browsing) {
@@ -308,6 +327,7 @@ int gsh_console_readline(uint32_t buf, uint32_t title, uint32_t flags)
             cpu_hlt();
             continue;
         }
+        vga_scroll_live();
         cpu_cli();
 
         if (ch == 0x04) {

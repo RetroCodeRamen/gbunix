@@ -70,6 +70,7 @@ These ranges do not overlap:
 | `0x00008000`–`0x00008FFF` | Stage2, at most 8 sectors |
 | `0x00010000`–`0x00023FFF` | Splash payload during the splash; later kernel load window, 80 KiB |
 | `0x00040000`–`0x0007FFFF` | Ramdisk conventional load, at most 256 KiB |
+| `0x00080000`–`0x0008F9FF` | VGA 400-line scrollback cells, 64,000 bytes |
 | `0x00090000` | Temporary protected-mode stack used only by the stage2 trampoline |
 
 ## Real-mode stage1
@@ -167,7 +168,9 @@ Boot map block at `0x00005000` (little-endian):
 `kernel/entry.S` reloads its own GDT, installs selectors `0x08` (code) and
 `0x10` (data), sets the linker-provided stack, clears BSS, and calls
 `kernel_main`. Interrupts stay disabled until the IDT, remapped PIC, PIT,
-and keyboard driver are ready. BSS clear does not touch the boot map at
+and keyboard driver are ready. Early VGA and COM1 prints, including the
+scrollback drop of pending Shift keys, leave that interrupt flag
+unchanged. BSS clear does not touch the boot map at
 `0x00005000`.
 
 `kernel_main` copies and re-validates that map, records the stage2 APM

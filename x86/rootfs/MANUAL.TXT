@@ -6,7 +6,14 @@ cat /MANUAL.TXT prints this file.
 
 Enter=Start  Space=A (types space at text prompts)
 Esc/Backspace=B  Tab=Select  Ctrl+D=B+Start
+Backspace at a prompt deletes on release or first repeat.
+A later key queues that delete first.
 Arrows=D-pad. Up/Down at prompt: history.
+Tab+Up/Down: history. Esc/Bksp+Up/Down: scroll.
+Shift+PgUp/PgDn: half screen. Shift+Up/Down: one line.
+SCROLL marks the last look-back row. Cursor hides then.
+Any other key returns. Shift-scroll works while text input waits.
+GBTop clears VGA scrollback on entry and exit.
 clear keeps history. Ctrl+D at the prompt leaves G-Shell.
 Ctrl+Alt+Del reboots.
 

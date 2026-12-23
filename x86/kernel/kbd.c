@@ -35,6 +35,10 @@ static volatile uint8_t pad_held;
 static volatile uint8_t pad_seen;
 static volatile uint8_t cad_pending;
 static volatile uint8_t sigint_pending;
+static volatile int scroll_pending;
+static uint8_t bs_down;
+static uint8_t bs_chord;
+static uint8_t bs_sent;
 
 static int ctrl_held(void)
 {
@@ -102,7 +106,26 @@ void kbd_init(void)
     pad_seen = 0;
     cad_pending = 0;
     sigint_pending = 0;
+    scroll_pending = 0;
+    bs_down = 0;
+    bs_chord = 0;
+    bs_sent = 0;
     kbd_flush();
+}
+
+/* If Backspace is held and the delayed delete has not been queued yet,
+ * queue it before another key so rollover cannot erase the new letter. */
+static void bs_commit_if_pending(void)
+{
+    if (bs_down && !bs_chord && !bs_sent) {
+        kbd_enqueue((uint8_t)'\b');
+        bs_sent = 1;
+    }
+}
+
+static void scroll_add(int delta)
+{
+    scroll_pending += delta;
 }
 
 static void pad_set(uint8_t bit, int down)
@@ -198,7 +221,28 @@ void kbd_on_irq(void)
             cad_pending = 1;
             return;
         }
-        /* Shift+PageUp/PageDown and other E0 keys set no button bit. */
+        /* Shift+arrows / Shift+PageUp/PageDown scroll and set no button bit. */
+        if (code == 0x48 || code == 0x50 || code == 0x49 || code == 0x51) {
+            if (shift_down && !release) {
+                if (code == 0x48)
+                    scroll_add(-1);
+                else if (code == 0x50)
+                    scroll_add(1);
+                else if (code == 0x49)
+                    scroll_add(-12);
+                else
+                    scroll_add(12);
+                return;
+            }
+            if (shift_down && release) {
+                /* Up may have gone down before Shift. Still clear the pad bit. */
+                if (pad_from_code(code, 1, &bit))
+                    pad_set(bit, 0);
+                return;
+            }
+        }
+        if (!release && bs_down && (code == 0x48 || code == 0x50))
+            bs_chord = 1;
         if (pad_from_code(code, 1, &bit))
             pad_set(bit, !release);
         return;
@@ -235,6 +279,7 @@ void kbd_on_irq(void)
     if (code == SC_D && (ctrl_held() || ctrl_d_chord)) {
         if (!release) {
             ctrl_d_chord = 1;
+            bs_commit_if_pending();
             kbd_enqueue(0x04);
         } else {
             ctrl_d_chord = 0;
@@ -251,6 +296,28 @@ void kbd_on_irq(void)
         caps_down = release ? 0 : 1;
         return;
     }
+    if (code == 0x0E) {
+        /* Delay the delete byte until release so Backspace held + arrow
+         * can act as GBC B+Up/Down without first erasing a character. */
+        if (!release) {
+            if (!bs_down) {
+                bs_down = 1;
+                bs_chord = 0;
+                bs_sent = 0;
+            } else if (!bs_chord) {
+                kbd_enqueue((uint8_t)'\b');
+                bs_sent = 1;
+            }
+        } else {
+            if (bs_down && !bs_chord && !bs_sent)
+                kbd_enqueue((uint8_t)'\b');
+            bs_down = 0;
+            bs_chord = 0;
+            bs_sent = 0;
+        }
+        return;
+    }
+
     if (release)
         return;
 
@@ -266,8 +333,10 @@ void kbd_on_irq(void)
         ch = base;
     }
 
-    if (ch)
+    if (ch) {
+        bs_commit_if_pending();
         kbd_enqueue((uint8_t)ch);
+    }
 }
 
 int kbd_getchar(void)
@@ -315,7 +384,26 @@ void kbd_drain(void)
     q_count = 0;
     pad_seen = 0;
     ctrl_d_chord = 0;
+    scroll_pending = 0;
+    bs_down = 0;
+    bs_chord = 0;
+    bs_sent = 0;
     cpu_sti();
+}
+
+int kbd_scroll_take(void)
+{
+    int delta;
+    uint32_t flags;
+
+    /* Preserve IF. vga_putc drops pending Shift keys on every write,
+     * including early boot and cli-protected echo/shutdown prints. */
+    flags = cpu_save_flags();
+    cpu_cli();
+    delta = scroll_pending;
+    scroll_pending = 0;
+    cpu_restore_flags(flags);
+    return delta;
 }
 
 int kbd_cad_take(void)

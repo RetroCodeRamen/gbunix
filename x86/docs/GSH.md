@@ -52,7 +52,7 @@ G-Shell talks to a text console, not the GBC 20×18 tile UI.
 | G-Shell call | PC behavior |
 |---|---|
 | `gb_console_session` | Records that a root console session is active |
-| `gb_console_readline` | Prints the title as an inline prompt. A leading `G-Shell` word and the spaces after it are dropped, then the remainder is printed followed by `> `. An empty remainder prints just `> `. Reads at most 37 characters and returns the length. Up/Down recall 32 nonempty history lines and restore the unfinished draft past the newest. `clear` keeps history. Ctrl+D cancels, returns a negative result, and G-Shell exits. Ctrl+C is SIGINT only and does not close the prompt |
+| `gb_console_readline` | Prints the title as an inline prompt. A leading `G-Shell` word and the spaces after it are dropped, then the remainder is printed followed by `> `. An empty remainder prints just `> `. Reads at most 37 characters and returns the length. Up/Down recall 32 nonempty history lines and restore the unfinished draft past the newest. Tab held with Up/Down also recalls history. Esc or Backspace held with Up/Down scrolls VGA output. Backspace alone deletes on release or the first auto-repeat; a later key queues that delayed delete first. `clear` keeps history. Ctrl+D cancels, returns a negative result, and G-Shell exits. Ctrl+C is SIGINT only and does not close the prompt |
 | `gb_console_reset` | Clears VGA and writes a serial newline |
 | `gb_console_pwd` | Prints the live CWD; default G-Shell CWD is `/` |
 | `gb_console_list` | Lists the live CWD or the given path. Directories print a trailing `/`, matching GBC `console_list` |
@@ -100,7 +100,12 @@ boots the floppy image and uses `x86/tests/inject-keys.py` to drive:
 - packed `reboot` and `shutdown` are visible to `/ls /usr/bin`; the
   focused power test drives those commands, Up/Down history, `clear`
   keeping history, Ctrl+C leaving the session, and Ctrl+D closing
-  G-Shell
+  G-Shell. The focused scrollback test fills the screen, walks
+  Shift+PageUp until the boot greeting is visible, Shift+PageUp
+  shows earlier VGA lines, Shift+PageDown and a key return to the
+  bottom, Backspace erases a typed character, Up and Tab+Up recall
+  a command by counting G-Shell reprints, Esc+Up looks back one
+  line to the earlier `cat` name, and gbtop still draws
 
 The boot syscall demo already writes `motd.txt` to the console, and
 G-Shell readline echoes each typed command. The focused test therefore

@@ -1,4 +1,5 @@
 """Actual CGB recovery and confirmed reboot on both SRAM header profiles."""
+from tools.version import VERSION as _TV, BANNER as _TB
 from tempfile import TemporaryDirectory
 from pathlib import Path
 from pyboy import PyBoy
@@ -10,7 +11,7 @@ from tests.test import CPU
 with TemporaryDirectory() as td:
     for kib,suffix in ((128,''),(32,'-32k')):
         p=Path(td)/f'recovery{kib}.gbc'
-        p.write_bytes(Path(f'dist/gbunix-0.7.4{suffix}.gbc').read_bytes())
+        p.write_bytes(Path(f'dist/gbunix-{_TV}{suffix}.gbc').read_bytes())
         # Generate matching fresh geometry via the host QA builder, then set a
         # bad absolute shell config. Keep QA files so we can verify persistence.
         save=import_file(generate(kib),'init.conf',b'shell=/missing',115)

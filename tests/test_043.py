@@ -1,3 +1,4 @@
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 from tests.test import CPU
 from tools.save_tool import import_file,inspect
@@ -11,7 +12,7 @@ from c_sdk import gbx
 from tempfile import TemporaryDirectory
 import sys
 P=Path(__file__).resolve().parent.parent
-s=(P/'dist'/'gbunix-0.7.4-demo.sav').read_bytes()
+s=(P/'dist'/('gbunix-'+_TV+'-demo.sav')).read_bytes()
 for name in ('uniq','tail','strings'):
  assert compile_file(P/'c_sdk'/'ports'/(name+'.c'))==(P/'apps'/name).read_bytes()
 c=CPU(bytearray(s)).boot()

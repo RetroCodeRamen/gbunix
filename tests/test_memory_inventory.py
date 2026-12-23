@@ -338,7 +338,7 @@ class Catalog(unittest.TestCase):
         names = set(mi.recipe_names())
         gbx = {p.name for p in (ROOT / 'apps').iterdir() if p.is_file() and p.read_bytes()[:3] == b'GBX'}
         self.assertEqual(names, gbx)
-        self.assertEqual(len(gbx), 64)
+        self.assertEqual(len(gbx), mi.CURRENT_PROGRAMS)
         manifest = {f['name'] for f in json.loads((ROOT / 'dist' / 'ROM-MANIFEST.json').read_text())['files']}
         self.assertEqual(manifest, gbx)
         for n in names | set(mi.HOOKS):
@@ -363,7 +363,8 @@ class Catalog(unittest.TestCase):
         r = json.loads(path.read_text())
         self.assertTrue(r['totals']['all_match_committed'])
         self.assertTrue(r['totals']['all_match_rom_manifest'])
-        self.assertEqual(r['totals']['gbx_executables'], 64)
+        # Baselines predate notes (64 programs); the current report has 66.
+        self.assertEqual(r['totals']['gbx_executables'], mi.CURRENT_PROGRAMS if current else mi.BASELINE_PROGRAMS)
         for n, rec in r['executables'].items():
             if current:
                 self.assertEqual(hashlib.sha256((ROOT / 'apps' / n).read_bytes()).hexdigest(), rec['sha256'], n)

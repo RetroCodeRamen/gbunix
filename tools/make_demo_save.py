@@ -3,6 +3,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from tools.version import VERSION as _TV, BANNER as _TB
 from tests.test import CPU
 from c_sdk.app_sdk import examples,upper_hook
 from tools.save_tool import import_file,inspect
@@ -20,4 +21,4 @@ s=import_file(s,'repeat.txt',b'alpha\nalpha\nbeta\nalpha\nalpha\n')
 s=import_file(s,'words.bin',b'\x00HELLO\xffabc\x00world!\x01')
 s=import_file(s,'demo.sh',b'cat sample.txt | grep alpha\nwc < sample.txt\n')
 assert not inspect(s)[2]
-(P/('gbunix-0.7.4-full.sav' if full else 'gbunix-0.7.4-demo.sav')).write_bytes(s)
+(P/('gbunix-'+_TV+'-full.sav' if full else ('gbunix-'+_TV+'-demo.sav'))).write_bytes(s)

@@ -1,4 +1,5 @@
 """CGB emulator: install and full reset from the actual UI on both SRAM sizes."""
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from pyboy import PyBoy
@@ -19,7 +20,7 @@ def submit(g,cmd,expected):
 with TemporaryDirectory() as temp:
     for profile in ('','-32k'):
         f=Path(temp)/('cart'+profile+'.gbc')
-        shutil.copyfile(root/'dist'/('gbunix-0.7.4'+profile+'.gbc'),f)
+        shutil.copyfile(root/'dist'/('gbunix-'+_TV+profile+'.gbc'),f)
         g=open_cart(f)
         try:ready(g)
         finally:g.stop(save=True)
@@ -30,9 +31,9 @@ with TemporaryDirectory() as temp:
             ready(g)
             submit(g,'install stage /usr/bin/sdhello','Installed')
             submit(g,'sdhello','NEW APP')
-            submit(g,'cat /rom/boot/version','GB/UNIX 0.7.4')
+            submit(g,'cat /rom/boot/version',_TB)
             g.tick(30,False);type_command(g,'exit')
-            wait(g,lambda:g.memory[0xc9da]==7 and tiles(g).startswith(b'GB/UNIX'),'ROM monitor')
+            wait(g,lambda:g.memory[0xc9da]==7 and tiles(g).startswith(_TB.encode()),'ROM monitor')
             g.tick(30,False);type_command(g,'recovery')
             wait(g,lambda:g.memory[0xcb6e]==1 and tiles(g).startswith(b'Recovery'),'factory recovery')
             submit(g,'reset','ALL files lost.')

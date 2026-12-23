@@ -7,6 +7,7 @@ apps/ (the 0.7.4 checkpoint build). The current side is this tree's dist/
 and apps/. Counts are SM83 instructions in the tests/test.py harness (not
 cycles, not frames). SVBK counts FF70 writes. Nothing here is a timing claim.
 """
+from tools.version import VERSION as _TV, BANNER as _TB
 import argparse, hashlib, json, re, subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -167,8 +168,8 @@ def main():
         leader = pack_leader(make('leader', LEADER))
         ping = pack_group(unpack(make('pingroot', PING_ROOT)), unpack(make('pingpeer', PING_PEER)))
     base = a.baseline
-    brom = (base / 'gbunix-0.7.4.gbc').read_bytes()
-    crom = (ROOT / 'dist' / 'gbunix-0.7.4.gbc').read_bytes()
+    brom = (base / ('gbunix-'+_TV+'.gbc')).read_bytes()
+    crom = (ROOT / 'dist' / ('gbunix-'+_TV+'.gbc')).read_bytes()
     report = {
         'schema': 'gbunix-startup-m1a/1',
         'harness': 'tests/test.py instruction harness; instructions, not cycles or frames',

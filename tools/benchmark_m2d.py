@@ -25,6 +25,7 @@ a timer interrupt every PERIOD instructions. Reported there:
   bank6     context bytes moved per preemptive save/restore, SVBK and ROM/SRAM
             mapper writes per dispatch
 """
+from tools.version import VERSION as _TV, BANNER as _TB
 import argparse, hashlib, json
 from pathlib import Path
 from tests import test as t
@@ -175,7 +176,7 @@ def main():
         if a.no_pyboy:
             B3.frames = lambda tree, sram, names: {}
         report[key] = B3.side(tree, coop)
-        report[key]['rom_sha256'] = hashlib.sha256((tree / 'dist/gbunix-0.7.4.gbc').read_bytes()).hexdigest()
+        report[key]['rom_sha256'] = hashlib.sha256((tree / ('dist/gbunix-'+_TV+'.gbc')).read_bytes()).hexdigest()
         report[key]['layout'] = json.loads((tree / 'dist/KERNEL-LAYOUT.json').read_text())
         report[key]['fixed_wram_table_bytes'] = json.loads((tree / 'dist/PROCESS-LAYOUT.json').read_text())['fixed_wram_table_bytes']
         a.out.write_text(json.dumps(report, indent=1) + '\n')
@@ -195,7 +196,7 @@ def main():
         report['pyboy_spin'] = {}
         for key, tree in (('m2c3', a.base.resolve()), ('m2d', ROOT)):
             for suffix in ('', '-32k'):
-                r = session(tree / 'dist/gbunix-0.7.4', suffix, spin)
+                r = session(tree / ('dist/gbunix-'+_TV), suffix, spin)
                 report['pyboy_spin']['%s%s' % (key, suffix or '-128k')] = r
                 a.out.write_text(json.dumps(report, indent=1) + '\n')
                 print('pyboy', key, suffix, r, flush=True)

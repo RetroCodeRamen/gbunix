@@ -1,4 +1,5 @@
 """Cross-release ROM directory, mapper and cover compatibility."""
+from tools.version import VERSION as _TV, BANNER as _TB
 import json
 from tests.test import P, CPU, rom, sym
 from tools.save_tool import N, ROMRECS, decode_rom_records, inspect
@@ -17,9 +18,11 @@ import struct
 from c_sdk.cc import compile_file
 from c_sdk.app_sdk import pack_banked
 previous=(P/'dist/gbunix-0.6.5.9.gbc').read_bytes()
+# The current archive holds 66 programs: notes and notesmenu (0.7.5) are
+# appended after guidemo so every earlier factory ID stays put.
 def factory(image):
-    assert image[0x8000:0x8008]==b'RFS1'+struct.pack('<HH',49 if image is old else 64 if image is rom else 55,20)
-    for i in range(49 if image is old else 64 if image is rom else 55):
+    assert image[0x8000:0x8008]==b'RFS1'+struct.pack('<HH',49 if image is old else 66 if image is rom else 55,20)
+    for i in range(49 if image is old else 66 if image is rom else 55):
         name,offset,size,_=struct.unpack_from('<12sIHH',image,0x8008+i*20)
         yield name.rstrip(b'\0'),image[offset:offset+size]
 for (name,data),(original,payload) in zip(factory(previous),factory(old)):
@@ -45,7 +48,7 @@ for (name,data),(original,payload) in zip(list(factory(rom))[:55],factory(previo
     else:gbx.parse(data)
     if name in sources:
         assert data==compile_file(sources[name])
-assert [n for n,_ in list(factory(rom))[55:]]==[b'desk',b'paint',b'recovery',b'install',b'files',b'fileview',b'fileops',b'filecopy',b'guidemo']
+assert [n for n,_ in list(factory(rom))[55:]]==[b'desk',b'paint',b'recovery',b'install',b'files',b'fileview',b'fileops',b'filecopy',b'guidemo',b'notes',b'notesmenu']
 font=json.loads((P/'dist/ROM-MANIFEST.json').read_text())['font_offset']
 assert rom[font:font+1024]==old[0x24000:0x24400]
 from kernel.splash_art import BLOB
@@ -68,7 +71,7 @@ for i,rec in enumerate(ROMRECS):
     assert handler==(sym['do_'+name] if any(prior[60:62]) else 0)
     data=rec[12:60].split(b'\0')[0]
     if name=='version':
-        assert data==b'GB/UNIX 0.7.4'
+        assert data==_TB.encode()
     elif name=='abi' and prior[12:16]==b'CALL':
         # The factory ABI descriptor deliberately states the current
         # system-call ABI (6: direct tier and numbered gate).

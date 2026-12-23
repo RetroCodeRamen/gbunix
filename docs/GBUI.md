@@ -74,14 +74,57 @@ depending on Desk.
   next browser/picker listing, cleared by that listing; no modal or
   acknowledgement. Files sets " Saved" after an edit that changed the
   file; the picker's own "Path too long" / "Entry changed" use the same row.
+- gbui_text_area (gbui_text, lib/gbui_text.c, 0.7.5 for Notes): a
+  multi-line in-canvas text area over the caller's buffer (buf, len,
+  max <= 254), screen rows row..row+rows-1, 20 columns, normal palette.
+  Printable ASCII and LF only; a line wraps after 20 cells and LF ends a
+  line (taking one blank cell). pos 0..len is the cursor, drawn in
+  reverse video; gbui_text_draw scrolls top to keep it visible, then
+  blanks and repaints the rows. gbui_text_key applies one D-pad press
+  (Left/Right one character, Up/Down one screen line at the nearest
+  column; returns 1 if pos moved). gbui_text_insert / gbui_text_backspace
+  return 0 after a change, -1 when full / at pos 0. None of them redraws.
+  One area per process (static state is far smaller in SDCC than
+  pointer access); the caller owns the buffer, file I/O and saving.
+- gbui_keys (gbui_picker, lib/gbui_picker.c): an on-screen character
+  picker, three rows of 20 keys at row..row+2, panel palette. Page 0:
+  letters, space, . , ? ! ' - and Enter; page 1: digits and every other
+  printable symbol, space and Enter (Enter returns LF and is drawn with
+  graphics tile GBUI_ENTER_TILE 252, which the draw uploads). sel is the
+  selected key (active palette; reversed too when focus is set).
+  gbui_picker_key: Select toggles the page, the D-pad moves sel (no wrap),
+  A returns the key's character, anything else 0. The app decides focus
+  (Notes: A in the text enters the picker, B leaves it).
 - gfx.h remains available for artwork/games requiring their own
   foreground canvas; Paint uses the pad for individual pixel editing.
   Raw native programs can continue using kernel graphics/input directly.
 
 Menus and modal layout are explicit tile rectangles, not a dynamic
 layout engine. Scrolling lists/picker are bounded; checkboxes, radio
-controls, editable-in-canvas text widgets, more flexible layout/theme
-and a configurable association registry are follow-on toolkit work.
+controls, more flexible layout/theme and a configurable association
+registry are follow-on toolkit work.
+
+## Notes (graphical text editor)
+
+/usr/bin/notes (sdcc/notes.c) is a full-screen GBUI window: title (file
+name, `*` while modified) and Close on row 0, gbui_text_area on rows
+1-13, hint/status on row 14, gbui_keys on rows 15-17. It keeps edit's
+file rules (200 bytes, printable ASCII + LF, no folders, /rom or devices)
+and durable save: gb_replace_if against the bytes last loaded or saved,
+so a concurrent change makes the save fail rather than overwrite. Save as
+creates a new file only (expected GB_ABSENT). Notes drives the pad with
+gb_key, not the pointer; the pointer File menu (Save, Save as, Revert,
+Close) and the "Discard changes?" dialog live in the notesmenu helper,
+spawned in the foreground over the still-drawn window, because the
+pointer toolkit, menu and dialog do not fit beside the editor in one
+4 KiB arena (notes loads 4,047 bytes). notesmenu's argument is the mode
+('m' menu, 'c' Close) plus '1' when there are unsaved changes; its exit
+status is the action (1 Save, 2 Save as, 3 Revert, 4 Close, 0 none); it
+asks before Revert/Close with changes. Notes redraws the whole window
+after it returns. Exit status matches edit for callers: 0 closed with
+nothing unsaved, 2 refused or input failed, 3 closed discarding changes.
+Desk Apps > Notes and Files preview (Notes button, fileview status 14)
+launch it; edit is unchanged as the G-Shell text editor.
 
 ## Files workflow and durability
 
@@ -133,8 +176,11 @@ an extension or a handler (the name need not end in .gfx).
 Files runs as a group leader and reaps fileview/fileops before spawning
 editor/Paint/copier/selected app. G-Shell -> Desk -> Files -> helper
 still fits four cooperative slots. Native helper statuses 10 Edit,
-11 Run, 12 Copy, 13 Paint are interpreted by Files, never a fifth
-nested program. All are ordinary overlayable factory GBX files.
+11 Run, 12 Copy, 13 Paint, 14 Notes are interpreted by Files; the helper
+has exited before the action runs. Notes itself runs notesmenu for its
+File menu, so G-Shell -> Desk -> Files -> Notes -> notesmenu is five
+nested programs (within NDESC 9; that path's memory fit has no PyBoy
+test yet). All are ordinary overlayable factory GBX files.
 
 The former rmdir guard rejected all nested live tasks even when none
 used the target directory. It now checks active/monitor CWD plus each
@@ -145,7 +191,7 @@ and open descriptors. Empty-directory checks, A8 redo and root/virtual
 restrictions are unchanged. This is a narrowly justified kernel fix,
 not another kernel-space consolidation phase.
 
-The new catalog reaches the former flag/probe collision at BFFF. Overlay indices 127 onward now spill into BDD6..BDFE; BDFF and BFFF remain reserved for boot and diagnostic probes at byte 511 of data banks. Every probe write boundary is checked on fully allocated SRAM with a live spill flag. Six VFS IDs remain before the root sentinel; further growth will need namespace planning.
+The new catalog reaches the former flag/probe collision at BFFF. Overlay indices 127 onward now spill into BDD6..BDFE (since 0.7.5 the last factory entry, notesmenu at index 129, uses BDD8; the spill rule itself is unchanged); BDFF and BFFF remain reserved for boot and diagnostic probes at byte 511 of data banks. Every probe write boundary is checked on fully allocated SRAM with a live spill flag. Six VFS IDs remain before the root sentinel; further growth will need namespace planning.
 
 Physical handheld acceptance is still required. See the
 [engineering results](GBUI-RESULTS-0.7.4.md).

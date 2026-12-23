@@ -1,4 +1,5 @@
 """Run the actual normal ROM, without a save; launch hwtest from its shell."""
+from tools.version import VERSION as _TV, BANNER as _TB
 from tools.capture_screenshots import boot_recovery
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -8,7 +9,7 @@ from tools.capture_screenshots import tiles,wait,tap,type_command,capture,shell_
 from tools.save_tool import inspect
 ROOT=Path(__file__).resolve().parent.parent
 with TemporaryDirectory() as td:
- p=Path(td)/'normal.gbc';shutil.copyfile(ROOT/'dist'/'gbunix-0.7.4.gbc',p)
+ p=Path(td)/'normal.gbc';shutil.copyfile(ROOT/'dist'/('gbunix-'+_TV+'.gbc'),p)
  g=PyBoy(str(p),window='null',cgb=True,sound_emulated=False)
  try:
   g.set_emulation_speed(0);boot_recovery(g)
@@ -33,8 +34,8 @@ with TemporaryDirectory() as td:
    if full:
     out=ROOT/'docs/screenshots/0.7.4';out.mkdir(parents=True,exist_ok=True)
     capture(g,out,'hwtest',lambda:row(16).startswith(b'ALL TESTS PASSED'))
-   tap(g,'b');wait(g,lambda:row(0).startswith(b'GB/UNIX 0.7.4'),'return to shell')
-  wait(g,lambda:row(0).startswith(b'GB/UNIX 0.7.4'),'normal boot',frames=1800)
+   tap(g,'b');wait(g,lambda:row(0).startswith(_TB.encode()),'return to shell')
+  wait(g,lambda:row(0).startswith(_TB.encode()),'normal boot',frames=1800)
   run_test(True)
   # The exact same ROM and save can run a normal app and run diagnostics again.
   g.tick(30,False);type_command(g,'sdhello');wait(g,lambda:shell_has(g,'Hello from SDCC!'),'normal native application')

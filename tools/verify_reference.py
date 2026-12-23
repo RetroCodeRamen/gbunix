@@ -4,7 +4,9 @@ import re,json
 from kernel.rompack import verify
 ROOT=Path(__file__).resolve().parents[1]
 manifest=json.loads((ROOT/'dist/ROM-MANIFEST.json').read_text())
-version=re.search(r'Release v([0-9.]+)',(ROOT/'docs/ABI.md').read_text()).group(1)
+# The ROM under test is this tree's build (contract C-027f P6), not the
+# release named in docs/ABI.md.
+from tools.version import VERSION as version
 rom=(ROOT/'dist'/f'gbunix-{version}.gbc').read_bytes()
 symbols={n:int(a,16) for a,n in (l.split() for l in (ROOT/'dist/symbols.txt').read_text().splitlines())}
 from c_sdk import syscalls as S
@@ -43,5 +45,6 @@ for l in (ROOT/'docs/PROGRAM-CATALOG.md').read_text().splitlines():
     catalog[name]=len(data)
     assert header_offsets(data) and all(data[o]==S.SYSCALL_ABI for o in header_offsets(data)),(name,'ABI byte')
 assert set(catalog)=={f['name'] for f in manifest['files']}
-assert verify(rom,manifest,ROOT/'apps')==len(catalog)==64
-print('PASS: %d compiled direct slots, gate at %04X with %d extended IDs, and 64 compiled/cataloged factory executables built for ABI %d'%(len(S.DIRECT),S.GATE,len(S.EXTENDED),S.SYSCALL_ABI))
+# 66 since notes and notesmenu (0.7.5 graphical editor) joined the catalog.
+assert verify(rom,manifest,ROOT/'apps')==len(catalog)==66
+print('PASS: %d compiled direct slots, gate at %04X with %d extended IDs, and 66 compiled/cataloged factory executables built for ABI %d'%(len(S.DIRECT),S.GATE,len(S.EXTENDED),S.SYSCALL_ABI))

@@ -16,6 +16,8 @@ import zlib
 from pyboy import PyBoy
 
 ROOT=Path(__file__).resolve().parents[1]
+# ROM banner (contract C-027f P6; same rule as tools/version.py BANNER_B).
+BANNER_B=('TanuX '+(ROOT/'VERSION').read_text().strip()).encode()
 KEYS='qwertyuiopasdfghjkl zxcvbnm.,/1234567890'
 
 def tiles(g):
@@ -57,7 +59,7 @@ def boot_recovery(g):
     """Intentionally bypass automatic init in current-ROM recovery tests.
     Held B is the recovery chord: the TanuX splash must not appear."""
     g.button_press('b')
-    wait(g,lambda:(splash_visible(g) and 'splash') or (g.memory[0xc9da] in (3,4,5,6,7,8) and tiles(g).startswith(b'GB/UNIX')),'ROM recovery boot',splash=False)
+    wait(g,lambda:(splash_visible(g) and 'splash') or (g.memory[0xc9da] in (3,4,5,6,7,8) and tiles(g).startswith(BANNER_B)),'ROM recovery boot',splash=False)
     assert not splash_visible(g),'TanuX splash shown while B was held'
     g.tick(10,False)
     g.button_release('b')

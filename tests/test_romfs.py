@@ -1,3 +1,4 @@
+from tools.version import VERSION as _TV, BANNER as _TB
 from c_sdk import gbx
 """Factory ROMFS: every file byte, every native loader entry, malformed index, shadow policy."""
 from tools.capture_screenshots import boot_recovery
@@ -96,10 +97,10 @@ for mode in ('header','zero_length','outside','index_overlap','reserved'):
 print('PASS: all factory files byte-for-byte via descriptors, every native loader entry and WRAM payload, 16-bit seeks/EOF/write rejection, user shadow and tombstone, malformed archive recovery, unchanged SRAM.',flush=True)
 # No battery save at all: real CGB boot and ROM-only native commands.
 with tempfile.TemporaryDirectory() as td:
- f=Path(td)/'blank.gbc';shutil.copyfile(P/'dist'/'gbunix-0.7.4.gbc',f)
+ f=Path(td)/'blank.gbc';shutil.copyfile(P/'dist'/('gbunix-'+_TV+'.gbc'),f)
  g=PyBoy(str(f),window='null',cgb=True,sound_emulated=False)
  try:
-  g.set_emulation_speed(0);boot_recovery(g);wait(g,lambda:tiles(g).startswith(b'GB/UNIX 0.7.4'),'blank boot')
+  g.set_emulation_speed(0);boot_recovery(g);wait(g,lambda:tiles(g).startswith(_TB.encode()),'blank boot')
   g.tick(30,False);type_command(g,'sdhello');wait(g,lambda:shell_has(g,'Hello from SDCC!'),'ROM SDCC executable')
   g.tick(30,False);type_command(g,'procdemo');wait(g,lambda:shell_has(g,'P1: peer exit 7'),'ROM cooperative group')
   g.tick(30,False);type_command(g,'fardemo');wait(g,lambda:shell_has(g,'Bank 1 restored'),'ROM segmented far calls')

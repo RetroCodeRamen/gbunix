@@ -6,6 +6,8 @@
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+# C-027f P4: kernel `version` line 2 comes from x86/MILESTONE.
+PC_VERSION_LINE="PC $(cat "$ROOT/MILESTONE") experimental"; export PC_VERSION_LINE
 BUILD="$ROOT/build"
 IMG="$BUILD/gbunix.img"
 BAD_IMG="$BUILD/gbunix-ramdisk-crc.img"
@@ -184,8 +186,8 @@ try:
     if not wait("Welcome to TanuX PC.", 4.0):
         raise SystemExit("cat motd.txt missed file contents")
     run_line("version")
-    if not wait("TanuX PC P3h", 4.0):
-        raise SystemExit("missing P3h version after ramdisk commands")
+    if not wait(__import__("os").environ["PC_VERSION_LINE"], 4.0):
+        raise SystemExit("missing PC milestone version after ramdisk commands")
     print("PASS: ramdisk ls/cat")
 finally:
     sock.close()
@@ -219,7 +221,7 @@ need "$SERIAL" "README.TXT "
 need "$SERIAL" "motd.txt "
 need "$SERIAL" "TanuX PC P3a read-only ramdisk."
 need "$SERIAL" "Welcome to TanuX PC."
-need "$SERIAL" "TanuX PC P3h"
+need "$SERIAL" "$PC_VERSION_LINE"
 need "$SERIAL" "shell: ready"
 
 if grep -F -q "SMOKE:FAIL" "$SERIAL"; then
@@ -337,7 +339,7 @@ try:
     if not wait("ls: ramdisk unavailable", 4.0):
         raise SystemExit("ls did not report unavailable ramdisk after CRC reject")
     run_line("version")
-    if not wait("TanuX PC P3h", 4.0):
+    if not wait(__import__("os").environ["PC_VERSION_LINE"], 4.0):
         raise SystemExit("shell did not continue after CRC reject")
     print("PASS: CRC reject still reaches the shell")
 finally:
@@ -361,7 +363,7 @@ need "$BAD_SERIAL" "ramdisk: crc mismatch"
 need "$BAD_SERIAL" "ramdisk: disabled"
 need "$BAD_SERIAL" "shell: ready"
 need "$BAD_SERIAL" "ls: ramdisk unavailable"
-need "$BAD_SERIAL" "TanuX PC P3h"
+need "$BAD_SERIAL" "$PC_VERSION_LINE"
 
 if grep -F -q "SMOKE:FAIL" "$BAD_SERIAL"; then
     echo "CRC reject boot reported SMOKE:FAIL" >&2

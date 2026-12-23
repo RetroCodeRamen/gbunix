@@ -139,12 +139,31 @@ tests.test_desk_edit_pyboy for the desktop round trip on both profiles:
 G-Shell, Desk, Places > Home, Files, preview, Edit, save, back to Files,
 Desk and System > Exit to shell with the edit persisted; with no free
 blocks (128 KiB) Files must say Not saved and the file stays unchanged.
-Run tests.test_desk_notes_pyboy for Desk > Apps > Notes on both profiles:
-create /home/notes.txt, save, back in Desk with the pointer unmoved and
-Notes saved in the status bar, reopen, cancel an insertion (no notice),
-System > Exit to shell with the file persisted; with a 47-byte notes.txt
-and no free blocks, Desk must say Notes not saved and the file stays
-unchanged.
+Run tests.test_desk_notes_pyboy for Desk > Apps > Notes (the graphical
+editor /usr/bin/notes since 0.7.5) on both profiles: create
+/home/notes.txt by typing with the picker, File > Save, B+Start close,
+back in Desk with the pointer unmoved and Notes saved in the status bar,
+reopen showing the saved text, close unchanged (no notice), System > Exit
+to shell with the file persisted; with a 47-byte notes.txt and no free
+blocks, Notes shows Not saved, Close asks Discard changes?, Discard
+returns to Desk with Notes not saved and the file stays unchanged.
+Run tests.test_notes_pyboy for the Notes editor itself on both profiles:
+open, type a word, move the cursor, delete, save, reopen and verify the
+bytes; the unsaved-changes dialog on Close; and text-mode edit from
+G-Shell still working. tests.test_graphics_pyboy opens Notes from its
+Desk icon and closes it unchanged back to the same Desk.
+Run tests.test_files_notes_pyboy for Notes opened from Files and the File
+menu's other entries on both profiles, with /home/note.txt "abc" and
+/home/keep.txt "keep": the preview's row-14 Notes button opens
+/usr/bin/notes on note.txt; one typed letter, File > Save and B+Start
+bring Files back with Saved on row 16. Reopened with a new change, File >
+Save as /home/keep.txt is refused (Not saved, keep.txt untouched, still
+the note.txt window with the * marker) and Save as /home/new.txt creates
+the file with the buffer bytes, renames the window and leaves note.txt
+unchanged (no Saved in Files). Reopened again with a change, File >
+Revert asks Discard changes?; B cancels with the change kept, Discard
+restores the saved text with no marker. SRAM afterwards: note.txt
+"aabc", new.txt "aaabc", keep.txt "keep".
 Run tests.test_files_save_pyboy for Files edit feedback on both
 profiles: after Edit saves a change, Files is back at /home with Saved on
 the status row (no modal); Refresh clears it; an identical save and a

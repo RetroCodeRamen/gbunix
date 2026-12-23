@@ -4,6 +4,7 @@ Files -> Desk -> System > Exit to shell, with the edit persisted in SRAM.
 Also checks that a failed save (no free blocks) is reported by Files as
 "Not saved" rather than "Unable to open", leaving the file unchanged.
 Real CGB ROM in PyBoy, both SRAM profiles; no mocks."""
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from pyboy import PyBoy
@@ -96,7 +97,7 @@ def round_trip(g, polls, name, failure):
 
 def run(td, suffix, save, name, failure):
     rom = td / ('deskedit%s.gbc' % suffix)
-    rom.write_bytes((P / ('dist/gbunix-0.7.4%s.gbc' % suffix)).read_bytes())
+    rom.write_bytes((P / (('dist/gbunix-'+_TV+'%s.gbc') % suffix)).read_bytes())
     ram = Path(str(rom) + '.ram'); data = bytearray(save[:32768] if suffix else save)
     if suffix:
         data[6] = 49

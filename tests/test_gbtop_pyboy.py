@@ -7,6 +7,7 @@ perform a generation-confirmed kill leaving a zombie that holds no bank,
 admit a new process with a fresh PID into the freed bank, and hand off
 cleanly to a fresh shell. PIDs are read from the screen, never assumed.
 """
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 import re,tempfile,shutil
 from pyboy import PyBoy
@@ -22,7 +23,7 @@ class Mem:
 
 with tempfile.TemporaryDirectory() as td:
     f=Path(td)/'gbtop.gbc'
-    shutil.copyfile(ROOT/'dist/gbunix-0.7.4.gbc',f)
+    shutil.copyfile(ROOT/('dist/gbunix-'+_TV+'.gbc'),f)
     g=PyBoy(str(f),window='null',cgb=True,sound_emulated=False)
     t=Table(Mem(g))
     try:
@@ -151,7 +152,7 @@ with tempfile.TemporaryDirectory() as td:
         wait(g,lambda:row(0).startswith(b'G-Shell') and shell_has(g,'G-Shell ready.'),'fresh shell')
         assert t.pids()==[1] and t.terminal()==0 and g.memory[GROUP_ACTIVE]==1
         assert not any(t.bank_owners().values()) and g.memory[0xa004]==0
-        command('exit');wait(g,lambda:row(0).startswith(b'GB/UNIX'),'recovery')
+        command('exit');wait(g,lambda:row(0).startswith(_TB.encode()),'recovery')
         assert not t.group_active() and not t.descriptors()
     finally:g.stop(save=False)
 print('PASS: passive GBTop and five resident processes with shared executable banks in PyBoy: '

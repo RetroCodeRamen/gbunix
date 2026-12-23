@@ -15,7 +15,13 @@
 
 #define SHELL_PROMPT "tanux> "
 #define SHELL_LINE_MAX 72u
-#define SHELL_VERSION "TanuX PC P3h"
+/* Contract C-027f P4/P6: line 1 is the public version from the top-level
+ * VERSION file, line 2 the PC milestone from x86/MILESTONE (both passed in
+ * by x86/Makefile). */
+#if !defined(TANUX_VERSION) || !defined(TANUX_MILESTONE)
+#error "TANUX_VERSION and TANUX_MILESTONE come from VERSION and x86/MILESTONE via x86/Makefile"
+#endif
+#define SHELL_VERSION "TanuX " TANUX_VERSION "\nPC " TANUX_MILESTONE " experimental"
 #define SHELL_CAT_CAP 1025u
 
 static void both_putc(char c)

@@ -1,4 +1,5 @@
 """Actual machine-code transaction and path lifecycle regressions."""
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 from tests.test import CPU
 from tests.test_slice import abi
@@ -36,7 +37,7 @@ def valid(c):
     assert not inspect(c.sram)[2],inspect(c.sram)[2]
 
 old=Path('apps/gsh').read_bytes()
-version=b'GB/UNIX 0.7.4'
+version=_TB.encode()
 blank=bytes(CPU().boot().sram)
 c=CPU(bytearray(blank)).boot()
 assert call(c,0x3120,'/usr/bin/gsh',0)==0
@@ -65,13 +66,13 @@ assert call(c,0x3123,'/usr','rom')==65535
 assert call(c,0x311a,'/dev/zero')==65535
 assert call(c,0x3123,'/proc','system')==65535
 valid(c);c=CPU(c.sram).boot();assert content(c,'/usr/bin/gsh')==old
-# Last factory entry spills into BDD6; BFFF remains probe scratch. Boot and factory-view reads must respect
-# the same persistent visibility flag without using it as probe scratch.
-assert call(c,0x311a,'/usr/bin/guidemo')==0 and c.sram[flag_offset(FACTORY_END-1)]==1
+# Last factory entry (notesmenu since 0.7.5) spills into BDD8; BFFF remains probe scratch. Boot and
+# factory-view reads must respect the same persistent visibility flag without using it as probe scratch.
+assert call(c,0x311a,'/usr/bin/notesmenu')==0 and c.sram[flag_offset(FACTORY_END-1)]==1
 c=CPU(c.sram).boot()
-assert c.sram[flag_offset(FACTORY_END-1)]==1 and content(c,'/usr/bin/guidemo') is None
-assert content(c,'/rom/usr/bin/guidemo')==Path('apps/guidemo').read_bytes()
-assert call(c,0x311d,'/usr/bin/guidemo')==0 and c.sram[flag_offset(FACTORY_END-1)]==2
+assert c.sram[flag_offset(FACTORY_END-1)]==1 and content(c,'/usr/bin/notesmenu') is None
+assert content(c,'/rom/usr/bin/notesmenu')==Path('apps/notesmenu').read_bytes()
+assert call(c,0x311d,'/usr/bin/notesmenu')==0 and c.sram[flag_offset(FACTORY_END-1)]==2
 valid(c)
 assert replace(c,'/boot/version',b'wrong',b'not same')==65533
 assert replace(c,'/boot/version',b'edited',version)==0

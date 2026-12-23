@@ -1,4 +1,5 @@
 """Real joypad, LCD, cold battery reload and foreground teardown on both ROMs."""
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import sys
@@ -128,7 +129,7 @@ with TemporaryDirectory() as td:
     out=P/'docs/screenshots/0.7.4'
     out.mkdir(parents=True,exist_ok=True)
     for suffix in ('','-32k'):
-        path.write_bytes((P/f'dist/gbunix-0.7.4{suffix}.gbc').read_bytes())
+        path.write_bytes((P/f'dist/gbunix-{_TV}{suffix}.gbc').read_bytes())
         ram.unlink(missing_ok=True)
         g=boot()
         try:
@@ -147,10 +148,17 @@ with TemporaryDirectory() as td:
             tap(g,'start');tap(g,'a')
             page(2,b'\x02Apps Places System')
             assert bytes(g.memory[1,0x8000:0x8480])==desktop
+            # The Notes icon opens the graphical editor /usr/bin/notes (0.7.5).
             point(30,65);tap(g,'a')
-            text(3,b'GB/UNIX EDIT')
-            tap(g,'a');tap(g,'start')
+            page(3,b'notes.txt')
+            wait(g,lambda:row(14).startswith(b' A Keys'),'notes hint')
+            assert row(0).startswith(b' notes.txt ') and not g.memory[0xff40]&2
+            g.tick(30,False)
+            # Nothing changed: B+Start closes at once, back to the same Desk.
+            g.button_press('b');g.button_press('start');g.tick(12,False)
+            g.button_release('b');g.button_release('start');g.tick(30,False)
             page(2,b'\x02Apps Places System')
+            assert bytes(g.memory[1,0x8000:0x8480])==desktop
             point(30,97);tap(g,'a')
             text(3,b'GBTOP')
             g.button('b',60);g.tick(100,False)
@@ -181,7 +189,7 @@ with TemporaryDirectory() as td:
     # A child that returns with its canvas still selected must not strand G-Shell.
     src=Path(td)/'leave.c'
     src.write_text('#include "gfx.h"\nint main(void){gb_gfx_show(1);gb_key();return 0;}\n')
-    path.write_bytes((P/'dist/gbunix-0.7.4.gbc').read_bytes())
+    path.write_bytes((P/('dist/gbunix-'+_TV+'.gbc')).read_bytes())
     save=import_file(CPU().boot().sram,'leave',build(src,sys.argv[1] if len(sys.argv)>1 else 'sdcc'),parent=N+5)
     ram.write_bytes(import_file(save,'paint.gfx',b'GBP1short'))
     g=boot()

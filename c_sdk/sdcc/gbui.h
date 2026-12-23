@@ -37,4 +37,38 @@ int gbui_browse(const char *start,char *out);
  * listing; the listing clears it. Files sets " Saved" after an edit
  * whose save changed the file. Not a modal: no acknowledgement. */
 extern const char *gbui_status;
+/* Multi-line text area (lib/gbui_text.c), one per process like the
+ * pointer: fill gbui_text_area before drawing. It edits the caller's
+ * buffer buf (len bytes of printable ASCII and LF, capacity max <= 254)
+ * on screen rows row..row+rows-1 (rows >= 1, row+rows <= 18), 20 columns,
+ * normal palette. A line wraps after 20 cells; LF ends a line and takes a
+ * cell, shown blank. The cursor is the cell at pos (0..len), drawn in
+ * reverse video. top is the first visible screen line; draw scrolls it so
+ * the cursor line is visible, blanks the rows and writes the nonblank
+ * cells (-1 on a graphics error). gbui_text_key applies one D-pad press
+ * (Left/Right one character, Up/Down one screen line, nearest column) and
+ * returns 1 if pos moved. insert returns -1 when len==max; backspace
+ * removes the character before pos and returns -1 at pos 0; both return
+ * 0 after a change. None of the three redraws. */
+typedef struct {char *buf; gfx_u8 len,max,pos,row,rows,top;} gbui_text;
+extern gbui_text gbui_text_area;
+int gbui_text_draw(void);
+gfx_u8 gbui_text_key(gfx_u8 key);
+int gbui_text_insert(char ch);
+int gbui_text_backspace(void);
+/* On-screen character picker (lib/gbui_picker.c), one per process: one
+ * key per cell on rows row..row+2 (row <= 15), 20 columns, panel palette.
+ * Page 0 letters and common punctuation, page 1 digits and the other
+ * symbols; both hold space and Enter (LF, drawn with graphics tile
+ * GBUI_ENTER_TILE, which draw uploads; unused page 1 keys are spaces).
+ * Every printable ASCII character is on a page. sel (0..59) is the
+ * selected key, drawn in the active palette, and with focus set its glyph
+ * is also reversed. gbui_picker_key: Select changes page, the D-pad moves
+ * sel (no wrap), A returns the selected character; everything else
+ * returns 0. Draw returns -1 on a graphics error. */
+#define GBUI_ENTER_TILE 252
+typedef struct {gfx_u8 row,page,sel,focus;} gbui_picker;
+extern gbui_picker gbui_keys;
+int gbui_picker_draw(void);
+char gbui_picker_key(gfx_u8 key);
 #endif

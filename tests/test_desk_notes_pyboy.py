@@ -1,15 +1,18 @@
 """Desk > Apps > Notes round trip on the real CGB ROM in PyBoy, both SRAM
 profiles, no mocks.
 
-G-Shell -> desk -> Apps > Notes creates /home/notes.txt (absent before) ->
-Start saves -> back in Desk with the pointer where it was and "Notes saved"
-in the status bar -> Apps > Notes reopens the saved text -> an insertion
-cancelled with B+Start returns to Desk with no status notice -> System >
-Exit to shell, with notes.txt persisted.
+Apps > Notes is the graphical editor /usr/bin/notes (0.7.5; it was edit).
+G-Shell -> desk -> Apps > Notes creates /home/notes.txt (absent before):
+A, A types 'a' -> Start > Save -> B+Start closes -> back in Desk with the
+pointer where it was and "Notes saved" in the status bar -> Apps > Notes
+reopens the saved text -> B+Start with nothing changed returns to Desk
+with no status notice -> System > Exit to shell, with notes.txt persisted.
 
 Failure, also on both profiles: notes.txt holds 47 bytes (inline, no data
 block) and the block pool is exhausted, so one insertion cannot be saved.
-Desk must show "Notes not saved" and the file must be unchanged."""
+Notes shows " Not saved"; Close asks "Discard changes?", Discard exits 3
+and Desk must show "Notes not saved"; the file must be unchanged."""
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from pyboy import PyBoy
@@ -68,8 +71,22 @@ def poll(g, polls, what):
 
 
 def open_notes(g):
+    """Apps > Notes is the graphical editor (/usr/bin/notes, pid 3)."""
     click(g, 20, 4); click(g, *NOTES_AT)       # Apps > Notes
-    text(g, 3, b'EDIT')
+    screen(g, 3, b'notes.txt')
+    wait(g, lambda: row(g, 14).startswith(b' A Keys'), 'notes hint')
+
+
+def key(g, polls, name):
+    poll(g, polls, 'notes accepting ' + name)
+    g.button(name, 8); g.tick(30, False)
+
+
+def close(g, polls):
+    """B+Start: Close (asks first when there are unsaved changes)."""
+    poll(g, polls, 'notes accepting close')
+    g.button_press('b'); g.button_press('start'); g.tick(12, False)
+    g.button_release('b'); g.button_release('start'); g.tick(30, False)
 
 
 def back_on_desk(g):
@@ -83,10 +100,19 @@ def session(g, polls, failure):
     g.tick(30, False); type_command(g, 'desk'); screen(g, 2, DESK)
     assert row(g, 17).startswith(b' Desk')
     open_notes(g)
-    poll(g, polls, 'editor accepting input')
-    g.button('a', 8); g.tick(30, False)        # insert 'a' at the start
-    poll(g, polls, 'editor accepting save')
-    g.button('start', 8); g.tick(30, False)    # save and exit
+    key(g, polls, 'a'); key(g, polls, 'a')     # picker, type 'a' at the start
+    wait(g, lambda: row(g, 0).startswith(b' notes.txt*'), 'modified')
+    key(g, polls, 'start')                     # File menu
+    wait(g, lambda: row(g, 1).startswith(b' Save'), 'File menu')
+    g.tick(35, False)
+    click(g, 20, 12)                           # Save
+    wait(g, lambda: row(g, 14).startswith(b' Not saved' if failure else b' Saved'), 'save outcome')
+    close(g, polls)
+    if failure:
+        # Unsaved changes: the dialog, then Discard (notes exits 3).
+        wait(g, lambda: b'Discard changes?' in row(g, 7), 'discard dialog')
+        g.tick(35, False)
+        click(g, 40, 84)
     status = back_on_desk(g)
     if failure:
         assert status.startswith(b'Notes not saved'), status
@@ -94,14 +120,10 @@ def session(g, polls, failure):
         assert status.startswith(b'Notes saved'), status
         open_notes(g)                          # reopen: saved text is shown
         # Saved text "a" under the cursor (reverse video), then end of text.
-        assert tiles(g)[40:42] == b'\xe1 ', tiles(g)[40:60]
-        poll(g, polls, 'editor accepting input')
-        g.button('a', 8); g.tick(30, False)
-        poll(g, polls, 'editor accepting cancel')
-        g.button_press('b'); g.button_press('start'); g.tick(12, False)
-        g.button_release('b'); g.button_release('start')
+        assert row(g, 1)[:2] == b'\xe1 ', row(g, 1)
+        close(g, polls)                        # nothing changed: closes at once
         status = back_on_desk(g)
-        assert status.startswith(b' Desk'), status   # cancel: no notice
+        assert status.startswith(b' Desk'), status   # unchanged: no notice
     click(g, 124, 4); click(g, 90, 52)         # System > Exit to shell
     text(g, 1, b'G-Shell')
     assert not g.memory[STACK_FAULT]
@@ -109,7 +131,7 @@ def session(g, polls, failure):
 
 def run(td, suffix, save, failure):
     rom = td / ('desknotes%s.gbc' % suffix)
-    rom.write_bytes((P / ('dist/gbunix-0.7.4%s.gbc' % suffix)).read_bytes())
+    rom.write_bytes((P / (('dist/gbunix-'+_TV+'%s.gbc') % suffix)).read_bytes())
     ram = Path(str(rom) + '.ram')
     ram.write_bytes(save)
     g = PyBoy(str(rom), window='null', cgb=True, sound_emulated=False)

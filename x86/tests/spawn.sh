@@ -10,6 +10,8 @@
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+# C-027f P4: kernel `version` line 2 comes from x86/MILESTONE.
+PC_VERSION_LINE="PC $(cat "$ROOT/MILESTONE") experimental"; export PC_VERSION_LINE
 BUILD="$ROOT/build"
 IMG="$BUILD/gbunix.img"
 SERIAL="$BUILD/spawn-serial.log"
@@ -234,8 +236,8 @@ try:
     if "loader: exit status 0" not in blob[blob.rfind("loader: entering spawn"):]:
         raise SystemExit("spawn program did not exit 0")
     run_line("version")
-    if not wait("TanuX PC P3h", 4.0):
-        raise SystemExit("missing P3h version after spawn checks")
+    if not wait(__import__("os").environ["PC_VERSION_LINE"], 4.0):
+        raise SystemExit("missing PC milestone version after spawn checks")
     run_line("help")
     if not wait("commands: help echo clear mem uptime version ls cat run gsh reboot shutdown", 4.0):
         raise SystemExit("shell continuity help failed")
@@ -288,7 +290,7 @@ need "spawn: slots ok"
 need "spawn: ok"
 need "loader: exit status 0"
 need "shell: ready"
-need "TanuX PC P3h"
+need "$PC_VERSION_LINE"
 need "commands: help echo clear mem uptime version ls cat run gsh reboot shutdown"
 
 if grep -F -q "SMOKE:FAIL" "$SERIAL"; then

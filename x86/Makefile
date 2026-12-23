@@ -2,6 +2,12 @@
 
 ROOT     := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 BUILD    := $(ROOT)/build
+# Public version and PC milestone (contract C-027f P6): one source each,
+# read without git so builds stay deterministic.
+VERSION_FILE    := $(ROOT)/../VERSION
+MILESTONE_FILE  := $(ROOT)/MILESTONE
+TANUX_VERSION   := $(strip $(shell cat $(VERSION_FILE)))
+TANUX_MILESTONE := $(strip $(shell cat $(MILESTONE_FILE)))
 ifeq ($(origin CC),default)
 CC       := $(shell $(ROOT)/tools/select-cc.sh)
 endif
@@ -197,6 +203,10 @@ $(BUILD)/user_probe_asm.o: $(ROOT)/kernel/user_probe.S | $(BUILD)
 
 $(BUILD)/%.o: $(ROOT)/kernel/%.c $(KERNEL_HDRS) | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/shell.o: $(ROOT)/kernel/shell.c $(KERNEL_HDRS) $(VERSION_FILE) $(MILESTONE_FILE) | $(BUILD)
+	@test -n "$(TANUX_VERSION)" && test -n "$(TANUX_MILESTONE)" || { echo "VERSION or x86/MILESTONE empty"; exit 1; }
+	$(CC) $(CFLAGS) -DTANUX_VERSION='"$(TANUX_VERSION)"' -DTANUX_MILESTONE='"$(TANUX_MILESTONE)"' -c $< -o $@
 
 # Keep the P2f demo object compact; the kernel load window is now 160 sectors.
 $(BUILD)/user_ctx.o: $(ROOT)/kernel/user_ctx.c $(KERNEL_HDRS) | $(BUILD)
@@ -816,6 +826,7 @@ image: check-toolchain $(BUILD)/boot.bin $(BUILD)/stage2.bin $(BUILD)/kernel.bin
 	dd if=$(BUILD)/splash.bin of=$(BUILD)/gbunix.img seek=$(SPLASH_LBA) conv=notrunc status=none
 	dd if=$(BUILD)/splash.dat of=$(BUILD)/gbunix.img seek=$(SPLASH_DATA_LBA) conv=notrunc status=none
 	@python3 -c "import pathlib; p=pathlib.Path('$(BUILD)/gbunix.img'); b=p.read_bytes(); assert len(b)==512*2880; assert b[510]==0x55 and b[511]==0xAA; k=pathlib.Path('$(BUILD)/kernel.bin').read_bytes(); s=pathlib.Path('$(BUILD)/stage2.bin').read_bytes(); r=pathlib.Path('$(BUILD)/ramdisk.img').read_bytes(); sp=pathlib.Path('$(BUILD)/splash.bin').read_bytes(); sd=pathlib.Path('$(BUILD)/splash.dat').read_bytes(); assert b[512:512+len(s)]==s; assert b[$(KERNEL_LBA)*512:$(KERNEL_LBA)*512+len(k)]==k; assert b[$(RAMDISK_LBA)*512:$(RAMDISK_LBA)*512+len(r)]==r; assert b[$(SPLASH_LBA)*512:$(SPLASH_LBA)*512+len(sp)]==sp; assert b[$(SPLASH_DATA_LBA)*512:$(SPLASH_DATA_LBA)*512+len(sd)]==sd; assert $(KERNEL_LBA)==1+$(STAGE2_SECTORS); assert $(RAMDISK_LBA)==$(KERNEL_LBA)+$(KERNEL_SECTORS); assert $(SPLASH_DATA_LBA)==$(SPLASH_LBA)+$(SPLASH_SECTORS); assert $(STAGE2_SECTORS)<=8; assert $(KERNEL_SECTORS)<=160; assert len(s)==$(STAGE2_SECTORS)*512; assert len(sp)==$(SPLASH_SECTORS)*512; assert len(sd)==$(SPLASH_DATA_SECTORS)*512; assert $(RAMDISK_LBA)+($(RAMDISK_MAX_BYTES)//512)<=$(SPLASH_LBA)"
+	@python3 -c "import hashlib,json,pathlib; b=pathlib.Path('$(BUILD)/gbunix.img').read_bytes(); pathlib.Path('$(BUILD)/IMAGE-MANIFEST.json').write_text(json.dumps({'version':'$(TANUX_VERSION)','milestone':'$(TANUX_MILESTONE)','image':'gbunix.img','bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()},indent=2)+'\\n')"
 	@echo "built $(BUILD)/gbunix.img"
 
 boot: $(BUILD)/boot.bin

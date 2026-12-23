@@ -12,6 +12,7 @@ Failure, also on both profiles: a 47-byte file (inline, no data block) and
 every free block allocated, so one insertion cannot be saved. Files must
 still show the "Not saved" modal (not "Unable to open"), OK returns to
 /home with no " Saved" line, and the file is unchanged."""
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from pyboy import PyBoy
@@ -153,7 +154,7 @@ def exhaust(s):
 
 def run(td, suffix, save, name, failure):
     rom = td / ('filesave%s.gbc' % suffix)
-    rom.write_bytes((P / ('dist/gbunix-0.7.4%s.gbc' % suffix)).read_bytes())
+    rom.write_bytes((P / (('dist/gbunix-'+_TV+'%s.gbc') % suffix)).read_bytes())
     ram = Path(str(rom) + '.ram')
     ram.write_bytes(save)
     g = PyBoy(str(rom), window='null', cgb=True, sound_emulated=False)

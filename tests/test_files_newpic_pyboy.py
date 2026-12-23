@@ -22,6 +22,7 @@ Close > Desk > System > Exit to shell. cat.gfx is 68 bytes, GBP1, only
 Session 2, every block allocated:
 (e) a 68-byte file is not inline (inline holds at most 47 bytes), so New
     picture full.gfx needs a block: Failed, no entry is created."""
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from pyboy import PyBoy
@@ -236,7 +237,7 @@ def full_pool(g, polls):
 
 def run(td, suffix, save, case):
     rom = td / ('filesnewpic%s.gbc' % suffix)
-    rom.write_bytes((P / ('dist/gbunix-0.7.4%s.gbc' % suffix)).read_bytes())
+    rom.write_bytes((P / (('dist/gbunix-'+_TV+'%s.gbc') % suffix)).read_bytes())
     ram = Path(str(rom) + '.ram')
     ram.write_bytes(save)
     g = PyBoy(str(rom), window='null', cgb=True, sound_emulated=False)

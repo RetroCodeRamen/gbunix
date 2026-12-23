@@ -126,7 +126,8 @@ The six headers the owner named are not the full set the apps include.
 `shell_path.h`, `unistd.h`, `stdio.h`, `string.h`, `fcntl.h`, `streams.h`,
 `shell_args.h`, `curses.h`, `memory.h`, `stdlib.h` and `ctype.h`. Desk needs `gfx.h`, `mouse.h`
 and `input.h`; Files and `guidemo` need `gbui.h` and `ui.h`; Paint needs
-`gfx.h`. Those shims do not exist yet (C-022b, C-034). `desk.c` also
+`gfx.h`; Notes needs `gbui.h`, `ui.h` and `process.h`. Those shims do not
+exist yet (C-022c, C-034). `desk.c` also
 includes `desk_art.h` (`c_sdk/sdcc/desk.c:6`); the PC build copies that
 header with the source. See OQ-1.
 **Source:** `ref/OWNER-SESSION-OUTLINE.md` C-002. **Status:** GBC current;
@@ -536,18 +537,24 @@ visible page from a VGA text dump.
 
 ### Processes
 
-#### C-015b Exit statuses
+#### C-015c Exit statuses
 - `0` means success. Any nonzero value means cancel or error, as the program
   documents it.
 - Editor (`edit`): `0` saved **or** cancelled, `2` refused to open, `3` not
   saved (`c_sdk/sdcc/edit.c:33–72`). A caller that must tell "saved" from
   "cancelled" fingerprints the file before and after the launch. Desk and
   Files do this with a pair of 8-bit running sums.
+- Graphical editor (`notes`, 0.7.5): the same scheme. `0` closed with
+  nothing unsaved (saved, or never changed), `2` refused to open or input
+  failed, `3` closed discarding unsaved changes (including after a failed
+  save). Callers fingerprint the file exactly as for `edit`. Its internal
+  helper `notesmenu` returns the chosen File-menu action (1 Save, 2 Save
+  as, 3 Revert, 4 Close, 0 none) to `notes` only.
 - Paint: Desk and Files report `Picture saved`, or nothing, by the same
   rule.
 - `cmp`: `0` equal, `1` different, `2` error. `true` 0, `false` 1.
-- Files helper statuses 10 (Edit), 11 (Run), 12 (Copy) and 13 (Paint) are
-  internal to Files.
+- Files helper statuses 10 (Edit), 11 (Run), 12 (Copy), 13 (Paint) and 14
+  (Notes) are internal to Files.
 - A process ended by a signal exits with 128 + the signal number: SIGINT
   130, SIGKILL 137, SIGTERM 143. Plain `kill` sends SIGKILL (137). GBTop's
   forced kill reports 143.
@@ -575,9 +582,10 @@ for a missing name, and `Out of memory`, `Process table full` or
 (`c_sdk/sdcc/gsh.c:25`, `:151`, `:154`).
 
 Desk is coarser, and the PC matches it because it is the same source
-(`c_sdk/sdcc/desk.c:163–171`):
-- Notes: a launch failure shows `Launch failed`. A nonzero edit status
-  shows `Notes not saved`. Status 0 with a changed fingerprint shows
+(`c_sdk/sdcc/desk.c:173–187`):
+- Notes: a launch failure shows `Launch failed`. A nonzero `notes` status
+  (2 refused, 3 closed with changes not saved, or a signal; C-015c) shows
+  `Notes not saved`. Status 0 with a changed fingerprint shows
   `Notes saved`.
 - Every other Desk action shows `Launch failed` for a launch failure
   **and** for any nonzero child exit (for example a killed GBTop).
@@ -772,7 +780,7 @@ After Desk works on the PC, floppy write-back has two modes (C-020):
 - The GBC has no equivalent switch: SRAM writes persist as they happen
   (C-026). Fast mode is a PC divergence and is recorded.
 - Desk reports `Notes saved` only after the editor's `gb_replace_if`
-  returned 0 and the editor exited 0 with a changed file (C-015b). In
+  returned 0 and the editor exited 0 with a changed file (C-015c). In
   fast mode that message means "saved to RAM until a clean shutdown". The
   PC manual must say so (C-029).
 
@@ -813,7 +821,7 @@ prototype under C-024 before any app needs it. `gfx.h` calls (`gb_tiles`,
 current; PC gap (VGA text only). **Test:** a QEMU screenshot at the default
 scale shows the canvas as 480×432 at offset (80, 24) on 640×480.
 
-#### C-022b GBUI behaviour and controls
+#### C-022c GBUI behaviour and controls
 GBUI is a userspace library (`c_sdk/sdcc/gbui.h`). It adds no syscall. The
 same library source runs on both editions. Fixed geometry and behaviour:
 - One full-screen application window. `gbui_window` paints the title on
@@ -830,6 +838,15 @@ same library source runs on both editions. Fixed geometry and behaviour:
   through **System › Exit to shell**.
 - Pointer: tap the D-pad to move one step, hold it to accelerate, and click
   with A.
+- Text area `gbui_text_area` and character picker `gbui_keys` (0.7.5, one
+  of each per process, pad-driven, no pointer): 20 columns; text wraps
+  after 20 cells and LF ends a line; the cursor cell is reverse video;
+  Left/Right move one character, Up/Down one screen line. The picker is 3
+  rows × 20 keys on two pages (Select toggles; page 0 letters, page 1
+  digits and symbols; both have space and Enter = LF); A returns the
+  selected character. Notes lays them out as text rows 1–13, status row 14,
+  picker rows 15–17. The PC renders the same cells (C-021); Enter's glyph
+  is the graphics tile `GBUI_ENTER_TILE` (252).
 
 Source: `docs/GBUI.md`, `docs/USER-MANUAL.md` §5, `docs/DESK.md`,
 `c_sdk/sdcc/gbui.h`. Status: GBC current. PC target: GBUI and Desk run
@@ -860,13 +877,14 @@ pointer. PC target: no `input.h` shim and no mouse yet
 opens Notes and exits through **System › Exit to shell**; mouse
 coordinates never leave 0–159 × 0–143.
 
-#### C-034 Desk on the PC
+#### C-034b Desk on the PC
 `desk` is the same `c_sdk/sdcc/desk.c` on both editions. It needs C-021
 graphics, C-022 GBUI, C-033 pointer, C-031 concurrent children for Tasks /
 GBTop, C-035 writable `/home` for Notes and Paint, and C-015 statuses.
 Leave Desk only through **System › Exit to shell** (C-012). A failed child
-launch shows `Launch failed` (C-016). Notes uses `/usr/bin/edit
-/home/notes.txt` and the fingerprint rule in C-015.
+launch shows `Launch failed` (C-016). Notes uses `/usr/bin/notes
+/home/notes.txt` (the graphical editor, with its `notesmenu` helper; it
+was `/usr/bin/edit` before 0.7.5) and the fingerprint rule in C-015c.
 
 Source: `docs/DESK.md`, `docs/DESKTOP-ROUNDTRIP.md`, `docs/USER-MANUAL.md`
 §5, `c_sdk/sdcc/desk.c`. Status: GBC current. PC target. C-020 keeps the
@@ -1302,7 +1320,7 @@ Converge (PC action):
   dropped key is never echoed; confirm with the C-030d test.
 
 Record (PC-only by design):
-- 255 for a recovered ring-3 fault (C-015b, OQ-5).
+- 255 for a recovered ring-3 fault (C-015c, OQ-5).
 - Kernel fallback shell starts at `/` (C-009b) and has a 72-byte line
   buffer; overflow prints `shell: line too long`
   (`x86/docs/BOOT.md`). G-Shell stays at 37 (C-008d).
@@ -1767,6 +1785,15 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   `store.conf` default is OQ-11; the owner chose `fast`. Those clauses are
   PC work, so I left them for the PC builder to amend (see
   NOTES-GBC-TO-X86.md).
+- 2026-12-23 (GBC 0.7.5 Notes graphical editor): Game Boy builder. Owner
+  wording unchanged. C-015b → **C-015c**: `notes` exit statuses (same
+  0/2/3 scheme as `edit`), `notesmenu` internal statuses, Files helper
+  status 14 (Notes). C-022b → **C-022c**: GBUI text area and character
+  picker widgets. C-034 → **C-034b**: Desk Apps › Notes launches
+  `/usr/bin/notes`. Live references to C-015b / C-022b now cite the new
+  letters; older change-log lines keep their original letters. C-016c
+  wording only: the Desk Notes status is now the `notes` status, and the
+  `desk.c` line range is refreshed; behaviour unchanged, so no new letter.
 - 2026-12-23 (chain sync): owner session merged main (GBC round trips, manual refresh and contract adoption) into the PC chain after the 2026-12-23 integration. Contract conflicts resolved by keeping both editions' status notes and both change logs; `ref/x86-current/...` paths now point at `x86/...`. Owner clause wording unchanged.
 - 2026-12-23 (PC chain sync with main): packed shared `gsh.c` now
   has M4b `kill`. Copied shared apps add `-Wno-error=parentheses`.

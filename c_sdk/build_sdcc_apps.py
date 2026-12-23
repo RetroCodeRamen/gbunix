@@ -34,6 +34,9 @@ SDCC_APPS = [
     ('sdcc/hwtest.c', 'hwtest', False), ('sdcc/storcheck.c', 'storcheck', False),
     ('sdcc/procdemo.c', 'procdemo', False),
     ('sdcc/tracepool.c', 'tracepool', False),
+    # Graphical text editor (GBUI) and its File menu helper; edit stays
+    # the text editor.
+    ('sdcc/notes.c', 'notes', False), ('sdcc/notesmenu.c', 'notesmenu', False),
 ]
 GROUPS = []  # legacy fixed-pair support is retained in build_group
 

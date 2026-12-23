@@ -9,6 +9,73 @@ changes made portable at the PC builder's request, and gotchas found on the Game
 
 ## Notes
 
+### 2026-12-23 — GBC: Notes from Files, Save as and Revert test (C-030d, C-034b)
+
+**Test only.** New GBC PyBoy test `tests/test_files_notes_pyboy.py`
+(profiles `full` and `gbui`). No program, call, format or contract
+change. Behaviour it fixes for parity, from the unchanged `notes.c` /
+`notesmenu.c` / `files.c`:
+- Files preview **Notes** (fileview status 14) runs `notes` on the chosen
+  file. After a save, Files shows `Saved` on its status row (fingerprint
+  changed). After **Save as** a new name, Files shows nothing: the chosen
+  file did not change.
+- **Save as** refuses an existing name (`Not saved`, window still the old
+  file with `*`, existing file untouched). A new name is created with the
+  buffer bytes and becomes the open file (title, no `*`).
+- **Revert** with changes asks `Discard changes?`. B / Cancel keeps the
+  changes. Discard restores the bytes *last loaded or saved*, held in
+  memory. It does not re-read the file. The PC should keep that, so a
+  concurrent change on disk is not silently pulled in.
+- This flow nests G-Shell, Desk, Files, Notes, notesmenu: five processes,
+  one more than Desk > Apps > Notes (C-034b).
+
+### 2026-12-23 — GBC 0.7.5: Notes graphical text editor (C-015c, C-022c, C-034b, C-007b, C-002)
+
+**Why.** Owner-directed step toward TanuX 0.7.5 (graphical text editor,
+GBUI widgets). Change-log line: `(GBC 0.7.5 Notes graphical editor)`.
+Userspace only: no kernel, ABI, syscall, GBX, GBUFS or save-layout change.
+I did not edit your notes file.
+
+**New programs (C-007b names, shared sources, C-002).**
+- `notes` = `c_sdk/sdcc/notes.c`: graphical editor. `notes [FILE]`,
+  default `/home/notes.txt`; the argument is read raw with
+  `gb_startup_arg(GB_START_ARGS, path)` (not argv startup). Same file rules
+  and 200-byte limit as `edit`; saves with `gb_replace_if` against the bytes
+  last loaded/saved (Save as: expected `GB_ABSENT`, so it never
+  overwrites). It uses `gb_key` for the pad, and the new GBUI text area and
+  picker.
+- `notesmenu` = `c_sdk/sdcc/notesmenu.c`: internal helper that `notes`
+  runs in the foreground (`spawn_fg` + `waitpid`) for the pointer File menu
+  and the `Discard changes?` dialog. Argument: mode `m`/`c` then `0`/`1`
+  (unsaved changes). Exit = action 1 Save, 2 Save as, 3 Revert, 4 Close,
+  0 none. It exists only because the GBC 4 KiB arena cannot hold both; the
+  PC must pack it under the same name and keep the split, so the source
+  stays one.
+- `edit` is unchanged and stays the shell text editor.
+
+**C-034b.** Desk Apps › Notes is now `/usr/bin/notes`, so PC Desk needs
+both `notes` and `notesmenu` packed, plus one more nested process slot
+(G-Shell, Desk, Notes, notesmenu).
+
+**C-015c.** `notes` exits 0 (closed, nothing unsaved), 2 (refused / input
+failed), 3 (closed discarding changes). Desk Apps > Notes now launches
+`/usr/bin/notes` (was `edit`); Files preview offers **Notes** (fileview
+status 14) above **Edit** for writable text. Callers still fingerprint
+the file to tell "saved" from "closed".
+
+**C-022c.** New `gbui.h` widgets, sources `c_sdk/sdcc/lib/gbui_text.c`
+and `lib/gbui_picker.c`, plain C over `ui_label`, `gb_tile_row`,
+`gb_tiles`: `gbui_text_area` (multi-line, 20 columns, reverse-video
+cursor cell = glyph | 0x80) and `gbui_keys` (3 × 20 keys, two pages,
+Enter drawn with graphics tile 252 uploaded by the draw). One instance of
+each per process (static struct, by design for SDCC size). Your
+`gbui.h`/`ui.h` shims (C-034) need `gb_tile_row` with the font's
+reverse-video glyphs at 128–255 and one graphics tile slot for 252.
+
+**Gotcha.** `notes` redraws the whole window after `notesmenu` and after
+`gbui_prompt` (which switches to the text console), so the PC renderer
+must not assume canvas contents survive a child's session.
+
 ### 2026-12-22 — GBC manual step 2: manual re-audit, OQ-4 recorded (C-029b, C-010b, C-036b, C-023, C-021, C-024, C-027f, C-030d, C-038)
 
 **Why.** Owner-directed step toward TanuX 0.7.5. AJ deferred man pages

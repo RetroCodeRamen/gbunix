@@ -8,6 +8,8 @@
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+# C-027f P4: kernel `version` line 2 comes from x86/MILESTONE.
+PC_VERSION_LINE="PC $(cat "$ROOT/MILESTONE") experimental"; export PC_VERSION_LINE
 BUILD="$ROOT/build"
 IMG="$BUILD/gbunix.img"
 SERIAL="$BUILD/writefs-serial.log"
@@ -459,8 +461,8 @@ try:
     if not wait_for("tanux> ", 4.0):
         raise SystemExit("kernel shell prompt missing")
     run_line(sock, "version")
-    if not wait_for("TanuX PC P3h", 4.0):
-        raise SystemExit("version did not report TanuX PC P3h")
+    if not wait_for(__import__("os").environ["PC_VERSION_LINE"], 4.0):
+        raise SystemExit("version did not report the PC milestone line")
     print("PASS: overlay create/append/rename/delete, whiteout, ENOSPC, copy/filecopy/sh/edit/cancel")
 finally:
     sock.close()
@@ -500,7 +502,7 @@ need "script ready"
 need "Saved."
 need "gsh: free_after "
 need "shell: ready"
-need "TanuX PC P3h"
+need "$PC_VERSION_LINE"
 
 if grep -F -q "SMOKE:FAIL" "$SERIAL"; then
     echo "kernel reported SMOKE:FAIL" >&2

@@ -115,7 +115,8 @@ change in its notes, and the Game Boy builder makes it portably.
 `sdhello`, `termdemo`, `formattest`, `edit`, `copy`, `filecopy`, `sh`,
 `grep`, `head`, `tail`, `wc`, `uniq`, `cmp`, `sum`, `strings`,
 `basename`, `dirname`, `true`, `false`, `sdwc`, `sdcmp`,
-`sduniq`, `sdargs`, `sdcp`, `sdfmt` and `sddata`
+`sduniq`, `sdargs`, `sdcp`, `sdfmt`, `sddata`,
+`fmtdemo`, `readline`, `sdstream` and `streamdemo`
 (`x86/docs/SDK-X86.md`, `x86/docs/RAMDISK.md`). Desk, Files,
 Paint and `guidemo` are not packed yet. Remaining portable
 command-line names are listed in `x86/docs/PARITY-NOTES.md`.
@@ -1171,7 +1172,8 @@ and the ROM monitor and native recovery commands, describing only what the
 current build does. PC current: `x86/docs/USER-MANUAL.md` and the packed `/MANUAL.TXT`
 list packed `grep`, `head`, `tail`, `wc`, `uniq`, `cmp`, `sum`,
 `strings`, `basename`, `dirname`, `true`, `false`, `sdwc`,
-`sduniq`, `sdcmp`, `sdargs`, `sdcp`, `sddata` and `sdfmt`.
+`sduniq`, `sdcmp`, `sdargs`, `sdcp`, `sddata`, `sdfmt`,
+`fmtdemo`, `sdstream`, `streamdemo` and `readline`.
 Test: review rule 5; every packed program appears in its
 edition's catalog or program list.
 
@@ -1232,6 +1234,7 @@ run):
 | CLI `uniq` / `cmp` / `sum` / `strings` / `basename` / `dirname` / `true` / `false` | `cli-test` | `uniq /home/u` is `aa` then `bb`; `uniq -c /home/u` is `2 aa` then `1 bb`; `uniq -c` status line is `2`; identical `cmp` prints `Files are identical`; differing `cmp /home/t /home/u` prints `Differ at byte 1` and status line is `1`; `strings /motd.txt` reprints the three packed motd lines; `basename /motd.txt` is `motd.txt`; `dirname /home/t` is `/home`; `true` status 0; `false` status 1 |
 | CLI `sdwc` / `sduniq` / `sdcmp` | `cli-test` | `sdwc /home/t` is `2 4 19`; `sduniq /home/u` is `aa` then `bb`; `sduniq -c /home/u` is `2 aa` then `1 bb`; identical `sdcmp` prints `Files are identical`; differing `sdcmp /home/t /home/u` prints `Differ at byte 1` and status line is `1` |
 | CLI `sdcp` / `sdfmt` / `sddata` | `cli-test` | `sdcp` usage is `sdcp SRC DST` and status `2`; `sdcp /motd.txt /home/cp` prints `Copied.` and status `0`; a second copy prints `Destination exists` and status `2`; `sdcp /home/cp /home/cp` prints `Same path` and status `2`; `sdfmt` prints `C -32768 65535 BEEF % !` and status `0`; `sddata` prints `Z` and status `0` |
+| CLI `fmtdemo` / `sdstream` / `streamdemo` / `readline` | `cli-test` | `fmtdemo` prints `Value:-3276` then `65535 beef BEEF % !` and status `0`; `sdstream` prints `SDCC stream OK` and status `0` after `cd /home`; `streamdemo` prints `FILE I/O OK` and status `0`; `readline` prints `Enter text:` then `You typed: hello` after a typed line; Ctrl+D prints `EOF` and status `0`. Retained `/ls /usr/bin` lists `readline` before `reboot` |
 
 GBC mapping (from reading the test sources, not a measured run):
 
@@ -1274,7 +1277,7 @@ the gaps are listed above.
 
 ### Divergence register
 
-#### C-038r Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
+#### C-038s Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
 Each PC entry must converge or be recorded with its reason (C-001). Remove
 an entry when it converges or is recorded.
 
@@ -1344,7 +1347,11 @@ Record (PC-only by design):
   (C-025e). Game Boy factory storage is a different store. The
   48-name and 256 KiB caps could not hold the remaining portable
   factory command-line programs plus PC-only probes. This slice
-  packs `sdcp`, `sdfmt` and `sddata` inside that cap.
+  packs `fmtdemo`, `readline`, `sdstream` and `streamdemo`
+  inside that cap. User links add `--gc-sections` so unused SDK
+  FILE functions stay out of programs that do not call them.
+- PC FILE stdio keeps five slots for fds 3–7. SDCC `stream.c`
+  keeps four slots for fds 3–6. FILE layout is not an ABI.
 - G-Shell `kill 1` prints `No such job`. PID 1 is the kernel session
   and is not a held user identity (C-017e, C-018).
 - Sibling job kill currently skips the GBC terminal-owner check.
@@ -1852,3 +1859,18 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   mapping. Amended C-038q to **C-038r** for the remaining
   `formattest` collision. Owner clause wording unchanged.
   Change-log line: `(PC CLI sdcp sdfmt sddata)`.
+- 2026-12-23 (PC CLI FILE stdio demos): added PC FILE stdio
+  matching `c_sdk/sdcc/lib/stream.c` and packed unchanged
+  `fmtdemo`, `readline`, `sdstream` and `streamdemo`. Left
+  `cfile` and `cblock` unpacked because unchanged sources call
+  host-C `open(...,O_CREAT)`. Updated C-002 and C-029b
+  *Verified* / Status notes and the C-030d PC mapping. Amended
+  C-038r to **C-038s**. Owner clause wording unchanged.
+  Change-log line: `(PC CLI FILE stdio demos)`.
+- 2026-12-23 (PC CLI FILE stdio listing-order review fix):
+  restored `_bss_end = .;` in `x86/user/user.ld` and listed
+  `readline` before `reboot` in retained `/ls /usr/bin` checks.
+  Updated the C-030d PC mapping. Owner clause wording
+  unchanged. No new clause id: C-030d already requires packed
+  listings to match the image. Change-log line:
+  `(PC CLI FILE stdio listing-order review fix)`.

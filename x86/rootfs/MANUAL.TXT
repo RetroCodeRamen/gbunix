@@ -133,6 +133,11 @@ An existing DST prints Destination exists.
 The same path prints Same path.
 sddata prints Z. sdfmt prints the same line as
 formattest.
+fmtdemo prints Value:-3276 then 65535 beef BEEF % !.
+sdstream prints SDCC stream OK.
+streamdemo prints FILE I/O OK.
+readline prints Enter text: then You typed: and the
+typed line. Ctrl+D prints EOF.
 Overlay writes vanish at reboot.
 
 pg FILE... pages files. pg with no arguments reads
@@ -263,6 +268,16 @@ sddata       sddata
              Z
 sdfmt        sdfmt
              C -32768 65535 BEEF % !
+fmtdemo      fmtdemo
+             Value:-3276
+             65535 beef BEEF % !
+sdstream     sdstream
+             SDCC stream OK
+streamdemo   streamdemo
+             FILE I/O OK
+readline     readline
+             Enter text: then You typed:
+             Ctrl+D prints EOF
 formattest   formattest
              C -32768 65535 BEEF % !
 termdemo     termdemo

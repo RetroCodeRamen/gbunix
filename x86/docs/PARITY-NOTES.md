@@ -42,6 +42,10 @@ the same step.
 | `sdcp` | `c_sdk/sdcc/copy.c` |
 | `sdfmt` | `c_sdk/sdcc/formattest.c` |
 | `sddata` | `c_sdk/sdcc/initialized.c` |
+| `fmtdemo` | `c_sdk/examples/fmtdemo.c` |
+| `readline` | `c_sdk/examples/readline.c` |
+| `sdstream` | `c_sdk/sdcc/streamtest.c` |
+| `streamdemo` | `c_sdk/examples/streamdemo.c` |
 
 `sdwc`, `sdcmp` and `sduniq` are the Game Boy SDCC twins of `wc`,
 `cmp` and `uniq`. Unchanged `wc.c` still prints `wc FILE` when the
@@ -55,7 +59,11 @@ ships the same source until a later C-007b rename slice.
 the same source already packed as `copy`. `sdfmt` is the Game
 Boy factory name for `c_sdk/sdcc/formattest.c`, the same
 source already packed as `formattest`. `sddata` is unchanged
-`c_sdk/sdcc/initialized.c` and prints `Z`.
+`c_sdk/sdcc/initialized.c` and prints `Z`. `fmtdemo` prints
+`Value:-3276` then `65535 beef BEEF % !`. `sdstream` prints
+`SDCC stream OK`. `streamdemo` prints `FILE I/O OK`.
+`readline` prints `Enter text:` and then `You typed:` plus the
+typed line, or `EOF` when input ends.
 
 ## Hardware skips
 
@@ -82,19 +90,15 @@ this tree. PC `x86/user/hwtest` does not exist yet.
 ## Not packed in this slice
 
 The TRD1 ramdisk now holds at most 80 names and 320 KiB. This image
-packed 56 files after this slice (53 before, plus three command-line
+packed 60 files after this slice (56 before, plus four command-line
 programs). The remaining portable factory command-line names stay
 unpacked until a later slice.
 
 | Name | Source | Why it waits |
 |---|---|---|
 | `capture` | `c_sdk/ports/capture.c` | Factory Game Boy `capture` is a host-C build. `c_sdk/include/fcntl.h` defines `O_CREAT` as 1, and `c_sdk/runtime.c` `open` treats flag 1 as create. Unchanged `capture.c` calls `open(FILE, O_CREAT)`. PC shims follow SDCC `c_sdk/sdcc/fcntl.h`, where `O_CREAT` is 4, and reject a create open that is not writable. Portable source change needed: `fd=open(argv[1],O_WRONLY\|O_CREAT);`. This slice does not edit `c_sdk/` |
-| `sdstream` | `c_sdk/sdcc/streamtest.c` | Needs PC `FILE` stdio (`fopen`/`fread`/…) |
-| `readline` | `c_sdk/examples/readline.c` | Needs PC `fgets` and `stdin` |
-| `streamdemo` | `c_sdk/examples/streamdemo.c` | Needs PC `FILE` stdio |
-| `fmtdemo` | `c_sdk/examples/fmtdemo.c` | Later demo slice |
-| `cfile` | `c_sdk/examples/cfile.c` | Needs `malloc` |
-| `cblock` | `c_sdk/examples/cblock.c` | Later demo slice |
+| `cfile` | `c_sdk/examples/cfile.c` | Unchanged source calls `open("/home/cfile.bin",O_CREAT)`, then `truncate`, `write`, `seek` and `read`. Factory Game Boy `cfile` is a host-C build, so `O_CREAT` is 1. The source compiles against PC shims, but that open is not writable under SDCC `O_CREAT` 4. After the write it reads the file back, so the portable change is `fd=open("/home/cfile.bin",O_RDWR\|O_CREAT);`. Host-C `c_sdk/include/fcntl.h` has no `O_RDWR`, and `c_sdk/runtime.c` `open` accepts only flags 0 or 1, so the Game Boy builder must keep the factory host-C build working. PC `seek` and `truncate` already exist. `malloc` is still absent from the PC SDK. This slice does not edit `c_sdk/` |
+| `cblock` | `c_sdk/examples/cblock.c` | Unchanged source calls `open("/home/cblock",O_CREAT)`, then writes, seeks and reads the file back. Same host-C versus SDCC flag mismatch as `cfile`. Portable change needed: `f=open("/home/cblock",O_RDWR\|O_CREAT);`, with the same host-C header constraint. This slice does not edit `c_sdk/` |
 | `install` | `c_sdk/sdcc/install.c` | Needs GBC `gb_publish` |
 | `recovery` | `c_sdk/sdcc/recovery.c` | Native recovery; later system slice |
 | `topworker` | `c_sdk/sdcc/gbtop_worker.c` | Later jobs slice |

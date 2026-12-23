@@ -57,8 +57,11 @@ SPLASH_DATA_MAX := 24576
 
 USER_CFLAGS := $(CC_TARGET) -march=i386 -std=gnu11 -ffreestanding -fno-pie -fno-pic \
                -fno-stack-protector -fno-asynchronous-unwind-tables -fno-unwind-tables \
-               -fno-builtin -fno-common -Wall -Wextra -Werror -Os
-USER_LDFLAGS := -m elf_i386 -nostdlib --build-id=none -z noexecstack
+               -fno-builtin -fno-common -Wall -Wextra -Werror -Os \
+               -ffunction-sections -fdata-sections
+# Drop unused SDK functions so FILE stdio stays inside the 320 KiB
+# ramdisk window that ends where VGA scrollback starts at 0x00090000.
+USER_LDFLAGS := -m elf_i386 -nostdlib --build-id=none -z noexecstack --gc-sections
 
 CSDK         := $(abspath $(ROOT)/../c_sdk)
 SDK_INC      := $(ROOT)/sdk/include
@@ -84,7 +87,7 @@ SDK_LIB_OBJS := $(BUILD)/sdk_crt0.o $(BUILD)/sdk_syscall.o $(BUILD)/sdk_gbunix.o
 # Portable Game Boy command-line programs. After a chain sync, add one
 # name to CSDK_CLI and one CSDK_CLI_SRC_<name> path. The generic rules
 # below copy, compile, link and pack each unchanged c_sdk source.
-CSDK_CLI := grep head tail wc uniq cmp sum strings basename dirname true false sdwc sdcmp sduniq sdargs sdcp sdfmt sddata
+CSDK_CLI := grep head tail wc uniq cmp sum strings basename dirname true false sdwc sdcmp sduniq sdargs sdcp sdfmt sddata fmtdemo readline sdstream streamdemo
 CSDK_CLI_SRC_grep := $(CSDK)/ports/grep.c
 CSDK_CLI_SRC_head := $(CSDK)/ports/head.c
 CSDK_CLI_SRC_tail := $(CSDK)/ports/tail.c
@@ -104,6 +107,10 @@ CSDK_CLI_SRC_sdargs := $(CSDK)/sdcc/args.c
 CSDK_CLI_SRC_sdcp := $(CSDK)/sdcc/copy.c
 CSDK_CLI_SRC_sdfmt := $(CSDK)/sdcc/formattest.c
 CSDK_CLI_SRC_sddata := $(CSDK)/sdcc/initialized.c
+CSDK_CLI_SRC_fmtdemo := $(CSDK)/examples/fmtdemo.c
+CSDK_CLI_SRC_readline := $(CSDK)/examples/readline.c
+CSDK_CLI_SRC_sdstream := $(CSDK)/sdcc/streamtest.c
+CSDK_CLI_SRC_streamdemo := $(CSDK)/examples/streamdemo.c
 CSDK_CLI_ROOTFS := $(addprefix $(BUILD)/rootfs/,$(CSDK_CLI))
 
 # Unchanged C SDK sources. chello lives under examples/; sdcc/chello.c is absent.
@@ -264,7 +271,7 @@ $(BUILD)/sdk_stdlib.o: $(ROOT)/sdk/lib/stdlib.c $(SDK_INC)/stdlib.h $(SDK_INC)/u
 $(BUILD)/sdk_ctype.o: $(ROOT)/sdk/lib/ctype.c $(SDK_INC)/ctype.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
-$(BUILD)/sdk_stdio.o: $(ROOT)/sdk/lib/stdio.c $(SDK_INC)/stdio.h $(SDK_INC)/gbunix.h | $(BUILD)
+$(BUILD)/sdk_stdio.o: $(ROOT)/sdk/lib/stdio.c $(SDK_INC)/stdio.h $(SDK_INC)/gbunix.h $(SDK_INC)/unistd.h $(SDK_INC)/fcntl.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
 $(BUILD)/sdk_unistd.o: $(ROOT)/sdk/lib/unistd.c $(SDK_INC)/unistd.h $(SDK_INC)/tanux_sys.h | $(BUILD)

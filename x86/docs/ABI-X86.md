@@ -495,6 +495,20 @@ and uses `open`, `read`, `write`, `close`, `strcmp` and
 `c_sdk/sdcc/formattest.c` and uses existing `snprintf`,
 `printf`, `strcmp` and `putchar`. Packed `sddata` is unchanged
 `c_sdk/sdcc/initialized.c` and uses existing `gb_putc`.
-No new `int 0x80` number was added. Redirected
+Packed `fmtdemo` is unchanged `c_sdk/examples/fmtdemo.c` and
+uses existing `snprintf`, `puts` and `printf`. Packed
+`sdstream` is unchanged `c_sdk/sdcc/streamtest.c` and uses
+SDK FILE calls `fopen`, `fwrite`, `fread`, `fgetc`, `fclose`,
+`feof`, `ferror` and `clearerr`. Packed `streamdemo` is
+unchanged `c_sdk/examples/streamdemo.c` and uses the same
+FILE calls plus `memcmp`. Packed `readline` is unchanged
+`c_sdk/examples/readline.c` and uses `puts`, `fgets`, `stdin`
+and `print`. Those FILE calls are SDK shims over existing
+`open`, `read`, `write` and `close`. They follow
+`c_sdk/sdcc/lib/stream.c`. `fopen` modes are `r`/`w`/`a` with
+optional `b` and `+`. A failed open or a descriptor below 3
+returns a null `FILE *`. `fgets` keeps the terminating newline.
+`stdin` reads the line-buffered keyboard path. No new
+`int 0x80` number was added. Redirected
 fd 1 is the overlay file installed by `stream_bind`. Next free
 PC number stays 53. See [SDK-X86.md](SDK-X86.md).

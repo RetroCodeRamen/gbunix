@@ -20,7 +20,7 @@ Compile small TanuX C applications for the PC build without editing
 - a `gbunix.h`-compatible header and library for the `gb_*` calls used
   by simple apps
 - a freestanding libc subset: `string.h`, `stdio` `printf`/`puts`/
-  `putchar`, and `unistd` basics
+  `putchar` and FILE streams, and `unistd` basics
 
 Packed programs are architecture-tagged i386 GBX images loaded by
 kernel-shell `run`.
@@ -33,7 +33,7 @@ kernel-shell `run`.
 | `x86/sdk/lib/syscall.c` | `int 0x80` stubs |
 | `x86/sdk/lib/gbunix.c` | `gb_puts`, `gb_putc`, `gb_getchar`, `gb_startup_arg`, raw file calls |
 | `x86/sdk/lib/string.c` | `strlen`, `strcpy`, `strcmp`, `memcpy`, `memset`, `memcmp`, `memmove` |
-| `x86/sdk/lib/stdio.c` | `putchar`, `getchar`, `print`, `puts`, `printf` |
+| `x86/sdk/lib/stdio.c` | `putchar`, `getchar`, `print`, `puts`, `printf`, FILE `fopen`/`fread`/`fwrite`/`fgetc`/`fputc`/`fgets`/`fputs`/`fclose`/`feof`/`ferror`/`clearerr`/`fflush`, `stdin` |
 | `x86/sdk/lib/unistd.c` | `open`, `close`, `read`, `write`, `_exit` |
 | `x86/sdk/lib/stdlib.c` | `atoi`, `exit` |
 | `x86/sdk/lib/ctype.c` | `isspace`, `isdigit`, `isalpha` |
@@ -276,6 +276,10 @@ do not include that header. See [POWER.md](POWER.md) and
 | `sdcp` | `c_sdk/sdcc/copy.c` | Game Boy factory name of the same source as packed `copy`; refuses an existing DST |
 | `sdfmt` | `c_sdk/sdcc/formattest.c` | Game Boy factory name of the same source as packed `formattest`; needs `snprintf` and `%X` |
 | `sddata` | `c_sdk/sdcc/initialized.c` | Prints initialized `'Z'` and returns BSS `zero` |
+| `fmtdemo` | `c_sdk/examples/fmtdemo.c` | Host-C format demo; needs `snprintf` and `%x` |
+| `readline` | `c_sdk/examples/readline.c` | Host-C line input; needs `fgets` and `stdin` |
+| `sdstream` | `c_sdk/sdcc/streamtest.c` | SDCC FILE streams; prints `SDCC stream OK` |
+| `streamdemo` | `c_sdk/examples/streamdemo.c` | Host-C FILE streams; prints `FILE I/O OK` |
 
 Copied `c_sdk` application objects compile with the same
 `-Wall -Wextra -Werror` set as the SDK, plus
@@ -384,7 +388,12 @@ Boy G-Shell. The same test then requires `sdcp` usage
 `Destination exists` on a second copy, `Same path` for
 `sdcp /home/cp /home/cp`, exact `sdfmt` output
 `C -32768 65535 BEEF % !`, and exact `sddata` output `Z`
-with status 0. Portable command-line sources pack from the
+with status 0. The same test then requires exact `fmtdemo`
+output `Value:-3276` then `65535 beef BEEF % !`, exact
+`sdstream` output `SDCC stream OK` after `cd /home`, exact
+`streamdemo` output `FILE I/O OK`, `readline` `You typed: hello`
+after a typed line, and `readline` `EOF` after Ctrl+D.
+Portable command-line sources pack from the
 generic `CSDK_CLI` Makefile list and compile with
 `CSDK_CLI_CFLAGS`, which adds `-Wno-error=sign-compare`,
 `-Wno-error=unused-parameter` and
@@ -399,9 +408,18 @@ forever, so a `main` that ends in `exit` and has no `return` is
 valid. That matches Game Boy `exit` (`kexit` / `proc_exit`),
 which does not return. `exit` calls `_exit`.
 `isspace` matches `c_sdk/sdcc/lib/isspace.c` (space or bytes 9–13).
-`strcmp` and `strlen` were already in the string shim. `malloc`
-and `FILE` stdio (`fopen`, `fgets`, …) are not provided yet. No
-new `int 0x80` number. Next free PC number stays 53.
+`strcmp` and `strlen` were already in the string shim. FILE
+stdio follows `c_sdk/sdcc/lib/stream.c`: `fopen` modes `r`/`w`/`a`
+with optional `b` and `+`, `fread`/`fwrite`/`fgetc`/`fputs`/
+`fgets`/`fclose`/`feof`/`ferror`/`clearerr`/`fflush`, and
+`stdin`. PC `open` allocates fds 3–7, so the shim keeps five
+FILE slots. Host-C `FILE` is an opaque token; unchanged
+`streamdemo.c` and `readline.c` treat `FILE` as a pointer.
+User links add `--gc-sections` so unused SDK functions stay
+out of programs that do not call them. The 320 KiB ramdisk
+window ends where VGA scrollback starts at `0x00090000`.
+`malloc` is not provided yet. No new `int 0x80` number. Next
+free PC number stays 53.
 History counts use the G-Shell reprint line `\n> command\n`, so the
 readline echo cannot fake a recall.
 
@@ -415,6 +433,7 @@ readline echo cannot fake a recall.
 - Overlay bounds are 128 entries and 1 MiB of file data
 - `printf` supports `%`, `%c`, `%s`, `%d`, `%u`, `%x`, and `%X`
 - No `malloc`, no full hosted libc, no pipes, no full GBUI canvas
+- FILE stdio is the SDCC stream subset, not a hosted libc
 - Argument text reconstructed for `shell_args` is capped at 37 bytes
 - Public text stdin remains the kernel line-buffered keyboard path
 - Tile apps use the 20×18 map on VGA; QEMU is not ThinkPad validation

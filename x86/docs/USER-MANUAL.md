@@ -184,7 +184,11 @@ the same programs under the Game Boy SDCC names. `sdargs alpha beta`
 prints `3`, then `/usr/bin/sdargs`, `alpha` and `beta`. `sdcp SRC DST`
 copies to a new file and prints `Copied.`; an existing DST prints
 `Destination exists`, and the same path prints `Same path`. `sddata`
-prints `Z`. `sdfmt` prints the same line as `formattest`. Overlay writes live
+prints `Z`. `sdfmt` prints the same line as `formattest`. `fmtdemo`
+prints `Value:-3276`, then `65535 beef BEEF % !`. `sdstream` prints
+`SDCC stream OK`. `streamdemo` prints `FILE I/O OK`. `readline` prints
+`Enter text:`; type a line and it prints `You typed:` plus that line.
+Ctrl+D at that prompt prints `EOF`. Overlay writes live
 in RAM until reboot.
 
 `pg FILE...` pages one or more text files. `pg` with no arguments
@@ -331,6 +335,10 @@ One example each. Diagnostic names are marked.
 | `sdhello` | `sdhello` | Prints `Hello from SDCC!` |
 | `sddata` | `sddata` | Prints `Z` |
 | `sdfmt` | `sdfmt` | Prints `C -32768 65535 BEEF % !` |
+| `fmtdemo` | `fmtdemo` | Prints `Value:-3276`, then `65535 beef BEEF % !` |
+| `sdstream` | `sdstream` | Prints `SDCC stream OK` |
+| `streamdemo` | `streamdemo` | Prints `FILE I/O OK` |
+| `readline` | `readline` | Prints `Enter text:`; a typed line prints `You typed:` plus that line; Ctrl+D prints `EOF` |
 | `formattest` | `formattest` | Prints `C -32768 65535 BEEF % !` |
 | `termdemo` | `termdemo` | Tile menu. Enter chooses; Esc prints `Menu closed.` |
 | `gbtop` | `gbtop` | Task list. Esc prints `Monitor closed.` |

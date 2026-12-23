@@ -2,7 +2,7 @@
 # Focused QEMU regression for TanuX PC console scrollback and G-Shell
 # history. Boots G-Shell, fills the 25-line VGA screen, walks Shift+PageUp
 # until the boot greeting is visible, dumps VGA text after a 12-row
-# Shift+PageUp, requires the earlier /ls /usr/bin name gsh plus
+# Shift+PageUp, requires the earlier /ls /usr/bin name jobloop plus
 # the SCROLL marker, then Shift+PageDown and a typed key return to the
 # live bottom. Backspace must erase a typed character. Up and Alt+Up
 # recall a command. Esc+Up, Backspace+Up and Shift+Up each look back
@@ -160,20 +160,20 @@ def wait_prompt_after(marker, timeout):
     return False
 
 def require_half_screen_back(rows, live, label):
-    # Packed /ls /usr/bin prints 53 one-per-line names. G-Shell also
+    # Packed /ls /usr/bin prints 57 one-per-line names. G-Shell also
     # reprints `> /ls /usr/bin` under the typed command. After that
-    # listing the live screen starts at pwd (name 30). Shift+PageUp
-    # moves 12 rows, so the look-back starts at name 18 (gsh) and
-    # still shows later names such as head and hello. The boot greeting
+    # listing the live screen starts at sched (name 34). Shift+PageUp
+    # moves 12 rows, so the look-back starts at name 22 (jobloop) and
+    # still shows later names such as ls and pwd. The boot greeting
     # is still required by the walk-back above, not by this dump.
     text = "\n".join(rows)
     if "SCROLL" not in text:
         raise SystemExit("%s dump missed SCROLL marker: %r" % (label, rows[-1:]))
     if rows == live:
         raise SystemExit("%s did not change the VGA text dump" % label)
-    if rows[0] != "gsh":
-        raise SystemExit("%s did not reveal the earlier ls name gsh: %r" % (label, rows[0]))
-    if "head" not in text or "hello" not in text:
+    if rows[0] != "jobloop":
+        raise SystemExit("%s did not reveal the earlier ls name jobloop: %r" % (label, rows[0]))
+    if "ls" not in rows or "pwd" not in rows:
         raise SystemExit("%s dump missed earlier ls names: %r" % (label, rows[:6]))
     if rows[0] == live[0]:
         raise SystemExit("%s stayed on the live first row: %r" % (label, rows[0]))
@@ -184,9 +184,9 @@ def without_scroll(row):
     return row
 
 def require_one_line_back(rows, live, label):
-    # /ls /usr/bin prints 53 one-per-line names. After that listing the
-    # live screen holds names 30-53 plus the prompt, so a one-line look-back
-    # reveals name 29 (procdemo) and never a startup line. SCROLL overlays the
+    # /ls /usr/bin prints 57 one-per-line names. After that listing the
+    # live screen holds names 34-57 plus the prompt, so a one-line look-back
+    # reveals name 33 (reboot) and never a startup line. SCROLL overlays the
     # last look-back row; dump_vga rstrip()s, so strip that marker before
     # comparing the shifted live row.
     text = "\n".join(rows)
@@ -194,8 +194,8 @@ def require_one_line_back(rows, live, label):
         raise SystemExit("%s dump missed SCROLL marker: %r" % (label, rows[-1:]))
     if rows == live:
         raise SystemExit("%s did not change the VGA text dump" % label)
-    if rows[0] != "procdemo":
-        raise SystemExit("%s did not reveal the earlier ls name procdemo: %r" % (label, rows[0]))
+    if rows[0] != "reboot":
+        raise SystemExit("%s did not reveal the earlier ls name reboot: %r" % (label, rows[0]))
     if rows[1:24] != live[:23]:
         raise SystemExit("%s did not shift the live rows by one: %r" % (label, rows[:3]))
     if without_scroll(rows[24]) != live[23]:
@@ -230,8 +230,8 @@ try:
         raise SystemExit("screen was not filled; G-Shell ready. still on live VGA")
     if not live_rows[24].startswith("/usr/bin>"):
         raise SystemExit("live prompt is not on the last VGA row: %r" % live_rows[24])
-    if live_rows[0] != "pwd":
-        raise SystemExit("live screen after 53 ls names did not start at pwd: %r" % live_rows[0])
+    if live_rows[0] != "sched":
+        raise SystemExit("live screen after 57 ls names did not start at sched: %r" % live_rows[0])
 
     # A 32-line buffer would already have dropped the boot greeting.
     # Walk back until that greeting reappears, which needs well over

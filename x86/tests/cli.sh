@@ -18,7 +18,11 @@
 # sdcp /motd.txt /home/cp prints Copied. and a second copy of that
 # destination prints Destination exists; same-path sdcp prints
 # Same path; sdfmt prints the same formattest line; sddata prints Z.
-# Writes only under x86/build. Does not touch physical disks
+# Then it runs factory fmtdemo, sdstream, streamdemo and readline:
+# fmtdemo prints Value:-3276 then 65535 beef BEEF % !; sdstream
+# prints SDCC stream OK after cd /home; streamdemo prints FILE I/O OK;
+# readline prints Enter text: and You typed: hello, and Ctrl+D
+# prints EOF. Writes only under x86/build. Does not touch physical disks
 # or the network. QEMU is not ThinkPad validation.
 set -eu
 
@@ -251,6 +255,7 @@ try:
         "grep", "head", "tail", "wc", "uniq", "cmp", "sum",
         "strings", "basename", "dirname", "true", "false",
         "sdwc", "sdcmp", "sduniq", "sdargs", "sdcp", "sdfmt", "sddata",
+        "fmtdemo", "readline", "sdstream", "streamdemo",
     ):
         if name not in rest:
             raise SystemExit("ls /usr/bin missed packed %s: %r" % (name, rest))
@@ -441,6 +446,63 @@ try:
     lines = [line.strip() for line in (rest or "").splitlines() if line.strip()]
     if "0" not in lines:
         raise SystemExit("status after sddata was not 0: %r" % rest)
+
+    rest = require_ok("fmtdemo", 6.0)
+    if rest is None or rest.replace("\r", "") != "Value:-3276\n65535 beef BEEF % !\n":
+        raise SystemExit("fmtdemo output %r != 'Value:-3276\\n65535 beef BEEF %% !\\n'" % rest)
+    rest = require_ok("status", 4.0)
+    lines = [line.strip() for line in (rest or "").splitlines() if line.strip()]
+    if "0" not in lines:
+        raise SystemExit("status after fmtdemo was not 0: %r" % rest)
+
+    require_ok("cd /home", 4.0)
+    rest = require_ok("sdstream", 8.0)
+    if rest is None or rest.replace("\r", "") != "SDCC stream OK\n":
+        raise SystemExit("sdstream output %r != 'SDCC stream OK\\n'" % rest)
+    rest = require_ok("status", 4.0)
+    lines = [line.strip() for line in (rest or "").splitlines() if line.strip()]
+    if "0" not in lines:
+        raise SystemExit("status after sdstream was not 0: %r" % rest)
+
+    rest = require_ok("streamdemo", 8.0)
+    if rest is None or rest.replace("\r", "") != "FILE I/O OK\n":
+        raise SystemExit("streamdemo output %r != 'FILE I/O OK\\n'" % rest)
+    rest = require_ok("status", 4.0)
+    lines = [line.strip() for line in (rest or "").splitlines() if line.strip()]
+    if "0" not in lines:
+        raise SystemExit("status after streamdemo was not 0: %r" % rest)
+
+    run_line(sock, "readline")
+    if not wait_for("Enter text:", 6.0):
+        raise SystemExit("readline did not print Enter text:")
+    type_text(sock, "hello")
+    sendkey(sock, "ret")
+    rest = wait_prompt_after("readline", 8.0)
+    if rest is None or "You typed: hello" not in rest.replace("\r", ""):
+        raise SystemExit("readline missed You typed: hello in %r" % rest)
+    rest = require_ok("status", 4.0)
+    lines = [line.strip() for line in (rest or "").splitlines() if line.strip()]
+    if "0" not in lines:
+        raise SystemExit("status after readline was not 0: %r" % rest)
+
+    enter_before = serial_text().count("Enter text:")
+    run_line(sock, "readline")
+    deadline = time.time() + 6.0
+    while time.time() < deadline and serial_text().count("Enter text:") <= enter_before:
+        time.sleep(0.05)
+    if serial_text().count("Enter text:") <= enter_before:
+        raise SystemExit("second readline did not print Enter text:")
+    sendkey(sock, "ctrl-d")
+    rest = wait_prompt_after("readline", 8.0)
+    blob = (rest or "").replace("\r", "")
+    if rest is None or "EOF" not in blob:
+        raise SystemExit("readline Ctrl+D missed EOF in %r" % rest)
+    if "You typed:" in blob:
+        raise SystemExit("readline Ctrl+D unexpectedly printed typed text: %r" % rest)
+    rest = require_ok("status", 4.0)
+    lines = [line.strip() for line in (rest or "").splitlines() if line.strip()]
+    if "0" not in lines:
+        raise SystemExit("status after readline EOF was not 0: %r" % rest)
 finally:
     sock.close()
 

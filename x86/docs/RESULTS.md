@@ -1,5 +1,50 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b/CLI checkpoint results
 
+## PC CLI FILE stdio listing-order review fix
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. Independent review blocked the previous FILE stdio
+slice: `x86/user/user.ld` dropped the `;` after `_bss_end = .`,
+and retained `/ls /usr/bin` checks listed `reboot` before
+`readline`. Packed names follow ASCII order, so `readline` comes
+before `reboot`. I kept the packed `fmtdemo`, `readline`,
+`sdstream` and `streamdemo` work. `user.ld` again ends `_bss_end`
+with `;`. Retained exact listings now expect `pwd`, `readline`,
+`reboot`, `sched`. Scrollback expects 57 `/usr/bin` names, live
+first row `sched`, one-line look-back `reboot`, and 12-row
+look-back first row `jobloop` with whole-row `ls` and `pwd`.
+`cfile` and `cblock` stay unpacked: they read the file back, so
+the portable open is `O_RDWR|O_CREAT`. See
+`x86/docs/PARITY-NOTES.md`. `malloc` stays absent. Do not record
+PASS, sizes, or SHA-256 until the coordinator runs an independent
+`make -C x86 clean` and `make -C x86 test`. This step did not run
+tests. QEMU is not ThinkPad validation.
+
+## PC command-line FILE stdio demos
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. PC `x86/sdk` now provides SDCC-style FILE stdio.
+Unchanged `c_sdk/examples/fmtdemo.c` packs as factory `fmtdemo`,
+unchanged `c_sdk/examples/readline.c` packs as factory `readline`,
+unchanged `c_sdk/sdcc/streamtest.c` packs as factory `sdstream`,
+and unchanged `c_sdk/examples/streamdemo.c` packs as factory
+`streamdemo`. Focused check: `make -C x86 cli-test` keeps the earlier
+exact CLI strings and then requires exact `fmtdemo` output
+`Value:-3276` then `65535 beef BEEF % !`, exact `sdstream` output
+`SDCC stream OK` after `cd /home`, exact `streamdemo` output
+`FILE I/O OK`, `readline` `You typed: hello` after a typed line,
+and `readline` `EOF` after Ctrl+D. Retained `/ls /usr/bin` listings
+now include those four names; scrollback expects 57 `/usr/bin`
+names, live first row `sched`, one-line look-back `reboot`, and
+12-row look-back first row `jobloop`. `capture`, `cfile` and
+`cblock` stay unpacked: unchanged sources use host-C `O_CREAT` 1;
+see `x86/docs/PARITY-NOTES.md`. `malloc` stays absent. The TRD1
+packed-name cap stays 80 and the packed-byte cap stays 320 KiB.
+User links add `--gc-sections`. Do not record PASS, sizes, or
+SHA-256 until the coordinator runs an independent `make -C x86 clean`
+and `make -C x86 test`. This step did not run tests. QEMU is not
+ThinkPad validation.
+
 ## PC command-line sdcp, sdfmt and sddata
 
 Status: **PENDING coordinator qualification** — source implemented in

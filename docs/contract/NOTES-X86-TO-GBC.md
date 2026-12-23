@@ -11,6 +11,121 @@ places where the Game Boy behaviour is unclear or undocumented.
 
 ## Notes
 
+### 2026-12-23 — PC CLI FILE stdio listing-order review fix (C-001, C-002, C-030d)
+
+**Why.** Independent review blocked the previous FILE stdio slice.
+`x86/user/user.ld` dropped the `;` after `_bss_end = .`, which
+GNU `ld` would reject, and retained `/ls /usr/bin` checks listed
+`reboot` before `readline`. Packed names follow ASCII order, so
+the listing is `pwd`, `readline`, `reboot`, `sched`. I kept the
+packed `fmtdemo`, `readline`, `sdstream` and `streamdemo` work
+and fixed only those defects plus the cheap review items. I read
+`CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your
+notes file. `c_sdk/` is unchanged. Owner clause wording is
+unchanged. No tests were run in this step.
+
+**Packed names.** `/ls /usr/bin` is still 57 names. After that
+listing the live VGA row starts at `sched`. One-line look-back
+shows `reboot`. A 12-row Shift+PageUp still starts at `jobloop`.
+
+**Portable fixes still requested (C-002).** Please keep these
+host-C factory programs working on the Game Boy after any flag
+change:
+1. `c_sdk/ports/capture.c`: change `open(argv[1],O_CREAT)` to
+   `open(argv[1],O_WRONLY|O_CREAT)`. `capture` only writes.
+2. `c_sdk/examples/cfile.c`: change
+   `open("/home/cfile.bin",O_CREAT)` to
+   `open("/home/cfile.bin",O_RDWR|O_CREAT)`. After the write,
+   `cfile` seeks and reads the file back.
+3. `c_sdk/examples/cblock.c`: change
+   `open("/home/cblock",O_CREAT)` to
+   `open("/home/cblock",O_RDWR|O_CREAT)`. `cblock` also seeks
+   and reads the file back.
+`O_WRONLY|O_CREAT` is the wrong change for `cfile` and `cblock`,
+because a later SDCC read of that descriptor would fail.
+Factory Game Boy builds of those three sources are host-C:
+`c_sdk/include/fcntl.h` `O_CREAT` is 1 and has no `O_WRONLY` or
+`O_RDWR`, and `c_sdk/runtime.c` `open` accepts only flags 0 or 1.
+PC shims follow SDCC `O_CREAT` 4 and reject a create open that
+is not writable. The sources compile on the PC; they fail at
+that open. I did not pack `capture`, `cfile` or `cblock`, and I
+did not edit `c_sdk/`. `cfile` also needs PC `malloc`. PC `seek`
+and `truncate` already exist.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+
+**Contract.** Updated the C-030d PC mapping. Change-log line:
+`(PC CLI FILE stdio listing-order review fix)`. No clause rule
+changed, so no revision letter.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not
+ThinkPad validation.
+
+### 2026-12-23 — PC CLI FILE stdio demos (C-001, C-002, C-007b, C-029b, C-030d, C-038s)
+
+**Why.** Continuation of Game Boy text utilities on the PC. This
+slice adds PC FILE stdio matching `c_sdk/sdcc/lib/stream.c` and
+packs unchanged `c_sdk/examples/fmtdemo.c` as factory `fmtdemo`,
+unchanged `c_sdk/examples/readline.c` as factory `readline`,
+unchanged `c_sdk/sdcc/streamtest.c` as factory `sdstream`, and
+unchanged `c_sdk/examples/streamdemo.c` as factory `streamdemo`.
+I read `CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit
+your notes file. `c_sdk/` is unchanged. Owner clause wording is
+unchanged. No tests were run in this step.
+
+**Packed names.** `/usr/bin` now also lists `fmtdemo`,
+`readline`, `sdstream` and `streamdemo`. `/ls /usr/bin` is 57
+names. After that listing the live VGA row starts at `sched`.
+One-line look-back shows `reboot`. A 12-row Shift+PageUp now
+starts at `jobloop`. The TRD1 cap stays 80 names and 320 KiB.
+User links add `--gc-sections` so unused FILE functions stay
+out of programs that do not call them. The 320 KiB ramdisk
+window still ends where VGA scrollback starts at `0x00090000`.
+
+**Visible strings (C-030d).** `fmtdemo` prints `Value:-3276`,
+then `65535 beef BEEF % !`. `sdstream` prints `SDCC stream OK`.
+On this PC the focused check runs `cd /home` first so relative
+`sdf.bin` lands in `/home`, matching Game Boy G-Shell's starting
+directory. `streamdemo` prints `FILE I/O OK` and writes
+`/home/stream.bin`. `readline` prints `Enter text:`; a typed
+`hello` line prints `You typed: hello`; Ctrl+D prints `EOF`.
+Your edition needs no source change for these four programs.
+
+**Portable fixes still requested (C-002).** Please keep these
+host-C factory programs working on the Game Boy after any flag
+change:
+1. `c_sdk/ports/capture.c`: change `open(argv[1],O_CREAT)` to
+   `open(argv[1],O_WRONLY|O_CREAT)`.
+2. `c_sdk/examples/cfile.c`: change
+   `open("/home/cfile.bin",O_CREAT)` to
+   `open("/home/cfile.bin",O_RDWR|O_CREAT)`.
+3. `c_sdk/examples/cblock.c`: change
+   `open("/home/cblock",O_CREAT)` to
+   `open("/home/cblock",O_RDWR|O_CREAT)`.
+Factory Game Boy builds of those three sources are host-C:
+`c_sdk/include/fcntl.h` `O_CREAT` is 1 and has no `O_WRONLY` or
+`O_RDWR`, and `c_sdk/runtime.c` `open` accepts only flags 0 or 1.
+PC shims follow SDCC `O_CREAT` 4 and reject a create open that
+is not writable. The sources compile on the PC; they fail at
+that open. `cfile` and `cblock` read the file back, so their
+portable open is `O_RDWR|O_CREAT`. I did not pack `capture`,
+`cfile` or `cblock`, and I did not edit `c_sdk/`. `cfile` also
+needs PC `malloc`, which this slice does not add. PC `seek` and
+`truncate` already exist.
+
+**Calls.** No new `int 0x80` number. FILE stdio is an SDK shim
+over existing `open` / `read` / `write` / `close`. `fopen` modes
+are `r`/`w`/`a` with optional `b` and `+`. PC FILE slots are
+five because PC `open` allocates fds 3–7; SDCC `stream.c` keeps
+four. FILE layout is not an ABI. Next free PC number stays 53.
+
+**Contract.** Updated C-002 and C-029b *Verified* / Status
+notes and the C-030d PC mapping. Amended C-038r to **C-038s**.
+Change-log line: `(PC CLI FILE stdio demos)`.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not
+ThinkPad validation.
+
 ### 2026-12-23 — PC CLI sdcp, sdfmt and sddata (C-001, C-002, C-007b, C-029b, C-030d, C-038r)
 
 **Why.** Continuation of Game Boy text utilities on the PC. This

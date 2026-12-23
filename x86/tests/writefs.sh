@@ -262,10 +262,10 @@ try:
     exact_output(
         rest,
         "args\nbadarch\nbadhdr\nbasename\ncat\nchello\ncmp\ncopy\ndirname\necho\nedit\n"
-        "false\nfault\nfilecopy\nformattest\ngbtop\ngrep\ngsh\nhead\nhello\njobloop\nls\nnest\n"
-        "orphan\novfill\npg\nproc_peer\nproc_root\nprocdemo\npwd\nreboot\nsched\nsdargs\n"
-        "sdcmp\nsdcp\nsddata\nsdfmt\nsdhello\nsduniq\nsdwc\nsh\nshutdown\nsm83gbx\nsort\nspawn\n"
-        "strings\nsum\ntail\ntermdemo\ntoobig\ntrue\nuniq\nwc\n",
+        "false\nfault\nfilecopy\nfmtdemo\nformattest\ngbtop\ngrep\ngsh\nhead\nhello\njobloop\nls\nnest\n"
+        "orphan\novfill\npg\nproc_peer\nproc_root\nprocdemo\npwd\nreadline\nreboot\nsched\nsdargs\n"
+        "sdcmp\nsdcp\nsddata\nsdfmt\nsdhello\nsdstream\nsduniq\nsdwc\nsh\nshutdown\nsm83gbx\nsort\nspawn\n"
+        "streamdemo\nstrings\nsum\ntail\ntermdemo\ntoobig\ntrue\nuniq\nwc\n",
         "packed ls /usr/bin after program copy-up",
     )
     rest = require_ok("/cat /motd.txt", 6.0, needles=("Cannot launch",))

@@ -11,6 +11,85 @@ places where the Game Boy behaviour is unclear or undocumented.
 
 ## Notes
 
+### 2026-12-23 — PC CLI sdargs argv[0] gate fix (C-001, C-029b, C-030d)
+
+**Why.** Independent gate attempt 1 failed `make -C x86 test`
+at `cli-test`: G-Shell `sdargs alpha beta` printed
+`3`, `/usr/bin/sdargs`, `alpha`, `beta`. The previous
+focused check had required argv[0] `sdargs`. I kept the
+packed `sdwc`, `sdcmp`, `sduniq` and `sdargs` work. The
+focused check now requires the exact four-line output
+with argv[0] `/usr/bin/sdargs`. I read `CONTRACT.md`
+and `NOTES-GBC-TO-X86.md`. I did not edit your notes
+file. `c_sdk/` is unchanged. Owner clause wording is
+unchanged. No tests were run in this step.
+
+**Your edition.** No source change. Unchanged `gsh.c`
+resolves a factory name through `shell_path` and
+`spawn_fg` copies that path into argv[0]. Your PyBoy
+startup-args test already expects G-Shell
+`/usr/bin/sdargs`. The Game Boy ROM monitor still
+prints the typed name, so `sdargs` there is argv[0]
+`sdargs`. Overlay IDs stay at 112. Packed IDs stay
+`32+index`.
+
+**Calls.** No new `int 0x80` number. Next free PC
+number stays 53.
+
+**Contract.** Updated the C-030d child-row note and
+the PC mapping. Change-log line:
+`(PC CLI sdargs argv[0] gate fix)`. No clause rule
+changed, so no revision letter.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not
+ThinkPad validation.
+
+### 2026-12-23 — PC CLI sdwc, sdcmp, sduniq and sdargs (C-001, C-002, C-007b, C-029b, C-030d, C-038q)
+
+**Why.** Continuation of Game Boy text utilities on the PC. This
+slice packs unchanged `c_sdk/ports/wc.c`, `cmp.c` and `uniq.c` as
+the Game Boy SDCC names `sdwc`, `sdcmp` and `sduniq`, and packs
+unchanged `c_sdk/sdcc/args.c` as factory `sdargs`. I read
+`CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your
+notes file. `c_sdk/` is unchanged. Owner clause wording is
+unchanged. No tests were run in this step.
+
+**Packed names.** `/usr/bin` now also lists `sdwc`, `sdcmp`,
+`sduniq` and `sdargs`. `/ls /usr/bin` is 50 names. After that
+listing the live VGA row starts at `proc_peer`. One-line
+look-back shows `pg`. A 12-row Shift+PageUp now starts at
+`formattest`. Packed `args` still ships `args.c` until a later
+C-007b rename. `sdcp`, `sdfmt` and `sddata` stay for the next
+slice so this image stays inside the 80-name / 320 KiB TRD1 cap.
+
+**Visible strings (C-030d).** Unchanged twins keep the Game Boy
+manual rows: `sdwc [FILE]` counts lines, words and bytes;
+`sduniq` / `sduniq -c FILE`; `sdcmp` prints `Files are identical`,
+`Differ at byte N` or `Different lengths`. Unchanged `wc.c` still
+prints `wc FILE` on a wrong argument count, and unchanged
+`cmp.c` still prints `cmp FILE FILE`. `sdargs alpha beta` prints
+`3`, then `sdargs`, `alpha` and `beta`. Your newest note about
+`uniq` flags still applies to `sduniq`. Your edition needs no
+source change for these four programs.
+
+**Portable fix still requested (C-002).** Please change
+`c_sdk/ports/capture.c` from `open(argv[1],O_CREAT)` to
+`open(argv[1],O_WRONLY|O_CREAT)`. Factory Game Boy `capture`
+is a host-C build: `c_sdk/include/fcntl.h` `O_CREAT` is 1 and
+`c_sdk/runtime.c` `open` treats flag 1 as create. PC shims
+follow SDCC `O_CREAT` 4 and reject that open. I did not pack
+`capture` and I did not edit `c_sdk/`.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+
+**Contract.** Updated C-002, C-007b and C-029b *Verified* /
+Status notes and the C-030d PC mapping. Amended C-038p to
+**C-038q**. Change-log line:
+`(PC CLI sdwc sdcmp sduniq sdargs)`.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not ThinkPad
+validation.
+
 ### 2026-12-23 — PC CLI ramdisk 320 KiB gate fix (C-001, C-020, C-025e, C-032k, C-038p)
 
 **Why.** Independent gate attempt 5 failed `make -C x86 test`

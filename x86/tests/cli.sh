@@ -10,7 +10,11 @@
 # so head -1 and tail -1 cannot ignore -N. Then it runs the
 # packed uniq, cmp, sum, strings, basename, dirname, true and
 # false programs against files and exact Game Boy strings.
-# strings /motd.txt must reprint the three packed motd lines.
+# Then it runs the SDCC twins sdwc, sduniq and sdcmp plus
+# sdargs alpha beta. Unchanged G-Shell resolves the factory name
+# through shell_path, so argv[0] is /usr/bin/sdargs, matching
+# Game Boy G-Shell. strings /motd.txt must reprint the three
+# packed motd lines.
 # Writes only under x86/build. Does not touch physical disks
 # or the network. QEMU is not ThinkPad validation.
 set -eu
@@ -243,6 +247,7 @@ try:
     for name in (
         "grep", "head", "tail", "wc", "uniq", "cmp", "sum",
         "strings", "basename", "dirname", "true", "false",
+        "sdwc", "sdcmp", "sduniq", "sdargs",
     ):
         if name not in rest:
             raise SystemExit("ls /usr/bin missed packed %s: %r" % (name, rest))
@@ -348,6 +353,34 @@ try:
     lines = [line.strip() for line in (rest or "").splitlines() if line.strip()]
     if "1" not in lines:
         raise SystemExit("status after false was not 1: %r" % rest)
+
+    rest = require_ok("sdwc /home/t", 6.0)
+    if rest is None or rest.replace("\r", "") != "2 4 19\n":
+        raise SystemExit("sdwc /home/t output %r != '2 4 19\\n'" % rest)
+
+    rest = require_ok("sduniq /home/u", 6.0)
+    if rest is None or rest.replace("\r", "") != "aa\nbb\n":
+        raise SystemExit("sduniq /home/u output %r != 'aa\\nbb\\n'" % rest)
+
+    rest = require_ok("sduniq -c /home/u", 6.0)
+    if rest is None or rest.replace("\r", "") != "2 aa\n1 bb\n":
+        raise SystemExit("sduniq -c /home/u output %r != '2 aa\\n1 bb\\n'" % rest)
+
+    rest = require_ok("sdcmp /home/t /home/t", 6.0)
+    if rest is None or rest.replace("\r", "") != "Files are identical\n":
+        raise SystemExit("sdcmp identical files output %r != 'Files are identical\\n'" % rest)
+
+    rest = require_ok("sdcmp /home/t /home/u", 6.0)
+    if rest is None or rest.replace("\r", "") != "Differ at byte 1\n":
+        raise SystemExit("sdcmp differing files output %r != 'Differ at byte 1\\n'" % rest)
+    rest = require_ok("status", 4.0)
+    lines = [line.strip() for line in (rest or "").splitlines() if line.strip()]
+    if "1" not in lines:
+        raise SystemExit("status after differing sdcmp was not 1: %r" % rest)
+
+    rest = require_ok("sdargs alpha beta", 6.0)
+    if rest is None or rest.replace("\r", "") != "3\n/usr/bin/sdargs\nalpha\nbeta\n":
+        raise SystemExit("sdargs alpha beta output %r != '3\\n/usr/bin/sdargs\\nalpha\\nbeta\\n'" % rest)
 finally:
     sock.close()
 

@@ -124,6 +124,10 @@ checksum and block count. strings FILE prints
 printable runs of at least four characters.
 basename PATH prints the last component. dirname PATH
 prints the directory part. true exits 0. false exits 1.
+sdwc, sduniq and sdcmp are the same programs under
+the Game Boy SDCC names. sdwc /home/t prints 2 4 19.
+sdargs alpha beta prints 3, then /usr/bin/sdargs,
+alpha, beta.
 Overlay writes vanish at reboot.
 
 pg FILE... pages files. pg with no arguments reads
@@ -235,6 +239,15 @@ basename     basename /motd.txt
 dirname      dirname /home/t
 true         exits 0
 false        exits 1
+sdwc         sdwc /motd.txt
+             same counts as wc
+sduniq       sduniq /home/u
+             same merge as uniq; a flag needs FILE
+sdcmp        sdcmp /home/a /home/b
+             same compare as cmp
+sdargs       sdargs alpha beta
+             prints 3, then /usr/bin/sdargs,
+             alpha, beta
 args         args one two
 sdhello      sdhello
              Hello from SDCC!

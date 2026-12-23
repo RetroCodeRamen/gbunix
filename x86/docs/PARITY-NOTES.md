@@ -35,6 +35,19 @@ the same step.
 | `dirname` | `c_sdk/ports/dirname.c` |
 | `true` | `c_sdk/ports/true.c` |
 | `false` | `c_sdk/ports/false.c` |
+| `sdwc` | `c_sdk/ports/wc.c` |
+| `sdcmp` | `c_sdk/ports/cmp.c` |
+| `sduniq` | `c_sdk/ports/uniq.c` |
+| `sdargs` | `c_sdk/sdcc/args.c` |
+
+`sdwc`, `sdcmp` and `sduniq` are the Game Boy SDCC twins of `wc`,
+`cmp` and `uniq`. Unchanged `wc.c` still prints `wc FILE` when the
+argument count is wrong, and unchanged `cmp.c` still prints
+`cmp FILE FILE`. `sdargs` is the Game Boy factory name for
+`c_sdk/sdcc/args.c`. Unchanged G-Shell resolves that factory
+name, so `sdargs alpha beta` prints argc `3`, then argv[0]
+`/usr/bin/sdargs`, `alpha` and `beta`. Packed `args` still
+ships the same source until a later C-007b rename slice.
 
 ## Hardware skips
 
@@ -61,17 +74,13 @@ this tree. PC `x86/user/hwtest` does not exist yet.
 ## Not packed in this slice
 
 The TRD1 ramdisk now holds at most 80 names and 320 KiB. This image
-packed 49 files after this slice (41 before, plus eight command-line
+packed 53 files after this slice (49 before, plus four command-line
 programs). The remaining portable factory command-line names stay
 unpacked until a later slice.
 
 | Name | Source | Why it waits |
 |---|---|---|
 | `capture` | `c_sdk/ports/capture.c` | Factory Game Boy `capture` is a host-C build. `c_sdk/include/fcntl.h` defines `O_CREAT` as 1, and `c_sdk/runtime.c` `open` treats flag 1 as create. Unchanged `capture.c` calls `open(FILE, O_CREAT)`. PC shims follow SDCC `c_sdk/sdcc/fcntl.h`, where `O_CREAT` is 4, and reject a create open that is not writable. Portable source change needed: `fd=open(argv[1],O_WRONLY\|O_CREAT);`. This slice does not edit `c_sdk/` |
-| `sdwc` | `c_sdk/ports/wc.c` | Same source as packed `wc`; later twin |
-| `sdcmp` | `c_sdk/ports/cmp.c` | Same source as packed `cmp`; later twin |
-| `sduniq` | `c_sdk/ports/uniq.c` | Same source as packed `uniq`; later twin |
-| `sdargs` | `c_sdk/sdcc/args.c` | C-007b rename from packed `args`; later |
 | `sdcp` | `c_sdk/sdcc/copy.c` | Same source as packed `copy`; later twin |
 | `sdfmt` | `c_sdk/sdcc/formattest.c` | C-007b rename from packed `formattest`; later |
 | `sddata` | `c_sdk/sdcc/initialized.c` | Later CLI/demo slice |

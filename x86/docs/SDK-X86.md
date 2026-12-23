@@ -175,7 +175,7 @@ rule. Packed names:
 | `ls` | `c_sdk/sdcc/ls.c` | `gb_raw_resolve` plus `dir_next`; packed names keep packed IDs after copy-up |
 | `pwd` | `c_sdk/sdcc/pwd.c` | Parent walk through `dir_next(-1, …)` |
 | `sort` | `c_sdk/sdcc/sort.c` | File argument; stdin remains line-buffered |
-| `args` | `c_sdk/sdcc/args.c` | Uses crt0 `argc`/`argv` |
+| `args` | `c_sdk/sdcc/args.c` | Uses crt0 `argc`/`argv`; factory Game Boy name is `sdargs` |
 | `sdhello` | `c_sdk/sdcc/hello.c` | Packed as `sdhello` because `hello` remains the P3c loader example |
 | `termdemo` | `c_sdk/sdcc/termdemo.c` | Uses the `curses.h` shim |
 | `formattest` | `c_sdk/sdcc/formattest.c` | Needs `snprintf` and `%X` |
@@ -269,6 +269,10 @@ do not include that header. See [POWER.md](POWER.md) and
 | `dirname` | `c_sdk/ports/dirname.c` | Directory part; `.` if none |
 | `true` | `c_sdk/ports/true.c` | Returns 0; unused `argc`/`argv` |
 | `false` | `c_sdk/ports/false.c` | Calls `exit(1)`; unused `argc`/`argv` |
+| `sdwc` | `c_sdk/ports/wc.c` | Game Boy SDCC twin of `wc`; usage text is still `wc FILE` |
+| `sdcmp` | `c_sdk/ports/cmp.c` | Game Boy SDCC twin of `cmp`; usage text is still `cmp FILE FILE` |
+| `sduniq` | `c_sdk/ports/uniq.c` | Game Boy SDCC twin of `uniq`; `-c`/`-d`/`-u` require FILE |
+| `sdargs` | `c_sdk/sdcc/args.c` | Prints argc, then each argument; factory Game Boy name |
 
 Copied `c_sdk` application objects compile with the same
 `-Wall -Wextra -Werror` set as the SDK, plus
@@ -366,7 +370,13 @@ exact `uniq` / `uniq -c` output, `uniq -c` status 2, exact
 `Files are identical` and `Differ at byte 1` from `cmp`, exact
 `sum /home/t`, exact `strings /motd.txt` motd lines,
 `basename /motd.txt`, `dirname /home/t`, and `true` / `false`
-statuses 0 / 1. Portable command-line sources pack from the
+statuses 0 / 1. The same test then requires exact
+`sdwc /home/t` counts `2 4 19`, exact `sduniq` / `sduniq -c`
+lines, exact `sdcmp` identical and differing results, and
+exact `sdargs alpha beta` output `3`, `/usr/bin/sdargs`,
+`alpha`, `beta`. Unchanged G-Shell `shell_path` resolves
+the factory name, so argv[0] is that path, matching Game
+Boy G-Shell. Portable command-line sources pack from the
 generic `CSDK_CLI` Makefile list and compile with
 `CSDK_CLI_CFLAGS`, which adds `-Wno-error=sign-compare`,
 `-Wno-error=unused-parameter` and

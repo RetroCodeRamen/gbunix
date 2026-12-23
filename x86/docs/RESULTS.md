@@ -1,5 +1,41 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b/CLI checkpoint results
 
+## PC command-line sdargs argv[0] gate fix
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. Independent gate attempt 1 failed `make -C x86 test`
+at `cli-test`: `sdargs alpha beta` printed `3`, `/usr/bin/sdargs`,
+`alpha`, `beta`, and the focused check had required argv[0]
+`sdargs`. Unchanged `gsh.c` resolves a factory name through
+`shell_path` and `spawn_fg` copies that path into argv[0]. Game
+Boy G-Shell does the same (`tests/test_startup_args_pyboy.py`
+expects `/usr/bin/sdargs`). The focused check now requires that
+exact four-line output. Packed `sdwc`, `sdcmp`, `sduniq` and
+`sdargs` are unchanged. Do not record PASS, sizes, or SHA-256
+until the coordinator runs an independent `make -C x86 clean` and
+`make -C x86 test`. This step did not run tests. QEMU is not
+ThinkPad validation.
+
+## PC command-line sdwc, sdcmp, sduniq and sdargs
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. Unchanged `c_sdk/ports/wc.c`, `cmp.c` and `uniq.c`
+pack as the Game Boy SDCC names `sdwc`, `sdcmp` and `sduniq`.
+Unchanged `c_sdk/sdcc/args.c` packs as factory `sdargs`. Focused
+check: `make -C x86 cli-test` keeps the earlier exact CLI strings
+and then requires exact `sdwc /home/t` counts, `sduniq` /
+`sduniq -c` lines, `sdcmp` identical and differing results, and
+exact `sdargs alpha beta` output `3`, `/usr/bin/sdargs`, `alpha`,
+`beta`. Retained `/ls /usr/bin` listings now include those four
+names; scrollback expects 50 `/usr/bin` names, live first row
+`proc_peer`, one-line look-back `pg`, and 12-row look-back first
+row `formattest`. `capture` stays unpacked: unchanged source uses
+host-C `O_CREAT` 1; see `x86/docs/PARITY-NOTES.md`. The TRD1
+packed-name cap stays 80 and the packed-byte cap stays 320 KiB.
+Do not record PASS, sizes, or SHA-256 until the coordinator runs
+an independent `make -C x86 clean` and `make -C x86 test`. This
+step did not run tests. QEMU is not ThinkPad validation.
+
 ## PC command-line ramdisk 320 KiB gate fix
 
 Status: **PENDING coordinator qualification** — source implemented in

@@ -114,7 +114,8 @@ change in its notes, and the Game Boy builder makes it portably.
 `gsh`, `echo`, `cat`, `chello`, `gbtop`, `ls`, `pwd`, `sort`, `args`,
 `sdhello`, `termdemo`, `formattest`, `edit`, `copy`, `filecopy`, `sh`,
 `grep`, `head`, `tail`, `wc`, `uniq`, `cmp`, `sum`, `strings`,
-`basename`, `dirname`, `true` and `false` (`x86/docs/SDK-X86.md`,
+`basename`, `dirname`, `true`, `false`, `sdwc`, `sdcmp`,
+`sduniq` and `sdargs` (`x86/docs/SDK-X86.md`,
 `x86/docs/RAMDISK.md`). Desk, Files, Paint and `guidemo` are not
 packed yet. Remaining portable command-line names are listed in
 `x86/docs/PARITY-NOTES.md`.
@@ -242,17 +243,19 @@ Source: `docs/USER-MANUAL.md` §4, `docs/PROGRAM-CATALOG.md`, `docs/GBUI.md`
 (content associations), `x86/docs/NS.md`,
 `c_sdk/build_sdcc_apps.py`. Status: GBC current. PC gap:
 - `args`: on the GBC this is the host-C demo (`docs/PROGRAM-CATALOG.md`),
-  and `c_sdk/sdcc/args.c` ships as `sdargs`. The PC packs
-  `c_sdk/sdcc/args.c` as `args`.
+  and `c_sdk/sdcc/args.c` ships as `sdargs`. The PC now also packs
+  `c_sdk/sdcc/args.c` as `sdargs`, and still packs that same source
+  as `args` until a later C-007b rename.
 - `hello`: on the GBC this is a factory program. On the PC it is the loader
   example `x86/user/hello.c`. SDCC `hello.c` is already packed as `sdhello`.
 - `formattest`: the PC packs `c_sdk/sdcc/formattest.c` under this name.
   GBC `sdfmt` is built from that same file (`c_sdk/build_sdcc_apps.py`:
   `('sdcc/formattest.c', 'sdfmt', False)`).
 
-PC action in the next implementation step: pack `args.c` as `sdargs`, pack
-`formattest.c` as `sdfmt`, and rename the loader example to a name absent
-from `docs/PROGRAM-CATALOG.md` (for example `ldhello`). Test: every PC
+PC action: `sdargs` is packed from `args.c`. Still pack
+`formattest.c` as `sdfmt`, stop packing `args.c` as `args`, and
+rename the loader example to a name absent from
+`docs/PROGRAM-CATALOG.md` (for example `ldhello`). Test: every PC
 packed name is either in `docs/PROGRAM-CATALOG.md` with the same source, or
 absent from it and listed as PC-only (C-029).
 
@@ -1165,7 +1168,8 @@ G-Shell built-in, every factory program in `docs/PROGRAM-CATALOG.md` (64)
 and the ROM monitor and native recovery commands, describing only what the
 current build does. PC current: `x86/docs/USER-MANUAL.md` and the packed `/MANUAL.TXT`
 list packed `grep`, `head`, `tail`, `wc`, `uniq`, `cmp`, `sum`,
-`strings`, `basename`, `dirname`, `true` and `false`. Test: review rule 5; every packed
+`strings`, `basename`, `dirname`, `true`, `false`, `sdwc`,
+`sduniq`, `sdcmp` and `sdargs`. Test: review rule 5; every packed
 program appears in its edition's catalog or program list.
 
 #### C-030d Tests and test parity
@@ -1194,8 +1198,12 @@ program appears in its edition's catalog or program list.
   | 40 typed characters at the prompt | first 37 shown and submitted (C-008d) |
 
   `echo a b c` is a G-Shell built-in (`gsh.c:100`), so it does not test a
-  child launch. The child row uses `sdargs` (`c_sdk/sdcc/args.c`). The
-  argv[0] spelling is not compared until both editions document it.
+  child launch. The child row uses `sdargs` (`c_sdk/sdcc/args.c`).
+  Unchanged G-Shell `shell_path` resolves a factory name, so G-Shell
+  argv[0] is the resolved path. Both editions now document that
+  spelling: G-Shell `sdargs alpha beta` prints argv[0]
+  `/usr/bin/sdargs`. The Game Boy ROM monitor still prints the typed
+  name, so `sdargs` there is argv[0] `sdargs`.
 
 - Emulator results are not hardware validation: QEMU is not ThinkPad
   validation, and PyBoy is not a physical GBC.
@@ -1211,7 +1219,7 @@ run):
 | `pwd` at start | `dirs-test` | `/` (C-009 gap) |
 | Unknown command, then `status` | `gsh-test` (first half only) | `Command not found`; `status` not mapped |
 | `cd /nope` | `dirs-test` | CWD unchanged; confirm `cd failed` in the next PC test step |
-| `sdargs alpha beta` | none; `sdkapps-test` runs `run echo a b c` from the kernel shell | packed as `args` until C-007b converges |
+| `sdargs alpha beta` | `cli-test` | exact `3`, then `/usr/bin/sdargs`, `alpha`, `beta`. Packed `args` still ships the same source |
 | `cat` missing file | `dirs-test` (`cat motd.txt` from `/home`) | `open failed` |
 | `exit` | `gsh-test` | `G-Shell closed.` then kernel-shell fallback |
 | `kill` then `wait` | `jobs-test` | G-Shell `kill PID` then `wait` gives 137 |
@@ -1219,6 +1227,7 @@ run):
 | 40 typed characters | none | drops past 37; echo not documented |
 | CLI script `echo` `>` then `grep`/`head`/`tail`/`wc` | `cli-test` | script creates `/home/t`; exact `sh /home/go` output is `alpha one`, `alpha one`, `beta two`, `2 4 19` |
 | CLI `uniq` / `cmp` / `sum` / `strings` / `basename` / `dirname` / `true` / `false` | `cli-test` | `uniq /home/u` is `aa` then `bb`; `uniq -c /home/u` is `2 aa` then `1 bb`; `uniq -c` status line is `2`; identical `cmp` prints `Files are identical`; differing `cmp /home/t /home/u` prints `Differ at byte 1` and status line is `1`; `strings /motd.txt` reprints the three packed motd lines; `basename /motd.txt` is `motd.txt`; `dirname /home/t` is `/home`; `true` status 0; `false` status 1 |
+| CLI `sdwc` / `sduniq` / `sdcmp` | `cli-test` | `sdwc /home/t` is `2 4 19`; `sduniq /home/u` is `aa` then `bb`; `sduniq -c /home/u` is `2 aa` then `1 bb`; identical `sdcmp` prints `Files are identical`; differing `sdcmp /home/t /home/u` prints `Differ at byte 1` and status line is `1` |
 
 GBC mapping (from reading the test sources, not a measured run):
 
@@ -1244,11 +1253,12 @@ of it is recorded yet: the step that added it could not run tests. Until a
 run is recorded these rows are "test added", not PASS.
 
 PC actions in the next PC test step: add the C-030d rows that have no
-test yet, including `sdargs alpha beta` after the C-007b rename, `status`
-after an unknown command, G-Shell `kill` then `wait` once a packed
-`gsh.c` has that built-in, editor statuses once `edit` is packed, and
-the 40-character readline case with the dropped key unechoed. The
-focused SIGKILL 137 check is already `make -C x86 jobs-test`.
+test yet, including `status` after an unknown command, G-Shell
+`kill` then `wait` once a packed `gsh.c` has that built-in, editor
+statuses once `edit` is packed, and the 40-character readline case
+with the dropped key unechoed. `cli-test` now covers
+`sdargs alpha beta`. The focused SIGKILL 137 check is already
+`make -C x86 jobs-test`.
 
 Source: `docs/TESTING.md`, `tests/test_gsh.py`, `tests/test_gsh_pyboy.py`,
 `tests/test_gsh_signals_pyboy.py`, `tests/test_editor.py`,
@@ -1260,14 +1270,16 @@ the gaps are listed above.
 
 ### Divergence register
 
-#### C-038p Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
+#### C-038q Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
 Each PC entry must converge or be recorded with its reason (C-001). Remove
 an entry when it converges or is recorded.
 
 Converge (PC action):
 - Default CWD is `/` (C-009b). Converge to `/home`.
-- Name collisions on `args`, `hello` and `formattest` (C-007b). Pack
-  `sdargs`, `sdfmt` and a PC-only loader-example name.
+- Name collisions on `args`, `hello` and `formattest` (C-007b).
+  `sdargs` is packed from `c_sdk/sdcc/args.c`. Packed `args` still
+  ships that same source. Pack `sdfmt` and a PC-only loader-example
+  name, and stop packing `args.c` as `args`.
 - Each G-Shell command still shows twice on the PC (C-011).
 - Table-full spawn returns `-1` (C-004b, C-016c).
 - Children start with console descriptors 0–2 (C-017e).
@@ -1324,7 +1336,8 @@ Record (PC-only by design):
 - TRD1 packed-name cap is 80 and the packed-byte cap is 320 KiB
   (C-025e). Game Boy factory storage is a different store. The
   48-name and 256 KiB caps could not hold the remaining portable
-  factory command-line programs plus PC-only probes.
+  factory command-line programs plus PC-only probes. This slice
+  packs `sdwc`, `sdcmp`, `sduniq` and `sdargs` inside that cap.
 - G-Shell `kill 1` prints `No such job`. PID 1 is the kernel session
   and is not a held user identity (C-017e, C-018).
 - Sibling job kill currently skips the GBC terminal-owner check.
@@ -1808,3 +1821,19 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   and C-038o to **C-038p**. Updated C-020 *Verified*. Owner clause
   wording unchanged. Change-log line:
   `(PC CLI ramdisk 320 KiB gate fix)`.
+- 2026-12-23 (PC CLI sdwc sdcmp sduniq sdargs): packed unchanged
+  `c_sdk/ports/wc.c`, `cmp.c` and `uniq.c` as the Game Boy SDCC
+  names `sdwc`, `sdcmp` and `sduniq`, and packed unchanged
+  `c_sdk/sdcc/args.c` as factory `sdargs`. Updated C-002, C-007b
+  and C-029b *Verified* / Status notes and the C-030d PC mapping.
+  Amended C-038p to **C-038q** for the remaining `args` collision.
+  Owner clause wording unchanged. Change-log line:
+  `(PC CLI sdwc sdcmp sduniq sdargs)`.
+- 2026-12-23 (PC CLI sdargs argv[0] gate fix): independent gate
+  attempt 1 failed `cli-test` because G-Shell `sdargs alpha beta`
+  printed argv[0] `/usr/bin/sdargs`. Unchanged `gsh.c` resolves
+  that factory name through `shell_path`. The focused check and
+  the C-030d PC mapping now require that Game Boy G-Shell
+  spelling. Owner clause wording unchanged. No new clause id:
+  C-030d already compares argv[0]. Change-log line:
+  `(PC CLI sdargs argv[0] gate fix)`.

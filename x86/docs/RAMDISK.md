@@ -150,6 +150,10 @@ may record P3a PASS.
   [PARITY-NOTES.md](PARITY-NOTES.md)
 - The packed image byte cap is 320 KiB so those eight programs
   still fit. Splash LBAs moved after the larger ramdisk extent.
+- Later command-line slice packs unchanged `sdwc`, `sdcmp`,
+  `sduniq` and `sdargs` from the same Game Boy sources as
+  `wc`, `cmp`, `uniq` and `args`. See
+  [PARITY-NOTES.md](PARITY-NOTES.md)
 - Conventional load occupies `0x00040000` and assumes the kernel image,
   BSS, and stack stay below that address. The 400-line VGA scrollback
   ring lives at `0x00090000`, after the maximum ramdisk extent

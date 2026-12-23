@@ -295,8 +295,11 @@ read-only ramdisk and:
    mappings of those physical pages stay supervisor; the program sees
    only the fixed user virtual addresses.
 3. Copies the payload, leaves BSS as zeros, and places `argc`/`argv`
-   on the user stack. `argv[0]` is the ramdisk name. Remaining words
-   come from the shell arguments.
+   on the user stack. Kernel-shell `run` sets `argv[0]` to the
+   ramdisk name. Remaining words come from the shell arguments.
+   G-Shell `spawn_fg` copies the `shell_path` result into `argv[0]`,
+   so a factory command such as `sdargs` prints `/usr/bin/sdargs`,
+   matching Game Boy G-Shell.
 4. Runs the image as the existing P2e identity, PID 2, through the
    public `int 0x80` gate.
 5. On `exit` or a recovered ring-3 fault, frees every mapped page,
@@ -483,6 +486,9 @@ matching `docs/ABI.md` `proc_exit` and the v0 `exit` row above.
 `exit` calls `_exit`. `tail` needs a
 seekable FILE; stdin is not accepted. `grep`, `head`, `wc` and
 `uniq` read stdin when no FILE is given. `uniq -c` / `-d` / `-u`
-still require FILE. Redirected fd 1 is the overlay file installed
-by `stream_bind`. Next free PC number stays 53. See
-[SDK-X86.md](SDK-X86.md).
+still require FILE. Packed `sdwc`, `sduniq` and `sdcmp` are the
+same unchanged sources as `wc`, `uniq` and `cmp`. Packed
+`sdargs` is unchanged `c_sdk/sdcc/args.c`. Those twins use the
+same C calls. No new `int 0x80` number was added. Redirected
+fd 1 is the overlay file installed by `stream_bind`. Next free
+PC number stays 53. See [SDK-X86.md](SDK-X86.md).

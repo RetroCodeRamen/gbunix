@@ -179,8 +179,10 @@ counts them, and a flag requires FILE. `cmp FILE FILE` prints
 `Files are identical` or a difference line. `sum FILE` prints the
 checksum and block count. `strings FILE` prints printable runs of
 at least four characters. `basename` and `dirname` split a path.
-`true` exits 0. `false` exits 1. Overlay writes live in RAM until
-reboot.
+`true` exits 0. `false` exits 1. `sdwc`, `sduniq` and `sdcmp` are
+the same programs under the Game Boy SDCC names. `sdargs alpha beta`
+prints `3`, then `/usr/bin/sdargs`, `alpha` and `beta`. Overlay writes live
+in RAM until reboot.
 
 `pg FILE...` pages one or more text files. `pg` with no arguments
 reads stdin. From the starting directory `/`, `pg MANUAL.TXT` opens
@@ -317,6 +319,10 @@ One example each. Diagnostic names are marked.
 | `dirname` | `dirname /home/t` | Prints `/home` |
 | `true` | `true` | Exits 0 |
 | `false` | `false` | Exits 1 |
+| `sdwc` | `sdwc /motd.txt` | Same counts as `wc`. A wrong argument count still prints `wc FILE` |
+| `sduniq` | `sduniq /home/u` | Same adjacent-line merge as `uniq`. `sduniq -c FILE` counts them. A flag requires FILE |
+| `sdcmp` | `sdcmp /home/a /home/b` | Same compare as `cmp`. A wrong argument count still prints `cmp FILE FILE` |
+| `sdargs` | `sdargs alpha beta` | Prints `3`, then `/usr/bin/sdargs`, `alpha` and `beta` |
 | `args` | `args one two` | Prints argc, then argv |
 | `sdhello` | `sdhello` | Prints `Hello from SDCC!` |
 | `formattest` | `formattest` | Prints `C -32768 65535 BEEF % !` |

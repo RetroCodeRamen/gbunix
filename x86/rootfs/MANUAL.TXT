@@ -105,6 +105,17 @@ filecopy /motd.txt
 sh FILE
   One command per line. < > >> work.
   A pipe prints sh: command failed.
+Packed grep, head, tail and wc run from a script.
+Save these lines with edit /home/go, then sh /home/go:
+  echo alpha one > /home/t
+  echo beta two >> /home/t
+  grep alpha /home/t
+  head -1 /home/t
+  tail -1 /home/t
+  wc /home/t
+grep prints matching lines. head -1 prints the first
+line. tail -1 prints the last line. wc prints lines,
+words and bytes. Overlay writes vanish at reboot.
 
 pg FILE... pages files. pg with no arguments reads
 stdin. Each page is 24 rows, then:
@@ -201,6 +212,10 @@ cat          cat /motd.txt
 ls           ls /usr/bin
 pwd          pwd
 sort         sort /motd.txt
+grep         grep TanuX /motd.txt
+head         head -1 /motd.txt
+tail         tail -1 /motd.txt
+wc           wc /motd.txt
 args         args one two
 sdhello      sdhello
              Hello from SDCC!

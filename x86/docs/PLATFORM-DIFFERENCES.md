@@ -36,11 +36,11 @@ ThinkPad validation.
 | Pipes | Byte-stream `writer\|foreground` bind | `stream_bind` with a non-zero writer returns `-1`; `sh` reports `sh: command failed` | Pipes are not in this slice; silent success would run the reader on the keyboard |
 | Timer rate | 64 Hz VBlank | 100 Hz PIT; quantum still 2 ticks | PC timer hardware |
 | Process slots | 9 process slots | 4 held identities | Retained spawn nest test; scheduler walks `USER_PROC_SLOTS` toward 16 |
-| Packed ramdisk names | Factory GBX catalog | TRD1 cap 48 names | PC-only `sched` probe; Game Boy factory count is a different store |
+| Packed ramdisk names | Factory GBX catalog | TRD1 cap 48 names | PC-only `sched` probe; Game Boy factory count is a different store. This CLI slice packs `grep`, `head`, `tail` and `wc`; remaining portable factory command-line names wait for later slots or a raised cap. See [PARITY-NOTES.md](PARITY-NOTES.md) |
 | Overlay write chunk | GBC raw write up to 255 bytes | Kernel commits overlay writes in 64-byte chunks | Bounded kernel copy buffer; committed prefix still advances the fd |
 | Kernel-shell `run` | Recovery launches factory paths | Kernel-shell `run` still loads packed ramdisk names | Retained P3c/P3d transcripts use the flat packed view; G-Shell `spawn` is overlay-aware |
 | Factory directory IDs | Six GBUFS directory IDs with SRAM bindings | Four synthesized PC dirs (`/usr`, `/usr/bin`, `/usr/local`, `/usr/local/bin`) plus protected `/` and `/home` | PC packed image has no `/bin`, `/boot`, `/lib`, or `/etc`; stable IDs stay 1–5 |
-| Copied `c_sdk` app warnings | SDCC accepts mixed `int`/`unsigned` compares such as `filecopy.c` `n>65520u-total` | Only `filecopy.o` adds `-Wno-error=sign-compare`; the warning stays visible. Copied apps keep `-Wno-error=parentheses` | Shared sources must stay unchanged; PC GCC treats that compare as `-Wsign-compare`. Kernel and `x86/sdk` still fail on it |
+| Copied `c_sdk` app warnings | SDCC accepts mixed `int`/`unsigned` compares such as `filecopy.c` `n>65520u-total` and `head.c` `i<got` | `filecopy.o` and every `CSDK_CLI` object add `-Wno-error=sign-compare`; the warning stays visible. Copied apps keep `-Wno-error=parentheses` | Shared sources must stay unchanged; PC GCC treats those compares as `-Wsign-compare`. Kernel, `x86/sdk`, and PC-only helpers still fail on them |
 | Open files during namespace change | A8 namespace calls require closed descriptors | Unlink, rename, or restore of an open file keeps that descriptor on the retired slot until the last close | PC descriptors hold a slot index; orphaning the slot prevents a reused entry from aliasing another file |
 
 ## Provisional

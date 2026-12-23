@@ -1,4 +1,60 @@
-# P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b checkpoint results
+# P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b/CLI checkpoint results
+
+## PC command-line CLI exact-output review fix
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. Independent review blocked the previous CLI slice
+because `x86/tests/cli.sh` accepted `sh /home/go` output when
+`alpha one` appeared at least twice, `beta two` at least once, and
+`2 4 19` appeared. A `head -1` or `tail -1` that ignored `-N`,
+including a broken new `atoi`, would still pass. The focused check
+now strips `\r` and requires the exact four-line output
+`alpha one`, `alpha one`, `beta two`, `2 4 19`, with those exact
+line counts. Do not record PASS, sizes, or SHA-256 until the
+coordinator runs an independent `make -C x86 clean` and
+`make -C x86 test`. This step did not run tests. QEMU is not
+ThinkPad validation.
+
+## PC command-line CLI compile-flag review fix
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. Independent review blocked the previous CLI slice
+because the generic `CSDK_CLI` compile rule used `-Werror` without
+`-Wno-error=sign-compare`. Unchanged `head.c`, `tail.c` and `wc.c`
+compare `unsigned int` with `int`, which `-Wextra -Werror` treats
+as a hard error. Those objects now compile with `CSDK_CLI_CFLAGS`,
+matching the existing `filecopy.o` exception: the warning stays
+visible and is not fatal. Kernel, `x86/sdk`, and PC-only helpers
+keep fatal `-Werror`. Do not record PASS, sizes, or SHA-256 until
+the coordinator runs an independent `make -C x86 clean` and
+`make -C x86 test`. This step did not run tests. QEMU is not
+ThinkPad validation.
+
+## Owner hardware validation of P4b3c
+
+Owner note (AJ, 2026-12-23): the P4b3c floppy image (commit
+`a7c8104`) works on the real ThinkPad 380ED. This records that
+owner hardware validation of P4b3c. Later QEMU runs on this
+worktree are not ThinkPad validation.
+
+## PC command-line utilities grep, head, tail and wc
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. Unchanged `c_sdk/ports/grep.c`, `head.c`, `tail.c`
+and `wc.c` pack through the generic `CSDK_CLI` Makefile list and
+`x86/sdk` `stdlib.h` / `ctype.h` shims. `CSDK_CLI` objects compile
+with `-Wno-error=sign-compare`. Focused check:
+`make -C x86 cli-test` (editor-saved script, `sh`, `echo` with `>`,
+then exact `sh /home/go` output `alpha one`, `alpha one`,
+`beta two`, `2 4 19`). Retained `/ls /usr/bin`
+listings now include those four names; scrollback expects 38
+`/usr/bin` names, live first row `head`, one-line look-back
+`gsh`, and 12-row look-back first row `badhdr`. Hardware skips
+and the remaining portable CLI names are in
+`x86/docs/PARITY-NOTES.md`. Do not record PASS, sizes, or SHA-256
+until the coordinator runs an independent `make -C x86 clean` and
+`make -C x86 test`. This step did not run tests. QEMU is not
+ThinkPad validation.
 
 ## PC chain sync with main after the 2026-12-23 integration
 

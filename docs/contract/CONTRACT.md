@@ -112,14 +112,16 @@ change in its notes, and the Game Boy builder makes it portably.
 (`x86/docs/SDK-X86.md`), and the FUZIX-derived utilities live in
 `c_sdk/ports/` and `c_sdk/sdcc/ports/`. Packed P3i names currently include
 `gsh`, `echo`, `cat`, `chello`, `gbtop`, `ls`, `pwd`, `sort`, `args`,
-`sdhello`, `termdemo` and `formattest` (`x86/docs/SDK-X86.md`,
-`x86/docs/RAMDISK.md`). Desk, Files, Paint, the editor and `guidemo` are
-not packed yet.
+`sdhello`, `termdemo`, `formattest`, `edit`, `copy`, `filecopy`, `sh`,
+`grep`, `head`, `tail` and `wc` (`x86/docs/SDK-X86.md`,
+`x86/docs/RAMDISK.md`). Desk, Files, Paint and `guidemo` are not
+packed yet. Remaining portable command-line names are listed in
+`x86/docs/PARITY-NOTES.md`.
 
 The six headers the owner named are not the full set the apps include.
 `x86/sdk/include/` currently shims `gbunix.h`, `process.h`,
 `shell_path.h`, `unistd.h`, `stdio.h`, `string.h`, `fcntl.h`, `streams.h`,
-`shell_args.h`, `curses.h` and `memory.h`. Desk needs `gfx.h`, `mouse.h`
+`shell_args.h`, `curses.h`, `memory.h`, `stdlib.h` and `ctype.h`. Desk needs `gfx.h`, `mouse.h`
 and `input.h`; Files and `guidemo` need `gbui.h` and `ui.h`; Paint needs
 `gfx.h`; Notes needs `gbui.h`, `ui.h` and `process.h`. Those shims do not
 exist yet (C-022c, C-034). `desk.c` also
@@ -1177,7 +1179,8 @@ Source: repository search on 2026-12-22, `docs/USER-MANUAL.md` §11,
 Status: GBC current. Since the GBC manual step (2026-12-22) §11 lists every
 G-Shell built-in, every factory program in `docs/PROGRAM-CATALOG.md` (64)
 and the ROM monitor and native recovery commands, describing only what the
-current build does. PC current: `x86/docs/USER-MANUAL.md` and the packed `/MANUAL.TXT` (P4b3c). Test: review rule 5; every packed
+current build does. PC current: `x86/docs/USER-MANUAL.md` and the packed `/MANUAL.TXT`
+list packed `grep`, `head`, `tail` and `wc`. Test: review rule 5; every packed
 program appears in its edition's catalog or program list.
 
 #### C-030d Tests and test parity
@@ -1229,6 +1232,7 @@ run):
 | `kill` then `wait` | `jobs-test` | G-Shell `kill PID` then `wait` gives 137 |
 | Editor statuses | none | editor is not packed |
 | 40 typed characters | none | drops past 37; echo not documented |
+| CLI script `echo` `>` then `grep`/`head`/`tail`/`wc` | `cli-test` | script creates `/home/t`; exact `sh /home/go` output is `alpha one`, `alpha one`, `beta two`, `2 4 19` |
 
 GBC mapping (from reading the test sources, not a measured run):
 
@@ -1270,7 +1274,7 @@ the gaps are listed above.
 
 ### Divergence register
 
-#### C-038l Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
+#### C-038m Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
 Each PC entry must converge or be recorded with its reason (C-001). Remove
 an entry when it converges or is recorded.
 
@@ -1321,6 +1325,11 @@ Record (PC-only by design):
   4-slot jobs table (C-018).
 - Copied shared `c_sdk` apps add `-Wno-error=parentheses` so
   unchanged `gsh.c` `while(c=*s++)` stays a visible warning (C-002).
+- Copied `filecopy.o` and every `CSDK_CLI` object add
+  `-Wno-error=sign-compare` so mixed `int`/`unsigned` compares in
+  unchanged `filecopy.c`, `head.c`, `tail.c` and `wc.c` stay
+  visible warnings (C-002). Kernel, `x86/sdk`, and PC-only
+  helpers still fail on those compares.
 - G-Shell `kill 1` prints `No such job`. PID 1 is the kernel session
   and is not a held user identity (C-017e, C-018).
 - Sibling job kill currently skips the GBC terminal-owner check.
@@ -1752,3 +1761,23 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   and C-030d Status/Test notes. Amended C-038k to **C-038l**.
   Owner clause wording unchanged. Change-log line:
   `(PC chain sync with main)`.
+- 2026-12-23 (PC command-line grep/head/tail/wc): packed unchanged
+  `c_sdk/ports/grep.c`, `head.c`, `tail.c` and `wc.c` from the
+  generic `CSDK_CLI` Makefile list. Added SDK `atoi`, `exit`,
+  `isspace`, `isdigit` and `isalpha`. Updated C-002 and C-029b
+  *Verified* notes and C-030d PC mapping. Owner clause wording
+  unchanged. No new clause id: C-002 already requires unchanged
+  `c_sdk/` sources through `x86/sdk` shims. Change-log line:
+  `(PC command-line grep/head/tail/wc)`.
+- 2026-12-23 (PC CLI sign-compare review fix): generic `CSDK_CLI`
+  objects now compile with `-Wno-error=sign-compare`, matching
+  `filecopy.o`. Recorded the widened exception in
+  `x86/docs/PLATFORM-DIFFERENCES.md` and `x86/docs/SDK-X86.md`.
+  Amended C-038l to **C-038m**. Owner clause wording unchanged.
+  Change-log line: `(PC CLI sign-compare review fix)`.
+- 2026-12-23 (PC CLI exact-output review fix): `x86/tests/cli.sh`
+  now requires the exact `sh /home/go` output `alpha one`,
+  `alpha one`, `beta two`, `2 4 19`, so `head -1` and `tail -1`
+  cannot ignore `-N`. Updated the C-030d PC mapping row. Owner
+  clause wording unchanged. No new clause id. Change-log line:
+  `(PC CLI exact-output review fix)`.

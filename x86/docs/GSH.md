@@ -102,11 +102,11 @@ boots the floppy image and uses `x86/tests/inject-keys.py` to drive:
   keeping history, Ctrl+C leaving the session, and Ctrl+D closing
   G-Shell. The focused scrollback test fills the screen, walks
   Shift+PageUp until the boot greeting is visible, a 12-row
-  Shift+PageUp shows the earlier `/ls /usr/bin` command and names,
+  Shift+PageUp shows the earlier `/ls /usr/bin` name `badhdr`,
   Shift+PageDown and a key return to the bottom, Backspace erases
   a typed character, Up and Tab+Up recall a command by counting
   G-Shell reprints, Esc+Up looks back one line to the earlier
-  `filecopy` name, and gbtop still draws
+  `gsh` name, and gbtop still draws
 
 The boot syscall demo already writes `motd.txt` to the console, and
 G-Shell readline echoes each typed command. The focused test therefore

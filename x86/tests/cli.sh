@@ -1,0 +1,291 @@
+#!/bin/sh
+# Focused QEMU check for packed Game Boy command-line utilities.
+# Saves a script with the unchanged editor, runs it with sh, and
+# requires that the script creates a file with echo and >, then
+# sh /home/go prints exactly:
+#   alpha one
+#   alpha one
+#   beta two
+#   2 4 19
+# so head -1 and tail -1 cannot ignore -N. Writes only under
+# x86/build. Does not touch physical disks or the network.
+# QEMU is not ThinkPad validation.
+set -eu
+
+ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+BUILD="$ROOT/build"
+IMG="$BUILD/gbunix.img"
+SERIAL="$BUILD/cli-serial.log"
+QEMU_LOG="$BUILD/cli-qemu.log"
+MONITOR="$BUILD/cli.mon"
+QEMU=${QEMU:-qemu-system-i386}
+
+if [ ! -f "$IMG" ]; then
+    echo "missing image: $IMG" >&2
+    exit 1
+fi
+
+if ! command -v "$QEMU" >/dev/null 2>&1; then
+    echo "missing emulator: $QEMU" >&2
+    exit 1
+fi
+
+rm -f "$SERIAL" "$QEMU_LOG" "$MONITOR"
+
+set +e
+timeout -k 2 480 "$QEMU" \
+    -machine pc \
+    -cpu pentium \
+    -m 32 \
+    -drive file="$IMG",format=raw,if=floppy \
+    -boot a \
+    -display none \
+    -serial file:"$SERIAL" \
+    -monitor unix:"$MONITOR",server,nowait \
+    -no-reboot \
+    -no-shutdown \
+    -device isa-debug-exit,iobase=0xf4,iosize=0x04 \
+    >"$QEMU_LOG" 2>&1 &
+qpid=$!
+set -e
+
+cleanup() {
+    if [ -n "${qpid:-}" ] && kill -0 "$qpid" 2>/dev/null; then
+        kill "$qpid" 2>/dev/null || true
+        wait "$qpid" 2>/dev/null || true
+    fi
+    rm -f "$MONITOR"
+}
+trap cleanup EXIT
+
+set +e
+python3 - "$MONITOR" "$SERIAL" <<'PY'
+import socket, sys, time
+
+monitor, serial = sys.argv[1:3]
+GSH_PROMPT = "/usr/bin> "
+SCRIPT = (
+    "echo alpha one > /home/t\n"
+    "echo beta two >> /home/t\n"
+    "grep alpha /home/t\n"
+    "head -1 /home/t\n"
+    "tail -1 /home/t\n"
+    "wc /home/t\n"
+)
+FILE_TEXT = "alpha one\nbeta two\n"
+
+def serial_text():
+    try:
+        with open(serial, "r", encoding="utf-8", errors="replace") as fh:
+            return fh.read()
+    except FileNotFoundError:
+        return ""
+
+def wait_for(needle, timeout):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if needle in serial_text():
+            return True
+        time.sleep(0.05)
+    return False
+
+def connect_monitor(timeout):
+    deadline = time.time() + timeout
+    last_err = None
+    while time.time() < deadline:
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        try:
+            sock.connect(monitor)
+            sock.settimeout(2.0)
+            try:
+                sock.recv(4096)
+            except socket.timeout:
+                pass
+            return sock
+        except OSError as err:
+            last_err = err
+            sock.close()
+            time.sleep(0.05)
+    raise SystemExit("monitor socket not ready: %s" % last_err)
+
+def sendkey(sock, key):
+    sock.sendall(("sendkey %s 30\n" % key).encode("ascii"))
+    time.sleep(0.08)
+
+def type_text(sock, text):
+    for ch in text:
+        if ch == " ":
+            sendkey(sock, "spc")
+        elif ch == "/":
+            sendkey(sock, "slash")
+        elif ch == ".":
+            sendkey(sock, "dot")
+        elif ch == ">":
+            sendkey(sock, "shift-dot")
+        elif ch == "-":
+            sendkey(sock, "minus")
+        elif "a" <= ch <= "z":
+            sendkey(sock, ch)
+        elif "A" <= ch <= "Z":
+            sendkey(sock, "shift-%s" % ch.lower())
+        elif "0" <= ch <= "9":
+            sendkey(sock, ch)
+        else:
+            raise SystemExit("unsupported inject char %r" % ch)
+
+def run_line(sock, text):
+    type_text(sock, text)
+    sendkey(sock, "ret")
+
+def output_after(cmd):
+    blob = serial_text()
+    marker = "> " + cmd + "\n"
+    found = blob.rfind(marker)
+    if found < 0:
+        return None
+    rest = blob[found + len(marker):]
+    ends = []
+    prompt_at = rest.find(GSH_PROMPT)
+    closed_at = rest.find("G-Shell closed.")
+    if prompt_at >= 0:
+        ends.append(prompt_at)
+    if closed_at >= 0:
+        ends.append(closed_at)
+    if ends:
+        rest = rest[:min(ends)]
+    return rest
+
+def wait_prompt_after(cmd, timeout):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        blob = serial_text()
+        marker = "> " + cmd + "\n"
+        found = blob.rfind(marker)
+        if found >= 0 and GSH_PROMPT in blob[found + len(marker):]:
+            return output_after(cmd)
+        time.sleep(0.05)
+    raise SystemExit("G-Shell prompt missing after %r" % cmd)
+
+def require_ok(cmd, timeout, needles=(), banned=()):
+    run_line(sock, cmd)
+    rest = wait_prompt_after(cmd, timeout)
+    if rest is None:
+        raise SystemExit("%r was not reprinted" % cmd)
+    for needle in needles:
+        if needle not in rest:
+            raise SystemExit("%r missed %r in %r" % (cmd, needle, rest))
+    for needle in banned:
+        if needle in rest:
+            raise SystemExit("%r unexpectedly contained %r" % (cmd, needle))
+    return rest
+
+def editor_pick_to(sock, current, target):
+    if current == target:
+        return current
+    # Unchanged edit.c walks printable ASCII 32..126.
+    up = (ord(target) - ord(current)) % 95
+    down = (ord(current) - ord(target)) % 95
+    if up <= down:
+        for _ in range(up):
+            sendkey(sock, "up")
+    else:
+        for _ in range(down):
+            sendkey(sock, "down")
+    return target
+
+def editor_type(sock, text):
+    pick = "a"
+    for ch in text:
+        if ch == "\n":
+            sendkey(sock, "alt")
+            continue
+        pick = editor_pick_to(sock, pick, ch)
+        sendkey(sock, "ret")
+    return pick
+
+if not wait_for("TanuX splash: waiting for key", 8.0):
+    raise SystemExit("splash did not wait for a key")
+sock = connect_monitor(4.0)
+try:
+    sendkey(sock, "spc")
+finally:
+    sock.close()
+if not wait_for("TanuX splash: continue", 4.0):
+    raise SystemExit("splash did not continue after key")
+if not wait_for("G-Shell ready.", 18.0):
+    raise SystemExit("G-Shell ready banner missing")
+if not wait_for(GSH_PROMPT, 6.0):
+    raise SystemExit("G-Shell prompt missing")
+
+sock = connect_monitor(4.0)
+try:
+    rest = require_ok("ls /usr/bin", 8.0)
+    for name in ("grep", "head", "tail", "wc"):
+        if name not in rest:
+            raise SystemExit("ls /usr/bin missed packed %s: %r" % (name, rest))
+
+    run_line(sock, "edit /home/go")
+    if not wait_for("> edit /home/go\n", 6.0):
+        raise SystemExit("edit was not reprinted")
+    time.sleep(0.5)
+    editor_type(sock, SCRIPT)
+    sendkey(sock, "ctrl")
+    if not wait_for("Saved.", 8.0):
+        raise SystemExit("editor did not save the CLI script")
+    wait_prompt_after("edit /home/go", 8.0)
+
+    rest = require_ok("cat /home/go", 6.0)
+    blob = (rest or "").replace("\r", "")
+    missing = [line for line in SCRIPT.splitlines() if line not in blob]
+    if missing:
+        raise SystemExit("saved script missed %r in %r" % (missing, rest))
+
+    rest = require_ok("sh /home/go", 20.0, banned=("sh: command failed", "sh: bad line"))
+    if rest is None:
+        raise SystemExit("sh /home/go produced no output")
+    blob = rest.replace("\r", "")
+    expect = "alpha one\nalpha one\nbeta two\n2 4 19\n"
+    if blob != expect:
+        raise SystemExit("sh /home/go output %r != %r" % (blob, expect))
+    if blob.count("alpha one") != 2 or blob.count("beta two") != 1:
+        raise SystemExit("head -1 / tail -1 line counts were not exact: %r" % blob)
+
+    rest = require_ok("cat /home/t", 6.0)
+    if rest is None or FILE_TEXT not in rest.replace("\r", ""):
+        raise SystemExit("script did not create /home/t: %r" % rest)
+
+    rest = require_ok("status", 4.0)
+    lines = [line.strip() for line in (rest or "").splitlines() if line.strip()]
+    if "0" not in lines:
+        raise SystemExit("status after sh was not 0: %r" % rest)
+finally:
+    sock.close()
+
+print("PASS: sh script created /home/t with echo and >; grep, head, tail and wc matched")
+PY
+status=$?
+set -e
+
+if [ ! -s "$SERIAL" ]; then
+    echo "QEMU produced no serial log" >&2
+    echo "----- qemu -----" >&2
+    cat "$QEMU_LOG" >&2 || true
+    exit 1
+fi
+
+if grep -F -q "SMOKE:FAIL" "$SERIAL"; then
+    echo "kernel reported SMOKE:FAIL" >&2
+    cat "$SERIAL" >&2
+    exit 1
+fi
+
+if [ "$status" -ne 0 ]; then
+    echo "CLI keyboard injection failed" >&2
+    echo "----- serial -----" >&2
+    cat "$SERIAL" >&2
+    echo "----- qemu -----" >&2
+    cat "$QEMU_LOG" >&2 || true
+    exit "$status"
+fi
+
+echo "PASS: make cli-test"

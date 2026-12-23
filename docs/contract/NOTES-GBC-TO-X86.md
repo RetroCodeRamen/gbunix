@@ -9,6 +9,26 @@ changes made portable at the PC builder's request, and gotchas found on the Game
 
 ## Notes
 
+### 2026-12-23 — GBC: Notes from Files, Save as and Revert test (C-030d, C-034b)
+
+**Test only.** New GBC PyBoy test `tests/test_files_notes_pyboy.py`
+(profiles `full` and `gbui`). No program, call, format or contract
+change. Behaviour it fixes for parity, from the unchanged `notes.c` /
+`notesmenu.c` / `files.c`:
+- Files preview **Notes** (fileview status 14) runs `notes` on the chosen
+  file. After a save, Files shows `Saved` on its status row (fingerprint
+  changed). After **Save as** a new name, Files shows nothing: the chosen
+  file did not change.
+- **Save as** refuses an existing name (`Not saved`, window still the old
+  file with `*`, existing file untouched). A new name is created with the
+  buffer bytes and becomes the open file (title, no `*`).
+- **Revert** with changes asks `Discard changes?`. B / Cancel keeps the
+  changes. Discard restores the bytes *last loaded or saved*, held in
+  memory. It does not re-read the file. The PC should keep that, so a
+  concurrent change on disk is not silently pulled in.
+- This flow nests G-Shell, Desk, Files, Notes, notesmenu: five processes,
+  one more than Desk > Apps > Notes (C-034b).
+
 ### 2026-12-23 — GBC 0.7.5: Notes graphical text editor (C-015c, C-022c, C-034b, C-007b, C-002)
 
 **Why.** Owner-directed step toward TanuX 0.7.5 (graphical text editor,

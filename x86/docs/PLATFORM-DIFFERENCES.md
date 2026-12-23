@@ -20,7 +20,11 @@ ThinkPad validation.
 | Kernel-shell return | Recovery `gsh` | Kernel-shell `gsh` relaunches `/usr/bin/gsh` | Owner hardware note 2026-12-22: after G-Shell exit the fallback shell needs a named return command |
 | Fault status | Session abandon | 255 | PC ring-3 recovery |
 | Killed child | 137 | 255 | No signals yet |
-| Manual reader | On-device manual | `cat /MANUAL.TXT` | `more` is not packed |
+| Manual reader | On-device manual | `pg /MANUAL.TXT` | PC-only pager; `more` and `less` stay reserved |
+| Pager | No catalog pager | PC-only `/usr/bin/pg` from `x86/user/pg.c` | C-007b / C-032i: catalog-free name; VGA 80×25; GBC has no pager yet |
+| Pager keys | — | Space page, Enter line, `b` back, `q` quit | PC text keys; GBC stdin is line-oriented, so a later shared pager needs a raw key path |
+| Pager width | 20-column LCD | Hard-coded 80 columns until a console-width call exists | C-021; neither edition has that call yet |
+| Pager screen | — | `gb_console_reset` clears VGA text and scrollback on each page | Need a blank 80×25 page; `gb_clear` would enter the 20×18 tile map |
 | Persistence | Immediate SRAM | Later floppy write-back | Owner persistence step still pending |
 | Pipes | Byte-stream `writer\|foreground` bind | `stream_bind` with a non-zero writer returns `-1`; `sh` reports `sh: command failed` | PC has no concurrent dispatch yet; silent success would run the reader on the keyboard |
 | Staged wait | Staged children cannot be waited until bound | `wait` can run a READY staged child before bind | Wait-driven table; bind still required for file redirects |

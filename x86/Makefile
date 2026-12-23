@@ -90,7 +90,7 @@ CSDK_COPY    := $(CSDK)/sdcc/copy.c
 CSDK_FILECOPY := $(CSDK)/sdcc/filecopy.c
 CSDK_SH      := $(CSDK)/sdcc/sh.c
 
-.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test clean
+.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test clean
 
 all: image
 
@@ -362,6 +362,9 @@ $(BUILD)/reboot.o: $(ROOT)/user/reboot.c $(SDK_INC)/tanux_power.h $(SDK_INC)/std
 $(BUILD)/shutdown.o: $(ROOT)/user/shutdown.c $(SDK_INC)/tanux_power.h $(SDK_INC)/stdio.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
+$(BUILD)/pg.o: $(ROOT)/user/pg.c $(SDK_INC)/gbunix.h $(SDK_INC)/unistd.h | $(BUILD)
+	$(CC) $(SDK_CFLAGS) -c $< -o $@
+
 $(BUILD)/chello.elf: $(SDK_LIB_OBJS) $(BUILD)/chello.o $(ROOT)/user/user.ld
 	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/chello.o
 
@@ -419,6 +422,9 @@ $(BUILD)/reboot.elf: $(SDK_LIB_OBJS) $(BUILD)/reboot.o $(ROOT)/user/user.ld
 $(BUILD)/shutdown.elf: $(SDK_LIB_OBJS) $(BUILD)/shutdown.o $(ROOT)/user/user.ld
 	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/shutdown.o
 
+$(BUILD)/pg.elf: $(SDK_LIB_OBJS) $(BUILD)/pg.o $(ROOT)/user/user.ld
+	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/pg.o
+
 $(BUILD)/chello.bin: $(BUILD)/chello.elf
 	$(OBJCOPY) -O binary $< $@
 
@@ -474,6 +480,9 @@ $(BUILD)/reboot.bin: $(BUILD)/reboot.elf
 	$(OBJCOPY) -O binary $< $@
 
 $(BUILD)/shutdown.bin: $(BUILD)/shutdown.elf
+	$(OBJCOPY) -O binary $< $@
+
+$(BUILD)/pg.bin: $(BUILD)/pg.elf
 	$(OBJCOPY) -O binary $< $@
 
 $(BUILD)/spawn.o: $(ROOT)/user/spawn.c $(SDK_INC)/process.h $(SDK_INC)/stdio.h $(SDK_INC)/tanux_sys.h | $(BUILD)
@@ -596,6 +605,10 @@ $(BUILD)/rootfs/shutdown: $(ROOT)/tools/packgbx.py $(BUILD)/shutdown.elf $(BUILD
 	mkdir -p $(BUILD)/rootfs
 	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/shutdown.elf --bin $(BUILD)/shutdown.bin --out $@
 
+$(BUILD)/rootfs/pg: $(ROOT)/tools/packgbx.py $(BUILD)/pg.elf $(BUILD)/pg.bin | $(BUILD)
+	mkdir -p $(BUILD)/rootfs
+	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/pg.elf --bin $(BUILD)/pg.bin --out $@
+
 $(BUILD)/rootfs/spawn: $(ROOT)/tools/packgbx.py $(BUILD)/spawn.elf $(BUILD)/spawn.bin | $(BUILD)
 	mkdir -p $(BUILD)/rootfs
 	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/spawn.elf --bin $(BUILD)/spawn.bin --out $@
@@ -620,7 +633,8 @@ $(BUILD)/ramdisk.img: $(ROOT)/tools/mkramdisk.py $(ROOT)/tools/packgbx.py \
 		$(BUILD)/rootfs/formattest $(BUILD)/rootfs/edit \
 		$(BUILD)/rootfs/copy $(BUILD)/rootfs/filecopy \
 		$(BUILD)/rootfs/sh $(BUILD)/rootfs/ovfill \
-		$(BUILD)/rootfs/reboot $(BUILD)/rootfs/shutdown | $(BUILD)
+		$(BUILD)/rootfs/reboot $(BUILD)/rootfs/shutdown \
+		$(BUILD)/rootfs/pg | $(BUILD)
 	mkdir -p $(BUILD)/rootfs
 	cp $(ROOT)/rootfs/README.TXT $(ROOT)/rootfs/motd.txt \
 		$(ROOT)/rootfs/MANUAL.TXT $(BUILD)/rootfs/
@@ -707,7 +721,10 @@ power-test: image
 scrollback-test: image
 	sh $(ROOT)/tests/scrollback.sh
 
-test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test
+pager-test: image
+	sh $(ROOT)/tests/pager.sh
+
+test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test
 
 clean:
 	rm -rf $(BUILD)

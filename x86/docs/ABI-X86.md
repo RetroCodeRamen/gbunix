@@ -375,7 +375,9 @@ byte: `block=1` waits, `block=0` returns `-1` when empty. While the
 tile map is off, those waits apply Shift-scroll on the VGA console.
 Tile mode still discards Shift-scroll. Text `gb_getchar` remains the
 line-buffered `read(0)` path. Ctrl+D ends that line; an empty line
-is EOF.
+is EOF. The PC SDK wrapper `gb_getchar_raw` is `term_getchar` with
+`block=1` and does not echo. Packed `pg` uses that wrapper for
+Space, Enter, `b` and `q`. No new `int 0x80` number was added.
 
 `resolve` returns 255 for `/`, 1–5 for the synthesized directories,
 and `32+index` for a packed file that has not been copied up.

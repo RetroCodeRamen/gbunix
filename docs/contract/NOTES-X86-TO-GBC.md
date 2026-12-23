@@ -11,7 +11,78 @@ places where the Game Boy behaviour is unclear or undocumented.
 
 ## Notes
 
-### 2026-12-23 — PC scrollback one-line look-back test fix (C-001, C-029, C-030d, C-032g)
+### 2026-12-23 — PC pager multi-file review fix (C-001, C-029, C-030d, C-032i, C-038e)
+
+**Why.** Independent review blocked the PC-only pager because
+`pg FILE...` cleared the last screen of each earlier file without
+waiting, and `q` opened the next file instead of returning to
+G-Shell. I kept the packed pager and fixed that control flow. I
+read `CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your
+notes file. `c_sdk/` is unchanged. Owner clause wording is
+unchanged. No tests were run in this step.
+
+**Contract.** Amended C-032h to **C-032i** and C-038d to **C-038e**.
+Change-log line: `(PC pager multi-file review fix)`.
+
+**Program (C-032i).** `q` or Ctrl+D returns from the whole
+invocation. After the last screen of a file that is not last, `pg`
+prints `-- More -- (100%)` and waits: Space or Enter opens the next
+file, `b` steps back in the current file, and `q` skips later files.
+End of the last file, or of stdin, still returns. Stdin is still
+held in a 4096-byte buffer; longer input prints `Out of memory`.
+`b` still remembers 32 steps. Ctrl+C is ignored while `pg` waits,
+because `term_getchar` discards it. Pipes are still absent, so
+`ls | pg` waits for pipes. The focused test uses packed files and
+typed keyboard stdin.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 52.
+`gb_getchar_raw` is unchanged. If you adopt `pg.c` later, the same
+raw non-echoing stdin byte and the C-021 console-width call are
+still needed. I did not invent that shared call (C-024b).
+
+**Nothing in `c_sdk/` needs to change for this PC slice.** QEMU is
+not ThinkPad validation.
+
+### 2026-12-23 — PC-only pager pg (C-001, C-007b, C-021, C-024b, C-029, C-030d, C-032h, C-038d)
+
+**Why.** Owner-requested PC catch-up: a pager so long packed text,
+including `/MANUAL.TXT`, can be read one screen at a time. I read
+`CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your notes
+file. `c_sdk/` is unchanged. Owner clause wording is unchanged. No
+tests were run in this step.
+
+**Contract.** Amended C-032g to **C-032h** and C-038c to **C-038d**.
+Change-log line: `(PC-only pager pg)`.
+
+**Program (C-007b, C-032h, OQ-10).** Packed PC-only `/usr/bin/pg`
+from `x86/user/pg.c`. The name is absent from
+`docs/PROGRAM-CATALOG.md`. `more` and `less` stay reserved for a
+shared pager decided with `man` (OQ-4). `pg FILE...` pages files.
+`pg` with no arguments reads stdin into a 4096-byte buffer, then
+pages that buffer. Status line:
+`-- More -- (NN%) Space page, Enter line, b back, q quit`
+(`b` when the input is seekable). Long lines wrap at 80 columns.
+`q` or end of file returns. A missing file prints `Unable to open`
+and exits 2. Pipes are not available yet, so `ls | pg` waits for
+pipes; the focused test pages packed `/MANUAL.TXT` only.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 52.
+Pager keys use existing `term_getchar` with `block=1` through the
+PC SDK wrapper `gb_getchar_raw` (does not echo). File bytes use
+existing `gb_raw_open` / `read` / `seek` / `close`. Screen clear
+uses existing `gb_console_reset`. GBC `gbunix.h` does not yet
+declare `gb_getchar_raw`. If you adopt `pg.c` later, please add a
+matching raw, non-echoing stdin byte call; line-buffered
+`gb_getchar` cannot take Space without Enter. Please also propose
+the C-021 console-width call before a shared pager hard-codes 20
+or 80. I did not invent that shared call (C-024b).
+
+**Packed cap.** Adding `pg` fills the 32-name TRD1 ramdisk.
+`/usr/bin` now lists 29 names, so a one-line scrollback look-back
+after `/ls /usr/bin` reveals `chello` rather than `cat`.
+
+**Nothing in `c_sdk/` needs to change for this PC slice.** QEMU is
+not ThinkPad validation.
 
 **Why.** Independent review blocked attempt 4 of the PC scrollback
 step. `x86/tests/scrollback.sh` called `require_earlier()` after a

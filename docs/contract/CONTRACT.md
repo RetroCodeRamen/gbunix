@@ -422,7 +422,7 @@ when the writable RAM layer lands (C-035), or record it until then. Test:
 the parity transcripts (C-030d) match string for string; a failing `rm`
 prints only `rm failed`.
 
-#### C-032g Console scrollback, history and pager
+#### C-032i Console scrollback, history and pager
 GBC G-Shell keeps a 32-row circular output buffer and 32 history lines
 (`docs/CONSOLE-SESSION.md`, `docs/USER-MANUAL.md` §2). B+Up/Down scrolls
 output. Select+Up/Down recalls history. `clear` clears output and keeps
@@ -453,16 +453,26 @@ history. Both are volatile across reboot.
   then restored on the live text console. While the tile map is off,
   a P4a text wait applies Shift-scroll on the VGA console.
 - Text that must fit the screen asks the console for its width (C-021).
-- The GBC catalog has no pager program. A PC pager, if added, is a PC-only
-  program under a name absent from `docs/PROGRAM-CATALOG.md` (C-007b).
-  It must not be called `more` or `less`, so those names stay free for a
-  shared pager, decided together with `man` (OQ-4). Settled by both
-  builders (OQ-10).
+- The GBC catalog has no pager program. The PC ships a PC-only pager
+  named `pg` (`x86/user/pg.c`, packed `/usr/bin/pg`). The name is absent
+  from `docs/PROGRAM-CATALOG.md` (C-007b). It is not called `more` or
+  `less`, so those names stay free for a shared pager, decided together
+  with `man` (OQ-4). Settled by both builders (OQ-10).
+- `pg FILE...` pages the named files in order. `pg` with no
+  arguments reads stdin. One screen at a time, status line
+  `-- More -- (NN%) Space page, Enter line, b back, q quit`
+  (`b` when the input is seekable). Long lines wrap. After the last
+  screen of a file that is not last, `pg` waits for a key: Space or
+  Enter opens the next file, `b` steps back in the current file when
+  seekable, and `q` returns to G-Shell without opening later files.
+  `q` returns from the whole invocation. End of the last file, or of
+  stdin, returns. Until pipes exist, `ls | pg` is documented as a
+  later step and tests use packed files and typed stdin.
 
 Source: `docs/CONSOLE-SESSION.md`, `docs/USER-MANUAL.md` §2, C-012.
 Status: GBC current. PC current for 32-line prompt history, G-Shell
-scroll chords, 400-line VGA scrollback, and conventional placement of
-that ring at `0x00080000`.
+scroll chords, 400-line VGA scrollback, conventional placement of
+that ring at `0x00080000`, and PC-only `pg`.
 Test: GBC: after 33 output lines, scrolling
 back reaches line 2 and not line 1; after `clear`, history still
 recalls the last command. PC: `x86/tests/power.sh` case `gsh-history`
@@ -474,6 +484,12 @@ the boot greeting `TanuX PC 32-bit i386` is visible, Shift+PageUp
 shows earlier lines in a VGA text dump, a key returns to the bottom,
 history recall works by counting one extra G-Shell reprint
 `\n> echo sbhist\n` after Up, and gbtop still draws correctly.
+`x86/tests/pager.sh` pages packed `/MANUAL.TXT` with Space, Enter,
+`b` and `q`, checks wrap at column 80, pages two packed files so
+that `q` on the first file returns without opening the second,
+returns at the end of a short last file, prints `Unable to open`
+for a missing file, pages typed keyboard stdin, and asserts the
+visible page from a VGA text dump.
 
 ### Processes
 
@@ -1178,7 +1194,7 @@ the gaps are listed above.
 
 ### Divergence register
 
-#### C-038c Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
+#### C-038e Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
 Each PC entry must converge or be recorded with its reason (C-001). Remove
 an entry when it converges or is recorded.
 
@@ -1212,14 +1228,16 @@ Record (PC-only by design):
   the test-only QEMU methods flag is set, then the safe-to-turn-off
   halt. The Game Boy has no software power-off.
 - VGA text keeps 400 lines; Shift+PageUp/PageDown and Shift+Up/Down
-  scroll that buffer (C-012, C-032g). The 64,000-byte ring lives at
+  scroll that buffer (C-012, C-032i). The 64,000-byte ring lives at
   conventional `0x00080000` so the kernel stays below the ramdisk.
 - At a PC text prompt, Backspace deletes on release or the first
-  auto-repeat. GBC B deletes immediately (C-032g).
+  auto-repeat. GBC B deletes immediately (C-032i).
 - The VGA hardware cursor is hidden while looking back and while a
-  GBC-cell app owns the screen (C-032g).
+  GBC-cell app owns the screen (C-032i).
 - While looking back, `SCROLL` overwrites columns 74–79 of the last
-  VGA row (C-032g).
+  VGA row (C-032i).
+- PC-only pager `pg` (C-032i). `more` and `less` stay reserved.
+  VGA width is hard-coded at 80 until a console-width call exists.
 
 Not a divergence: `proc_info` answering for any held PID is GBC behaviour
 (C-017d).
@@ -1536,3 +1554,13 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   at `0x00040000`. Amended C-032f to **C-032g**. C-038c cites C-032g.
   Owner clause wording unchanged. Change-log line:
   `(PC scrollback ramdisk overlap fix)`.
+- 2026-12-23 (PC-only pager pg): packed `/usr/bin/pg`. Amended
+  C-032g to **C-032h** and C-038c to **C-038d**. `more` and `less`
+  stay reserved. Owner clause wording unchanged. Change-log line:
+  `(PC-only pager pg)`.
+- 2026-12-23 (PC pager multi-file review fix): `q` returns from
+  the whole `pg FILE...` invocation. After the last screen of a
+  non-final file, `pg` waits for a key before opening the next
+  file. Amended C-032h to **C-032i** and C-038d to **C-038e**.
+  Owner clause wording unchanged. Change-log line:
+  `(PC pager multi-file review fix)`.

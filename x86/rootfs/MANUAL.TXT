@@ -2,7 +2,9 @@ TanuX PC manual (pre-1.0)
 Press a key at the splash. G-Shell starts at /.
 help lists commands. exit returns to kernel shell.
 Type gsh to return to G-Shell, or shutdown / reboot.
-cat /MANUAL.TXT prints this file.
+pg /MANUAL.TXT reads this file one screen at a time.
+cat /MANUAL.TXT still prints this file in full.
+This packed wrap line is longer than eighty columns so the pager must split it across two VGA rows without dropping the tail WRAP-TAIL.
 
 Enter=Start  Space=A (types space at text prompts)
 Esc/Backspace=B  Tab=Select  Ctrl+D=B+Start
@@ -21,6 +23,8 @@ reboot     restart
 shutdown   power off, or safe to turn off
 ThinkPad uses APM, then that message.
 gsh        kernel shell: relaunch G-Shell
+pg FILE    page a text file
+pg         with no arguments reads stdin
 
 mkdir PATH   create directory
 rm PATH      delete or hide a file
@@ -39,7 +43,56 @@ copy SRC DST
 sh FILE      run a script
 /ls still lists packed names after an edit save.
 Pipes are not ready; sh reports command failed.
+ls | pg arrives later, when pipes exist.
+
+pg keys while a page is waiting:
+Space  next page
+Enter  next line
+b      back one step, when the file is seekable
+q      quit
+The last row shows -- More -- (NN%) and those keys.
+Long lines wrap at the 80-column VGA width.
+pg FILE... pages each named file. After the last
+screen of a file that is not last, Space or Enter
+opens the next file. q returns to G-Shell and
+skips later files. End of the last file returns.
+A missing file prints Unable to open.
+stdin is held up to 4096 bytes; longer input
+prints Out of memory. b remembers 32 steps.
+Ctrl+C is ignored while pg waits for a key.
 
 Writes stay in RAM and vanish on reboot.
 Limit: 128 entries, 1 MiB. Persistence later.
+Packed ramdisk holds 32 names, including pg.
 QEMU is not ThinkPad validation.
+Keep this factory file readable with pg /MANUAL.TXT.
+Spare pager line 01 keeps this file longer than one screen.
+Spare pager line 02 keeps this file longer than one screen.
+Spare pager line 03 keeps this file longer than one screen.
+Spare pager line 04 keeps this file longer than one screen.
+Spare pager line 05 keeps this file longer than one screen.
+Spare pager line 06 keeps this file longer than one screen.
+Spare pager line 07 keeps this file longer than one screen.
+Spare pager line 08 keeps this file longer than one screen.
+Spare pager line 09 keeps this file longer than one screen.
+Spare pager line 10 keeps this file longer than one screen.
+Spare pager line 11 keeps this file longer than one screen.
+Spare pager line 12 keeps this file longer than one screen.
+Spare pager line 13 keeps this file longer than one screen.
+Spare pager line 14 keeps this file longer than one screen.
+Spare pager line 15 keeps this file longer than one screen.
+Spare pager line 16 keeps this file longer than one screen.
+Spare pager line 17 keeps this file longer than one screen.
+Spare pager line 18 keeps this file longer than one screen.
+Spare pager line 19 keeps this file longer than one screen.
+Spare pager line 20 keeps this file longer than one screen.
+Spare pager line 21 keeps this file longer than one screen.
+Spare pager line 22 keeps this file longer than one screen.
+Spare pager line 23 keeps this file longer than one screen.
+Spare pager line 24 keeps this file longer than one screen.
+Spare pager line 25 keeps this file longer than one screen.
+Spare pager line 26 keeps this file longer than one screen.
+Spare pager line 27 keeps this file longer than one screen.
+Spare pager line 28 keeps this file longer than one screen.
+Spare pager line 29 keeps this file longer than one screen.
+Spare pager line 30 is the last spare packed line for pg.

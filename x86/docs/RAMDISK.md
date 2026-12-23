@@ -135,8 +135,9 @@ may record P3a PASS.
   See [NS.md](NS.md)
 - P3i raises the packed-file cap from 16 to 32 and adds `gbtop`, `ls`,
   `pwd`, `sort`, `args`, `sdhello`, `termdemo`, and `formattest`
-- Power control packs PC-only `reboot` and `shutdown`. The packed
-  image is at the 32-name cap
+- Power control packs PC-only `reboot` and `shutdown`
+- PC-only `pg` is packed from `x86/user/pg.c`. The packed image is
+  at the 32-name cap
 - Conventional load occupies `0x00040000` and assumes the kernel image,
   BSS, and stack stay below that address. The 400-line VGA scrollback
   ring lives at `0x00080000`, after the maximum ramdisk extent

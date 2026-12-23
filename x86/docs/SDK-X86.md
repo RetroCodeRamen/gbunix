@@ -198,6 +198,7 @@ SDK mappings that mirror GBC C semantics:
 | `poll_key` | `term_poll` | rising-edge mask or 0 |
 | `gb_getchar` | line-buffered `read(0)` | byte or `-1` |
 | `gb_getchar_nb` | `term_getchar` with block 0 | byte or `-1` |
+| `gb_getchar_raw` | `term_getchar` with block 1 | blocking raw byte or `-1` |
 | `gb_raw_resolve` | `resolve` | directory/file ID or `-1` |
 | `dir_next` | `dir_next` | ID, `-1`, or `-2` |
 | `proc_namechar` / `proc_snap` | name and 32-byte snapshot | GBC-style |
@@ -240,6 +241,7 @@ do not include that header. See [POWER.md](POWER.md) and
 | `ovfill` | `x86/user/ovfill.c` | PC helper for the 128-entry bound, the 1 MiB data bound, copy-up launch, and raw seek/truncate/`replace_if` checks |
 | `reboot` | `x86/user/reboot.c` | PC-only; packed so G-Shell finds `reboot` on PATH |
 | `shutdown` | `x86/user/shutdown.c` | PC-only; packed so G-Shell finds `shutdown` on PATH |
+| `pg` | `x86/user/pg.c` | PC-only pager; `pg FILE...` or stdin; Space/Enter/`b`/`q` |
 
 Copied `c_sdk` application objects compile with the same
 `-Wall -Wextra -Werror` set as the SDK. Unchanged `filecopy.c`
@@ -273,12 +275,18 @@ prompt drops a leading `G-Shell` word so the visible prompt is
 `make -C x86 test` also includes `x86/tests/power.sh`, which checks
 Up/Down prompt history, `clear` keeping history, Ctrl+C leaving the
 session, and Ctrl+D closing G-Shell.
+`make -C x86 test` also includes `x86/tests/pager.sh`, which pages
+packed `/MANUAL.TXT` with Space, Enter, `b` and `q`, checks wrap at
+column 80, pages two packed files, returns on a short file and on
+`Unable to open`, and pages typed keyboard stdin. It asserts the
+visible page from a VGA text dump. Pipes are not available yet, so
+that test does not use `ls | pg`.
 `make -C x86 test` also includes `x86/tests/scrollback.sh`, which
 fills the VGA screen, walks Shift+PageUp until the boot greeting is
 visible, requires Shift+PageUp to show earlier lines, returns to the
 live bottom on Shift+PageDown and on a typed key, requires Backspace
 to erase that key, recalls history with Up and with Tab+Up, checks
-Esc+Up and Backspace+Up look back one line to the earlier `cat`
+Esc+Up and Backspace+Up look back one line to the earlier `chello`
 name, and checks that gbtop still draws.
 History counts use the G-Shell reprint line `\n> command\n`, so the
 readline echo cannot fake a recall.

@@ -57,6 +57,11 @@ int gb_getchar_nb(void)
     return tanux_syscall3(TANUX_SYS_TERM_GETCHAR, 0, 0, 0);
 }
 
+int gb_getchar_raw(void)
+{
+    return tanux_syscall3(TANUX_SYS_TERM_GETCHAR, 1, 0, 0);
+}
+
 void gb_clear(void)
 {
     (void)tanux_syscall3(TANUX_SYS_TERM_CLEAR, 0, 0, 0);

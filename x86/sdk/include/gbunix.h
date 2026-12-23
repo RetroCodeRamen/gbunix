@@ -8,6 +8,7 @@ void gb_puts(const char *s);
 void gb_putc(unsigned int c);
 int gb_getchar(void);
 int gb_getchar_nb(void);
+int gb_getchar_raw(void);
 
 void gb_clear(void);
 int gb_cell(unsigned int row, unsigned int col, unsigned int tile);

@@ -2,9 +2,9 @@
 
 **Edition: PC · pre-1.0 · P4b RAM overlay with reboot and shutdown**
 
-This is the PC user manual. The on-disk copy is the shorter
-`/MANUAL.TXT`, sized so G-Shell `cat` can print it in full.
-A `more` pager is not packed yet.
+This is the PC user manual. The on-disk copy is `/MANUAL.TXT`.
+Read it with `pg /MANUAL.TXT`. `cat /MANUAL.TXT` still prints the
+whole file.
 
 QEMU success is not ThinkPad validation. Overlay writes live in RAM and
 are lost on reboot. Persistence is a later step. A clean `shutdown` or
@@ -101,8 +101,8 @@ those bytes are not a valid i386 program, G-Shell prints
 
 The overlay holds at most 128 entries and 1 MiB of file data. Hitting
 either bound fails the command (`mkdir failed`, `rm failed`, and so on).
-The packed image holds at most 32 names, including `reboot` and
-`shutdown`. Overlay writes stay in RAM until a later persistence step.
+The packed image holds at most 32 names, including `reboot`,
+`shutdown`, and `pg`. Overlay writes stay in RAM until a later persistence step.
 
 ## Editing
 
@@ -117,6 +117,21 @@ writable file. A pipe such as `cat /motd.txt | cat` is not available
 on this PC checkpoint: `sh` prints `sh: command failed`. Packed `/ls`
 still lists every visible packed name after `edit` saves a factory
 file or program.
+
+`pg FILE...` pages one or more text files. `pg` with no arguments
+reads stdin. Each screen shows 24 rows, then the status line
+`-- More -- (NN%) Space page, Enter line, b back, q quit`.
+`b` appears when the file is seekable. Long lines wrap at the
+80-column VGA width. Space shows the next page, Enter advances one
+line, and `b` restores the previous step. After the last screen of
+a file that is not last, Space or Enter opens the next file.
+`q` returns to G-Shell and skips any later files. End of the last
+file, or of stdin, also returns. A missing file prints
+`Unable to open` and leaves status 2. Stdin is held up to 4096
+bytes; longer input prints `Out of memory`. `b` remembers 32 steps.
+Ctrl+C is ignored while `pg` waits for a key. `pg` clears the VGA
+text screen, including scrollback. `ls | pg` arrives later, when
+pipes exist.
 
 ## Command reference
 
@@ -143,9 +158,10 @@ instead.
 |---|---|
 | `reboot` | Restart through the kernel shutdown path |
 | `shutdown` | Power off, or show the safe-to-turn-off message |
+| `pg` | Page a text file or stdin; PC-only until a shared pager exists |
 
 Other packed names match the Game Boy catalog where the same source
-exists, plus PC loader examples `hello` and `fault`.
+exists, plus PC loader examples `hello`, `fault`, and helper `ovfill`.
 
 ### Kernel-shell commands
 
@@ -159,4 +175,5 @@ exists, plus PC loader examples `hello` and `fault`.
 - No pipes yet; redirects with `<`, `>`, and `>>` work
 - One mapped user program at a time
 - Ctrl+C does not yet deliver SIGINT
+- `pg` ignores Ctrl+C while it waits for a key
 - QEMU is not ThinkPad validation

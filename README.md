@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/tanux-logo.png" alt="TanuX — copper leaf and forest-green wordmark" width="620">
+  <img src="docs/assets/tanux-logo.png" alt="TanuX — copper leaf and navy wordmark" width="620">
 </p>
 
 # TanuX

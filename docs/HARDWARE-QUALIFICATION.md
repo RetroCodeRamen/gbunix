@@ -1,4 +1,6 @@
-# TanuX v0.7.4 hardware qualification
+# TanuX hardware qualification kit
+
+This kit matches the release named in its VERSION file and its ROM file names (`dist/gbunix-<version>.gbc`).
 
 This is a disposable test kit. Back up the cartridge and saves first. Use a new folder and a fresh copy of the kit for each trial. Never overwrite an existing save, including a previous GBUQ trial. Leave the flashcart firmware unchanged.
 

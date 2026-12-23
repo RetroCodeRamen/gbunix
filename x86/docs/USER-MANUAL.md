@@ -185,8 +185,11 @@ gbtop
 `COMMAND &` takes no arguments (`BG args unsupported`) and refuses
 pipes and redirects (`Foreground only`). It prints `N started`.
 The child can keep running while G-Shell waits for the next key.
-`jobs` lists held children. `wait PID` collects a child. If a
-running program faults, its children stop at once.
+`jobs` lists held children as `running` or `done`. `wait PID`
+collects a child. This G-Shell has no `kill`, `fg`, or `bg`
+built-in. GBTop forced kill reports 143. A SIGKILL from
+`proc_signal` reports 137. If a running program faults, its children
+stop at once.
 
 `gbtop` draws the 20×18 tile map. Esc or Backspace returns
 (`Monitor closed.`). Suspend and SRAM backing are not available.
@@ -242,7 +245,7 @@ what this image actually does.
 | `echo TEXT` | Works |
 | `clear` | Works. Keeps history |
 | `status` | Works |
-| `jobs` | Works for this shell's held children |
+| `jobs` | Works. Lists this shell's children as `running` or `done` |
 | `wait PID` | Works for this shell's children |
 | `exit` | Works. Returns to the kernel shell |
 | `rm PATH` | Works. Packed files hide until `restore` |
@@ -283,6 +286,11 @@ One example each. Diagnostic names are marked.
 | `fault` | `fault` | Diagnostic. Recovers with status 255 |
 | `spawn` | `spawn` | Diagnostic spawn/wait probe |
 | `sched` | `sched` | Diagnostic scheduler probe |
+| `jobloop` | `jobloop &` | Diagnostic looping job. Prints `jobloop: live`, then `jobloop: tick` while it runs |
+| `jobloop` | `jobloop PID` | Diagnostic SIGKILL helper. Prints `jobloop: killed` |
+| `procdemo` | `procdemo` | Relocatable IPC demo. Mailbox send/recv is not built on this image yet |
+| `proc_root` | `proc_root` | Prelinked IPC root. This image's PID 1 is the kernel session, so the Game Boy start check fails |
+| `proc_peer` | `proc_peer` | Prelinked IPC peer. Same PID 1/2 assumption as `proc_root` |
 | `nest` | `nest` | Diagnostic nested-spawn probe |
 | `orphan` | `orphan` | Diagnostic unreaped-child probe |
 | `ovfill` | `ovfill` | Diagnostic overlay-bound helper. Fills RAM files |

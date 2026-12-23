@@ -515,9 +515,11 @@ visible page from a VGA text dump.
 
 Source: `docs/DESKTOP-ROUNDTRIP.md`, `docs/USER-MANUAL.md` §5, §6, §10,
 `docs/M4B-SUPERVISION.md`, `docs/GBUI.md`, `c_sdk/sdcc/edit.c`. Status:
-GBC current. PC gap: a killed child reports 255, the same value as a
-recovered fault (`ref/x86-current/docs/PROCESS.md`, `ABI-X86.md`); the PC
-converges signal kills to 128 + n. Test: the C-030d `kill`/`wait` and
+GBC current. PC current for `proc_kill_gen` status 143 and SIGKILL
+default status 137. Packed this-tree `gsh.c` has no `kill` built-in,
+so the focused PC check uses PC-only `jobloop PID` to send SIGKILL,
+then G-Shell `wait` and `status`. A recovered ring-3 fault still
+reports 255 (OQ-5). Test: `make -C x86 jobs-test` and the C-030d
 editor-status rows.
 
 *Correction to the owner outline:* the outline said editors return nonzero
@@ -587,14 +589,20 @@ Source: `docs/ABI.md` (process model), `docs/M1B-PROCESS-TABLE.md`,
 `docs/M4A-SIGNALS.md`, `c_sdk/sdcc/gsh.c`, `kernel/stdin.py`,
 `x86/docs/PROCESS.md`, `x86/docs/ABI-X86.md`. Status: GBC current.
 PC current for identity, generation, zombie, collect, immediately
-runnable `spawn`, and `wait` that collects an already scheduled child.
-A PC parent that exits or faults cancels its live descendants at once,
-matching `docs/ABI.md` and `docs/SCHEDULER.md`. PC still holds 4
-identities. Background `cmd &` can run while G-Shell waits for a key.
-Signals are still absent, so `kill` is not the C-017 137 test yet. Test: `topworker &` prints
-`N started` and returns to the prompt; without any `wait`, `jobs` lists N
-as `running` (`gsh.c:59`) and `kill N` then `wait N` gives 137; a reused
-PID with a new generation is not collected by a stale `waitpid`.
+runnable `spawn`, `wait` that collects an already scheduled child,
+background `cmd &` while G-Shell waits for a key, `jobs` listing
+`running` / `done`, and SIGKILL status 137. A PC parent that exits
+or faults cancels its live descendants at once, matching
+`docs/ABI.md` and `docs/SCHEDULER.md`. PC still holds 4 identities.
+This tree's packed `gsh.c` has `jobs`, `wait`, and `COMMAND &`, and
+has no `kill`, `fg`, or `bg`. The focused 137 check is
+`x86/tests/jobs.sh`: `jobloop &`, `jobs`, `jobloop PID`, `wait`,
+`status` 137, then two background jobs plus a foreground killer so
+one leaked identity cannot launch, and a final `jobs` block that
+matches the pre-job baseline.
+Test: `make -C x86 jobs-test`. `topworker` is still not packed.
+A reused PID with a new generation is not collected by a stale
+`waitpid`.
 
 GBC doc gap: main-line `docs/USER-MANUAL.md` §6 already says nine
 descriptors and preemption (`docs/USER-MANUAL.md:180`). Main-line §12
@@ -617,11 +625,17 @@ SIGINT, SIGTERM and SIGKILL work as in M4a/M4b:
   shell itself.
 
 Source: `docs/M4A-SIGNALS.md`, `docs/M4B-SUPERVISION.md`,
-`tests/test_gsh_signals_pyboy.py`. Status: GBC current. PC target: there
-are no signals yet. Test: `kill 1` fails with a string from the
-`killerr` table (`gsh.c:37`), the same string on both editions, and the
-session continues; `kill -INT PID` on a target that does not catch
-SIGINT, then `wait PID`, gives 130.
+`tests/test_gsh_signals_pyboy.py`, `c_sdk/sdcc/gsh.c`. Status: GBC
+current for the kernel ABI. This tree's `gsh.c` has no `kill`
+built-in; later GBC G-Shell sources add `kill` (C-030d). PC kernel
+implements probe, SIGINT, SIGTERM, SIGKILL, catch, pending and
+escalation. PC current for SIGKILL 137. PC gap: Ctrl+C is still not
+delivered to a non-root foreground job (C-013b), packed G-Shell has
+no `kill`, and the focused PC test does not yet cover probe, catch,
+pending, SIGINT/SIGTERM default actions, escalation or the denial
+results. Test: `make -C x86 jobs-test` for SIGKILL 137. `kill 1`
+and `kill -INT PID` wait until a G-Shell `kill` built-in is packed
+from a later shared `gsh.c`.
 
 #### C-031c Concurrent execution
 Shared apps may spawn a child and continue, or wait for input, while that
@@ -855,10 +869,10 @@ header outside a guarded fallback.
    PC never relies on them.
 
 Source: `docs/ABI-EXPANSION.md`, `x86/docs/ABI-X86.md`.
-Status: process rule. Next free PC number today is 52. Calls 50 and 51
-are PC-only `sys_reboot` and `sys_poweroff` (C-023, C-026b). Test: each
-shared call has a row in both ABI documents and a test on each edition
-that has it.
+Status: process rule. Next free PC number today is 53. Calls 50 and 51
+are PC-only `sys_reboot` and `sys_poweroff` (C-023, C-026b). Call 52
+is shared `proc_signal` (C-018). Test: each shared call has a row in
+both ABI documents and a test on each edition that has it.
 
 #### C-025c Memory and size budgets
 - **The GBC budget binds shared source.** A GBX5 app's code, initialized
@@ -1158,7 +1172,7 @@ run):
 | `sdargs alpha beta` | none; `sdkapps-test` runs `run echo a b c` from the kernel shell | packed as `args` until C-007b converges |
 | `cat` missing file | `dirs-test` (`cat motd.txt` from `/home`) | `open failed` |
 | `exit` | `gsh-test` | `G-Shell closed.` then kernel-shell fallback |
-| `kill` then `wait` | none | kill reports 255; no signals |
+| `kill` then `wait` | `jobs-test` | this `gsh.c` has no `kill`; `jobloop PID` then `wait` gives 137 |
 | Editor statuses | none | editor is not packed |
 | 40 typed characters | none | drops past 37; echo not documented |
 
@@ -1184,9 +1198,10 @@ shown.
 
 PC actions in the next PC test step: add the C-030d rows that have no
 test yet, including `sdargs alpha beta` after the C-007b rename, `status`
-after an unknown command, `kill` then `wait` once signals exist, editor
-statuses once `edit` is packed, and the 40-character readline case with
-the dropped key unechoed.
+after an unknown command, G-Shell `kill` then `wait` once a packed
+`gsh.c` has that built-in, editor statuses once `edit` is packed, and
+the 40-character readline case with the dropped key unechoed. The
+focused SIGKILL 137 check is already `make -C x86 jobs-test`.
 
 Source: `docs/TESTING.md`, `tests/test_gsh.py`, `tests/test_gsh_pyboy.py`,
 `tests/test_gsh_signals_pyboy.py`, `tests/test_editor.py`,
@@ -1198,13 +1213,12 @@ the gaps are listed above.
 
 ### Divergence register
 
-#### C-038g Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
+#### C-038i Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
 Each PC entry must converge or be recorded with its reason (C-001). Remove
 an entry when it converges or is recorded.
 
 Converge (PC action):
 - Default CWD is `/` (C-009b). Converge to `/home`.
-- Killed child status is 255 (C-015b). Converge to 128 + n.
 - Name collisions on `args`, `hello` and `formattest` (C-007b). Pack
   `sdargs`, `sdfmt` and a PC-only loader-example name.
 - Each G-Shell command still shows twice on the PC (C-011).
@@ -1241,6 +1255,15 @@ Record (PC-only by design):
   VGA row (C-032i).
 - PC-only pager `pg` (C-032i). `more` and `less` stay reserved.
   VGA width is hard-coded at 80 until a console-width call exists.
+- PC-only `jobloop` is the looping child and SIGKILL helper because
+  this tree's packed `gsh.c` has no `kill` built-in (C-018).
+- Sibling job kill currently skips the GBC terminal-owner check.
+  The PC does not track terminal ownership yet (C-017e, C-018).
+- Any direct child of kernel PID 1 is treated as session root for
+  kill authority, including G-Shell and a program started with
+  kernel-shell `run` (C-017e, C-018).
+- A failed detach or cleanup during `proc_signal` termination
+  returns `SIG_DENIED`. GBC has no matching internal-failure result.
 
 Not a divergence: `proc_info` answering for any held PID is GBC behaviour
 (C-017e).
@@ -1585,3 +1608,18 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   to **C-038g** so remaining citations name C-017e. Owner clause
   wording unchanged. Change-log line:
   `(PC PIT scheduler listing tests)`.
+- 2026-12-23 (PC jobs and M4a signals): added shared `proc_signal`
+  as PC `int 0x80` call 52. Forced `proc_kill_gen` reports 143;
+  SIGKILL reports 137. Packed `procdemo`, `proc_root`, `proc_peer`,
+  and PC-only `jobloop`. This tree's `gsh.c` still has no `kill`,
+  `fg`, or `bg`. Updated C-015b, C-017e, C-018, C-024b and C-030d
+  Status and Test notes, and amended C-038g to **C-038h**. Owner
+  clause wording unchanged. Change-log line:
+  `(PC jobs and M4a signals)`.
+- 2026-12-23 (PC jobs slot-baseline review fix): `x86/tests/jobs.sh`
+  fills the 4-identity table after collect and compares the final
+  `jobs` block with the pre-job baseline. Updated C-017e and C-018
+  Status notes. Amended C-038h to **C-038i** to record PID-1-child
+  session-root kill authority and the PC `SIG_DENIED` mapping for an
+  internal terminate failure. Owner clause wording unchanged.
+  Change-log line: `(PC jobs slot-baseline review fix)`.

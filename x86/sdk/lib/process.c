@@ -151,6 +151,34 @@ int proc_kill_gen(int pid, int generation)
     return rc < 0 ? -1 : 0;
 }
 
+int proc_signal(int pid, int generation, int sig)
+{
+    return tanux_syscall3(TANUX_SYS_PROC_SIGNAL, pid, generation, sig);
+}
+
+/* Mailbox IPC is not in this slice. Packed procdemo sources still link. */
+int send(int pid, int value)
+{
+    (void)pid;
+    (void)value;
+    return -1;
+}
+
+int recv(void)
+{
+    return -1;
+}
+
+int recv_wait(void)
+{
+    return -1;
+}
+
+int peer_status(void)
+{
+    return -1;
+}
+
 int proc_swap(int pid, int generation, int op)
 {
     if (op == PROC_SWAP_POLICY)

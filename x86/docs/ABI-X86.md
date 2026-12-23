@@ -87,11 +87,16 @@ process when one exists. `iret` restores the saved user flags.
 | 49 | `spawn_stage` | path | argv | foreground | Child PID; child stays staged until `stream_bind` |
 | 50 | `sys_reboot` | — | — | — | Does not return on success; `-EPERM` outside the G-Shell session tree |
 | 51 | `sys_poweroff` | — | — | — | Does not return on success; `-EPERM` outside the G-Shell session tree |
+| 52 | `proc_signal` | pid | generation | sig | 0 or M4a `-1`..`-4`; catch/pending use pid 0 |
 
-This scheduler slice added no `int 0x80` number. Next free PC
-number stays 52. `yield` and `sleep` keep their existing numbers
-and now follow Game Boy C results. Packed `/MANUAL.TXT` is read
-with the existing `open` / `read` / `seek` path.
+Next free PC number is 53. `proc_signal` follows `docs/M4A-SIGNALS.md`
+at the C boundary: probe 0, SIGINT 2, SIGKILL 9, SIGTERM 15, catch
+`0x40`, pending `0x41`. Kernel results are the GBC `SIG_*` codes, not
+errno. `proc_kill_gen` stays forced termination with status 143. A
+default signal action ends the target with 128+n. Catching records a
+pending bit; a second identical caught signal escalates. The kernel
+never calls a handler and a pending signal does not wake a blocked
+call.
 
 `open` is a read-only descriptor. It resolves a path against the live
 CWD or as an absolute path in the synthesized namespace, including
@@ -117,16 +122,24 @@ in PMM-owned RAM and are lost on reboot. See [OVERLAY.md](OVERLAY.md).
 
 `proc_info` returns GBC-shaped fields for any held PID: state `0`
 exited, `2` running, `3` ready, `5` waiting, `6` sleeping; parent;
-generation; exit status; and `PROC_CAN_KILL` when the caller is the
-live parent. `proc_info(0,field)` returns system values: idle ticks,
-capacity 4, held count, table epoch, and a capped free-byte sample.
+generation; exit status; `PROC_CAN_KILL` for a live target the caller
+may signal; and `PROC_SIGNALS`. `proc_info(0,field)` returns system
+values: idle ticks, capacity 4, held count, table epoch, and a
+capped free-byte sample.
 Unchanged G-Shell enumerates jobs by walking every held PID with
 `proc_next` and then reading `PROC_PARENT`. `proc_namechar` reads the
 packed launch basename. `proc_snap` copies pid, parent, GBC-shaped
 state (`2` running, `3` ready, `5` waiting, `6` sleeping, `0` exited),
 generation and a 16-byte name into a 32-byte user buffer.
-`proc_kill_gen` still accepts only the caller's own live child with a
-matching generation. A killed child reports status 255.
+`proc_kill_gen` still accepts the caller's own live child with a
+matching generation, a sibling job of a PID-1 child, or any user
+process when the caller is itself a direct child of kernel PID 1
+(G-Shell, or a program started with kernel-shell `run`).
+`proc_kill_gen` ends the target with status 143. `PROC_SIGNALS`
+(field 16) returns the live catch and pending byte, or 0 once the
+process has exited. If detach or cleanup fails inside a default
+signal action, `proc_signal` returns `SIG_DENIED`; GBC has no
+matching internal-failure result.
 
 `read(0, buf, count)` is a blocking, line-buffered keyboard read. The
 kernel echoes printable input, stops at newline, and includes the
@@ -418,7 +431,8 @@ and does not reload a stale saved ESP. See [PROCESS.md](PROCESS.md).
 See [ARCHITECTURE.md](ARCHITECTURE.md), [SDK-X86.md](SDK-X86.md),
 [GSH.md](GSH.md), and the focused checks `make -C x86 loader-test`,
 `make -C x86 sdkapps-test`, `make -C x86 spawn-test`,
-`make -C x86 gsh-test`, and `make -C x86 sched-test`.
+`make -C x86 gsh-test`, `make -C x86 sched-test`, and
+`make -C x86 jobs-test`.
 
 ## Scheduling (this slice)
 
@@ -441,4 +455,7 @@ nest depth. The scheduler walks
 `USER_PROC_SLOTS` and can use up to 16 slots when that bound is
 raised later. A parent exit or ring-3 fault cancels that parent's
 live descendants before the scheduler picks another identity.
-No signals, job control, or pipes are in this slice.
+This slice adds `proc_signal` and G-Shell job control as far as
+unchanged `gsh.c` supports it (`jobs`, `wait`, `COMMAND &`). Pipes
+are still later. Unchanged `gsh.c` has no `kill`, `fg`, or `bg`
+built-in.

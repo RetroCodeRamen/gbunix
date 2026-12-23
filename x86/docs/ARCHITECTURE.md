@@ -573,7 +573,8 @@ simple packed applications. P3e adds a four-slot process table and
 the kernel shell as fallback. P3h adds the synthesized read-only
 directory view and per-process CWD. P3i maps the Game Boy console
 API onto VGA text and packs unchanged SDK text/tile apps. P4b adds
-a RAM overlay for writes. This slice adds a PIT preemptive scheduler.
+a RAM overlay for writes. This slice adds a PIT preemptive scheduler
+and M4a `proc_signal` with G-Shell `jobs`, `wait`, and `COMMAND &`.
 It does not add a hard-disk driver, persistent filesystem, or
 physical hardware changes.
 

@@ -35,7 +35,7 @@ kernel-shell `run`.
 | `x86/sdk/lib/string.c` | `strlen`, `strcpy`, `strcmp`, `memcpy`, `memset`, `memcmp`, `memmove` |
 | `x86/sdk/lib/stdio.c` | `putchar`, `getchar`, `print`, `puts`, `printf` |
 | `x86/sdk/lib/unistd.c` | `open`, `close`, `read`, `write`, `_exit` |
-| `x86/sdk/lib/process.c` | `getpid`, `spawn`, `spawn_fg`, `waitpid` |
+| `x86/sdk/lib/process.c` | `getpid`, `spawn`, `spawn_fg`, `waitpid`, `proc_signal` |
 | `x86/sdk/include/process.h` | G-Shell process names |
 | `x86/sdk/include/shell_path.h` | G-Shell PATH search shim |
 | `x86/sdk/include/` | PC headers and shims |
@@ -207,6 +207,8 @@ SDK mappings that mirror GBC C semantics:
 | `dir_next` | `dir_next` | ID, `-1`, or `-2` |
 | `proc_namechar` / `proc_snap` | name and 32-byte snapshot | GBC-style |
 | `sleep_ticks` | `sleep` | 0 or `-1` |
+| `proc_signal` | `proc_signal` | 0 or M4a `-1`..`-4`; catch/pending use pid 0 |
+| `send` / `recv` / `recv_wait` / `peer_status` | not built yet | `-1` |
 | `mem_info` | `mem_info` | bank 0 is kernel; other banks free |
 | `gb_init_switch` | still `-EPERM` | `-1` |
 
@@ -288,15 +290,26 @@ that test does not use `ls | pg`.
 `make -C x86 test` also includes `x86/tests/manual.sh`, which runs
 `pg MANUAL.TXT`, requires the first VGA page to start with
 `TanuX PC manual (pre-1.0)`, and requires `q` to return to G-Shell.
-This documentation slice added no SDK call. Next free PC `int 0x80`
-number stays 52.
+This jobs slice adds `proc_signal` as PC `int 0x80` call 52. Next
+free PC number is 53. `send`, `recv`, `recv_wait`, and `peer_status`
+are declared so unchanged `procdemo.c`, `proc_root.c`, and
+`proc_peer.c` compile; those mailbox calls currently return `-1`.
+Packed names `procdemo`, `proc_root`, `proc_peer`, and PC-only
+`jobloop` ship on the ramdisk. `make -C x86 test` includes
+`x86/tests/jobs.sh`, which starts `jobloop &`, requires the prompt
+to accept `echo` while that child keeps printing `jobloop: tick`,
+lists the job, SIGKILLs it through `jobloop PID`, requires wait
+status 137, then after collect starts two more background jobs and
+a foreground killer so one leaked slot cannot launch, and requires
+the final `jobs` block to match the pre-job baseline.
 `make -C x86 test` also includes `x86/tests/scrollback.sh`, which
 fills the VGA screen, walks Shift+PageUp until the boot greeting is
-visible, requires Shift+PageUp to show earlier lines, returns to the
-live bottom on Shift+PageDown and on a typed key, requires Backspace
-to erase that key, recalls history with Up and with Tab+Up, checks
-Esc+Up and Backspace+Up look back one line to the earlier `copy`
-name, and checks that gbtop still draws.
+visible, requires a 12-row Shift+PageUp to show the earlier
+`/ls /usr/bin` command and names, returns to the live bottom on
+Shift+PageDown and on a typed key, requires Backspace to erase that
+key, recalls history with Up and with Tab+Up, checks Esc+Up and
+Backspace+Up look back one line to the earlier `filecopy` name, and
+checks that gbtop still draws.
 History counts use the G-Shell reprint line `\n> command\n`, so the
 readline echo cannot fake a recall.
 

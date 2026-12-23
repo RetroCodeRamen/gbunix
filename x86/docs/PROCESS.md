@@ -135,6 +135,8 @@ session ends, `tss.esp0` returns to the boot trap stack.
 | `spawn(path)` | `spawn(path, argv)` with `argv[0]=path` | PID, `-2` missing, `-4` no memory, `-1` other |
 | `spawn_fg(path, args)` | `spawn` after splitting `args` on spaces | PID, `-2` missing, `-4` no memory, `-1` other |
 | `waitpid(pid)` | `wait(pid)` | status or `-1` |
+| `proc_kill_gen(pid, gen)` | `proc_kill_gen` | 0 or `-1`; forced kill reports 143 |
+| `proc_signal(pid, gen, sig)` | `proc_signal` | 0 or M4a `-1`..`-4`; default action 128+n |
 
 Table full (`-EAGAIN`) maps to `-1`, not `SPAWN_NODESC`. `SPAWN_NODESC`
 is the GBC no-descriptor code and is unused on this PC table. G-Shell
@@ -183,10 +185,12 @@ test boots the floppy image, runs `run spawn`, and requires:
   and `proc_snap` read pid, parent, GBC-shaped state, generation, and
   that name. PID 1 is still the kernel session and is not a table slot
 - Child descriptors are console 0–2 only
-- No signals or pipes; P3f adds the `proc_info` / kill / G-Shell
-  launch surface used by unchanged `gsh.c`. A killed child reports
-  status 255. `proc_info` answers for any held PID so G-Shell can
-  filter jobs by parent
+- Pipes are still later. P3f adds the `proc_info` / kill / G-Shell
+  launch surface used by unchanged `gsh.c`. `proc_kill_gen` reports
+  143. A SIGKILL default action reports 137. `proc_info` answers for
+  any held PID so G-Shell can filter jobs by parent. Mailbox
+  `send` / `recv` / `recv_wait` are declared for packed `procdemo`
+  sources and currently return `-1`
 - Boot trap stack and each process trap stack are 4 KiB; the C kernel
   stack after BSS remains 16 KiB. Nest depth is bounded by the four-slot
   table. The 4 KiB kernel-stack high-water mark is unmeasured

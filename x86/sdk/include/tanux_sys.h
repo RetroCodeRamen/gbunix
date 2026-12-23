@@ -54,6 +54,7 @@
 #define TANUX_SYS_SPAWN_STAGE  49
 #define TANUX_SYS_REBOOT       50
 #define TANUX_SYS_POWEROFF     51
+#define TANUX_SYS_PROC_SIGNAL  52
 
 int tanux_syscall3(int nr, int a, int b, int c);
 void tanux_exit(int status);

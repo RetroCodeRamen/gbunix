@@ -1,12 +1,13 @@
 #!/bin/sh
 # Focused QEMU regression for TanuX PC console scrollback and G-Shell
 # history. Boots G-Shell, fills the 25-line VGA screen, walks Shift+PageUp
-# until the boot greeting is visible, dumps VGA text after Shift+PageUp,
-# requires earlier lines and the SCROLL marker, then Shift+PageDown and a
-# typed key return to the live bottom. Backspace must erase a typed
-# character. Up and Tab+Up recall a command. Esc+Up, Backspace+Up and
-# Shift+Up each look back one line and must show the ls name that sat
-# just above the live screen, with SCROLL on the last row. gbtop still
+# until the boot greeting is visible, dumps VGA text after a 12-row
+# Shift+PageUp, requires the earlier /ls /usr/bin command and names plus
+# the SCROLL marker, then Shift+PageDown and a typed key return to the
+# live bottom. Backspace must erase a typed character. Up and Tab+Up
+# recall a command. Esc+Up, Backspace+Up and Shift+Up each look back
+# one line and must show the ls name that sat just above the live
+# screen, with SCROLL on the last row. gbtop still
 # draws GBTOP and the process list. Writes only under x86/build. Does
 # not touch physical disks or the network. QEMU is not ThinkPad
 # validation.
@@ -158,18 +159,23 @@ def wait_prompt_after(marker, timeout):
         time.sleep(0.05)
     return False
 
-def require_earlier(rows, label):
+def require_half_screen_back(rows, live, label):
+    # /ls /usr/bin prints 34 one-per-line names. After that listing the
+    # live screen starts at formattest (name 11). Shift+PageUp moves 12
+    # rows, so the look-back starts at the /ls /usr/bin echo and shows
+    # earlier names such as args and cat. The boot greeting is still
+    # required by the walk-back above, not by this half-screen dump.
     text = "\n".join(rows)
     if "SCROLL" not in text:
         raise SystemExit("%s dump missed SCROLL marker: %r" % (label, rows[-1:]))
-    earlier = (
-        "G-Shell ready." in text
-        or "TanuX PC 32-bit i386" in text
-        or "help / exit" in text
-        or "boot: BIOS floppy" in text
-    )
-    if not earlier:
-        raise SystemExit("%s dump missed earlier lines: %r" % (label, rows[:6]))
+    if rows == live:
+        raise SystemExit("%s did not change the VGA text dump" % label)
+    if not rows[0].startswith("/usr/bin> /ls /usr/bin"):
+        raise SystemExit("%s did not reveal the earlier /ls /usr/bin command: %r" % (label, rows[0]))
+    if "args" not in text or "cat" not in text:
+        raise SystemExit("%s dump missed earlier ls names: %r" % (label, rows[:6]))
+    if rows[0] == live[0]:
+        raise SystemExit("%s stayed on the live first row: %r" % (label, rows[0]))
 
 def without_scroll(row):
     if row.endswith("SCROLL"):
@@ -177,9 +183,9 @@ def without_scroll(row):
     return row
 
 def require_one_line_back(rows, live, label):
-    # /ls /usr/bin prints 30 one-per-line names. After that listing the
-    # live screen holds names 7-30 plus the prompt, so a one-line look-back
-    # reveals name 6 (copy) and never a startup line. SCROLL overlays the
+    # /ls /usr/bin prints 34 one-per-line names. After that listing the
+    # live screen holds names 11-34 plus the prompt, so a one-line look-back
+    # reveals name 10 (filecopy) and never a startup line. SCROLL overlays the
     # last look-back row; dump_vga rstrip()s, so strip that marker before
     # comparing the shifted live row.
     text = "\n".join(rows)
@@ -187,8 +193,8 @@ def require_one_line_back(rows, live, label):
         raise SystemExit("%s dump missed SCROLL marker: %r" % (label, rows[-1:]))
     if rows == live:
         raise SystemExit("%s did not change the VGA text dump" % label)
-    if rows[0] != "copy":
-        raise SystemExit("%s did not reveal the earlier ls name copy: %r" % (label, rows[0]))
+    if rows[0] != "filecopy":
+        raise SystemExit("%s did not reveal the earlier ls name filecopy: %r" % (label, rows[0]))
     if rows[1:24] != live[:23]:
         raise SystemExit("%s did not shift the live rows by one: %r" % (label, rows[:3]))
     if without_scroll(rows[24]) != live[23]:
@@ -223,6 +229,8 @@ try:
         raise SystemExit("screen was not filled; G-Shell ready. still on live VGA")
     if not live_rows[24].startswith("/usr/bin>"):
         raise SystemExit("live prompt is not on the last VGA row: %r" % live_rows[24])
+    if live_rows[0] != "formattest":
+        raise SystemExit("live screen after 34 ls names did not start at formattest: %r" % live_rows[0])
 
     # A 32-line buffer would already have dropped the boot greeting.
     # Walk back until that greeting reappears, which needs well over
@@ -254,9 +262,7 @@ try:
     sendkey(sock, "shift-pgup")
     time.sleep(0.25)
     back_rows = dump_vga(sock, vga_back)
-    if back_rows == live_rows:
-        raise SystemExit("Shift+PageUp did not change the VGA text dump")
-    require_earlier(back_rows, "Shift+PageUp")
+    require_half_screen_back(back_rows, live_rows, "Shift+PageUp")
 
     sendkey(sock, "shift-pgdn")
     time.sleep(0.25)
@@ -281,7 +287,7 @@ try:
     sendkey(sock, "shift-pgup")
     time.sleep(0.25)
     back_rows = dump_vga(sock, vga_back)
-    require_earlier(back_rows, "second Shift+PageUp")
+    require_half_screen_back(back_rows, live_rows, "second Shift+PageUp")
 
     sendkey(sock, "a")
     time.sleep(0.2)

@@ -76,7 +76,7 @@ mkdir and rmdir work on empty directories.
 Overlay names are at most 11 characters.
 Packed names may be 15 characters.
 Overlay limit: 128 entries and 1 MiB.
-Packed image limit: 32 names.
+Packed image limit: 48 names.
 G-Shell ls at / also prints packed program names.
 Packed /ls of / prints only the folders and the
 three factory text files.
@@ -118,7 +118,11 @@ gbtop
 COMMAND & takes no arguments.
 It prints N started.
 The child can keep running at the prompt.
+jobs lists children as running or done.
 wait PID collects a child.
+This G-Shell has no kill, fg, or bg.
+GBTop forced kill reports 143.
+A SIGKILL from proc_signal reports 137.
 If a program faults, its children stop.
 gbtop draws the 20x18 tile map. Esc returns
 and prints Monitor closed.
@@ -154,7 +158,7 @@ cat       works; at most 608 bytes
 echo      works
 clear     works; keeps history
 status    works
-jobs      works for this shell's children
+jobs      works; lists running or done children
 wait PID  works for this shell's children
 exit      works; returns to the kernel shell
 rm        works; packed files hide until restore
@@ -200,6 +204,16 @@ spawn        spawn
              diagnostic spawn/wait probe
 sched        sched
              diagnostic scheduler probe
+jobloop      jobloop &
+             diagnostic looping job
+             prints live, then tick
+             jobloop PID sends SIGKILL
+procdemo     procdemo
+             IPC demo; mailbox not built yet
+proc_root    proc_root
+             prelinked IPC; needs PID 1
+proc_peer    proc_peer
+             prelinked IPC; needs PID 2
 nest         nest
              diagnostic nested-spawn probe
 orphan       orphan

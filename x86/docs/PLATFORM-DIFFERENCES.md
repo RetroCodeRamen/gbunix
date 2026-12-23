@@ -19,10 +19,14 @@ ThinkPad validation.
 | Reboot / shutdown | `restart` or `reboot yes`; no software power-off | `reboot` and `shutdown` with no confirmation word; ABI v0 `sys_reboot` (50) and `sys_poweroff` (51); APM, then QEMU PM1a / isa-debug-exit only when the test-only QEMU methods flag is set, then the safe-to-turn-off halt | PC hardware can reset and power off; GBC confirmation words stay GBC-only. Calls 50 and 51 are PC-only (C-023, C-024b). QEMU ports are not written on the ThinkPad |
 | Kernel-shell return | Recovery `gsh` | Kernel-shell `gsh` relaunches `/usr/bin/gsh` | Owner hardware note 2026-12-22: after G-Shell exit the fallback shell needs a named return command |
 | Fault status | Session abandon | 255 | PC ring-3 recovery |
-| Killed child | 137 | 255 | No signals yet |
+| Forced `proc_kill_gen` | 143 | 143 | Matches GBC M4a |
+| SIGKILL default | 137 | 137 | Matches C-015b |
 | Manual reader | On-device manual | `pg MANUAL.TXT` or `pg /MANUAL.TXT` | PC-only pager; `more` and `less` stay reserved |
 | Motd pager hint | Game Boy greeting is edition-specific | `/motd.txt` includes `Type pg MANUAL.TXT for the manual.` | PC ships an 80-column packed manual; the Game Boy LCD is 20 columns |
 | Pager | No catalog pager | PC-only `/usr/bin/pg` from `x86/user/pg.c` | C-007b / C-032i: catalog-free name; VGA 80×25; GBC has no pager yet |
+| Jobs probe | GBC `topworker` / G-Shell `kill` on later sources | PC-only `/usr/bin/jobloop` from `x86/user/jobloop.c` | This `gsh.c` has no `kill` built-in. The looping child and SIGKILL helper keep the 137 test inside this G-Shell. The looping child prints `jobloop: live`, then `jobloop: tick` |
+| Process generation | 15-bit GBC generation | 32-bit generation stamp | PC identity already uses a 32-bit stamp. Shared `proc_info` returns `int`, so a stamp past 2³¹ is negative; `-1` still means unavailable |
+| Session-root kill | GBC PID 1 is the session root | Any direct child of kernel PID 1 may signal any other user process | PC PID 1 is the kernel session. G-Shell is one such child; kernel-shell `run` starts another |
 | Pager keys | — | Space page, Enter line, `b` back, `q` quit | PC text keys; GBC stdin is line-oriented, so a later shared pager needs a raw key path |
 | Pager width | 20-column LCD | Hard-coded 80 columns until a console-width call exists | C-021; neither edition has that call yet |
 | Pager screen | — | `gb_console_reset` clears VGA text and scrollback on each page | Need a blank 80×25 page; `gb_clear` would enter the 20×18 tile map |
@@ -43,7 +47,18 @@ ThinkPad validation.
   after copy-up so the GBC last-ID-plus-one walk stays valid.
   `resolve` of a copied-up packed file returns the overlay ID.
 - `gb_replace_if` is atomic in RAM: a failed replace keeps the old bytes.
-- Ctrl+C is recorded as SIGINT, but signal delivery is not built yet.
+- Ctrl+C is recorded as SIGINT. Readline still discards it, so the
+  G-Shell prompt stays alive. Delivery to a non-root foreground job
+  is a later slice.
+- Packed `procdemo`, `proc_root`, and `proc_peer` compile from unchanged
+  `c_sdk/sdcc` sources. PC `send` / `recv` / `recv_wait` currently
+  return `-1`, so the IPC handshake does not complete. `proc_root` and
+  `proc_peer` also require PIDs 1 and 2; PC PID 1 is the kernel session.
+- Direct children of a PID-1 child may signal sibling jobs. The Game
+  Boy also requires terminal ownership for that sibling rule. The PC
+  does not track terminal ownership yet.
+- A failed detach or cleanup during `proc_signal` termination returns
+  `SIG_DENIED`. GBC has no matching internal-failure result.
 - PC G-Shell history uses Up/Down at the prompt (owner C-012). GBC
   uses Select+Up/Down. Tab held with Up/Down still gives the GBC
   Select chord.

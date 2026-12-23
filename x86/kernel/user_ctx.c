@@ -121,6 +121,7 @@ struct user_proc_slot {
     uint16_t wait_pid;
     uint8_t started;
     uint8_t staged;
+    uint8_t sigstate; /* M4a: pending bits 0-1, catch bits 4-5 */
 };
 
 _Static_assert(sizeof(((struct user_proc_slot *)0)->cwd) == USER_CWD_BYTES,
@@ -815,6 +816,7 @@ static int ident_stamp_create(uint32_t pid, uint32_t parent)
     slots[idx].wait_pid = 0;
     slots[idx].started = 0;
     slots[idx].staged = 0;
+    slots[idx].sigstate = 0;
     proc_save_working(idx);
     return USER_CTX_OK;
 }
@@ -1140,12 +1142,72 @@ int user_proc_held_info(uint32_t pid, uint32_t *parent_out, uint32_t *gen_out,
     return 0;
 }
 
-int user_proc_kill_gen(uint32_t caller, uint32_t pid, uint32_t generation)
+static int ident_live_state(int state)
 {
-    int idx;
-    uint32_t parent;
+    return state == USER_IDENT_READY || state == USER_IDENT_RUNNING ||
+           state == USER_IDENT_SLEEPING || state == USER_IDENT_WAITING;
+}
+
+static uint32_t slot_parent_of(uint32_t pid)
+{
+    int idx = slot_index_pid(pid);
+
+    if (idx < 0)
+        return 0;
+    return slots[idx].ident.parent;
+}
+
+int user_proc_can_kill(uint32_t caller, uint32_t pid)
+{
+    uint32_t tparent;
+    uint32_t cparent;
+    int pidx;
 
     if (caller < 2u || pid < 2u || pid == caller)
+        return 0;
+    if (slot_index_pid(pid) < 0 || slot_index_pid(caller) < 0)
+        return 0;
+    tparent = slot_parent_of(pid);
+    if (tparent == caller)
+        return 1;
+    cparent = slot_parent_of(caller);
+    /* Any direct child of kernel PID 1 is treated as session root:
+     * G-Shell, or a program started with kernel-shell `run`. */
+    if (cparent == USER_IDENT_PID_KERNEL)
+        return 1;
+    /* Sibling jobs of a PID-1 child. Terminal ownership is not tracked yet. */
+    if (cparent >= 2u && tparent == cparent) {
+        pidx = slot_index_pid(cparent);
+        if (pidx >= 0 && slots[pidx].ident.parent == USER_IDENT_PID_KERNEL)
+            return 1;
+    }
+    return 0;
+}
+
+static void wake_waiters_of(uint32_t pid)
+{
+    unsigned i;
+
+    for (i = 0; i < USER_PROC_SLOTS; i++) {
+        if (!slots[i].ident.held)
+            continue;
+        if (slots[i].ident.state != USER_IDENT_WAITING)
+            continue;
+        if (slots[i].wait_pid != (uint16_t)pid)
+            continue;
+        slots[i].ident.state = (uint8_t)USER_IDENT_READY;
+        slots[i].wait_pid = 0;
+        if (ident.held && cur_slot == (int)i)
+            ident.state = (uint8_t)USER_IDENT_READY;
+    }
+}
+
+static int proc_terminate_gen(uint32_t caller, uint32_t pid, uint32_t generation,
+                              int status)
+{
+    int idx;
+
+    if (!user_proc_can_kill(caller, pid))
         return -1;
     if (ident.held && cur_slot >= 0)
         proc_save_working(cur_slot);
@@ -1154,15 +1216,8 @@ int user_proc_kill_gen(uint32_t caller, uint32_t pid, uint32_t generation)
         return -1;
     if (slots[idx].ident.generation != generation)
         return -1;
-    parent = slots[idx].ident.parent;
-    if (parent != caller)
+    if (!ident_live_state(slots[idx].ident.state))
         return -1;
-    if (slots[idx].ident.state != USER_IDENT_READY &&
-        slots[idx].ident.state != USER_IDENT_RUNNING &&
-        slots[idx].ident.state != USER_IDENT_SLEEPING &&
-        slots[idx].ident.state != USER_IDENT_WAITING)
-        return -1;
-
     if (user_proc_current_pid() != caller)
         return -1;
     if (user_ctx_detach_current() != 0)
@@ -1173,15 +1228,102 @@ int user_proc_kill_gen(uint32_t caller, uint32_t pid, uint32_t generation)
             user_ctx_attach_pid(caller);
         return -1;
     }
-    /* Distinct from a normal exit 0. There is no public signal ABI. */
-    ctx_exit_status = USER_IDENT_STATUS_FAULT;
+    ctx_exit_status = status;
     if (user_ctx_cleanup() != 0) {
         if (pid_held(caller))
             user_ctx_attach_pid(caller);
         return -1;
     }
+    slots[idx].sigstate = 0;
+    wake_waiters_of(pid);
     if (pid_held(caller) && user_ctx_attach_pid(caller) != 0)
         return -1;
+    return 0;
+}
+
+int user_proc_kill_gen(uint32_t caller, uint32_t pid, uint32_t generation)
+{
+    return proc_terminate_gen(caller, pid, generation, USER_IDENT_STATUS_KILL);
+}
+
+int user_proc_signals(uint32_t pid)
+{
+    int idx;
+    int state;
+
+    if (ident.held && cur_slot >= 0)
+        proc_save_working(cur_slot);
+    idx = slot_index_pid(pid);
+    if (idx < 0)
+        return -1;
+    state = slots[idx].ident.state;
+    if (!ident_live_state(state))
+        return 0;
+    return slots[idx].sigstate;
+}
+
+int user_proc_signal(uint32_t caller, uint32_t pid, uint32_t generation,
+                     uint32_t sig)
+{
+    int idx;
+    int cidx;
+    uint8_t bit;
+    uint8_t caught;
+    int status;
+
+    if (caller < 2u)
+        return USER_SIG_INVALID;
+
+    if (pid == 0u) {
+        cidx = slot_index_pid(caller);
+        if (cidx < 0)
+            return USER_SIG_INVALID;
+        if (sig == USER_SIG_CATCH) {
+            if (generation & ~(uint32_t)(USER_SIGF_INT | USER_SIGF_TERM))
+                return USER_SIG_INVALID;
+            caught = (uint8_t)((slots[cidx].sigstate >> 4) & 3u);
+            slots[cidx].sigstate = (uint8_t)((slots[cidx].sigstate & 0x0fu) |
+                                            ((generation & 3u) << 4));
+            return caught;
+        }
+        if (sig == USER_SIG_PENDING) {
+            caught = (uint8_t)(slots[cidx].sigstate & 3u);
+            slots[cidx].sigstate = (uint8_t)(slots[cidx].sigstate & ~3u);
+            return caught;
+        }
+        return USER_SIG_INVALID;
+    }
+
+    if (sig != 0u && sig != USER_SIGINT && sig != USER_SIGKILL &&
+        sig != USER_SIGTERM)
+        return USER_SIG_INVALID;
+    idx = slot_index_pid(pid);
+    if (idx < 0 || slots[idx].ident.generation != generation)
+        return USER_SIG_NOPROC;
+    if (!ident_live_state(slots[idx].ident.state))
+        return USER_SIG_EXITED;
+    if (!user_proc_can_kill(caller, pid))
+        return USER_SIG_DENIED;
+    if (sig == 0u)
+        return 0;
+
+    if (sig == USER_SIGKILL) {
+        if (proc_terminate_gen(caller, pid, generation, 128 + USER_SIGKILL) != 0)
+            return USER_SIG_DENIED;
+        return 0;
+    }
+
+    bit = (sig == USER_SIGINT) ? (uint8_t)USER_SIGF_INT : (uint8_t)USER_SIGF_TERM;
+    caught = (uint8_t)((slots[idx].sigstate >> 4) & 3u);
+    if (caught & bit) {
+        if ((slots[idx].sigstate & bit) == 0) {
+            slots[idx].sigstate = (uint8_t)(slots[idx].sigstate | bit);
+            return 0;
+        }
+    }
+    status = 128 + (int)sig;
+    if (proc_terminate_gen(caller, pid, generation, status) != 0)
+        return USER_SIG_DENIED;
     return 0;
 }
 

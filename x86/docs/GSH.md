@@ -101,11 +101,12 @@ boots the floppy image and uses `x86/tests/inject-keys.py` to drive:
   focused power test drives those commands, Up/Down history, `clear`
   keeping history, Ctrl+C leaving the session, and Ctrl+D closing
   G-Shell. The focused scrollback test fills the screen, walks
-  Shift+PageUp until the boot greeting is visible, Shift+PageUp
-  shows earlier VGA lines, Shift+PageDown and a key return to the
-  bottom, Backspace erases a typed character, Up and Tab+Up recall
-  a command by counting G-Shell reprints, Esc+Up looks back one
-  line to the earlier `cat` name, and gbtop still draws
+  Shift+PageUp until the boot greeting is visible, a 12-row
+  Shift+PageUp shows the earlier `/ls /usr/bin` command and names,
+  Shift+PageDown and a key return to the bottom, Backspace erases
+  a typed character, Up and Tab+Up recall a command by counting
+  G-Shell reprints, Esc+Up looks back one line to the earlier
+  `filecopy` name, and gbtop still draws
 
 The boot syscall demo already writes `motd.txt` to the console, and
 G-Shell readline echoes each typed command. The focused test therefore
@@ -127,11 +128,17 @@ may record P3f PASS.
 - `/home` starts empty; overlay writes are lost on reboot
 - One mapped user window; the PIT switches among runnable children.
   `cmd &` prints `N started`, and the child can run while G-Shell
-  waits for the next key. There are no signals, job control, or pipes
-  in this slice.
-- `jobs` / `wait` / `proc_kill_gen` exist for G-Shell shutdown, not as a
-  full GBC job supervisor. A killed child reports status 255, the same
-  internal value used for a recovered fault
+  waits for the next key. `jobs` lists those children as `running` or
+  `done`. Unchanged `gsh.c` has no `kill`, `fg`, or `bg`. Pipes are
+  still later.
+- `jobs` / `wait` / `proc_kill_gen` follow the Game Boy job surface in
+  this `gsh.c`. `proc_kill_gen` reports 143. SIGKILL reports 137.
+  Packed PC-only `jobloop` is the focused looping child and SIGKILL
+  helper, because this G-Shell has no `kill` built-in. The looping
+  child prints `jobloop: live`, then `jobloop: tick` while it runs.
+  The focused check is `make -C x86 jobs-test`. After collect it
+  fills the 4-slot table so one leaked identity cannot launch, and
+  requires the final `jobs` block to match the baseline
 - Unchanged G-Shell enumerates held PIDs with `proc_next` and then
   queries `PROC_PARENT`, so `proc_info` currently answers for any held
   PID rather than only the caller's children

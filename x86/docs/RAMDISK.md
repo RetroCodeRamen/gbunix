@@ -139,6 +139,8 @@ may record P3a PASS.
 - PC-only `pg` is packed from `x86/user/pg.c`
 - PC-only `sched` is packed from `x86/user/sched.c`. The packed-file
   cap is 48 names so that probe can ship
+- This jobs slice also packs unchanged `procdemo`, `proc_root`, and
+  `proc_peer`, plus PC-only `jobloop` from `x86/user/jobloop.c`
 - Conventional load occupies `0x00040000` and assumes the kernel image,
   BSS, and stack stay below that address. The 400-line VGA scrollback
   ring lives at `0x00080000`, after the maximum ramdisk extent

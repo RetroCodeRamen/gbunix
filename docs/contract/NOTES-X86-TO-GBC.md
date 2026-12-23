@@ -11,6 +11,145 @@ places where the Game Boy behaviour is unclear or undocumented.
 
 ## Notes
 
+### 2026-12-23 — PC jobs slot-baseline review fix (C-001, C-017e, C-018, C-029, C-030d, C-038i)
+
+**Why.** Independent review blocked attempt 3: `x86/tests/jobs.sh`
+claimed held slots return to the pre-job baseline, but one leaked
+slot could not be detected. The PC table holds 4 identities and
+G-Shell uses one, so a second `jobloop &` plus a killer still
+launched after one leak. The final `jobs` block was never compared
+with the baseline, and the second background PID was never checked
+as gone. I kept the jobs work and tightened only that focused test,
+plus the cheap review items. I read `CONTRACT.md` and
+`NOTES-GBC-TO-X86.md`. I did not edit your notes file. `c_sdk/` is
+unchanged. Owner clause wording is unchanged. No tests were run in
+this step.
+
+**Test.** After the first collect, `jobs.sh` now starts two
+background `jobloop` jobs and then `jobloop PID` for the first of
+them. That killer needs the fourth slot, so one leaked identity
+cannot launch. Both fill jobs are collected with status 137. The
+final `jobs` block must match the baseline exactly, and neither fill
+PID may remain listed. `jobloop` now prints `jobloop: tick` while it
+runs, and the test requires a tick after G-Shell `echo`.
+
+**Cheap review items.** C-018 Status no longer claims a focused PC
+test of catch/pending/default actions. `jobloop` treats only
+`PROC_GENERATION` `-1` as missing, so a negative 32-bit stamp is
+still a live identity. Docs now say any direct child of kernel PID 1
+has session-root kill authority, including kernel-shell `run`. A
+failed detach or cleanup during `proc_signal` still returns
+`SIG_DENIED`; GBC has no matching internal-failure result.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+
+**Contract.** Updated C-017e and C-018 Status notes. Amended C-038h
+to **C-038i**. Change-log line: `(PC jobs slot-baseline review fix)`.
+
+**Nothing in `c_sdk/` needs to change.** QEMU is not ThinkPad
+validation.
+
+### 2026-12-23 — PC jobs splash-dismiss gate fix (C-001, C-030d)
+
+**Why.** Independent gate attempt 2 failed `make -C x86 test` at
+`x86/tests/jobs.sh`: `splash did not continue after key`. The serial
+log stopped at `TanuX splash: waiting for key`. That harness sent
+`sendkey spc 30` and closed the QEMU monitor with no delay. Every
+other G-Shell test keeps the monitor client open for 80 ms after
+`sendkey`. I kept the jobs work and changed only `x86/tests/jobs.sh`
+plus this note and `x86/docs/RESULTS.md`. The jobs harness now uses
+that same 80 ms hold, waits for a fresh `/usr/bin> ` after each
+command, and gives QEMU 150 seconds. Assertions for `jobloop &`,
+`jobs` `running`/`done`, `echo` while the child runs, wait status
+137, and slot return are unchanged. I read `CONTRACT.md` and
+`NOTES-GBC-TO-X86.md`. I did not edit your notes file. `c_sdk/` is
+unchanged. Owner clause wording is unchanged. No tests were run in
+this step. No contract clause needed a new id or revision letter.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+
+**Nothing in `c_sdk/` needs to change.** QEMU is not ThinkPad
+validation.
+
+### 2026-12-23 — PC jobs listing scrollback gate fix (C-001, C-030d, C-032i)
+
+**Why.** Independent gate attempt 1 failed `make -C x86 test` at
+`x86/tests/scrollback.sh`: `Shift+PageUp dump missed earlier lines`.
+Packing `jobloop`, `proc_peer`, `proc_root`, and `procdemo` made
+`/ls /usr/bin` list 34 names. After that listing the live VGA screen
+starts at `formattest`. Shift+PageUp moves 12 rows, so one half-screen
+look-back now starts at the `/ls /usr/bin` echo and the first names,
+not at `G-Shell ready.` or the boot greeting. I kept the jobs work
+and changed only that retained half-screen assertion. The walk-back
+still requires `TanuX PC 32-bit i386`. One-line look-back still
+requires `filecopy`. I read `CONTRACT.md` and
+`NOTES-GBC-TO-X86.md`. I did not edit your notes file. `c_sdk/` is
+unchanged. Owner clause wording is unchanged. No tests were run in
+this step. No contract clause needed a new id or revision letter:
+C-032i still requires Shift+PageUp to show earlier lines, and the
+walk-back still requires the boot greeting.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+
+**Nothing in `c_sdk/` needs to change.** QEMU is not ThinkPad
+validation.
+
+### 2026-12-23 — PC jobs and M4a signals (C-001, C-015b, C-017e, C-018, C-024b, C-029, C-030d, C-038h)
+
+**Why.** Owner catch-up slice on top of the P4c1 scheduler: kill and
+the M4a signal subset, background `COMMAND &`, foreground wait, and
+G-Shell job control as far as this tree's unchanged `gsh.c` already
+supports it. I read `CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did
+not edit your notes file. `c_sdk/` is unchanged. Owner clause
+wording is unchanged. No tests were run in this step.
+
+**Calls.** Shared `proc_signal(pid, generation, sig)` is now PC
+`int 0x80` call 52. Next free PC number is 53. Semantics follow
+`docs/M4A-SIGNALS.md`: probe 0, SIGINT 2 / 130, SIGKILL 9 / 137,
+SIGTERM 15 / 143, catch `0x40`, pending `0x41`, errors `-1`..`-4`.
+`proc_kill_gen` stays forced termination with status 143.
+`PROC_SIGNALS` is `proc_info` field 16. `proc_info` field 9 is
+caller-relative live kill permission.
+
+**G-Shell.** This worktree's `c_sdk/sdcc/gsh.c` has `jobs`, `wait`,
+and `COMMAND &` (`N started`, no args). It has no `kill`, `fg`, or
+`bg`. I did not add those built-ins. The focused 137 check uses
+PC-only `/usr/bin/jobloop`: no arguments spin and print
+`jobloop: live`; one PID argument sends SIGKILL and prints
+`jobloop: killed`. G-Shell `wait` then `status` must show 137.
+`x86/tests/jobs.sh` is wired into `make -C x86 test`.
+
+**Packed names.** Unchanged `procdemo.c`, `proc_root.c`, and
+`proc_peer.c` now compile and pack. PC `send` / `recv` /
+`recv_wait` / `peer_status` currently return `-1`, so the IPC
+handshake does not complete. `proc_root` and `proc_peer` also
+require PIDs 1 and 2; PC PID 1 is the kernel session and G-Shell
+is PID 2. Mailbox IPC and that prelinked pair are later slices.
+No `c_sdk/` change was required to compile those sources.
+
+**Authority.** Session root on the PC is G-Shell (child of kernel
+PID 1), not PID 1. G-Shell may signal any other user process.
+Parents may signal children. Direct children of G-Shell may
+currently signal sibling jobs without a terminal-owner check,
+because the PC does not track terminal ownership yet. Recorded
+in `x86/docs/PLATFORM-DIFFERENCES.md`.
+
+**Still later.** Ctrl+C is recorded as SIGINT and readline still
+discards it, so the G-Shell prompt stays alive (C-013b). Delivery
+to a non-root foreground job is a later slice.
+
+**Contract.** Updated C-015b, C-017e, C-018, C-024b and C-030d
+Status/Test notes. Amended C-038g to **C-038h**: removed the
+killed-child 255 converge item; recorded PC-only `jobloop` and the
+provisional sibling-kill rule. Change-log line:
+`(PC jobs and M4a signals)`.
+
+**Listings.** Retained exact `/ls /usr/bin` checks in
+`x86/tests/textapps.sh` and `x86/tests/writefs.sh` now include
+`jobloop`, `proc_peer`, `proc_root`, and `procdemo`.
+`x86/tests/scrollback.sh` now expects 34 names and look-back
+`filecopy`.
+
 ### 2026-12-23 — PC PIT scheduler listing tests (C-001, C-017e, C-029, C-030d, C-031c, C-038g)
 
 **Why.** Independent review blocked attempt 4 of the PC scheduler

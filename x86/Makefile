@@ -90,8 +90,11 @@ CSDK_EDIT    := $(CSDK)/sdcc/edit.c
 CSDK_COPY    := $(CSDK)/sdcc/copy.c
 CSDK_FILECOPY := $(CSDK)/sdcc/filecopy.c
 CSDK_SH      := $(CSDK)/sdcc/sh.c
+CSDK_PROCDEMO := $(CSDK)/sdcc/procdemo.c
+CSDK_PROCROOT := $(CSDK)/sdcc/proc_root.c
+CSDK_PROCPEER := $(CSDK)/sdcc/proc_peer.c
 
-.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test clean
+.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test clean
 
 all: image
 
@@ -306,6 +309,18 @@ $(BUILD)/apps/sh.c: $(CSDK_SH) | $(BUILD)
 	mkdir -p $(BUILD)/apps
 	cp $(CSDK_SH) $@
 
+$(BUILD)/apps/procdemo.c: $(CSDK_PROCDEMO) | $(BUILD)
+	mkdir -p $(BUILD)/apps
+	cp $(CSDK_PROCDEMO) $@
+
+$(BUILD)/apps/proc_root.c: $(CSDK_PROCROOT) | $(BUILD)
+	mkdir -p $(BUILD)/apps
+	cp $(CSDK_PROCROOT) $@
+
+$(BUILD)/apps/proc_peer.c: $(CSDK_PROCPEER) | $(BUILD)
+	mkdir -p $(BUILD)/apps
+	cp $(CSDK_PROCPEER) $@
+
 $(BUILD)/chello.o: $(BUILD)/apps/chello.c $(SDK_INC)/stdio.h
 	$(CC) $(CSDK_APP_CFLAGS) -c $< -o $@
 
@@ -359,6 +374,18 @@ $(BUILD)/filecopy.o: $(BUILD)/apps/filecopy.c $(SDK_INC)/gbui.h $(SDK_INC)/shell
 
 $(BUILD)/sh.o: $(BUILD)/apps/sh.c $(SDK_INC)/gbunix.h $(SDK_INC)/process.h $(SDK_INC)/streams.h $(SDK_INC)/shell_args.h $(SDK_INC)/shell_path.h $(SDK_INC)/unistd.h $(SDK_INC)/stdio.h $(SDK_INC)/string.h
 	$(CC) $(CSDK_APP_CFLAGS) -c $< -o $@
+
+$(BUILD)/procdemo.o: $(BUILD)/apps/procdemo.c $(SDK_INC)/stdio.h $(SDK_INC)/process.h $(SDK_INC)/shell_args.h
+	$(CC) $(CSDK_APP_CFLAGS) -c $< -o $@
+
+$(BUILD)/proc_root.o: $(BUILD)/apps/proc_root.c $(SDK_INC)/stdio.h $(SDK_INC)/process.h
+	$(CC) $(CSDK_APP_CFLAGS) -c $< -o $@
+
+$(BUILD)/proc_peer.o: $(BUILD)/apps/proc_peer.c $(SDK_INC)/stdio.h $(SDK_INC)/process.h
+	$(CC) $(CSDK_APP_CFLAGS) -c $< -o $@
+
+$(BUILD)/jobloop.o: $(ROOT)/user/jobloop.c $(SDK_INC)/process.h $(SDK_INC)/stdio.h | $(BUILD)
+	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
 $(BUILD)/ovfill.o: $(ROOT)/user/ovfill.c $(SDK_INC)/unistd.h $(SDK_INC)/stdio.h $(SDK_INC)/string.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
@@ -419,6 +446,18 @@ $(BUILD)/filecopy.elf: $(SDK_LIB_OBJS) $(BUILD)/filecopy.o $(ROOT)/user/user.ld
 
 $(BUILD)/sh.elf: $(SDK_LIB_OBJS) $(BUILD)/sh.o $(ROOT)/user/user.ld
 	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/sh.o
+
+$(BUILD)/procdemo.elf: $(SDK_LIB_OBJS) $(BUILD)/procdemo.o $(ROOT)/user/user.ld
+	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/procdemo.o
+
+$(BUILD)/proc_root.elf: $(SDK_LIB_OBJS) $(BUILD)/proc_root.o $(ROOT)/user/user.ld
+	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/proc_root.o
+
+$(BUILD)/proc_peer.elf: $(SDK_LIB_OBJS) $(BUILD)/proc_peer.o $(ROOT)/user/user.ld
+	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/proc_peer.o
+
+$(BUILD)/jobloop.elf: $(SDK_LIB_OBJS) $(BUILD)/jobloop.o $(ROOT)/user/user.ld
+	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/jobloop.o
 
 $(BUILD)/ovfill.elf: $(SDK_LIB_OBJS) $(BUILD)/ovfill.o $(ROOT)/user/user.ld
 	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/ovfill.o
@@ -487,6 +526,18 @@ $(BUILD)/filecopy.bin: $(BUILD)/filecopy.elf
 	$(OBJCOPY) -O binary $< $@
 
 $(BUILD)/sh.bin: $(BUILD)/sh.elf
+	$(OBJCOPY) -O binary $< $@
+
+$(BUILD)/procdemo.bin: $(BUILD)/procdemo.elf
+	$(OBJCOPY) -O binary $< $@
+
+$(BUILD)/proc_root.bin: $(BUILD)/proc_root.elf
+	$(OBJCOPY) -O binary $< $@
+
+$(BUILD)/proc_peer.bin: $(BUILD)/proc_peer.elf
+	$(OBJCOPY) -O binary $< $@
+
+$(BUILD)/jobloop.bin: $(BUILD)/jobloop.elf
 	$(OBJCOPY) -O binary $< $@
 
 $(BUILD)/ovfill.bin: $(BUILD)/ovfill.elf
@@ -613,6 +664,22 @@ $(BUILD)/rootfs/sh: $(ROOT)/tools/packgbx.py $(BUILD)/sh.elf $(BUILD)/sh.bin | $
 	mkdir -p $(BUILD)/rootfs
 	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/sh.elf --bin $(BUILD)/sh.bin --out $@
 
+$(BUILD)/rootfs/procdemo: $(ROOT)/tools/packgbx.py $(BUILD)/procdemo.elf $(BUILD)/procdemo.bin | $(BUILD)
+	mkdir -p $(BUILD)/rootfs
+	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/procdemo.elf --bin $(BUILD)/procdemo.bin --out $@
+
+$(BUILD)/rootfs/proc_root: $(ROOT)/tools/packgbx.py $(BUILD)/proc_root.elf $(BUILD)/proc_root.bin | $(BUILD)
+	mkdir -p $(BUILD)/rootfs
+	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/proc_root.elf --bin $(BUILD)/proc_root.bin --out $@
+
+$(BUILD)/rootfs/proc_peer: $(ROOT)/tools/packgbx.py $(BUILD)/proc_peer.elf $(BUILD)/proc_peer.bin | $(BUILD)
+	mkdir -p $(BUILD)/rootfs
+	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/proc_peer.elf --bin $(BUILD)/proc_peer.bin --out $@
+
+$(BUILD)/rootfs/jobloop: $(ROOT)/tools/packgbx.py $(BUILD)/jobloop.elf $(BUILD)/jobloop.bin | $(BUILD)
+	mkdir -p $(BUILD)/rootfs
+	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/jobloop.elf --bin $(BUILD)/jobloop.bin --out $@
+
 $(BUILD)/rootfs/ovfill: $(ROOT)/tools/packgbx.py $(BUILD)/ovfill.elf $(BUILD)/ovfill.bin | $(BUILD)
 	mkdir -p $(BUILD)/rootfs
 	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/ovfill.elf --bin $(BUILD)/ovfill.bin --out $@
@@ -654,7 +721,9 @@ $(BUILD)/ramdisk.img: $(ROOT)/tools/mkramdisk.py $(ROOT)/tools/packgbx.py \
 		$(BUILD)/rootfs/copy $(BUILD)/rootfs/filecopy \
 		$(BUILD)/rootfs/sh $(BUILD)/rootfs/ovfill \
 		$(BUILD)/rootfs/reboot $(BUILD)/rootfs/shutdown \
-		$(BUILD)/rootfs/pg $(BUILD)/rootfs/sched | $(BUILD)
+		$(BUILD)/rootfs/pg $(BUILD)/rootfs/sched \
+		$(BUILD)/rootfs/procdemo $(BUILD)/rootfs/proc_root \
+		$(BUILD)/rootfs/proc_peer $(BUILD)/rootfs/jobloop | $(BUILD)
 	mkdir -p $(BUILD)/rootfs
 	cp $(ROOT)/rootfs/README.TXT $(ROOT)/rootfs/motd.txt \
 		$(ROOT)/rootfs/MANUAL.TXT $(BUILD)/rootfs/
@@ -750,7 +819,10 @@ manual-test: image
 sched-test: image
 	sh $(ROOT)/tests/sched.sh
 
-test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test
+jobs-test: image
+	sh $(ROOT)/tests/jobs.sh
+
+test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test
 
 clean:
 	rm -rf $(BUILD)

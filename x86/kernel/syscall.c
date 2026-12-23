@@ -664,12 +664,14 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
         } else if (ecx == 8u) {
             rc = (int32_t)gen;
         } else if (ecx == 9u) {
-            rc = (parent == user_ident_pid() &&
+            rc = (user_proc_can_kill(user_ident_pid(), ebx) &&
                   (state == USER_IDENT_READY || state == USER_IDENT_RUNNING ||
                    state == USER_IDENT_SLEEPING ||
                    state == USER_IDENT_WAITING))
                      ? 1
                      : 0;
+        } else if (ecx == 16u) {
+            rc = user_proc_signals(ebx);
         } else {
             rc = 0;
         }
@@ -1207,6 +1209,10 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
         }
         power_off();
         rc = 0;
+        break;
+
+    case SYS_PROC_SIGNAL:
+        rc = user_proc_signal(user_ident_pid(), ebx, ecx, edx);
         break;
 
     default:

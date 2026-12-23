@@ -16,6 +16,11 @@ int proc_kill(int pid);
 int proc_next(int after);
 int proc_info(int pid, int field);
 int proc_kill_gen(int pid, int generation);
+int proc_signal(int pid, int generation, int sig);
+int send(int pid, int value);
+int recv(void);
+int recv_wait(void);
+int peer_status(void);
 int proc_swap(int pid, int generation, int op);
 int poll_key(void);
 int sleep_ticks(int ticks);
@@ -58,5 +63,20 @@ int proc_snap(int pid, void *buf, unsigned int len);
 
 #define PROC_SWAP_POLICY 3
 #define proc_swap_policy(on) proc_swap(0, (on), PROC_SWAP_POLICY)
+
+#define SIGINT 2
+#define SIGKILL 9
+#define SIGTERM 15
+#define SIGF_INT 1
+#define SIGF_TERM 2
+#define SIG_CATCH 0x40
+#define SIG_PENDING 0x41
+#define sig_catch(mask) proc_signal(0, (mask), SIG_CATCH)
+#define sig_pending() proc_signal(0, 0, SIG_PENDING)
+#define SIG_INVALID (-1)
+#define SIG_NOPROC (-2)
+#define SIG_DENIED (-3)
+#define SIG_EXITED (-4)
+#define PROC_SIGNALS 16
 
 #endif

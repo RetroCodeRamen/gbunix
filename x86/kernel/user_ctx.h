@@ -34,6 +34,19 @@
 
 #define USER_IDENT_STATUS_OK    0
 #define USER_IDENT_STATUS_FAULT 255 /* internal fault status, not a public signal */
+#define USER_IDENT_STATUS_KILL  143 /* proc_kill / proc_kill_gen, matching GBC */
+
+#define USER_SIG_INVALID (-1)
+#define USER_SIG_NOPROC  (-2)
+#define USER_SIG_DENIED  (-3)
+#define USER_SIG_EXITED  (-4)
+#define USER_SIGINT      2
+#define USER_SIGKILL     9
+#define USER_SIGTERM     15
+#define USER_SIGF_INT    1
+#define USER_SIGF_TERM   2
+#define USER_SIG_CATCH   0x40
+#define USER_SIG_PENDING 0x41
 
 #define USER_FD_SLOTS         8u
 #define USER_FD_CLOSED        0
@@ -167,6 +180,10 @@ int user_proc_next_held(uint32_t after);
 int user_proc_held_info(uint32_t pid, uint32_t *parent_out, uint32_t *gen_out,
                         int *state_out, int *status_out);
 int user_proc_kill_gen(uint32_t caller, uint32_t pid, uint32_t generation);
+int user_proc_can_kill(uint32_t caller, uint32_t pid);
+int user_proc_signal(uint32_t caller, uint32_t pid, uint32_t generation,
+                     uint32_t sig);
+int user_proc_signals(uint32_t pid);
 int user_proc_set_name(const char *name);
 int user_proc_namechar(uint32_t pid, uint32_t index);
 int user_proc_snapshot(uint32_t pid, uint32_t *parent_out, uint32_t *gen_out,

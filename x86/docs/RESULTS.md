@@ -1,5 +1,36 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b checkpoint results
 
+## PC jobs and M4a signals status
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. Shared `proc_signal` is PC `int 0x80` call 52. Packed
+`procdemo`, `proc_root`, `proc_peer`, and PC-only `jobloop`. Focused
+check: `make -C x86 jobs-test`. Independent gate attempt 1 failed
+`scrollback-test` because packing those names made `/ls /usr/bin`
+34 lines: a 12-row Shift+PageUp then showed the `ls` command and
+earlier names, not the boot greeting. That half-screen check now
+requires the earlier `/ls /usr/bin` command and names. The walk-back
+still requires `TanuX PC 32-bit i386`. One-line look-back still
+requires `filecopy`. Independent gate attempt 2 passed scrollback
+and then failed `jobs-test`: `x86/tests/jobs.sh` sent the splash
+dismiss key and closed the QEMU monitor immediately, unlike every
+other harness, so the splash stayed at `waiting for key`. The jobs
+harness now keeps that monitor client open for 80 ms after
+`sendkey`, waits for a fresh G-Shell prompt after each command, and
+allows 150 seconds for the QEMU run. Independent review attempt 3
+blocked because `jobs.sh` could not detect one leaked slot: one extra
+spawn still succeeded on a 4-identity table, the final `jobs` block
+was never compared with the baseline, and the second background PID
+was never checked as gone. After the first collect the test now starts
+two background `jobloop` jobs and a foreground killer, which fills
+the table, then requires the final `jobs` block to match the
+baseline and both fill PIDs to be gone. `jobloop` prints
+`jobloop: tick` so the background-progress check sees continued
+scheduling. The QEMU budget is 180 seconds. Do not record PASS,
+sizes, or SHA-256 until the coordinator runs an independent
+`make -C x86 clean` and `make -C x86 test`. This step did not run
+tests. QEMU is not ThinkPad validation.
+
 ## PC PIT scheduler status
 
 Status: **PENDING coordinator qualification** — source implemented in

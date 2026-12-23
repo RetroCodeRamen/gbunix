@@ -190,8 +190,8 @@ try:
         raise SystemExit("/ls /usr/bin was not reprinted")
     expect_bin = (
         "args\nbadarch\nbadhdr\ncat\nchello\ncopy\necho\nedit\n"
-        "fault\nfilecopy\nformattest\ngbtop\ngsh\nhello\nls\nnest\n"
-        "orphan\novfill\npg\npwd\nreboot\nsched\nsdhello\nsh\nshutdown\nsm83gbx\nsort\nspawn\n"
+        "fault\nfilecopy\nformattest\ngbtop\ngsh\nhello\njobloop\nls\nnest\n"
+        "orphan\novfill\npg\nproc_peer\nproc_root\nprocdemo\npwd\nreboot\nsched\nsdhello\nsh\nshutdown\nsm83gbx\nsort\nspawn\n"
         "termdemo\ntoobig\n"
     )
     exact_output(rest, expect_bin, "packed ls /usr/bin")

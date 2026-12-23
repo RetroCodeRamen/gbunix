@@ -6,7 +6,7 @@
 /*
  * PIT-driven preemptive round-robin for loaded i386 programs.
  * Kernel code is not preempted. Yield, sleep, wait, and blocking
- * input waits follow GBC C-boundary results. No signals or pipes.
+ * input waits follow GBC C-boundary results. Pipes are later.
  */
 
 #define SCHED_QUANTUM_TICKS 2u

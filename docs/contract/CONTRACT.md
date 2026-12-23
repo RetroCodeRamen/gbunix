@@ -545,7 +545,7 @@ Source: `c_sdk/sdcc/gsh.c`, `c_sdk/sdcc/desk.c:163–171`,
 `Process table full` (C-004b). Test: the C-030d unknown-command row, plus
 the C-004b table-full test.
 
-#### C-017d Process model
+#### C-017e Process model
 - Each process has a PID, a generation, a parent and a state. PID 1 is the
   session root. PIDs are logical identities, not slot indexes.
 - An exited child stays a zombie, holding its identity and exit status,
@@ -585,12 +585,13 @@ the C-004b table-full test.
 
 Source: `docs/ABI.md` (process model), `docs/M1B-PROCESS-TABLE.md`,
 `docs/M4A-SIGNALS.md`, `c_sdk/sdcc/gsh.c`, `kernel/stdin.py`,
-`ref/x86-current/docs/PROCESS.md`,
-`ref/x86-current/docs/P0-PORTABILITY.md`. Status: GBC current. PC current
-for identity, generation, zombie and collect rules. PC gap: `spawn` leaves
-the child ready and unmapped; `wait` runs it to completion on the shared
-user window (`PROCESS.md`). Background `cmd &` therefore does not run
-until something waits. Converge with C-031b. Test: `topworker &` prints
+`x86/docs/PROCESS.md`, `x86/docs/ABI-X86.md`. Status: GBC current.
+PC current for identity, generation, zombie, collect, immediately
+runnable `spawn`, and `wait` that collects an already scheduled child.
+A PC parent that exits or faults cancels its live descendants at once,
+matching `docs/ABI.md` and `docs/SCHEDULER.md`. PC still holds 4
+identities. Background `cmd &` can run while G-Shell waits for a key.
+Signals are still absent, so `kill` is not the C-017 137 test yet. Test: `topworker &` prints
 `N started` and returns to the prompt; without any `wait`, `jobs` lists N
 as `running` (`gsh.c:59`) and `kill N` then `wait N` gives 137; a reused
 PID with a new generation is not collected by a stale `waitpid`.
@@ -622,9 +623,9 @@ are no signals yet. Test: `kill 1` fails with a string from the
 session continues; `kill -INT PID` on a target that does not catch
 SIGINT, then `wait PID`, gives 130.
 
-#### C-031b Concurrent execution
+#### C-031c Concurrent execution
 Shared apps may spawn a child and continue, or wait for input, while that
-child runs (C-017d). `gbtop_worker` is an infinite `send` / `sleep_ticks`
+child runs (C-017e). `gbtop_worker` is an infinite `send` / `sleep_ticks`
 loop (`c_sdk/sdcc/gbtop_worker.c`) and is packed on the GBC as
 `topworker`. GBTop never starts it (`docs/PROGRAM-CATALOG.md`). The PC
 packs it under the same name, `topworker` (C-007b).
@@ -637,9 +638,11 @@ time today and defers `gbtop_worker` to P4c (`x86/docs/SDK-X86.md`).
 Private address spaces are a PC mechanism, not a shared-app requirement.
 
 Source: `docs/ABI.md`, `docs/M2D-PREEMPTION.md`, `docs/USER-MANUAL.md` §6,
-`ref/x86-current/docs/PROCESS.md`, `ref/x86-current/docs/SDK-X86.md`.
-Status: GBC current. PC target (preemptive scheduler, upcoming work).
-Test: the C-017d `topworker &` test.
+`x86/docs/PROCESS.md`, `x86/docs/SDK-X86.md`.
+Status: GBC current. PC current for PIT round-robin, `yield`, `sleep`,
+and blocking input that yields. PC still maps one image at a time.
+`topworker` is not packed yet. Test: the C-017e `topworker &` test,
+and `make -C x86 sched-test`.
 
 ### Files and storage
 
@@ -675,11 +678,12 @@ save-at-shutdown mode and live write-through mode) and later FAT32 with an
 install folder at `C:\TanuX` (*Owner*). Applications see the same file
 semantics on both editions.
 
-*Verified:* Today the PC has only a read-only boot ramdisk (TRD1, at most
-32 names and 256 KiB) with a synthesized directory view. Every write returns
-`-EROFS` (`ref/x86-current/docs/RAMDISK.md`, `NS.md`). The writable RAM
-layer does not exist yet. GBUFS semantics carry over to the PC: the factory
-layer, a writable overlay, `restore` and recovery. The GBUFS on-disk layout
+*Verified:* Today the PC has a read-only boot ramdisk (TRD1, at most
+48 names and 256 KiB) with a synthesized directory view and a RAM
+overlay for writes (`x86/docs/RAMDISK.md`, `NS.md`, `OVERLAY.md`).
+Floppy write-back does not exist yet. GBUFS semantics carry over to
+the PC: the factory layer, a writable overlay, `restore` and recovery.
+The GBUFS on-disk layout
 does not (`docs/PLATFORM-PARITY.md` rule 4). The stages are C-035 (RAM
 layer), C-036b (floppy) and C-037 (FAT32). Until floppy write-back lands,
 a PC reboot loses RAM files; that is the owner roadmap, and C-028 still
@@ -856,7 +860,7 @@ are PC-only `sys_reboot` and `sys_poweroff` (C-023, C-026b). Test: each
 shared call has a row in both ABI documents and a test on each edition
 that has it.
 
-#### C-025b Memory and size budgets
+#### C-025c Memory and size budgets
 - **The GBC budget binds shared source.** A GBX5 app's code, initialized
   data and BSS must fit the 4,096-byte arena at D000. Measure this from the
   linked area table, not from the GBX length.
@@ -865,12 +869,12 @@ that has it.
 - The GBC stack is a shared 256-byte reservation. Shared apps keep large
   buffers static, not on the stack.
 - PC limits: payload plus BSS at most 64 KiB, a 16 KiB user stack, 8
-  descriptors, 4 process slots, a ramdisk of at most 32 names and 256 KiB,
+  descriptors, 4 process slots, a ramdisk of at most 48 names and 256 KiB,
   an 80 KiB kernel window and a 1.44 MB floppy.
 - A PC request for an app source change (C-002) states the change. The GBC
   builder measures its byte cost before accepting it. The PC's larger
   limits are never a reason to grow shared code.
-- Process capacity is reported at runtime (C-017d). The PC's 4 slots are a
+- Process capacity is reported at runtime (C-017e). The PC's 4 slots are a
   PC limit, not a shared constant.
 
 Source: `docs/GBUI.md`, `docs/DESKTOP-ROUNDTRIP.md`, `docs/MEMORY.md`,
@@ -1194,7 +1198,7 @@ the gaps are listed above.
 
 ### Divergence register
 
-#### C-038e Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
+#### C-038g Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
 Each PC entry must converge or be recorded with its reason (C-001). Remove
 an entry when it converges or is recorded.
 
@@ -1204,9 +1208,8 @@ Converge (PC action):
 - Name collisions on `args`, `hello` and `formattest` (C-007b). Pack
   `sdargs`, `sdfmt` and a PC-only loader-example name.
 - Each G-Shell command still shows twice on the PC (C-011).
-- Spawn does not run the child; `wait` does (C-017d, C-031b).
 - Table-full spawn returns `-1` (C-004b, C-016c).
-- Children start with console descriptors 0–2 (C-017d).
+- Children start with console descriptors 0–2 (C-017e).
 - No writable store, `seek`, or `gb_replace_if` (C-019b, C-035).
 - The kernel prints `fs: read-only filesystem` (C-014c). Remove when C-035
   lands, or record until then.
@@ -1240,11 +1243,11 @@ Record (PC-only by design):
   VGA width is hard-coded at 80 until a console-width call exists.
 
 Not a divergence: `proc_info` answering for any held PID is GBC behaviour
-(C-017d).
+(C-017e).
 
 GBC-side items (the GBC builder fixes them):
 - Main-line `docs/USER-MANUAL.md` §12 still says four-slot and no
-  preemption (C-017d).
+  preemption (C-017e).
 - `docs/PLATFORM-PARITY.md` is older than PC P3i (C-001, OQ-7).
 - `memory.h` is a shared header (C-023).
 - Parity test gaps listed under C-030d.
@@ -1564,3 +1567,21 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   file. Amended C-032h to **C-032i** and C-038d to **C-038e**.
   Owner clause wording unchanged. Change-log line:
   `(PC pager multi-file review fix)`.
+- 2026-12-23 (PC PIT scheduler): loaded programs are preempted by
+  the 100 Hz PIT with quantum 2 ticks. `spawn` is immediately
+  runnable; `wait` collects a scheduled child; `yield` and `sleep`
+  follow Game Boy C results. Packed ramdisk cap is 48 names so the
+  PC-only `sched` probe can ship. Amended C-017d to **C-017e**,
+  C-031b to **C-031c**, C-025b to **C-025c**, and C-038e to
+  **C-038f**. Owner clause wording unchanged. Change-log line:
+  `(PC PIT scheduler)`.
+- 2026-12-23 (PC PIT scheduler fault descendant cancel): a parent
+  exit or ring-3 fault now cancels live descendants at once.
+  C-017e Status records that PC behaviour. Owner clause wording
+  unchanged. Change-log line:
+  `(PC PIT scheduler fault descendant cancel)`.
+- 2026-12-23 (PC PIT scheduler listing tests): retained
+  `/ls /usr/bin` checks now include packed `sched`. Amended C-038f
+  to **C-038g** so remaining citations name C-017e. Owner clause
+  wording unchanged. Change-log line:
+  `(PC PIT scheduler listing tests)`.

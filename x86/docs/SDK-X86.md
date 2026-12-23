@@ -90,7 +90,9 @@ User code uses the documented P3b gate. See [ABI-X86.md](ABI-X86.md).
 | `gb_rename` / `gb_unlink` / `gb_rmdir` / `gb_restore` / `mkdir` | overlay namespace calls |
 | `gb_raw_resolve` | path-accurate `resolve` ID, or `-1` |
 | `gb_startup_arg` | reconstruct name or joined `argv[1…]` from crt0 |
-| `spawn_stage` | `spawn_stage`; child stays READY until `wait` |
+| `spawn_stage` | `spawn_stage`; child stays staged until `stream_bind` |
+| `yield` | `yield`; returns 0 and may switch |
+| `sleep_ticks` | `sleep`; 0 or `-1` after 1–255 PIT ticks. A lone sleeper resumes after it wakes |
 | `stream_bind` / `stream_output_fd` | `stream_bind` / `stream_out`; non-zero writer returns `-1`. File output is child fd 1 and borrowed fd 3, sharing one overlay offset |
 
 GBC C calls collapse failure to `-1`. This SDK does the same at the
@@ -176,9 +178,11 @@ rule. Packed names:
 | `termdemo` | `c_sdk/sdcc/termdemo.c` | Uses the `curses.h` shim |
 | `formattest` | `c_sdk/sdcc/formattest.c` | Needs `snprintf` and `%X` |
 
-`gbtop_worker` is deferred to P4c. It is an infinite `send`/`sleep`
-loop and needs concurrent execution. This checkpoint still maps one
-image at a time and has no preemption.
+`gbtop_worker` is not packed yet. It is an infinite `send`/`sleep`
+loop. This checkpoint now preempts loaded programs. A parent that
+exits or faults cancels its live children at once. Packed PC-only
+`sched` is the focused scheduler probe. `make -C x86 test` includes
+`x86/tests/sched.sh`.
 
 Unchanged `gbtop.c` uses `PROC_SUSPEND` and `PROC_RESUME` from the
 GBC `process.h`. The PC shim defines those names; `proc_swap` for
@@ -291,17 +295,17 @@ fills the VGA screen, walks Shift+PageUp until the boot greeting is
 visible, requires Shift+PageUp to show earlier lines, returns to the
 live bottom on Shift+PageDown and on a typed key, requires Backspace
 to erase that key, recalls history with Up and with Tab+Up, checks
-Esc+Up and Backspace+Up look back one line to the earlier `chello`
+Esc+Up and Backspace+Up look back one line to the earlier `copy`
 name, and checks that gbtop still draws.
 History counts use the G-Shell reprint line `\n> command\n`, so the
 readline echo cannot fake a recall.
 
 ## Limitations
 
-- Four-slot process table, wait-driven child run, no preemptive
-  scheduler. Table-full spawn maps to `-1`. P3f launches G-Shell on
-  this table.
-- At most 32 packed names; P3h paths follow the synthesized namespace
+- Four-slot process table with PIT round-robin, `yield`, and `sleep`.
+  Table-full spawn maps to `-1`. P3f launches G-Shell on this table.
+  x87 floating-point state is not saved across a process switch.
+- At most 48 packed names; P3h paths follow the synthesized namespace
   and live CWD. Overlay files live in RAM and vanish on reboot
 - Overlay bounds are 128 entries and 1 MiB of file data
 - `printf` supports `%`, `%c`, `%s`, `%d`, `%u`, `%x`, and `%X`
@@ -309,6 +313,6 @@ readline echo cannot fake a recall.
 - Argument text reconstructed for `shell_args` is capped at 37 bytes
 - Public text stdin remains the kernel line-buffered keyboard path
 - Tile apps use the 20×18 map on VGA; QEMU is not ThinkPad validation
-- `gbtop_worker` waits for P4c preemption
+- `gbtop_worker` is not packed yet
 - SM83 GBX binaries still do not run natively
 - QEMU is not ThinkPad validation

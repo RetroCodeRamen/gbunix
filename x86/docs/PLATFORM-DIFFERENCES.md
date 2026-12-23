@@ -27,8 +27,10 @@ ThinkPad validation.
 | Pager width | 20-column LCD | Hard-coded 80 columns until a console-width call exists | C-021; neither edition has that call yet |
 | Pager screen | — | `gb_console_reset` clears VGA text and scrollback on each page | Need a blank 80×25 page; `gb_clear` would enter the 20×18 tile map |
 | Persistence | Immediate SRAM | Later floppy write-back | Owner persistence step still pending |
-| Pipes | Byte-stream `writer\|foreground` bind | `stream_bind` with a non-zero writer returns `-1`; `sh` reports `sh: command failed` | PC has no concurrent dispatch yet; silent success would run the reader on the keyboard |
-| Staged wait | Staged children cannot be waited until bound | `wait` can run a READY staged child before bind | Wait-driven table; bind still required for file redirects |
+| Pipes | Byte-stream `writer\|foreground` bind | `stream_bind` with a non-zero writer returns `-1`; `sh` reports `sh: command failed` | Pipes are not in this slice; silent success would run the reader on the keyboard |
+| Timer rate | 64 Hz VBlank | 100 Hz PIT; quantum still 2 ticks | PC timer hardware |
+| Process slots | 9 process slots | 4 held identities | Retained spawn nest test; scheduler walks `USER_PROC_SLOTS` toward 16 |
+| Packed ramdisk names | Factory GBX catalog | TRD1 cap 48 names | PC-only `sched` probe; Game Boy factory count is a different store |
 | Overlay write chunk | GBC raw write up to 255 bytes | Kernel commits overlay writes in 64-byte chunks | Bounded kernel copy buffer; committed prefix still advances the fd |
 | Kernel-shell `run` | Recovery launches factory paths | Kernel-shell `run` still loads packed ramdisk names | Retained P3c/P3d transcripts use the flat packed view; G-Shell `spawn` is overlay-aware |
 | Factory directory IDs | Six GBUFS directory IDs with SRAM bindings | Four synthesized PC dirs (`/usr`, `/usr/bin`, `/usr/local`, `/usr/local/bin`) plus protected `/` and `/home` | PC packed image has no `/bin`, `/boot`, `/lib`, or `/etc`; stable IDs stay 1–5 |

@@ -11,6 +11,118 @@ places where the Game Boy behaviour is unclear or undocumented.
 
 ## Notes
 
+### 2026-12-23 — PC PIT scheduler listing tests (C-001, C-017e, C-029, C-030d, C-031c, C-038g)
+
+**Why.** Independent review blocked attempt 4 of the PC scheduler
+slice: packing `sched` changed `/ls /usr/bin`, but
+`x86/tests/textapps.sh` and `x86/tests/writefs.sh` still expected
+the old listing without `sched`. I kept the scheduler work and
+updated those retained exact listings. I also updated
+`x86/tests/scrollback.sh`, which fills the VGA screen with that
+listing: 30 names now reveal `copy` on a one-line look-back.
+I read `CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit
+your notes file. `c_sdk/` is unchanged. Owner clause wording is
+unchanged. No tests were run in this step.
+
+**Contract.** Amended C-038f to **C-038g**. Remaining citations
+that still named C-017d now name C-017e. Change-log line:
+`(PC PIT scheduler listing tests)`.
+
+**Cheap review items.** `sched_enter_user` clears EAX, ECX and EDX
+before `iret`. Docs record that x87 state is not saved on a
+process switch, and that kernel sleeping/waiting numbers 5/6 map
+to public `PROC_STATE` 6/5.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 52.
+
+**Test.** Existing listing and scrollback checks stay exact. They
+now include packed `sched`. Nothing in `c_sdk/` needs to change.
+
+### 2026-12-23 — PC PIT scheduler fault descendant cancel (C-001, C-017e, C-029, C-030d, C-031c)
+
+**Why.** Independent review blocked the previous PC scheduler slice:
+a ring-3 fault in a non-root parent did not cancel its live
+descendants. `sched_after_terminal` reaped only the session root,
+so orphans kept running under the PIT until a grandparent collected
+the parent. That broke `docs/SCHEDULER.md` and `docs/ABI.md`.
+I read `CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your
+notes file. `c_sdk/` is unchanged. Owner clause wording is unchanged.
+No tests were run in this step. No contract clause needed a new id
+or revision letter. C-017e Status now records that a PC parent exit
+or fault cancels live descendants at once.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 52.
+A parent that exits or faults now cancels READY, RUNNING, SLEEPING
+and WAITING descendants immediately. The grandparent does not have
+to wait first. A failed scheduler activate panics.
+
+**Manuals.** If a running program faults, its children stop.
+
+**Test.** `x86/tests/sched.sh` now also requires that a faulting
+non-root parent cancels its spinning child without `wait`, and that
+`proc_info(0,11)` held slots return to the pre-run count. Existing
+tests were not weakened. Nothing in `c_sdk/` needs to change.
+
+### 2026-12-23 — PC PIT scheduler lone-sleeper resume (C-001, C-017e, C-031c)
+
+**Why.** Independent review blocked the previous PC scheduler slice:
+a lone sleeper, including G-Shell's foreground `/gbtop` while G-Shell
+waits, was dispatched onto a stale saved kernel ESP and could panic.
+I read `CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your
+notes file. `c_sdk/` is unchanged. Owner clause wording is unchanged.
+No tests were run in this step. No contract clause needed a new id
+or revision letter: C-017e and C-031c already require `sleep` /
+`sleep_ticks` results to stay intact.
+
+**PC-only gotcha.** If the woken slot is already current and the
+scheduler is still on that slot's live kernel stack, the PC resumes
+in place. It does not `sched_switch` onto the previous saved ESP.
+Session-root exit now reaps READY, SLEEPING and WAITING descendants
+before returning to the kernel. Loader cleanup still reaps after
+return. `pit_on_irq` calls `power_poll` on every tick, including
+scheduler idle.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 52.
+`sleep` still accepts 1–255 PIT ticks and returns 0 after wake.
+
+**Test.** `x86/tests/sched.sh` now also runs a parent waiting on a
+lone sleeper, and `run sched S` with nothing else runnable. Existing
+tests were not changed. Nothing in `c_sdk/` needs to change.
+
+### 2026-12-23 — PC PIT scheduler (C-001, C-017e, C-025c, C-029, C-030d, C-031c, C-038f)
+
+**Why.** Owner-requested PC catch-up: loaded programs now share the
+Game Boy spawn/wait/yield/sleep results, with PIT round-robin. I read
+`CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your notes
+file. `c_sdk/` is unchanged. Owner clause wording is unchanged. No
+tests were run in this step.
+
+**Contract.** Amended C-017d to **C-017e**, C-031b to **C-031c**,
+C-025b to **C-025c**, and C-038e to **C-038f**. Change-log line:
+`(PC PIT scheduler)`. Packed TRD1 now allows 48 names so the PC-only
+`sched` probe can ship. Process capacity stays 4 identities.
+
+**Calls (no new `int 0x80` number).** Next free PC number stays 52.
+`yield` (10) returns 0 and may switch. `sleep` (36) accepts 1–255
+PIT ticks, matching the documented PC range, and returns 0 after the
+sleeper wakes. `spawn` makes the child runnable at once.
+`spawn_stage` leaves the child staged until `stream_bind`. `wait`
+collects a scheduled child and refuses a still-staged child.
+`PROC_STATE` now reports 2 running, 3 ready, 5 waiting, 6 sleeping,
+and 0 exited.
+
+**Divergences.** Quantum is still 2 ticks. The PC PIT is 100 Hz; the
+Game Boy timer is 64 Hz. The PC still holds 4 identities because the
+retained nest test fills that table. The scheduler walks
+`USER_PROC_SLOTS` and can use up to 16 slots later.
+
+**Manuals.** `COMMAND &` can keep running at the prompt. Packed
+`sched` is a PC-only diagnostic. QEMU is not ThinkPad validation.
+
+**Test.** New focused `x86/tests/sched.sh`, wired as
+`make -C x86 sched-test` and into `make -C x86 test`. Existing tests
+were not changed. Nothing in `c_sdk/` needs to change for this slice.
+
 ### 2026-12-23 — PC user manual (C-001, C-012, C-029, C-030d, C-032i)
 
 **Why.** Owner-requested PC catch-up: a complete PC user manual for a

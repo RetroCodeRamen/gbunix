@@ -1,6 +1,7 @@
 #include "cpu.h"
 #include "kbd.h"
 #include "power.h"
+#include "sched.h"
 #include "syscall.h"
 #include "term.h"
 #include "user_ctx.h"
@@ -196,10 +197,10 @@ int term_key(void)
             return bits;
         }
         if (kbd_pad_held()) {
-            cpu_hlt();
+            sched_cooperate();
             continue;
         }
-        cpu_hlt();
+        sched_cooperate();
     }
 }
 
@@ -222,6 +223,6 @@ int term_getchar(uint32_t block)
         }
         if (!block)
             return -1;
-        cpu_hlt();
+        sched_cooperate();
     }
 }

@@ -33,7 +33,7 @@ factory directory except `/` and `/home`:
 
 Packed TRD1 names stay at most 15 characters. Overlay create and
 rename names stay at most 11 characters so `dir_next` can fill the
-13-byte GBC entry. There are at most 32 packed files.
+13-byte GBC entry. There are at most 48 packed files.
 There is no `/proc` and no `/dev`. Overlay children also appear in listings.
 A renamed factory directory keeps its children at the new path; the
 original path stops resolving.
@@ -154,9 +154,9 @@ measurement is still required before RESULTS.md may record P3h PASS.
 - Synthesized directories over packed TRD1 files
 - P4b overlay is RAM-only; no GBUFS and no persistence
 - No `/proc` or `/dev`
-- Packed names still at most 15 characters; overlay names at most 11; at most 32 packed files
+- Packed names still at most 15 characters; overlay names at most 11; at most 48 packed files
 - `/` listing also prints packed program names for the retained
   G-Shell `ls` transcript; those names open only under `/usr/bin`
-- Wait-driven children; no preemptive scheduler
+- PIT round-robin among loaded programs; one mapped user window
 - Four held identities; one mapped user window
 - QEMU is not ThinkPad validation

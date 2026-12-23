@@ -125,7 +125,7 @@ top of it:
 - overlay writes live in RAM until reboot
 
 The overlay holds at most 128 entries and 1 MiB of file data. The
-packed image holds at most 32 names.
+packed image holds at most 48 names.
 
 G-Shell `ls` at `/` also prints packed program names, so the default
 listing still shows `chello`. Packed `/ls` of `/` prints only
@@ -184,9 +184,9 @@ gbtop
 
 `COMMAND &` takes no arguments (`BG args unsupported`) and refuses
 pipes and redirects (`Foreground only`). It prints `N started`.
-This PC still maps one user image at a time, so the child does not
-keep running while G-Shell waits for the next key. `jobs` lists
-held children. `wait PID` collects a child.
+The child can keep running while G-Shell waits for the next key.
+`jobs` lists held children. `wait PID` collects a child. If a
+running program faults, its children stop at once.
 
 `gbtop` draws the 20×18 tile map. Esc or Backspace returns
 (`Monitor closed.`). Suspend and SRAM backing are not available.
@@ -252,7 +252,7 @@ what this image actually does.
 | `restart [PATH]` | Does not restart. Prints `Restart denied` |
 | `swap [on\|off]` | Prints `Auto swap on` or `Auto swap off`. The kernel ignores the setting; there is no SRAM backing |
 | `sh FILE` | Runs as a packed program, not a G-Shell built-in |
-| `COMMAND &` | Starts the child and prints `N started`. The child waits until something collects it |
+| `COMMAND &` | Starts the child and prints `N started`. The child can run while the prompt waits for a key |
 
 ### Programs in `/usr/bin`
 
@@ -282,6 +282,7 @@ One example each. Diagnostic names are marked.
 | `hello` | `hello` | PC loader example. Prints argc and argv |
 | `fault` | `fault` | Diagnostic. Recovers with status 255 |
 | `spawn` | `spawn` | Diagnostic spawn/wait probe |
+| `sched` | `sched` | Diagnostic scheduler probe |
 | `nest` | `nest` | Diagnostic nested-spawn probe |
 | `orphan` | `orphan` | Diagnostic unreaped-child probe |
 | `ovfill` | `ovfill` | Diagnostic overlay-bound helper. Fills RAM files |
@@ -300,7 +301,9 @@ Desk, Files, Paint, the editor-from-Desk path, `guidemo` and
 - Overlay data is RAM-only and is lost at reboot
 - No floppy write-back yet
 - No pipes yet; redirects with `<`, `>`, and `>>` work
-- One mapped user program at a time; four held identities
+- One mapped user program at a time; four held identities; the PIT
+  switches among runnable programs
+- Floating-point state is not saved when the PIT switches programs
 - Table-full spawn prints `Cannot launch`
 - Ctrl+C does not yet deliver SIGINT
 - `pg` ignores Ctrl+C while it waits for a key

@@ -117,9 +117,9 @@ jobs
 gbtop
 COMMAND & takes no arguments.
 It prints N started.
-This PC maps one user image at a time, so the
-child does not keep running at the prompt.
+The child can keep running at the prompt.
 wait PID collects a child.
+If a program faults, its children stop.
 gbtop draws the 20x18 tile map. Esc returns
 and prints Monitor closed.
 Four held identities, including unreaped children.
@@ -164,8 +164,8 @@ restore   works for a hidden packed path
 restart   prints Restart denied
 swap      prints Auto swap on or Auto swap off;
           the kernel ignores the setting
-COMMAND & prints N started; child waits to be
-          collected; no arguments
+COMMAND & prints N started; the child can run
+          at the prompt; no arguments
 
 10. Programs in /usr/bin
 gsh          gsh from the kernel shell
@@ -198,6 +198,8 @@ fault        fault
              diagnostic; status 255
 spawn        spawn
              diagnostic spawn/wait probe
+sched        sched
+             diagnostic scheduler probe
 nest         nest
              diagnostic nested-spawn probe
 orphan       orphan
@@ -219,6 +221,8 @@ Overlay data is RAM-only and lost at reboot.
 No floppy write-back yet.
 No pipes yet. Redirects work.
 One mapped user program at a time.
+The PIT switches among runnable programs.
+Floating-point state is not saved on a switch.
 Table-full spawn prints Cannot launch.
 Ctrl+C does not yet deliver SIGINT.
 Desk, graphics canvas, mouse and /etc are absent.

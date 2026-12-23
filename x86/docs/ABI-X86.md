@@ -25,12 +25,12 @@ must use `int 0x80`. Diagnostic tests still use `0x30`.
 
 The kernel validates the interrupt frame (user CS/SS, owned EIP/ESP)
 before dispatch. An `int 0x80` with no running user context is fatal.
-This slice still enters ring 3 with IF clear, matching P2c–P2f.
-Blocking kernel waits are a deliberate exception: `read(0)`,
-`console_readline`, `sleep`, `term_key`, `term_poll`, and
-`term_getchar` call `sti` while the trap runs in ring 0 so PIT and
-keyboard IRQs can complete. `iret` still restores the saved user
-flags, so CPL 3 resumes with IF clear.
+Loaded programs enter ring 3 with IF set so the PIT can preempt at a
+user-mode instruction. Diagnostic two-page contexts still enter with
+IF clear, matching P2c–P2f. Kernel code is not preempted. Blocking
+kernel waits call `sti` while the trap runs in ring 0 so PIT and
+keyboard IRQs can complete, and they yield to another runnable
+process when one exists. `iret` restores the saved user flags.
 
 ## Calls
 
@@ -84,14 +84,14 @@ flags, so CPL 3 resumes with IF clear.
 | 46 | `replace_if` | arg block | — | — | 0, `-1`, `-2`, or `-3` |
 | 47 | `stream_bind` | arg block | — | — | 0 after a single-stage redirect; `-EINVAL` if writer is non-zero |
 | 48 | `stream_out` | — | — | — | Borrowed output fd, or `-1` |
-| 49 | `spawn_stage` | path | argv | foreground | Child PID; child stays READY until `wait` |
+| 49 | `spawn_stage` | path | argv | foreground | Child PID; child stays staged until `stream_bind` |
 | 50 | `sys_reboot` | — | — | — | Does not return on success; `-EPERM` outside the G-Shell session tree |
 | 51 | `sys_poweroff` | — | — | — | Does not return on success; `-EPERM` outside the G-Shell session tree |
 
-The PC user-manual slice added no `int 0x80` number. Next free PC
-number stays 52. Packed `/MANUAL.TXT` is read with the existing
-`open` / `read` / `seek` path. No new call was added for the
-manual or for motd text.
+This scheduler slice added no `int 0x80` number. Next free PC
+number stays 52. `yield` and `sleep` keep their existing numbers
+and now follow Game Boy C results. Packed `/MANUAL.TXT` is read
+with the existing `open` / `read` / `seek` path.
 
 `open` is a read-only descriptor. It resolves a path against the live
 CWD or as an absolute path in the synthesized namespace, including
@@ -116,15 +116,17 @@ page chain, so a failed replace keeps the old contents. Writes land
 in PMM-owned RAM and are lost on reboot. See [OVERLAY.md](OVERLAY.md).
 
 `proc_info` returns GBC-shaped fields for any held PID: state `0`
-exited, `2` running, `3` ready; parent; generation; exit status; and
-`PROC_CAN_KILL` when the caller is the live parent. `proc_info(0,field)`
-returns system values: idle ticks, capacity 4, held count, table epoch,
-and a capped free-byte sample. Unchanged G-Shell enumerates jobs by
-walking every held PID with `proc_next` and then reading `PROC_PARENT`.
-`proc_namechar` reads the packed launch basename. `proc_snap` copies
-pid, parent, GBC-shaped state (`2` running, `3` ready, `0` exited),
-generation and a 16-byte name into a 32-byte user buffer. `proc_kill_gen` still accepts only the caller's own live child
-with a matching generation. A killed child reports status 255.
+exited, `2` running, `3` ready, `5` waiting, `6` sleeping; parent;
+generation; exit status; and `PROC_CAN_KILL` when the caller is the
+live parent. `proc_info(0,field)` returns system values: idle ticks,
+capacity 4, held count, table epoch, and a capped free-byte sample.
+Unchanged G-Shell enumerates jobs by walking every held PID with
+`proc_next` and then reading `PROC_PARENT`. `proc_namechar` reads the
+packed launch basename. `proc_snap` copies pid, parent, GBC-shaped
+state (`2` running, `3` ready, `5` waiting, `6` sleeping, `0` exited),
+generation and a 16-byte name into a 32-byte user buffer.
+`proc_kill_gen` still accepts only the caller's own live child with a
+matching generation. A killed child reports status 255.
 
 `read(0, buf, count)` is a blocking, line-buffered keyboard read. The
 kernel echoes printable input, stops at newline, and includes the
@@ -331,11 +333,11 @@ rename, lookup of the original path fails. Overlay names are at most
 ## What this ABI does not yet provide
 
 - Persistence of overlay writes. P4b stores them in RAM only.
-- No private address space per process or preemptive scheduler.
-  P3e maps one loaded image at a time. P3f runs G-Shell on that
-  same table and falls back to the kernel shell when G-Shell exits.
+- No private address space per process. One loaded image is mapped
+  at the fixed user window at a time. The PIT switches that window
+  among runnable identities. P3f runs G-Shell on the same table and
+  falls back to the kernel shell when G-Shell exits.
 - Diagnostic demos still use the two-page identity-mapped window.
-  Loaded programs share the fixed user window and switch on `wait`.
 - Loaded images are linked at a fixed base; there is no relocation.
 - SM83 GBX files are rejected, not interpreted.
 
@@ -399,14 +401,44 @@ See [SDK-X86.md](SDK-X86.md).
 `/NAME`, a packed basename, a CWD-relative name, or an overlay
 program path, and returns a child PID. The effective overlay file
 is the image that runs, after an i386 GBX header check. A whiteout
-hides the program. The child inherits the parent CWD. Overlong
-paths or argv strings are rejected, not truncated. Overlay `write`
-commits in 64-byte chunks and returns the committed prefix.
-`wait` runs a ready child to completion on that child's trap stack and
-returns its status. A faulting child returns 255. See
-[PROCESS.md](PROCESS.md).
+hides the program. The child inherits the parent CWD and is runnable
+at once. `spawn_stage` leaves the child staged until `stream_bind`.
+Overlong paths or argv strings are rejected, not truncated. Overlay
+`write` commits in 64-byte chunks and returns the committed prefix.
+`wait` blocks the parent until that child exits or faults, then
+collects the zombie and returns its status. A faulting child returns
+255. A parent that exits or faults cancels its live descendants at
+once, matching `docs/ABI.md` and `docs/SCHEDULER.md`. `yield`
+returns 0 and lets another runnable identity run.
+`sleep` accepts 1–255 PIT ticks and returns 0 after the sleeper
+wakes. If that sleeper is the only runnable identity, including a
+child whose parent is waiting, it resumes on its live kernel stack
+and does not reload a stale saved ESP. See [PROCESS.md](PROCESS.md).
 
 See [ARCHITECTURE.md](ARCHITECTURE.md), [SDK-X86.md](SDK-X86.md),
 [GSH.md](GSH.md), and the focused checks `make -C x86 loader-test`,
-`make -C x86 sdkapps-test`, `make -C x86 spawn-test`, and
-`make -C x86 gsh-test`.
+`make -C x86 sdkapps-test`, `make -C x86 spawn-test`,
+`make -C x86 gsh-test`, and `make -C x86 sched-test`.
+
+## Scheduling (this slice)
+
+Loaded programs use a PIT-driven round-robin scheduler. The quantum
+is 2 PIT ticks at 100 Hz, matching the Game Boy QUANTUM of 2 ticks
+(`docs/M2D-PREEMPTION.md`, `docs/M2E-SCHEDULING.md`). The PIT rate
+is a PC hardware difference. The timer may switch only when the
+interrupted CS is ring 3. A tick that lands in the kernel wakes
+sleepers and does not switch. Each process-table slot keeps a 4 KiB
+kernel stack and a saved kernel ESP. A slot that is already current
+after an idle wake resumes in place. First entry clears EAX, ECX
+and EDX before `iret` so a kernel pointer does not leak to the
+program. `PROC_STATE` follows `docs/ABI.md`: 0 exited, 2 running,
+3 ready, 5 waiting for a child, 6 sleeping. Inside the kernel,
+`USER_IDENT_SLEEPING` is 5 and `USER_IDENT_WAITING` is 6; syscall
+dispatch maps those to the public codes. The x87 floating-point
+registers are not saved on a process switch. The process table
+still holds 4 identities so retained spawn tests keep the same
+nest depth. The scheduler walks
+`USER_PROC_SLOTS` and can use up to 16 slots when that bound is
+raised later. A parent exit or ring-3 fault cancels that parent's
+live descendants before the scheduler picks another identity.
+No signals, job control, or pipes are in this slice.

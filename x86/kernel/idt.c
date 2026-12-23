@@ -4,6 +4,7 @@
 #include "kbd.h"
 #include "pic.h"
 #include "pit.h"
+#include "sched.h"
 #include "serial.h"
 #include "syscall.h"
 #include "user_ctx.h"
@@ -33,6 +34,19 @@ struct idt_ptr {
 } __attribute__((packed));
 
 extern uint32_t isr_stub_table[IDT_COUNT];
+extern uint32_t *isr_frame_ptr;
+
+struct irq_frame {
+    uint32_t edi, esi, ebp, esp_dummy;
+    uint32_t ebx, edx, ecx, eax;
+    uint32_t vector;
+    uint32_t error;
+    uint32_t eip;
+    uint32_t cs;
+    uint32_t eflags;
+    uint32_t user_esp;
+    uint32_t user_ss;
+};
 
 static struct idt_entry idt[IDT_COUNT];
 static struct idt_ptr idtr;
@@ -173,9 +187,18 @@ void isr_dispatch(uint32_t vector, uint32_t error)
                 pic_eoi(2); /* cascade still reached the master */
             return;
         }
-        if (irq == 0)
+        if (irq == 0) {
+            int from_user = 0;
+            struct irq_frame *f = (struct irq_frame *)isr_frame_ptr;
+
             pit_on_irq();
-        else if (irq == 1)
+            pic_eoi(irq);
+            if (f != 0 && (f->cs & 3u) == 3u)
+                from_user = 1;
+            sched_on_tick(from_user);
+            return;
+        }
+        if (irq == 1)
             kbd_on_irq();
         pic_eoi(irq);
         return;

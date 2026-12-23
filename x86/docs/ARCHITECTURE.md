@@ -401,14 +401,15 @@ process table and adds `getpid`, `spawn`, and `wait`.
   the GBC held-identity rules. Zombies hold no pages and no descriptors.
 - `spawn(path, argv)` loads the effective i386 image as a child of the
   caller. Overlay replacements and whiteouts apply. Descriptors 0–2
-  are console. The child stays ready until `wait`.
-- `wait(pid)` runs a ready child to completion while the parent is
-  blocked, then returns the exit or fault status. Nested spawn uses
-  the same table. There is no preemptive scheduler.
-- Each process slot has a 4 KiB BSS trap stack. `wait` switches
-  `tss.esp0` to the child stack before ring 3 and restores the parent
-  value afterwards, so a nested child cannot overwrite the waiting
-  parent's iret or kernel frames.
+  are console. The child is runnable at once unless it was staged.
+- `wait(pid)` blocks the parent until that child exits or faults,
+  then returns the status. Nested spawn uses the same table. The PIT
+  round-robins runnable identities with quantum 2 ticks.
+- Each process slot has a 4 KiB BSS kernel stack and a saved kernel
+  ESP. Dispatch switches `tss.esp0` to the running slot so a nested
+  child cannot overwrite another identity's iret or kernel frames.
+  First dispatch clears EAX, ECX and EDX before ring 3. x87 state
+  is not saved on a switch.
 - The SDK maps G-Shell `getpid`, `spawn`, `spawn_fg`, and `waitpid`.
   See [PROCESS.md](PROCESS.md) and [ABI-X86.md](ABI-X86.md).
 
@@ -572,9 +573,9 @@ simple packed applications. P3e adds a four-slot process table and
 the kernel shell as fallback. P3h adds the synthesized read-only
 directory view and per-process CWD. P3i maps the Game Boy console
 API onto VGA text and packs unchanged SDK text/tile apps. P4b adds
-a RAM overlay for writes. It does not add a preemptive scheduler,
-hard-disk driver, persistent filesystem, or physical hardware
-changes.
+a RAM overlay for writes. This slice adds a PIT preemptive scheduler.
+It does not add a hard-disk driver, persistent filesystem, or
+physical hardware changes.
 
 ## Portability rule
 

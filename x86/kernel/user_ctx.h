@@ -29,6 +29,8 @@
 #define USER_IDENT_RUNNING    2
 #define USER_IDENT_EXITED     3
 #define USER_IDENT_FAULTED    4
+#define USER_IDENT_SLEEPING   5
+#define USER_IDENT_WAITING    6
 
 #define USER_IDENT_STATUS_OK    0
 #define USER_IDENT_STATUS_FAULT 255 /* internal fault status, not a public signal */
@@ -151,7 +153,9 @@ int user_ctx_load_pid(uint32_t pid);
 int user_ctx_detach_current(void);
 int user_ctx_attach_pid(uint32_t pid);
 
-/* Drop unreaped children of pid: free READY pages, collect zombies. */
+/* Drop unreaped children of pid: free live READY/RUNNING/SLEEPING/WAITING
+ * pages, collect zombies. */
+
 void user_proc_reap_children(uint32_t pid);
 
 int user_proc_child_state(uint32_t parent_pid, uint32_t child_pid);
@@ -168,6 +172,37 @@ int user_proc_namechar(uint32_t pid, uint32_t index);
 int user_proc_snapshot(uint32_t pid, uint32_t *parent_out, uint32_t *gen_out,
                        int *state_out, char *name_out, unsigned name_cap);
 uint32_t user_proc_epoch(void);
+
+/* Scheduler accessors. Slot fields survive unmap/remap. */
+int user_ctx_is_loaded(void);
+int user_proc_cur_index(void);
+int user_proc_held_at(int idx);
+uint32_t user_proc_pid_at(int idx);
+int user_proc_state_at(int idx);
+int user_proc_staged_at(int idx);
+int user_proc_staged_pid(uint32_t pid);
+void user_proc_set_staged_pid(uint32_t pid, int staged);
+uint32_t user_proc_kstack_top_index(int idx);
+uint32_t *user_proc_kern_esp_ptr(int idx);
+uint32_t user_proc_kern_esp_at(int idx);
+void user_proc_set_kern_esp(int idx, uint32_t esp);
+int user_proc_started_at(int idx);
+void user_proc_set_started(int idx, int started);
+void user_proc_set_wake(int idx, uint32_t tick);
+uint32_t user_proc_wake_at(int idx);
+void user_proc_set_waitpid(int idx, uint32_t pid);
+uint32_t user_proc_waitpid_at(int idx);
+void user_proc_wake_slot(int idx);
+int user_proc_any_waiting(void);
+void user_ctx_mark_running(void);
+void user_ctx_mark_ready(void);
+void user_ctx_mark_ready_keep_ident(void);
+void user_ctx_set_ident_state(int state);
+int user_ctx_activate_pid(uint32_t pid);
+uint32_t user_sched_entry(void);
+uint32_t user_sched_esp(void);
+int user_ctx_exit_result(void);
+int user_ctx_sched_begin(void);
 
 /* Descriptor table is owned by PID+generation, not by a page address. */
 int user_fd_open_count(void);

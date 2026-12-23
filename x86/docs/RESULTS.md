@@ -1,5 +1,23 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b checkpoint results
 
+## PC PIT scheduler status
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. Loaded programs use PIT round-robin with quantum 2
+ticks, per-slot kernel stacks, `yield`, and `sleep`. A parent exit
+or ring-3 fault cancels live descendants at once. Focused check:
+`make -C x86 sched-test` (two CPU-bound children overlap, a sleeper
+wakes, a lone sleeper and a parent waiting on that sleeper resume,
+a faulting non-root parent cancels its spinning child without wait,
+held slots from `proc_info(0,11)` and free pages return). Retained
+`textapps-test`, `writefs-test` and `scrollback-test` now expect
+packed `sched` in `/ls /usr/bin`. Do not record PASS, sizes, or
+SHA-256 until the coordinator runs an independent `make -C x86 clean`
+and `make -C x86 test`. This step did not run tests. Kernel size is
+left to the existing 160-sector `kernel.bin` assert. Kernel-stack
+high-water is unmeasured. x87 state is not saved on a switch.
+QEMU is not ThinkPad validation.
+
 ## PC user manual status
 
 Status: **PENDING coordinator qualification** — source implemented in

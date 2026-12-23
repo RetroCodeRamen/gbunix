@@ -177,9 +177,9 @@ def without_scroll(row):
     return row
 
 def require_one_line_back(rows, live, label):
-    # /ls /usr/bin prints 29 one-per-line names. After that listing the
-    # live screen holds names 6-29 plus the prompt, so a one-line look-back
-    # reveals name 5 (chello) and never a startup line. SCROLL overlays the
+    # /ls /usr/bin prints 30 one-per-line names. After that listing the
+    # live screen holds names 7-30 plus the prompt, so a one-line look-back
+    # reveals name 6 (copy) and never a startup line. SCROLL overlays the
     # last look-back row; dump_vga rstrip()s, so strip that marker before
     # comparing the shifted live row.
     text = "\n".join(rows)
@@ -187,8 +187,8 @@ def require_one_line_back(rows, live, label):
         raise SystemExit("%s dump missed SCROLL marker: %r" % (label, rows[-1:]))
     if rows == live:
         raise SystemExit("%s did not change the VGA text dump" % label)
-    if rows[0] != "chello":
-        raise SystemExit("%s did not reveal the earlier ls name chello: %r" % (label, rows[0]))
+    if rows[0] != "copy":
+        raise SystemExit("%s did not reveal the earlier ls name copy: %r" % (label, rows[0]))
     if rows[1:24] != live[:23]:
         raise SystemExit("%s did not shift the live rows by one: %r" % (label, rows[:3]))
     if without_scroll(rows[24]) != live[23]:

@@ -9,6 +9,7 @@
 #include "loader.h"
 #include "overlay.h"
 #include "pit.h"
+#include "sched.h"
 #include "syscall.h"
 #include "term.h"
 #include "user_ctx.h"
@@ -219,7 +220,7 @@ static int stdin_fill_line(void)
         vga_scroll_service();
         ch = kbd_getchar();
         if (ch < 0) {
-            cpu_hlt();
+            sched_cooperate();
             continue;
         }
         vga_scroll_live();
@@ -254,7 +255,7 @@ static int stdin_fill_line(void)
                 vga_scroll_service();
                 ch = kbd_getchar();
                 if (ch < 0)
-                    cpu_hlt();
+                    sched_cooperate();
                 else {
                     vga_scroll_live();
                     cpu_cli();
@@ -608,7 +609,7 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
 
     case SYS_YIELD:
         power_poll();
-        rc = 0;
+        rc = sched_yield();
         break;
 
     case SYS_PROC_NEXT:
@@ -650,6 +651,10 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
                 rc = 3;
             else if (state == USER_IDENT_RUNNING)
                 rc = 2;
+            else if (state == USER_IDENT_WAITING)
+                rc = 5;
+            else if (state == USER_IDENT_SLEEPING)
+                rc = 6;
             else
                 rc = 0;
         } else if (ecx == 4u) {
@@ -660,7 +665,9 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
             rc = (int32_t)gen;
         } else if (ecx == 9u) {
             rc = (parent == user_ident_pid() &&
-                  (state == USER_IDENT_READY || state == USER_IDENT_RUNNING))
+                  (state == USER_IDENT_READY || state == USER_IDENT_RUNNING ||
+                   state == USER_IDENT_SLEEPING ||
+                   state == USER_IDENT_WAITING))
                      ? 1
                      : 0;
         } else {
@@ -865,6 +872,10 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
                 gbc_state = 2u;
             else if (state == USER_IDENT_READY)
                 gbc_state = 3u;
+            else if (state == USER_IDENT_WAITING)
+                gbc_state = 5u;
+            else if (state == USER_IDENT_SLEEPING)
+                gbc_state = 6u;
             blob[8] = (uint8_t)(gbc_state & 0xFFu);
             blob[9] = (uint8_t)((gbc_state >> 8) & 0xFFu);
             blob[10] = (uint8_t)((gbc_state >> 16) & 0xFFu);
@@ -884,20 +895,7 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
     }
 
     case SYS_SLEEP:
-        if ((int)ebx < 1 || ebx > 255u)
-            rc = err(SYS_EINVAL);
-        else {
-            uint32_t start;
-
-            cpu_sti();
-            start = pit_ticks();
-            while ((pit_ticks() - start) < ebx) {
-                power_poll();
-                cpu_sti();
-                cpu_hlt();
-            }
-            rc = 0;
-        }
+        rc = sched_sleep(ebx);
         break;
 
     case SYS_RESOLVE: {
@@ -1155,8 +1153,10 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
         }
         if (user_fd_bind_redirect((uint32_t)child, in_fd, out_fd) != 0)
             rc = err(SYS_EINVAL);
-        else
+        else {
+            sched_clear_staged((uint32_t)child);
             rc = 0;
+        }
         break;
     }
 
@@ -1184,8 +1184,10 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
         prc = loader_spawn(path, spawn_argv, argc, &pid);
         if (prc != 0)
             rc = prc;
-        else
+        else {
+            sched_mark_staged((uint32_t)pid);
             rc = pid;
+        }
         break;
     }
 

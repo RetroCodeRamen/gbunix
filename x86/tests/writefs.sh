@@ -263,7 +263,7 @@ try:
         rest,
         "args\nbadarch\nbadhdr\ncat\nchello\ncopy\necho\nedit\n"
         "fault\nfilecopy\nformattest\ngbtop\ngsh\nhello\nls\nnest\n"
-        "orphan\novfill\npg\npwd\nreboot\nsdhello\nsh\nshutdown\nsm83gbx\nsort\nspawn\n"
+        "orphan\novfill\npg\npwd\nreboot\nsched\nsdhello\nsh\nshutdown\nsm83gbx\nsort\nspawn\n"
         "termdemo\ntoobig\n",
         "packed ls /usr/bin after program copy-up",
     )

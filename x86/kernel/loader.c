@@ -1,5 +1,6 @@
 #include "loader.h"
 #include "ns.h"
+#include "sched.h"
 #include "overlay.h"
 #include "paging.h"
 #include "pmm.h"
@@ -481,6 +482,9 @@ int loader_spawn(const char *name, char *const *argv, unsigned argc, int *pid_ou
 
 int loader_wait(int pid, int *status_out)
 {
+    if (sched_active())
+        return sched_wait_child(pid, status_out);
+
     uint32_t parent;
     int state;
     int status;

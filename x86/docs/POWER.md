@@ -174,9 +174,11 @@ test requires:
   ARCHITECTURE.md.
 - isa-debug-exit and PIIX4 `0x604` run only when the test-only QEMU
   methods flag is set. They are not ThinkPad power methods.
-- This kernel still enters ring 3 with IF clear, so a busy-looping
-  user program does not take keyboard IRQs. Ctrl+Alt+Del is handled
-  when the kernel waits for keys, including PIT ticks while IF is set.
+- Loaded programs enter ring 3 with IF set, so PIT ticks and keyboard
+  IRQs can arrive while a program runs. Diagnostic contexts still enter
+  with IF clear. `pit_on_irq` calls `power_poll` on every PIT tick, so
+  Ctrl+Alt+Del is handled during kernel waits, scheduler idle `hlt`,
+  and a diagnostic `sleep` outside a loaded session.
 - QEMU is not ThinkPad 380ED validation. APM on that BIOS, 8042 reset,
   and the safe-to-turn-off halt remain owner hardware tests. APM
   disconnect after boot still needs owner hardware testing.

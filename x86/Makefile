@@ -32,7 +32,7 @@ KERNEL_HDRS := $(ROOT)/kernel/io.h $(ROOT)/kernel/serial.h $(ROOT)/kernel/vga.h 
                $(ROOT)/kernel/loader.h $(ROOT)/kernel/gshsvc.h \
                $(ROOT)/kernel/ns.h $(ROOT)/kernel/shell.h \
                $(ROOT)/kernel/term.h $(ROOT)/kernel/overlay.h \
-               $(ROOT)/kernel/power.h
+               $(ROOT)/kernel/power.h $(ROOT)/kernel/sched.h
 
 KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/user_probe_asm.o \
                $(BUILD)/kmain.o $(BUILD)/vga.o $(BUILD)/serial.o $(BUILD)/kstring.o \
@@ -41,7 +41,8 @@ KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/user_probe_asm.o \
                $(BUILD)/user_probe.o $(BUILD)/user_ctx.o $(BUILD)/ramdisk.o \
                $(BUILD)/syscall.o $(BUILD)/loader.o $(BUILD)/gshsvc.o \
                $(BUILD)/ns.o $(BUILD)/shell.o $(BUILD)/term.o \
-               $(BUILD)/overlay.o $(BUILD)/power.o $(BUILD)/power_rm.o
+               $(BUILD)/overlay.o $(BUILD)/power.o $(BUILD)/power_rm.o \
+               $(BUILD)/sched.o $(BUILD)/sched_switch.o
 
 STAGE2_SECTORS := 8
 KERNEL_SECTORS := 160
@@ -90,7 +91,7 @@ CSDK_COPY    := $(CSDK)/sdcc/copy.c
 CSDK_FILECOPY := $(CSDK)/sdcc/filecopy.c
 CSDK_SH      := $(CSDK)/sdcc/sh.c
 
-.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test clean
+.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test clean
 
 all: image
 
@@ -179,7 +180,13 @@ $(BUILD)/overlay.o: $(ROOT)/kernel/overlay.c $(KERNEL_HDRS) | $(BUILD)
 $(BUILD)/power.o: $(ROOT)/kernel/power.c $(KERNEL_HDRS) | $(BUILD)
 	$(CC) $(filter-out -O2,$(CFLAGS)) -Os -c $< -o $@
 
+$(BUILD)/sched.o: $(ROOT)/kernel/sched.c $(KERNEL_HDRS) | $(BUILD)
+	$(CC) $(filter-out -O2,$(CFLAGS)) -Os -c $< -o $@
+
 $(BUILD)/power_rm.o: $(ROOT)/kernel/power_rm.S | $(BUILD)
+	$(AS) $(ASFLAGS) -o $@ $<
+
+$(BUILD)/sched_switch.o: $(ROOT)/kernel/sched_switch.S | $(BUILD)
 	$(AS) $(ASFLAGS) -o $@ $<
 
 $(BUILD)/user_crt0.o: $(ROOT)/user/crt0.S | $(BUILD)
@@ -425,6 +432,15 @@ $(BUILD)/shutdown.elf: $(SDK_LIB_OBJS) $(BUILD)/shutdown.o $(ROOT)/user/user.ld
 $(BUILD)/pg.elf: $(SDK_LIB_OBJS) $(BUILD)/pg.o $(ROOT)/user/user.ld
 	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/pg.o
 
+$(BUILD)/schedprog.o: $(ROOT)/user/sched.c $(SDK_INC)/process.h $(SDK_INC)/stdio.h $(SDK_INC)/unistd.h | $(BUILD)
+	$(CC) $(SDK_CFLAGS) -c $< -o $@
+
+$(BUILD)/schedprog.elf: $(SDK_LIB_OBJS) $(BUILD)/schedprog.o $(ROOT)/user/user.ld
+	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/schedprog.o
+
+$(BUILD)/schedprog.bin: $(BUILD)/schedprog.elf
+	$(OBJCOPY) -O binary $< $@
+
 $(BUILD)/chello.bin: $(BUILD)/chello.elf
 	$(OBJCOPY) -O binary $< $@
 
@@ -484,6 +500,10 @@ $(BUILD)/shutdown.bin: $(BUILD)/shutdown.elf
 
 $(BUILD)/pg.bin: $(BUILD)/pg.elf
 	$(OBJCOPY) -O binary $< $@
+
+$(BUILD)/rootfs/sched: $(ROOT)/tools/packgbx.py $(BUILD)/schedprog.elf $(BUILD)/schedprog.bin | $(BUILD)
+	mkdir -p $(BUILD)/rootfs
+	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/schedprog.elf --bin $(BUILD)/schedprog.bin --out $@
 
 $(BUILD)/spawn.o: $(ROOT)/user/spawn.c $(SDK_INC)/process.h $(SDK_INC)/stdio.h $(SDK_INC)/tanux_sys.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
@@ -634,7 +654,7 @@ $(BUILD)/ramdisk.img: $(ROOT)/tools/mkramdisk.py $(ROOT)/tools/packgbx.py \
 		$(BUILD)/rootfs/copy $(BUILD)/rootfs/filecopy \
 		$(BUILD)/rootfs/sh $(BUILD)/rootfs/ovfill \
 		$(BUILD)/rootfs/reboot $(BUILD)/rootfs/shutdown \
-		$(BUILD)/rootfs/pg | $(BUILD)
+		$(BUILD)/rootfs/pg $(BUILD)/rootfs/sched | $(BUILD)
 	mkdir -p $(BUILD)/rootfs
 	cp $(ROOT)/rootfs/README.TXT $(ROOT)/rootfs/motd.txt \
 		$(ROOT)/rootfs/MANUAL.TXT $(BUILD)/rootfs/
@@ -727,7 +747,10 @@ pager-test: image
 manual-test: image
 	sh $(ROOT)/tests/manual.sh
 
-test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test
+sched-test: image
+	sh $(ROOT)/tests/sched.sh
+
+test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test
 
 clean:
 	rm -rf $(BUILD)

@@ -1,9 +1,9 @@
 # TanuX PC P3f G-Shell on the read-only ramdisk
 
 This note documents the first PC launch of unchanged `c_sdk/sdcc/gsh.c`.
-It sits on the P3b `int 0x80` ABI, the P3c loader, the P3d SDK, and the
-P3e process table. It is not a writable filesystem, not a preemptive
-scheduler, and not ThinkPad validation.
+It sits on the P3b `int 0x80` ABI, the P3c loader, the P3d SDK, the
+P3e process table, and the PIT scheduler. It is not a writable
+filesystem and not ThinkPad validation.
 
 QEMU success is not hardware validation. No physical disk is written.
 
@@ -82,7 +82,7 @@ quoted includes resolve to the i386 shims instead of the SM83 headers
 beside the original source. `c_sdk/` is not edited.
 
 The packed image uses the P3c i386 GBX container. Payload plus BSS must
-still fit in 64 KiB. P3i raises the packed-file cap to 32 names.
+still fit in 64 KiB. The packed-file cap is 48 names.
 
 ## Checks
 
@@ -125,8 +125,10 @@ may record P3f PASS.
 
 - Packed ramdisk with a synthesized directory view and a RAM overlay; see [NS.md](NS.md) and [OVERLAY.md](OVERLAY.md)
 - `/home` starts empty; overlay writes are lost on reboot
-- Wait-driven children; `cmd &` can spawn a ready child but there is no
-  concurrent mapped address space
+- One mapped user window; the PIT switches among runnable children.
+  `cmd &` prints `N started`, and the child can run while G-Shell
+  waits for the next key. There are no signals, job control, or pipes
+  in this slice.
 - `jobs` / `wait` / `proc_kill_gen` exist for G-Shell shutdown, not as a
   full GBC job supervisor. A killed child reports status 255, the same
   internal value used for a recovered fault

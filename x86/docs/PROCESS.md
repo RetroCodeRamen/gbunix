@@ -1,9 +1,9 @@
 # TanuX PC P3e process table, spawn, and wait
 
-This note documents the P3e process table and the public `getpid`,
-`spawn`, and `wait` calls. It sits on the P3b `int 0x80` ABI, the P3c
-loader, and the P3d SDK. It is not G-Shell, not a preemptive scheduler,
-and not ThinkPad validation.
+This note documents the process table and the public `getpid`,
+`spawn`, `wait`, `yield`, and `sleep` calls. It sits on the P3b
+`int 0x80` ABI, the P3c loader, the P3d SDK, and the PIT round-robin
+scheduler. It is not ThinkPad validation.
 
 QEMU success is not hardware validation. No physical disk is written.
 
@@ -26,7 +26,7 @@ index.
 Each held identity carries:
 
 - PID, parent PID, session generation
-- ready / running / exited / faulted state
+- ready / running / sleeping / waiting / exited / faulted state
 - exit or fault status
 - an 8-slot descriptor table owned by PID+generation
 - owned page lists for a loaded image, or the two diagnostic pages
@@ -52,16 +52,15 @@ The boot TSS still starts with the original 4 KiB `tss_stack`. The
 16 KiB C stack after kernel BSS is unchanged. Each process-table slot
 owns a separate 4 KiB trap stack in BSS.
 
-Before `user_probe_enter`, the kernel sets `tss.esp0` to the running
-slot's trap stack. A child entered from inside the parent's `wait`
-therefore traps on that child's stack. The parent's `int 0x80` iret
-frame and the `loader_wait` / `user_ctx_enter` / `user_probe_enter`
-frames stay on the parent's stack. After the child returns, the kernel
-restores the previous `tss.esp0`, `probe_kern_esp`/`probe_kern_eip`,
-and `isr_frame_ptr`. Nested `wait` repeats the same switch.
+Before a loaded identity runs, the scheduler sets `tss.esp0` to that
+slot's trap stack. A child that is later selected therefore traps on
+its own stack. The parent's `int 0x80` iret frame and the saved
+kernel ESP stay on the parent's stack. Nested `wait` repeats the
+same switch.
 
-Without that switch, a child syscall would reuse the single boot trap
-stack and overwrite the waiting parent.
+Without that switch, a child syscall would reuse another identity's
+trap stack and overwrite a waiting parent's frames. Diagnostic
+two-page contexts still enter through `user_probe_enter`.
 
 ## spawn, wait, getpid
 
@@ -98,24 +97,33 @@ Kernel `spawn` errors:
 | Bad user pointer | `-EFAULT` |
 | No live caller identity | `-EPERM` |
 
-`spawn` does not run the child. The child stays ready, with its pages
-allocated and unmapped from the shared user window. `wait` accepts only
-a direct child. If the child is ready, the kernel unmaps the parent,
-maps the child, switches TSS ESP0 to the child trap stack, and runs
-the child to completion while the parent is blocked in the syscall.
-Nested `spawn`/`wait` from the child uses the same rule. After the
-child exits or faults, its pages are freed, the parent trap stack and
-mappings are restored, READY descendants of that child are reaped, the
-zombie is collected, and `wait` returns the status. A recovered ring-3
-fault returns status 255.
+`spawn` makes the child runnable at once. The child keeps its pages
+allocated and stays unmapped until the scheduler selects it.
+`spawn_stage` leaves the child staged until `stream_bind`. `wait`
+accepts only a direct unstaged child. The parent becomes waiting,
+the scheduler runs other runnable identities, and after the child
+exits or faults its pages are freed, live descendants are cancelled,
+the parent is remapped, leftover zombies are collected, and `wait`
+returns the status. A recovered ring-3 fault returns status 255.
 
-There is no preemptive scheduler. Only one loaded image is mapped at
-the fixed user VAs at a time. Suspended parents keep their physical
-pages and their trap stacks.
+The PIT preempts a running loaded program after 2 ticks when another
+identity is runnable. `yield` returns 0. `sleep` accepts 1–255 PIT
+ticks. If a sleeper wakes and no other identity is runnable, the
+kernel resumes that sleeper on its live stack. That covers a lone
+session process and a child whose parent is blocked in `wait`.
+Only one loaded image is mapped at the fixed user VAs at a
+time. Suspended identities keep their physical pages and their
+kernel stacks.
 
-If a parent exits or faults with unreaped children, including a child
-that faults while the parent is blocked in `wait`, the kernel frees
-ready descendants and collects leftover zombies.
+If a parent exits or faults with unreaped children, including a
+non-root parent that faults while a background child is still
+runnable, the kernel frees live READY, RUNNING, SLEEPING and
+WAITING descendants and collects leftover zombies immediately.
+The scheduler does not wait for the grandparent to collect the
+faulted parent. Session-root exit uses the same descendant reap
+before the scheduler returns to the kernel. A failed dispatch
+that cannot activate the next identity panics. After a loaded
+session ends, `tss.esp0` returns to the boot trap stack.
 
 ## SDK mapping
 
@@ -134,8 +142,11 @@ treats any spawn failure other than `SPAWN_NOTFOUND` as a launch error.
 
 P3f adds `yield`, `proc_next`, `proc_info`, and `proc_kill_gen` so
 unchanged G-Shell can enumerate and reap its children. `PROC_STATE`
-returns 0 for a zombie and non-zero for a live identity. Write
-operations stay read-only. See [GSH.md](GSH.md).
+returns 0 for a zombie and the Game Boy live codes otherwise: 2
+running, 3 ready, 5 waiting, 6 sleeping. Those public codes match
+`docs/ABI.md`. The kernel stores sleeping as 5 and waiting as 6,
+then maps them on the `proc_info` and `proc_snap` paths. See
+[GSH.md](GSH.md) and [ABI-X86.md](ABI-X86.md).
 
 ## Checks
 
@@ -162,9 +173,11 @@ test boots the floppy image, runs `run spawn`, and requires:
 
 ## Limitations
 
-- No preemption, no concurrent mapped address spaces, no `exec`
-- Four held user identities; one mapped user window
-- Ready children occupy pages until `wait` or parent exit or fault
+- One mapped user window; identities switch on the PIT, `yield`,
+  `sleep`, `wait`, and blocking input
+- Four held user identities; the scheduler walks that table and can
+  use up to 16 slots when the bound is raised
+- Live children occupy pages until they exit, fault, or are reaped
 - Files stay read-only; P3h adds synthesized directories and per-slot CWD
 - P3i stores a 15-character launch basename per slot. `proc_namechar`
   and `proc_snap` read pid, parent, GBC-shaped state, generation, and
@@ -176,6 +189,13 @@ test boots the floppy image, runs `run spawn`, and requires:
   filter jobs by parent
 - Boot trap stack and each process trap stack are 4 KiB; the C kernel
   stack after BSS remains 16 KiB. Nest depth is bounded by the four-slot
-  table
+  table. The 4 KiB kernel-stack high-water mark is unmeasured
+- x87 floating-point registers are not saved on a process switch.
+  Packed programs in this slice do not use the FPU
+- Kernel image size is checked at `make -C x86` by the existing
+  160-sector `kernel.bin` assert. This step did not record a size
+- A background reader can still share the keyboard with G-Shell;
+  terminal ownership is not in this slice
+- An exiting process still calls the global tile-console leave path
 - SM83 GBX binaries still do not run natively
 - QEMU is not ThinkPad validation

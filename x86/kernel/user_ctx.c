@@ -7,6 +7,7 @@
 #include "syscall.h"
 #include "term.h"
 #include "overlay.h"
+#include "sched.h"
 #include "user_ctx.h"
 #include "user_probe.h"
 #include "vga.h"
@@ -20,6 +21,7 @@ void *memcpy(void *dst, const void *src, size_t n);
 int user_ctx_cleanup(void);
 static int loaded_va_mapped(uint32_t virt);
 static int free_owned_pages(void);
+static int retire_after_run(int result);
 
 /* Shared with isr.S / user_probe: pusha + vector/error + hardware frame. */
 struct isr_frame {
@@ -114,6 +116,11 @@ struct user_proc_slot {
     char cwd[USER_CWD_BYTES];
     char name[USER_NAME_BYTES];
     int stream_out;
+    uint32_t kern_esp;
+    uint32_t wake_tick;
+    uint16_t wait_pid;
+    uint8_t started;
+    uint8_t staged;
 };
 
 _Static_assert(sizeof(((struct user_proc_slot *)0)->cwd) == USER_CWD_BYTES,
@@ -406,7 +413,9 @@ static int ident_is_live(void)
 {
     return ident.held &&
            (ident.state == USER_IDENT_READY ||
-            ident.state == USER_IDENT_RUNNING);
+            ident.state == USER_IDENT_RUNNING ||
+            ident.state == USER_IDENT_SLEEPING ||
+            ident.state == USER_IDENT_WAITING);
 }
 
 static int fd_owned_live(void)
@@ -744,6 +753,41 @@ static void working_clear_maps(void)
     cur_slot = -1;
 }
 
+static void working_hide(void)
+{
+    unsigned i;
+
+    ctx_state = CTX_IDLE;
+    ctx_mode = CTX_MODE_NONE;
+    ctx_code = 0;
+    ctx_stack = 0;
+    ctx_entry = 0;
+    ctx_esp = 0;
+    ctx_entry_ok = 0;
+    ctx_stack_ok = 0;
+    ctx_result = USER_CTX_ERR;
+    ctx_exit_status = USER_IDENT_STATUS_OK;
+    for (i = 0; i < USER_CTX_LOAD_PAGES; i++) {
+        load_virt[i] = 0;
+        load_phys[i] = 0;
+    }
+    load_n = 0;
+    load_img0 = 0;
+    load_img1 = 0;
+    load_stk0 = 0;
+    load_stk1 = 0;
+    ident.pid = 0;
+    ident.parent = 0;
+    ident.generation = 0;
+    ident.exit_status = -1;
+    ident.state = 0;
+    ident.held = 0;
+    memset(&fds, 0, sizeof fds);
+    stream_out_fd = -1;
+    fd_ring3_wrote = 0;
+    cur_slot = -1;
+}
+
 static int ident_stamp_create(uint32_t pid, uint32_t parent)
 {
     int idx;
@@ -766,12 +810,21 @@ static int ident_stamp_create(uint32_t pid, uint32_t parent)
     cur_slot = idx;
     cwd_init_slot(idx, parent);
     slots[idx].name[0] = 0;
+    slots[idx].kern_esp = 0;
+    slots[idx].wake_tick = 0;
+    slots[idx].wait_pid = 0;
+    slots[idx].started = 0;
+    slots[idx].staged = 0;
     proc_save_working(idx);
     return USER_CTX_OK;
 }
 
 static void ident_mark_running(void)
 {
+    /* First dispatch of a spawned child loads CTX_READY. Syscalls
+     * require CTX_RUNNING, so a dispatch must arm the context. */
+    if (ctx_mode == CTX_MODE_LOAD)
+        ctx_state = CTX_RUNNING;
     if (ident.held)
         ident.state = (uint8_t)USER_IDENT_RUNNING;
     if (cur_slot >= 0)
@@ -878,7 +931,9 @@ int user_proc_live_count(void)
     for (i = 0; i < USER_PROC_SLOTS; i++) {
         if (slots[i].ident.held &&
             (slots[i].ident.state == USER_IDENT_READY ||
-             slots[i].ident.state == USER_IDENT_RUNNING))
+             slots[i].ident.state == USER_IDENT_RUNNING ||
+             slots[i].ident.state == USER_IDENT_SLEEPING ||
+             slots[i].ident.state == USER_IDENT_WAITING))
             n++;
     }
     return n;
@@ -1103,7 +1158,9 @@ int user_proc_kill_gen(uint32_t caller, uint32_t pid, uint32_t generation)
     if (parent != caller)
         return -1;
     if (slots[idx].ident.state != USER_IDENT_READY &&
-        slots[idx].ident.state != USER_IDENT_RUNNING)
+        slots[idx].ident.state != USER_IDENT_RUNNING &&
+        slots[idx].ident.state != USER_IDENT_SLEEPING &&
+        slots[idx].ident.state != USER_IDENT_WAITING)
         return -1;
 
     if (user_proc_current_pid() != caller)
@@ -1145,7 +1202,9 @@ void user_proc_reap_children(uint32_t pid)
         cgen = slots[i].ident.generation;
         user_proc_reap_children(cpid);
         proc_load_working((int)i);
-        if (ident.state == USER_IDENT_READY || ident.state == USER_IDENT_RUNNING) {
+        if (ident.state == USER_IDENT_READY || ident.state == USER_IDENT_RUNNING ||
+            ident.state == USER_IDENT_SLEEPING ||
+            ident.state == USER_IDENT_WAITING) {
             fd_close_all();
             free_owned_pages();
             ident_mark_terminal(USER_CTX_EXIT);
@@ -1820,7 +1879,9 @@ int user_ctx_cleanup(void)
 
     was_live = ident.held &&
                (ident.state == USER_IDENT_READY ||
-                ident.state == USER_IDENT_RUNNING);
+                ident.state == USER_IDENT_RUNNING ||
+                ident.state == USER_IDENT_SLEEPING ||
+                ident.state == USER_IDENT_WAITING);
     /* GBC lifetime: close descriptors before the identity becomes a zombie. */
     if (was_live)
         fd_close_all();
@@ -1837,6 +1898,12 @@ static void finish_to_kernel(int result)
     ctx_result = result;
     ctx_state = CTX_READY;
     idt_set_user_gate(USER_PROBE_VECTOR, 0);
+    if (sched_active() && ctx_mode == CTX_MODE_LOAD) {
+        if (retire_after_run(result) != 0)
+            ctx_result = USER_CTX_ERR;
+        sched_after_terminal();
+        return;
+    }
     user_probe_resume_kernel();
 }
 
@@ -1991,6 +2058,8 @@ int user_ctx_run(void)
 
 int user_ctx_run_public(void)
 {
+    if (ctx_mode == CTX_MODE_LOAD)
+        return sched_run_loaded();
     return user_ctx_enter(1);
 }
 
@@ -2402,5 +2471,242 @@ int user_ctx_demo_run(void)
     both_puts("uctx: ok (bounded disposable user context only)\n");
     both_puts("ident: ok (one kernel-internal user identity only)\n");
     both_puts("fd: ok (kernel-internal console descriptors only)\n");
+    return USER_CTX_OK;
+}
+
+int user_ctx_is_loaded(void)
+{
+    return ctx_mode == CTX_MODE_LOAD && ident.held;
+}
+
+int user_proc_cur_index(void)
+{
+    return cur_slot;
+}
+
+int user_proc_held_at(int idx)
+{
+    if (idx < 0 || (unsigned)idx >= USER_PROC_SLOTS)
+        return 0;
+    return slots[idx].ident.held != 0;
+}
+
+uint32_t user_proc_pid_at(int idx)
+{
+    if (idx < 0 || (unsigned)idx >= USER_PROC_SLOTS || !slots[idx].ident.held)
+        return 0;
+    return slots[idx].ident.pid;
+}
+
+int user_proc_state_at(int idx)
+{
+    if (idx < 0 || (unsigned)idx >= USER_PROC_SLOTS || !slots[idx].ident.held)
+        return 0;
+    if (ident.held && cur_slot == idx)
+        return ident.state;
+    return slots[idx].ident.state;
+}
+
+int user_proc_staged_at(int idx)
+{
+    if (idx < 0 || (unsigned)idx >= USER_PROC_SLOTS || !slots[idx].ident.held)
+        return 0;
+    return slots[idx].staged != 0;
+}
+
+int user_proc_staged_pid(uint32_t pid)
+{
+    int idx = slot_index_pid(pid);
+
+    if (idx < 0)
+        return 0;
+    return slots[idx].staged != 0;
+}
+
+void user_proc_set_staged_pid(uint32_t pid, int staged)
+{
+    int idx = slot_index_pid(pid);
+
+    if (idx < 0)
+        return;
+    slots[idx].staged = staged ? 1u : 0u;
+}
+
+uint32_t user_proc_kstack_top_index(int idx)
+{
+    return slot_kstack_top(idx);
+}
+
+uint32_t *user_proc_kern_esp_ptr(int idx)
+{
+    if (idx < 0 || (unsigned)idx >= USER_PROC_SLOTS)
+        return 0;
+    return &slots[idx].kern_esp;
+}
+
+uint32_t user_proc_kern_esp_at(int idx)
+{
+    if (idx < 0 || (unsigned)idx >= USER_PROC_SLOTS)
+        return 0;
+    return slots[idx].kern_esp;
+}
+
+void user_proc_set_kern_esp(int idx, uint32_t esp)
+{
+    if (idx < 0 || (unsigned)idx >= USER_PROC_SLOTS)
+        return;
+    slots[idx].kern_esp = esp;
+}
+
+int user_proc_started_at(int idx)
+{
+    if (idx < 0 || (unsigned)idx >= USER_PROC_SLOTS)
+        return 0;
+    return slots[idx].started != 0;
+}
+
+void user_proc_set_started(int idx, int started)
+{
+    if (idx < 0 || (unsigned)idx >= USER_PROC_SLOTS)
+        return;
+    slots[idx].started = started ? 1u : 0u;
+}
+
+void user_proc_set_wake(int idx, uint32_t tick)
+{
+    if (idx < 0 || (unsigned)idx >= USER_PROC_SLOTS)
+        return;
+    slots[idx].wake_tick = tick;
+}
+
+uint32_t user_proc_wake_at(int idx)
+{
+    if (idx < 0 || (unsigned)idx >= USER_PROC_SLOTS)
+        return 0;
+    return slots[idx].wake_tick;
+}
+
+void user_proc_set_waitpid(int idx, uint32_t pid)
+{
+    if (idx < 0 || (unsigned)idx >= USER_PROC_SLOTS)
+        return;
+    slots[idx].wait_pid = (uint16_t)pid;
+}
+
+uint32_t user_proc_waitpid_at(int idx)
+{
+    if (idx < 0 || (unsigned)idx >= USER_PROC_SLOTS)
+        return 0;
+    return slots[idx].wait_pid;
+}
+
+void user_proc_wake_slot(int idx)
+{
+    if (idx < 0 || (unsigned)idx >= USER_PROC_SLOTS || !slots[idx].ident.held)
+        return;
+    if (slots[idx].ident.state != USER_IDENT_SLEEPING &&
+        slots[idx].ident.state != USER_IDENT_WAITING)
+        return;
+    slots[idx].ident.state = (uint8_t)USER_IDENT_READY;
+    slots[idx].wait_pid = 0;
+    if (ident.held && cur_slot == idx)
+        ident.state = (uint8_t)USER_IDENT_READY;
+}
+
+int user_proc_any_waiting(void)
+{
+    unsigned i;
+
+    for (i = 0; i < USER_PROC_SLOTS; i++) {
+        if (slots[i].ident.held &&
+            slots[i].ident.state == USER_IDENT_WAITING)
+            return 1;
+    }
+    return 0;
+}
+
+void user_ctx_mark_running(void)
+{
+    ident_mark_running();
+}
+
+void user_ctx_mark_ready(void)
+{
+    if (ident.held &&
+        (ident.state == USER_IDENT_RUNNING ||
+         ident.state == USER_IDENT_READY))
+        ident.state = (uint8_t)USER_IDENT_READY;
+    if (cur_slot >= 0)
+        proc_save_working(cur_slot);
+}
+
+void user_ctx_mark_ready_keep_ident(void)
+{
+    if (cur_slot >= 0)
+        proc_save_working(cur_slot);
+}
+
+void user_ctx_set_ident_state(int state)
+{
+    if (!ident.held)
+        return;
+    ident.state = (uint8_t)state;
+    if (cur_slot >= 0)
+        proc_save_working(cur_slot);
+}
+
+int user_ctx_activate_pid(uint32_t pid)
+{
+    int idx = slot_index_pid(pid);
+
+    if (idx < 0)
+        return USER_CTX_ERR;
+    if (ident.held && cur_slot >= 0 && user_ident_pid() == pid) {
+        if (ctx_mode == CTX_MODE_LOAD && load_n != 0 &&
+            !loaded_va_mapped(load_virt[0]))
+            return user_ctx_remap_keep();
+        return USER_CTX_OK;
+    }
+    if (ident.held && cur_slot >= 0) {
+        if (ctx_mode == CTX_MODE_LOAD && load_n != 0 &&
+            user_ctx_unmap_keep() != 0)
+            return USER_CTX_ERR;
+        proc_save_working(cur_slot);
+        working_hide();
+    }
+    proc_load_working(idx);
+    if (ctx_mode == CTX_MODE_LOAD && load_n != 0)
+        return user_ctx_remap_keep();
+    return USER_CTX_ERR;
+}
+
+uint32_t user_sched_entry(void)
+{
+    return ctx_entry;
+}
+
+uint32_t user_sched_esp(void)
+{
+    return ctx_esp;
+}
+
+int user_ctx_exit_result(void)
+{
+    return ctx_result;
+}
+
+int user_ctx_sched_begin(void)
+{
+    if (ctx_mode != CTX_MODE_LOAD)
+        return USER_CTX_ERR;
+    if (ctx_state != CTX_READY || !ctx_entry_ok || !ctx_stack_ok)
+        return USER_CTX_ERR;
+    if (!owned_pages_ok())
+        return USER_CTX_ERR;
+    ctx_result = USER_CTX_ERR;
+    ctx_exit_status = USER_IDENT_STATUS_OK;
+    cpu_cli();
+    ctx_state = CTX_RUNNING;
+    ident_mark_running();
     return USER_CTX_OK;
 }

@@ -5,6 +5,7 @@
 #include "power.h"
 #include "ramdisk.h"
 #include "serial.h"
+#include "sched.h"
 #include "syscall.h"
 #include "user_ctx.h"
 #include "vga.h"
@@ -324,7 +325,7 @@ int gsh_console_readline(uint32_t buf, uint32_t title, uint32_t flags)
         }
         ch = kbd_getchar();
         if (ch < 0) {
-            cpu_hlt();
+            sched_cooperate();
             continue;
         }
         vga_scroll_live();

@@ -262,9 +262,9 @@ try:
     exact_output(
         rest,
         "args\nbadarch\nbadhdr\ncat\nchello\ncopy\necho\nedit\n"
-        "fault\nfilecopy\nformattest\ngbtop\ngsh\nhello\njobloop\nls\nnest\n"
+        "fault\nfilecopy\nformattest\ngbtop\ngrep\ngsh\nhead\nhello\njobloop\nls\nnest\n"
         "orphan\novfill\npg\nproc_peer\nproc_root\nprocdemo\npwd\nreboot\nsched\nsdhello\nsh\nshutdown\nsm83gbx\nsort\nspawn\n"
-        "termdemo\ntoobig\n",
+        "tail\ntermdemo\ntoobig\nwc\n",
         "packed ls /usr/bin after program copy-up",
     )
     rest = require_ok("/cat /motd.txt", 6.0, needles=("Cannot launch",))

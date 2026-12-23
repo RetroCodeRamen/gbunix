@@ -67,13 +67,26 @@ SDK_CFLAGS   := $(USER_CFLAGS) -I$(SDK_INC)
 # GCC reports -Wparentheses for assignment-in-condition loops such as
 # gsh.c parse_pid (`while(c=*s++)`). Keep that warning visible on copied
 # shared apps; do not fail those objects on it. filecopy.c also needs
-# -Wno-error=sign-compare; see the filecopy.o rule. Kernel, x86/sdk, and
-# PC-only user objects keep fatal -Werror, including -Wparentheses.
+# -Wno-error=sign-compare; see the filecopy.o rule. CSDK_CLI objects
+# use CSDK_CLI_CFLAGS for the same mixed int/unsigned compares in
+# unchanged head.c, tail.c and wc.c. Kernel, x86/sdk, and PC-only
+# user objects keep fatal -Werror, including -Wparentheses.
 CSDK_APP_CFLAGS := $(SDK_CFLAGS) -Wno-error=parentheses
+CSDK_CLI_CFLAGS := $(CSDK_APP_CFLAGS) -Wno-error=sign-compare
 SDK_LIB_OBJS := $(BUILD)/sdk_crt0.o $(BUILD)/sdk_syscall.o $(BUILD)/sdk_gbunix.o \
                 $(BUILD)/sdk_string.o $(BUILD)/sdk_stdio.o $(BUILD)/sdk_unistd.o \
                 $(BUILD)/sdk_process.o $(BUILD)/sdk_memory.o $(BUILD)/sdk_gbui.o \
-                $(BUILD)/sdk_power.o
+                $(BUILD)/sdk_power.o $(BUILD)/sdk_stdlib.o $(BUILD)/sdk_ctype.o
+
+# Portable Game Boy command-line programs. After a chain sync, add one
+# name to CSDK_CLI and one CSDK_CLI_SRC_<name> path. The generic rules
+# below copy, compile, link and pack each unchanged c_sdk source.
+CSDK_CLI := grep head tail wc
+CSDK_CLI_SRC_grep := $(CSDK)/ports/grep.c
+CSDK_CLI_SRC_head := $(CSDK)/ports/head.c
+CSDK_CLI_SRC_tail := $(CSDK)/ports/tail.c
+CSDK_CLI_SRC_wc := $(CSDK)/ports/wc.c
+CSDK_CLI_ROOTFS := $(addprefix $(BUILD)/rootfs/,$(CSDK_CLI))
 
 # Unchanged C SDK sources. chello lives under examples/; sdcc/chello.c is absent.
 CSDK_CHELLO  := $(CSDK)/examples/chello.c
@@ -96,7 +109,7 @@ CSDK_PROCDEMO := $(CSDK)/sdcc/procdemo.c
 CSDK_PROCROOT := $(CSDK)/sdcc/proc_root.c
 CSDK_PROCPEER := $(CSDK)/sdcc/proc_peer.c
 
-.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test clean
+.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test clean
 
 all: image
 
@@ -225,6 +238,12 @@ $(BUILD)/sdk_gbunix.o: $(ROOT)/sdk/lib/gbunix.c $(SDK_INC)/gbunix.h $(SDK_INC)/u
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
 $(BUILD)/sdk_string.o: $(ROOT)/sdk/lib/string.c $(SDK_INC)/string.h | $(BUILD)
+	$(CC) $(SDK_CFLAGS) -c $< -o $@
+
+$(BUILD)/sdk_stdlib.o: $(ROOT)/sdk/lib/stdlib.c $(SDK_INC)/stdlib.h $(SDK_INC)/unistd.h | $(BUILD)
+	$(CC) $(SDK_CFLAGS) -c $< -o $@
+
+$(BUILD)/sdk_ctype.o: $(ROOT)/sdk/lib/ctype.c $(SDK_INC)/ctype.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
 $(BUILD)/sdk_stdio.o: $(ROOT)/sdk/lib/stdio.c $(SDK_INC)/stdio.h $(SDK_INC)/gbunix.h | $(BUILD)
@@ -713,6 +732,29 @@ $(BUILD)/rootfs/orphan: $(ROOT)/tools/packgbx.py $(BUILD)/orphan.elf $(BUILD)/or
 	mkdir -p $(BUILD)/rootfs
 	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/orphan.elf --bin $(BUILD)/orphan.bin --out $@
 
+# Generic copy/compile/link/pack for portable Game Boy command-line
+# sources listed in CSDK_CLI. Quoted includes resolve against the
+# copied file in x86/build/apps and the x86/sdk/include shims.
+define CSDK_CLI_RULES
+$$(BUILD)/apps/$(1).c: $$(CSDK_CLI_SRC_$(1)) | $$(BUILD)
+	mkdir -p $$(BUILD)/apps
+	cp $$< $$@
+
+$$(BUILD)/$(1).o: $$(BUILD)/apps/$(1).c $$(SDK_INC)/stdio.h $$(SDK_INC)/unistd.h $$(SDK_INC)/fcntl.h $$(SDK_INC)/stdlib.h $$(SDK_INC)/ctype.h $$(SDK_INC)/string.h | $$(BUILD)
+	$$(CC) $$(CSDK_CLI_CFLAGS) -c $$< -o $$@
+
+$$(BUILD)/$(1).elf: $$(SDK_LIB_OBJS) $$(BUILD)/$(1).o $$(ROOT)/user/user.ld
+	$$(LD) $$(USER_LDFLAGS) -T $$(ROOT)/user/user.ld -o $$@ $$(SDK_LIB_OBJS) $$(BUILD)/$(1).o
+
+$$(BUILD)/$(1).bin: $$(BUILD)/$(1).elf
+	$$(OBJCOPY) -O binary $$< $$@
+
+$$(BUILD)/rootfs/$(1): $$(ROOT)/tools/packgbx.py $$(BUILD)/$(1).elf $$(BUILD)/$(1).bin | $$(BUILD)
+	mkdir -p $$(BUILD)/rootfs
+	python3 $$(ROOT)/tools/packgbx.py --elf $$(BUILD)/$(1).elf --bin $$(BUILD)/$(1).bin --out $$@
+endef
+$(foreach cli,$(CSDK_CLI),$(eval $(call CSDK_CLI_RULES,$(cli))))
+
 $(BUILD)/ramdisk.img: $(ROOT)/tools/mkramdisk.py $(ROOT)/tools/packgbx.py \
 		$(ROOT)/rootfs/README.TXT $(ROOT)/rootfs/motd.txt \
 		$(ROOT)/rootfs/MANUAL.TXT \
@@ -728,7 +770,8 @@ $(BUILD)/ramdisk.img: $(ROOT)/tools/mkramdisk.py $(ROOT)/tools/packgbx.py \
 		$(BUILD)/rootfs/reboot $(BUILD)/rootfs/shutdown \
 		$(BUILD)/rootfs/pg $(BUILD)/rootfs/sched \
 		$(BUILD)/rootfs/procdemo $(BUILD)/rootfs/proc_root \
-		$(BUILD)/rootfs/proc_peer $(BUILD)/rootfs/jobloop | $(BUILD)
+		$(BUILD)/rootfs/proc_peer $(BUILD)/rootfs/jobloop \
+		$(CSDK_CLI_ROOTFS) | $(BUILD)
 	mkdir -p $(BUILD)/rootfs
 	cp $(ROOT)/rootfs/README.TXT $(ROOT)/rootfs/motd.txt \
 		$(ROOT)/rootfs/MANUAL.TXT $(BUILD)/rootfs/
@@ -830,7 +873,10 @@ jobs-test: image
 keys-test: image
 	sh $(ROOT)/tests/keys.sh
 
-test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test
+cli-test: image
+	sh $(ROOT)/tests/cli.sh
+
+test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test
 
 clean:
 	rm -rf $(BUILD)

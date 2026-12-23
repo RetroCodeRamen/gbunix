@@ -158,7 +158,22 @@ destination, press Enter, then confirm with Enter (A). Esc cancels.
 
 `sh FILE` runs a script, one command per line. Redirects `<`, `>`
 and `>>` work. A pipe such as `cat /motd.txt | cat` is not available:
-`sh` prints `sh: command failed`.
+`sh` prints `sh: command failed`. Packed `grep`, `head`, `tail`
+and `wc` can run from a script after `echo` writes a file with `>`.
+Example: save these lines with `edit /home/go`, then `sh /home/go`:
+
+```
+echo alpha one > /home/t
+echo beta two >> /home/t
+grep alpha /home/t
+head -1 /home/t
+tail -1 /home/t
+wc /home/t
+```
+
+`grep` prints matching lines. `head -1` prints the first line.
+`tail -1` prints the last line. `wc` prints line, word and byte
+counts. Overlay writes live in RAM until reboot.
 
 `pg FILE...` pages one or more text files. `pg` with no arguments
 reads stdin. From the starting directory `/`, `pg MANUAL.TXT` opens
@@ -283,6 +298,10 @@ One example each. Diagnostic names are marked.
 | `ls` | `ls /usr/bin` | Lists that directory |
 | `pwd` | `pwd` | Prints the live directory |
 | `sort` | `sort /motd.txt` | Prints the motd lines in order |
+| `grep` | `grep TanuX /motd.txt` | Prints motd lines that contain `TanuX`. Exit 0 found, 1 none, 2 error |
+| `head` | `head -1 /motd.txt` | Prints the first line of the motd |
+| `tail` | `tail -1 /motd.txt` | Prints the last line. FILE is required |
+| `wc` | `wc /motd.txt` | Prints lines, words and bytes |
 | `args` | `args one two` | Prints argc, then argv |
 | `sdhello` | `sdhello` | Prints `Hello from SDCC!` |
 | `formattest` | `formattest` | Prints `C -32768 65535 BEEF % !` |

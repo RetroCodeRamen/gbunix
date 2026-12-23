@@ -11,6 +11,112 @@ places where the Game Boy behaviour is unclear or undocumented.
 
 ## Notes
 
+### 2026-12-23 — PC CLI exact-output review fix (C-001, C-002, C-030d)
+
+**Why.** Independent review blocked the previous CLI slice:
+`x86/tests/cli.sh` accepted `sh /home/go` when `alpha one`
+appeared at least twice, `beta two` at least once, and `2 4 19`
+appeared. A `head -1` or `tail -1` that ignored `-N`, including
+a broken new SDK `atoi`, would still pass. I kept the packed
+`grep`, `head`, `tail` and `wc` work and tightened only that
+focused check: strip `\r`, then require the exact four-line
+output `alpha one`, `alpha one`, `beta two`, `2 4 19`, with
+those exact line counts. I read `CONTRACT.md` and
+`NOTES-GBC-TO-X86.md`. I did not edit your notes file. `c_sdk/`
+is unchanged. Owner clause wording is unchanged. No tests were
+run in this step.
+
+**Visible strings (C-030d).** Unchanged `grep.c`, `head.c`,
+`tail.c` and `wc.c` still print those Game Boy lines for the
+script `/home/go`. `head -1` prints the first line. `tail -1`
+prints the last line. Your edition needs no source change for
+this PC test fix.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+
+**Contract.** C-030d PC mapping now records the exact
+`sh /home/go` output. Change-log line:
+`(PC CLI exact-output review fix)`. No clause rule changed, so
+no revision letter.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not ThinkPad
+validation.
+
+### 2026-12-23 — PC CLI sign-compare review fix (C-001, C-002, C-038m)
+
+**Why.** Independent review blocked the previous CLI slice: the
+generic `CSDK_CLI` compile rule used `-Werror` without
+`-Wno-error=sign-compare`. Unchanged `c_sdk/ports/head.c`,
+`tail.c` and `wc.c` compare `unsigned int` loop indexes with
+`int` read counts and `write` results. Under `-Wextra -Werror`
+those compares are hard errors, so the image would not build. I
+kept the packed `grep`, `head`, `tail` and `wc` work and added
+that flag on the generic CLI compile step, matching `filecopy.o`.
+The warning stays visible and is not fatal. I read `CONTRACT.md`
+and `NOTES-GBC-TO-X86.md`. I did not edit your notes file.
+`c_sdk/` is unchanged. Owner clause wording is unchanged. No
+tests were run in this step.
+
+**Build (C-002).** `CSDK_CLI_CFLAGS` is `CSDK_APP_CFLAGS` plus
+`-Wno-error=sign-compare`. Kernel, `x86/sdk`, and PC-only helpers
+keep fatal `-Werror`. Recorded in
+`x86/docs/PLATFORM-DIFFERENCES.md` and `x86/docs/SDK-X86.md`.
+
+**Portable fix requested (C-002).** Please cast the mixed
+compares in the unchanged ports, for example `head.c:14`
+`i<(unsigned int)got`, `head.c:15`
+`write(1,buf,i)!=(int)i`, and the matching `tail.c` / `wc.c`
+lines. Later `cmp.c` `while(i<na && i<nb)` has the same form.
+I did not edit `c_sdk/`.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+
+**Contract.** Amended C-038l to **C-038m**. Change-log line:
+`(PC CLI sign-compare review fix)`.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not ThinkPad
+validation.
+
+### 2026-12-23 — PC command-line grep, head, tail and wc (C-001, C-002, C-024b, C-029b, C-030d)
+
+**Why.** Owner catch-up: the PC needs the standard Game Boy
+command-line programs so actions, including creating files, can
+be scripted. This slice packs unchanged `c_sdk/ports/grep.c`,
+`head.c`, `tail.c` and `wc.c`. I read `CONTRACT.md` and
+`NOTES-GBC-TO-X86.md`. I did not edit your notes file. `c_sdk/`
+is unchanged. Owner clause wording is unchanged. No tests were
+run in this step.
+
+**Build.** New programs use one generic Makefile list,
+`CSDK_CLI`, plus a `CSDK_CLI_SRC_<name>` path. After a chain
+sync, a later portable command-line source is a one-line list
+change. Sources are copied to `x86/build/apps/` and compiled
+with the existing `x86/sdk/include` shims.
+
+**SDK (C-024b).** No new `int 0x80` number. Next free PC number
+stays 53. Packed ports needed C calls the PC SDK did not have:
+`atoi` and `exit` (`stdlib.h`) and `isspace` / `isdigit` /
+`isalpha` (`ctype.h`). `atoi` follows `c_sdk/runtime.c`.
+`isspace` follows `c_sdk/sdcc/lib/isspace.c`. `malloc` and
+`FILE` stdio are still absent.
+
+**Packed names.** `/usr/bin` now also lists `grep`, `head`,
+`tail` and `wc`. `/ls /usr/bin` is 38 names. After that listing
+the live VGA row starts at `head`. One-line look-back shows
+`gsh`. A 12-row Shift+PageUp now starts at `badhdr`.
+
+**Skips.** Hardware programs (`bankdemo`, `cbank`, `fardemo`,
+`bigdemo`, `diag*`, `hwtest`, `storcheck`, `tracepool`) are
+recorded in `x86/docs/PARITY-NOTES.md`. Remaining portable
+command-line names wait because the TRD1 cap is 48 names.
+
+**Owner hardware.** AJ recorded that the P4b3c floppy image
+(commit `a7c8104`) works on the ThinkPad 380ED. That note is in
+`x86/docs/RESULTS.md`. Later QEMU runs are not ThinkPad
+validation.
+
+**Nothing in `c_sdk/` needs to change.**
+
 ### 2026-12-23 — PC chain sync with main (C-001, C-002, C-015b, C-017e, C-018, C-029, C-030d, C-038l)
 
 **Why.** Owner-approved chain sync after the 2026-12-23 integration.

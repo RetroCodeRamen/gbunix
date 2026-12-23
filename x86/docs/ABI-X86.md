@@ -467,3 +467,15 @@ unchanged `gsh.c` (`jobs`, `wait`, `kill`, `COMMAND &`). Pipes
 are still later. Unchanged `gsh.c` has no `fg` or `bg` built-in.
 `kill PID` is SIGKILL through `proc_signal`. No new `int 0x80`
 number was added for this sync. Next free PC number stays 53.
+
+## C SDK calls used by packed command-line utilities
+
+Unchanged Game Boy ports call existing file syscalls: `open`,
+`read`, `write`, `seek`, `close`. `head` and `tail` also call SDK
+`atoi`. `wc` calls SDK `isspace`. Those C calls are not new
+`int 0x80` numbers. `atoi` returns `unsigned int` and follows
+`c_sdk/runtime.c`. `isspace` matches `c_sdk/sdcc/lib/isspace.c`.
+`tail` needs a seekable FILE; stdin is not accepted. `grep`,
+`head` and `wc` read stdin when no FILE is given. Redirected fd 1
+is the overlay file installed by `stream_bind`. Next free PC
+number stays 53. See [SDK-X86.md](SDK-X86.md).

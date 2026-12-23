@@ -35,6 +35,8 @@ kernel-shell `run`.
 | `x86/sdk/lib/string.c` | `strlen`, `strcpy`, `strcmp`, `memcpy`, `memset`, `memcmp`, `memmove` |
 | `x86/sdk/lib/stdio.c` | `putchar`, `getchar`, `print`, `puts`, `printf` |
 | `x86/sdk/lib/unistd.c` | `open`, `close`, `read`, `write`, `_exit` |
+| `x86/sdk/lib/stdlib.c` | `atoi`, `exit` |
+| `x86/sdk/lib/ctype.c` | `isspace`, `isdigit`, `isalpha` |
 | `x86/sdk/lib/process.c` | `getpid`, `spawn`, `spawn_fg`, `waitpid`, `proc_signal` |
 | `x86/sdk/include/process.h` | G-Shell process names |
 | `x86/sdk/include/shell_path.h` | G-Shell PATH search shim |
@@ -61,7 +63,7 @@ originals:
 Those sources are not edited. Include-path shims supply:
 
 - `gbunix.h` with real i386 functions instead of SM83 addresses
-- `stdio.h` / `unistd.h` / `string.h` / `fcntl.h`
+- `stdio.h` / `unistd.h` / `string.h` / `fcntl.h` / `stdlib.h` / `ctype.h`
 - `shell_args.h`, which rebuilds GBC argument text from saved `argv`
 - `streams.h`, where `stream_output_fd()` returns `-1` so `cat` writes
   through `gb_putc`
@@ -255,6 +257,10 @@ do not include that header. See [POWER.md](POWER.md) and
 | `reboot` | `x86/user/reboot.c` | PC-only; packed so G-Shell finds `reboot` on PATH |
 | `shutdown` | `x86/user/shutdown.c` | PC-only; packed so G-Shell finds `shutdown` on PATH |
 | `pg` | `x86/user/pg.c` | PC-only pager; `pg FILE...` or stdin; Space/Enter/`b`/`q` |
+| `grep` | `c_sdk/ports/grep.c` | Literal search; stdin if no FILE |
+| `head` | `c_sdk/ports/head.c` | First N lines; needs `atoi` |
+| `tail` | `c_sdk/ports/tail.c` | Last N lines; FILE required; uses `seek` |
+| `wc` | `c_sdk/ports/wc.c` | Line, word and byte count; needs `isspace` |
 
 Copied `c_sdk` application objects compile with the same
 `-Wall -Wextra -Werror` set as the SDK, plus
@@ -262,14 +268,20 @@ Copied `c_sdk` application objects compile with the same
 stays a visible warning. Unchanged `gsh.c` `parse_pid` uses
 `while(c=*s++)`. Unchanged `filecopy.c` compares `int n` from
 `gb_raw_read` with `unsigned int` `65520u-total`. SDCC accepts
-that compare; PC GCC reports `-Wsign-compare`. Only the `filecopy`
-object adds `-Wno-error=sign-compare`, so the warning stays visible
-without failing that one object. Kernel, `x86/sdk`, and PC-only
+that compare; PC GCC reports `-Wsign-compare`. Unchanged
+`head.c`, `tail.c` and `wc.c` compare `unsigned int` loop
+indexes with `int` read counts and `write` results the same
+way. `filecopy.o` and every `CSDK_CLI` object add
+`-Wno-error=sign-compare`, so those warnings stay visible
+without failing the objects. Kernel, `x86/sdk`, and PC-only
 helpers such as `ovfill` keep fatal `-Werror`, including
 `-Wparentheses`. `c_sdk/` is not edited. A portable Game Boy fix
 for `filecopy.c` would cast the bound: `n>(int)(65520u-total)` or
 `(unsigned int)n>65520u-total` after the `n>0` check. A portable
-fix for `gsh.c` would write `while((c=*s++))`.
+fix for `gsh.c` would write `while((c=*s++))`. A portable fix
+for `head.c` would write `i<(unsigned int)got` and
+`write(1,buf,i)!=(int)i`; `tail.c` and `wc.c` need the same
+casts on their `int`/`unsigned` compares.
 
 `open` follows the GBC writable-open path: `canwrite`, then
 `gb_raw_openwrite`. `openwrite` creates a missing file. `O_APPEND`
@@ -320,11 +332,26 @@ added for the merged `kill` built-in.
 `make -C x86 test` also includes `x86/tests/scrollback.sh`, which
 fills the VGA screen, walks Shift+PageUp until the boot greeting is
 visible, requires a 12-row Shift+PageUp to show the earlier
-`/ls /usr/bin` command and names, returns to the live bottom on
+`/ls /usr/bin` name `badhdr`, returns to the live bottom on
 Shift+PageDown and on a typed key, requires Backspace to erase that
 key, recalls history with Up and with Tab+Up, checks Esc+Up and
-Backspace+Up look back one line to the earlier `filecopy` name, and
+Backspace+Up look back one line to the earlier `gsh` name, and
 checks that gbtop still draws.
+`make -C x86 test` also includes `x86/tests/cli.sh`, which saves a
+script with the unchanged editor, runs `sh /home/go`, and requires
+`echo` with `>` to create `/home/t`, then the exact `sh /home/go`
+output `alpha one`, `alpha one`, `beta two`, `2 4 19`. That
+exact check is what proves `head -1` and `tail -1` honour `-N`
+through SDK `atoi`. Portable command-line sources pack from the
+generic `CSDK_CLI` Makefile list and compile with
+`CSDK_CLI_CFLAGS`, which adds `-Wno-error=sign-compare`. See
+[PARITY-NOTES.md](PARITY-NOTES.md).
+
+`atoi` follows `c_sdk/runtime.c`: no leading-space skip, stop at
+the first non-digit, `unsigned int` result. `exit` calls `_exit`.
+`isspace` matches `c_sdk/sdcc/lib/isspace.c` (space or bytes 9–13).
+`malloc` and `FILE` stdio (`fopen`, `fgets`, …) are not provided
+yet. No new `int 0x80` number. Next free PC number stays 53.
 History counts use the G-Shell reprint line `\n> command\n`, so the
 readline echo cannot fake a recall.
 

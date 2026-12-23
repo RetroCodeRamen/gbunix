@@ -68,7 +68,7 @@ assert bytes_at(c,'/rom/boot/version')==_TB.encode()
 f,e=abi(c,0,path='/rom/boot/version');assert not e
 assert abi(c,2,fd=f,count=1,payload=b'x')==(255,1)
 assert abi(c,5,fd=f)==(255,1)
-assert seek(c,3,f)==(0,0) and read(c,6,f)==b'UNIX 0'
+assert seek(c,3,f)==(0,0) and read(c,6,f)==_TB.encode()[3:9]
 assert abi(c,3,fd=f)==(0,0)
 assert publish(c,'tmp','/rom/boot/version')==65535
 assert publish(c,'tmp','/rom/usr/bin/sdhello')==65535

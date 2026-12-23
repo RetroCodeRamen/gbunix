@@ -13,6 +13,9 @@ def package(path):
         'tools/__init__.py': b'',
         'tools/qualify.py': (root / 'tools/qualify.py').read_bytes(),
         'tools/save_tool.py': (root / 'tools/save_tool.py').read_bytes(),
+        # qualify.py and save_tool.py read the public number (C-027f P6).
+        'tools/version.py': (root / 'tools/version.py').read_bytes(),
+        'VERSION': (root / 'VERSION').read_bytes(),
         # The host validator decodes original VFS records from this copy.
         'dist/' + standard: (DIST / standard).read_bytes(),
     }

@@ -152,7 +152,7 @@ with tempfile.TemporaryDirectory() as td:
         wait(g,lambda:row(0).startswith(b'G-Shell') and shell_has(g,'G-Shell ready.'),'fresh shell')
         assert t.pids()==[1] and t.terminal()==0 and g.memory[GROUP_ACTIVE]==1
         assert not any(t.bank_owners().values()) and g.memory[0xa004]==0
-        command('exit');wait(g,lambda:row(0).startswith(b'GB/UNIX'),'recovery')
+        command('exit');wait(g,lambda:row(0).startswith(_TB.encode()),'recovery')
         assert not t.group_active() and not t.descriptors()
     finally:g.stop(save=False)
 print('PASS: passive GBTop and five resident processes with shared executable banks in PyBoy: '

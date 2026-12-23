@@ -33,7 +33,7 @@ with TemporaryDirectory() as temp:
             submit(g,'sdhello','NEW APP')
             submit(g,'cat /rom/boot/version',_TB)
             g.tick(30,False);type_command(g,'exit')
-            wait(g,lambda:g.memory[0xc9da]==7 and tiles(g).startswith(b'GB/UNIX'),'ROM monitor')
+            wait(g,lambda:g.memory[0xc9da]==7 and tiles(g).startswith(_TB.encode()),'ROM monitor')
             g.tick(30,False);type_command(g,'recovery')
             wait(g,lambda:g.memory[0xcb6e]==1 and tiles(g).startswith(b'Recovery'),'factory recovery')
             submit(g,'reset','ALL files lost.')

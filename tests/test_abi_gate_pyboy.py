@@ -56,7 +56,7 @@ def session(suffix, imgs):
             wait(g, lambda: shell_has(g, 'G-Shell ready.'), 'boot')
             g.tick(30, False)
             type_command(g, 'exit')
-            wait(g, lambda: tiles(g)[:7] == b'GB/UNIX', 'ROM shell')
+            wait(g, lambda: tiles(g).startswith(_TB.encode()), 'ROM shell')
             g.tick(30, False)
             type_command(g, 'abilead')
 

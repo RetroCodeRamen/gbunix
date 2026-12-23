@@ -7,7 +7,7 @@ per candidate at a boundary, not after every edit. Run everything serially.
 | Tier | When | Command |
 |---|---|---|
 | Quick | After every rebuild during development | `python -m tools.test_profiles` (verify_reference, ABI gate, state, compact; ~3 s, no SDCC) |
-| Focused (changed area) | While developing a slice | `python -m tools.test_profiles <area> --sdcc PATH`, where area is `abi`, `signals`, `supervision`, `scheduler`, `swap`, `storage`, `gbui`, `install` or `sdk` |
+| Focused (changed area) | While developing a slice | `python -m tools.test_profiles <area> --sdcc PATH`, where area is `abi`, `signals`, `supervision`, `scheduler`, `swap`, `storage`, `gbui`, `install`, `sdk` or `contract` (the platform-contract parity rows, `docs/contract/CONTRACT.md` C-030d) |
 | Integration | Risky changes that cross subsystems (scheduler, signals, swap, ABI, shell) | `python -m tools.test_profiles integration --sdcc PATH` |
 | Full + reproducibility | Major section boundaries, release or publication gates, cross-cutting changes (ABI, image format, scheduler contract), and the final candidate of such a change | `python -m tools.test_profiles full --sdcc PATH --prepare --progress P.json --budget 330 --record docs/benchmarks/<name>.json`, then an independent clean rebuild of all tracked artifacts |
 
@@ -60,3 +60,6 @@ M4b (2026-12-21, userspace only): the `supervision` profile (9 modules) took
 about 119 s for both profiles; set `GBUNIX_SDCC_CACHE` to reuse its compiled
 workers. The full suite was not rerun: no kernel, ABI, format or scheduler
 contract changed, and 62 of 64 executables are byte-identical.
+The `supervision` profile now has 10 modules: `test_contract_gsh` (the
+instruction-harness contract parity rows, C-030d) was added after M4b and has
+no recorded timing yet.

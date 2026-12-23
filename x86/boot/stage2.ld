@@ -1,4 +1,4 @@
-/* Bounded real-mode stage2 linked at 0x8000. Makefile caps the binary at 4 sectors. */
+/* Bounded real-mode stage2 linked at 0x8000. Makefile caps the binary at 8 sectors. */
 OUTPUT_FORMAT(elf32-i386)
 ENTRY(_start)
 

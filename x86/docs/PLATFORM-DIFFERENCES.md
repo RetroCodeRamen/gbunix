@@ -1,0 +1,116 @@
+# TanuX PC platform differences
+
+The Game Boy edition is the reference. This file records each PC
+divergence and the reason. Provisional entries are marked. QEMU is not
+ThinkPad validation.
+
+## Recorded divergences
+
+| Topic | Game Boy | PC | Reason |
+|---|---|---|---|
+| Starting directory | `/home` | `/` | Retained P3f/P3h transcripts start at `/` |
+| Prompt | Title bar `G-Shell  /usr/bin` | `/usr/bin> ` | Owner PC prompt, 2026-12-22 |
+| Packed name length | 11 | TRD1 packed names may be 15; overlay create and rename stay at 11 | TRD1 dirent slots are 15 bytes. Overlay names follow GBC 11 so `dir_next` can copy the name, or the name plus `/`, into the 13-byte GBC entry buffer |
+| Writable store | GBUFS on battery SRAM | RAM overlay, lost on reboot | PC persistence is a later Owner step |
+| Overlay capacity | 112 records, ~118 KiB blocks | 128 entries, 1 MiB | Owner P4b bound for this slice |
+| `/rom` view | Present | Absent | No cartridge ROM; packed TRD1 is the factory image |
+| Display | 20×18 LCD | VGA text, 2 columns per cell | No graphics canvas yet |
+| Keyboard | Handheld buttons; A appends, B deletes, Start submits | Keyboard first: Enter = A, Esc = B, lone Ctrl = Start, lone Alt = Select, Space and Tab ordinary | Owner decision 2026-12-23 revising C-012 and OQ-2. Game Boy buttons emulate a keyboard on a handheld; the PC uses a real keyboard. Enter still submits a text line because that is PC confirm. At a PC text prompt Esc (B) does not submit and does not delete; Backspace deletes. Game Boy readline B deletes the last character |
+| Reboot / shutdown | `restart` or `reboot yes`; no software power-off | `reboot` and `shutdown` with no confirmation word; ABI v0 `sys_reboot` (50) and `sys_poweroff` (51); APM, then QEMU PM1a / isa-debug-exit only when the test-only QEMU methods flag is set, then the safe-to-turn-off halt | PC hardware can reset and power off; GBC confirmation words stay GBC-only. Calls 50 and 51 are PC-only (C-023, C-024b). QEMU ports are not written on the ThinkPad |
+| Kernel-shell return | Recovery `gsh` | Kernel-shell `gsh` relaunches `/usr/bin/gsh` | Owner hardware note 2026-12-22: after G-Shell exit the fallback shell needs a named return command |
+| Fault status | Session abandon | 255 | PC ring-3 recovery |
+| Forced `proc_kill_gen` | 143 | 143 | Matches GBC M4a |
+| SIGKILL default | 137 | 137 | Matches C-015b |
+| Manual reader | On-device manual | `pg MANUAL.TXT` or `pg /MANUAL.TXT` | PC-only pager; `more` and `less` stay reserved |
+| Motd pager hint | Game Boy greeting is edition-specific | `/motd.txt` includes `Type pg MANUAL.TXT for the manual.` | PC ships an 80-column packed manual; the Game Boy LCD is 20 columns |
+| Pager | No catalog pager | PC-only `/usr/bin/pg` from `x86/user/pg.c` | C-007b / C-032j: catalog-free name; VGA 80×25; GBC has no pager yet |
+| Jobs probe | GBC `topworker` / G-Shell `kill` | PC-only `/usr/bin/jobloop` from `x86/user/jobloop.c` | `topworker` is not packed yet. Packed `gsh.c` now has `kill`. `jobloop` remains the looping diagnostic that prints `jobloop: live`, then `jobloop: tick`. The one-argument SIGKILL helper still fills the 4-slot jobs table |
+| Copied `gsh.c` parentheses | SDCC accepts `while(c=*s++)` in `parse_pid` | Shared app objects add `-Wno-error=parentheses`; the warning stays visible | Shared sources must stay unchanged. PC GCC treats that assignment as `-Wparentheses` under `-Werror`. Kernel, `x86/sdk`, and PC-only helpers still fail on it |
+| Process generation | 15-bit GBC generation | 32-bit generation stamp | PC identity already uses a 32-bit stamp. Shared `proc_info` returns `int`, so a stamp past 2³¹ is negative; `-1` still means unavailable |
+| Session-root kill | GBC PID 1 is the session root | Any direct child of kernel PID 1 may signal any other user process | PC PID 1 is the kernel session. G-Shell is one such child; kernel-shell `run` starts another |
+| G-Shell `kill 1` | `Not permitted` (PID 1 is the session shell) | `No such job` | PC PID 1 is the kernel session and is not a held user identity, so `proc_signal` returns `SIG_NOPROC` |
+| Pager keys | — | Space page, Enter line, `b` back, `q` quit | PC text keys; GBC stdin is line-oriented, so a later shared pager needs a raw key path |
+| Pager width | 20-column LCD | Hard-coded 80 columns until a console-width call exists | C-021; neither edition has that call yet |
+| Pager screen | — | `gb_console_reset` clears VGA text and scrollback on each page | Need a blank 80×25 page; `gb_clear` would enter the 20×18 tile map |
+| Persistence | Immediate SRAM | Later floppy write-back | Owner persistence step still pending |
+| Pipes | Byte-stream `writer\|foreground` bind | `stream_bind` with a non-zero writer returns `-1`; `sh` reports `sh: command failed` | Pipes are not in this slice; silent success would run the reader on the keyboard |
+| Timer rate | 64 Hz VBlank | 100 Hz PIT; quantum still 2 ticks | PC timer hardware |
+| Process slots | 9 process slots | 4 held identities | Retained spawn nest test; scheduler walks `USER_PROC_SLOTS` toward 16 |
+| Packed ramdisk names | Factory GBX catalog | TRD1 cap 48 names | PC-only `sched` probe; Game Boy factory count is a different store |
+| Overlay write chunk | GBC raw write up to 255 bytes | Kernel commits overlay writes in 64-byte chunks | Bounded kernel copy buffer; committed prefix still advances the fd |
+| Kernel-shell `run` | Recovery launches factory paths | Kernel-shell `run` still loads packed ramdisk names | Retained P3c/P3d transcripts use the flat packed view; G-Shell `spawn` is overlay-aware |
+| Factory directory IDs | Six GBUFS directory IDs with SRAM bindings | Four synthesized PC dirs (`/usr`, `/usr/bin`, `/usr/local`, `/usr/local/bin`) plus protected `/` and `/home` | PC packed image has no `/bin`, `/boot`, `/lib`, or `/etc`; stable IDs stay 1–5 |
+| Copied `c_sdk` app warnings | SDCC accepts mixed `int`/`unsigned` compares such as `filecopy.c` `n>65520u-total` | Only `filecopy.o` adds `-Wno-error=sign-compare`; the warning stays visible. Copied apps keep `-Wno-error=parentheses` | Shared sources must stay unchanged; PC GCC treats that compare as `-Wsign-compare`. Kernel and `x86/sdk` still fail on it |
+| Open files during namespace change | A8 namespace calls require closed descriptors | Unlink, rename, or restore of an open file keeps that descriptor on the retired slot until the last close | PC descriptors hold a slot index; orphaning the slot prevents a reused entry from aliasing another file |
+
+## Provisional
+
+- Overlay IDs start at 64. `dir_next` keeps packed IDs `32+index`
+  after copy-up so the GBC last-ID-plus-one walk stays valid.
+  `resolve` of a copied-up packed file returns the overlay ID.
+- `gb_replace_if` is atomic in RAM: a failed replace keeps the old bytes.
+- Ctrl+C is recorded as SIGINT. Readline still discards it, so the
+  G-Shell prompt stays alive. Delivery to a non-root foreground job
+  is a later slice.
+- Packed `procdemo`, `proc_root`, and `proc_peer` compile from unchanged
+  `c_sdk/sdcc` sources. PC `send` / `recv` / `recv_wait` currently
+  return `-1`, so the IPC handshake does not complete. `proc_root` and
+  `proc_peer` also require PIDs 1 and 2; PC PID 1 is the kernel session.
+- Direct children of a PID-1 child may signal sibling jobs. The Game
+  Boy also requires terminal ownership for that sibling rule. The PC
+  does not track terminal ownership yet.
+- A failed detach or cleanup during `proc_signal` termination returns
+  `SIG_DENIED`. GBC has no matching internal-failure result.
+- PC G-Shell history uses Up/Down at the prompt (owner C-012). GBC
+  uses Select+Up/Down. Alt held with Up/Down gives the GBC Select
+  chord. Tab is an ordinary key after the 2026-12-23 mapping.
+- VGA scrollback keeps 400 lines of 80 columns. GBC G-Shell keeps a
+  32-row, 20-column circular buffer. The PC buffer is larger because
+  the VGA console is 80×25 and ThinkPad output ran off the screen.
+  Those 64,000 bytes sit at conventional `0x00080000` so kernel BSS
+  and stack stay below the ramdisk at `0x00040000`. That window
+  assumes conventional RAM through `0x0008F9FF`.
+- Shift+PageUp/PageDown and Shift+Up/Down are PC-only scroll keys
+  (C-012). They never appear as Game Boy buttons.
+- While scrolled back, the PC paints `SCROLL` on columns 74–79 of
+  the last VGA row. Those six cells hide look-back text. GBC shows
+  its own control line.
+- At a PC text prompt, Backspace deletes on release or on the first
+  auto-repeat. GBC B deletes immediately. The delay lets Backspace
+  held with Up/Down act as B+Up/Down without first erasing a
+  character. If another key arrives while Backspace is still held,
+  the delayed delete is queued first. A release after auto-repeat
+  does not delete an extra character. Button apps still see B on the
+  Backspace press. Esc at that same prompt is B: it does not submit
+  and it does not delete. Owner C-012 makes Backspace the text-entry
+  delete key, so PC readline does not copy Game Boy B-as-delete.
+- Holding Esc or Backspace (B) and then tapping Ctrl gives B+Start.
+  In the unchanged editor that prints `Cancelled.`, matching the
+  Game Boy chord. Lone Ctrl is Start only when no other key is held.
+- The PC hides the VGA hardware cursor while looking back and while
+  a GBC-cell app owns the screen. The live text console restores the
+  BIOS cursor-start scanline. GBC has no separate hardware cursor.
+- Shift scroll keys pressed while a program is printing are dropped.
+  New output already returns to the live bottom, so a queued delta
+  would otherwise apply late at the next prompt.
+
+## Not divergences
+
+Call names, G-Shell builtins, `rm`/`rename`/`mkdir`/`restore` messages,
+`gb_raw_canwrite` (directories return 0), `gb_replace_if` return
+codes, and `poll_key` rising-edge masks follow the Game Boy sources. An invalid `expected_len` returns
+`-1`. A partial overlay write advances the descriptor by the committed
+prefix. User `spawn` follows the effective overlay path: unlink hides
+the program, and a replacement file is what runs after an i386 header
+check. G-Shell `ls` prints `/` after a directory name, matching GBC
+`console_list`. Writable `open` uses `gb_raw_openwrite`, and `O_APPEND`
+re-seeks before every write. Empty factory directories except `/` and
+`/home` may be renamed or removed; directory rename rewrites live CWDs.
+Factory-directory restore rebinds the original path only when that
+name is free, matching GBC "Never overwrite it" / conflict-free
+restore. A same-parent factory-directory rename keeps children at the
+new path; the original path and its children stop resolving, matching
+GBC stable directory identity. Unchanged `gsh.c` has `rename PATH NAME`
+and no `mv` builtin. `stream_bind` still installs the output file on
+child fd 1 and borrowed fd 3, matching GBC; those two descriptors
+share one overlay offset.

@@ -1,38 +1,76 @@
 # TanuX PC boot path
 
-This is the P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d BIOS boot sequence used by the current
+This is the P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g BIOS boot sequence used by the current
 `x86/` image. It is a QEMU i386 floppy image. It is not a UEFI loader and
 it is not a claim that the IBM ThinkPad 380ED has been booted.
 
 P1c allocator/E820, P1d interactive-shell, P2a paging, and P2b
 descriptor/ring-3 terminal diagnostic verification passed; see RESULTS.md.
-P2c returning privilege path and P2d disposable user context are
-implemented and pending coordinator qualification.
+P2c returning privilege path, P2d disposable user context, P2e
+kernel-internal user identity, P2f console descriptors, the P3a
+read-only ramdisk, the P3b public `int 0x80` gate, the P3c i386
+loader, and the P3d i386 C SDK are implemented and pending
+coordinator qualification.
 
 ## Image layout
 
 | Offset | Contents |
 |---|---|
 | LBA 0, bytes 0–511 | 16-bit BIOS boot sector with FAT12 BPB and `55 AA` |
-| LBA 1–4 | Bounded real-mode stage2, loaded at physical `0x00008000` |
-| LBA 5–68 | Flat 32-bit kernel binary, loaded at physical `0x00010000` |
+| LBA 1–8 | Bounded real-mode stage2, loaded at physical `0x00008000` |
+| LBA 9–168 | Flat 32-bit kernel load window, loaded at physical `0x00010000` |
+| LBA 169 | Read-only ramdisk, loaded by stage2 at physical `0x00040000` |
+| LBA 700–707 | Real-mode TanuX splash stage, loaded by stage2 at physical `0x00006000` |
+| LBA 708–755 | Splash palette and RLE artwork, at most 24 KiB, loaded at `0x00010000` |
+| LBA 756 | Unused on the normal image. Byte 0 `0xA5` disables power-off methods. Byte 1 `0x5A` is the only way to enable QEMU PM1a / isa-debug-exit |
 
 The image file is a 1.44 MiB raw floppy (`512 * 2880` bytes) built only
 under `x86/build/`. The path remains `x86/build/gbunix.img`. Stage1 stays
-exactly 512 bytes. Stage2 is capped at 4 sectors (2 KiB). The kernel load
-window remains 64 sectors (32 KiB). The Makefile rejects a stage1 that is
-not 512 bytes, a stage2 larger than 4 sectors, and a kernel binary larger
-than 64 sectors. It also checks that the image contains those three
-payloads at the LBA offsets above.
+exactly 512 bytes. Stage2 is capped at 8 sectors (4 KiB). The kernel load
+window is 160 sectors (80 KiB). The splash stage is capped at 8 sectors.
+The splash payload is capped at 24 KiB and placed at LBA 700 so the
+kernel window and ramdisk LBAs stay unchanged. The ramdisk is at most
+256 KiB, so even a maximum ramdisk ends at LBA 680 and does not overlap
+the splash. The Makefile rejects a stage1 that is not 512 bytes, a
+stage2 larger than 8 sectors, a kernel binary larger than 160 sectors, a
+ramdisk larger than 256 KiB, splash code larger than 8 sectors, and
+splash data larger than 24 KiB. It also checks that the image contains
+those payloads at the LBA offsets above.
+
+`x86/tools/mksplash.py` converts `x86/assets/tanux-logo.png` (the
+committed source artwork) into the indexed splash payload. The PNG is
+not replaced by a generated image. The converter keys the black logo
+field to cream `F4ECD4`, scales the leaf-and-wordmark onto a 320×200
+cream canvas, draws `PRESS ANY KEY` beneath it, quantizes to the splash
+palette, and packs simple count/color RLE.
+
+Splash payload, little-endian:
+
+| Offset | Field |
+|---|---|
+| 0 | magic `TXS1` (`0x31535854`) |
+| 4 | palette entry count |
+| 6 | width, 320 |
+| 8 | height, 200 |
+| 10 | reserved |
+| 12 | RLE byte count |
+| 16 | palette, 3 bytes RGB per entry |
+| then | RLE pairs `(count, color)`, count 1–255, terminated by count 0 |
 
 These ranges do not overlap:
 
 | Range | Use |
 |---|---|
+| `0x00000500` | Boot drive byte left by stage1 for stage2 |
 | `0x00005000`–`0x0000531F` | Stage2 boot memory-map block |
+| `0x00005400`–`0x00005413` | Stage2 ramdisk boot-info block |
+| `0x00005420`–`0x0000543B` | Stage2 APM / power boot block |
+| `0x00006000`–`0x00006FFF` | Splash stage, at most 8 sectors |
 | `0x00007C00`–`0x00007DFF` | Stage1 boot sector; real-mode stack grows down from `0x7C00` |
-| `0x00008000`–`0x000087FF` | Stage2 |
-| `0x00010000` | Kernel text/rodata/data/BSS and kernel stack |
+| `0x00008000`–`0x00008FFF` | Stage2, at most 8 sectors |
+| `0x00010000`–`0x00023FFF` | Splash payload during the splash; later kernel load window, 80 KiB |
+| `0x00040000`–`0x0007FFFF` | Ramdisk conventional load, at most 256 KiB |
+| `0x00080000`–`0x0008F9FF` | VGA 400-line scrollback cells, 64,000 bytes |
 | `0x00090000` | Temporary protected-mode stack used only by the stage2 trampoline |
 
 ## Real-mode stage1
@@ -42,19 +80,52 @@ drive in `DL`. The boot sector:
 
 1. Sets real-mode `DS/SS/SP`.
 2. Prints `TanuX PC boot` with BIOS teletype.
-3. Reads the 4 stage2 sectors from LBA 1 to `0x00008000`, then the 64
-   kernel sectors from LBA 5 to `0x00010000`, one sector at a time with
-   INT 13h AH=02h. LBA is converted to CHS for 18 sectors/track and 2
-   heads. Failed reads reset the drive and retry twice.
+3. Reads the 8 stage2 sectors from LBA 1 to `0x00008000`, one sector at a
+   time with INT 13h AH=02h. LBA is converted to CHS for 18 sectors/track
+   and 2 heads. Failed reads reset the drive and retry twice.
 4. Far-jumps to stage2 at `0x0000:0x8000`.
 
 The floppy CHS conversion, FAT12 BPB, and greeting are unchanged from P1
-except for the extra stage2 load and the later kernel LBA.
+except that kernel and ramdisk loads moved into stage2.
+
+## Real-mode splash (P3g)
+
+Owner direction on 2026-12-22 asks the PC build to show the TanuX boot
+splash with press any key, matching the Game Boy splash, before kernel
+diagnostics and before G-Shell. The Game Boy splash sources are not
+edited.
+
+Stage1 still loads only stage2 and still prints `TanuX PC boot` in the
+BIOS text mode. Stage2 then loads the splash stage from LBA 700 and the
+RLE payload from LBA 708, and far-calls the splash while the CPU is
+still in real mode:
+
+1. Sets VGA mode 13h (320×200, 256 colors) with INT 10h.
+2. Programs the DAC through INT 10h AX=`1012h` from the packed palette:
+   cream `F4ECD4`, copper `AD673B`, forest `23463A`, deep green `12261F`,
+   plus intermediate shades.
+3. Decodes the RLE artwork into the mode 13h framebuffer at `0xA0000`.
+4. Prints `TanuX splash: waiting for key` on COM1 when the UART is present,
+   after the frame is on screen and the wait loop is about to start.
+5. Waits with INT 16h AH=`01h`/`00h` or a received COM1 byte, so a
+   keyboard, a serial console, or a headless QEMU harness can continue.
+6. Restores VGA text mode 03h with INT 10h, prints
+   `TanuX splash: continue` on COM1, and far-returns to stage2.
+
+The splash key or serial byte is consumed by the splash. Stage2 then
+continues the retained E820, kernel, ramdisk, A20, and protected-mode
+path. The splash payload at `0x00010000` is overwritten when the kernel
+window is loaded.
+
+ThinkPad 380ED VGA mode 13h is expected to work on that machine's
+standard VGA, but it is not yet physically validated. QEMU success is
+not ThinkPad validation.
 
 ## Real-mode stage2 and E820
 
 Stage2 is required because a validated INT 15h E820 walk does not fit in
-the remaining 512-byte stage1. Stage2:
+the remaining 512-byte stage1. P3a also uses stage2 to load the larger
+kernel window and the ramdisk. After the splash returns, stage2:
 
 1. Clears and fills a boot memory-map block at `0x00005000`.
 2. Walks INT 15h EAX=`0xE820` with EDX=`SMAP`, ECX=24, ES:DI pointing at
@@ -66,9 +137,20 @@ the remaining 512-byte stage1. Stage2:
 4. On E820 failure, records INT 12h conventional memory in KiB and marks
    the block as fallback. It does **not** invent RAM above 1 MiB and does
    **not** use the QEMU `-m` value as a free-memory size.
-5. Enables A20 with port `0x92`, then the keyboard-controller method.
-6. Loads a three-entry GDT, sets `CR0.PE`, far-jumps to 32-bit code, sets
-   a temporary stack at `0x00090000`, and jumps to `0x00010000`.
+5. Detects APM with INT 15h AX=`5300h` and records the 32-bit
+   protected-mode interface when AX=`5303h` succeeds. Writes the power
+   boot block at `0x00005420`. Reads LBA 756 for the test-only
+   methods-disabled and QEMU-methods flags. See [POWER.md](POWER.md).
+6. Loads the 160-sector kernel window from LBA 9 to `0x00010000`. A
+   kernel read failure prints `kernel disk error` and halts.
+7. Loads the ramdisk from LBA 169 to `0x00040000`, using the header
+   `image_bytes` field to decide the sector count, capped at 256 KiB.
+   A ramdisk read failure leaves the boot-info status unavailable; boot
+   continues.
+8. Writes the ramdisk boot-info block at `0x00005400`.
+9. Enables A20 with port `0x92`, then the keyboard-controller method.
+10. Loads a three-entry GDT, sets `CR0.PE`, far-jumps to 32-bit code, sets
+    a temporary stack at `0x00090000`, and jumps to `0x00010000`.
 
 Boot map block at `0x00005000` (little-endian):
 
@@ -86,28 +168,47 @@ Boot map block at `0x00005000` (little-endian):
 `kernel/entry.S` reloads its own GDT, installs selectors `0x08` (code) and
 `0x10` (data), sets the linker-provided stack, clears BSS, and calls
 `kernel_main`. Interrupts stay disabled until the IDT, remapped PIC, PIT,
-and keyboard driver are ready. BSS clear does not touch the boot map at
+and keyboard driver are ready. Early VGA and COM1 prints, including the
+scrollback drop of pending Shift keys, leave that interrupt flag
+unchanged. BSS clear does not touch the boot map at
 `0x00005000`.
 
-`kernel_main` copies and re-validates that map, initializes the physical
+`kernel_main` copies and re-validates that map, records the stage2 APM
+power block, initializes the physical
 page allocator, runs confined allocator self-tests, then builds the P2a
 identity page tables from PMM frames, loads CR3, enables CR0.PG, and runs
 the paging self-test. It then reloads the GDT with user descriptors and a
-TSS (P2b), continues the P1b IDT/PIC/PIT/keyboard/breakpoint path, runs
+TSS (P2b), continues the P1b IDT/PIC/PIT/keyboard/breakpoint path,
+checks that VGA row 0 still holds `TanuX PC 32-bit i386`, prints the
+APM status lines (see [POWER.md](POWER.md)), and runs
 the controlled ring-3 user probe (P2c returning service then P2b terminal
-exit), runs one disposable user context (validated entry/stack, live
-second-create reject, explicit exit, sequential second context, null-read
-and kernel-read faults, relaunch after fault, repeat cleanup), and finally
-enters the interactive shell. The normal shell path does
+exit), runs one disposable user context with a kernel-internal identity
+and console descriptor table (PID 2 owns fds 0/1/2, live stdout token,
+invalid fd/direction reject, ring-3 stdout write then USER exit, close on
+exit before collect, zombie write reject, generation, parent 1, live
+query, explicit exit status 0 retained after page free, unreaped create
+reject, stale-generation collect reject, matching collect, later
+generation with a fresh table, fault close then collect, validated
+entry/stack, live second-create reject, sequential second context,
+null-read and kernel-read faults, relaunch after fault, repeat cleanup),
+validates and copies the ramdisk, runs the P3b public syscall demo when
+the ramdisk is valid, and finally enters the interactive shell. Bad
+ramdisk magic or CRC disables the ramdisk with a clear message, skips
+the syscall demo, and still reaches the shell. The normal shell path does
 not write the QEMU isa-debug-exit success code; early boot failures still
 report `SMOKE:FAIL` and exit the emulator for fast harness failure.
 
-## Interactive shell (P1d retained, version P2d)
+## Interactive shell (P1d retained, version P3f)
 
-After boot diagnostics, the kernel prints `shell: ready` and the prompt
-`tanux> ` on VGA and on COM1 when available. Input is interrupt-driven PS/2; idle waits
-use `sti; hlt` so IRQ0/IRQ1 still drain into kernel state. There is no
-shell command that exits QEMU.
+After boot diagnostics, P3f tries to run packed G-Shell as PID 2. If
+that program is missing, fails to load, faults, or exits, the kernel
+prints why, then prints `shell: ready` and the prompt `tanux> ` on VGA
+and on COM1 when available. If G-Shell actually started and then
+exited, the kernel also prints
+`Type gsh to return to G-Shell, or shutdown / reboot.` before that
+prompt. If G-Shell never started, that hint is omitted. Input is
+interrupt-driven PS/2; idle waits use `sti; hlt` so IRQ0/IRQ1 still
+drain into kernel state.
 
 | Command | Behavior |
 |---|---|
@@ -116,8 +217,17 @@ shell command that exits QEMU.
 | `clear` | Clears the VGA text screen; serial gets a newline then a new prompt |
 | `mem` | Reports E820/map availability, `pmm_free_count()`, and paging status |
 | `uptime` | Reports PIT ticks at 100 Hz; counter is `uint32_t` and wraps |
-| `version` | Prints `TanuX PC P2d` |
+| `version` | Prints `TanuX PC P3h` |
+| `ls` | Lists ramdisk names and sizes when the ramdisk is valid |
+| `cat NAME` | Prints at most 1024 bytes of a ramdisk file |
+| `run NAME [ARGS]` | Loads and runs an i386 GBX image from the ramdisk |
+| `gsh` | Reloads `/usr/bin/gsh` on the same loader path as boot, with the same `gsh:` failure messages |
+| `reboot` | Runs the kernel shutdown path, then resets |
+| `shutdown` | Runs the kernel shutdown path, then powers off or shows the safe-to-turn-off message |
 | unknown | Prints `unknown command` |
+
+`help` prints
+`commands: help echo clear mem uptime version ls cat run gsh reboot shutdown`.
 
 Editing: printable ASCII is echoed; Backspace deletes one buffered
 character; Enter submits. The line buffer is 72 bytes; overflow prints
@@ -137,9 +247,20 @@ make -C x86 test
 
 `make -C x86 test` runs the 32 MiB shell smoke test, a 16/32/64 MiB
 memory/paging comparison, the focused user-probe continuity check, the
-returning-path (`userreturn`) check, and the disposable user-context
-(`userctx`) check. Coordinator measurement is required before RESULTS.md
-may record P2c or P2d PASS.
+returning-path (`userreturn`) check, the disposable user-context
+(`userctx`) check, the user-identity (`userident`) check, the
+user-descriptor (`userfd`) check, the ramdisk (`ramdisk-test`)
+check, the public syscall (`syscall-test`) check, the i386 loader
+(`loader-test`) check, the i386 SDK app (`sdkapps-test`) check, the
+spawn/wait (`spawn-test`) check, the G-Shell (`gsh-test`) check, and
+the splash (`splash-test`) check, the directory (`dirs-test`) check,
+the text-app (`textapps-test`) check, the overlay (`writefs-test`)
+check, and the power (`power-test`) check. Existing harnesses send one QEMU
+`sendkey` after `TanuX splash: waiting for key` so headless tests can
+leave the splash; their retained assertions are unchanged.
+Coordinator measurement is required before
+RESULTS.md may record P2c, P2d, P2e, P2f, P3a, P3b, P3c, P3d, P3e or
+P3f PASS.
 
 Interactive QEMU, when a display is wanted:
 
@@ -151,13 +272,15 @@ qemu-system-i386 -machine pc -cpu pentium -m 32 \
 
 The smoke test is headless: `-display none`, serial captured to
 `x86/build/serial.log`. It starts QEMU with a local Unix-domain monitor
-socket, waits until the kernel prints `shell: ready` and `tanux> `, then
+socket, leaves boot G-Shell with `exit` when that prompt appears, waits
+until the kernel prints `shell: ready` and `tanux> `, then
 injects commands (including Backspace, Shift, Caps Lock and overflow recovery) through
 `sendkey`. Success requires the deterministic serial transcript: E820
 entry count, allocator free-page count, `pmm: selftest ok`, paging
 self-test and CR0.PG, GDT user/TSS install, PIT ticks, a handled breakpoint,
 controlled user-probe returning-service and terminal-trap lines, disposable
-user-context ownership/isolation/exit/fault/cleanup lines, VGA row-0
+user-context ownership/isolation/exit/fault/cleanup lines, user-identity
+PID/generation/collect lines, console-descriptor lifecycle lines, VGA row-0
 readback, shell command outputs (including `mem` paging lines), and repeated
 prompts.
 VGA text-memory readback verifies clear/help/prompt. The harness then
@@ -179,13 +302,56 @@ and matching post-selftest free-page lines (no leak).
   after cleanup, two pages, identity map, IF clear, no public syscall IDs,
   no scheduler, no loader, fault recovery is diagnostic-only and does not
   deliver signals or restart user code.
+- P2e kernel-internal user identity is source-complete; coordinator QEMU
+  qualification pending. Limitations: one user identity, no process table,
+  no waitpid from user, generation stamp is session-local, fault status
+  255 is internal only, QEMU is not ThinkPad validation.
+- P2f kernel-internal console descriptors are source-complete; coordinator
+  QEMU qualification pending. Limitations: one user identity, console
+  descriptors only, no waitpid from user, no blocking stdin,
+  QEMU is not ThinkPad validation.
+- P3a read-only ramdisk is source-complete; coordinator QEMU
+  qualification pending. See [RAMDISK.md](RAMDISK.md). Limitations:
+  packed read-only files, no program loader, G-Shell is not launched,
+  QEMU is not ThinkPad validation.
+- P3b public `int 0x80` syscalls are source-complete; coordinator QEMU
+  qualification pending. See [ABI-X86.md](ABI-X86.md). Limitations:
+  two-page diagnostic window, one identity, QEMU is not ThinkPad
+  validation.
+- P3c i386 loader is source-complete; coordinator QEMU qualification
+  pending. See [ABI-X86.md](ABI-X86.md). Limitations: fixed load base,
+  64 KiB image plus 16 KiB stack, ramdisk basenames only, SM83 GBX
+  rejected, G-Shell is not launched, QEMU is not ThinkPad validation.
+- P3d i386 C SDK is source-complete; coordinator QEMU qualification
+  pending. See [SDK-X86.md](SDK-X86.md). Limitations: simple apps
+  only, read-only ramdisk names, no G-Shell launch, QEMU is not
+  ThinkPad validation.
+- P3e process table, spawn, and wait are source-complete; coordinator
+  QEMU qualification pending. See [PROCESS.md](PROCESS.md).
+  Limitations: four held identities, one mapped user window, 4 KiB
+  kernel stacks, QEMU is not ThinkPad validation.
+- P3f G-Shell launch is source-complete; coordinator QEMU qualification
+  pending. See [GSH.md](GSH.md). Limitations: read-only ramdisk, no
+  GBC tile console, QEMU is not ThinkPad validation.
+- P3g TanuX boot splash is source-complete; coordinator QEMU
+  qualification pending. Limitations: real-mode VGA mode 13h only,
+  no timeout, ThinkPad 380ED mode 13h is expected to work and is not
+  yet physically validated, QEMU is not ThinkPad validation.
+- P3i Game Boy console mapping and packed text/tile apps are
+  implemented in this worktree; coordinator clean-build and QEMU
+  qualification remain pending. Focused check: `textapps-test`.
+  `gbtop_worker` waits for P4c concurrent execution. QEMU is not
+  ThinkPad validation.
 - Physical ThinkPad validation remains an owner-only removable-media test.
 - No physical floppy, hard disk, or ThinkPad write is performed here.
 - P1c collects E820 in stage2 and offers a checked allocator for usable
   pages above 1 MiB, capped at 64 MiB. See [ARCHITECTURE.md](ARCHITECTURE.md).
-- P2b/P2c/P2d add descriptors/TSS, one ring-3 diagnostic, and one disposable
-  user context only — not processes, scheduling, a general syscall ABI, an
-  app loader, or disk access.
+- P2b/P2c/P2d/P2e/P2f add descriptors/TSS, one ring-3 diagnostic, one
+  disposable user context, one kernel-internal identity, and console
+  descriptors only — not a process table, scheduling, a general syscall
+  ABI, or an app loader.
+- P3a adds a read-only ramdisk loaded by stage2. It is not GBUFS, not a
+  writable filesystem, and not a hard-disk driver.
 - The ThinkPad 380ED remains the physical target. Per owner direction,
   wait until an interactive keyboard-driven shell works from the 1.44 MB
   floppy image in QEMU before the first hardware boot. Use removable floppy

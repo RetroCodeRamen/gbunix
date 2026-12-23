@@ -1,0 +1,331 @@
+# TanuX PC user manual
+
+**Edition: PC · pre-1.0 · experimental**
+
+This is the user manual for a person at the machine. The on-disk copy is
+`/MANUAL.TXT`. Read it with `pg MANUAL.TXT`. `cat /MANUAL.TXT` still
+prints the file, but G-Shell `cat` stops after 608 bytes and then
+prints `Output limit`.
+
+QEMU success is not ThinkPad validation. The target machine is an IBM
+ThinkPad 380ED; this image has been built for QEMU i386 with 32 MiB of
+RAM. Physical boot, keyboard, APM power-off and splash appearance on
+that laptop are unvalidated here.
+
+TanuX is not stable — yet. Overlay writes live in RAM and vanish on
+reboot. Floppy write-back is a later step.
+
+## 1. Getting started
+
+Boot the 1,474,560-byte floppy image. The real-mode splash shows the
+TanuX artwork and `PRESS ANY KEY`. Press a key. The splash restores
+VGA text. The kernel then prints boot diagnostics, including
+`/motd.txt`, and starts G-Shell.
+
+G-Shell prints `G-Shell ready.` then `help / exit`. The prompt is
+`/usr/bin> `. That prompt is the PC stand-in for the Game Boy title
+bar. It does not change when you `cd`.
+
+After the prompt, `pwd` prints `/`. The Game Boy edition starts in
+`/home`. This PC still starts in `/` so retained directory checks keep
+listing `motd.txt`. Type `cd /home` to move to user files. `cd` with
+no argument also goes to `/home`.
+
+If G-Shell cannot start, the kernel shell appears with the prompt
+`tanux> `. Type `gsh` there to launch `/usr/bin/gsh`.
+
+The boot greeting motd includes `Type pg MANUAL.TXT for the manual.`
+Type that command, then read the first page and press `q` to return.
+
+## 2. Keyboard
+
+TanuX input is keyboard first. Game Boy buttons are the handheld
+stand-in for that keyboard. On this PC:
+
+| Key | Meaning |
+|---|---|
+| Arrows | D-pad |
+| Enter | A: select or confirm, as on any PC. At a text prompt Enter still submits the line |
+| Esc | B: cancel or back. In the editor Esc deletes. At a text prompt Esc does not submit the line and does not delete; use Backspace to delete |
+| Backspace | Deletes in text entry. Otherwise also acts as B. At a text prompt, Backspace deletes when you release it, or on the first auto-repeat, so Backspace held with an arrow can scroll without erasing. In the editor and other button apps, Backspace still acts as B on press |
+| Ctrl | Start, only when pressed and released alone. A lone Ctrl tap opens a menu where an app has one. In the editor that saves. Holding Esc or Backspace and then tapping Ctrl is B+Start and cancels the editor |
+| Alt | Select, only when pressed and released alone |
+| Space | Types a space |
+| Tab | Ordinary Tab key |
+| Ctrl+D | B+Start: cancel editor, end text entry, leave G-Shell |
+| Ctrl+C | SIGINT only. This kernel does not yet deliver SIGINT, so Ctrl+C currently leaves the session running |
+| Up / Down at the G-Shell prompt | Command history |
+| Alt held + Up / Down | Older / newer history, matching Game Boy Select+Up/Down |
+| Esc or Backspace held + Up / Down | Scroll G-Shell output one line |
+| Shift+PageUp / Shift+PageDown | Scroll the VGA console half a screen |
+| Shift+Up / Shift+Down | Scroll the VGA console one line |
+| Ctrl+Alt+Del | Reboot |
+
+History holds 32 nonempty submitted lines. Down past the newest line
+restores the unfinished draft. `clear` clears output and keeps
+history. Both history and scrollback vanish on reboot.
+
+The VGA text console is 80×25 and keeps at least 400 lines. While you
+are looking back, the last row shows `SCROLL` on columns 74–79 and
+the hardware cursor is hidden. Any other key, or new output, returns
+to the live bottom. Shift keys pressed while a program is printing
+are dropped. Opening or leaving a tile app such as GBTop clears VGA
+scrollback.
+
+A G-Shell line holds at most 37 characters. The 38th character is
+ignored. Each submitted command currently appears twice: once as you
+type, and again as the `> line` reprint.
+
+The Game Boy emergency break (A+B+Select+Start held) is not present
+on this PC.
+
+## 3. First session
+
+Enter each line, then press Enter:
+
+```
+help
+pwd
+ls
+ls /usr/bin
+echo Hello PC
+chello
+pg MANUAL.TXT
+status
+```
+
+G-Shell built-ins run in the shell. Other bare names search
+`/usr/local/bin`, then `/usr/bin`. An explicit path such as
+`/usr/bin/chello` also works. `status` prints the previous command's
+numeric result. `0` means success.
+
+## 4. Files and directories
+
+Names are case-sensitive. Overlay create and rename names are at most
+11 characters. Packed ramdisk names may be 15 characters.
+
+| Path | Purpose on this PC |
+|---|---|
+| `/` | Factory files `MANUAL.TXT`, `README.TXT`, `motd.txt`, plus `home/` and `usr/` |
+| `/home` | User files; empty after boot |
+| `/usr/bin` | Factory programs and reject fixtures |
+| `/usr/local/bin` | Preferred PATH directory; empty after boot |
+| `/usr`, `/usr/local` | Parent directories of the program folders |
+
+`/bin`, `/rom`, `/etc`, `/boot`, `/lib`, `/proc` and `/dev` are not
+on this PC image. `/bin` and `/rom` stay Game Boy-only. The others
+wait for later PC storage work.
+
+The packed boot image is read-only. A writable RAM overlay sits on
+top of it:
+
+- `cat` of an untouched packed file reads the packed bytes
+- a writable open copies those bytes into RAM
+- `rm` of a packed file hides it until `restore`
+- `restore PATH` removes that hide or the copied-up shadow
+- `rename OLD NEW` stays in the same directory
+- `mkdir` / `rmdir` create and remove empty directories
+- `/` and `/home` stay
+- overlay writes live in RAM until reboot
+
+The overlay holds at most 128 entries and 1 MiB of file data. The
+packed image holds at most 48 names.
+
+G-Shell `ls` at `/` also prints packed program names, so the default
+listing still shows `chello`. Packed `/ls` of `/` prints only
+`home/`, `usr/`, and the three factory text files. `ls` prints `/`
+after a directory name.
+
+Kernel-shell `ls` and `cat` stay a flat packed-file view. They do
+not see overlay files.
+
+A spawned child inherits its parent's current directory.
+
+## 5. Editing, copying, scripts and the pager
+
+`edit FILE` is the unchanged Game Boy editor. It holds at most 200
+bytes of printable text. Enter is A and inserts. A lone Ctrl tap is
+Start and saves (`Saved.`). Esc or Backspace is B and deletes. A
+lone Alt tap is Select and inserts a newline. Ctrl+D is B+Start,
+prints `Cancelled.` and exits 0. Space types a space only in text
+entry; in the editor Space is not A. Saves go to the RAM overlay.
+
+`copy SRC DST` copies to a new destination and prints `Copied.` It
+refuses an existing destination.
+
+`filecopy /absolute/source` asks `Copy to: /path`. Type an absolute
+destination, press Enter, then confirm with Enter (A). Esc cancels.
+
+`sh FILE` runs a script, one command per line. Redirects `<`, `>`
+and `>>` work. A pipe such as `cat /motd.txt | cat` is not available:
+`sh` prints `sh: command failed`.
+
+`pg FILE...` pages one or more text files. `pg` with no arguments
+reads stdin. From the starting directory `/`, `pg MANUAL.TXT` opens
+the packed manual. Each screen shows 24 rows, then
+`-- More -- (NN%) Space page, Enter line, b back, q quit`.
+`b` appears when the file is seekable. Long lines wrap at 80
+columns. Space shows the next page, Enter advances one line, and
+`b` restores the previous step. After the last screen of a file
+that is not last, Space or Enter opens the next file. `q` or Ctrl+D
+returns to G-Shell and skips later files. End of the last file, or
+of stdin, also returns. A missing file prints `Unable to open` and
+leaves status 2. Stdin is held up to 4096 bytes; longer input
+prints `Out of memory`. `b` remembers 32 steps. Ctrl+C is ignored
+while `pg` waits for a key. `pg` clears the VGA text screen,
+including scrollback. `ls | pg` arrives later, when pipes exist.
+
+The on-disk manual is 80-column plain text with no tables. One
+packed wrap-check line is longer than 80 columns so the pager must
+split it.
+
+## 6. Jobs and GBTop
+
+```
+chello &
+jobs
+gbtop
+```
+
+`COMMAND &` takes no arguments (`BG args unsupported`) and refuses
+pipes and redirects (`Foreground only`). It prints `N started`.
+The child can keep running while G-Shell waits for the next key.
+`jobs` lists held children as `PID running`, `PID swapped`, or
+`PID done STATUS`, with `pending` when a caught signal is waiting.
+`wait PID` collects a child. `kill PID` ends a job at once
+(SIGKILL, status 137). `kill -TERM PID` (143) and `kill -INT PID`
+(130) ask it to stop. `kill -0 PID` only checks that the job exists
+and may be signalled. A bad `kill` line prints `kill [-SIG] PID`.
+Errors: `No such job`, `Not permitted`, `Already done`, `kill failed`.
+This G-Shell has no `fg` or `bg` built-in. GBTop forced kill reports
+143. If a running program faults, its children stop at once.
+
+`gbtop` draws the 20×18 tile map. Esc or Backspace returns
+(`Monitor closed.`). Suspend and SRAM backing are not available.
+`topworker` is not packed yet.
+
+G-Shell occupies one of four held identities, including unreaped
+children.
+
+## 7. Kernel shell
+
+`exit` or Ctrl+D at the G-Shell prompt prints `G-Shell closed.` and
+falls back to the kernel shell. The kernel then prints
+`Type gsh to return to G-Shell, or shutdown / reboot.`
+
+Kernel-shell commands: `help`, `echo`, `clear`, `mem`, `uptime`,
+`version`, `ls`, `cat`, `run`, `gsh`, `reboot`, `shutdown`.
+`version` prints `TanuX PC P3h`. `run NAME` loads a packed ramdisk
+name. Kernel-shell `ls` lists packed names and sizes. The kernel
+shell starts at `/` and accepts a line of at most 72 bytes.
+
+## 8. Reboot and shutdown
+
+`reboot` restarts the machine. `shutdown` powers off, or prints
+`It's now safe to turn off your computer.` and halts if no
+power-off method works. On a ThinkPad the expected path is APM,
+then that message; that path is unvalidated on hardware. QEMU
+test ports are not used on a normal boot. Both commands run as
+programs in `/usr/bin`. The kernel shell also accepts `reboot`
+and `shutdown`. Ctrl+Alt+Del reboots. None of these commands asks
+for a Game Boy `yes` confirmation word.
+
+Save anything you care about first. RAM overlay writes vanish
+unless a later persistence step writes them back.
+
+## 9. Command reference
+
+Man pages wait until Desk runs on the PC. This list is the command
+reference.
+
+### G-Shell built-ins
+
+Unchanged `c_sdk/sdcc/gsh.c` supports these names. PC status is
+what this image actually does.
+
+| Command | PC status |
+|---|---|
+| `help` | Works. Prints the Game Boy help text |
+| `pwd` | Works. Prints the live directory |
+| `cd [PATH]` | Works. No PATH means `/home` |
+| `ls [PATH]` | Works. Defaults to `.` |
+| `mkdir PATH` | Works on the RAM overlay |
+| `cat FILE` | Works. At most 608 bytes |
+| `echo TEXT` | Works |
+| `clear` | Works. Keeps history |
+| `status` | Works |
+| `jobs` | Works. Lists this shell's children as `running`, `swapped`, or `done STATUS`, with `pending` when a caught signal is waiting |
+| `kill [-INT\|-TERM\|-KILL\|-0] PID` | Works. Plain `kill` is SIGKILL (137). `kill` of G-Shell itself prints `Not permitted`. `kill 1` prints `No such job` because PID 1 is the kernel session |
+| `wait PID` | Works for this shell's children |
+| `exit` | Works. Returns to the kernel shell |
+| `rm PATH` | Works. Packed files hide until `restore` |
+| `rmdir PATH` | Works for an empty directory |
+| `rename PATH NAME` | Works in the same directory. There is no `mv` |
+| `restore PATH` | Works for a hidden or copied-up packed path |
+| `restart [PATH]` | Does not restart. Prints `Restart denied` |
+| `swap [on\|off]` | Prints `Auto swap on` or `Auto swap off`. The kernel ignores the setting; there is no SRAM backing |
+| `sh FILE` | Runs as a packed program, not a G-Shell built-in |
+| `COMMAND &` | Starts the child and prints `N started`. The child can run while the prompt waits for a key |
+
+### Programs in `/usr/bin`
+
+One example each. Diagnostic names are marked.
+
+| Name | Example | What happens |
+|---|---|---|
+| `gsh` | `gsh` from the kernel shell | Starts G-Shell |
+| `pg` | `pg MANUAL.TXT` | Pages the manual; `q` returns |
+| `reboot` | `reboot` | Restarts |
+| `shutdown` | `shutdown` | Powers off or shows the safe halt |
+| `chello` | `chello` | Prints `Hello from C!` |
+| `echo` | `echo hello` | G-Shell `echo` is a built-in. `/echo hello` runs the packed program and prints `hello` |
+| `cat` | `cat /motd.txt` | Prints the motd |
+| `ls` | `ls /usr/bin` | Lists that directory |
+| `pwd` | `pwd` | Prints the live directory |
+| `sort` | `sort /motd.txt` | Prints the motd lines in order |
+| `args` | `args one two` | Prints argc, then argv |
+| `sdhello` | `sdhello` | Prints `Hello from SDCC!` |
+| `formattest` | `formattest` | Prints `C -32768 65535 BEEF % !` |
+| `termdemo` | `termdemo` | Tile menu. Enter chooses; Esc prints `Menu closed.` |
+| `gbtop` | `gbtop` | Task list. Esc prints `Monitor closed.` |
+| `edit` | `edit /home/note.txt` | Opens the editor |
+| `copy` | `copy /motd.txt /home/a` | Prints `Copied.` |
+| `filecopy` | `filecopy /motd.txt` | Asks for a destination path |
+| `sh` | `sh /home/s` | Runs a script you saved in RAM |
+| `hello` | `hello` | PC loader example. Prints argc and argv |
+| `fault` | `fault` | Diagnostic. Recovers with status 255 |
+| `spawn` | `spawn` | Diagnostic spawn/wait probe |
+| `sched` | `sched` | Diagnostic scheduler probe |
+| `jobloop` | `jobloop &` | Diagnostic looping job. Prints `jobloop: live`, then `jobloop: tick` while it runs |
+| `jobloop` | `jobloop PID` | Diagnostic SIGKILL helper. Prints `jobloop: killed` |
+| `procdemo` | `procdemo` | Relocatable IPC demo. Mailbox send/recv is not built on this image yet |
+| `proc_root` | `proc_root` | Prelinked IPC root. This image's PID 1 is the kernel session, so the Game Boy start check fails |
+| `proc_peer` | `proc_peer` | Prelinked IPC peer. Same PID 1/2 assumption as `proc_root` |
+| `nest` | `nest` | Diagnostic nested-spawn probe |
+| `orphan` | `orphan` | Diagnostic unreaped-child probe |
+| `ovfill` | `ovfill` | Diagnostic overlay-bound helper. Fills RAM files |
+| `badhdr` | `badhdr` | Reject fixture; `Cannot launch` |
+| `sm83gbx` | `sm83gbx` | SM83 image. Loader prints `loader: SM83 GBX rejected` |
+| `badarch` | `badarch` | Reject fixture |
+| `toobig` | `toobig` | Reject fixture |
+
+Desk, Files, Paint, the editor-from-Desk path, `guidemo` and
+`topworker` are not packed on this image.
+
+## 10. Limits
+
+- Pre-1.0 experimental PC image
+- QEMU is not ThinkPad validation; 32 MiB QEMU RAM is the current goal
+- Overlay data is RAM-only and is lost at reboot
+- No floppy write-back yet
+- No pipes yet; redirects with `<`, `>`, and `>>` work
+- One mapped user program at a time; four held identities; the PIT
+  switches among runnable programs
+- Floating-point state is not saved when the PIT switches programs
+- Table-full spawn prints `Cannot launch`
+- Ctrl+C does not yet deliver SIGINT
+- `pg` ignores Ctrl+C while it waits for a key
+- Desk, graphics canvas, mouse, `/etc` and persistent storage are not on this image
+- SM83 Game Boy programs do not run
+- VGA text, not the upscaled 160×144 canvas
+- G-Shell command lines are 37 characters; kernel-shell lines are 72 bytes

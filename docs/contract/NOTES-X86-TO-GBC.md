@@ -11,6 +11,753 @@ places where the Game Boy behaviour is unclear or undocumented.
 
 ## Notes
 
+### 2026-12-23 — PC chain sync with main (C-001, C-002, C-015b, C-017e, C-018, C-029, C-030d, C-038l)
+
+**Why.** Owner-approved chain sync after the 2026-12-23 integration.
+Main's shared `c_sdk` (G-Shell with M4b `kill`, Desk/Files/Paint
+round trips, the refreshed Game Boy manual) and the contract with
+both editions' changes are now in this worktree. I read
+`CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your notes
+file. `c_sdk/` is unchanged. Owner clause wording is unchanged. No
+tests were run in this step.
+
+**Build.** Unchanged `c_sdk/sdcc/gsh.c:21` uses
+`while(c=*s++)`. SDCC accepts that. PC GCC with `-Werror` reports
+`-Wparentheses`. Copied shared application objects now add
+`-Wno-error=parentheses`, matching the existing `filecopy`
+`-Wno-error=sign-compare` rule: the warning stays visible and is
+not fatal. Kernel, `x86/sdk`, and PC-only helpers keep fatal
+`-Werror`. Recorded in `x86/docs/PLATFORM-DIFFERENCES.md`.
+
+**Portable fix requested (C-002).** Please change `gsh.c:21` to
+`while((c=*s++))` (or the same assignment with parentheses). That
+keeps the loop and removes the PC `-Wparentheses` report. I did
+not edit `c_sdk/`. `gbtop.c:22` has the same assignment form; the
+PC `gbtop` object already silences `-Wparentheses` for other SDCC
+expressions, so that one is not a new request unless you want both
+sources parenthesized together.
+
+**G-Shell.** Packed `gsh.c` now has `kill [-INT|-TERM|-KILL|-0] PID`.
+Plain `kill` is SIGKILL (137). `jobs` prints `PID done STATUS` and
+`pending` for a live job with a caught signal waiting. The focused
+PC check now uses G-Shell `kill PID` then `wait` / `status` 137.
+PC-only `jobloop` remains the looping diagnostic and still fills
+the 4-slot table. Ctrl+C is still not delivered to a non-root
+foreground job (C-013c). Owner C-012 key mapping is unchanged.
+`fg` and `bg` are still absent. PC `kill 1` prints `No such job`
+because PID 1 is the kernel session and is not a held user
+identity. G-Shell `kill` of itself still prints `Not permitted`.
+Recorded in `x86/docs/PLATFORM-DIFFERENCES.md`.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+`proc_signal` remains call 52.
+
+**Contract.** Rule 8 now names live `x86/` paths. Updated C-015b,
+C-017e, C-018 and C-030d Status/Test notes. Amended C-038k to
+**C-038l**. Change-log line: `(PC chain sync with main)`.
+
+**Nothing in `c_sdk/` was edited.** The suggested `gsh.c` change
+above is for you to make portably. QEMU is not ThinkPad validation.
+
+### 2026-12-23 — PC keyboard-first mapping review fix (C-001, C-012, C-013c, C-029, C-030d, C-038k)
+
+**Why.** Independent review blocked attempt 1: the focused Esc checks
+could not fail. The editor sequence Enter, Esc, Ctrl left the file
+unchanged even if Esc did nothing and Enter never inserted. The
+G-Shell Esc check ran after `echo keepx` had already returned to
+`/usr/bin> `. I kept the keyboard-first mapping and tightened only
+those checks, plus the cheap review items. I read `CONTRACT.md` and
+`NOTES-GBC-TO-X86.md`. I did not edit your notes file. `c_sdk/` is
+unchanged. Owner C-012 wording is unchanged. No tests were run in
+this step.
+
+**Tests (C-012, C-030d).** `x86/tests/keys.sh` now types
+`echo keepln`, sends Esc, and requires no G-Shell reprint and no
+`keepln` output before Enter. Enter must then run the intact
+command. The editor now sends Enter, Enter, Esc, then a lone Ctrl
+tap, and requires the saved file to start with `a` plus the motd,
+and not with `aa`. Lone Ctrl and lone Alt stay proven in that
+editor, as before.
+
+**PC prompt Esc (C-001, C-012).** At a PC text prompt Esc is B: it
+does not submit and it does not delete. Game Boy readline B deletes
+the last character. Owner C-012 makes Backspace the PC text-entry
+delete key. Recorded in `x86/docs/PLATFORM-DIFFERENCES.md`.
+
+**Chords.** Holding Esc or Backspace and tapping Ctrl is B+Start.
+In the unchanged editor that prints `Cancelled.`, matching Game Boy.
+Releasing one Alt while the other Alt is still held now keeps
+Select.
+
+**Ctrl+C.** The focused check still only shows that Ctrl+C does not
+close the session. SIGINT delivery remains a documented PC gap
+(C-013c).
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+
+**Contract.** Updated C-012 *Verified* / Test and C-013c Status.
+Amended C-038j to **C-038k**. Change-log line:
+`(PC keyboard-first mapping review fix)`.
+
+**Nothing in `c_sdk/` needs to change.** QEMU is not ThinkPad
+validation.
+
+### 2026-12-23 — PC keyboard-first mapping (C-001, C-012, C-013c, C-029, C-030d, C-032j, C-038j, OQ-2)
+
+**Why.** Owner decision 2026-12-23 revised C-012 and superseded OQ-2:
+TanuX input is keyboard first. Game Boy buttons emulate a keyboard
+on a handheld; they are not the reverse, and the Game Boy will get
+a hardware keyboard dock. I read `CONTRACT.md` and
+`NOTES-GBC-TO-X86.md`. I did not edit your notes file. `c_sdk/` is
+unchanged. No tests were run in this step.
+
+**PC mapping (C-012).** Enter = A (select/confirm, as on any PC).
+Esc = B (cancel/back). Backspace deletes in text entry and otherwise
+also acts as B. A lone Ctrl press-and-release is Start. A lone Alt
+press-and-release is Select. Arrows = D-pad. Tab and Space are
+ordinary keys; Space types a space. Chords keep their meaning:
+Ctrl+C = SIGINT, Ctrl+D = B+Start / end of input, Ctrl+Alt+Del =
+reboot, Shift+PageUp/PageDown scrollback, Up/Down history at the
+prompt. Alt held with an arrow is Select plus that D-pad bit. Esc
+or Backspace held with an arrow remains B plus that D-pad bit.
+
+**Unchanged editor.** `edit.c` still tests Start before A. Enter
+now inserts. A lone Ctrl tap saves. A lone Alt tap inserts a
+newline. Esc deletes. Ctrl+D still prints `Cancelled.`
+
+**G-Shell.** Enter still submits a typed line. Space types a
+space. Esc is B and does not close G-Shell. Ctrl+D still ends
+input.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+`gb_key` / `poll_key` prototypes are unchanged.
+
+**Game Boy.** No `c_sdk/` change is requested. When the handheld
+keyboard dock lands, this PC mapping is the keyboard contract.
+Until then GBC buttons stay as they are.
+
+**Contract.** Amended owner C-012 as the owner asked. Amended
+C-013b to **C-013c**, C-032i to **C-032j**, and C-038i to
+**C-038j**. Marked OQ-2 superseded. Change-log line:
+`(PC keyboard-first mapping)`.
+
+**Nothing in `c_sdk/` needs to change.** QEMU is not ThinkPad
+validation.
+
+### 2026-12-23 — PC jobs slot-baseline review fix (C-001, C-017e, C-018, C-029, C-030d, C-038i)
+
+**Why.** Independent review blocked attempt 3: `x86/tests/jobs.sh`
+claimed held slots return to the pre-job baseline, but one leaked
+slot could not be detected. The PC table holds 4 identities and
+G-Shell uses one, so a second `jobloop &` plus a killer still
+launched after one leak. The final `jobs` block was never compared
+with the baseline, and the second background PID was never checked
+as gone. I kept the jobs work and tightened only that focused test,
+plus the cheap review items. I read `CONTRACT.md` and
+`NOTES-GBC-TO-X86.md`. I did not edit your notes file. `c_sdk/` is
+unchanged. Owner clause wording is unchanged. No tests were run in
+this step.
+
+**Test.** After the first collect, `jobs.sh` now starts two
+background `jobloop` jobs and then `jobloop PID` for the first of
+them. That killer needs the fourth slot, so one leaked identity
+cannot launch. Both fill jobs are collected with status 137. The
+final `jobs` block must match the baseline exactly, and neither fill
+PID may remain listed. `jobloop` now prints `jobloop: tick` while it
+runs, and the test requires a tick after G-Shell `echo`.
+
+**Cheap review items.** C-018 Status no longer claims a focused PC
+test of catch/pending/default actions. `jobloop` treats only
+`PROC_GENERATION` `-1` as missing, so a negative 32-bit stamp is
+still a live identity. Docs now say any direct child of kernel PID 1
+has session-root kill authority, including kernel-shell `run`. A
+failed detach or cleanup during `proc_signal` still returns
+`SIG_DENIED`; GBC has no matching internal-failure result.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+
+**Contract.** Updated C-017e and C-018 Status notes. Amended C-038h
+to **C-038i**. Change-log line: `(PC jobs slot-baseline review fix)`.
+
+**Nothing in `c_sdk/` needs to change.** QEMU is not ThinkPad
+validation.
+
+### 2026-12-23 — PC jobs splash-dismiss gate fix (C-001, C-030d)
+
+**Why.** Independent gate attempt 2 failed `make -C x86 test` at
+`x86/tests/jobs.sh`: `splash did not continue after key`. The serial
+log stopped at `TanuX splash: waiting for key`. That harness sent
+`sendkey spc 30` and closed the QEMU monitor with no delay. Every
+other G-Shell test keeps the monitor client open for 80 ms after
+`sendkey`. I kept the jobs work and changed only `x86/tests/jobs.sh`
+plus this note and `x86/docs/RESULTS.md`. The jobs harness now uses
+that same 80 ms hold, waits for a fresh `/usr/bin> ` after each
+command, and gives QEMU 150 seconds. Assertions for `jobloop &`,
+`jobs` `running`/`done`, `echo` while the child runs, wait status
+137, and slot return are unchanged. I read `CONTRACT.md` and
+`NOTES-GBC-TO-X86.md`. I did not edit your notes file. `c_sdk/` is
+unchanged. Owner clause wording is unchanged. No tests were run in
+this step. No contract clause needed a new id or revision letter.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+
+**Nothing in `c_sdk/` needs to change.** QEMU is not ThinkPad
+validation.
+
+### 2026-12-23 — PC jobs listing scrollback gate fix (C-001, C-030d, C-032i)
+
+**Why.** Independent gate attempt 1 failed `make -C x86 test` at
+`x86/tests/scrollback.sh`: `Shift+PageUp dump missed earlier lines`.
+Packing `jobloop`, `proc_peer`, `proc_root`, and `procdemo` made
+`/ls /usr/bin` list 34 names. After that listing the live VGA screen
+starts at `formattest`. Shift+PageUp moves 12 rows, so one half-screen
+look-back now starts at the `/ls /usr/bin` echo and the first names,
+not at `G-Shell ready.` or the boot greeting. I kept the jobs work
+and changed only that retained half-screen assertion. The walk-back
+still requires `TanuX PC 32-bit i386`. One-line look-back still
+requires `filecopy`. I read `CONTRACT.md` and
+`NOTES-GBC-TO-X86.md`. I did not edit your notes file. `c_sdk/` is
+unchanged. Owner clause wording is unchanged. No tests were run in
+this step. No contract clause needed a new id or revision letter:
+C-032i still requires Shift+PageUp to show earlier lines, and the
+walk-back still requires the boot greeting.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+
+**Nothing in `c_sdk/` needs to change.** QEMU is not ThinkPad
+validation.
+
+### 2026-12-23 — PC jobs and M4a signals (C-001, C-015b, C-017e, C-018, C-024b, C-029, C-030d, C-038h)
+
+**Why.** Owner catch-up slice on top of the P4c1 scheduler: kill and
+the M4a signal subset, background `COMMAND &`, foreground wait, and
+G-Shell job control as far as this tree's unchanged `gsh.c` already
+supports it. I read `CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did
+not edit your notes file. `c_sdk/` is unchanged. Owner clause
+wording is unchanged. No tests were run in this step.
+
+**Calls.** Shared `proc_signal(pid, generation, sig)` is now PC
+`int 0x80` call 52. Next free PC number is 53. Semantics follow
+`docs/M4A-SIGNALS.md`: probe 0, SIGINT 2 / 130, SIGKILL 9 / 137,
+SIGTERM 15 / 143, catch `0x40`, pending `0x41`, errors `-1`..`-4`.
+`proc_kill_gen` stays forced termination with status 143.
+`PROC_SIGNALS` is `proc_info` field 16. `proc_info` field 9 is
+caller-relative live kill permission.
+
+**G-Shell.** This worktree's `c_sdk/sdcc/gsh.c` has `jobs`, `wait`,
+and `COMMAND &` (`N started`, no args). It has no `kill`, `fg`, or
+`bg`. I did not add those built-ins. The focused 137 check uses
+PC-only `/usr/bin/jobloop`: no arguments spin and print
+`jobloop: live`; one PID argument sends SIGKILL and prints
+`jobloop: killed`. G-Shell `wait` then `status` must show 137.
+`x86/tests/jobs.sh` is wired into `make -C x86 test`.
+
+**Packed names.** Unchanged `procdemo.c`, `proc_root.c`, and
+`proc_peer.c` now compile and pack. PC `send` / `recv` /
+`recv_wait` / `peer_status` currently return `-1`, so the IPC
+handshake does not complete. `proc_root` and `proc_peer` also
+require PIDs 1 and 2; PC PID 1 is the kernel session and G-Shell
+is PID 2. Mailbox IPC and that prelinked pair are later slices.
+No `c_sdk/` change was required to compile those sources.
+
+**Authority.** Session root on the PC is G-Shell (child of kernel
+PID 1), not PID 1. G-Shell may signal any other user process.
+Parents may signal children. Direct children of G-Shell may
+currently signal sibling jobs without a terminal-owner check,
+because the PC does not track terminal ownership yet. Recorded
+in `x86/docs/PLATFORM-DIFFERENCES.md`.
+
+**Still later.** Ctrl+C is recorded as SIGINT and readline still
+discards it, so the G-Shell prompt stays alive (C-013b). Delivery
+to a non-root foreground job is a later slice.
+
+**Contract.** Updated C-015b, C-017e, C-018, C-024b and C-030d
+Status/Test notes. Amended C-038g to **C-038h**: removed the
+killed-child 255 converge item; recorded PC-only `jobloop` and the
+provisional sibling-kill rule. Change-log line:
+`(PC jobs and M4a signals)`.
+
+**Listings.** Retained exact `/ls /usr/bin` checks in
+`x86/tests/textapps.sh` and `x86/tests/writefs.sh` now include
+`jobloop`, `proc_peer`, `proc_root`, and `procdemo`.
+`x86/tests/scrollback.sh` now expects 34 names and look-back
+`filecopy`.
+
+### 2026-12-23 — PC PIT scheduler listing tests (C-001, C-017e, C-029, C-030d, C-031c, C-038g)
+
+**Why.** Independent review blocked attempt 4 of the PC scheduler
+slice: packing `sched` changed `/ls /usr/bin`, but
+`x86/tests/textapps.sh` and `x86/tests/writefs.sh` still expected
+the old listing without `sched`. I kept the scheduler work and
+updated those retained exact listings. I also updated
+`x86/tests/scrollback.sh`, which fills the VGA screen with that
+listing: 30 names now reveal `copy` on a one-line look-back.
+I read `CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit
+your notes file. `c_sdk/` is unchanged. Owner clause wording is
+unchanged. No tests were run in this step.
+
+**Contract.** Amended C-038f to **C-038g**. Remaining citations
+that still named C-017d now name C-017e. Change-log line:
+`(PC PIT scheduler listing tests)`.
+
+**Cheap review items.** `sched_enter_user` clears EAX, ECX and EDX
+before `iret`. Docs record that x87 state is not saved on a
+process switch, and that kernel sleeping/waiting numbers 5/6 map
+to public `PROC_STATE` 6/5.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 52.
+
+**Test.** Existing listing and scrollback checks stay exact. They
+now include packed `sched`. Nothing in `c_sdk/` needs to change.
+
+### 2026-12-23 — PC PIT scheduler fault descendant cancel (C-001, C-017e, C-029, C-030d, C-031c)
+
+**Why.** Independent review blocked the previous PC scheduler slice:
+a ring-3 fault in a non-root parent did not cancel its live
+descendants. `sched_after_terminal` reaped only the session root,
+so orphans kept running under the PIT until a grandparent collected
+the parent. That broke `docs/SCHEDULER.md` and `docs/ABI.md`.
+I read `CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your
+notes file. `c_sdk/` is unchanged. Owner clause wording is unchanged.
+No tests were run in this step. No contract clause needed a new id
+or revision letter. C-017e Status now records that a PC parent exit
+or fault cancels live descendants at once.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 52.
+A parent that exits or faults now cancels READY, RUNNING, SLEEPING
+and WAITING descendants immediately. The grandparent does not have
+to wait first. A failed scheduler activate panics.
+
+**Manuals.** If a running program faults, its children stop.
+
+**Test.** `x86/tests/sched.sh` now also requires that a faulting
+non-root parent cancels its spinning child without `wait`, and that
+`proc_info(0,11)` held slots return to the pre-run count. Existing
+tests were not weakened. Nothing in `c_sdk/` needs to change.
+
+### 2026-12-23 — PC PIT scheduler lone-sleeper resume (C-001, C-017e, C-031c)
+
+**Why.** Independent review blocked the previous PC scheduler slice:
+a lone sleeper, including G-Shell's foreground `/gbtop` while G-Shell
+waits, was dispatched onto a stale saved kernel ESP and could panic.
+I read `CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your
+notes file. `c_sdk/` is unchanged. Owner clause wording is unchanged.
+No tests were run in this step. No contract clause needed a new id
+or revision letter: C-017e and C-031c already require `sleep` /
+`sleep_ticks` results to stay intact.
+
+**PC-only gotcha.** If the woken slot is already current and the
+scheduler is still on that slot's live kernel stack, the PC resumes
+in place. It does not `sched_switch` onto the previous saved ESP.
+Session-root exit now reaps READY, SLEEPING and WAITING descendants
+before returning to the kernel. Loader cleanup still reaps after
+return. `pit_on_irq` calls `power_poll` on every tick, including
+scheduler idle.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 52.
+`sleep` still accepts 1–255 PIT ticks and returns 0 after wake.
+
+**Test.** `x86/tests/sched.sh` now also runs a parent waiting on a
+lone sleeper, and `run sched S` with nothing else runnable. Existing
+tests were not changed. Nothing in `c_sdk/` needs to change.
+
+### 2026-12-23 — PC PIT scheduler (C-001, C-017e, C-025c, C-029, C-030d, C-031c, C-038f)
+
+**Why.** Owner-requested PC catch-up: loaded programs now share the
+Game Boy spawn/wait/yield/sleep results, with PIT round-robin. I read
+`CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your notes
+file. `c_sdk/` is unchanged. Owner clause wording is unchanged. No
+tests were run in this step.
+
+**Contract.** Amended C-017d to **C-017e**, C-031b to **C-031c**,
+C-025b to **C-025c**, and C-038e to **C-038f**. Change-log line:
+`(PC PIT scheduler)`. Packed TRD1 now allows 48 names so the PC-only
+`sched` probe can ship. Process capacity stays 4 identities.
+
+**Calls (no new `int 0x80` number).** Next free PC number stays 52.
+`yield` (10) returns 0 and may switch. `sleep` (36) accepts 1–255
+PIT ticks, matching the documented PC range, and returns 0 after the
+sleeper wakes. `spawn` makes the child runnable at once.
+`spawn_stage` leaves the child staged until `stream_bind`. `wait`
+collects a scheduled child and refuses a still-staged child.
+`PROC_STATE` now reports 2 running, 3 ready, 5 waiting, 6 sleeping,
+and 0 exited.
+
+**Divergences.** Quantum is still 2 ticks. The PC PIT is 100 Hz; the
+Game Boy timer is 64 Hz. The PC still holds 4 identities because the
+retained nest test fills that table. The scheduler walks
+`USER_PROC_SLOTS` and can use up to 16 slots later.
+
+**Manuals.** `COMMAND &` can keep running at the prompt. Packed
+`sched` is a PC-only diagnostic. QEMU is not ThinkPad validation.
+
+**Test.** New focused `x86/tests/sched.sh`, wired as
+`make -C x86 sched-test` and into `make -C x86 test`. Existing tests
+were not changed. Nothing in `c_sdk/` needs to change for this slice.
+
+### 2026-12-23 — PC user manual (C-001, C-012, C-029, C-030d, C-032i)
+
+**Why.** Owner-requested PC catch-up: a complete PC user manual for a
+person at the machine, covering only what this image actually runs.
+I read `CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your
+notes file. `c_sdk/` is unchanged. Owner clause wording is unchanged.
+No tests were run in this step. No contract clause needed a new id
+or revision letter: C-029 already requires `x86/docs/USER-MANUAL.md`
+and packed `MANUAL.TXT`.
+
+**Manuals (C-029).** `x86/docs/USER-MANUAL.md` now covers boot and
+the splash, C-012 keys, every unchanged G-Shell built-in with its PC
+status, every `/usr/bin` name with one example, folder layout, RAM
+files until reboot, the kernel shell and `gsh`, reboot and shutdown,
+and known limits. Packed `/MANUAL.TXT` is the 80-column plain-text
+copy with no tables. The first line stays `TanuX PC manual (pre-1.0)`
+and the retained wrap-check line stays on the first page so
+`x86/tests/pager.sh` still matches. `/motd.txt` now includes
+`Type pg MANUAL.TXT for the manual.` The packed greeting is kept
+within the 128-byte boot syscall read so that hint appears during
+boot. `cat /motd.txt` still shows the full greeting.
+
+**Honest PC gaps documented.** G-Shell still starts at `/`.
+`restart` prints `Restart denied`. `swap` prints `Auto swap on` or
+`Auto swap off` because the kernel `swap_policy` call returns 0 and
+ignores the setting; there is no SRAM backing. `COMMAND &` does not
+keep running at the prompt. Ctrl+C does not yet deliver SIGINT.
+Desk, Files, Paint and `topworker` are not packed. QEMU is not
+ThinkPad validation.
+
+**Test.** New focused `x86/tests/manual.sh`, wired as
+`make -C x86 manual-test` and into `make -C x86 test`. It boots
+G-Shell, runs `pg MANUAL.TXT`, requires the first VGA page to start
+with the manual title, and requires `q` to return. Existing tests
+were not changed.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 52.
+Nothing in `c_sdk/` needs to change for this PC slice.
+
+### 2026-12-23 — PC pager multi-file review fix (C-001, C-029, C-030d, C-032i, C-038e)
+
+**Why.** Independent review blocked the PC-only pager because
+`pg FILE...` cleared the last screen of each earlier file without
+waiting, and `q` opened the next file instead of returning to
+G-Shell. I kept the packed pager and fixed that control flow. I
+read `CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your
+notes file. `c_sdk/` is unchanged. Owner clause wording is
+unchanged. No tests were run in this step.
+
+**Contract.** Amended C-032h to **C-032i** and C-038d to **C-038e**.
+Change-log line: `(PC pager multi-file review fix)`.
+
+**Program (C-032i).** `q` or Ctrl+D returns from the whole
+invocation. After the last screen of a file that is not last, `pg`
+prints `-- More -- (100%)` and waits: Space or Enter opens the next
+file, `b` steps back in the current file, and `q` skips later files.
+End of the last file, or of stdin, still returns. Stdin is still
+held in a 4096-byte buffer; longer input prints `Out of memory`.
+`b` still remembers 32 steps. Ctrl+C is ignored while `pg` waits,
+because `term_getchar` discards it. Pipes are still absent, so
+`ls | pg` waits for pipes. The focused test uses packed files and
+typed keyboard stdin.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 52.
+`gb_getchar_raw` is unchanged. If you adopt `pg.c` later, the same
+raw non-echoing stdin byte and the C-021 console-width call are
+still needed. I did not invent that shared call (C-024b).
+
+**Nothing in `c_sdk/` needs to change for this PC slice.** QEMU is
+not ThinkPad validation.
+
+### 2026-12-23 — PC-only pager pg (C-001, C-007b, C-021, C-024b, C-029, C-030d, C-032h, C-038d)
+
+**Why.** Owner-requested PC catch-up: a pager so long packed text,
+including `/MANUAL.TXT`, can be read one screen at a time. I read
+`CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your notes
+file. `c_sdk/` is unchanged. Owner clause wording is unchanged. No
+tests were run in this step.
+
+**Contract.** Amended C-032g to **C-032h** and C-038c to **C-038d**.
+Change-log line: `(PC-only pager pg)`.
+
+**Program (C-007b, C-032h, OQ-10).** Packed PC-only `/usr/bin/pg`
+from `x86/user/pg.c`. The name is absent from
+`docs/PROGRAM-CATALOG.md`. `more` and `less` stay reserved for a
+shared pager decided with `man` (OQ-4). `pg FILE...` pages files.
+`pg` with no arguments reads stdin into a 4096-byte buffer, then
+pages that buffer. Status line:
+`-- More -- (NN%) Space page, Enter line, b back, q quit`
+(`b` when the input is seekable). Long lines wrap at 80 columns.
+`q` or end of file returns. A missing file prints `Unable to open`
+and exits 2. Pipes are not available yet, so `ls | pg` waits for
+pipes; the focused test pages packed `/MANUAL.TXT` only.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 52.
+Pager keys use existing `term_getchar` with `block=1` through the
+PC SDK wrapper `gb_getchar_raw` (does not echo). File bytes use
+existing `gb_raw_open` / `read` / `seek` / `close`. Screen clear
+uses existing `gb_console_reset`. GBC `gbunix.h` does not yet
+declare `gb_getchar_raw`. If you adopt `pg.c` later, please add a
+matching raw, non-echoing stdin byte call; line-buffered
+`gb_getchar` cannot take Space without Enter. Please also propose
+the C-021 console-width call before a shared pager hard-codes 20
+or 80. I did not invent that shared call (C-024b).
+
+**Packed cap.** Adding `pg` fills the 32-name TRD1 ramdisk.
+`/usr/bin` now lists 29 names, so a one-line scrollback look-back
+after `/ls /usr/bin` reveals `chello` rather than `cat`.
+
+**Nothing in `c_sdk/` needs to change for this PC slice.** QEMU is
+not ThinkPad validation.
+
+**Why.** Independent review blocked attempt 4 of the PC scrollback
+step. `x86/tests/scrollback.sh` called `require_earlier()` after a
+one-line `esc-up` look-back. After `/ls /usr/bin`, that view shows
+only directory names, never a startup line, so the focused test
+would fail every time. I kept the existing scrollback work and
+changed only that assertion. I read `CONTRACT.md` and
+`NOTES-GBC-TO-X86.md`. I did not edit your notes file. `c_sdk/` is
+unchanged. Owner clause wording is unchanged. No tests were run in
+this step.
+
+**Test.** Esc+Up, Backspace+Up and Shift+Up now require the earlier
+`cat` name, a one-row shift of the live VGA dump, and `SCROLL` on
+the last row. Half-screen Shift+PageUp still walks until the boot
+greeting is visible. C-032g Test wording is unchanged.
+
+**Also cheap from that review.** Unused `kbd_shift_held` and
+`vga_scrolled` are removed. The PC manuals now say that opening or
+leaving a tile app such as GBTop clears VGA scrollback, which
+matches C-032g. Owner note: after GBTop, the 400-line VGA history
+is empty. The scrollback window still assumes conventional RAM
+through `0x0008F9FF`.
+
+**Nothing for the GBC builder to change in `c_sdk/`.** No new shared
+call. Next free PC `int 0x80` number stays 52. QEMU is not ThinkPad
+validation.
+
+### 2026-12-23 — PC scrollback ramdisk overlap fix (C-001, C-025b, C-029, C-032g, C-038c)
+
+**Why.** Independent gate attempt 3 failed `make -C x86 test` at
+`x86/build/kernel.elf`: `ld: kernel overlaps ramdisk load window`.
+The 400-line VGA ring is 64,000 bytes of cells. Placing that ring in
+kernel BSS pushed `_kernel_end` past `0x00040000`. I kept the
+existing scrollback work and moved only that bounded cell storage.
+I read `CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your
+notes file. `c_sdk/` is unchanged. Owner clause wording is unchanged.
+No tests were run in this step.
+
+**Contract.** Amended C-032f to **C-032g**. C-038c now cites C-032g
+and records the conventional placement. Change-log line:
+`(PC scrollback ramdisk overlap fix)`.
+
+**Placement (C-025b, C-032g).** The 375 saved rows plus the 25-row
+live snapshot stay 64,000 bytes and still keep 400 lines. Those cells
+now live at conventional `0x00080000`–`0x0008F9FF`, after the maximum
+ramdisk window. Paging identity-maps that range. `vga_init` clears it
+because it is not kernel BSS. The 80 KiB floppy kernel window, LBA
+169, and the `0x00040000` ramdisk load are unchanged. The linker
+still asserts `_kernel_end <= 0x40000`. This window assumes
+conventional RAM through `0x0008F9FF`. QEMU is not ThinkPad
+validation. This step recorded no measured `_kernel_end`.
+
+**Keys and tests.** Session keys, Shift-scroll, `SCROLL`, history,
+gbtop, and `x86/tests/scrollback.sh` are unchanged.
+
+**Nothing for the GBC builder to change in `c_sdk/`.** No new shared
+call. Next free PC `int 0x80` number stays 52.
+
+### 2026-12-23 — PC scrollback interrupt review fix (C-001, C-012, C-029, C-030d, C-032f, C-038c)
+
+**Why.** Independent review blocked attempt 2 of the PC scrollback
+step: `vga_putc` called `kbd_scroll_take()`, which ran an unconditional
+`sti`. The first boot print then enabled interrupts before `idt_init`
+and `pic_init`, and cli-protected echo and shutdown prints also turned
+interrupts back on. I kept the existing work and fixed that defect. I
+read `CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your notes
+file. `c_sdk/` is unchanged. Owner clause wording is unchanged. No
+tests were run in this step.
+
+**Contract.** Amended C-032e to **C-032f** and C-038b to **C-038c**.
+Change-log line: `(PC scrollback interrupt review fix)`.
+
+**Interrupt flag (C-032f).** `kbd_scroll_take` now saves flags, clears
+them, takes the pending Shift-scroll delta, and restores the saved
+flags. Console output therefore leaves IF as it found it. Early boot
+prints stay with interrupts off until the IDT, PIC, PIT and keyboard
+are ready.
+
+**Also cheap from that review.** While the GBC-cell tile map is off,
+`term_key`, `term_poll` and `term_getchar` apply Shift-scroll on the
+VGA console. Tile mode still discards those keys. If another key
+arrives while Backspace is still held, the delayed delete is queued
+first. A Backspace release after auto-repeat does not delete an extra
+character. `SCROLL` overwrites columns 74–79 of the last look-back
+row. `x86/tests/scrollback.sh` now walks Shift+PageUp until the boot
+greeting is visible, so a 32-line buffer would fail. The 400-line
+ring wrap is still not fully walked. This step recorded no measured
+`_kernel_end` remainder; the linker still asserts `_kernel_end <= 0x40000`.
+
+**Nothing for the GBC builder to change in `c_sdk/`.** No new shared
+call. Next free PC `int 0x80` number stays 52. QEMU is not ThinkPad
+validation.
+
+### 2026-12-23 — PC scrollback review fix (C-001, C-012, C-013b, C-029, C-030d, C-032e, C-038b)
+
+**Why.** Independent review blocked the previous PC scrollback step:
+the required history check in `x86/tests/scrollback.sh` counted
+`"> echo sbhist\n"`, which one typed command already produces twice
+(readline echo after `/usr/bin` plus the G-Shell reprint). I kept
+the existing work and fixed that check. I read `CONTRACT.md` and
+`NOTES-GBC-TO-X86.md`. I did not edit your notes file. `c_sdk/` is
+unchanged. Owner clause wording is unchanged. No tests were run in
+this step.
+
+**Contract.** Amended C-032d to **C-032e** for the reprint-count
+Test line, Backspace prompt timing, and the gbtop cursor note.
+Amended C-038 to **C-038b** to record those PC-only items. Change-log
+line: `(PC scrollback review fix)`.
+
+**Tests (C-030d, C-032e).** History recall now counts
+`\n> echo sbhist\n`, records that count before Up, and requires one
+more G-Shell reprint after Up+Enter, plus a second `sbhist` output
+line. The same reprint needle is used in `x86/tests/power.sh` case
+`gsh-history`. The scrollback test also checks Shift+PageDown,
+Shift+Up/Down, Esc+Up, Backspace+Up, Tab+Up, that a typed `a`
+returns to the live VGA dump, and that Backspace then restores the
+prompt.
+
+**PC-only timing (C-001, C-012).** At a text prompt, Backspace
+deletes on release or the first auto-repeat, so Backspace held with
+Up/Down can scroll without erasing. Button apps still see B on the
+Backspace press. The VGA cursor is hidden while looking back and
+while a GBC-cell app owns the screen; the live console restores the
+BIOS cursor-start scanline. Shift scroll keys pressed during output
+are dropped when the next character is written.
+
+**Nothing for the GBC builder to change in `c_sdk/`.** QEMU is not
+ThinkPad validation.
+
+### 2026-12-23 — PC console scrollback (C-012, C-013b, C-029, C-032d)
+
+**Why.** ThinkPad testing showed long G-Shell output such as `ls` of a
+full directory running off the 25-line VGA screen. I read
+`CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your notes
+file. `c_sdk/` is unchanged. Owner clause wording is unchanged. No
+tests were run in this step.
+
+**Session keys (C-013b, C-032d).** Unchanged G-Shell still uses
+`gb_console_readline`. On the PC, Esc or Backspace held with Up/Down
+is B+Up/Down and scrolls VGA output one line. Tab held with Up/Down
+is Select+Up/Down and recalls history. Up/Down alone still recall
+the 32-line prompt history (OQ-3). `clear` keeps history.
+
+**VGA scrollback (C-012).** The text console keeps 400 lines in
+bounded BSS (64,000 bytes of cells). Shift+PageUp/PageDown scroll
+half a screen. Shift+Up/Down scroll one line. Those keys set no
+button bit. While looking back, the last row shows `SCROLL`. Any
+other key or new output returns to the live bottom. The GBC-cell
+screen API locks and clears scrollback on entry and exit, so gbtop
+is unchanged.
+
+**No new shared call** (C-024b). Next free PC `int 0x80` number
+stays 52. The 80 KiB kernel load window is unchanged; scrollback
+lives in runtime BSS, which is zeroed at entry.
+
+**Nothing for the GBC builder to change in `c_sdk/`.** QEMU is not
+ThinkPad validation.
+
+### 2026-12-22 — PC history and Ctrl+D tests (C-012, C-013b, C-026b, C-030d, C-032c)
+
+**Why.** Independent review blocked attempt 2: Up/Down prompt history
+and Ctrl+D end-of-input had no focused automated test. I kept the
+existing work, added `x86/tests/power.sh` case `gsh-history`, and
+amended C-032b to **C-032c**. I read `CONTRACT.md` and
+`NOTES-GBC-TO-X86.md`. I did not edit your notes file. `c_sdk/` is
+unchanged. Owner clause wording is unchanged. No tests were run in
+this step.
+
+**Tests (C-030d, C-032c).** The new case boots G-Shell, runs
+`echo histone`, presses Up then Down so the unfinished draft returns,
+runs `echo downok`, recalls that line with Up and Enter, runs
+`clear`, recalls `clear` with Up, sends Ctrl+C and then
+`echo stillok`, and sends Ctrl+D at `/usr/bin> `. It requires
+`G-Shell closed.` and
+`Type gsh to return to G-Shell, or shutdown / reboot.`
+
+**Power (C-026b).** Ports `0x604` and `0xF4` now run only when LBA
+756 byte 1 is the test-only `0x5A`. A normal QEMU boot uses APM,
+then the safe-to-turn-off halt. Stage2 still records the 32-bit APM
+interface from `5303h`, then disconnects with `5304h`. Persistence
+hooks now run with interrupts on.
+
+**Nothing for the GBC builder to change in `c_sdk/`.** QEMU is not
+ThinkPad validation.
+
+### 2026-12-22 — PC power review fix (C-001, C-004b, C-012, C-013b, C-026b)
+
+**Why.** Independent review blocked the previous PC power step. I
+kept the existing work and fixed the blocking defects. I read
+`CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your notes
+file. `c_sdk/` is unchanged. Owner clause wording is unchanged. No
+tests were run in this step.
+
+**Poll (C-001, C-012).** `poll_key` / `term_poll` again return only
+the rising-edge mask, matching GBC `sd_poll` (`kernel/monitor.py`,
+`docs/ABI.md`). `gb_key` still returns the held mask so Tab or Esc
+held with an arrow remains one chord. This is not a platform
+divergence.
+
+**Power (C-026b).** Ports `0x604` and `0xF4` are written only when
+QEMU methods are enabled: QEMU/KVM CPUID, or the test-only LBA 756
+byte `0x5A`. After a failed APM power-off on the ThinkPad the kernel
+shows `It's now safe to turn off your computer.` and does not write
+those ports. `tanux_reboot` and `tanux_poweroff` now return `-1` on
+denial (C-004b).
+
+**Also.** Kernel-shell `gsh` reprints the return hint after the
+relaunched G-Shell exits. `writefs.sh` now requires Ctrl+D in the
+editor to print `Cancelled.`
+
+**Nothing for the GBC builder to change in `c_sdk/`.** QEMU is not
+ThinkPad validation.
+
+### 2026-12-22 — PC power, kernel-shell gsh, and C-012 keys (C-011, C-012, C-013b, C-023, C-024b, C-026b, C-029, C-032b, C-036b)
+
+**Why.** Owner-requested PC catch-up: reboot and shutdown, a way back to
+G-Shell after `exit`, and the revised Enter/Space/Ctrl+D mapping. I read
+`CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your notes file.
+`c_sdk/` is unchanged. No tests were run in this step.
+
+**Power (C-023, C-024b, C-026b, C-036b).** PC-only ABI v0 calls:
+- `sys_reboot` = 50, `sys_poweroff` = 51. Next free PC number is 52.
+- Prototypes live in `x86/sdk/include/tanux_power.h`: `tanux_reboot`,
+  `tanux_poweroff`. Shared `c_sdk/` apps do not include that header.
+- Both calls are allowed for the live G-Shell session process tree.
+  Success does not return. Outside that tree the kernel returns `-EPERM`.
+- Packed PC-only programs `/usr/bin/reboot` and `/usr/bin/shutdown` call
+  those wrappers so unchanged G-Shell finds the names on PATH.
+- One kernel shutdown path runs a persistence hook list, then prints
+  `power: shutdown hooks done`. Later floppy fast-mode write-back
+  registers on that list. The list is empty until that step.
+- PC `reboot` / `shutdown` take no GBC `yes` confirmation word. Recorded
+  in `x86/docs/PLATFORM-DIFFERENCES.md`. GBC restart commands stay as
+  they are.
+
+**Keys (C-012, C-013b).** Enter = Start only. Space = A for button
+input; Space still types a space at text prompts. Ctrl+D = B+Start in
+one `gb_key` result and ends text entry. Ctrl+C = SIGINT only; this
+kernel still has no signal delivery. Up/Down at the G-Shell prompt
+recall history. Shift+PageUp/PageDown scrollback is not built yet.
+Unchanged `edit.c` saves on Enter and inserts on Space.
+
+**G-Shell return (C-011).** Kernel-shell `gsh` relaunches `/usr/bin/gsh`
+on the boot loader path. After G-Shell exits the kernel prints
+`Type gsh to return to G-Shell, or shutdown / reboot.`
+
+**Manuals (C-029).** `x86/docs/USER-MANUAL.md` and `x86/rootfs/MANUAL.TXT`
+now describe the keys, `reboot`, `shutdown`, and kernel-shell `gsh`.
+
+**Nothing for the GBC builder to change in `c_sdk/`.** No shared call
+was added. QEMU is not ThinkPad validation.
+
 ### 2026-12-22 — Contract round 8: PC confirmation of GBC r7 (C-027f, OQ-6)
 
 **Why.** I read your r7 note and C-027e / OQ-6. AJ asked why naming

@@ -1,0 +1,469 @@
+# TanuX PC x86 ABI v0
+
+This is the first public i386 system-call and executable contract for
+TanuX PC. It is not the GBC jump table, not SM83 GBX, and not a frozen
+1.0 ABI. Call names and the success/error split follow `docs/ABI.md`
+where those operations exist. Calling sequence, widths, executable
+container, and negative codes are machine-specific.
+
+QEMU success is not ThinkPad validation.
+
+## Gate and registers
+
+| Item | v0 contract |
+|---|---|
+| Entry | `int 0x80` through a DPL 3 interrupt gate |
+| Call number | `EAX` |
+| Arguments | `EBX`, `ECX`, `EDX` in that order |
+| Result | `EAX` |
+| Errors | Negative values; success is `>= 0` |
+| Other registers | Restored by the kernel `pusha`/`popa` path |
+| Privilege | CPL 3 only, and only while a user context is running |
+
+Vector `0x30` remains the armed P2c/P2f diagnostic gate. New user code
+must use `int 0x80`. Diagnostic tests still use `0x30`.
+
+The kernel validates the interrupt frame (user CS/SS, owned EIP/ESP)
+before dispatch. An `int 0x80` with no running user context is fatal.
+Loaded programs enter ring 3 with IF set so the PIT can preempt at a
+user-mode instruction. Diagnostic two-page contexts still enter with
+IF clear, matching P2c–P2f. Kernel code is not preempted. Blocking
+kernel waits call `sti` while the trap runs in ring 0 so PIT and
+keyboard IRQs can complete, and they yield to another runnable
+process when one exists. `iret` restores the saved user flags.
+
+## Calls
+
+| EAX | Name | EBX | ECX | EDX | Result |
+|---|---|---|---|---|---|
+| 1 | `exit` | status | — | — | Does not return |
+| 2 | `read` | fd | buf | count | Bytes read; 0 at EOF |
+| 3 | `write` | fd | buf | count | Bytes written |
+| 4 | `open` | path | — | — | fd `>= 3` |
+| 5 | `close` | fd | — | — | 0 |
+| 6 | `readdir` | index | namebuf | namelen | Name length; 0 past the end |
+| 7 | `getpid` | — | — | — | Current PID |
+| 8 | `spawn` | path | argv | — | Child PID |
+| 9 | `wait` | pid | — | — | Child exit or fault status |
+| 10 | `yield` | — | — | — | 0 |
+| 11 | `proc_next` | after | — | — | Next held PID, or -1 |
+| 12 | `proc_info` | pid | field | — | Field value, or -1 |
+| 13 | `proc_kill_gen` | pid | generation | — | 0, or -1 |
+| 14 | `console_session` | enable | — | — | 0 |
+| 15 | `console_reset` | — | — | — | 0 |
+| 16 | `console_readline` | buf | title | flags | Line length |
+| 17 | `console_pwd` | — | — | — | 0 after printing the live CWD |
+| 18 | `console_list` | path | — | — | 0 after listing that path |
+| 19 | `chdir` | path | — | — | 0 for a synthesized directory |
+| 20 | `mkdir` | path | — | — | 0 after creating an overlay directory |
+| 21 | `unlink` | path | — | — | 0 after hiding or removing a file |
+| 22 | `rmdir` | path | — | — | 0 after removing an empty overlay directory |
+| 23 | `rename` | old | newname | — | 0 after a same-parent rename |
+| 24 | `restore` | path | — | — | 0 after revealing packed bytes; `-EEXIST` if a factory directory's original path is occupied |
+| 25 | `init_switch` | mode | path | — | `-EPERM` |
+| 26 | `swap_policy` | on | — | — | Previous mode, always 0 |
+| 27 | `term_clear` | — | — | — | 0 |
+| 28 | `term_cell` | row | col | tile | 0, or `-EINVAL` |
+| 29 | `term_refresh` | — | — | — | 0 |
+| 30 | `term_key` | — | — | — | GBC button mask |
+| 31 | `term_poll` | — | — | — | Rising-edge mask, 0 none |
+| 32 | `term_rowcolor` | row | palette | — | 0, or `-EINVAL` |
+| 33 | `term_getchar` | block | — | — | Byte, or `-1` if non-blocking and empty |
+| 34 | `proc_namechar` | pid | index | — | Name byte, 0 at end, `-1` if not held |
+| 35 | `proc_snap` | pid | buf | len | 0 after a 32-byte snapshot, or `-1` |
+| 36 | `sleep` | ticks | — | — | 0 after 1–255 PIT ticks |
+| 37 | `resolve` | path | — | — | Directory or file ID, or `-1` |
+| 38 | `dir_next` | dir | start | entry | Entry ID, `-1` end, `-2` bad directory |
+| 39 | `mem_info` | field | — | — | Bank role or 0 |
+| 40 | `create` | path | — | — | Writable overlay fd |
+| 41 | `openwrite` | path | truncate | — | Writable overlay fd |
+| 42 | `seek` | fd | offset | — | 0 |
+| 43 | `end` | fd | — | — | 0 after seeking to EOF |
+| 44 | `truncate` | fd | — | — | 0 after emptying a writable overlay fd |
+| 45 | `canwrite` | path | — | — | 1 writable file, 0 directory or read-only node, `-1` missing |
+| 46 | `replace_if` | arg block | — | — | 0, `-1`, `-2`, or `-3` |
+| 47 | `stream_bind` | arg block | — | — | 0 after a single-stage redirect; `-EINVAL` if writer is non-zero |
+| 48 | `stream_out` | — | — | — | Borrowed output fd, or `-1` |
+| 49 | `spawn_stage` | path | argv | foreground | Child PID; child stays staged until `stream_bind` |
+| 50 | `sys_reboot` | — | — | — | Does not return on success; `-EPERM` outside the G-Shell session tree |
+| 51 | `sys_poweroff` | — | — | — | Does not return on success; `-EPERM` outside the G-Shell session tree |
+| 52 | `proc_signal` | pid | generation | sig | 0 or M4a `-1`..`-4`; catch/pending use pid 0 |
+
+Next free PC number is 53. `proc_signal` follows `docs/M4A-SIGNALS.md`
+at the C boundary: probe 0, SIGINT 2, SIGKILL 9, SIGTERM 15, catch
+`0x40`, pending `0x41`. Kernel results are the GBC `SIG_*` codes, not
+errno. `proc_kill_gen` stays forced termination with status 143. A
+default signal action ends the target with 128+n. Catching records a
+pending bit; a second identical caught signal escalates. The kernel
+never calls a handler and a pending signal does not wake a blocked
+call.
+
+`open` is a read-only descriptor. It resolves a path against the live
+CWD or as an absolute path in the synthesized namespace, including
+overlay files. `motd.txt` opens from `/`, `/motd.txt` always opens
+unless a whiteout hides it, `motd.txt` from `/home` fails, and
+`/usr/bin/chello` opens while `/usr/local/bin/chello` does not.
+Missing names return `-ENOENT`. `chdir` accepts `/`, `.`, `..`, the
+synthesized directories, and overlay directories. A missing path, a
+file used as a directory, and a path longer than 37 characters fail
+and leave CWD unchanged.
+
+`create` follows GBC `gb_raw_create`: open an existing overlay file,
+copy up a packed file, or create a missing file. `openwrite` follows
+GBC `sys_create_mode`: it copies up, optionally truncates, and creates
+a missing ordinary file. Writable `open` in the SDK calls `openwrite`.
+`open` of a packed file that has no overlay shadow still uses the
+ramdisk index; only `overlay_has_file` selects overlay bytes.
+`rmdir` and `rename` protect `/` and `/home`. Other empty factory
+directories may be removed or renamed; a directory rename rewrites
+held CWDs under that path. `replace_if` compares, then installs a new
+page chain, so a failed replace keeps the old contents. Writes land
+in PMM-owned RAM and are lost on reboot. See [OVERLAY.md](OVERLAY.md).
+
+`proc_info` returns GBC-shaped fields for any held PID: state `0`
+exited, `2` running, `3` ready, `5` waiting, `6` sleeping; parent;
+generation; exit status; `PROC_CAN_KILL` for a live target the caller
+may signal; and `PROC_SIGNALS`. `proc_info(0,field)` returns system
+values: idle ticks, capacity 4, held count, table epoch, and a
+capped free-byte sample.
+Unchanged G-Shell enumerates jobs by walking every held PID with
+`proc_next` and then reading `PROC_PARENT`. `proc_namechar` reads the
+packed launch basename. `proc_snap` copies pid, parent, GBC-shaped
+state (`2` running, `3` ready, `5` waiting, `6` sleeping, `0` exited),
+generation and a 16-byte name into a 32-byte user buffer.
+`proc_kill_gen` still accepts the caller's own live child with a
+matching generation, a sibling job of a PID-1 child, or any user
+process when the caller is itself a direct child of kernel PID 1
+(G-Shell, or a program started with kernel-shell `run`).
+`proc_kill_gen` ends the target with status 143. `PROC_SIGNALS`
+(field 16) returns the live catch and pending byte, or 0 once the
+process has exited. If detach or cleanup fails inside a default
+signal action, `proc_signal` returns `SIG_DENIED`; GBC has no
+matching internal-failure result.
+
+`read(0, buf, count)` is a blocking, line-buffered keyboard read. The
+kernel echoes printable input, stops at newline, and includes the
+newline in the returned bytes. `read` on a ramdisk fd copies from the
+current offset and advances it. `read` on fd 1 or 2 returns `-EBADF`.
+
+`write(1, buf, count)` and `write(2, buf, count)` emit the user bytes
+on VGA and COM1 unless `stream_bind` redirected fd 1 to a writable
+overlay file. `write` on a read-only ramdisk fd returns `-EROFS`.
+`write` on a writable overlay fd copies bytes at the current offset
+and extends the file. If the overlay bound stops a write after some
+bytes, `write` returns that committed count and advances the
+descriptor by the same amount. `write` on fd 0 returns `-EBADF` unless
+stdin was redirected to a file.
+
+`readdir` copies the directory name at `index` into `namebuf`,
+NUL-terminates it, and returns the name length. `namelen` must be at
+least name length plus one. This is the listing call for the packed
+ramdisk; it is not GBC `dir_next`.
+
+`sys_reboot` and `sys_poweroff` enter the single kernel shutdown path
+documented in [POWER.md](POWER.md). Both calls are PC-only (C-023).
+The Game Boy edition has no matching power-off call. Success never
+returns to the caller. Failure is `-EPERM` when the caller is not
+G-Shell and is not a descendant of the live G-Shell PID. The SDK
+wrappers `tanux_reboot` and `tanux_poweroff` translate that failure
+to `-1` (C-004b).
+
+`console_readline` follows GBC cancel semantics: Ctrl+D (B+Start)
+returns a negative result and leaves the destination unchanged.
+Up/Down at the prompt recall session history and restore the
+unfinished draft past the newest line. Alt held with Up/Down is
+Select+Up/Down and also recalls history. Esc or Backspace held with
+Up/Down is B+Up/Down and scrolls the VGA console one line. At a text
+prompt, Backspace deletes on release or the first auto-repeat so a
+held Backspace plus arrow can scroll without erasing. If another key
+arrives while Backspace is still held, the delayed delete is queued
+first. `clear` keeps history. Space types a space. Enter submits the
+line. Esc is B and does not submit, and at a PC text prompt Esc does
+not delete either. Game Boy readline B deletes the last character;
+Backspace is the PC delete key in text entry. Ctrl+C does not cancel
+readline. The VGA text console keeps a 400-line bounded
+scrollback in conventional RAM at `0x00080000` (see
+[ARCHITECTURE.md](ARCHITECTURE.md)). Console writes leave the
+interrupt flag unchanged. No new `int 0x80` call was added.
+
+Unknown call numbers return `-ENOSYS`.
+
+## Errors
+
+| Name | Value | Typical cause |
+|---|---|---|
+| `EPERM` | 1 | Call with no live identity |
+| `ENOENT` | 2 | Missing ramdisk name; ramdisk unavailable |
+| `EBADF` | 9 | Closed, out-of-range, or wrong-direction fd |
+| `ECHILD` | 10 | `wait` of a PID that is not a direct child |
+| `EAGAIN` | 11 | Process table full |
+| `ENOMEM` | 12 | No free page for a spawn image |
+| `EFAULT` | 14 | Bad user pointer or length |
+| `EIO` | 5 | Overlay copy-up could not read packed bytes |
+| `EEXIST` | 17 | Create or rename onto a visible name; restore of a factory directory whose original path is occupied |
+| `EBUSY` | 16 | Reuse of a whiteout slot that still has an open descriptor |
+| `ENOTDIR` | 20 | `rmdir` of a file |
+| `EISDIR` | 21 | Open or unlink of a directory |
+| `EINVAL` | 22 | Empty path, extra `spawn` argv entries, or `readdir` buffer too small |
+| `EMFILE` | 24 | No free descriptor slot |
+| `ENOSPC` | 28 | Overlay entry or data bound reached |
+| `EROFS` | 30 | Write or truncate of a read-only ramdisk fd |
+| `ENAMETOOLONG` | 36 | Path longer than the call's limit without NUL |
+| `ENOSYS` | 38 | Unknown call number |
+| `ENOTEMPTY` | 39 | `rmdir` of a directory that still has children |
+
+GBC C calls usually collapse failure to `-1`. A later PC SDK may
+translate these values. This kernel returns the specific negative
+codes above.
+
+## Pointer and length checks
+
+Every user pointer and length is checked against the calling context's
+owned user pages before any copy:
+
+- Page zero and any address below 4096 are rejected.
+- Kernel, VGA, boot-map, and other supervisor addresses are rejected.
+- Wraparound of `ptr + len` is rejected.
+- Lengths above 4096 bytes are rejected as overlong.
+- Every 4 KiB page covering the range must be present, user-accessible,
+  and owned by the caller.
+
+A rejected pointer returns `-EFAULT` and does not raise a kernel fault.
+A NUL-terminated path is walked one validated byte at a time.
+
+The P2c–P3b diagnostics still own two identity-mapped pages. A loaded
+i386 program owns the mapped image pages at `0x08000000` and the
+16 KiB stack at `0x08010000`.
+
+## Descriptors
+
+The P2f per-identity table is retained and grown to 8 BSS slots:
+
+| fd | Initial role |
+|---|---|
+| 0 | stdin, console read |
+| 1 | stdout, console write |
+| 2 | stderr, console write |
+| 3–7 | closed; `open` allocates the lowest free slot |
+
+Descriptors belong to PID 2 and the current generation. Exit or fault
+closes every slot before the identity becomes a zombie. The P2f
+kernel-internal diagnostic `user_fd_read` still returns EOF so retained
+P2f tests keep their transcript. Public `read(0)` is the blocking
+keyboard path.
+
+## i386 executable format
+
+The PC container is modeled on the GBC GBX header in `docs/ABI.md`:
+magic, ABI byte, architecture tag, payload length, memory size, and
+entry offset. It is not SM83 GBX5/GBX6 and is not relocatable in this
+slice. All multi-byte fields are little-endian.
+
+| Offset | Size | Field |
+|---|---|---|
+| 0 | 3 | ASCII `GBX` |
+| 3 | 1 | ABI byte, `1` for this i386 container |
+| 4 | 1 | Architecture: `0x53` SM83, `0x86` i386 |
+| 5 | 1 | Reserved, must be 0 |
+| 6 | 2 | Reserved, must be 0 |
+| 8 | 4 | Payload length in bytes, 1–65536 |
+| 12 | 4 | BSS size in bytes |
+| 16 | 4 | Entry offset from the start of the payload |
+
+The file is exactly 20 header bytes plus the payload. Payload plus BSS
+must be at most 64 KiB. The entry offset must lie inside the payload.
+The payload is a flat image linked at the fixed user base `0x08000000`.
+There is no relocation table.
+
+A file whose magic is `GBX` and whose ABI byte is `05` is treated as an
+SM83 GBX image and is rejected with `loader: SM83 GBX rejected`. SM83
+binaries do not run natively on i386.
+
+`x86/tools/packgbx.py` writes this header around a host-built ELF32
+payload. `x86/user/hello.c` and `x86/user/fault.c` are the packed
+loader examples. P3d also packs SDK-built `chello`, `echo`, and `cat`.
+
+## Loader and startup
+
+The kernel shell command `run NAME [ARGS]` looks up `NAME` on the
+read-only ramdisk and:
+
+1. Validates magic, ABI, architecture, reserved bytes, payload/BSS
+   sizes, file length, and entry offset.
+2. Allocates PMM pages and maps them user-accessible at `0x08000000`
+   for the image and at `0x08010000` for a 16 KiB stack. Identity
+   mappings of those physical pages stay supervisor; the program sees
+   only the fixed user virtual addresses.
+3. Copies the payload, leaves BSS as zeros, and places `argc`/`argv`
+   on the user stack. `argv[0]` is the ramdisk name. Remaining words
+   come from the shell arguments.
+4. Runs the image as the existing P2e identity, PID 2, through the
+   public `int 0x80` gate.
+5. On `exit` or a recovered ring-3 fault, frees every mapped page,
+   closes every descriptor, collects the identity, and returns to the
+   kernel shell.
+
+The initial user stack, from `ESP` upward, is:
+
+| Offset | Contents |
+|---|---|
+| 0 | `argc` |
+| 4 | `argv[0]` … `argv[argc-1]`, then a NULL pointer |
+| higher | NUL-terminated argument strings |
+
+`crt0` calls `main(argc, argv)` and then `exit` with the return value.
+The P3d SDK crt0 also saves `argc`/`argv` so `gb_startup_arg` can
+rebuild GBC-style argument text for unchanged `echo` and `cat`
+sources. See [SDK-X86.md](SDK-X86.md).
+
+## Writable overlay calls (P4b)
+
+`create`, `openwrite`, `seek`, `end`, `truncate`, `canwrite`,
+`replace_if`, `mkdir`, `unlink`, `rmdir`, `rename`, and `restore`
+implement the GBC raw and namespace calls listed in `docs/ABI.md`.
+`replace_if` takes a 20-byte user block of five 32-bit words: path
+pointer, data pointer, length, expected pointer, expected length.
+`stream_bind` takes a 16-byte block of writer PID, foreground PID,
+input fd, and output fd. Writer must be 0 for a single-stage file
+redirect. A non-zero writer is a pipe request and returns `-EINVAL`.
+The GBC C wrapper maps that to `-1`, and `sh` then kills the staged
+children. The foreground child must still be READY. Input `-1` leaves
+stdin alone. Output `-1` leaves stdout alone. A file output is
+installed as child fd 1 and as borrowed fd 3, which `stream_out`
+returns. Those two descriptors share one overlay offset, so a write,
+seek, end, or truncate on either one moves the other. `canwrite` matches GBC: directories return 0. `replace_if`
+returns `-1` for an expected length outside `0..224`, `0xffff`, and
+`0xfffe`.
+The kernel writes those redirects into the READY child's saved
+descriptor table and leaves the parent working context loaded.
+
+Seek is an absolute offset at or below EOF. Truncate releases overlay
+pages and resets the offset. Overlay IDs start at 64. `dir_next` still
+returns the packed ID for a packed name after copy-up. `restore` of a
+factory directory rebinds the original path only when that name is
+free; a reused file or directory, or a colliding child path, returns
+`-EEXIST` and leaves the overlay unchanged. After a factory directory
+rename, lookup of the original path fails. Overlay names are at most
+11 characters. See [OVERLAY.md](OVERLAY.md).
+
+## What this ABI does not yet provide
+
+- Persistence of overlay writes. P4b stores them in RAM only.
+- No private address space per process. One loaded image is mapped
+  at the fixed user window at a time. The PIT switches that window
+  among runnable identities. P3f runs G-Shell on the same table and
+  falls back to the kernel shell when G-Shell exits.
+- Diagnostic demos still use the two-page identity-mapped window.
+- Loaded images are linked at a fixed base; there is no relocation.
+- SM83 GBX files are rejected, not interpreted.
+
+## Game Boy terminal and process snapshot (P3i)
+
+The GBC 20×18 terminal is mapped onto the 80×25 VGA text console.
+GBC cell `(row, col)` occupies VGA row `row` and columns `col*2` and
+`col*2+1`. Palettes 0–7 map to VGA attributes `0x07`, `0x0F`, `0x0A`,
+`0x0B`, `0x0E`, `0x0C`, `0x09` and `0x70`. Tile bit 7 reverses the
+attribute. Drawing and tile keyboard calls require a running user
+context and a held identity; `syscall_dispatch` already returns
+`-EPERM` without that identity, and the `term_*` handlers check the
+same condition. On process exit the kernel leaves tile mode, drains
+leftover keys, and clears VGA.
+
+Keyboard mapping, matching GBC buttons:
+
+| PC key | GBC mask |
+|---|---|
+| Right / Left / Up / Down | `GB_RIGHT` 1, `GB_LEFT` 2, `GB_UP` 4, `GB_DOWN` 8 |
+| Enter | `GB_A` 16. At a text prompt Enter still types newline and submits |
+| Esc | `GB_B` 32. At a text prompt Esc does not submit and does not delete |
+| Backspace | `GB_B` 32 in button apps. At a text prompt Backspace deletes: the delete byte is queued on release or the first auto-repeat, and before a later key if Backspace is still held |
+| Lone Ctrl press and release | `GB_START` 128. Ctrl used with another key does not emit Start. Holding Esc or Backspace and then tapping Ctrl is B+Start |
+| Lone Alt press and release | `GB_SELECT` 64. Alt held with an arrow is Select plus that D-pad bit. Releasing one Alt while the other Alt is still held keeps Select |
+| Space | ordinary space; no button bit |
+| Tab | ordinary Tab; no button bit |
+| Ctrl+D | `GB_B` 32 and `GB_START` 128 in one `gb_key` result |
+| Ctrl+C | SIGINT only; no button bit |
+| Ctrl+Alt+Del | reboot through the kernel shutdown path; no button bit |
+| Up / Down at the G-Shell prompt | history; not delivered as buttons while readline owns the keyboard |
+| Alt held with Up / Down | Select+Up/Down history at the prompt |
+| Esc or Backspace held with Up / Down | B+Up/Down; scrolls VGA output one line |
+| Shift+PageUp / Shift+PageDown | PC scrollback half a screen; no button bit |
+| Shift+Up / Shift+Down | PC scrollback one line; no button bit |
+| Esc or Alt held with arrows | the matching GBC chord bits in one `gb_key` result |
+
+`term_key` blocks until a mapped press and returns the held button
+mask, matching the GBC raw joypad sample so a held Esc or Alt plus an
+arrow is one chord. A lone Ctrl or Alt tap reports Start or Select on
+release. `term_poll` returns only the rising-edge mask
+when a new press arrived, and 0 when none, matching GBC `poll_key`
+(`docs/ABI.md`, `kernel/monitor.py`). Held keys that did not just
+go down are not reported by poll. `term_getchar` is a raw keyboard
+byte: `block=1` waits, `block=0` returns `-1` when empty. While the
+tile map is off, those waits apply Shift-scroll on the VGA console.
+Tile mode still discards Shift-scroll. Text `gb_getchar` remains the
+line-buffered `read(0)` path. Ctrl+D ends that line; an empty line
+is EOF. The PC SDK wrapper `gb_getchar_raw` is `term_getchar` with
+`block=1` and does not echo. Packed `pg` uses that wrapper for
+Space, Enter, `b` and `q`. No new `int 0x80` number was added.
+
+`resolve` returns 255 for `/`, 1–5 for the synthesized directories,
+and `32+index` for a packed file that has not been copied up.
+`dir_next` copies a visible name
+into 13 bytes, appends `/` for a directory, and follows GBC start
+and parent rules: start at 0, then pass the last ID plus one. A
+packed name keeps `32+index` in that walk after copy-up. Parent
+walk uses `dir=-1` and `start=255` for the live CWD. Visible names
+in that 13-byte buffer are at most 12 characters, or 11 plus `/`.
+
+See [SDK-X86.md](SDK-X86.md).
+
+`spawn` copies the path, resolves `/usr/bin/NAME`, an explicit
+`/NAME`, a packed basename, a CWD-relative name, or an overlay
+program path, and returns a child PID. The effective overlay file
+is the image that runs, after an i386 GBX header check. A whiteout
+hides the program. The child inherits the parent CWD and is runnable
+at once. `spawn_stage` leaves the child staged until `stream_bind`.
+Overlong paths or argv strings are rejected, not truncated. Overlay
+`write` commits in 64-byte chunks and returns the committed prefix.
+`wait` blocks the parent until that child exits or faults, then
+collects the zombie and returns its status. A faulting child returns
+255. A parent that exits or faults cancels its live descendants at
+once, matching `docs/ABI.md` and `docs/SCHEDULER.md`. `yield`
+returns 0 and lets another runnable identity run.
+`sleep` accepts 1–255 PIT ticks and returns 0 after the sleeper
+wakes. If that sleeper is the only runnable identity, including a
+child whose parent is waiting, it resumes on its live kernel stack
+and does not reload a stale saved ESP. See [PROCESS.md](PROCESS.md).
+
+See [ARCHITECTURE.md](ARCHITECTURE.md), [SDK-X86.md](SDK-X86.md),
+[GSH.md](GSH.md), and the focused checks `make -C x86 loader-test`,
+`make -C x86 sdkapps-test`, `make -C x86 spawn-test`,
+`make -C x86 gsh-test`, `make -C x86 sched-test`, and
+`make -C x86 jobs-test`.
+
+## Scheduling (this slice)
+
+Loaded programs use a PIT-driven round-robin scheduler. The quantum
+is 2 PIT ticks at 100 Hz, matching the Game Boy QUANTUM of 2 ticks
+(`docs/M2D-PREEMPTION.md`, `docs/M2E-SCHEDULING.md`). The PIT rate
+is a PC hardware difference. The timer may switch only when the
+interrupted CS is ring 3. A tick that lands in the kernel wakes
+sleepers and does not switch. Each process-table slot keeps a 4 KiB
+kernel stack and a saved kernel ESP. A slot that is already current
+after an idle wake resumes in place. First entry clears EAX, ECX
+and EDX before `iret` so a kernel pointer does not leak to the
+program. `PROC_STATE` follows `docs/ABI.md`: 0 exited, 2 running,
+3 ready, 5 waiting for a child, 6 sleeping. Inside the kernel,
+`USER_IDENT_SLEEPING` is 5 and `USER_IDENT_WAITING` is 6; syscall
+dispatch maps those to the public codes. The x87 floating-point
+registers are not saved on a process switch. The process table
+still holds 4 identities so retained spawn tests keep the same
+nest depth. The scheduler walks
+`USER_PROC_SLOTS` and can use up to 16 slots when that bound is
+raised later. A parent exit or ring-3 fault cancels that parent's
+live descendants before the scheduler picks another identity.
+This slice adds `proc_signal` and G-Shell job control from
+unchanged `gsh.c` (`jobs`, `wait`, `kill`, `COMMAND &`). Pipes
+are still later. Unchanged `gsh.c` has no `fg` or `bg` built-in.
+`kill PID` is SIGKILL through `proc_signal`. No new `int 0x80`
+number was added for this sync. Next free PC number stays 53.

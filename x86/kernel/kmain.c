@@ -8,8 +8,13 @@
 #include "pic.h"
 #include "pit.h"
 #include "pmm.h"
+#include "loader.h"
+#include "overlay.h"
+#include "power.h"
+#include "ramdisk.h"
 #include "serial.h"
 #include "shell.h"
+#include "syscall.h"
 #include "user_ctx.h"
 #include "user_probe.h"
 #include "vga.h"
@@ -95,6 +100,7 @@ static void boot_fail(const char *why)
 void kernel_main(void)
 {
     int serial_ok;
+    int rc_gsh;
     char row0[81];
     uint32_t ticks;
 
@@ -114,6 +120,7 @@ void kernel_main(void)
 
     if (mmap_init() != 0)
         boot_fail("mmap");
+    power_init();
     if (mmap_e820_ok()) {
         both_puts("mmap: e820 entries ");
         both_putu32(mmap_entry_count());
@@ -170,6 +177,7 @@ void kernel_main(void)
 
     idt_init();
     both_puts("idt: 256 protected-mode gates loaded\n");
+    both_puts("idt: int 0x80 syscall gate DPL3\n");
 
     pic_init();
     both_puts("pic: remapped IRQ0-15 to 0x20-0x2F\n");
@@ -202,13 +210,26 @@ void kernel_main(void)
     if (!vga_row0_matches(GREETING))
         boot_fail("greeting");
 
+    power_announce();
+
     if (user_probe_run() != 0 || !user_probe_ok())
         boot_fail("user-probe");
 
     if (user_ctx_demo_run() != 0)
         boot_fail("user-ctx");
 
-    /* Normal path: interactive shell. No debug-exit success code;
+    /* Bad magic or CRC disables the ramdisk and still reaches the shell. */
+    ramdisk_init();
+    overlay_init();
+
+    if (syscall_demo_run() != 0)
+        boot_fail("syscall");
+
+    /* P3f: run packed G-Shell as PID 2. Missing, unloadable, or exited
+     * gsh prints why and falls through to the retained kernel shell. */
+    rc_gsh = loader_boot_gsh();
+
+    /* Fallback path: interactive kernel shell. No debug-exit success code;
      * the QEMU harness terminates the owned emulator after transcript. */
-    shell_run();
+    shell_run(rc_gsh == 0);
 }

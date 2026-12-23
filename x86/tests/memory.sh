@@ -1,5 +1,5 @@
 #!/bin/sh
-# Boot the TanuX P2d floppy in QEMU at 16/32/64 MiB and require distinct
+# Boot the TanuX P2f floppy in QEMU at 16/32/64 MiB and require distinct
 # E820-derived free-page counts plus exact paging overhead with no leaks.
 # Writes only under x86/build. Kills the owned emulator after paging lines;
 # does not drive the interactive shell.
@@ -29,7 +29,7 @@ boot_and_measure() {
     rm -f "$serial" "$qemu_log" "$monitor"
 
     set +e
-    timeout -k 2 12 "$QEMU" \
+    timeout -k 2 30 "$QEMU" \
         -machine pc \
         -cpu pentium \
         -m "$mem" \
@@ -45,9 +45,55 @@ boot_and_measure() {
     set -e
 
     set +e
-    python3 - "$serial" <<'PY'
-import sys, time
-path = sys.argv[1]
+    python3 - "$monitor" "$serial" <<'PY'
+import socket, sys, time
+monitor, path = sys.argv[1], sys.argv[2]
+
+def text():
+    try:
+        return open(path, "r", encoding="utf-8", errors="replace").read()
+    except FileNotFoundError:
+        return ""
+
+def wait_for(needle, timeout):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if needle in text():
+            return True
+        time.sleep(0.05)
+    return False
+
+def connect_monitor(sock_path, timeout):
+    deadline = time.time() + timeout
+    last_err = None
+    while time.time() < deadline:
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        try:
+            sock.connect(sock_path)
+            sock.settimeout(2.0)
+            try:
+                sock.recv(4096)
+            except socket.timeout:
+                pass
+            return sock
+        except OSError as err:
+            last_err = err
+            sock.close()
+            time.sleep(0.05)
+    raise SystemExit("monitor socket not ready: %s" % last_err)
+
+if "TanuX splash: continue" not in text():
+    if not wait_for("TanuX splash: waiting for key", 8.0):
+        raise SystemExit("splash did not wait for a key")
+    sock = connect_monitor(monitor, 4.0)
+    try:
+        sock.sendall(b"sendkey spc 30\n")
+        time.sleep(0.08)
+    finally:
+        sock.close()
+    if not wait_for("TanuX splash: continue", 4.0):
+        raise SystemExit("splash did not continue after key")
+
 deadline = time.time() + 10.0
 need = (
     "mmap: e820 entries ",
@@ -57,11 +103,8 @@ need = (
     "paging: CR0.PG enabled",
 )
 while time.time() < deadline:
-    try:
-        text = open(path, "r", encoding="utf-8", errors="replace").read()
-    except FileNotFoundError:
-        text = ""
-    if all(item in text for item in need):
+    blob = text()
+    if all(item in blob for item in need):
         raise SystemExit(0)
     time.sleep(0.05)
 raise SystemExit("kernel did not report E820/allocator/paging lines")
@@ -190,4 +233,4 @@ if [ "$over16" -ge "$over32" ] || [ "$over32" -ge "$over64" ]; then
     exit 1
 fi
 
-echo "PASS: TanuX P2d paging overhead 16MiB=pages:$pages16/before:$before16/overhead:$over16/tables:$tables16 32MiB=pages:$pages32/before:$before32/overhead:$over32/tables:$tables32 64MiB=pages:$pages64/before:$before64/overhead:$over64/tables:$tables64"
+echo "PASS: TanuX P2f paging overhead 16MiB=pages:$pages16/before:$before16/overhead:$over16/tables:$tables16 32MiB=pages:$pages32/before:$before32/overhead:$over32/tables:$tables32 64MiB=pages:$pages64/before:$before64/overhead:$over64/tables:$tables64"

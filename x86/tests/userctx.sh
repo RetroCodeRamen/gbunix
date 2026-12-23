@@ -1,5 +1,5 @@
 #!/bin/sh
-# Focused QEMU regression for TanuX P2d bounded disposable user context.
+# Focused QEMU regression for TanuX P2d/P2e bounded disposable user context.
 # Checks ownership, live second-create reject, isolation, entry/stack reject,
 # explicit exit, sequential second context, fault cleanup, kernel-read block,
 # relaunch after fault, and shell continuity. Writes only under x86/build.
@@ -26,7 +26,7 @@ fi
 rm -f "$SERIAL" "$QEMU_LOG" "$MONITOR"
 
 set +e
-timeout -k 2 30 "$QEMU" \
+timeout -k 2 50 "$QEMU" \
     -machine pc \
     -cpu pentium \
     -m 32 \
@@ -52,6 +52,8 @@ cleanup() {
 trap cleanup EXIT
 
 set +e
+python3 "$ROOT/tests/leave_gsh.py" "$MONITOR" "$SERIAL"
+leave_status=$?
 python3 - "$MONITOR" "$SERIAL" <<'PY'
 import socket, sys, time
 
@@ -138,10 +140,10 @@ def run_line(line):
 
 try:
     run_line("version")
-    if not wait("TanuX PC P2d", 4.0):
-        raise SystemExit("missing P2d version after user context")
+    if not wait("TanuX PC P3h", 4.0):
+        raise SystemExit("missing P2e version after user context")
     run_line("help")
-    if not wait("commands: help echo clear mem uptime version", 4.0):
+    if not wait("commands: help echo clear mem uptime version ls cat run gsh reboot shutdown", 4.0):
         raise SystemExit("shell continuity help failed")
     if not wait("tanux> ", 2.0):
         raise SystemExit("prompt missing after help")
@@ -150,6 +152,9 @@ finally:
     sock.close()
 PY
 inject_status=$?
+if [ "$leave_status" -ne 0 ]; then
+    inject_status=$leave_status
+fi
 set -e
 
 if [ -n "${qpid:-}" ] && kill -0 "$qpid" 2>/dev/null; then
@@ -198,8 +203,8 @@ need "uctx: relaunch after fault ok"
 need "uctx: free_pages "
 need "uctx: ok (bounded disposable user context only)"
 need "shell: ready"
-need "TanuX PC P2d"
-need "commands: help echo clear mem uptime version"
+need "TanuX PC P3h"
+need "commands: help echo clear mem uptime version ls cat run gsh reboot shutdown"
 
 if grep -F -q "SMOKE:FAIL" "$SERIAL"; then
     echo "kernel reported SMOKE:FAIL" >&2

@@ -1,0 +1,346 @@
+# TanuX PC P3d/P3e/P3f/P3i/P4b i386 C SDK
+
+This note documents the first i386 port of the TanuX C SDK. It sits on
+the P3b `int 0x80` ABI, the P3c loader, the P3a read-only ramdisk, and
+the P4b RAM overlay. P3f also builds unchanged G-Shell. Overlay writes
+are lost on reboot. Persistence is a later step. This is not ThinkPad
+validation.
+
+QEMU success is not hardware validation. No physical disk is written.
+
+## Goal
+
+Compile small TanuX C applications for the PC build without editing
+`c_sdk/`. The SDK lives under `x86/sdk/` and supplies:
+
+- `crt0` that saves `argc`/`argv`, calls `main`, and exits through
+  `SYS_EXIT`
+- syscall stubs for the P3b register ABI (`EAX` number, `EBX`/`ECX`/`EDX`
+  arguments, `int 0x80`)
+- a `gbunix.h`-compatible header and library for the `gb_*` calls used
+  by simple apps
+- a freestanding libc subset: `string.h`, `stdio` `printf`/`puts`/
+  `putchar`, and `unistd` basics
+
+Packed programs are architecture-tagged i386 GBX images loaded by
+kernel-shell `run`.
+
+## Layout
+
+| Path | Role |
+|---|---|
+| `x86/sdk/crt0.S` | Entry, argument save, `main`, `exit` |
+| `x86/sdk/lib/syscall.c` | `int 0x80` stubs |
+| `x86/sdk/lib/gbunix.c` | `gb_puts`, `gb_putc`, `gb_getchar`, `gb_startup_arg`, raw file calls |
+| `x86/sdk/lib/string.c` | `strlen`, `strcpy`, `strcmp`, `memcpy`, `memset`, `memcmp`, `memmove` |
+| `x86/sdk/lib/stdio.c` | `putchar`, `getchar`, `print`, `puts`, `printf` |
+| `x86/sdk/lib/unistd.c` | `open`, `close`, `read`, `write`, `_exit` |
+| `x86/sdk/lib/process.c` | `getpid`, `spawn`, `spawn_fg`, `waitpid`, `proc_signal` |
+| `x86/sdk/include/process.h` | G-Shell process names |
+| `x86/sdk/include/shell_path.h` | G-Shell PATH search shim |
+| `x86/sdk/include/` | PC headers and shims |
+
+The Makefile copies unchanged application sources into `x86/build/apps/`
+and compiles those copies with `-I x86/sdk/include`. Copying is required
+because GCC searches the directory of a quoted `#include` before `-I`.
+Compiling `c_sdk/sdcc/echo.c` in place would pick up the SM83
+`gbunix.h` jump-table header.
+
+## Application sources
+
+`c_sdk/sdcc/chello.c` is not present. The closest existing equivalent
+is `c_sdk/examples/chello.c`. The other two sources are the SDCC
+originals:
+
+| Ramdisk name | Source |
+|---|---|
+| `chello` | `c_sdk/examples/chello.c` |
+| `echo` | `c_sdk/sdcc/echo.c` |
+| `cat` | `c_sdk/sdcc/cat.c` |
+
+Those sources are not edited. Include-path shims supply:
+
+- `gbunix.h` with real i386 functions instead of SM83 addresses
+- `stdio.h` / `unistd.h` / `string.h` / `fcntl.h`
+- `shell_args.h`, which rebuilds GBC argument text from saved `argv`
+- `streams.h`, where `stream_output_fd()` returns `-1` so `cat` writes
+  through `gb_putc`
+
+No unavoidable source change was required for these three programs.
+
+## Calling sequence
+
+User code uses the documented P3b gate. See [ABI-X86.md](ABI-X86.md).
+
+| SDK call | Kernel path |
+|---|---|
+| `gb_puts` / `gb_putc` / `puts` / `putchar` / `printf` | `write(1, …)` |
+| `gb_getchar` / `getchar` | `read(0, …)` one byte |
+| `gb_raw_open` / `open` | path-accurate `open` against the live CWD |
+| `gb_raw_read` / `read` | `read` |
+| `gb_raw_write` / `write` | `write` (console, or overlay fd after create/openwrite) |
+| `gb_raw_close` / `close` | `close` |
+| `gb_raw_create` | `create` |
+| `gb_raw_openwrite` | `openwrite` |
+| `gb_raw_seek` / `seek` | `seek` |
+| `gb_raw_end` | `end` |
+| `gb_raw_truncate` / `truncate` | `truncate` |
+| `gb_raw_canwrite` | `canwrite` |
+| `gb_replace_if` | `replace_if` with a 20-byte argument block |
+| `gb_rename` / `gb_unlink` / `gb_rmdir` / `gb_restore` / `mkdir` | overlay namespace calls |
+| `gb_raw_resolve` | path-accurate `resolve` ID, or `-1` |
+| `gb_startup_arg` | reconstruct name or joined `argv[1…]` from crt0 |
+| `spawn_stage` | `spawn_stage`; child stays staged until `stream_bind` |
+| `yield` | `yield`; returns 0 and may switch |
+| `sleep_ticks` | `sleep`; 0 or `-1` after 1–255 PIT ticks. A lone sleeper resumes after it wakes |
+| `stream_bind` / `stream_output_fd` | `stream_bind` / `stream_out`; non-zero writer returns `-1`. File output is child fd 1 and borrowed fd 3, sharing one overlay offset |
+
+GBC C calls collapse failure to `-1`. This SDK does the same at the
+`gb_*` and unistd boundary. The kernel still returns specific negative
+codes internally.
+
+`gb_raw_open` returns the kernel descriptor (`>= 3`). GBC raw
+descriptors are `0–3`; the unchanged `cat.c` only passes the returned
+handle back to `gb_raw_read` and `gb_raw_close`, so the PC numbering
+works for that program.
+
+`gb_raw_resolve` now returns the GBC directory or file ID. Directories
+such as `/` and `/usr/bin` succeed. `gb_raw_resolve("/dev/zero")`
+returns `-1` because that name is not on the ramdisk. `cat` therefore
+does not treat a missing `/dev/zero` as a reason to skip a real file.
+
+## Startup and arguments
+
+The P3c loader places `argc` and `argv` on the user stack. SDK `crt0`
+stores those values in `gb_saved_argc` / `gb_saved_argv`, then calls
+`main(argc, argv)`.
+
+`echo.c` and `cat.c` ignore `main` arguments and call `shell_args()`.
+The shim asks `gb_startup_arg(GB_START_ARGS, …)`, which joins
+`argv[1…]` with spaces and truncates to 37 characters, matching the
+documented GBC startup cap. `run echo a b c` therefore prints `a b c`.
+
+## Build and pack
+
+`make -C x86` builds the SDK objects, compiles the three apps, wraps
+each flat payload with `x86/tools/packgbx.py`, and packs `chello`,
+`echo`, and `cat` into the ramdisk with the retained `hello`/`fault`
+programs and reject fixtures. Eleven ramdisk names stay inside the
+16-file cap. Payload plus BSS must still fit in 64 KiB.
+
+The kernel shell remains the fallback. Launch is:
+
+```
+run chello
+run echo a b c
+run cat motd.txt
+```
+
+## Checks
+
+`make -C x86 test` includes `x86/tests/sdkapps.sh`. That focused QEMU
+test boots the floppy image, runs the three commands above, requires
+exact console output, and requires free pages to return to the pre-run
+baseline after each program.
+
+Expected exact output:
+
+- `chello`: `Hello from C!` plus newline
+- `echo a b c`: `a b c` plus newline
+- `cat motd.txt`: the packed `motd.txt` lines, including the trailing
+  newline
+
+`version` reports `TanuX PC P3h`. P3e also packs `spawn`, `nest`, and
+`orphan` for `make -C x86 spawn-test`. `spawn_fg` rejects overlong argument
+text instead of truncating it. See [PROCESS.md](PROCESS.md).
+
+P3f copies unchanged `c_sdk/sdcc/gsh.c`, compiles it against the SDK
+shims, and packs ramdisk name `gsh`. The shims now provide every
+`gbunix.h`, `process.h`, `unistd.h`, `stdio.h`, and `shell_path.h` call
+that source uses. Overlay names are at most 11 characters. P4b makes `rm`, `rename`, `mkdir`, `rmdir`, and
+`restore` operate on the RAM overlay. See [GSH.md](GSH.md) and
+[OVERLAY.md](OVERLAY.md). No unavoidable `gsh.c` source change was
+required.
+
+## P3i text and tile applications
+
+Unchanged `c_sdk/sdcc` sources compile with the same copy-and-shim
+rule. Packed names:
+
+| Ramdisk name | Source | Notes |
+|---|---|---|
+| `gbtop` | `c_sdk/sdcc/gbtop.c` | Needs tile console, `poll_key`, process snapshot fields |
+| `ls` | `c_sdk/sdcc/ls.c` | `gb_raw_resolve` plus `dir_next`; packed names keep packed IDs after copy-up |
+| `pwd` | `c_sdk/sdcc/pwd.c` | Parent walk through `dir_next(-1, …)` |
+| `sort` | `c_sdk/sdcc/sort.c` | File argument; stdin remains line-buffered |
+| `args` | `c_sdk/sdcc/args.c` | Uses crt0 `argc`/`argv` |
+| `sdhello` | `c_sdk/sdcc/hello.c` | Packed as `sdhello` because `hello` remains the P3c loader example |
+| `termdemo` | `c_sdk/sdcc/termdemo.c` | Uses the `curses.h` shim |
+| `formattest` | `c_sdk/sdcc/formattest.c` | Needs `snprintf` and `%X` |
+
+`gbtop_worker` is not packed yet. It is an infinite `send`/`sleep`
+loop. This checkpoint now preempts loaded programs. A parent that
+exits or faults cancels its live children at once. Packed PC-only
+`sched` is the focused scheduler probe. `make -C x86 test` includes
+`x86/tests/sched.sh`.
+
+Unchanged `gbtop.c` uses `PROC_SUSPEND` and `PROC_RESUME` from the
+GBC `process.h`. The PC shim defines those names; `proc_swap` for
+those operations still returns `-1` because this kernel has no SRAM
+backing. The same source trips GCC `-Wparentheses` and
+`-Wsign-compare`. Those two warnings are silenced only for the
+`gbtop` object. Copied shared apps keep `-Wparentheses` visible
+and add `-Wno-error=parentheses` so unchanged `gsh.c`
+`while(c=*s++)` does not fail `-Werror`. `c_sdk/` is not edited. Shim helpers in `streams.h`
+and `curses.h` are `static inline` so unused subset members do not
+fail `-Werror` in `ls`, `pwd`, or `termdemo`.
+
+SDK mappings that mirror GBC C semantics:
+
+| SDK call | Kernel path | C result |
+|---|---|---|
+| `gb_clear` / `gb_cell` / `gb_refresh` / `gb_rowcolor` / `gb_cellcolor` | `term_*` | 0 or `-1` |
+| `gb_key` | `term_key` | blocking button mask |
+| `poll_key` | `term_poll` | rising-edge mask or 0 |
+| `gb_getchar` | line-buffered `read(0)` | byte or `-1` |
+| `gb_getchar_nb` | `term_getchar` with block 0 | byte or `-1` |
+| `gb_getchar_raw` | `term_getchar` with block 1 | blocking raw byte or `-1` |
+| `gb_raw_resolve` | `resolve` | directory/file ID or `-1` |
+| `dir_next` | `dir_next` | ID, `-1`, or `-2` |
+| `proc_namechar` / `proc_snap` | name and 32-byte snapshot | GBC-style |
+| `sleep_ticks` | `sleep` | 0 or `-1` |
+| `proc_signal` | `proc_signal` | 0 or M4a `-1`..`-4`; catch/pending use pid 0 |
+| `send` / `recv` / `recv_wait` / `peer_status` | not built yet | `-1` |
+| `mem_info` | `mem_info` | bank 0 is kernel; other banks free |
+| `gb_init_switch` | still `-EPERM` | `-1` |
+
+PC keys map to GBC buttons as: arrows = D-pad, Enter = A,
+Esc = B, a lone Ctrl tap = Start, a lone Alt tap = Select.
+Backspace deletes in text entry and otherwise also acts as B.
+At a text prompt Esc does not submit and does not delete.
+Holding Esc or Backspace and tapping Ctrl is B+Start.
+Tab and Space are ordinary keys; Space types a space. Ctrl+D is
+B+Start in one `gb_key` result and ends text entry. Ctrl+C is
+SIGINT only and is not delivered yet, so the session stays alive.
+At the G-Shell prompt, Up/Down recall history. Alt
+held with Up/Down is Select+Up/Down history. Esc or Backspace held
+with Up/Down is B+Up/Down and scrolls output. Shift+PageUp/PageDown
+scroll half a VGA screen; Shift+Up/Down scroll one line. Those
+Shift keys set no button bit. No new SDK call was added for this
+mapping. The 20×18 GBC cell area
+occupies VGA rows 0–17, with each GBC cell spanning two VGA columns.
+Entering or leaving that tile map clears VGA scrollback state and
+hides the hardware cursor while the tile map is on. While the tile
+map is off, `term_key`, `term_poll`, and `term_getchar` apply
+Shift-scroll on the VGA console. At a text prompt, Backspace deletes
+on release or the first auto-repeat. No new SDK call was added for
+scrollback.
+
+PC-only power wrappers live in `tanux_power.h`: `tanux_reboot` and
+`tanux_poweroff`. Packed `/usr/bin/reboot` and `/usr/bin/shutdown`
+call those wrappers. A denied call returns `-1` at the C boundary
+(C-004b); the kernel still reports `-EPERM`. Shared `c_sdk/` sources
+do not include that header. See [POWER.md](POWER.md) and
+[ABI-X86.md](ABI-X86.md).
+
+## P4b writable overlay applications
+
+| Ramdisk name | Source | Notes |
+|---|---|---|
+| `edit` | `c_sdk/sdcc/edit.c` | `gb_raw_canwrite`, `gb_replace_if`; Enter inserts, lone Ctrl saves, Ctrl+D cancels |
+| `copy` | `c_sdk/sdcc/copy.c` | `open` with `O_WRONLY\|O_CREAT` |
+| `filecopy` | `c_sdk/sdcc/filecopy.c` | Needs the PC `gbui.h` shim and `gb_raw_create` |
+| `sh` | `c_sdk/sdcc/sh.c` | Script runner; file redirects work; a pipe (`\|`) fails closed because `stream_bind` rejects a non-zero writer |
+| `ovfill` | `x86/user/ovfill.c` | PC helper for the 128-entry bound, the 1 MiB data bound, copy-up launch, and raw seek/truncate/`replace_if` checks |
+| `reboot` | `x86/user/reboot.c` | PC-only; packed so G-Shell finds `reboot` on PATH |
+| `shutdown` | `x86/user/shutdown.c` | PC-only; packed so G-Shell finds `shutdown` on PATH |
+| `pg` | `x86/user/pg.c` | PC-only pager; `pg FILE...` or stdin; Space/Enter/`b`/`q` |
+
+Copied `c_sdk` application objects compile with the same
+`-Wall -Wextra -Werror` set as the SDK, plus
+`-Wno-error=parentheses` so an assignment used as a loop condition
+stays a visible warning. Unchanged `gsh.c` `parse_pid` uses
+`while(c=*s++)`. Unchanged `filecopy.c` compares `int n` from
+`gb_raw_read` with `unsigned int` `65520u-total`. SDCC accepts
+that compare; PC GCC reports `-Wsign-compare`. Only the `filecopy`
+object adds `-Wno-error=sign-compare`, so the warning stays visible
+without failing that one object. Kernel, `x86/sdk`, and PC-only
+helpers such as `ovfill` keep fatal `-Werror`, including
+`-Wparentheses`. `c_sdk/` is not edited. A portable Game Boy fix
+for `filecopy.c` would cast the bound: `n>(int)(65520u-total)` or
+`(unsigned int)n>65520u-total` after the `n>0` check. A portable
+fix for `gsh.c` would write `while((c=*s++))`.
+
+`open` follows the GBC writable-open path: `canwrite`, then
+`gb_raw_openwrite`. `openwrite` creates a missing file. `O_APPEND`
+re-seeks to end before every `write`. Read-only `open` stays
+`O_RDONLY`.
+`spawn` loads the effective overlay file at the resolved path.
+Overlay `write` commits in 64-byte kernel chunks.
+
+`make -C x86 test` includes `x86/tests/writefs.sh`. That test also
+requires that one lone Ctrl tap in the unchanged editor saves without
+inserting, that Enter inserts `a`, and that Ctrl+D prints
+`Cancelled.` without changing the file. `x86/tests/keys.sh` covers
+Enter/A, Esc deleting in the unchanged editor, Esc leaving a typed
+G-Shell line intact until Enter, lone Ctrl/Start, lone Alt/Select,
+Space, Ctrl+C leaving the session running, and Ctrl+D.
+
+GBC `gb_console_readline` titles stay unchanged in `gsh.c`. The PC
+prompt drops a leading `G-Shell` word so the visible prompt is
+`/usr/bin> `. See [GSH.md](GSH.md) and [ABI-X86.md](ABI-X86.md).
+
+`make -C x86 test` includes `x86/tests/textapps.sh`.
+`make -C x86 test` also includes `x86/tests/power.sh`, which checks
+Up/Down prompt history, `clear` keeping history, Ctrl+C leaving the
+session, and Ctrl+D closing G-Shell.
+`make -C x86 test` also includes `x86/tests/pager.sh`, which pages
+packed `/MANUAL.TXT` with Space, Enter, `b` and `q`, checks wrap at
+column 80, pages two packed files, returns on a short file and on
+`Unable to open`, and pages typed keyboard stdin. It asserts the
+visible page from a VGA text dump. Pipes are not available yet, so
+that test does not use `ls | pg`.
+`make -C x86 test` also includes `x86/tests/manual.sh`, which runs
+`pg MANUAL.TXT`, requires the first VGA page to start with
+`TanuX PC manual (pre-1.0)`, and requires `q` to return to G-Shell.
+This jobs slice adds `proc_signal` as PC `int 0x80` call 52. Next
+free PC number is 53. `send`, `recv`, `recv_wait`, and `peer_status`
+are declared so unchanged `procdemo.c`, `proc_root.c`, and
+`proc_peer.c` compile; those mailbox calls currently return `-1`.
+Packed names `procdemo`, `proc_root`, `proc_peer`, and PC-only
+`jobloop` ship on the ramdisk. `make -C x86 test` includes
+`x86/tests/jobs.sh`, which starts `jobloop &`, requires the prompt
+to accept `echo` while that child keeps printing `jobloop: tick`,
+lists the job, SIGKILLs it through G-Shell `kill PID`, requires
+`jobs` to show `done 137` and wait status 137, then after collect
+starts two more background jobs and a foreground `jobloop PID`
+killer so one leaked slot cannot launch, and requires the final
+`jobs` block to match the pre-job baseline. No new SDK call was
+added for the merged `kill` built-in.
+`make -C x86 test` also includes `x86/tests/scrollback.sh`, which
+fills the VGA screen, walks Shift+PageUp until the boot greeting is
+visible, requires a 12-row Shift+PageUp to show the earlier
+`/ls /usr/bin` command and names, returns to the live bottom on
+Shift+PageDown and on a typed key, requires Backspace to erase that
+key, recalls history with Up and with Tab+Up, checks Esc+Up and
+Backspace+Up look back one line to the earlier `filecopy` name, and
+checks that gbtop still draws.
+History counts use the G-Shell reprint line `\n> command\n`, so the
+readline echo cannot fake a recall.
+
+## Limitations
+
+- Four-slot process table with PIT round-robin, `yield`, and `sleep`.
+  Table-full spawn maps to `-1`. P3f launches G-Shell on this table.
+  x87 floating-point state is not saved across a process switch.
+- At most 48 packed names; P3h paths follow the synthesized namespace
+  and live CWD. Overlay files live in RAM and vanish on reboot
+- Overlay bounds are 128 entries and 1 MiB of file data
+- `printf` supports `%`, `%c`, `%s`, `%d`, `%u`, `%x`, and `%X`
+- No `malloc`, no full hosted libc, no pipes, no full GBUI canvas
+- Argument text reconstructed for `shell_args` is capped at 37 bytes
+- Public text stdin remains the kernel line-buffered keyboard path
+- Tile apps use the 20×18 map on VGA; QEMU is not ThinkPad validation
+- `gbtop_worker` is not packed yet
+- SM83 GBX binaries still do not run natively
+- QEMU is not ThinkPad validation

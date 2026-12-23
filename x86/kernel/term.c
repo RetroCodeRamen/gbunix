@@ -1,0 +1,228 @@
+#include "cpu.h"
+#include "kbd.h"
+#include "power.h"
+#include "sched.h"
+#include "syscall.h"
+#include "term.h"
+#include "user_ctx.h"
+#include "vga.h"
+
+#include <stdint.h>
+
+#define GB_REVERSE 128u
+
+static uint8_t cells[TERM_GB_ROWS][TERM_GB_COLS];
+static uint8_t row_pal[TERM_GB_ROWS];
+static int tile_on;
+static uint8_t pad_holdoff;
+
+static uint8_t pal_attr(uint8_t pal, int reverse)
+{
+    static const uint8_t map[8] = {
+        0x07, 0x0F, 0x0A, 0x0B, 0x0E, 0x0C, 0x09, 0x70
+    };
+    uint8_t attr = map[pal & 7u];
+
+    if (reverse)
+        attr = (uint8_t)(((attr & 0x0Fu) << 4) | ((attr >> 4) & 0x0Fu));
+    return attr;
+}
+
+static void paint_cell(unsigned row, unsigned col)
+{
+    uint8_t tile = cells[row][col];
+    uint8_t ch = (uint8_t)(tile & 0x7Fu);
+    uint8_t attr = pal_attr(row_pal[row], (tile & GB_REVERSE) != 0);
+    unsigned vcol = col * 2u;
+
+    if (ch < 32u || ch > 126u)
+        ch = ' ';
+    vga_put_cell(row, vcol, (char)ch, attr);
+    vga_put_cell(row, vcol + 1u, ' ', attr);
+}
+
+static void enter_tile(void)
+{
+    unsigned r;
+    unsigned c;
+
+    if (tile_on)
+        return;
+    tile_on = 1;
+    /* Drop the Enter that launched the app so it is not a GBC A. */
+    kbd_drain();
+    pad_holdoff = (uint8_t)kbd_pad_held();
+    vga_scroll_lock(1);
+    vga_fill(0x07);
+    for (r = 0; r < TERM_GB_ROWS; r++) {
+        row_pal[r] = 0;
+        for (c = 0; c < TERM_GB_COLS; c++)
+            cells[r][c] = ' ';
+    }
+}
+
+int term_active(void)
+{
+    return tile_on;
+}
+
+void term_leave(void)
+{
+    if (!tile_on)
+        return;
+    tile_on = 0;
+    pad_holdoff = 0;
+    kbd_drain();
+    vga_scroll_lock(0);
+    vga_clear();
+}
+
+static int pad_fresh(int bits)
+{
+    uint8_t held = (uint8_t)kbd_pad_held();
+
+    pad_holdoff = (uint8_t)(pad_holdoff & held);
+    return bits & ~(int)pad_holdoff;
+}
+
+/* Tile mode owns the screen, so Shift-scroll is discarded. A P4a text
+ * wait still uses the VGA console and must apply those keys. */
+static void term_take_scroll(void)
+{
+    if (tile_on)
+        (void)kbd_scroll_take();
+    else
+        vga_scroll_service();
+}
+
+static int term_need_ident(void)
+{
+    if (!user_ctx_running() || !user_ident_held())
+        return -SYS_EPERM;
+    return 0;
+}
+
+int term_clear(void)
+{
+    unsigned r;
+    unsigned c;
+
+    if (term_need_ident() != 0)
+        return -SYS_EPERM;
+    enter_tile();
+    for (r = 0; r < TERM_GB_ROWS; r++) {
+        for (c = 0; c < TERM_GB_COLS; c++)
+            cells[r][c] = ' ';
+        row_pal[r] = 0;
+    }
+    vga_fill(0x07);
+    return 0;
+}
+
+int term_cell(uint32_t row, uint32_t col, uint32_t tile)
+{
+    if (term_need_ident() != 0)
+        return -SYS_EPERM;
+    if (row >= TERM_GB_ROWS || col >= TERM_GB_COLS)
+        return -SYS_EINVAL;
+    enter_tile();
+    cells[row][col] = (uint8_t)tile;
+    paint_cell((unsigned)row, (unsigned)col);
+    return 0;
+}
+
+int term_refresh(void)
+{
+    unsigned r;
+    unsigned c;
+
+    if (term_need_ident() != 0)
+        return -SYS_EPERM;
+    enter_tile();
+    for (r = 0; r < TERM_GB_ROWS; r++) {
+        for (c = 0; c < TERM_GB_COLS; c++)
+            paint_cell(r, c);
+    }
+    return 0;
+}
+
+int term_rowcolor(uint32_t row, uint32_t palette)
+{
+    unsigned c;
+
+    if (term_need_ident() != 0)
+        return -SYS_EPERM;
+    if (row >= TERM_GB_ROWS)
+        return -SYS_EINVAL;
+    enter_tile();
+    row_pal[row] = (uint8_t)(palette & 7u);
+    for (c = 0; c < TERM_GB_COLS; c++)
+        paint_cell((unsigned)row, c);
+    return 0;
+}
+
+int term_poll(void)
+{
+    int pressed;
+
+    if (term_need_ident() != 0)
+        return -SYS_EPERM;
+    cpu_sti();
+    /* GBC poll_key: rising edges only (docs/ABI.md, kernel/monitor.py).
+     * Held modifiers belong on term_key / gb_key, not on poll. */
+    term_take_scroll();
+    pressed = pad_fresh(kbd_pad_pressed());
+    if (pressed && !tile_on)
+        vga_scroll_live();
+    return pressed;
+}
+
+int term_key(void)
+{
+    int bits;
+    int pressed;
+
+    if (term_need_ident() != 0)
+        return -SYS_EPERM;
+    for (;;) {
+        cpu_sti();
+        power_poll();
+        (void)kbd_sigint_take();
+        term_take_scroll();
+        pressed = pad_fresh(kbd_pad_pressed());
+        if (pressed) {
+            if (!tile_on)
+                vga_scroll_live();
+            bits = pad_fresh(kbd_pad_held()) | pressed;
+            return bits;
+        }
+        if (kbd_pad_held()) {
+            sched_cooperate();
+            continue;
+        }
+        sched_cooperate();
+    }
+}
+
+int term_getchar(uint32_t block)
+{
+    int ch;
+
+    if (term_need_ident() != 0)
+        return -SYS_EPERM;
+    for (;;) {
+        cpu_sti();
+        power_poll();
+        (void)kbd_sigint_take();
+        term_take_scroll();
+        ch = kbd_getchar();
+        if (ch >= 0) {
+            if (!tile_on)
+                vga_scroll_live();
+            return ch;
+        }
+        if (!block)
+            return -1;
+        sched_cooperate();
+    }
+}

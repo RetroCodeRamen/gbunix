@@ -14,8 +14,11 @@
 /*
  * P2a identity-map policy (supervisor by default, VA == PA):
  *   - boot memory-map page at BOOT_MMAP_ADDR
+ *   - real-mode power-off stub page at 0x00006000
  *   - kernel image through stack (_kernel_start .. _kernel_end)
  *   - VGA text page at 0xB8000
+ *   - conventional ramdisk load window at 0x40000 (not PMM-owned)
+ *   - VGA scrollback window at 0x80000 (64,000 bytes, not PMM-owned)
  *   - every PMM-managed page (allocator access after CR0.PG)
  * Page frame 0 is left not-present when safe. No PAE, no PSE, no invlpg.
  * P2b/P2d may temporarily set U/S on isolated user pages via paging_allow_user.
@@ -41,5 +44,13 @@ int paging_probe(uint32_t virt, uint32_t *pte_out);
  */
 int paging_allow_user(uint32_t phys);
 int paging_revoke_user(uint32_t phys);
+
+/*
+ * P3c: map a PMM-owned page at a non-identity user virtual address.
+ * The identity mapping of phys stays supervisor. unmap clears only the
+ * user VA; if that page table then has no present entries it is freed.
+ */
+int paging_map_user(uint32_t virt, uint32_t phys);
+int paging_unmap_user(uint32_t virt);
 
 #endif

@@ -1,23 +1,24 @@
-/* BIOS boot sector for TanuX PC P1/P1c.
- * Real mode at 0x7C00: load bounded stage2 and the kernel from a 1.44 MiB
- * floppy image, then jump to stage2. Stage2 collects E820, enables A20,
- * and enters protected mode.
+/* BIOS boot sector for TanuX PC P1/P1c/P3a.
+ * Real mode at 0x7C00: load the bounded stage2 window from a 1.44 MiB
+ * floppy image, then jump to stage2. Stage2 loads the kernel and the
+ * read-only ramdisk, collects E820, enables A20, and enters protected mode.
  *
  * Image layout:
  *   LBA 0          stage1, 512 bytes
- *   LBA 1-4        stage2, 4 sectors at 0x00008000
- *   LBA 5-68       kernel, 64 sectors at 0x00010000
+ *   LBA 1-8        stage2, 8 sectors at 0x00008000
+ *   LBA 9-168      kernel load window, 160 sectors at 0x00010000
+ *   LBA 169        ramdisk, loaded by stage2 at 0x00040000
+ *   LBA 700-707    splash stage, loaded by stage2 at 0x00006000
+ *   LBA 708-755    splash RLE payload, loaded by stage2 at 0x00010000
  */
     .code16
     .global _start
 
     .equ STAGE2_LOAD_SEG, 0x0800
     .equ STAGE2_LBA_START, 1
-    .equ STAGE2_SECTORS, 4
-    .equ KERNEL_LOAD_SEG, 0x1000
-    .equ KERNEL_LBA_START, 5
-    .equ KERNEL_SECTORS, 64
+    .equ STAGE2_SECTORS, 8
     .equ STAGE2_ENTRY, 0x00008000
+    .equ BOOT_DRIVE_ADDR, 0x0500
 
 _start:
     jmp     start
@@ -53,6 +54,7 @@ start:
     movw    $0x7C00, %sp
     sti
     movb    %dl, boot_drive
+    movb    %dl, BOOT_DRIVE_ADDR
 
     movw    $msg_boot, %si
     call    print
@@ -60,11 +62,6 @@ start:
     movw    $STAGE2_LOAD_SEG, load_seg
     movw    $STAGE2_LBA_START, load_lba
     movw    $STAGE2_SECTORS, load_count
-    call    load_sectors
-
-    movw    $KERNEL_LOAD_SEG, load_seg
-    movw    $KERNEL_LBA_START, load_lba
-    movw    $KERNEL_SECTORS, load_count
     call    load_sectors
 
     ljmp    $0x0000, $STAGE2_ENTRY

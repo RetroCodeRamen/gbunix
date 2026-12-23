@@ -131,3 +131,13 @@ uint32_t gdt_tss_esp0(void)
 {
     return tss_esp0_top;
 }
+
+uint32_t gdt_tss_esp0_current(void)
+{
+    return tss.esp0;
+}
+
+void gdt_set_tss_esp0(uint32_t esp0)
+{
+    tss.esp0 = esp0;
+}

@@ -1,4 +1,691 @@
-# P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d checkpoint results
+# P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b checkpoint results
+
+## PC chain sync with main after the 2026-12-23 integration
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. Synced with main after the 2026-12-23 integration.
+Shared `c_sdk/sdcc/gsh.c` now has M4b `kill` and `jobs` lines
+`PID done STATUS`. Copied shared apps add `-Wno-error=parentheses`
+so unchanged `gsh.c:21` `while(c=*s++)` stays a visible warning.
+Focused check: `make -C x86 jobs-test` (`kill PID` then wait
+status 137). Do not record PASS, sizes, or SHA-256 until the
+coordinator runs an independent `make -C x86 clean` and
+`make -C x86 test`. This step did not run tests. QEMU is not
+ThinkPad validation.
+
+## PC keyboard-first mapping status
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. Owner mapping 2026-12-23: Enter = A, Esc = B, lone
+Ctrl = Start, lone Alt = Select, Space types a space. Focused check:
+`make -C x86 keys-test`. Independent review blocked attempt 1: the
+editor sequence Enter, Esc, Ctrl could pass if Esc did nothing, and
+the G-Shell Esc check ran after the prompt was already back. The
+focused test now inserts twice, deletes with Esc, and requires the
+saved file to start with `a` and not `aa`. It also types `echo keepln`,
+sends Esc, requires no G-Shell reprint or `keepln` output before
+Enter, then requires the intact command after Enter. Retained tests
+that used Space as A or Enter as Start now send Enter or a lone Ctrl
+tap. Do not record PASS, sizes, or SHA-256 until the coordinator runs
+an independent `make -C x86 clean` and `make -C x86 test`. This step
+did not run tests. QEMU is not ThinkPad validation.
+
+## PC jobs and M4a signals status
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. Shared `proc_signal` is PC `int 0x80` call 52. Packed
+`procdemo`, `proc_root`, `proc_peer`, and PC-only `jobloop`. Focused
+check: `make -C x86 jobs-test`. Independent gate attempt 1 failed
+`scrollback-test` because packing those names made `/ls /usr/bin`
+34 lines: a 12-row Shift+PageUp then showed the `ls` command and
+earlier names, not the boot greeting. That half-screen check now
+requires the earlier `/ls /usr/bin` command and names. The walk-back
+still requires `TanuX PC 32-bit i386`. One-line look-back still
+requires `filecopy`. Independent gate attempt 2 passed scrollback
+and then failed `jobs-test`: `x86/tests/jobs.sh` sent the splash
+dismiss key and closed the QEMU monitor immediately, unlike every
+other harness, so the splash stayed at `waiting for key`. The jobs
+harness now keeps that monitor client open for 80 ms after
+`sendkey`, waits for a fresh G-Shell prompt after each command, and
+allows 150 seconds for the QEMU run. Independent review attempt 3
+blocked because `jobs.sh` could not detect one leaked slot: one extra
+spawn still succeeded on a 4-identity table, the final `jobs` block
+was never compared with the baseline, and the second background PID
+was never checked as gone. After the first collect the test now starts
+two background `jobloop` jobs and a foreground killer, which fills
+the table, then requires the final `jobs` block to match the
+baseline and both fill PIDs to be gone. `jobloop` prints
+`jobloop: tick` so the background-progress check sees continued
+scheduling. The QEMU budget is 180 seconds. Do not record PASS,
+sizes, or SHA-256 until the coordinator runs an independent
+`make -C x86 clean` and `make -C x86 test`. This step did not run
+tests. QEMU is not ThinkPad validation.
+
+## PC PIT scheduler status
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. Loaded programs use PIT round-robin with quantum 2
+ticks, per-slot kernel stacks, `yield`, and `sleep`. A parent exit
+or ring-3 fault cancels live descendants at once. Focused check:
+`make -C x86 sched-test` (two CPU-bound children overlap, a sleeper
+wakes, a lone sleeper and a parent waiting on that sleeper resume,
+a faulting non-root parent cancels its spinning child without wait,
+held slots from `proc_info(0,11)` and free pages return). Retained
+`textapps-test`, `writefs-test` and `scrollback-test` now expect
+packed `sched` in `/ls /usr/bin`. Do not record PASS, sizes, or
+SHA-256 until the coordinator runs an independent `make -C x86 clean`
+and `make -C x86 test`. This step did not run tests. Kernel size is
+left to the existing 160-sector `kernel.bin` assert. Kernel-stack
+high-water is unmeasured. x87 state is not saved on a switch.
+QEMU is not ThinkPad validation.
+
+## PC user manual status
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. `x86/docs/USER-MANUAL.md` is the PC user manual.
+`/MANUAL.TXT` is the 80-column packed copy. `/motd.txt` includes
+`Type pg MANUAL.TXT for the manual.` Focused check:
+`make -C x86 manual-test` (`pg MANUAL.TXT` shows its first page and
+`q` returns). Do not record PASS, sizes, or SHA-256 until the
+coordinator runs an independent `make -C x86 clean` and
+`make -C x86 test`. This step did not run tests. QEMU is not
+ThinkPad validation.
+
+## PC-only pager status
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. PC-only `/usr/bin/pg` pages a file or stdin. `q`
+returns from the whole `pg FILE...` invocation, and the last screen
+of a non-final file waits for a key. Focused check:
+`make -C x86 pager-test`. Pipes are not available yet, so that test
+uses packed files and typed keyboard stdin. Do not record PASS,
+sizes, or SHA-256 until the coordinator runs an independent
+`make -C x86 clean` and `make -C x86 test`. This step did not run
+tests. QEMU is not ThinkPad validation.
+
+## Console scrollback status
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. VGA text keeps a 400-line bounded scrollback.
+Shift+PageUp/PageDown, Shift+Up/Down, and G-Shell B+Up/Down /
+Select+Up/Down keys are in the tree. History checks count the
+G-Shell reprint `\n> command\n`. Console writes leave the interrupt
+flag unchanged. The focused scrollback test walks Shift+PageUp until
+the boot greeting is visible. Independent gate attempt 3 failed
+because the 64,000-byte ring in kernel BSS pushed `_kernel_end` into
+the ramdisk load window at `0x00040000`. Those cells now live at
+conventional `0x00080000`. Independent review attempt 4 blocked
+because Esc+Up called `require_earlier` after a one-line look-back
+that can show only `ls /usr/bin` names. That check now requires the
+revealed `cat` line, a one-row shift of the live dump, and `SCROLL`.
+Focused check: `make -C x86 scrollback-test`. Do not record PASS,
+sizes, SHA-256, or `_kernel_end` until the coordinator runs an
+independent `make -C x86 clean` and `make -C x86 test`. This step
+did not run tests. QEMU is not ThinkPad validation. Opening gbtop
+clears the 400-line VGA history, matching C-032g. The scrollback
+window still assumes conventional RAM through `0x0008F9FF`.
+
+## Power, kernel-shell gsh, and key-map status
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. Reboot, shutdown, Ctrl+Alt+Del, kernel-shell `gsh`,
+and the owner-revised Enter/Space/Ctrl+D mapping are in the tree.
+Focused check: `make -C x86 power-test`, plus `writefs-test` for the
+editor Enter/Space case and Ctrl+D `Cancelled.` `power-test` now also
+covers Up/Down prompt history, `clear` keeping history, Ctrl+C
+leaving the session, and Ctrl+D at the prompt. Do not record PASS,
+sizes, or SHA-256 until the coordinator runs an independent
+`make -C x86 clean` and `make -C x86 test`. This step did not run
+tests. Independent review blocked attempt 2 because those history
+and Ctrl+D prompt checks were missing. QEMU PM1a / `0xF4` now require
+the test-only LBA 756 flag.
+
+## P4b status
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree on the P3i foundation. A bounded RAM overlay sits on the
+read-only TRD1 image. Create, write, append, truncate, seek, rename,
+unlink, mkdir, rmdir, whiteout, and the GBC raw calls used by packed
+apps are implemented. Overlay bytes live in PMM pages and are lost on
+reboot. Unchanged `edit`, `copy`, `filecopy`, and `sh` sources are
+packed, plus the PC helper `ovfill`. Focused check:
+`make -C x86 writefs-test`. `version` may report `TanuX PC P3h`. Do
+not record PASS, sizes, or SHA-256 until the coordinator runs an
+independent clean build and QEMU suite. Attempt 1 was blocked because
+`ns_file` treated every packed file as an overlay file. Packed opens
+now use `overlay_has_file`. Attempt 2 was blocked because
+`stream_bind` ignored a non-zero writer, a partial overlay write left
+the descriptor behind, and the `writefs.sh` edit check could pass on
+`open failed`. Attempt 3 was blocked because `overlay.c` called the
+static `free_entries()` helper before its definition, which is a
+`-Werror` compile error. That declaration is now in place. `ovfill`
+and `writefs.sh` now require the 128-entry count and the 1 MiB data
+total at ENOSPC, and `ovfill clean` checks leftover overlay entries.
+Attempt 4 was blocked because `dir_next` returned the overlay ID
+of a copied-up packed file, so the unchanged `ls.c` walk skipped
+later packed names. Packed names now keep `32+index` in that walk.
+Attempt 5 was blocked because `spawn` still loaded the packed
+program after an overlay replacement or whiteout. User `spawn` now
+loads the effective overlay path and checks its i386 header.
+Attempt 6 was blocked because `writefs.sh` redirected onto
+`/usr/bin/cat` (refused by unchanged `sh.c`), required `version`
+text without running `version`, required G-Shell `ls` to print
+`x/` while `list_one` omitted the slash, and protected factory
+directories without recording or implementing GBC rename/rmdir
+and live-CWD rewrite. Those items are now implemented: G-Shell
+`ls` prints `/` after a directory, empty factory directories
+except `/` and `/home` may be renamed or removed, and a directory
+rename rewrites held CWDs. Attempt 7 was blocked because
+`make -C x86 test` compiled unchanged `c_sdk/sdcc/filecopy.c` with
+`-Werror=sign-compare`. Line 32 compares `int n` with
+`unsigned int` `65520u-total`. Only `filecopy.o` now uses
+`-Wno-error=sign-compare` so that warning stays visible without
+failing that object. Other copied apps, the kernel, and `x86/sdk`
+keep fatal `-Werror`. `c_sdk/` is not edited. Attempt 8 was blocked because
+`overlay_restore` rebound a renamed factory directory without
+checking whether the original path was reused. Restore now returns
+`-EEXIST` and changes nothing when that path holds a live file or
+directory, or when a rewritten child path would collide.
+`writefs.sh` covers that collision. Attempt 9 was blocked because
+`overlay_map_factory` mapped every path under `/usr` through the
+`/usr` binding, so a renamed factory directory stayed reachable at
+its original path. Mapping now rejects the original path of a
+rebound or hidden factory directory before that ancestor match.
+`ns_list` treats a reused original name as an ordinary overlay
+directory. Overlay names stay at 11 characters so `dir_next` fits
+the 13-byte GBC entry. Redirected fd 1 and fd 3 share one overlay
+offset. `writefs.sh` checks the renamed `/usr/local` paths and
+sends the extra `filecopy` Done Enter. Independent gate attempt 4
+failed because `ovfill raw` required a lone 1 MiB file while `/zz`
+still occupied overlay data, so the helper stopped short of the
+cap and `gb_replace_if` did not return `-2`. `ovfill raw` now
+fills the remaining overlay bytes, including a short committed
+prefix, then requires one more write to fail. Independent
+measurement is still pending.
+
+## P3i status
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree on the P3h foundation. The PC G-Shell prompt is
+`/usr/bin> `. The Game Boy 20×18 console API is mapped onto VGA text.
+Unchanged `gbtop`, `ls`, `pwd`, `sort`, `args`, `hello`, `termdemo`
+and `formattest` sources are packed; SDCC `hello` uses ramdisk name
+`sdhello` so the P3c `hello` loader example stays. `gbtop_worker` is
+deferred to P4c because it needs concurrent execution. Focused check:
+`make -C x86 textapps-test`. Do not record PASS, sizes, or SHA-256
+until the coordinator runs an independent clean build and QEMU suite.
+
+## P3h status
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree on the P3g foundation. A bounded read-only logical
+namespace is synthesized over the packed TRD1 files. Each process-table
+slot stores a CWD. `chdir`, `pwd`, `ls`, `open`, and resolve follow the
+live CWD. Default G-Shell CWD stays `/`. Kernel-shell `ls`/`cat` stay a
+flat packed-file view. Focused check: `make -C x86 dirs-test`.
+`version` may report `TanuX PC P3h`. Do not record PASS, sizes, or
+SHA-256 until the coordinator runs an independent clean build and QEMU
+suite.
+
+Acceptance (for qualification):
+
+- Default `pwd` prints `/`; default `ls` still lists `motd.txt` and `chello`
+- `cd /home`, empty `ls /home`, relative `cat motd.txt` fails, `/motd.txt` works
+- Child `/cat` inherits `/home`; `cd /usr/bin` lists `chello` and `gsh`
+- Failed `cd /nope` leaves CWD unchanged; `mkdir` stays read-only
+- `exit` returns to the kernel shell; kernel `ls` still lists packed names
+- Free pages return to the pre-G-Shell baseline after fallback
+- Preserve P3a–P3g boot, diagnostics, ramdisk, syscalls, loader, SDK,
+  spawn/wait, G-Shell fallback, splash, and the interactive kernel shell
+- QEMU success is not ThinkPad validation
+
+Limitations:
+
+- Synthesized read-only directories; no writable overlay or GBUFS
+- No `/proc` or `/dev`
+- Packed names still at most 15 characters and 16 files
+- `/` listing also prints packed program names for the retained G-Shell
+  `ls` transcript; those programs open only as `/usr/bin/NAME`
+- Wait-driven children; four held identities
+- QEMU is not ThinkPad validation
+
+## P3g status
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree on the P3f foundation. A real-mode splash stage shows the
+TanuX leaf-and-wordmark with `PRESS ANY KEY` before kernel diagnostics
+and before G-Shell. Continue on a key or a COM1 byte, then restore text
+mode 03h. Focused check: `make -C x86 splash-test`. `version` may
+report `TanuX PC P3g`; this tree still reports `TanuX PC P3f` so the
+retained version assertions stay unchanged. Do not record PASS, sizes,
+or SHA-256 until the coordinator runs an independent clean build and
+QEMU suite.
+
+Acceptance (for qualification):
+
+- Stage1 remains exactly 512 bytes; floppy image remains 1,474,560 bytes
+- Kernel load window and ramdisk LBAs stay unchanged
+- Splash appears first among the new boot graphics, before kernel
+  diagnostics and G-Shell
+- Serial prints `TanuX splash: waiting for key` then `TanuX splash: continue`
+- After a key, text mode returns and G-Shell or the kernel shell prompt
+  appears
+- Splash payload stays at most 24 KiB; `x86/assets/tanux-logo.png`
+  remains the committed source artwork
+- Preserve i386 BIOS floppy boot, PIT/keyboard/VGA/serial, P2c–P3f
+  behaviour, and the interactive kernel shell as fallback
+- ThinkPad 380ED VGA mode 13h is expected to work and is not yet
+  physically validated
+- QEMU success is not ThinkPad validation
+
+Limitations:
+
+- Real-mode VGA mode 13h only; no VBE desktop
+- No splash timeout; boot waits for a key or serial byte
+- Stage1 still prints the BIOS text greeting before stage2 loads the splash
+- QEMU success is not ThinkPad validation
+
+## P3f status
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree on the P3e foundation. Unchanged `c_sdk/sdcc/gsh.c` is
+built with the i386 SDK shims and packed as ramdisk `gsh`. Boot runs
+that image as PID 2 after diagnostics. Missing, unloadable, faulted,
+or exited G-Shell prints why and falls back to the kernel shell.
+Focused check: `make -C x86 gsh-test`. `version` may report
+`TanuX PC P3f`. Retained
+smoke/memory/userprobe/userreturn/userctx/userident/userfd/ramdisk-test/syscall-test/loader-test/sdkapps-test/spawn-test
+stay in `make -C x86 test`. Do not record PASS, sizes, or SHA-256
+until the coordinator runs an independent clean build and QEMU suite.
+
+Acceptance (for qualification):
+
+- Stage1 remains exactly 512 bytes; floppy image remains 1,474,560 bytes
+- G-Shell prompt appears after diagnostics
+- `ls` lists ramdisk names, including `motd.txt`
+- `cat motd.txt` prints the packed motd in the output after that command
+- `/echo` and `chello` run as child programs; `/echo` prints
+  `child-echo` as its own line after the command
+- An unknown command reports `Command not found`
+- `rm motd.txt` reports `fs: read-only filesystem` and `rm failed`
+- `exit` returns to the kernel shell
+- Write operations report a read-only filesystem error
+- Preserve i386 BIOS floppy boot, PIT/keyboard/VGA/serial, P2c–P2f
+  diagnostics, ramdisk, public syscalls, the i386 loader, the SDK
+  apps, spawn/wait, and the interactive kernel shell as fallback
+- QEMU success is not ThinkPad validation
+
+Limitations:
+
+- Read-only ramdisk; no GBC tile console or writable overlay
+- Wait-driven children; four held identities
+- QEMU success is not ThinkPad validation
+
+## P3e status
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree on the P3d foundation. Replaces the single P2e identity
+with a four-slot BSS process table and adds public `getpid`, `spawn`,
+and `wait`. `spawn` loads a ramdisk i386 image as a child of the
+caller. `wait` runs a ready child to completion and returns its
+status. The SDK maps G-Shell `getpid`, `spawn`, `spawn_fg`, and
+`waitpid`. Focused check: `make -C x86 spawn-test`. `version` reports
+`TanuX PC P3e`. Retained
+smoke/memory/userprobe/userreturn/userctx/userident/userfd/ramdisk-test/syscall-test/loader-test/sdkapps-test
+stay in `make -C x86 test`. Do not record PASS, sizes, or SHA-256
+until the coordinator runs an independent clean build and QEMU suite.
+
+Acceptance (for qualification):
+
+- Stage1 remains exactly 512 bytes; floppy image remains 1,474,560 bytes
+- `run spawn` starts `echo` and `cat`, waits, and sees status 0
+- After each wait, including nested `nest` wait, the parent resumes
+  with its own PID, ESP, and callee-saved registers
+- Nested spawn depth is rejected when four identities are held; `nest`
+  prints the spawn return code and exactly two nested parent resumes
+- A faulting child returns status 255 to the parent
+- A child that spawns a grandchild and then faults still returns 255;
+  free pages and free slots return so the parent can spawn three more
+  READY children
+- Free pages return to the pre-run baseline after `run spawn`
+- `version` reports `TanuX PC P3e`
+- Preserve i386 BIOS floppy boot, PIT/keyboard/VGA/serial, P2c–P2f
+  diagnostics, ramdisk, public syscalls, the i386 loader, the SDK
+  apps, and the interactive kernel shell as fallback
+- No G-Shell launch in this slice
+
+Limitations:
+
+- Wait-driven child execution; no preemptive scheduler
+- One mapped user window; four held identities
+- QEMU success is not ThinkPad validation
+
+## P3d status
+
+Status: **PENDING coordinator qualification** — source implemented in
+worktree v11-auto-x86-roadmap-8 on the P3c foundation. Adds an i386
+C SDK under `x86/sdk/`: crt0, P3b `int 0x80` stubs, a
+`gbunix.h`-compatible library, and a freestanding libc subset.
+Unchanged `c_sdk/examples/chello.c`, `c_sdk/sdcc/echo.c`, and
+`c_sdk/sdcc/cat.c` are compiled with include-path shims only;
+`c_sdk/` is not edited. `c_sdk/sdcc/chello.c` is absent, so the
+examples source is the closest equivalent. The three binaries are
+packed into the ramdisk. Focused check: `make -C x86 sdkapps-test`
+runs `chello`, `echo a b c`, and `cat motd.txt`, requires exact
+output, and requires free pages to return after each run.
+`version` reports `TanuX PC P3d`. Retained
+smoke/memory/userprobe/userreturn/userctx/userident/userfd/ramdisk-test/syscall-test/loader-test
+stay in `make -C x86 test`. Do not record PASS, sizes, or SHA-256
+until the coordinator runs an independent clean build and QEMU suite.
+
+Acceptance (for qualification):
+
+- Stage1 remains exactly 512 bytes; floppy image remains 1,474,560 bytes
+- `run chello` prints exactly `Hello from C!`
+- `run echo a b c` prints exactly `a b c`
+- `run cat motd.txt` prints the exact `motd.txt` bytes
+- Free pages return to the pre-run baseline after each of those runs
+- `version` reports `TanuX PC P3d`
+- Preserve i386 BIOS floppy boot, PIT/keyboard/VGA/serial, P2c–P2f
+  diagnostics, ramdisk `ls`/`cat`, public syscalls, the i386 loader,
+  and the interactive kernel shell as fallback
+- No G-Shell launch in this slice
+
+Limitations:
+
+- Fixed load base; no relocation, scheduler, or private address spaces
+- One user identity; ramdisk basenames only; files stay read-only
+- SDK `open` is read-only; no seek, spawn, or G-Shell
+- `c_sdk/sdcc/chello.c` does not exist; `c_sdk/examples/chello.c` is used
+- QEMU success is not ThinkPad validation
+
+Independent test commands (coordinator):
+
+```sh
+make -C x86 clean && make -C x86
+make -C x86 test
+# or focused:
+make -C x86 sdkapps-test
+```
+
+## P3c status
+
+Status: **PENDING coordinator qualification** — source implemented in
+worktree v11-auto-x86-roadmap-7 on the P3b foundation. Adds an
+architecture-tagged i386 executable format modeled on the GBC GBX
+header, a ramdisk loader, host-built `hello`/`fault` programs packed
+into the rootfs, and kernel-shell `run NAME [ARGS]`. The loader maps
+payload+BSS (at most 64 KiB) at `0x08000000` and a 16 KiB stack at
+`0x08010000`, passes `argc`/`argv`, runs as PID 2, and frees every
+page on exit or fault. SM83 GBX files are rejected with a clear
+message. `version` reports `TanuX PC P3c`. Focused checks:
+`make -C x86 loader-test` plus retained
+smoke/memory/userprobe/userreturn/userctx/userident/userfd/ramdisk-test/syscall-test.
+Do not record PASS, sizes, or SHA-256 until the coordinator runs an
+independent clean build and QEMU suite.
+
+Acceptance (for qualification):
+
+- Stage1 remains exactly 512 bytes; floppy image remains 1,474,560 bytes
+- `run hello alpha beta` prints argv and exits; shell continues
+- Bad header, SM83 GBX, wrong architecture, and oversized files are
+  rejected with clear messages
+- A fault in a loaded program is recovered
+- Free pages return to the pre-run baseline after each attempt
+- `version` reports `TanuX PC P3c`
+- Preserve i386 BIOS floppy boot, PIT/keyboard/VGA/serial, P2c–P2f
+  diagnostics, ramdisk `ls`/`cat`, public syscalls, and the
+  interactive kernel shell as fallback
+- No G-Shell launch in this slice
+
+Limitations:
+
+- Fixed load base; no relocation, scheduler, or private address spaces
+- One user identity; ramdisk basenames only; files stay read-only
+- Diagnostic demos still use the two-page identity-mapped window
+- QEMU success is not ThinkPad validation
+
+Independent test commands (coordinator):
+
+```sh
+make -C x86 clean && make -C x86
+make -C x86 test
+# or focused:
+make -C x86 loader-test
+```
+
+## P3b status
+
+Status: **PENDING coordinator qualification** — source implemented in
+worktree v11-auto-x86-roadmap-6 on the P3a foundation. Adds the first
+public x86 system-call gate at `int 0x80` (DPL 3). Call numbers and
+semantics are in [ABI-X86.md](ABI-X86.md): `exit`, `read`, `write`,
+read-only `open` on the ramdisk, `close`, and `readdir`. User pointers
+and lengths are checked against the calling context owned pages.
+Kernel addresses, page zero, wraparound, and overlong lengths return
+`-EFAULT` without a kernel fault. The P2f descriptor table grows to 8
+BSS slots. Public stdin is a blocking line-buffered keyboard read.
+P2c–P2f diagnostics and vector `0x30` remain. A ring-3 stub writes
+hello, opens and reads `motd.txt`, checks `-EBADF`/`-EFAULT`, and
+exits with status 7. `version` reports `TanuX PC P3b`. Focused checks:
+`make -C x86 syscall-test` plus retained
+smoke/memory/userprobe/userreturn/userctx/userident/userfd/ramdisk-test.
+Do not record PASS, sizes, or SHA-256 until the coordinator runs an
+independent clean build and QEMU suite.
+
+Acceptance (for qualification):
+
+- Stage1 remains exactly 512 bytes; floppy image remains 1,474,560 bytes
+- `int 0x80` is a DPL 3 gate; vector `0x30` remains diagnostic-only
+- Ring-3 stub `write(1)` emits hello; `open`/`read` of `motd.txt` emits
+  the ramdisk contents; kernel reports exit status 7
+- Bad fd returns `-EBADF`; bad pointers return `-EFAULT` with no kernel
+  fault
+- `version` reports `TanuX PC P3b`
+- Preserve i386 BIOS floppy boot, PIT/keyboard/VGA/serial, P2c–P2f
+  diagnostics, ramdisk `ls`/`cat`, and the interactive kernel shell
+- No i386 program loader or G-Shell launch in this slice
+
+Limitations:
+
+- Kernel still writes the ring-3 stub; there is no executable loader
+- Two identity-mapped user pages; one user identity; no scheduler
+- Ramdisk names are basenames; files stay read-only
+- Public stdin blocking is implemented but not driven by `syscall.sh`
+- QEMU success is not ThinkPad validation
+
+Independent test commands (coordinator):
+
+```sh
+make -C x86 clean && make -C x86
+make -C x86 test
+# or focused:
+make -C x86 syscall-test
+```
+
+## P3a status
+
+Status: **PENDING coordinator qualification** — source implemented in
+worktree v11-auto-x86-roadmap-5 on the P2f foundation. Raises the kernel
+load window from 64 sectors to at most 160 sectors through stage2
+(stage2 at most 8 sectors), packs a read-only ramdisk from `x86/rootfs/`,
+loads it with BIOS INT 13h into conventional memory, validates magic and
+CRC32, copies a good image above 1 MiB into PMM-owned pages, and adds
+kernel-shell `ls` and `cat`. Bad magic or CRC disables the ramdisk with
+a clear message and still reaches the shell. The kernel frees only pages
+it allocated for the high copy. Focused checks: `make -C x86 ramdisk-test`
+plus retained smoke/memory/userprobe/userreturn/userctx/userident/userfd.
+Do not record PASS, sizes, or SHA-256 until the coordinator runs an
+independent clean build and QEMU suite.
+
+Acceptance (for qualification):
+
+- Stage1 remains exactly 512 bytes; floppy image remains 1,474,560 bytes
+- Stage2 is at most 8 sectors; kernel binary is at most 160 sectors
+- Ramdisk LBA is fixed after the kernel window; image at most 256 KiB
+- `ls` lists shipped `README.TXT` and `motd.txt` with sizes
+- `cat` prints those file contents, bounded
+- A deliberately corrupted image under `x86/build/` is rejected for CRC
+  and still reaches the shell
+- Free-page accounting: successful copy consumes the reported ramdisk
+  pages; CRC reject leaves the free-page count unchanged
+- `version` reports `TanuX PC P3a`
+- Preserve i386 BIOS floppy boot, PIT/keyboard/VGA/serial, P2c–P2f
+  diagnostics, and the interactive kernel shell as fallback
+- No public syscall ABI, i386 program loader, or G-Shell launch in this
+  slice
+
+Limitations:
+
+- Read-only packed files; no paths, write, or directories
+- Names at most 15 characters; at most 16 files
+- Conventional ramdisk window assumes kernel BSS/stack stay below
+  `0x00040000`
+- Help text remains the retained P1d command list
+- QEMU success is not ThinkPad validation
+
+Independent test commands (coordinator):
+
+```sh
+make -C x86 clean && make -C x86
+make -C x86 test
+# or focused:
+make -C x86 ramdisk-test
+```
+
+## P2f status
+
+Status: **PENDING coordinator qualification** — source implemented in
+worktree v11-auto-x86-roadmap-4 on the P2e foundation. Adds one bounded
+kernel-internal 4-slot console descriptor table for the existing user
+identity: fd 0 stdin console read, fd 1 stdout console write, fd 2
+stderr console write, fd 3 closed. The table is owned by PID 2 and the
+current generation, not by a page address. Live stdout/stderr writes
+emit one bounded integer token on VGA and serial. Invalid fd, wrong
+direction, zombie, and missing identity are rejected and emit nothing.
+Stdin read while live returns 0 (EOF). A ring-3 stub may request the
+same stdout write through the armed `0x30` diagnostic gate using
+integer tokens only, then take the existing USER exit. On exit or
+fault every descriptor is closed before the identity becomes a zombie.
+Collect still requires matching PID+generation. After collect,
+sequential relaunch installs a fresh table. P2d isolation/fault/cleanup
+and P2e identity/collect remain required. Vector `0x30` remains an
+armed diagnostic gate, not a public syscall ID. No public ABI,
+filesystem, open-by-path, files, waitpid from user, blocking stdin,
+scheduler, or loader. Focused checks: `make -C x86 userfd` plus
+retained smoke/memory/userprobe/userreturn/userctx/userident. Do not
+record PASS, sizes, or SHA-256 until the coordinator runs an
+independent clean build and QEMU suite.
+
+Acceptance (for qualification):
+
+- Create installs fds 0/1/2 for PID 2 and the current generation; fd 3
+  is closed; descriptors are not page addresses
+- Live kernel-internal stdout write emits the token on VGA and serial
+- Write to fd 0, read from fd 1 or fd 2, fd 3, other invalid fds, and
+  a missing identity are rejected and emit nothing
+- Stdin read while live returns 0 (EOF)
+- Ring-3 stdout write through the armed diagnostic gate, then USER exit
+- Exit or fault closes every descriptor before the identity is a zombie
+- Zombie query shows zero open descriptors; zombie write/read fails
+- Matching collect succeeds; later generation has a fresh table
+- Unreaped create does not replace PID 2, generation, or descriptors
+- P2d isolation/fault/cleanup and P2e PID/generation/parent/collect/
+  fault-status checks remain required; free-page count is restored
+- Serial lines include `fd: pid 2 owns 0/1/2`, `fd: live stdout write`,
+  `5911`, `fd: invalid direction rejected`, `fd: invalid fd rejected`,
+  `5913`, `fd: ring3 stdout write`, `fd: closed on exit`,
+  `fd: zombie write rejected`, `ident: matching collect`,
+  `fd: later generation fresh table`, `fd: fault closed descriptors`,
+  `ident: fault collected`, `uctx: free_pages `, and
+  `fd: ok (kernel-internal console descriptors only)`
+- `version` reports `TanuX PC P2f`
+- Preserve i386, BIOS 1.44 MB floppy, 32 MiB QEMU goal, PIT/keyboard/VGA/
+  serial, P2c returning probe, P2d context checks, P2e identity checks,
+  and the interactive shell
+- Process record remains at most 64 static BSS bytes; descriptor table
+  at most 32 static BSS bytes; still exactly two live user pages
+
+Limitations:
+
+- One user identity only; no process table
+- Console descriptors only; no files, filesystem, or open-by-path
+- No waitpid from user; collect is kernel-internal
+- No blocking stdin; live stdin read is EOF
+- Vector `0x30` remains diagnostic-only, not a public syscall ID
+- Identity-mapped two-page window; no private address space
+- QEMU success is not ThinkPad validation
+
+Independent test commands (coordinator):
+
+```sh
+make -C x86 clean && make -C x86
+make -C x86 test
+# or focused:
+make -C x86 userfd
+```
+
+## P2e status
+
+Status: **PENDING coordinator qualification** — source implemented in
+worktree v11-auto-x86-roadmap-3 on the P2d foundation. Adds one
+kernel-internal process identity for the existing disposable user
+context: logical PID 2, parent PID 1, session generation that never
+repeats, ready/running/exited/faulted state, exit status 0 or internal
+fault status 255, immediate page free on exit/fault, and collect only
+with matching PID+generation. Unreaped create cannot replace PID 2 or
+the generation. After collect, sequential relaunch may reuse PID 2 with
+the next generation. P2d isolation, fault, cleanup, and two-page
+ownership remain required. Vector `0x30` remains an armed diagnostic
+gate, not a public syscall ID. No process table, waitpid from user,
+scheduler, general ABI, or loader. Focused checks: `make -C x86
+userident` plus retained smoke/memory/userprobe/userreturn/userctx.
+Do not record PASS, sizes, or SHA-256 until the coordinator runs an
+independent clean build and QEMU suite.
+
+Acceptance (for qualification):
+
+- Create assigns PID 2 and a nonzero generation; parent is 1; the live
+  identity is queryable and is not a page address
+- Explicit exit frees the two user pages immediately and retains exit
+  status 0 until collect
+- Unreaped create is rejected and does not replace PID 2 or generation
+- Stale-generation collect and missing-identity collect are rejected
+- Matching collect succeeds; a later create reuses PID 2 with an
+  incremented generation
+- Recovered ring-3 fault retains internal status 255, then collect
+  succeeds; free-page count is restored
+- P2d live second create, invalid entry/stack, kernel-page isolation,
+  page-zero absence, repeat cleanup, second-context isolation,
+  kernel-read fault, and relaunch-after-fault remain required
+- Serial lines include `ident: pid 2 gen 1 parent 1`,
+  `ident: live queryable`, `ident: exit status 0 after page free`,
+  `ident: unreaped create rejected`,
+  `ident: stale generation collect rejected`, `ident: matching collect`,
+  `ident: later generation `, `ident: fault status 255 retained`,
+  `ident: fault collected`, and
+  `ident: ok (one kernel-internal user identity only)`
+- `version` reports `TanuX PC P2e`
+- Preserve i386, BIOS 1.44 MB floppy, 32 MiB QEMU goal, PIT/keyboard/VGA/
+  serial, P2c returning probe, P2d context checks, and the interactive
+  shell
+
+Limitations:
+
+- One user identity only; no process table
+- No waitpid from user; collect is kernel-internal
+- Fault status 255 is an internal diagnostic, not a public signal
+- Identity-mapped two-page window; no private address space
+- QEMU success is not ThinkPad validation
+
+Independent test commands (coordinator):
+
+```sh
+make -C x86 clean && make -C x86
+make -C x86 test
+# or focused:
+make -C x86 userident
+```
 
 ## P2d status
 
@@ -248,8 +935,14 @@ project coordinator ran the tests after Cursor could not invoke its shell.
 - P2c adds a returning diagnostic path only; still not a general syscall ABI
 - No process table, scheduling, general syscall ABI, or application loader
 - P2d is one disposable two-page context with diagnostic exit/fault cleanup
+- P2e is one kernel-internal user identity; no waitpid from user
+- P2f is one kernel-internal console descriptor table; no files or blocking stdin
+- P3a is a read-only ramdisk with kernel-shell `ls`/`cat`
+- P3b adds a public `int 0x80` ABI and ramdisk I/O
+- P3c adds an i386 loader; G-Shell is not launched
+- P3d adds an i386 C SDK and packed `chello`/`echo`/`cat`; G-Shell is not launched
 - No GBC jump-table duplication
 - QEMU success is not hardware validation
 - Physical hardware and further IRQ/exception stress testing remain pending
 - First physical floppy boot is eligible from the P1d image; only the owner may perform it
-- P2c and P2d PASS metrics are withheld until coordinator qualification
+- P2c, P2d, P2e, P2f, P3a, P3b, P3c and P3d PASS metrics are withheld until coordinator qualification

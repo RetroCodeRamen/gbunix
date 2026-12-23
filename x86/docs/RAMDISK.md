@@ -154,6 +154,10 @@ may record P3a PASS.
   `sduniq` and `sdargs` from the same Game Boy sources as
   `wc`, `cmp`, `uniq` and `args`. See
   [PARITY-NOTES.md](PARITY-NOTES.md)
+- Later command-line slice packs unchanged `sdcp`, `sdfmt`
+  and `sddata` from `c_sdk/sdcc/copy.c`, `formattest.c` and
+  `initialized.c`. The TRD1 cap stays 80 names and 320 KiB.
+  See [PARITY-NOTES.md](PARITY-NOTES.md)
 - Conventional load occupies `0x00040000` and assumes the kernel image,
   BSS, and stack stay below that address. The 400-line VGA scrollback
   ring lives at `0x00090000`, after the maximum ramdisk extent

@@ -115,10 +115,10 @@ change in its notes, and the Game Boy builder makes it portably.
 `sdhello`, `termdemo`, `formattest`, `edit`, `copy`, `filecopy`, `sh`,
 `grep`, `head`, `tail`, `wc`, `uniq`, `cmp`, `sum`, `strings`,
 `basename`, `dirname`, `true`, `false`, `sdwc`, `sdcmp`,
-`sduniq` and `sdargs` (`x86/docs/SDK-X86.md`,
-`x86/docs/RAMDISK.md`). Desk, Files, Paint and `guidemo` are not
-packed yet. Remaining portable command-line names are listed in
-`x86/docs/PARITY-NOTES.md`.
+`sduniq`, `sdargs`, `sdcp`, `sdfmt` and `sddata`
+(`x86/docs/SDK-X86.md`, `x86/docs/RAMDISK.md`). Desk, Files,
+Paint and `guidemo` are not packed yet. Remaining portable
+command-line names are listed in `x86/docs/PARITY-NOTES.md`.
 
 The six headers the owner named are not the full set the apps include.
 `x86/sdk/include/` currently shims `gbunix.h`, `process.h`,
@@ -250,14 +250,16 @@ Source: `docs/USER-MANUAL.md` §4, `docs/PROGRAM-CATALOG.md`, `docs/GBUI.md`
   example `x86/user/hello.c`. SDCC `hello.c` is already packed as `sdhello`.
 - `formattest`: the PC packs `c_sdk/sdcc/formattest.c` under this name.
   GBC `sdfmt` is built from that same file (`c_sdk/build_sdcc_apps.py`:
-  `('sdcc/formattest.c', 'sdfmt', False)`).
+  `('sdcc/formattest.c', 'sdfmt', False)`). The PC now also packs
+  that source as factory `sdfmt`.
 
-PC action: `sdargs` is packed from `args.c`. Still pack
-`formattest.c` as `sdfmt`, stop packing `args.c` as `args`, and
-rename the loader example to a name absent from
-`docs/PROGRAM-CATALOG.md` (for example `ldhello`). Test: every PC
-packed name is either in `docs/PROGRAM-CATALOG.md` with the same source, or
-absent from it and listed as PC-only (C-029).
+PC action: `sdargs` is packed from `args.c`. `sdfmt` is packed
+from `formattest.c`. Still stop packing `args.c` as `args`, stop
+packing `formattest.c` as `formattest` once a later slice can
+drop the PC-only name, and rename the loader example to a name
+absent from `docs/PROGRAM-CATALOG.md` (for example `ldhello`).
+Test: every PC packed name is either in `docs/PROGRAM-CATALOG.md`
+with the same source, or absent from it and listed as PC-only (C-029).
 
 #### C-008d Length limits
 - Launch names, argument text and shell input lines are at most 37 bytes.
@@ -1169,8 +1171,9 @@ and the ROM monitor and native recovery commands, describing only what the
 current build does. PC current: `x86/docs/USER-MANUAL.md` and the packed `/MANUAL.TXT`
 list packed `grep`, `head`, `tail`, `wc`, `uniq`, `cmp`, `sum`,
 `strings`, `basename`, `dirname`, `true`, `false`, `sdwc`,
-`sduniq`, `sdcmp` and `sdargs`. Test: review rule 5; every packed
-program appears in its edition's catalog or program list.
+`sduniq`, `sdcmp`, `sdargs`, `sdcp`, `sddata` and `sdfmt`.
+Test: review rule 5; every packed program appears in its
+edition's catalog or program list.
 
 #### C-030d Tests and test parity
 - Every behaviour in this contract that an edition implements has a focused
@@ -1228,6 +1231,7 @@ run):
 | CLI script `echo` `>` then `grep`/`head`/`tail`/`wc` | `cli-test` | script creates `/home/t`; exact `sh /home/go` output is `alpha one`, `alpha one`, `beta two`, `2 4 19` |
 | CLI `uniq` / `cmp` / `sum` / `strings` / `basename` / `dirname` / `true` / `false` | `cli-test` | `uniq /home/u` is `aa` then `bb`; `uniq -c /home/u` is `2 aa` then `1 bb`; `uniq -c` status line is `2`; identical `cmp` prints `Files are identical`; differing `cmp /home/t /home/u` prints `Differ at byte 1` and status line is `1`; `strings /motd.txt` reprints the three packed motd lines; `basename /motd.txt` is `motd.txt`; `dirname /home/t` is `/home`; `true` status 0; `false` status 1 |
 | CLI `sdwc` / `sduniq` / `sdcmp` | `cli-test` | `sdwc /home/t` is `2 4 19`; `sduniq /home/u` is `aa` then `bb`; `sduniq -c /home/u` is `2 aa` then `1 bb`; identical `sdcmp` prints `Files are identical`; differing `sdcmp /home/t /home/u` prints `Differ at byte 1` and status line is `1` |
+| CLI `sdcp` / `sdfmt` / `sddata` | `cli-test` | `sdcp` usage is `sdcp SRC DST` and status `2`; `sdcp /motd.txt /home/cp` prints `Copied.` and status `0`; a second copy prints `Destination exists` and status `2`; `sdcp /home/cp /home/cp` prints `Same path` and status `2`; `sdfmt` prints `C -32768 65535 BEEF % !` and status `0`; `sddata` prints `Z` and status `0` |
 
 GBC mapping (from reading the test sources, not a measured run):
 
@@ -1270,7 +1274,7 @@ the gaps are listed above.
 
 ### Divergence register
 
-#### C-038q Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
+#### C-038r Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
 Each PC entry must converge or be recorded with its reason (C-001). Remove
 an entry when it converges or is recorded.
 
@@ -1278,8 +1282,11 @@ Converge (PC action):
 - Default CWD is `/` (C-009b). Converge to `/home`.
 - Name collisions on `args`, `hello` and `formattest` (C-007b).
   `sdargs` is packed from `c_sdk/sdcc/args.c`. Packed `args` still
-  ships that same source. Pack `sdfmt` and a PC-only loader-example
-  name, and stop packing `args.c` as `args`.
+  ships that same source. `sdfmt` is packed from
+  `c_sdk/sdcc/formattest.c`. Packed `formattest` still ships that
+  same source. Still pack a PC-only loader-example name, stop
+  packing `args.c` as `args`, and stop packing `formattest.c` as
+  `formattest` once a later slice can drop the PC-only name.
 - Each G-Shell command still shows twice on the PC (C-011).
 - Table-full spawn returns `-1` (C-004b, C-016c).
 - Children start with console descriptors 0–2 (C-017e).
@@ -1337,7 +1344,7 @@ Record (PC-only by design):
   (C-025e). Game Boy factory storage is a different store. The
   48-name and 256 KiB caps could not hold the remaining portable
   factory command-line programs plus PC-only probes. This slice
-  packs `sdwc`, `sdcmp`, `sduniq` and `sdargs` inside that cap.
+  packs `sdcp`, `sdfmt` and `sddata` inside that cap.
 - G-Shell `kill 1` prints `No such job`. PID 1 is the kernel session
   and is not a held user identity (C-017e, C-018).
 - Sibling job kill currently skips the GBC terminal-owner check.
@@ -1837,3 +1844,11 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   spelling. Owner clause wording unchanged. No new clause id:
   C-030d already compares argv[0]. Change-log line:
   `(PC CLI sdargs argv[0] gate fix)`.
+- 2026-12-23 (PC CLI sdcp sdfmt sddata): packed unchanged
+  `c_sdk/sdcc/copy.c` as factory `sdcp`, unchanged
+  `c_sdk/sdcc/formattest.c` as factory `sdfmt`, and unchanged
+  `c_sdk/sdcc/initialized.c` as factory `sddata`. Updated C-002,
+  C-007b and C-029b *Verified* / Status notes and the C-030d PC
+  mapping. Amended C-038q to **C-038r** for the remaining
+  `formattest` collision. Owner clause wording unchanged.
+  Change-log line: `(PC CLI sdcp sdfmt sddata)`.

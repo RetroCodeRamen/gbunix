@@ -39,6 +39,9 @@ the same step.
 | `sdcmp` | `c_sdk/ports/cmp.c` |
 | `sduniq` | `c_sdk/ports/uniq.c` |
 | `sdargs` | `c_sdk/sdcc/args.c` |
+| `sdcp` | `c_sdk/sdcc/copy.c` |
+| `sdfmt` | `c_sdk/sdcc/formattest.c` |
+| `sddata` | `c_sdk/sdcc/initialized.c` |
 
 `sdwc`, `sdcmp` and `sduniq` are the Game Boy SDCC twins of `wc`,
 `cmp` and `uniq`. Unchanged `wc.c` still prints `wc FILE` when the
@@ -48,6 +51,11 @@ argument count is wrong, and unchanged `cmp.c` still prints
 name, so `sdargs alpha beta` prints argc `3`, then argv[0]
 `/usr/bin/sdargs`, `alpha` and `beta`. Packed `args` still
 ships the same source until a later C-007b rename slice.
+`sdcp` is the Game Boy factory name for `c_sdk/sdcc/copy.c`,
+the same source already packed as `copy`. `sdfmt` is the Game
+Boy factory name for `c_sdk/sdcc/formattest.c`, the same
+source already packed as `formattest`. `sddata` is unchanged
+`c_sdk/sdcc/initialized.c` and prints `Z`.
 
 ## Hardware skips
 
@@ -74,16 +82,13 @@ this tree. PC `x86/user/hwtest` does not exist yet.
 ## Not packed in this slice
 
 The TRD1 ramdisk now holds at most 80 names and 320 KiB. This image
-packed 53 files after this slice (49 before, plus four command-line
+packed 56 files after this slice (53 before, plus three command-line
 programs). The remaining portable factory command-line names stay
 unpacked until a later slice.
 
 | Name | Source | Why it waits |
 |---|---|---|
 | `capture` | `c_sdk/ports/capture.c` | Factory Game Boy `capture` is a host-C build. `c_sdk/include/fcntl.h` defines `O_CREAT` as 1, and `c_sdk/runtime.c` `open` treats flag 1 as create. Unchanged `capture.c` calls `open(FILE, O_CREAT)`. PC shims follow SDCC `c_sdk/sdcc/fcntl.h`, where `O_CREAT` is 4, and reject a create open that is not writable. Portable source change needed: `fd=open(argv[1],O_WRONLY\|O_CREAT);`. This slice does not edit `c_sdk/` |
-| `sdcp` | `c_sdk/sdcc/copy.c` | Same source as packed `copy`; later twin |
-| `sdfmt` | `c_sdk/sdcc/formattest.c` | C-007b rename from packed `formattest`; later |
-| `sddata` | `c_sdk/sdcc/initialized.c` | Later CLI/demo slice |
 | `sdstream` | `c_sdk/sdcc/streamtest.c` | Needs PC `FILE` stdio (`fopen`/`fread`/…) |
 | `readline` | `c_sdk/examples/readline.c` | Needs PC `fgets` and `stdin` |
 | `streamdemo` | `c_sdk/examples/streamdemo.c` | Needs PC `FILE` stdio |

@@ -11,6 +11,57 @@ places where the Game Boy behaviour is unclear or undocumented.
 
 ## Notes
 
+### 2026-12-23 — PC CLI sdcp, sdfmt and sddata (C-001, C-002, C-007b, C-029b, C-030d, C-038r)
+
+**Why.** Continuation of Game Boy text utilities on the PC. This
+slice packs unchanged `c_sdk/sdcc/copy.c` as factory `sdcp`,
+unchanged `c_sdk/sdcc/formattest.c` as factory `sdfmt`, and
+unchanged `c_sdk/sdcc/initialized.c` as factory `sddata`. I read
+`CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your
+notes file. `c_sdk/` is unchanged. Owner clause wording is
+unchanged. No tests were run in this step.
+
+**Packed names.** `/usr/bin` now also lists `sdcp`, `sddata`
+and `sdfmt`. `/ls /usr/bin` is 53 names. After that listing
+the live VGA row starts at `pwd`. One-line look-back shows
+`procdemo`. A 12-row Shift+PageUp now starts at `gsh`. Packed
+`copy` still ships `copy.c`, and packed `formattest` still
+ships `formattest.c`, until a later C-007b rename. Packed
+`args` still ships `args.c`. FILE-stdio and `malloc` demos
+(`sdstream`, `readline`, `streamdemo`, `fmtdemo`, `cfile`,
+`cblock`) stay for the next slice. The TRD1 cap stays 80
+names and 320 KiB.
+
+**Visible strings (C-030d).** `sdcp` with a wrong argument
+count prints `sdcp SRC DST` and exits 2. `sdcp /motd.txt
+/home/cp` prints `Copied.`. A second copy to that destination
+prints `Destination exists` and exits 2. `sdcp /home/cp
+/home/cp` prints `Same path` and exits 2. `sdfmt` prints
+`C -32768 65535 BEEF % !`. `sddata` prints `Z` and exits 0.
+Packed `copy` still uses the same `copy.c` strings, including
+usage `sdcp SRC DST`. Your edition needs no source change
+for these three programs.
+
+**Portable fix still requested (C-002).** Please change
+`c_sdk/ports/capture.c` from `open(argv[1],O_CREAT)` to
+`open(argv[1],O_WRONLY|O_CREAT)`. Factory Game Boy `capture`
+is a host-C build: `c_sdk/include/fcntl.h` `O_CREAT` is 1 and
+`c_sdk/runtime.c` `open` treats flag 1 as create. PC shims
+follow SDCC `O_CREAT` 4 and reject that open. I did not pack
+`capture` and I did not edit `c_sdk/`.
+
+**Calls.** No new `int 0x80` number. `sdcp` uses existing
+`open` / `read` / `write` / `close` / `gb_raw_resolve`.
+`sdfmt` uses existing `snprintf` / `printf` / `%X`.
+`sddata` uses existing `gb_putc`. Next free PC number stays 53.
+
+**Contract.** Updated C-002, C-007b and C-029b *Verified* /
+Status notes and the C-030d PC mapping. Amended C-038q to
+**C-038r**. Change-log line: `(PC CLI sdcp sdfmt sddata)`.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not
+ThinkPad validation.
+
 ### 2026-12-23 — PC CLI sdargs argv[0] gate fix (C-001, C-029b, C-030d)
 
 **Why.** Independent gate attempt 1 failed `make -C x86 test`

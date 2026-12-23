@@ -84,7 +84,7 @@ SDK_LIB_OBJS := $(BUILD)/sdk_crt0.o $(BUILD)/sdk_syscall.o $(BUILD)/sdk_gbunix.o
 # Portable Game Boy command-line programs. After a chain sync, add one
 # name to CSDK_CLI and one CSDK_CLI_SRC_<name> path. The generic rules
 # below copy, compile, link and pack each unchanged c_sdk source.
-CSDK_CLI := grep head tail wc uniq cmp sum strings basename dirname true false sdwc sdcmp sduniq sdargs
+CSDK_CLI := grep head tail wc uniq cmp sum strings basename dirname true false sdwc sdcmp sduniq sdargs sdcp sdfmt sddata
 CSDK_CLI_SRC_grep := $(CSDK)/ports/grep.c
 CSDK_CLI_SRC_head := $(CSDK)/ports/head.c
 CSDK_CLI_SRC_tail := $(CSDK)/ports/tail.c
@@ -101,6 +101,9 @@ CSDK_CLI_SRC_sdwc := $(CSDK)/ports/wc.c
 CSDK_CLI_SRC_sdcmp := $(CSDK)/ports/cmp.c
 CSDK_CLI_SRC_sduniq := $(CSDK)/ports/uniq.c
 CSDK_CLI_SRC_sdargs := $(CSDK)/sdcc/args.c
+CSDK_CLI_SRC_sdcp := $(CSDK)/sdcc/copy.c
+CSDK_CLI_SRC_sdfmt := $(CSDK)/sdcc/formattest.c
+CSDK_CLI_SRC_sddata := $(CSDK)/sdcc/initialized.c
 CSDK_CLI_ROOTFS := $(addprefix $(BUILD)/rootfs/,$(CSDK_CLI))
 
 # Unchanged C SDK sources. chello lives under examples/; sdcc/chello.c is absent.

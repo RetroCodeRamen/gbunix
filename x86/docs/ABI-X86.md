@@ -489,6 +489,12 @@ seekable FILE; stdin is not accepted. `grep`, `head`, `wc` and
 still require FILE. Packed `sdwc`, `sduniq` and `sdcmp` are the
 same unchanged sources as `wc`, `uniq` and `cmp`. Packed
 `sdargs` is unchanged `c_sdk/sdcc/args.c`. Those twins use the
-same C calls. No new `int 0x80` number was added. Redirected
+same C calls. Packed `sdcp` is unchanged `c_sdk/sdcc/copy.c`
+and uses `open`, `read`, `write`, `close`, `strcmp` and
+`gb_raw_resolve`. Packed `sdfmt` is unchanged
+`c_sdk/sdcc/formattest.c` and uses existing `snprintf`,
+`printf`, `strcmp` and `putchar`. Packed `sddata` is unchanged
+`c_sdk/sdcc/initialized.c` and uses existing `gb_putc`.
+No new `int 0x80` number was added. Redirected
 fd 1 is the overlay file installed by `stream_bind`. Next free
 PC number stays 53. See [SDK-X86.md](SDK-X86.md).

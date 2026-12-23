@@ -273,6 +273,9 @@ do not include that header. See [POWER.md](POWER.md) and
 | `sdcmp` | `c_sdk/ports/cmp.c` | Game Boy SDCC twin of `cmp`; usage text is still `cmp FILE FILE` |
 | `sduniq` | `c_sdk/ports/uniq.c` | Game Boy SDCC twin of `uniq`; `-c`/`-d`/`-u` require FILE |
 | `sdargs` | `c_sdk/sdcc/args.c` | Prints argc, then each argument; factory Game Boy name |
+| `sdcp` | `c_sdk/sdcc/copy.c` | Game Boy factory name of the same source as packed `copy`; refuses an existing DST |
+| `sdfmt` | `c_sdk/sdcc/formattest.c` | Game Boy factory name of the same source as packed `formattest`; needs `snprintf` and `%X` |
+| `sddata` | `c_sdk/sdcc/initialized.c` | Prints initialized `'Z'` and returns BSS `zero` |
 
 Copied `c_sdk` application objects compile with the same
 `-Wall -Wextra -Werror` set as the SDK, plus
@@ -355,7 +358,7 @@ added for the merged `kill` built-in.
 `make -C x86 test` also includes `x86/tests/scrollback.sh`, which
 fills the VGA screen, walks Shift+PageUp until the boot greeting is
 visible, requires a 12-row Shift+PageUp to show the earlier
-`/ls /usr/bin` name `edit`, returns to the live bottom on
+`/ls /usr/bin` name `gsh`, returns to the live bottom on
 Shift+PageDown and on a typed key, requires Backspace to erase that
 key, recalls history with Up and with Tab+Up, checks Esc+Up and
 Backspace+Up look back one line to the earlier `ls` name, and
@@ -376,7 +379,12 @@ lines, exact `sdcmp` identical and differing results, and
 exact `sdargs alpha beta` output `3`, `/usr/bin/sdargs`,
 `alpha`, `beta`. Unchanged G-Shell `shell_path` resolves
 the factory name, so argv[0] is that path, matching Game
-Boy G-Shell. Portable command-line sources pack from the
+Boy G-Shell. The same test then requires `sdcp` usage
+`sdcp SRC DST`, exact `Copied.` for `sdcp /motd.txt /home/cp`,
+`Destination exists` on a second copy, `Same path` for
+`sdcp /home/cp /home/cp`, exact `sdfmt` output
+`C -32768 65535 BEEF % !`, and exact `sddata` output `Z`
+with status 0. Portable command-line sources pack from the
 generic `CSDK_CLI` Makefile list and compile with
 `CSDK_CLI_CFLAGS`, which adds `-Wno-error=sign-compare`,
 `-Wno-error=unused-parameter` and

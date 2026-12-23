@@ -14,7 +14,10 @@
 # sdargs alpha beta. Unchanged G-Shell resolves the factory name
 # through shell_path, so argv[0] is /usr/bin/sdargs, matching
 # Game Boy G-Shell. strings /motd.txt must reprint the three
-# packed motd lines.
+# packed motd lines. Then it runs factory sdcp, sdfmt and sddata:
+# sdcp /motd.txt /home/cp prints Copied. and a second copy of that
+# destination prints Destination exists; same-path sdcp prints
+# Same path; sdfmt prints the same formattest line; sddata prints Z.
 # Writes only under x86/build. Does not touch physical disks
 # or the network. QEMU is not ThinkPad validation.
 set -eu
@@ -247,7 +250,7 @@ try:
     for name in (
         "grep", "head", "tail", "wc", "uniq", "cmp", "sum",
         "strings", "basename", "dirname", "true", "false",
-        "sdwc", "sdcmp", "sduniq", "sdargs",
+        "sdwc", "sdcmp", "sduniq", "sdargs", "sdcp", "sdfmt", "sddata",
     ):
         if name not in rest:
             raise SystemExit("ls /usr/bin missed packed %s: %r" % (name, rest))
@@ -381,6 +384,63 @@ try:
     rest = require_ok("sdargs alpha beta", 6.0)
     if rest is None or rest.replace("\r", "") != "3\n/usr/bin/sdargs\nalpha\nbeta\n":
         raise SystemExit("sdargs alpha beta output %r != '3\\n/usr/bin/sdargs\\nalpha\\nbeta\\n'" % rest)
+
+    rest = require_ok("sdcp", 6.0)
+    if rest is None or rest.replace("\r", "") != "sdcp SRC DST\n":
+        raise SystemExit("sdcp usage output %r != 'sdcp SRC DST\\n'" % rest)
+    rest = require_ok("status", 4.0)
+    lines = [line.strip() for line in (rest or "").splitlines() if line.strip()]
+    if "2" not in lines:
+        raise SystemExit("status after sdcp usage was not 2: %r" % rest)
+
+    rest = require_ok("sdcp /motd.txt /home/cp", 8.0)
+    if rest is None or rest.replace("\r", "") != "Copied.\n":
+        raise SystemExit("sdcp /motd.txt /home/cp output %r != 'Copied.\\n'" % rest)
+    rest = require_ok("status", 4.0)
+    lines = [line.strip() for line in (rest or "").splitlines() if line.strip()]
+    if "0" not in lines:
+        raise SystemExit("status after sdcp copy was not 0: %r" % rest)
+
+    rest = require_ok("cat /home/cp", 6.0)
+    expect_motd = (
+        "Welcome to TanuX PC.\n"
+        "Overlay writes stay in RAM and vanish on reboot.\n"
+        "Type pg MANUAL.TXT for the manual.\n"
+    )
+    if rest is None or expect_motd not in rest.replace("\r", ""):
+        raise SystemExit("sdcp copy missed motd bytes: %r" % rest)
+
+    rest = require_ok("sdcp /motd.txt /home/cp", 8.0)
+    if rest is None or rest.replace("\r", "") != "Destination exists\n":
+        raise SystemExit("sdcp existing dest output %r != 'Destination exists\\n'" % rest)
+    rest = require_ok("status", 4.0)
+    lines = [line.strip() for line in (rest or "").splitlines() if line.strip()]
+    if "2" not in lines:
+        raise SystemExit("status after Destination exists was not 2: %r" % rest)
+
+    rest = require_ok("sdcp /home/cp /home/cp", 6.0)
+    if rest is None or rest.replace("\r", "") != "Same path\n":
+        raise SystemExit("sdcp same path output %r != 'Same path\\n'" % rest)
+    rest = require_ok("status", 4.0)
+    lines = [line.strip() for line in (rest or "").splitlines() if line.strip()]
+    if "2" not in lines:
+        raise SystemExit("status after Same path was not 2: %r" % rest)
+
+    rest = require_ok("sdfmt", 6.0)
+    if rest is None or rest.replace("\r", "") != "C -32768 65535 BEEF % !\n":
+        raise SystemExit("sdfmt output %r != 'C -32768 65535 BEEF %% !\\n'" % rest)
+    rest = require_ok("status", 4.0)
+    lines = [line.strip() for line in (rest or "").splitlines() if line.strip()]
+    if "0" not in lines:
+        raise SystemExit("status after sdfmt was not 0: %r" % rest)
+
+    rest = require_ok("sddata", 6.0)
+    if rest is None or rest.replace("\r", "") != "Z\n":
+        raise SystemExit("sddata output %r != 'Z\\n'" % rest)
+    rest = require_ok("status", 4.0)
+    lines = [line.strip() for line in (rest or "").splitlines() if line.strip()]
+    if "0" not in lines:
+        raise SystemExit("status after sddata was not 0: %r" % rest)
 finally:
     sock.close()
 

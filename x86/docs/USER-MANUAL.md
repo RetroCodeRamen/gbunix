@@ -181,7 +181,10 @@ checksum and block count. `strings FILE` prints printable runs of
 at least four characters. `basename` and `dirname` split a path.
 `true` exits 0. `false` exits 1. `sdwc`, `sduniq` and `sdcmp` are
 the same programs under the Game Boy SDCC names. `sdargs alpha beta`
-prints `3`, then `/usr/bin/sdargs`, `alpha` and `beta`. Overlay writes live
+prints `3`, then `/usr/bin/sdargs`, `alpha` and `beta`. `sdcp SRC DST`
+copies to a new file and prints `Copied.`; an existing DST prints
+`Destination exists`, and the same path prints `Same path`. `sddata`
+prints `Z`. `sdfmt` prints the same line as `formattest`. Overlay writes live
 in RAM until reboot.
 
 `pg FILE...` pages one or more text files. `pg` with no arguments
@@ -323,8 +326,11 @@ One example each. Diagnostic names are marked.
 | `sduniq` | `sduniq /home/u` | Same adjacent-line merge as `uniq`. `sduniq -c FILE` counts them. A flag requires FILE |
 | `sdcmp` | `sdcmp /home/a /home/b` | Same compare as `cmp`. A wrong argument count still prints `cmp FILE FILE` |
 | `sdargs` | `sdargs alpha beta` | Prints `3`, then `/usr/bin/sdargs`, `alpha` and `beta` |
+| `sdcp` | `sdcp /motd.txt /home/cp` | Prints `Copied.`; an existing DST prints `Destination exists`; the same path prints `Same path` |
 | `args` | `args one two` | Prints argc, then argv |
 | `sdhello` | `sdhello` | Prints `Hello from SDCC!` |
+| `sddata` | `sddata` | Prints `Z` |
+| `sdfmt` | `sdfmt` | Prints `C -32768 65535 BEEF % !` |
 | `formattest` | `formattest` | Prints `C -32768 65535 BEEF % !` |
 | `termdemo` | `termdemo` | Tile menu. Enter chooses; Esc prints `Menu closed.` |
 | `gbtop` | `gbtop` | Task list. Esc prints `Monitor closed.` |

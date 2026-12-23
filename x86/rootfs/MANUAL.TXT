@@ -128,6 +128,11 @@ sdwc, sduniq and sdcmp are the same programs under
 the Game Boy SDCC names. sdwc /home/t prints 2 4 19.
 sdargs alpha beta prints 3, then /usr/bin/sdargs,
 alpha, beta.
+sdcp SRC DST copies to a new file and prints Copied.
+An existing DST prints Destination exists.
+The same path prints Same path.
+sddata prints Z. sdfmt prints the same line as
+formattest.
 Overlay writes vanish at reboot.
 
 pg FILE... pages files. pg with no arguments reads
@@ -248,9 +253,16 @@ sdcmp        sdcmp /home/a /home/b
 sdargs       sdargs alpha beta
              prints 3, then /usr/bin/sdargs,
              alpha, beta
+sdcp         sdcp /motd.txt /home/cp
+             Copied. Existing DST: Destination exists
+             Same path prints Same path
 args         args one two
 sdhello      sdhello
              Hello from SDCC!
+sddata       sddata
+             Z
+sdfmt        sdfmt
+             C -32768 65535 BEEF % !
 formattest   formattest
              C -32768 65535 BEEF % !
 termdemo     termdemo

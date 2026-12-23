@@ -1,5 +1,27 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b/CLI checkpoint results
 
+## PC command-line sdcp, sdfmt and sddata
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. Unchanged `c_sdk/sdcc/copy.c` packs as factory `sdcp`,
+unchanged `c_sdk/sdcc/formattest.c` packs as factory `sdfmt`, and
+unchanged `c_sdk/sdcc/initialized.c` packs as factory `sddata`.
+Focused check: `make -C x86 cli-test` keeps the earlier exact CLI
+strings and then requires `sdcp` usage `sdcp SRC DST`, exact
+`Copied.` for `sdcp /motd.txt /home/cp`, `Destination exists` on a
+second copy, `Same path` for `sdcp /home/cp /home/cp`, exact
+`sdfmt` output `C -32768 65535 BEEF % !`, and exact `sddata` output
+`Z` with status 0. Retained `/ls /usr/bin` listings now include
+those three names; scrollback expects 53 `/usr/bin` names, live
+first row `pwd`, one-line look-back `procdemo`, and 12-row
+look-back first row `gsh`. `capture` stays unpacked: unchanged
+source uses host-C `O_CREAT` 1; see `x86/docs/PARITY-NOTES.md`.
+FILE-stdio and `malloc` demos stay unpacked. The TRD1 packed-name
+cap stays 80 and the packed-byte cap stays 320 KiB. Do not record
+PASS, sizes, or SHA-256 until the coordinator runs an independent
+`make -C x86 clean` and `make -C x86 test`. This step did not run
+tests. QEMU is not ThinkPad validation.
+
 ## PC command-line sdargs argv[0] gate fix
 
 Status: **PENDING coordinator qualification** — source implemented in

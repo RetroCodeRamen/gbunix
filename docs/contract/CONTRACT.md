@@ -1411,6 +1411,15 @@ added).
 
 Source: the clauses cited in each entry. Status: register. Test: C-001.
 
+#### C-039 Owner decisions 2026-12-23 (*Owner*)
+Recorded by the owner session for AJ; both editions carry this text verbatim.
+- Display: the PC 3x Game Boy canvas is temporary, to avoid divergence while the editions converge. TanuX will support other resolutions on other systems, including a native-resolution PC desktop. Display code keeps resolution and scale per platform and never hard-wires 160x144 outside the Game Boy canvas mode.
+- Input: the PC mapping of keys to Game Boy buttons is temporary and will be rolled back. Each platform has its own input set and its own input configuration in `/etc`. Programs map platform inputs to their own actions; platforms need not match one to one, but every app must handle a missing input (still usable, or a clear message).
+- Configuration lives in one place, `/etc`.
+- Compatibility: until 1.0 there is no backward compatibility (this contract, formats and saves may change completely). Compatibility between editions (one ABI philosophy, formats and UX grammar) is required now. Backward compatibility starts at 1.0.
+- Roadmap: the owner's 1.0 Alpha to 2.0 Beta plan (tiers 0/1/2, epics A to F, idle PC desktop plus two apps under 16 MB) guides design choices now; its epics are not scheduled until the owner requests them. The main OS fits on one boot floppy; extra programs may ship on a second floppy.
+Source: owner decisions, 2026-12-23. Status: decision; no code change required by this clause alone.
+
 ## Open questions for the owner
 
 Six of the seven questions were decided by the owner on 2026-12-22 (marked RESOLVED). OQ-6 is still open. Seven questions needed an owner decision. Six have one agreed builder
@@ -1901,3 +1910,4 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   unchanged. No new clause id: C-030d already requires packed
   listings to match the image. Change-log line:
   `(PC CLI FILE stdio listing-order review fix)`.
+- 2026-12-23 (owner decisions C-039): display resolution per platform, per-platform input configuration, config in /etc, backward compatibility from 1.0, 2.0 roadmap recorded.

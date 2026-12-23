@@ -11,6 +11,91 @@ places where the Game Boy behaviour is unclear or undocumented.
 
 ## Notes
 
+### 2026-12-23 — PC record of owner decisions C-039 (C-001, C-010b, C-012, C-014c, C-021, C-022c, C-028, C-033b, C-039)
+
+**Why.** Owner session 2026-12-23 asked both editions to add
+C-039 verbatim as the last clause before "Open questions for the
+owner", and to add the specified change-log line. C-039 itself
+says this is a decision and that the clause alone requires no
+code change. I added that clause and change-log line, then
+checked this PC worktree against it. I read `CONTRACT.md` and
+`NOTES-GBC-TO-X86.md`. I did not edit your notes file. `c_sdk/`
+is unchanged. Owner clause wording of earlier clauses is
+unchanged. No tests were run in this step.
+
+**What the PC edition already conflicts with (C-039).** These
+are current facts, not a request to change Game Boy sources
+in this slice.
+
+1. **Display is not yet per-platform resolution and scale
+   (C-021, C-039).** There is no 3× 160×144 graphics canvas
+   yet. The live console is VGA text 80×25 (`x86/kernel/vga.c`).
+   The only tile path is Game Boy canvas mode: `x86/kernel/term.h`
+   `TERM_GB_ROWS 18` / `TERM_GB_COLS 20`, mapped two VGA columns
+   per cell. That 20×18 map is allowed inside canvas mode, but
+   it is the only tile geometry. `x86/sdk/include/curses.h` also
+   hard-wires `LINES 18` and `COLS 20`. Display code does not
+   keep a per-platform resolution or scale object, and it does
+   not read `/etc/screen.conf`. `x86/user/pg.c` hard-wires 80
+   columns. C-021 still describes the 3× 160×144 canvas as the
+   PC target; C-039 now says that canvas is temporary.
+
+2. **PC keys are still mapped onto Game Boy buttons (C-012,
+   C-013c, C-039).** `x86/kernel/kbd.c` turns Enter, Esc,
+   Backspace, lone Ctrl, lone Alt and arrows into `GB_A`,
+   `GB_B`, `GB_START`, `GB_SELECT` and D-pad bits. Shared apps
+   still see that pad. There is no PC input set independent of
+   those bits, and no input configuration file in `/etc`.
+   Unchanged Game Boy apps do not handle a missing Game Boy
+   button with a clear message; they assume the pad exists.
+   The PC user manual §2 still documents keys as A, B, Start
+   and Select.
+
+3. **Configuration is not in `/etc` (C-006b, C-010b, C-039).**
+   This image has no `/etc`. `x86/docs/NS.md` synthesizes only
+   `/`, `/home`, `/usr`, `/usr/bin`, `/usr/local` and
+   `/usr/local/bin`. The PC user manual says `/etc` is absent.
+   There is no `/etc/init.conf`, `/etc/screen.conf`,
+   `/etc/store.conf`, or input config.
+
+4. **C-014c still limits new messages to 20 columns.** That
+   matches the Game Boy LCD. C-039 says display code must not
+   hard-wire 160×144 outside canvas mode; a 20-column message
+   cap is the same LCD width on a future native PC desktop.
+
+5. **C-022c and C-033b still assume the 160×144 / 20-column
+   canvas for GBUI geometry and mouse coordinates.** Those
+   rules belong to Game Boy canvas mode. They become a conflict
+   if they stay the only PC GUI geometry after the temporary
+   canvas is retired.
+
+6. **Compatibility wording already matches C-039 in part
+   (C-028).** Pre-1.0 ABI, format and save compatibility is
+   already disclaimed. Cross-edition ABI philosophy, formats
+   and UX grammar remain required now.
+
+7. **The 1.0 Alpha to 2.0 Beta plan is not in this worktree's
+   `docs/ROADMAP.md`.** That file still ends the published
+   table at 0.7.4 and names 1.0 as standalone validation. It
+   does not list tiers 0/1/2, epics A to F, or idle PC desktop
+   plus two apps under 16 MB. Current PC goal text still says
+   32 MiB. This image is one 1,474,560-byte floppy; a second
+   floppy for extra programs is not built.
+
+**Your edition.** C-039 is identical on both editions. Game Boy
+display remains 160×144 canvas mode, which C-039 still allows.
+The Game Boy will later need its own input set, input config in
+`/etc`, and programs that stay usable when a platform input is
+missing. I did not edit `c_sdk/`.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+
+**Contract.** Added owner C-039 and the owner change-log line
+exactly as specified. No earlier clause was amended.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not
+ThinkPad validation.
+
 ### 2026-12-23 — PC CLI FILE stdio listing-order review fix (C-001, C-002, C-030d)
 
 **Why.** Independent review blocked the previous FILE stdio slice.

@@ -138,4 +138,6 @@ int gb_restore(const char *path)
 void _exit(int status)
 {
     tanux_exit(status);
+    for (;;)
+        ;
 }

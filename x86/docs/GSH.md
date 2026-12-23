@@ -82,7 +82,7 @@ quoted includes resolve to the i386 shims instead of the SM83 headers
 beside the original source. `c_sdk/` is not edited.
 
 The packed image uses the P3c i386 GBX container. Payload plus BSS must
-still fit in 64 KiB. The packed-file cap is 48 names.
+still fit in 64 KiB. The packed-file cap is 80 names and 320 KiB.
 
 ## Checks
 
@@ -102,11 +102,11 @@ boots the floppy image and uses `x86/tests/inject-keys.py` to drive:
   keeping history, Ctrl+C leaving the session, and Ctrl+D closing
   G-Shell. The focused scrollback test fills the screen, walks
   Shift+PageUp until the boot greeting is visible, a 12-row
-  Shift+PageUp shows the earlier `/ls /usr/bin` name `badhdr`,
+  Shift+PageUp shows the earlier `/ls /usr/bin` name `edit`,
   Shift+PageDown and a key return to the bottom, Backspace erases
   a typed character, Up and Tab+Up recall a command by counting
   G-Shell reprints, Esc+Up looks back one line to the earlier
-  `gsh` name, and gbtop still draws
+  `ls` name, and gbtop still draws
 
 The boot syscall demo already writes `motd.txt` to the console, and
 G-Shell readline echoes each typed command. The focused test therefore

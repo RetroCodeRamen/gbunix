@@ -17,13 +17,13 @@ The 1.44 MiB floppy layout is:
 | 1–8 | stage2, at most 8 sectors, loaded at `0x00008000` |
 | 9–168 | kernel load window, at most 160 sectors (80 KiB) at `0x00010000` |
 | 169 | ramdisk image, loaded by stage2 at `0x00040000` |
-| 700–707 | splash stage, after the maximum ramdisk extent |
-| 708–755 | splash artwork payload, at most 24 KiB |
+| 828–835 | splash stage, after the maximum ramdisk extent |
+| 836–883 | splash artwork payload, at most 24 KiB |
 
 The ramdisk LBA is fixed after the full 160-sector kernel window, even
 when the kernel binary is smaller. `x86/tools/mkramdisk.py` packs every
 regular file in `x86/rootfs/` into `x86/build/ramdisk.img`. The Makefile
-writes that image at LBA 169 and rejects a ramdisk larger than 256 KiB.
+writes that image at LBA 169 and rejects a ramdisk larger than 320 KiB.
 
 Stage1 now loads only stage2. Stage2 uses BIOS INT 13h, one sector at a
 time, to load the kernel window and then the ramdisk. The kernel load
@@ -42,7 +42,7 @@ Header, 32 bytes:
 |---|---|---|
 | 0 | 4 | magic `TRD1` (`0x31445254`) |
 | 4 | 2 | version `1` |
-| 6 | 2 | file count, at most 48 |
+| 6 | 2 | file count, at most 80 |
 | 8 | 4 | directory offset, always 32 |
 | 12 | 4 | `image_bytes`, unpadded payload size |
 | 16 | 4 | flags, currently 0 |
@@ -61,8 +61,8 @@ Directory entries follow immediately, 32 bytes each:
 File payloads follow the directory in sorted name order. The host tool
 pads the written image to a 512-byte sector. Stage2 reads `image_bytes`
 from the first sector and loads only the sectors needed for that size.
-The conventional copy is capped at 256 KiB and must stay inside
-`0x00040000`–`0x0007FFFF`.
+The conventional copy is capped at 320 KiB and must stay inside
+`0x00040000`–`0x0008FFFF`.
 
 Stage2 also writes a boot-info block at `0x00005400`:
 
@@ -121,7 +121,7 @@ may record P3a PASS.
 ## Limitations
 
 - Read-only packed files; no directories, paths, create, write, or unlink
-- Names are at most 15 characters; at most 48 files; image at most 256 KiB
+- Names are at most 15 characters; at most 80 files; image at most 320 KiB
 - P3b adds public `open`/`read`/`readdir` on this packed image; names
   remain basenames and files remain read-only
 - P3c packs host-built `hello` and `fault` plus reject fixtures and
@@ -144,9 +144,15 @@ may record P3a PASS.
 - Portable command-line slice packs unchanged `grep`, `head`,
   `tail` and `wc` from `c_sdk/ports/` through the generic
   `CSDK_CLI` Makefile list. See [PARITY-NOTES.md](PARITY-NOTES.md)
+- Later command-line slice raises the packed-file cap from 48 to
+  80 names and packs unchanged `uniq`, `cmp`, `sum`, `strings`,
+  `basename`, `dirname`, `true` and `false`. See
+  [PARITY-NOTES.md](PARITY-NOTES.md)
+- The packed image byte cap is 320 KiB so those eight programs
+  still fit. Splash LBAs moved after the larger ramdisk extent.
 - Conventional load occupies `0x00040000` and assumes the kernel image,
   BSS, and stack stay below that address. The 400-line VGA scrollback
-  ring lives at `0x00080000`, after the maximum ramdisk extent
+  ring lives at `0x00090000`, after the maximum ramdisk extent
 - Floppy INT 13h only; no hard-disk driver
 - QEMU is not ThinkPad validation
 - Physical removable-media boot remains an owner-only test

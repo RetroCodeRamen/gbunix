@@ -33,7 +33,7 @@ factory directory except `/` and `/home`:
 
 Packed TRD1 names stay at most 15 characters. Overlay create and
 rename names stay at most 11 characters so `dir_next` can fill the
-13-byte GBC entry. There are at most 48 packed files.
+13-byte GBC entry. There are at most 80 packed files and 320 KiB.
 There is no `/proc` and no `/dev`. Overlay children also appear in listings.
 A renamed factory directory keeps its children at the new path; the
 original path stops resolving.
@@ -112,6 +112,7 @@ Packed `ls` and `pwd` use GBC IDs over this same view:
 | 4 | `/usr/local` |
 | 5 | `/usr/local/bin` |
 | `32+index` | packed file |
+| 112 + slot | overlay entry |
 
 G-Shell `ls` also appends `/` after a directory name. `dir_next` copies a visible name into 13 bytes and appends `/` for a
 directory. Start at 0 and pass the last ID plus one. `dir=-1` walks
@@ -154,7 +155,7 @@ measurement is still required before RESULTS.md may record P3h PASS.
 - Synthesized directories over packed TRD1 files
 - P4b overlay is RAM-only; no GBUFS and no persistence
 - No `/proc` or `/dev`
-- Packed names still at most 15 characters; overlay names at most 11; at most 48 packed files
+- Packed names still at most 15 characters; overlay names at most 11; at most 80 packed files
 - `/` listing also prints packed program names for the retained
   G-Shell `ls` transcript; those names open only under `/usr/bin`
 - PIT round-robin among loaded programs; one mapped user window

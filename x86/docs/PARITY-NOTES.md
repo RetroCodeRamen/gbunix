@@ -9,11 +9,17 @@ is skipped. QEMU is not ThinkPad validation.
 These names compile from unchanged `c_sdk/` sources through `x86/sdk/`
 shims. The Makefile list is `CSDK_CLI`. `CSDK_CLI` objects compile
 with `CSDK_CLI_CFLAGS`, which adds `-Wno-error=sign-compare` so
-unchanged mixed `int`/`unsigned` compares stay visible warnings.
-Adding a later portable command-line program to the Makefile is a
-list change plus its source path. Retained exact `/ls /usr/bin`
-checks and the scrollback name-row expectations still need the new
-packed names in the same step.
+unchanged mixed `int`/`unsigned` compares stay visible warnings,
+`-Wno-error=unused-parameter` so unchanged `true.c` and `false.c`
+`main(int argc, char *argv[])` stay visible warnings, and
+`-Wno-error=misleading-indentation` so unchanged `strings.c`
+`if(n==4) putchar(10); close(fd); return 0;` stays a visible
+warning. SDK `exit` and `_exit` are `noreturn`, so unchanged
+`false.c` can end `main` in `exit(1)` with no `return`. Adding a
+later portable command-line program to the Makefile is a list
+change plus its source path. Retained exact `/ls /usr/bin` checks and the
+scrollback name-row expectations still need the new packed names in
+the same step.
 
 | Name | Source |
 |---|---|
@@ -21,6 +27,14 @@ packed names in the same step.
 | `head` | `c_sdk/ports/head.c` |
 | `tail` | `c_sdk/ports/tail.c` |
 | `wc` | `c_sdk/ports/wc.c` |
+| `uniq` | `c_sdk/ports/uniq.c` |
+| `cmp` | `c_sdk/ports/cmp.c` |
+| `sum` | `c_sdk/sdcc/ports/sum.c` |
+| `strings` | `c_sdk/ports/strings.c` |
+| `basename` | `c_sdk/ports/basename.c` |
+| `dirname` | `c_sdk/ports/dirname.c` |
+| `true` | `c_sdk/ports/true.c` |
+| `false` | `c_sdk/ports/false.c` |
 
 ## Hardware skips
 
@@ -46,26 +60,17 @@ this tree. PC `x86/user/hwtest` does not exist yet.
 
 ## Not packed in this slice
 
-The TRD1 ramdisk holds at most 48 names. This image already packed 37
-files before this slice. Four command-line programs bring the count to
-41, leaving 7 slots. The remaining portable factory command-line
-programs stay unpacked until a later slice raises that cap or packs
-the next names that fit.
+The TRD1 ramdisk now holds at most 80 names and 320 KiB. This image
+packed 49 files after this slice (41 before, plus eight command-line
+programs). The remaining portable factory command-line names stay
+unpacked until a later slice.
 
 | Name | Source | Why it waits |
 |---|---|---|
-| `uniq` | `c_sdk/ports/uniq.c` | Later CLI slice; 7 ramdisk slots remain |
-| `cmp` | `c_sdk/ports/cmp.c` | Later CLI slice |
-| `sum` | `c_sdk/sdcc/ports/sum.c` | Later CLI slice |
-| `strings` | `c_sdk/ports/strings.c` | Later CLI slice |
-| `basename` | `c_sdk/ports/basename.c` | Later CLI slice |
-| `dirname` | `c_sdk/ports/dirname.c` | Later CLI slice |
-| `true` | `c_sdk/ports/true.c` | Later CLI slice; unused `argc`/`argv` need the copied-app warning rule |
-| `false` | `c_sdk/ports/false.c` | Later CLI slice; needs `exit` and unused-parameter handling |
-| `capture` | `c_sdk/ports/capture.c` | Later CLI slice |
+| `capture` | `c_sdk/ports/capture.c` | Factory Game Boy `capture` is a host-C build. `c_sdk/include/fcntl.h` defines `O_CREAT` as 1, and `c_sdk/runtime.c` `open` treats flag 1 as create. Unchanged `capture.c` calls `open(FILE, O_CREAT)`. PC shims follow SDCC `c_sdk/sdcc/fcntl.h`, where `O_CREAT` is 4, and reject a create open that is not writable. Portable source change needed: `fd=open(argv[1],O_WRONLY\|O_CREAT);`. This slice does not edit `c_sdk/` |
 | `sdwc` | `c_sdk/ports/wc.c` | Same source as packed `wc`; later twin |
-| `sdcmp` | `c_sdk/ports/cmp.c` | Same source as `cmp`; later twin |
-| `sduniq` | `c_sdk/ports/uniq.c` | Same source as `uniq`; later twin |
+| `sdcmp` | `c_sdk/ports/cmp.c` | Same source as packed `cmp`; later twin |
+| `sduniq` | `c_sdk/ports/uniq.c` | Same source as packed `uniq`; later twin |
 | `sdargs` | `c_sdk/sdcc/args.c` | C-007b rename from packed `args`; later |
 | `sdcp` | `c_sdk/sdcc/copy.c` | Same source as packed `copy`; later twin |
 | `sdfmt` | `c_sdk/sdcc/formattest.c` | C-007b rename from packed `formattest`; later |

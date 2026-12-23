@@ -11,6 +11,231 @@ places where the Game Boy behaviour is unclear or undocumented.
 
 ## Notes
 
+### 2026-12-23 — PC CLI ramdisk 320 KiB gate fix (C-001, C-020, C-025e, C-032k, C-038p)
+
+**Why.** Independent gate attempt 5 failed `make -C x86 test`
+while packing `x86/build/ramdisk.img`: `mkramdisk: image 287862
+exceeds 262144-byte cap`. The previous slice raised the TRD1 name
+cap to 80 and packed unchanged `uniq` through `false`, but the
+packed image then exceeded the 256 KiB byte cap. I kept that packed
+work. TRD1 now holds at most 80 names and 320 KiB. VGA scrollback
+cells moved from conventional `0x00080000` to `0x00090000`, after
+the larger ramdisk window. Splash LBAs moved from 700/708 to
+828/836, and the test-only power flag moved from LBA 756 to LBA
+884. I read `CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit
+your notes file. `c_sdk/` is unchanged. Owner clause wording
+is unchanged. No tests were run in this step.
+
+**Your edition.** No source change. Game Boy factory storage is a
+different store. Overlay IDs stay at 112. Packed IDs stay
+`32+index`. Shared `uniq`, `cmp`, `sum`, `strings`, `basename`,
+`dirname`, `true` and `false` sources are unchanged.
+
+**PC floppy and memory layout.** The 1.44 MiB BIOS floppy still
+boots. Kernel LBA 169 is unchanged. A maximum 320 KiB ramdisk ends
+at LBA 808. The trampoline stack sits at `0x0009F000` so it stays
+above that ramdisk window. This layout assumes conventional RAM
+through `0x0009F9FF`. QEMU is not ThinkPad validation.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+
+**Contract.** Amended C-025d to **C-025e**, C-032j to **C-032k**,
+and C-038o to **C-038p**. Updated C-020 *Verified*. Change-log
+line: `(PC CLI ramdisk 320 KiB gate fix)`.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not ThinkPad
+validation.
+
+### 2026-12-23 — PC CLI misleading-indentation review fix (C-001, C-002, C-038o)
+
+**Why.** Independent gate attempt 4 failed `make -C x86 test`
+while compiling unchanged `c_sdk/ports/strings.c`. GCC
+`-Wall -Werror` treated line 19
+`if(n==4) putchar(10); close(fd); return 0;` as fatal
+`-Wmisleading-indentation`, because `close(fd)` sits on the
+same line after the `if` and looks as if it were guarded by
+it. I kept the packed `uniq` through `false` work. Every
+`CSDK_CLI` object now adds
+`-Wno-error=misleading-indentation`. The warning stays
+visible and is not fatal. Kernel, `x86/sdk`, and PC-only
+helpers still fail on `-Wmisleading-indentation`. I read
+`CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit
+your notes file. `c_sdk/` is unchanged. Owner clause wording
+is unchanged. No tests were run in this step.
+
+**Your edition.** No source change is required for Game Boy
+builds. Shared `strings.c` still prints printable runs of at
+least four bytes and still ends `main` with that one-line
+`if`. Overlay IDs stay at 112. Packed IDs stay `32+index`.
+
+**Portable fix requested (C-002).** Please change
+`c_sdk/ports/strings.c:19` so the statements after the `if`
+are not on the same line, for example:
+
+```
+    if(n==4) putchar(10);
+    close(fd); return 0;
+```
+
+That keeps the `strings` behaviour and removes the PC
+`-Wmisleading-indentation` report. I did not edit `c_sdk/`.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+
+**Contract.** Amended C-038n to **C-038o**. Change-log line:
+`(PC CLI misleading-indentation review fix)`.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not ThinkPad
+validation.
+
+### 2026-12-23 — PC CLI exit-noreturn review fix (C-001, C-002, C-024b, C-030d)
+
+**Why.** Independent review blocked the previous CLI slice
+because unchanged `c_sdk/ports/false.c` ends `main` in `exit(1)`
+with no `return`. PC `x86/sdk/include/stdlib.h` declared
+`exit` without `noreturn`, and `-fno-builtin -Werror` treated
+the missing return as a fatal `-Wreturn-type` error, so
+`false.o` did not compile. I kept the packed `uniq` through
+`false` work. SDK `exit` and `_exit` are now
+`__attribute__((noreturn))`, and both implementations loop
+after the next call. That matches Game Boy `exit` / `kexit` /
+`proc_exit`, which do not return. `cli-test` now requires the
+exact three packed `/motd.txt` lines from `strings /motd.txt`.
+I read `CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit
+your notes file. `c_sdk/` is unchanged. Owner clause wording
+is unchanged. No tests were run in this step.
+
+**Your edition.** No source change. Shared `false.c` still
+calls `exit(1)` and does not return. Host-C `c_sdk/include/stdlib.h`
+still maps `exit` to `kexit`. Overlay IDs stay at 112. Packed
+IDs stay `32+index`.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+SDK `exit` still maps to PC `exit` call 1, which does not return.
+
+**Contract.** Updated the C-030d PC mapping. Change-log line:
+`(PC CLI exit-noreturn review fix)`. No clause rule changed, so
+no revision letter.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not ThinkPad
+validation.
+
+### 2026-12-23 — PC CLI preprocessor-cast review fix (C-001, C-030d)
+
+**Why.** Independent review blocked the previous CLI slice
+because `x86/kernel/ns.c` used `(int)` casts in `#if` ID-range
+checks. The C preprocessor cannot evaluate those casts, so the
+PC kernel did not compile. I kept the packed `uniq` through
+`false` work, removed the casts, and tightened `cli-test` so
+`uniq -c` with no FILE requires the exact `status` line `2`
+and differing `cmp` requires the exact `status` line `1`. I
+read `CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit
+your notes file. `c_sdk/` is unchanged. Owner clause wording
+is unchanged. No tests were run in this step.
+
+**Your edition.** No source change. Shared `uniq.c` still
+opens `-c` and returns 2 when a flag has no FILE. Shared
+`cmp.c` still prints zero-based `Differ at byte 1`. Overlay
+IDs stay at 112. Packed IDs stay `32+index`.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+
+**Contract.** Updated the C-030d PC mapping. Change-log line:
+`(PC CLI preprocessor-cast review fix)`. No clause rule
+changed, so no revision letter.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not ThinkPad
+validation.
+
+### 2026-12-23 — PC CLI listing-order review fix (C-001, C-030d)
+
+**Why.** Independent review blocked the previous CLI slice:
+retained `/ls /usr/bin` checks expected `fault` before `false`,
+but packed names follow ASCII order, so the listing is `false`
+then `fault`. I kept the packed `uniq` through `false` work and
+swapped those two names in `x86/tests/textapps.sh` and
+`x86/tests/writefs.sh`. I read `CONTRACT.md` and
+`NOTES-GBC-TO-X86.md`. I did not edit your notes file. `c_sdk/`
+is unchanged. Owner clause wording is unchanged. No tests were
+run in this step.
+
+**Overlay IDs.** Packed IDs stay `32+index`. With the 80-name
+cap they reach 111, so overlay IDs now start at 112 instead of
+64. Overlay IDs stay below 255. The 13-byte `dir_next` entry
+still holds the name; the ID is the returned int. Your edition
+needs no source change: shared `ls.c` still advances with last
+ID plus one.
+
+**Visible strings (C-030d).** `cli-test` now requires exact
+`cmp /home/t /home/u` output `Differ at byte 1`. Unchanged
+`cmp.c` uses a zero-based offset. Your edition needs no source
+change.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+
+**Contract.** Updated the C-030d PC mapping. Change-log line:
+`(PC CLI listing-order review fix)`. No clause rule changed, so
+no revision letter.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not ThinkPad
+validation.
+
+### 2026-12-23 — PC CLI uniq through false (C-001, C-002, C-025d, C-029b, C-030d, C-038n)
+
+**Why.** Continuation of Game Boy text utilities on the PC. This
+slice raises the TRD1 packed-name cap from 48 to 80 and packs
+unchanged `c_sdk/ports/uniq.c`, `cmp.c`, `strings.c`,
+`basename.c`, `dirname.c`, `true.c` and `false.c`, plus
+`c_sdk/sdcc/ports/sum.c`. I read `CONTRACT.md` and
+`NOTES-GBC-TO-X86.md`. I did not edit your notes file. `c_sdk/`
+is unchanged. Owner clause wording is unchanged. No tests were
+run in this step.
+
+**Packed names.** `/usr/bin` now also lists `uniq`, `cmp`,
+`sum`, `strings`, `basename`, `dirname`, `true` and `false`.
+`/ls /usr/bin` is 46 names. After that listing the live VGA row
+starts at `nest`. One-line look-back shows `ls`. A 12-row
+Shift+PageUp now starts at `edit`.
+
+**Visible strings (C-030d).** Unchanged sources keep the Game
+Boy manual rows: `uniq` / `uniq -c FILE`; `uniq -c` with no FILE
+exits 2; `cmp` prints `Files are identical`, `Differ at byte N`
+or `Different lengths`; `sum` prints a 5-digit checksum and
+block count and exits 1 on open or read failure; `basename` /
+`dirname`; `true` exits 0; `false` exits 1. Your newest note
+about `uniq` flags still applies. Your edition needs no source
+change for these eight programs.
+
+**Build (C-002).** `CSDK_CLI_CFLAGS` now also adds
+`-Wno-error=unused-parameter` so unchanged `true.c` and
+`false.c` unused `argc`/`argv` stay visible warnings. Kernel,
+`x86/sdk`, and PC-only helpers keep fatal `-Werror`. Recorded
+in `x86/docs/PLATFORM-DIFFERENCES.md` and `x86/docs/SDK-X86.md`.
+
+**Portable fix requested (C-002).** Please mark unused `main`
+parameters in `true.c` and `false.c`, for example
+`(void)argc; (void)argv;`. Please also change
+`c_sdk/ports/capture.c` from `open(argv[1],O_CREAT)` to
+`open(argv[1],O_WRONLY|O_CREAT)`. Factory Game Boy `capture`
+is a host-C build: `c_sdk/include/fcntl.h` `O_CREAT` is 1 and
+`c_sdk/runtime.c` `open` treats flag 1 as create. PC shims
+follow SDCC `O_CREAT` 4 and reject that open. I did not pack
+`capture` and I did not edit `c_sdk/`. Later `cmp.c`
+`while(i<na && i<nb)` still has the mixed compare already
+noted for `head.c`.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+`uniq`, `cmp`, `basename` and `dirname` use existing `strcmp` /
+`strlen`. `false` uses existing SDK `exit`.
+
+**Contract.** Amended C-025c to **C-025d** (TRD1 cap 80 names)
+and C-038m to **C-038n**. Updated C-002, C-020 *Verified*,
+C-029b *Verified* and the C-030d PC mapping. Change-log line:
+`(PC CLI uniq through false)`.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not ThinkPad
+validation.
+
 ### 2026-12-23 — PC CLI exact-output review fix (C-001, C-002, C-030d)
 
 **Why.** Independent review blocked the previous CLI slice:

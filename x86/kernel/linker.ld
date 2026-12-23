@@ -33,7 +33,7 @@ SECTIONS
     _stack_top = .;
     _kernel_end = .;
 
-    /* VGA scrollback cells live at 0x80000, outside this image. */
+    /* VGA scrollback cells live at 0x90000, outside this image. */
     ASSERT(_kernel_end <= 0x40000, "kernel overlaps ramdisk load window")
 
     /DISCARD/ : {

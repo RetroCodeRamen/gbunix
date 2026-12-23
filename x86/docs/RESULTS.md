@@ -1,5 +1,107 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b/CLI checkpoint results
 
+## PC command-line ramdisk 320 KiB gate fix
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. Independent gate attempt 5 failed `make -C x86 test`
+at `x86/build/ramdisk.img`: `mkramdisk: image 287862 exceeds
+262144-byte cap`. Packing unchanged `uniq` through `false` made the
+TRD1 image larger than 256 KiB. The packed-byte cap is now 320 KiB.
+VGA scrollback cells moved to conventional `0x00090000` after that
+window. Splash LBAs moved to 828 and 836, and the test-only power
+flag moved to LBA 884. Packed `uniq` through `false` is unchanged.
+Do not record PASS, sizes, or SHA-256 until the coordinator runs an
+independent `make -C x86 clean` and `make -C x86 test`. This step
+did not run tests. QEMU is not ThinkPad validation.
+
+## PC command-line misleading-indentation review fix
+
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. Independent gate attempt 4 failed `make -C x86 test`
+while compiling unchanged `c_sdk/ports/strings.c`. GCC
+`-Wall -Werror` treated line 19
+`if(n==4) putchar(10); close(fd); return 0;` as fatal
+`-Wmisleading-indentation`, so `strings.o` did not compile.
+Every `CSDK_CLI` object now adds
+`-Wno-error=misleading-indentation`. The warning stays visible
+and is not fatal. Kernel, `x86/sdk`, and PC-only helpers keep
+fatal `-Werror`, including `-Wmisleading-indentation`. Packed
+`uniq` through `false` is unchanged. Do not record PASS, sizes,
+or SHA-256 until the coordinator runs an independent
+`make -C x86 clean` and `make -C x86 test`. This step did not run
+tests. QEMU is not ThinkPad validation.
+
+## PC command-line exit-noreturn review fix
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. Independent review blocked the previous CLI slice
+because unchanged `c_sdk/ports/false.c` ends `main` in `exit(1)`
+with no `return`. The PC `stdlib.h` shim declared `exit` without
+`noreturn`, so `-ffreestanding -fno-builtin -Wall -Werror` treated
+the missing return as a fatal `-Wreturn-type` error and `false.o`
+did not compile. SDK `exit` and `_exit` are now declared
+`__attribute__((noreturn))`. Both implementations call the next
+layer, then loop forever, matching Game Boy `exit`, which does
+not return. `cli-test` now requires the exact three packed
+`/motd.txt` lines from `strings /motd.txt`. Do not record PASS,
+sizes, or SHA-256 until the coordinator runs an independent
+`make -C x86 clean` and `make -C x86 test`. This step did not run
+tests. QEMU is not ThinkPad validation.
+
+## PC command-line preprocessor-cast review fix
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. Independent review blocked the previous CLI slice
+because `x86/kernel/ns.c` compared ramdisk and overlay ID ranges with
+`(int)` casts inside `#if`. The C preprocessor cannot evaluate those
+casts, so `ns.c` failed to compile and `make -C x86 test` could not
+build the kernel. Those two checks now compare the unsigned macros
+without casts. `cli-test` also requires the exact G-Shell `status`
+line `2` after `uniq -c` with no FILE, and the exact line `1` after
+differing `cmp`. Do not record PASS, sizes, or SHA-256 until the
+coordinator runs an independent `make -C x86 clean` and
+`make -C x86 test`. This step did not run tests. QEMU is not
+ThinkPad validation.
+
+## PC command-line listing-order review fix
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. Independent review blocked the previous CLI slice
+because `x86/tests/textapps.sh` and `x86/tests/writefs.sh` expected
+`/ls /usr/bin` to show `fault` before `false`. Packed names follow
+ASCII order, so the listing is `false` then `fault`. Those two
+exact checks now use that order. Overlay IDs now start at 112,
+after packed IDs through the 80-name cap, and `writefs-test`
+requires G-Shell `ls /usr/bin` to show overlay `ovname`.
+`cli-test` requires exact `Differ at byte 1` for
+`cmp /home/t /home/u`. Do not record PASS, sizes, or SHA-256
+until the coordinator runs an independent `make -C x86 clean` and
+`make -C x86 test`. This step did not run tests. QEMU is not
+ThinkPad validation.
+
+## PC command-line uniq, cmp, sum, strings, basename, dirname, true and false
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. The TRD1 packed-name cap is 80. Unchanged
+`c_sdk/ports/uniq.c`, `cmp.c`, `strings.c`, `basename.c`,
+`dirname.c`, `true.c` and `false.c`, plus `c_sdk/sdcc/ports/sum.c`,
+pack through the generic `CSDK_CLI` Makefile list. `CSDK_CLI`
+objects also add `-Wno-error=unused-parameter` so unused `argc` /
+`argv` in `true.c` and `false.c` stay visible warnings. Focused
+check: `make -C x86 cli-test` keeps the exact `sh /home/go` output
+and then requires exact `uniq` / `uniq -c` lines, `uniq -c`
+status 2, `cmp` identical and differing results, exact `sum`,
+`strings`, `basename`, `dirname`, and `true` / `false` statuses
+0 / 1. Retained `/ls /usr/bin` listings now include those eight
+names; scrollback expects 46 `/usr/bin` names, live first row
+`nest`, one-line look-back `ls`, and 12-row look-back first row
+`edit`. `capture` stays unpacked: unchanged source uses host-C
+`O_CREAT` 1; see `x86/docs/PARITY-NOTES.md`. Do not record PASS,
+sizes, or SHA-256 until the coordinator runs an independent
+`make -C x86 clean` and `make -C x86 test`. This step did not run
+tests. QEMU is not ThinkPad validation.
+
 ## PC command-line CLI exact-output review fix
 
 Status: **PENDING coordinator qualification** — source implemented in

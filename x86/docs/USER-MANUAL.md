@@ -129,7 +129,7 @@ top of it:
 - overlay writes live in RAM until reboot
 
 The overlay holds at most 128 entries and 1 MiB of file data. The
-packed image holds at most 48 names.
+packed image holds at most 80 names and 320 KiB.
 
 G-Shell `ls` at `/` also prints packed program names, so the default
 listing still shows `chello`. Packed `/ls` of `/` prints only
@@ -158,8 +158,9 @@ destination, press Enter, then confirm with Enter (A). Esc cancels.
 
 `sh FILE` runs a script, one command per line. Redirects `<`, `>`
 and `>>` work. A pipe such as `cat /motd.txt | cat` is not available:
-`sh` prints `sh: command failed`. Packed `grep`, `head`, `tail`
-and `wc` can run from a script after `echo` writes a file with `>`.
+`sh` prints `sh: command failed`. Packed `grep`, `head`, `tail`,
+`wc`, `uniq`, `cmp`, `sum` and `strings` can run from a script
+after `echo` writes a file with `>`.
 Example: save these lines with `edit /home/go`, then `sh /home/go`:
 
 ```
@@ -173,7 +174,13 @@ wc /home/t
 
 `grep` prints matching lines. `head -1` prints the first line.
 `tail -1` prints the last line. `wc` prints line, word and byte
-counts. Overlay writes live in RAM until reboot.
+counts. `uniq FILE` merges adjacent duplicate lines; `uniq -c FILE`
+counts them, and a flag requires FILE. `cmp FILE FILE` prints
+`Files are identical` or a difference line. `sum FILE` prints the
+checksum and block count. `strings FILE` prints printable runs of
+at least four characters. `basename` and `dirname` split a path.
+`true` exits 0. `false` exits 1. Overlay writes live in RAM until
+reboot.
 
 `pg FILE...` pages one or more text files. `pg` with no arguments
 reads stdin. From the starting directory `/`, `pg MANUAL.TXT` opens
@@ -302,6 +309,14 @@ One example each. Diagnostic names are marked.
 | `head` | `head -1 /motd.txt` | Prints the first line of the motd |
 | `tail` | `tail -1 /motd.txt` | Prints the last line. FILE is required |
 | `wc` | `wc /motd.txt` | Prints lines, words and bytes |
+| `uniq` | `uniq /home/u` | Merges adjacent duplicate lines. `uniq -c FILE` counts them. A flag requires FILE |
+| `cmp` | `cmp /home/a /home/b` | Prints `Files are identical`, `Differ at byte N`, or `Different lengths` |
+| `sum` | `sum /home/t` | Prints the rotating checksum and block count |
+| `strings` | `strings /motd.txt` | Prints printable runs of at least four characters |
+| `basename` | `basename /motd.txt` | Prints `motd.txt` |
+| `dirname` | `dirname /home/t` | Prints `/home` |
+| `true` | `true` | Exits 0 |
+| `false` | `false` | Exits 1 |
 | `args` | `args one two` | Prints argc, then argv |
 | `sdhello` | `sdhello` | Prints `Hello from SDCC!` |
 | `formattest` | `formattest` | Prints `C -32768 65535 BEEF % !` |

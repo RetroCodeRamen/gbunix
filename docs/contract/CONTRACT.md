@@ -113,7 +113,8 @@ change in its notes, and the Game Boy builder makes it portably.
 `c_sdk/ports/` and `c_sdk/sdcc/ports/`. Packed P3i names currently include
 `gsh`, `echo`, `cat`, `chello`, `gbtop`, `ls`, `pwd`, `sort`, `args`,
 `sdhello`, `termdemo`, `formattest`, `edit`, `copy`, `filecopy`, `sh`,
-`grep`, `head`, `tail` and `wc` (`x86/docs/SDK-X86.md`,
+`grep`, `head`, `tail`, `wc`, `uniq`, `cmp`, `sum`, `strings`,
+`basename`, `dirname`, `true` and `false` (`x86/docs/SDK-X86.md`,
 `x86/docs/RAMDISK.md`). Desk, Files, Paint and `guidemo` are not
 packed yet. Remaining portable command-line names are listed in
 `x86/docs/PARITY-NOTES.md`.
@@ -458,7 +459,7 @@ when the writable RAM layer lands (C-035), or record it until then. Test:
 the parity transcripts (C-030d) match string for string; a failing `rm`
 prints only `rm failed`.
 
-#### C-032j Console scrollback, history and pager
+#### C-032k Console scrollback, history and pager
 GBC G-Shell keeps a 32-row circular output buffer and 32 history lines
 (`docs/CONSOLE-SESSION.md`, `docs/USER-MANUAL.md` §2). B+Up/Down scrolls
 output. Select+Up/Down recalls history. `clear` clears output and keeps
@@ -468,8 +469,8 @@ history. Both are volatile across reboot.
   alone still recall history at the prompt (C-012). History holds
   32 nonempty lines. The PC VGA text console keeps at least 400 lines of
   80-column output, which is at least the Game Boy 32-row session buffer.
-  Those 64,000 bytes of cells sit in conventional RAM at `0x00080000`,
-  after the ramdisk window, so kernel BSS and stack stay below
+  Those 64,000 bytes of cells sit in conventional RAM at `0x00090000`,
+  after the 320 KiB ramdisk window, so kernel BSS and stack stay below
   `0x00040000`.
 - Shift+PageUp / Shift+PageDown scroll half a VGA screen and
   Shift+Up / Shift+Down scroll one line. Those keys are PC extras (C-012)
@@ -508,7 +509,7 @@ history. Both are volatile across reboot.
 Source: `docs/CONSOLE-SESSION.md`, `docs/USER-MANUAL.md` §2, C-012.
 Status: GBC current. PC current for 32-line prompt history, G-Shell
 scroll chords, 400-line VGA scrollback, conventional placement of
-that ring at `0x00080000`, and PC-only `pg`.
+that ring at `0x00090000`, and PC-only `pg`.
 Test: GBC: after 33 output lines, scrolling
 back reaches line 2 and not line 1; after `clear`, history still
 recalls the last command. PC: `x86/tests/power.sh` case `gsh-history`
@@ -725,7 +726,7 @@ install folder at `C:\TanuX` (*Owner*). Applications see the same file
 semantics on both editions.
 
 *Verified:* Today the PC has a read-only boot ramdisk (TRD1, at most
-48 names and 256 KiB) with a synthesized directory view and a RAM
+80 names and 320 KiB) with a synthesized directory view and a RAM
 overlay for writes (`x86/docs/RAMDISK.md`, `NS.md`, `OVERLAY.md`).
 Floppy write-back does not exist yet. GBUFS semantics carry over to
 the PC: the factory layer, a writable overlay, `restore` and recovery.
@@ -906,7 +907,7 @@ are PC-only `sys_reboot` and `sys_poweroff` (C-023, C-026b). Call 52
 is shared `proc_signal` (C-018). Test: each shared call has a row in
 both ABI documents and a test on each edition that has it.
 
-#### C-025c Memory and size budgets
+#### C-025e Memory and size budgets
 - **The GBC budget binds shared source.** A GBX5 app's code, initialized
   data and BSS must fit the 4,096-byte arena at D000. Measure this from the
   linked area table, not from the GBX length.
@@ -915,7 +916,7 @@ both ABI documents and a test on each edition that has it.
 - The GBC stack is a shared 256-byte reservation. Shared apps keep large
   buffers static, not on the stack.
 - PC limits: payload plus BSS at most 64 KiB, a 16 KiB user stack, 8
-  descriptors, 4 process slots, a ramdisk of at most 48 names and 256 KiB,
+  descriptors, 4 process slots, a ramdisk of at most 80 names and 320 KiB,
   an 80 KiB kernel window and a 1.44 MB floppy.
 - A PC request for an app source change (C-002) states the change. The GBC
   builder measures its byte cost before accepting it. The PC's larger
@@ -926,9 +927,10 @@ both ABI documents and a test on each edition that has it.
 Source: `docs/GBUI.md`, `docs/DESKTOP-ROUNDTRIP.md`, `docs/MEMORY.md`,
 `docs/GBX6-SEGMENTED-DEVELOPMENT.md`, `docs/ABI.md`,
 `x86/docs/ABI-X86.md`, `x86/docs/RAMDISK.md`,
-`x86/docs/BOOT.md`. Status: current on both editions. Test:
+`x86/docs/BOOT.md`. Status: current on both editions. PC TRD1
+holds at most 80 names and 320 KiB. Test:
 the GBC build fails any GBX5 app whose linked code + data + BSS exceeds
-4,096 bytes.
+4,096 bytes. The PC packer rejects a ramdisk image larger than 320 KiB.
 
 ### Power, versions, documentation, tests
 
@@ -1162,7 +1164,8 @@ Status: GBC current. Since the GBC manual step (2026-12-22) §11 lists every
 G-Shell built-in, every factory program in `docs/PROGRAM-CATALOG.md` (64)
 and the ROM monitor and native recovery commands, describing only what the
 current build does. PC current: `x86/docs/USER-MANUAL.md` and the packed `/MANUAL.TXT`
-list packed `grep`, `head`, `tail` and `wc`. Test: review rule 5; every packed
+list packed `grep`, `head`, `tail`, `wc`, `uniq`, `cmp`, `sum`,
+`strings`, `basename`, `dirname`, `true` and `false`. Test: review rule 5; every packed
 program appears in its edition's catalog or program list.
 
 #### C-030d Tests and test parity
@@ -1215,6 +1218,7 @@ run):
 | Editor statuses | none | editor is not packed |
 | 40 typed characters | none | drops past 37; echo not documented |
 | CLI script `echo` `>` then `grep`/`head`/`tail`/`wc` | `cli-test` | script creates `/home/t`; exact `sh /home/go` output is `alpha one`, `alpha one`, `beta two`, `2 4 19` |
+| CLI `uniq` / `cmp` / `sum` / `strings` / `basename` / `dirname` / `true` / `false` | `cli-test` | `uniq /home/u` is `aa` then `bb`; `uniq -c /home/u` is `2 aa` then `1 bb`; `uniq -c` status line is `2`; identical `cmp` prints `Files are identical`; differing `cmp /home/t /home/u` prints `Differ at byte 1` and status line is `1`; `strings /motd.txt` reprints the three packed motd lines; `basename /motd.txt` is `motd.txt`; `dirname /home/t` is `/home`; `true` status 0; `false` status 1 |
 
 GBC mapping (from reading the test sources, not a measured run):
 
@@ -1256,7 +1260,7 @@ the gaps are listed above.
 
 ### Divergence register
 
-#### C-038m Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
+#### C-038p Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
 Each PC entry must converge or be recorded with its reason (C-001). Remove
 an entry when it converges or is recorded.
 
@@ -1288,19 +1292,19 @@ Record (PC-only by design):
   the test-only QEMU methods flag is set, then the safe-to-turn-off
   halt. The Game Boy has no software power-off.
 - VGA text keeps 400 lines; Shift+PageUp/PageDown and Shift+Up/Down
-  scroll that buffer (C-012, C-032j). The 64,000-byte ring lives at
-  conventional `0x00080000` so the kernel stays below the ramdisk.
+  scroll that buffer (C-012, C-032k). The 64,000-byte ring lives at
+  conventional `0x00090000` so the kernel stays below the ramdisk.
 - At a PC text prompt, Backspace deletes on release or the first
-  auto-repeat. GBC B deletes immediately (C-032j). Esc at that
+  auto-repeat. GBC B deletes immediately (C-032k). Esc at that
   prompt is B and does not submit and does not delete. Owner
   C-012 makes Backspace the text-entry delete key.
 - Holding Esc or Backspace and tapping Ctrl is B+Start, matching
   the Game Boy chord (C-013c).
 - The VGA hardware cursor is hidden while looking back and while a
-  GBC-cell app owns the screen (C-032j).
+  GBC-cell app owns the screen (C-032k).
 - While looking back, `SCROLL` overwrites columns 74–79 of the last
-  VGA row (C-032j).
-- PC-only pager `pg` (C-032j). `more` and `less` stay reserved.
+  VGA row (C-032k).
+- PC-only pager `pg` (C-032k). `more` and `less` stay reserved.
   VGA width is hard-coded at 80 until a console-width call exists.
 - PC-only `jobloop` is the looping child and a one-argument SIGKILL
   helper. Packed `gsh.c` now has `kill`. `jobloop` still fills the
@@ -1309,9 +1313,18 @@ Record (PC-only by design):
   unchanged `gsh.c` `while(c=*s++)` stays a visible warning (C-002).
 - Copied `filecopy.o` and every `CSDK_CLI` object add
   `-Wno-error=sign-compare` so mixed `int`/`unsigned` compares in
-  unchanged `filecopy.c`, `head.c`, `tail.c` and `wc.c` stay
-  visible warnings (C-002). Kernel, `x86/sdk`, and PC-only
-  helpers still fail on those compares.
+  unchanged `filecopy.c`, `head.c`, `tail.c`, `wc.c` and `cmp.c`
+  stay visible warnings (C-002). Every `CSDK_CLI` object also
+  adds `-Wno-error=unused-parameter` so unused `argc`/`argv` in
+  unchanged `true.c` and `false.c` stay visible warnings, and
+  `-Wno-error=misleading-indentation` so unchanged `strings.c:19`
+  `if(n==4) putchar(10); close(fd); return 0;` stays a visible
+  warning. Kernel, `x86/sdk`, and PC-only helpers still fail on
+  those compares, unused parameters, and misleading indentation.
+- TRD1 packed-name cap is 80 and the packed-byte cap is 320 KiB
+  (C-025e). Game Boy factory storage is a different store. The
+  48-name and 256 KiB caps could not hold the remaining portable
+  factory command-line programs plus PC-only probes.
 - G-Shell `kill 1` prints `No such job`. PID 1 is the kernel session
   and is not a held user identity (C-017e, C-018).
 - Sibling job kill currently skips the GBC terminal-owner check.
@@ -1754,3 +1767,44 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   cannot ignore `-N`. Updated the C-030d PC mapping row. Owner
   clause wording unchanged. No new clause id. Change-log line:
   `(PC CLI exact-output review fix)`.
+- 2026-12-23 (PC CLI uniq through false): raised the TRD1 packed
+  name cap from 48 to 80 and packed unchanged `uniq`, `cmp`,
+  `sum`, `strings`, `basename`, `dirname`, `true` and `false`.
+  Amended C-025c to **C-025d** and C-038m to **C-038n**. Updated
+  C-002, C-020 *Verified*, C-029b *Verified* and the C-030d PC
+  mapping. Owner clause wording unchanged. Change-log line:
+  `(PC CLI uniq through false)`.
+- 2026-12-23 (PC CLI listing-order review fix): retained
+  `/ls /usr/bin` checks now list `false` before `fault`, matching
+  packed ASCII order. Overlay IDs start at 112 so packed IDs
+  through the 80-name cap no longer overlap overlay slots.
+  `cli-test` requires exact `Differ at byte 1`. Updated the
+  C-030d PC mapping. Owner clause wording unchanged. No new
+  clause id. Change-log line: `(PC CLI listing-order review fix)`.
+- 2026-12-23 (PC CLI preprocessor-cast review fix): removed the
+  `(int)` casts from the `ns.c` `#if` ID-range checks so the
+  preprocessor can evaluate them. `cli-test` now requires exact
+  `status` lines `2` after `uniq -c` and `1` after differing
+  `cmp`. Updated the C-030d PC mapping. Owner clause wording
+  unchanged. No new clause id. Change-log line:
+  `(PC CLI preprocessor-cast review fix)`.
+- 2026-12-23 (PC CLI exit-noreturn review fix): SDK `exit` and
+  `_exit` are declared `noreturn` so unchanged `false.c` can
+  compile. `cli-test` now requires the exact `strings /motd.txt`
+  motd lines. Updated the C-030d PC mapping. Owner clause wording
+  unchanged. No new clause id. Change-log line:
+  `(PC CLI exit-noreturn review fix)`.
+- 2026-12-23 (PC CLI misleading-indentation review fix): every
+  `CSDK_CLI` object adds `-Wno-error=misleading-indentation` so
+  unchanged `strings.c:19` compiles while that warning stays
+  visible. Amended C-038n to **C-038o**. Owner clause wording
+  unchanged. Change-log line:
+  `(PC CLI misleading-indentation review fix)`.
+- 2026-12-23 (PC CLI ramdisk 320 KiB gate fix): raised the TRD1
+  packed-byte cap from 256 KiB to 320 KiB so the packed `uniq`
+  through `false` image fits. Moved VGA scrollback to conventional
+  `0x00090000`, the splash to LBA 828, and the test-only power flag
+  to LBA 884. Amended C-025d to **C-025e**, C-032j to **C-032k**,
+  and C-038o to **C-038p**. Updated C-020 *Verified*. Owner clause
+  wording unchanged. Change-log line:
+  `(PC CLI ramdisk 320 KiB gate fix)`.

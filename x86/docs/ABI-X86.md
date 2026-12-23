@@ -182,7 +182,7 @@ line. Esc is B and does not submit, and at a PC text prompt Esc does
 not delete either. Game Boy readline B deletes the last character;
 Backspace is the PC delete key in text entry. Ctrl+C does not cancel
 readline. The VGA text console keeps a 400-line bounded
-scrollback in conventional RAM at `0x00080000` (see
+scrollback in conventional RAM at `0x00090000` (see
 [ARCHITECTURE.md](ARCHITECTURE.md)). Console writes leave the
 interrupt flag unchanged. No new `int 0x80` call was added.
 
@@ -338,7 +338,8 @@ The kernel writes those redirects into the READY child's saved
 descriptor table and leaves the parent working context loaded.
 
 Seek is an absolute offset at or below EOF. Truncate releases overlay
-pages and resets the offset. Overlay IDs start at 64. `dir_next` still
+pages and resets the offset. Overlay IDs start at 112, after packed
+IDs `32+index` through the 80-name ramdisk cap. `dir_next` still
 returns the packed ID for a packed name after copy-up. `restore` of a
 factory directory rebinds the original path only when that name is
 free; a reused file or directory, or a colliding child path, returns
@@ -472,10 +473,16 @@ number was added for this sync. Next free PC number stays 53.
 
 Unchanged Game Boy ports call existing file syscalls: `open`,
 `read`, `write`, `seek`, `close`. `head` and `tail` also call SDK
-`atoi`. `wc` calls SDK `isspace`. Those C calls are not new
-`int 0x80` numbers. `atoi` returns `unsigned int` and follows
-`c_sdk/runtime.c`. `isspace` matches `c_sdk/sdcc/lib/isspace.c`.
-`tail` needs a seekable FILE; stdin is not accepted. `grep`,
-`head` and `wc` read stdin when no FILE is given. Redirected fd 1
-is the overlay file installed by `stream_bind`. Next free PC
-number stays 53. See [SDK-X86.md](SDK-X86.md).
+`atoi`. `wc` calls SDK `isspace`. `uniq`, `cmp`, `basename` and
+`dirname` call SDK `strcmp` / `strlen`. `sum` writes the Game Boy
+`sum:` error text to fd 2. `false` calls SDK `exit`. Those C calls
+are not new `int 0x80` numbers. `atoi` returns `unsigned int` and
+follows `c_sdk/runtime.c`. `isspace` matches
+`c_sdk/sdcc/lib/isspace.c`. SDK `exit` and `_exit` do not return,
+matching `docs/ABI.md` `proc_exit` and the v0 `exit` row above.
+`exit` calls `_exit`. `tail` needs a
+seekable FILE; stdin is not accepted. `grep`, `head`, `wc` and
+`uniq` read stdin when no FILE is given. `uniq -c` / `-d` / `-u`
+still require FILE. Redirected fd 1 is the overlay file installed
+by `stream_bind`. Next free PC number stays 53. See
+[SDK-X86.md](SDK-X86.md).

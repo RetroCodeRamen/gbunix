@@ -70,7 +70,7 @@ Acceptance:
 - P3a: raise the kernel load window to at most 160 sectors through stage2
   (stage2 at most 8 sectors); pack `x86/rootfs/` into a documented
   read-only ramdisk at a fixed LBA after the kernel; stage2 INT 13h load
-  into conventional memory (at most 256 KiB); kernel magic/CRC validation,
+  into conventional memory (at most 320 KiB); kernel magic/CRC validation,
   copy above 1 MiB into PMM-owned pages, and disable with a clear message
   on bad magic or CRC while still reaching the shell; kernel builtins
   `ls` and `cat`; ship `README.TXT` and `motd.txt`; focused QEMU

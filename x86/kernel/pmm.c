@@ -53,7 +53,7 @@ static int reserved_overlap(uint32_t page_base)
         return 1;
     if (range_overlap(page_base, page_end, 0x00008000u, 0x00009000u))
         return 1;
-    if (range_overlap(page_base, page_end, 0x00090000u, 0x00091000u))
+    if (range_overlap(page_base, page_end, 0x0009F000u, 0x000A0000u))
         return 1;
     if (k1 < k0)
         return 1;

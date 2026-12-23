@@ -7,9 +7,12 @@
 #   alpha one
 #   beta two
 #   2 4 19
-# so head -1 and tail -1 cannot ignore -N. Writes only under
-# x86/build. Does not touch physical disks or the network.
-# QEMU is not ThinkPad validation.
+# so head -1 and tail -1 cannot ignore -N. Then it runs the
+# packed uniq, cmp, sum, strings, basename, dirname, true and
+# false programs against files and exact Game Boy strings.
+# strings /motd.txt must reprint the three packed motd lines.
+# Writes only under x86/build. Does not touch physical disks
+# or the network. QEMU is not ThinkPad validation.
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
@@ -33,7 +36,7 @@ fi
 rm -f "$SERIAL" "$QEMU_LOG" "$MONITOR"
 
 set +e
-timeout -k 2 480 "$QEMU" \
+timeout -k 2 600 "$QEMU" \
     -machine pc \
     -cpu pentium \
     -m 32 \
@@ -73,6 +76,23 @@ SCRIPT = (
     "wc /home/t\n"
 )
 FILE_TEXT = "alpha one\nbeta two\n"
+UNIQ_TEXT = "aa\naa\nbb\n"
+
+
+def gb_sum(data):
+    crc = 0
+    used = 0
+    blks = 0
+    for byte in data:
+        crc = (crc >> 1) + (0x8000 if (crc & 1) else 0)
+        crc = (crc + (byte & 0xFF)) & 0xFFFF
+        used += 1
+        if used == 512:
+            blks += 1
+            used = 0
+    if used:
+        blks += 1
+    return "%05d%6d\n" % (crc, blks)
 
 def serial_text():
     try:
@@ -220,7 +240,10 @@ if not wait_for(GSH_PROMPT, 6.0):
 sock = connect_monitor(4.0)
 try:
     rest = require_ok("ls /usr/bin", 8.0)
-    for name in ("grep", "head", "tail", "wc"):
+    for name in (
+        "grep", "head", "tail", "wc", "uniq", "cmp", "sum",
+        "strings", "basename", "dirname", "true", "false",
+    ):
         if name not in rest:
             raise SystemExit("ls /usr/bin missed packed %s: %r" % (name, rest))
 
@@ -258,10 +281,77 @@ try:
     lines = [line.strip() for line in (rest or "").splitlines() if line.strip()]
     if "0" not in lines:
         raise SystemExit("status after sh was not 0: %r" % rest)
+
+    require_ok("echo aa > /home/u", 6.0)
+    require_ok("echo aa >> /home/u", 6.0)
+    require_ok("echo bb >> /home/u", 6.0)
+    rest = require_ok("cat /home/u", 6.0)
+    if rest is None or UNIQ_TEXT not in rest.replace("\r", ""):
+        raise SystemExit("did not create /home/u: %r" % rest)
+
+    rest = require_ok("uniq /home/u", 6.0)
+    if rest is None or rest.replace("\r", "") != "aa\nbb\n":
+        raise SystemExit("uniq /home/u output %r != 'aa\\nbb\\n'" % rest)
+
+    rest = require_ok("uniq -c /home/u", 6.0)
+    if rest is None or rest.replace("\r", "") != "2 aa\n1 bb\n":
+        raise SystemExit("uniq -c /home/u output %r != '2 aa\\n1 bb\\n'" % rest)
+
+    require_ok("uniq -c", 6.0)
+    rest = require_ok("status", 4.0)
+    lines = [line.strip() for line in (rest or "").splitlines() if line.strip()]
+    if "2" not in lines:
+        raise SystemExit("status after uniq -c was not 2: %r" % rest)
+
+    rest = require_ok("cmp /home/t /home/t", 6.0)
+    if rest is None or rest.replace("\r", "") != "Files are identical\n":
+        raise SystemExit("cmp identical files output %r != 'Files are identical\\n'" % rest)
+
+    rest = require_ok("cmp /home/t /home/u", 6.0)
+    if rest is None or rest.replace("\r", "") != "Differ at byte 1\n":
+        raise SystemExit("cmp differing files output %r != 'Differ at byte 1\\n'" % rest)
+    rest = require_ok("status", 4.0)
+    lines = [line.strip() for line in (rest or "").splitlines() if line.strip()]
+    if "1" not in lines:
+        raise SystemExit("status after differing cmp was not 1: %r" % rest)
+
+    rest = require_ok("sum /home/t", 6.0)
+    expect_sum = gb_sum(FILE_TEXT.encode("ascii"))
+    if rest is None or rest.replace("\r", "") != expect_sum:
+        raise SystemExit("sum /home/t output %r != %r" % (rest, expect_sum))
+
+    rest = require_ok("strings /motd.txt", 6.0)
+    expect_strings = (
+        "Welcome to TanuX PC.\n"
+        "Overlay writes stay in RAM and vanish on reboot.\n"
+        "Type pg MANUAL.TXT for the manual.\n"
+    )
+    if rest is None or rest.replace("\r", "") != expect_strings:
+        raise SystemExit("strings /motd.txt output %r != %r" % (rest, expect_strings))
+
+    rest = require_ok("basename /motd.txt", 6.0)
+    if rest is None or rest.replace("\r", "") != "motd.txt\n":
+        raise SystemExit("basename /motd.txt output %r != 'motd.txt\\n'" % rest)
+
+    rest = require_ok("dirname /home/t", 6.0)
+    if rest is None or rest.replace("\r", "") != "/home\n":
+        raise SystemExit("dirname /home/t output %r != '/home\\n'" % rest)
+
+    require_ok("true", 4.0)
+    rest = require_ok("status", 4.0)
+    lines = [line.strip() for line in (rest or "").splitlines() if line.strip()]
+    if "0" not in lines:
+        raise SystemExit("status after true was not 0: %r" % rest)
+
+    require_ok("false", 4.0)
+    rest = require_ok("status", 4.0)
+    lines = [line.strip() for line in (rest or "").splitlines() if line.strip()]
+    if "1" not in lines:
+        raise SystemExit("status after false was not 1: %r" % rest)
 finally:
     sock.close()
 
-print("PASS: sh script created /home/t with echo and >; grep, head, tail and wc matched")
+print("PASS: packed CLI utilities matched Game Boy strings and statuses")
 PY
 status=$?
 set -e

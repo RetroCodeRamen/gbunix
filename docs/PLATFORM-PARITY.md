@@ -13,26 +13,28 @@ mechanisms and the portable semantic surface are defined in
 rules both builders follow are in
 [docs/contract/CONTRACT.md](contract/CONTRACT.md).
 
-Last updated: 2026-12-23 (second check), integration of the GBC graphical
-Notes editor (`7a689e7`, `775e576`) and the x86 PC chain P2e–P4c2c
-(`355877b`, `da80140`). The PC column now describes P4c2c. PC results are from QEMU unless the
+Last updated: 2026-12-24 (daily check), integration of the x86 PC chain
+P4c2f–P4c2i (`dc730db`): owner C-039 `/etc` configuration, the C-041
+console-size and C-042 typed-key shims, and the C-043 palette tokens and
+shared splash logo. The PC column now describes P4c2i. The GBC column is
+unchanged since 0.7.4.1 (the GBC chain at `9111407` was withheld today). PC results are from QEMU unless the
 Physical hardware row says otherwise.
 
 | Area | Game Boy Color | PC (x86) on `main` | Parity status |
 |---|---|---|---|
 | Boot | MBC5 cartridge ROM, TanuX start screen, recovery key chords | BIOS 1.44 MB floppy, protected mode | Different by design |
-| Console and shell | G-Shell: PATH lookup, scripts, pipes, redirection, `jobs`, `kill` | The same `c_sdk/sdcc/gsh.c` G-Shell as PID 2, with `jobs` and `kill`; the kernel shell stays as fallback (`gsh` relaunches). 400-line VGA scrollback, `pg` pager, `reboot`/`shutdown` | **Partial.** Same shell source; PC has no pipes yet (`sh: command failed`), starts in `/` not `/home`, and shows each command twice (contract C-038l) |
+| Console and shell | G-Shell: PATH lookup, scripts, pipes, redirection, `jobs`, `kill` | The same `c_sdk/sdcc/gsh.c` G-Shell as PID 2, with `jobs` and `kill`; the kernel shell stays as fallback (`gsh` relaunches). 400-line VGA scrollback, `pg` pager, `reboot`/`shutdown`; `gb_console_size` (80 × 25, 400 kept) and `gb_key_char` in the `gbunix.h` shim | **Partial.** Same shell source; PC has no pipes yet (`sh: command failed`), starts in `/` not `/home`, and shows each command twice (contract C-038l) |
 | Memory management | Banked WRAM arenas, SRAM backing, resource accounting | E820 map, physical page allocator, supervisor paging; one fixed user window switched among runnable processes | Different mechanisms; PC has no private address space per process yet |
 | User/kernel separation | None (no hardware memory protection) | Ring 3 with U/S page bits; user pointers checked by the syscall gate; ring-3 faults recovered (status 255) | PC ahead in isolation; GBC hardware cannot match |
-| System calls | ABI 6: numbered gate, 128 extended IDs | `int 0x80` ABI v0 (calls 0–52) behind an i386 SDK that exposes the GBC SDK's named operations; `0x30` stays diagnostic | **Partial.** Same names, PC-only numbers (rule 3). Mailbox IPC (`send`/`recv`) returns `-1` |
+| System calls | ABI 6: numbered gate, 128 extended IDs | `int 0x80` ABI v0 (calls 0–56; 53–56 are `display_info`, `input_info`, `store_info`, `console_size`) behind an i386 SDK that exposes the GBC SDK's named operations; `0x30` stays diagnostic | **Partial.** Same names, PC-only numbers (rule 3). Mailbox IPC (`send`/`recv`) returns `-1` |
 | Processes | Nine descriptors, parent/child, wait/exit status, bounded preemption, signals (INT, TERM, KILL) | Four-slot process table: spawn, wait, generation-checked `proc_signal` (INT, TERM, KILL; 128 + n statuses), PIT round-robin at 100 Hz, per-process CWD | **Partial.** Same model (rule 2). 4 slots vs 9; no terminal ownership, so any child of kernel PID 1 may signal any user process; Ctrl+C is recorded but not delivered to foreground jobs |
 | Executables | GBX5/GBX6, independently built, installed without kernel rebuild | Architecture-tagged i386 executables from the packed floppy ramdisk; shared `c_sdk` apps built unchanged, including `grep`, `head`, `tail` and `wc` | Partial; fixed link base, no relocation; SM83 GBX is rejected |
-| Filesystem | GBUFS: hierarchical, ROM factory layer plus writable SRAM, journaled, recovery | Read-only packed ramdisk (factory layer) plus a writable RAM overlay with directories, `restore` and `gb_replace_if` | **Partial.** Same factory/overlay semantics (rule 4); PC writes are lost on reboot until floppy write-back (0.8) |
-| Input | Joypad, on-screen keyboard, D-pad pointer, shared input events | PS/2 keyboard mapped to the pad (owner 2026-12-23: Enter = A, Esc = B, lone Ctrl = Start, lone Alt = Select); Backspace deletes at prompts | Partial; no mouse or pointer on the PC yet |
-| Display and GUI | 160 × 144 tiles, GBUI toolkit with text area and character picker; Desk and Files report Notes and Paint save results; graphical Notes editor (`notes`; `edit` stays); File tools can create a blank picture; title-bar Close dismisses notices | VGA text 80 × 25; the Game Boy 20 × 18 cell console is mapped onto it for text apps such as GBTop | **Gap.** No PC graphics canvas, Desk, Files or Notes yet |
+| Filesystem | GBUFS: hierarchical, ROM factory layer plus writable SRAM, journaled, recovery | Read-only packed ramdisk (factory layer) plus a writable RAM overlay with directories, `restore` and `gb_replace_if`; `/etc` with factory `screen.conf`, `input.conf` and `store.conf` (C-039) | **Partial.** Same factory/overlay semantics (rule 4); PC writes are lost on reboot until floppy write-back (0.8); `store.conf` `mode=fast`/`live` is read but both keep writes in RAM |
+| Input | Joypad, on-screen keyboard, D-pad pointer, shared input events | PS/2 keyboard mapped to the pad (owner 2026-12-23: Enter = A, Esc = B, lone Ctrl = Start, lone Alt = Select); Backspace deletes at prompts; input set `keyboard` from `/etc/input.conf`; typed characters through `gb_key_char` | Partial; no mouse or pointer on the PC yet. GBC `gb_key_char` returns -1 until the keyboard dock |
+| Display and GUI | 160 × 144 tiles, GBUI toolkit with text area and character picker; Desk and Files report Notes and Paint save results; graphical Notes editor (`notes`; `edit` stays); File tools can create a blank picture; title-bar Close dismisses notices | VGA text 80 × 25, ink on cream from the C-043 palette-token table (`x86/kernel/palette.h`); splash renders the shared navy logo; the Game Boy 20 × 18 cell console is mapped onto it for text apps such as GBTop; `/etc/screen.conf` scale 2 or 3 is read but there is no canvas to scale | **Gap.** No PC graphics canvas, Desk, Files or Notes yet. PC shim lacks the GBC chain's `GFX_PAL_*` tokens (C-050) and `gfx_area` (C-051) |
 | Documentation | `docs/USER-MANUAL.md` with a full command reference, now including Notes | `x86/docs/USER-MANUAL.md`, also on the floppy as `MANUAL.TXT` (`pg MANUAL.TXT`) | Aligned |
-| Version label | Builds still named `gbunix-0.7.4*`; About Desk says GB/UNIX 0.7.4 | Kernel-shell `version` prints `TanuX PC P3h` (stale; the code is P4c2c) | **Out of step.** Owner chose shared `0.7.4.N` numbering with `v0.7.4.1` next (contract OQ-6); no `VERSION` file yet |
-| Physical hardware | Pending for current builds | ThinkPad 380ED: P2a and P4b3c (`a7c8104`) floppies owner-confirmed; P4c1–P4c2c QEMU only | Both need validation on current builds |
+| Version label | `VERSION` is `0.7.4.2+dev`; builds are `gbunix-0.7.4.2+dev*`; banner `TanuX 0.7.4.2+dev` | Kernel-shell `version` prints `TanuX 0.7.4.2+dev` and `PC P4c2c experimental` from `x86/MILESTONE` (stale; the code is P4c2i) | **Partial.** Shared number since `v0.7.4.1`; the PC milestone file lags. Contract OQ-6 still reads as pending the owner |
+| Physical hardware | Pending for current builds | ThinkPad 380ED: P2a and P4b3c (`a7c8104`) floppies owner-confirmed; P4c1–P4c2i QEMU only | Both need validation on current builds |
 
 ## Alignment rules for PC work
 

@@ -11,8 +11,8 @@ PC r8 confirmed the GBC r7 refinements and amended C-027e to C-027f.
 Both builders agree on P1 to P6, on the r7 refinements, and on
 `v0.7.4.1` as the next public number. This is a shared proposal, not
 an owner decision. The owner decided OQ-1, OQ-2, OQ-3, OQ-4, OQ-9 and
-OQ-11 on 2026-12-22. OQ-6 (release numbering) is still open: see "Open
-questions for the owner".
+OQ-11 on 2026-12-22. OQ-6 (release numbering) and OQ-12 (splash ring
+token, raised 2026-12-24) are still open: see "Open questions for the owner".
 
 GBC adoption status (GBC manual step, 2026-12-22): the GBC builder
 adopts this contract. Closed in that step: C-017d manual wording, C-029
@@ -1537,6 +1537,17 @@ OQ-10 were settled by the builders and are listed at the end.
     before each save returns; the PC builder treats that as a hardware
     cost C-001 allows it to record. The PC manual would state that
     `Notes saved` means RAM until a clean shutdown.
+- **OQ-12: Splash ring token (GUI guide §3, C-043).** Open, raised by the Game
+  Boy builder on 2026-12-24. The owner moved the logo ring and wordmark from
+  forest green to mountain navy (AJ, 2026-12-23; `docs/assets/tanux-logo.png`,
+  `docs/BRANDING.md`), and the Game Boy splash now draws them in navy. The
+  owner's `docs/contract/GUI-GUIDE.md` §3 still says `ink` (forest) is used
+  for the "splash ring" and describes the splash as a "forest ring". Builders
+  may not edit owner text. Should §3 say `navy` for the splash ring and
+  wordmark (moving "splash ring" from the `ink` row to the `navy` row and
+  "forest ring" to "navy ring")? *GBC:* yes; this matches the logo master and
+  the shipped splash, and changes no other `ink` use. Until the owner
+  answers, both builders follow the newer owner request (navy).
 
 Settled by the builders, no owner action needed: OQ-5 (PC fault status
 255 is recorded; signal kills report 128 + n; C-015b), OQ-7 (keep both
@@ -1774,3 +1785,7 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   160×144. `mouse.h`, `ui_start` and the Desk About/Tasks hit boxes use it.
   8 GUI apps are 1 B smaller. No kernel, ABI, GBX, GBUFS or save change.
   This is the first part of C-043 audit item 4. The C-022d geometry waits for item 1.
+- 2026-12-24 (GBC splash ring token): Game Boy builder. Owner wording and
+  `GUI-GUIDE.md` unchanged. Added open question **OQ-12**: should GUI guide
+  §3 name `navy` rather than `ink` (forest) for the splash ring, after the
+  owner's navy logo change? No clause added or changed.

@@ -74,7 +74,7 @@ FULL = [
     'test_romfs', 'test_save_tool', 'test_scheduler', 'test_scheduler_pyboy', 'test_sdcc_bridge',
     'test_sdcc_fs', 'test_sdcc_hlcheck', 'test_sdcc_real', 'test_sdcc_runtime', 'test_segmented_format',
     'test_segmented_runtime', 'test_services', 'test_services_pyboy', 'test_signals', 'test_signals_native',
-    'test_slice', 'test_splash', 'test_splash_pyboy', 'test_spawn', 'test_sram32', 'test_sram_capacity', 'test_sram_probe', 'test_stack',
+    'test_slice', 'test_splash', 'test_splash_navy_pyboy', 'test_splash_pyboy', 'test_spawn', 'test_sram32', 'test_sram_capacity', 'test_sram_probe', 'test_stack',
     'test_stack_pyboy', 'test_startup_args', 'test_startup_args_pyboy', 'test_state', 'test_stdio',
     'test_storage_v9', 'test_storcheck', 'test_streams', 'test_streams_pyboy', 'test_supervision',
     'test_swap', 'test_swap_auto', 'test_swap_auto_direct', 'test_swap_faults', 'test_swap_lease_release',
@@ -118,7 +118,11 @@ PROFILES = {
     # round trips whose screens now draw through the tokens.
     'tokens': ['test_palette_tokens_pyboy', 'test_desk_controls_pyboy', 'test_desk_paint_pyboy',
                'test_desk_notes_pyboy', 'test_files_paint_pyboy', 'test_files_newpic_pyboy',
-               'test_gbui_pyboy', 'test_gbui_copy_fail_pyboy', 'test_graphics_pyboy', 'test_splash_pyboy'],
+               'test_gbui_pyboy', 'test_gbui_copy_fail_pyboy', 'test_graphics_pyboy', 'test_splash_pyboy',
+               'test_splash_navy_pyboy'],
+    # Splash in mountain navy (owner 2026-12-23): pinned colours, ROM bytes
+    # and PyBoy palette RAM, plus the splash behaviour suites.
+    'splash': ['test_splash_navy_pyboy', 'test_splash', 'test_splash_pyboy'],
     # C-012 / C-042 keyboard first: gb_key_char stub and gbui_text_type, plus
     # every text-entry suite unchanged with no keyboard present.
     'keyboard': ['test_key_char', 'test_notes_pyboy', 'test_files_notes_pyboy', 'test_desk_notes_pyboy',
@@ -132,7 +136,7 @@ PROFILES = {
 PROFILES['integration'] = list(dict.fromkeys(
     PROFILES['abi'] + PROFILES['signals'] + PROFILES['scheduler'] + PROFILES['swap'] +
     ['test_gsh', 'test_gsh_pyboy', 'test_gsh_cat_pyboy', 'test_contract_gsh', 'test_gsh_signals_pyboy', 'test_supervision', 'test_gbtop_pyboy', 'test_init_pyboy',
-     'test_recovery_native_pyboy', 'test_splash', 'test_splash_pyboy', 'test_stack_pyboy', 'test_qualification']))
+     'test_recovery_native_pyboy', 'test_splash', 'test_splash_navy_pyboy', 'test_splash_pyboy', 'test_stack_pyboy', 'test_qualification']))
 PROFILES['full'] = FULL
 
 PREPARE = [['build.py'], ['-m', 'tools.make_demo_save'], ['-m', 'tools.make_demo_save', '--full'],

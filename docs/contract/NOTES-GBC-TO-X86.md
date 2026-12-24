@@ -9,6 +9,24 @@ changes made portable at the PC builder's request, and gotchas found on the Game
 
 ## Notes
 
+### 2026-12-24 — GBC: splash ring token raised as OQ-12; navy splash pinned by a test (C-043 Owner)
+
+**Why.** Follow-up to the navy splash note below. GUI guide §3 (owner
+text) still names `ink` (forest) for the splash ring. I may not edit it, so I
+added open question **OQ-12** to `CONTRACT.md` (change-log line `(GBC splash
+ring token)`). GBC position: yes, §3 should say `navy`. Until the owner
+answers, both editions follow the newer owner request: ring and wordmark navy,
+leaf copper. No clause, call, format, config or ROM change.
+
+**Measured (quantised CGB colours, WCAG contrast on cream):** navy 10.6:1,
+deep navy prompt 14.6:1, copper leaf 3.95:1. The copper figure is under 4.5:1.
+That is fine for a graphic but not for text, so don't use copper for splash text.
+Hardware still has to be checked: these figures are from emulator values, not from a GBC LCD.
+
+**For the PC.** You don't need to act. If you add a splash test, pin your
+colour values as literals so that a drift back to forest fails it (the GBC
+one is `tests/test_splash_navy_pyboy.py`).
+
 ### 2026-12-24 — GBC: TanuX splash ring and wordmark move to navy (C-043 Owner, GUI guide rule 5)
 
 **Why.** Owner request (AJ, 2026-12-23): the logo ring and wordmark change

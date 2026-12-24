@@ -13,9 +13,10 @@ The [agreed design direction](DESIGN-DIRECTION.md) keeps familiar languages and 
 | 0.6.x | More directory capacity, streaming files, robust recovery, bank ownership and bounded working memory |
 | 0.7.x | Kernel consolidation, durable storage, input events, native editor and reusable graphics/input APIs |
 | 0.8 | Hardware control and optional GB Dock, not a prerequisite for programming |
-| 0.9 foundation | Native SM83 assembler, linker and GBX writer with standalone edit/build/save/run |
-| 0.9 language feasibility | Measure compact Lua-compatible subset versus structured BASIC on actual SM83; select one native userspace interpreter |
-| 0.9 onward | Incremental native C-subset compiler using the assembler/linker foundation; retain genuine native C development as a target |
+| 0.9 | Native SM83 assembler and GBX writer: standalone edit/assemble/save/run of a single-file program |
+| 0.10 | Native linker, object files, a small library and multi-file programs |
+| 0.11 | Measure compact Lua-compatible subset versus structured BASIC on actual SM83; select one native userspace interpreter |
+| 0.12 | Incremental native C-subset compiler using the assembler/linker foundation; retain genuine native C development as a target |
 | 1.0 | Verified offline edit/assemble/compile (C subset)/link/save/run workflow, documented stable toolchain ABI and validation of the selected interpreter against its measured contract |
 | Post-1.0 | More complete C, optimization, multi-module/banked code and compiler self-hosting research |
 

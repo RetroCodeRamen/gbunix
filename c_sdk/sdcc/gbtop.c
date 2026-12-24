@@ -1,4 +1,5 @@
 #include "gbunix.h"
+#include "gfx.h"        /* C-050 palette tokens only */
 #include "process.h"
 #include "memory.h"
 /* Native monitor over every held process identity: running, ready, blocked,
@@ -103,7 +104,7 @@ static void row(struct slotview *r,unsigned char y){
     int pid=r->pid,st;unsigned char c=' ';
     if(!pid)return;
     st=proc_info(pid,PROC_STATE);
-    if(pid==sel){gb_rowcolor(y,2);c='>';}
+    if(pid==sel){gb_rowcolor(y,GFX_PAL_MOUNTAIN);c='>';}
     cell(y,0,c);num(y,1,pid,5);
     /* Exited: Z owes its status to a parent, X has none (parentless job). */
     cell(y,7,!st && !proc_info(pid,PROC_PARENT)?'X':(unsigned)st<=7?state[st]:'?');
@@ -145,7 +146,7 @@ int main(void){
     rootmonitor=(sel==1);
     for(;;){
         layout();sample();gb_clear();
-        gb_rowcolor(0,1);gb_rowcolor(5,2);
+        gb_rowcolor(0,GFX_PAL_NAVY);gb_rowcolor(5,GFX_PAL_MOUNTAIN);
         text(0,0,"GBTOP  PROCESSES\nIdle");num(1,5,idle_share,3);cell(1,8,37);
         text(1,10,"Proc");num(1,15,proc_info(0,PROC_SYS_LIVE),2);cell(1,17,'/');num(1,18,proc_info(0,PROC_SYS_CAPACITY),2);
         free=proc_info(0,PROC_SYS_FREE_BYTES)>>10;leases=0;
@@ -173,7 +174,7 @@ int main(void){
         if(confirm==1 && (!ctl||confirmed!=proc_info(sel,PROC_GENERATION)))confirm=2;
         if(confirm==2)text(13,0,"Target changed");
         else if(confirm==4)text(13,0,"Refused");
-        else if(confirm){gb_rowcolor(13,5);text(13,0,sel==1?"Restart? Ends jobs A":"Kill? A confirms");}
+        else if(confirm){gb_rowcolor(13,GFX_PAL_COPPER);text(13,0,sel==1?"Restart? Ends jobs A":"Kill? A confirms");}
         else if(result>=0){text(13,0,"Run exit:");num(13,10,result,3);}
         else if(result==-2)text(13,0,"Path not found");
         else if(result!=-99)text(13,0,"Launch failed");

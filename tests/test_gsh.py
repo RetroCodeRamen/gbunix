@@ -93,7 +93,8 @@ int main(void){
         def step(self):
             if self.pc==sym['stdin_poll'] and not self.keys and self.lines==['exit']:
                 assert self.text().endswith('Paint done')
-                assert self.m[0xc100:0xc100+20]==b'G-Shell  /usr/bin   '
+                # C-052: the title shows the CWD (was the fixed /usr/bin).
+                assert self.m[0xc100:0xc100+20]==b'G-Shell  /home      '
                 assert b'X' not in self.m[0xc100+320:0xc100+360]
                 assert not any(self.vram1[0x1800:0x1a40])
             super().step()

@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "shell_path.h"
+#include "streams.h"
 static char line[38],path[38];
 static int status;
 static unsigned char exiting;
@@ -62,22 +63,42 @@ static void jobs(void){
         putchar(10);
     }
 }
-/* Built-in names in B_* order: one lookup instead of a strcmp per name. */
-static const char builtins[]="help\0echo\0clear\0exit\0restart\0status\0cd\0pwd\0ls\0rename\0rmdir\0rm\0"
+/* Built-in names in B_* order: one lookup instead of a strcmp per name.
+   C-053: ls is not a built-in. The name finds /usr/bin/ls on PATH like any
+   program, which lists in columns (the kernel list printed one per line). */
+static const char builtins[]="help\0echo\0clear\0exit\0restart\0status\0cd\0pwd\0rename\0rmdir\0rm\0"
     "restore\0mkdir\0cat\0jobs\0swap\0kill\0wait\0";
-enum{B_HELP,B_ECHO,B_CLEAR,B_EXIT,B_RESTART,B_STATUS,B_CD,B_PWD,B_LS,B_RENAME,B_RMDIR,B_RM,
+enum{B_HELP,B_ECHO,B_CLEAR,B_EXIT,B_RESTART,B_STATUS,B_CD,B_PWD,B_RENAME,B_RMDIR,B_RM,
      B_RESTORE,B_MKDIR,B_CAT,B_JOBS,B_SWAP,B_KILL,B_WAIT};
 static unsigned char builtin(const char *c){
     const char *t=builtins;unsigned char k=0;
     for(;*t;++k){if(!strcmp(c,t))break;while(*t++);}
     return k;
 }
+/* B_RMDIR..B_MKDIR, in order: one call site for the four path built-ins. */
+static int (*const pathop[4])(const char *)={gb_rmdir,gb_unlink,gb_restore,mkdir};
 static unsigned char restore_colors=1;
 /* V11 M3c: mirror of this session's automatic backing policy. The kernel
    clears the policy at every group start, and only the session root may set
    it, so the mirror starts off and changes only after the kernel accepts. */
 static unsigned char autoswap;
-static char catbuf[33];
+/* C-041: the cat name runs the full program, which shows the whole file.
+   "-v " (display mode: dots, open failed, final newline) goes into the
+   three line bytes before the argument, which only held the "cat" name;
+   -1 asks execute to launch it. Without /usr/bin/cat, the recovery
+   fallback shows as many bytes as the console keeps (C-021): kc reaches 0
+   only when one more byte exists. Shares the kill statics. */
+static unsigned char catc;
+static const char catpath[]="/usr/bin/cat";
+static int cat_cmd(void){
+    if(gb_raw_resolve(catpath)>=0){*--ka=' ';*--ka='v';*--ka='-';return -1;}
+    if(!*ka)return error("cat FILE");
+    if((kp=gb_raw_open(ka))<0)return error("open failed");
+    kc=gb_console_size(GB_CONSOLE_COLS)*gb_console_size(GB_CONSOLE_KEPT)+1;
+    while(gb_raw_read(kp,&catc,1)>0 && --kc)
+        putchar(catc!=10 && (unsigned char)(catc-32)>94?'.':catc);
+    gb_raw_close(kp);putchar(10);if(!kc)puts("Output limit");return 0;
+}
 static int execute(char *cmd){
     char *arg,*end;int p,i,rc,bg=0;
     while(*cmd==' ')++cmd;
@@ -95,7 +116,7 @@ static int execute(char *cmd){
     arg=cmd;while(*arg && *arg!=' ')++arg;
     if(*arg)*arg++=0;
     while(*arg==' ')++arg;
-    if(!bg)switch(builtin(cmd)){
+    if(!bg)switch(i=builtin(cmd)){
     case B_HELP:puts("cd pwd ls mkdir cat\nrm rmdir rename\nrestore\nstatus\necho clear\njobs wait kill exit\nswap [on|off]\nrestart [/path]\nsh FILE | < > >>\nPATH: /usr/local/bin\n      /usr/bin\ncmd & (no args)");return 0;
     case B_ECHO:puts(arg);return 0;
     case B_CLEAR:gb_console_reset();return 0;
@@ -104,29 +125,22 @@ static int execute(char *cmd){
         gb_init_switch(*arg?INIT_REPLACE:INIT_RESTART,arg);
         return error("Restart denied");
     case B_STATUS:print_uint(status);putchar(10);return status;
-    case B_CD:return chdir(*arg?arg:"/home")?error("cd failed"):0;
+    case B_CD:if(chdir(*arg?arg:"/home"))goto failed;return 0;
     case B_PWD:gb_console_pwd();putchar(10);return 0;
-    case B_LS:return gb_console_list(*arg?arg:".")?error("ls failed"):0;
     case B_RENAME:
         end=arg;while(*end && *end!=' ')++end;
         if(!*end)return error("rename PATH NAME");
         *end++=0;while(*end==' ')++end;
-        return *arg&&*end&&!gb_rename(arg,end)?0:error("rename failed");
-    case B_RMDIR:return *arg&&!gb_rmdir(arg)?0:error("rmdir failed");
-    case B_RM:return *arg&&!gb_unlink(arg)?0:error("rm failed");
-    case B_RESTORE:return *arg&&!gb_restore(arg)?0:error("restore failed");
-    case B_MKDIR:return *arg&&!mkdir(arg)?0:error("mkdir failed");
-    case B_CAT:{
-        int fd,n=0,j;unsigned int left=608;
-        if(!*arg)return error("cat FILE");
-        fd=gb_raw_open(arg);if(fd<0)return error("open failed");
-        while(left && (n=gb_raw_read(fd,catbuf,left<32?left:32))>0){
-            for(j=0;j<n;++j)if((catbuf[j]<32 || catbuf[j]>=127) && catbuf[j]!=10)catbuf[j]='.';
-            catbuf[n]=0;gb_puts(catbuf);
-            left-=n;
-        }
-        gb_raw_close(fd);putchar(10);if(!left)puts("Output limit");return n<0?error("read failed"):0;
-    }
+        if(*arg&&*end&&!gb_rename(arg,end))return 0;
+        goto failed;
+    case B_RMDIR:case B_RM:case B_RESTORE:case B_MKDIR:
+        if(*arg&&!pathop[i-B_RMDIR](arg))return 0;
+    failed:
+        /* C-014c "<command> failed": cmd is the NUL-terminated name. */
+        print(cmd);return error(" failed");
+    case B_CAT:
+        ka=arg;if((rc=cat_cmd())>=0)return rc;
+        arg=ka;cmd=(char *)catpath;goto external;
     case B_JOBS:jobs();return 0;
     case B_SWAP:
         /* Re-asserting the mirror reads the kernel mode without changing it. */
@@ -138,28 +152,60 @@ static int execute(char *cmd){
     case B_WAIT:
         p=parse_pid(arg);if(p<0)return error("wait PID");
         if(p<2||proc_info(p,PROC_PARENT)!=me)return error(killerr[1]);
-        rc=waitpid(p);return rc<0?error("wait failed"):rc;
+        goto waited;
     }
 external:
-    if(!shell_path(cmd,path))return error("Command not found");
+    if(!shell_path(cmd,path))goto notfound;
     /* Report completed jobs and release their slots before launching. */
     for(i=next_job(0);i>0;i=next_job(i))if(!proc_info(i,PROC_STATE)){
         rc=waitpid(i);print_uint(i);print(" exit ");print_uint(rc);putchar(10);
     }
     if(bg){
         if(*arg)return error("BG args unsupported");
-        p=spawn(path);if(p<0)return gb_raw_resolve(path)<0?error("Command not found"):launch_error(p);
+        p=spawn(path);if(p<0){if(gb_raw_resolve(path)<0)goto notfound;return launch_error(p);}
         print_uint(p);puts(" started");yield();return 0;
     }
-    p=spawn_fg(path,arg);if(p<0)return p==SPAWN_NOTFOUND?error("Command not found"):launch_error(p);
+    p=spawn_fg(path,arg);if(p<0){if(p==SPAWN_NOTFOUND)goto notfound;return launch_error(p);}
     restore_colors=1;
+    /* One wait and one "Command not found" site each (bank space). */
+waited:
     rc=waitpid(p);return rc<0?error("wait failed"):rc;
+notfound:
+    return error("Command not found");
+}
+/* C-052: the readline title is "G-Shell  " plus the current directory,
+   rebuilt before every read so it follows cd. It is at most
+   gb_console_size(GB_CONSOLE_COLS) cells (20 on the Game Boy), capped at 37.
+   A longer directory keeps its rightmost part behind "...", trimmed from the
+   left: "G-Shell  ..." then the last (width - 12) characters. The path comes
+   from the same dir_next parent walk as pwd.c, built right to left in path
+   (free until execute runs) with line (free until readline) as the 13-byte
+   entry. A failed walk shows the part read so far. One prepend helper on
+   statics (tp, lim) keeps this inside G-Shell's 4 KiB bank. */
+#define TITLE_W (gb_console_size(GB_CONSOLE_COLS)>37?37:gb_console_size(GB_CONSOLE_COLS))
+static char *tp,*lim;
+static unsigned char put(const char *s){
+    const char *e=s+strlen(s);
+    while(e!=s){if(tp==lim)return 0;*--tp=*--e;}
+    return 1;
+}
+static const char *cwd_title(void){
+    int p=255;
+    *(tp=path+TITLE_W)=0;lim=path+9;
+    do{
+        if((p=dir_next(-1,p,line))<0)break;
+        if(!put(line)||!put("/")){tp=path+12;put("...");break;}
+    }while(p!=255);
+    lim=path;
+    if(!*tp)put("/");
+    put("G-Shell  ");
+    return tp;
 }
 int main(void){
     int n;
     me=getpid();gb_console_session(1);puts("G-Shell ready.");puts("help / exit");
     for(;;){
-        if(gb_console_readline(line,"G-Shell  /usr/bin",restore_colors)<0)break;
+        if(gb_console_readline(line,cwd_title(),restore_colors)<0)break;
         restore_colors=0;
         if(*line){gb_puts("> ");puts(line);}
         status=execute(line);

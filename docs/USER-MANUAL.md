@@ -30,13 +30,13 @@ Download the 0.7.4 release from the [release page](https://github.com/RetroCodeR
 
 **Physical GBC:** back up the original cartridge files. Copy the ROM using your flashcart's documented procedure. Start with disposable storage and test persistence. See [SRAM geometry](SRAM-GEOMETRY.md). A header cannot create physical RAM. Do not flash unknown firmware. Full physical validation of this build is pending.
 
-**Start screen.** After power-on and the kernel's start-up checks, the cream TanuX screen shows the copper leaf, the TanuX wordmark and PRESS A TO START. It waits with no timeout. Press and release A to continue. If A was already held at power-on, release it and press it again. The A press never types into the shell. Holding B (one-boot recovery) or Start + Select (factory recovery) at power-on skips the start screen, and so does an automatic safe recovery. Use the normal cartridge power-off procedure; interrupted startup may select recovery on the next boot.
+**Start screen.** After power-on and the kernel's start-up checks, the cream TanuX screen shows the copper leaf in a navy ring, the navy TanuX wordmark and PRESS A TO START. It waits with no timeout. Press and release A to continue. If A was already held at power-on, release it and press it again. The A press never types into the shell. Holding B (one-boot recovery) or Start + Select (factory recovery) at power-on skips the start screen, and so does an automatic safe recovery. Use the normal cartridge power-off procedure; interrupted startup may select recovery on the next boot.
 
 A normal boot then starts G-Shell in `/home`. If you see recovery instead, see section 9.
 
 ## 2. The screen and buttons
 
-The 160 × 144 LCD shows 20 columns × 18 text rows. G-Shell shows a title bar (`G-Shell  /usr/bin`), output, the input line and an on-screen keyboard with three pages: lowercase, uppercase, and symbols with digits. An input line holds at most 37 characters, including spaces. At 37 characters a further character key is ignored: it is not inserted and not shown.
+The 160 × 144 LCD shows 20 columns × 18 text rows. G-Shell shows a title bar with the current directory (`G-Shell  /home`; it follows `cd`), output, the input line and an on-screen keyboard with three pages: lowercase, uppercase, and symbols with digits. An input line holds at most 37 characters, including spaces. At 37 characters a further character key is ignored: it is not inserted and not shown.
 
 | Buttons | G-Shell line editor | ROM monitor |
 |---|---|---|
@@ -50,6 +50,24 @@ The 160 × 144 LCD shows 20 columns × 18 text rows. G-Shell shows a title bar (
 | B + Start | Cancel / end of input; at the prompt this exits G-Shell | Not end of input |
 | Start + Select | Interrupt the foreground job (SIGINT, section 7) | — |
 | A + B + Select + Start, held about 1 s | Emergency break to the ROM monitor (section 7) | — |
+
+**Keyboard first.** TanuX is designed for a keyboard. On the Game Boy the buttons stand in for one: the on-screen keyboards and pickers emulate typing. A keyboard dock for the Game Boy is planned but does not exist yet, so on the Game Boy everything works with the buttons exactly as described in this manual. Programs that take text (Notes, the editor) read typed characters first, when a keyboard is present, and fall back to the buttons. Text prompts (the G-Shell line, the Desk and Files name and path prompts, the `gbtop` launch prompt) take their keys from the console line editor, which works the same way: typed characters first, the on-screen keyboard otherwise. On the PC edition the keys map to the buttons like this:
+
+| PC key | Acts as |
+|---|---|
+| Enter | A (select, confirm); in Notes and the editor it starts a new line |
+| Esc | B (cancel, back) |
+| Backspace | Deletes the character before the cursor when typing text; otherwise B |
+| Ctrl, pressed and released on its own | Start (menu) |
+| Alt, pressed and released on its own | Select |
+| Arrow keys | D-pad; Up / Down recall history at the G-Shell prompt |
+| Ctrl+C | Interrupt the foreground job (SIGINT) |
+| Ctrl+D | B + Start: cancel, end of input |
+| Ctrl+Alt+Del | Restart the PC |
+| Shift+PageUp / PageDown | Scroll output |
+| Space, Tab, letters, digits | Ordinary keys; Space types a space |
+
+The PC edition does not have this mapping yet; it still uses an older one (Enter = Start, Space = A, Tab = Select) until it is updated. Programmers: see [input](INPUT.md) for the `gb_key_char` call.
 
 Release buttons between actions. For a chord, press the buttons together. History keeps 32 submitted lines; moving past the newest restores your unfinished line. Editing works at the end of the line only. The output buffer keeps the last 32 rows. History and output are lost at reboot. A child program's input is not added to history. `clear` clears the output and keeps history. See [console session](CONSOLE-SESSION.md).
 
@@ -113,7 +131,30 @@ cd ..
 rmdir work
 ```
 
-G-Shell `cat` shows at most 608 bytes and replaces non-printable bytes (except line feeds) with dots; it then prints `Output limit`. For exact bytes, use `/usr/bin/cat FILE` or `cat` inside a pipe. `rename` renames within the same directory.
+G-Shell `cat FILE` shows the whole file, however long, and replaces non-printable bytes (except line feeds) with dots. It runs `/usr/bin/cat -v FILE`. Long output scrolls past; the console keeps the last 32 rows, so use B+Up to scroll back, or `head`/`tail` for one part of a bigger file. Plain `cat` (no FILE) shows typed lines until B+Start. For exact bytes, use `/usr/bin/cat FILE` or `cat` inside a pipe or redirect. If `/usr/bin/cat` has been removed, G-Shell falls back to a small built-in that shows only as much as the console keeps (20 × 32 = 640 bytes) and then prints `Output limit`; `restore /usr/bin/cat` brings back the full program. `rename` renames within the same directory.
+
+**Reading a long file.** `pg FILE` (the pager) shows a text file one screen at a time, so nothing scrolls away. It uses the whole screen: 17 lines of text and a status line at the bottom that reads `--More--` while there is more to read and `(END)` on the last page. Long lines wrap at the screen width, and non-printable bytes show as dots, as in `cat`. Keys:
+
+| Button | Keyboard (PC, Game Boy keyboard dock) | Action |
+|---|---|---|
+| A or Right | Enter, Space | Next page (at `(END)`: quit) |
+| Down | Down | Next line |
+| Up | Up | Previous line |
+| Left | `b` | Previous page |
+| B | Esc, `q`, Backspace | Quit |
+
+`pg` returns to G-Shell with `status` 0. `pg nope` prints `open failed` and `pg` alone prints `pg FILE`; both set `status` 2 and leave the screen as it was. `pg` takes one FILE; it does not read a pipe yet. On the PC, `pg` uses the PC console's size instead of 20 × 18.
+
+**Listing in columns.** `ls` lists names in columns across the screen, like `ls` on a Linux terminal. Names run down each column, then on to the next one. Each column is as wide as its longest name plus two spaces. `ls` uses as many columns as fit, and every line stays shorter than the screen (under 20 characters on the Game Boy, under 80 on the PC), because a line that filled all 20 cells would wrap and leave a blank row. Folders end in `/`. Names appear in directory order; they are not sorted. An empty folder shows `(empty)`. A path that is missing or is not a folder shows `ls failed` (`status` 2). For example, a folder holding `apple`, `b/`, `cherry` and `d` lists as:
+
+```text
+apple  cherry
+b/     d
+```
+
+`ls -l [PATH]` prints one name per line, as `ls` did before. It prints nothing else: no `(empty)` and no error text. `ls` also prints one name per line when its output goes to a file (`ls > names`). A pipe looks the same to `ls` as the screen, so `ls | sort` gets columns; use `ls -l | sort` in pipes and scripts that read names. `ls -l` shows names only, no sizes. `ls` is the program `/usr/bin/ls`, not a G-Shell built-in. If it has been removed, `ls` prints `Command not found`; `restore /usr/bin/ls` brings it back, and the Files app and the ROM monitor's `ls` still list folders.
+
+**Where you are.** The G-Shell title bar always shows the current directory, so after `cd /etc` it reads `G-Shell  /etc`. The title has 20 cells, leaving 11 for the directory. A longer directory is trimmed from the left: `...` followed by its last 8 characters, so `/home/abcdefgh` shows as `G-Shell  ...abcdefgh`. `pwd` always prints the whole path. On the PC the prompt shows the same directory, as `/etc> `.
 
 **Factory view.** Unchanged files are read straight from ROM and use no SRAM. `ls /rom` or `cd /rom/usr/bin` shows the original factory files; `cat /rom/boot/version` always shows the ROM build's version. `/rom` is read-only and has no live `/proc` or device contents. Every ordinary file elsewhere is editable whether its bytes come from ROM or SRAM: for example `edit /boot/version` or `echo updated > /boot/version`. `rm PATH` deletes a file, including hiding a factory file. `restore PATH` brings back the original factory file at that path. `restore` does not reset children of a directory. A renamed factory file is copied to its new name; restoring the original does not delete the copy. Renaming a directory keeps its children. `/home` and the live virtual nodes cannot be removed. Stop background jobs before such namespace changes. Ordinary byte writes and appends are not yet guaranteed atomic across power loss; the editor, Paint and File tools save atomically (section 5).
 
@@ -139,6 +180,8 @@ Enter `desk`. A blank save is enough. The arrow is a pointer: tap the D-pad to m
 - To leave Desk, click **System**, release A, then click **Exit to shell**. This is the only way out of Desk.
 
 A writable copy of an older Desk can shadow the factory one; use matching Desk and kernel versions. See [Desk](DESK.md).
+
+The colours on these screens are the [TanuX GUI guide](contract/GUI-GUIDE.md)'s palette tokens in their Game Boy Color rendering. Cream is used for window bodies and menus. Navy marks the focused item and the Desk button. The mountain navy is used for the wallpaper, icon labels and header strips. Each app icon has its own accent (amber Paint, navy Notes, red Tasks), and a red-brown copper tone marks failures such as `Launch failed` or `Save failed!`. Since 2026-12-23, Desk, Paint and the Files windows pick colours by token. They look exactly as before (C-043).
 
 ![Desk](screenshots/0.7.4/desk.png) ![Files](screenshots/0.7.4/files.png) ![Paint](screenshots/0.7.4/paint.png)
 
@@ -206,6 +249,8 @@ The small picture at the top right shows the real-size icon. If saving fails, `S
 | Start | Save and exit |
 | B + Start | Cancel without saving (`Cancelled.`) |
 
+With a keyboard (not on the Game Boy yet, section 2), a typed character is inserted at the cursor, Enter inserts a line feed and Backspace deletes like B; the buttons keep working.
+
 | Message | Exit status |
 |---|---|
 | `Saved.` or `Cancelled.` | 0 |
@@ -228,6 +273,8 @@ The window title shows the file name, with `*` after it while there are unsaved 
 | Select | Switch picker page | Switch picker page |
 | Start | File menu | File menu |
 | B + Start | Close | Close |
+
+With a keyboard (not on the Game Boy yet, section 2), typing goes straight into the text at the cursor, whether or not the picker is selected: Enter starts a new line and Backspace deletes the character before the cursor. The picker and buttons still work.
 
 **File menu** (click with the pointer; B or Start dismisses it): **Save** writes the file (`Saved`, or `Not saved` if the save failed, for example on a full volume or when another program changed the file meanwhile); **Save as** asks for a name on the keyboard (Start accepts, B+Start cancels) and saves to a *new* file, which then becomes the open file; an existing name is refused (`Not saved`). **Revert** goes back to the last loaded or saved text. **Close** leaves Notes. Revert and Close ask `Discard changes?` first if there are unsaved changes: **Discard** goes ahead, **Cancel** or B returns to the text. Saving is all or nothing, as with `edit`.
 
@@ -260,7 +307,7 @@ The utilities are small bounded subsets of Unix commands; section 11.3 lists eac
     wc < unique.txt
     echo done >> log.txt
 
-Each stage is a program found on the search path, so `ls`, `cat`, `echo` and `pwd` here are the factory programs, not the G-Shell built-ins. Redirection writes can leave a partial file. A pipe runs the `sh` runner and both programs at once, so it needs three free process descriptors; finish background jobs first if a pipe will not start. `&` cannot be combined with pipes (`Foreground only`). A failed pipe prints `sh: command failed`. See [language and limits](STREAMS.md).
+Each stage is a program found on the search path, so `cat`, `echo` and `pwd` here are the factory programs, not the G-Shell built-ins (`ls` is always the program). `ls` writes columns into a pipe; use `ls -l` there to get one name per line (section 4). Redirection writes can leave a partial file. A pipe runs the `sh` runner and both programs at once, so it needs three free process descriptors; finish background jobs first if a pipe will not start. `&` cannot be combined with pipes (`Foreground only`). A failed pipe prints `sh: command failed`. See [language and limits](STREAMS.md).
 
 **Scripts.** Save one command per line with the editor, then run `sh FILE`. Lines starting with `#` are comments. Lines are at most 37 bytes. In scripts `cd` and `mkdir` work as commands; every other word is a program. `exit` ends the script. The script stops at the first command that fails and returns its status; check it with `status`. On the demo save, `sh demo.sh` filters `sample.txt` and counts the original file.
 
@@ -302,6 +349,8 @@ GBTop shows idle share, live processes and capacity, free memory, workspace leas
 At the launch prompt (`Run path [args]`) enter an exact path and optional arguments, for example `/usr/bin/sdargs alpha beta`. Start runs it and GBTop shows `Run exit: N`, `Path not found` or `Launch failed`. Empty input or B+Start cancels. GBTop's kill cannot be caught and sets status 143; then return to G-Shell and `wait PID` to collect it. PID 1 and GBTop itself are protected. `Target changed` means the selection changed after arming; nothing was done. `Refused` means a suspend or resume was not allowed. The terminal owner, its ancestors, segmented programs and workspace leases cannot be suspended. Suspension does not survive power-off.
 
 **Restart.** In a G-Shell started by init, `restart` ends all jobs and reloads the configured shell; `restart /usr/bin/alt` tries another installed shell once. In GBTop select PID 1, press Select, then A. Restart clears history. A missing or invalid target leaves you in recovery. A shell you started by hand prints `Restart denied`. Save your work first. See [init](INIT.md).
+
+**Reboot and shutdown.** `reboot yes` does the same as `restart`: it ends every job and init starts the configured shell again, with a fresh screen and empty history. The word `yes` is required, so a stray `reboot` only prints `Type reboot yes`. Type it at the prompt of the G-Shell init started; elsewhere it prints `Reboot refused`. The Game Boy has no software reset, so `reboot` does not restart the boot screen; to start from the very beginning, switch the Game Boy off and on. `shutdown` shows `It's now safe to` / `turn off.` in the middle of a blank screen and then ignores the buttons until you switch off. There is nothing to wait for: every completed save is already in the cartridge's battery memory, so you may also switch off at the prompt at any time when no save is in progress. `shutdown` only makes that state clear. Background jobs keep running behind the message; stop them first if they write files. On the PC edition (later), `reboot` restarts the computer and `shutdown` turns it off or shows the same message, after writing files held in memory to the floppy.
 
 ## 8. Installing and updating programs
 
@@ -385,14 +434,13 @@ Notation: PATH and FILE are arguments; `[ ]` marks an optional part (do not type
 |---|---|---|
 | `help` | List the built-ins and the search path | — |
 | `pwd` | Print the current directory | — |
-| `cd [PATH]` | Change directory; no argument goes to `/home` | `cd failed` |
-| `ls [PATH]` | List a directory; default `.` (folders end in `/`) | `ls failed` |
+| `cd [PATH]` | Change directory; no argument goes to `/home`. The title bar (PC: the prompt) then shows the new directory, trimmed from the left with `...` past 11 characters (section 4) | `cd failed` |
 | `mkdir PATH` | Create a directory | `mkdir failed` |
 | `rmdir PATH` | Remove an empty directory | `rmdir failed` |
 | `rm PATH` | Remove a file (hides a factory file) | `rm failed` |
 | `rename PATH NAME` | Rename within the same directory | `rename failed`; usage `rename PATH NAME` |
 | `restore PATH` | Bring back the factory file at PATH | `restore failed` |
-| `cat FILE` | Show at most 608 bytes as text, then `Output limit` if cut | `open failed`, `read failed`; usage `cat FILE` |
+| `cat [FILE]` | Show the whole FILE (or typed lines) as text, non-printable bytes as dots; runs `/usr/bin/cat -v`. Without `/usr/bin/cat`: at most 640 bytes, then `Output limit` | `open failed`; fallback only: usage `cat FILE` |
 | `echo TEXT` | Print TEXT | — |
 | `clear` | Clear output; keep history | — |
 | `status` | Print the previous command's status | — |
@@ -405,7 +453,7 @@ Notation: PATH and FILE are arguments; `[ ]` marks an optional part (do not type
 | `COMMAND &` | Start COMMAND in the background (`N started`); no arguments | `BG args unsupported`, `Foreground only` |
 | `A \| B`, `< FILE`, `> FILE`, `>> FILE` | Run through `sh` (section 6) | `sh: command failed` |
 
-A failed built-in sets status 2.
+A failed built-in sets status 2. `help` also names `ls`, which is not a built-in: it is the program `/usr/bin/ls` (section 11.3).
 
 ### 11.2 Desktop and graphical programs
 
@@ -415,7 +463,7 @@ A failed built-in sets status 2.
 | `files [/FOLDER]` | Graphical file browser; default `/home` (section 5) |
 | `paint [/FILE]` | 16 × 16 four-tone picture editor; default `/home/paint.gfx`. Exit 0 after save or quit, 2 if it refused the file |
 | `guidemo` | Example of the standard GBUI window, menu, dialog and prompt |
-| `notes [FILE]` | Graphical text editor, 200 bytes; default `/home/notes.txt` (section 5). Exit 0 closed with nothing unsaved, 2 refused, 3 closed discarding changes |
+| `notes [FILE]` | Graphical text editor, 200 bytes; default `/home/notes.txt` (section 5). Takes typed characters from a keyboard when one is present, else the picker. Exit 0 closed with nothing unsaved, 2 refused, 3 closed discarding changes |
 | `notesmenu` | Internal Notes helper (File menu and `Discard changes?` dialog); not for direct use |
 | `fileview /FILE` | Files' preview window (normally started by Files). Exit 10 Edit, 11 Run, 13 Paint, 14 Notes, 0 Back |
 | `fileops /PATH` | Files' File tools window (normally started by Files). Exit 12 asks Files to run Copy |
@@ -426,11 +474,12 @@ A failed built-in sets status 2.
 
 | Command | Purpose and limits |
 |---|---|
-| `edit FILE` | Text editor, 200 bytes (section 5; `notes` is the graphical one). Exit 0 saved or cancelled, 2 refused, 3 not saved |
+| `edit FILE` | Text editor, 200 bytes (section 5; `notes` is the graphical one). Takes typed characters from a keyboard when one is present. Exit 0 saved or cancelled, 2 refused, 3 not saved |
 | `capture FILE` | Write typed lines to FILE, replacing it, until B+Start; prints `Saved.` |
-| `cat [FILE]` | Copy FILE (or stdin) exactly to the output. As a bare command G-Shell's built-in `cat` runs instead; use `/usr/bin/cat` or a pipe |
+| `cat [-v] [FILE]` | Copy FILE (or stdin) exactly to the output; one FILE. `-v` (display mode, what G-Shell's `cat` uses) shows non-printable bytes except line feed as dots, prints `open failed` for a missing file and ends console output with a line feed. Typed bare, `cat FILE` is display mode; use `/usr/bin/cat` or a pipe for exact bytes. `/dev/zero` is refused (exit 2) |
 | `echo TEXT` | Print TEXT (factory program; used in pipes and scripts) |
-| `ls [PATH]` | One name per line (factory program; used in pipes and scripts) |
+| `ls [-l] [PATH]` | List a directory; default `.`; folders end in `/`; directory order, no sorting. Default: columns across the screen, filled top to bottom, each as wide as its longest name plus two spaces, every line shorter than the screen width; `(empty)` for an empty folder; `ls failed` (exit 2) for a missing path or a file. `-l`, or output redirected to a file: one name per line and nothing else (exit 2, no text, on failure). A pipe gets columns, so use `ls -l` in pipes and scripts. More than 128 names: one per line. No sizes (section 4) |
+| `pg FILE` | Pager: show FILE one screen at a time, full screen, with a `--More--` / `(END)` status line; long lines wrap, non-printable bytes show as dots. A or Right next page (quits at `(END)`), Down / Up one line, Left previous page, B quits; keyboard: Enter or Space next page, `b` previous page, `q`, Esc or Backspace quit (section 4). Exit 0; `open failed` or usage `pg FILE`, exit 2. One FILE, no stdin yet |
 | `pwd` | Print the directory (factory program; used in pipes and scripts) |
 | `wc [FILE]` / `sdwc [FILE]` | Lines, words and bytes of FILE or stdin |
 | `head [-N] [FILE]` | First N lines (default 10) of FILE or stdin |
@@ -456,6 +505,8 @@ Do not give `/dev/zero` to a program that reads until the end: it never ends.
 |---|---|
 | `gsh` | G-Shell; from the ROM monitor type `gsh` (native recovery cannot launch it: `exit` to the monitor first) |
 | `recovery` | Native recovery (section 9); started automatically after a failed boot |
+| `reboot yes` | Restart the session, like `restart`: all jobs end and init starts the configured shell again (section 7). `reboot` without `yes` prints `Type reboot yes` (exit 2). Only from the G-Shell init started, typed at its prompt; from a script, a pipe or a G-Shell you started by hand it prints `Reboot refused` (exit 2) |
+| `shutdown` | Clear the screen and show `It's now safe to` / `turn off.`, then ignore every button until you switch the Game Boy off (section 7) |
 | `hwtest` / `storcheck` | Hardware self-test / storage trace; run from G-Shell; disposable saves only (section 10) |
 | `topworker` | Endless background workload for trying jobs and GBTop; start it with `topworker &` and stop it with `kill` |
 | `diagdisk`, `diagfs`, `diagpeer`, `diagsram`, `tracepool` | Internal helpers for `hwtest` and `storcheck`; not user commands |
@@ -476,7 +527,9 @@ These show the SDK; most just print a few lines. Multi-bank and prelinked demos 
 | `cbank`, `fardemo` | Segmented (GBX6) multi-bank programs and far calls |
 | `procdemo` | Process IPC (needs the ROM monitor) |
 
-The [factory program catalog](PROGRAM-CATALOG.md) lists all 66 programs with sizes; [utility provenance](../c_sdk/PORTS.md) lists differences from FUZIX.
+GUI programs choose colours with the `GFX_PAL_*` palette tokens in `c_sdk/sdcc/gfx.h`, never raw palette numbers ([Graphics](GRAPHICS.md#palette-tokens-c-043), C-043). They take the size of their drawing area from `gfx_area(GFX_AREA_W/H/COLS/ROWS)`, not from the numbers 160, 144, 20 or 18. On the Game Boy that is always the whole 160 × 144 screen (20 × 18 cells) ([Graphics](GRAPHICS.md#content-area-c-051), C-051). Nothing on screen changes. The Desk pointer still stops at the screen edges, and the About and Tasks click areas are the same as before.
+
+The [factory program catalog](PROGRAM-CATALOG.md) lists all 69 programs with sizes; [utility provenance](../c_sdk/PORTS.md) lists differences from FUZIX.
 
 ### 11.6 ROM monitor commands
 

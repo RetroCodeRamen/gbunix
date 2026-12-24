@@ -1,4 +1,18 @@
-# GB/UNIX development state
+# TanuX development state
+
+## Current (2026-12-24)
+
+- **Released:** TanuX **0.7.4.1** "The PC catches up" (2026-12-23): Game Boy Color alpha plus the PC floppy image at milestone P4c2c. See the [release notes](RELEASE-NOTES-0.7.4.1.md) and [qualification](QUALIFICATION-0.7.4.1.md).
+- **In development:** `main` is `0.7.4.2+dev` (`VERSION`). Both editions share one version number; the PC also names its own milestone in `x86/MILESTONE`.
+- **Parity plan (owner, 2026-12-24):** the Game Boy pauses new features while the PC catches up, then both editions move in step. The PC order is: clean root directory, on-machine `hwtest`, 640 × 480 graphics, PS/2 mouse, GBUI, Desk, saving files to the floppy at shutdown, Paint/FileView/Notes, Files, pipes, job control and a parity sweep, then the serial console and `hwinfo`. See the [parity table](PLATFORM-PARITY.md).
+- **Game Boy edition, on its development line and due on `main` at the next integration:** whole-file `cat` (C-041), keyboard-first input and typed text entry (C-042), the GUI guide palette (C-043) and mountain-navy splash, a G-Shell prompt that follows `cd`, `ls` in columns, and the shared `pg`, `reboot` and `shutdown` programs (C-054, C-055).
+- **PC edition, on `main`:** BIOS floppy boot into protected mode, ring-3 processes, preemptive scheduling, signals and jobs, the RAM disk with `/etc` configuration, the shared G-Shell and command-line programs built unchanged from `c_sdk/`, the C-043 palette and the shared logo on the boot splash. Files live in RAM only. Verified in QEMU and on a ThinkPad 380ED.
+- **How work flows:** each edition is built step by step against the [contract](contract/CONTRACT.md); every step has an independent review and a focused test gate, and the two development lines are integrated into `main` after a combined gate.
+- **Known limits:** the Game Boy factory program namespace is full at 69 programs (owner decision pending before new programs), G-Shell has almost no free space in its bank, and physical validation of the current builds is pending.
+
+## History
+
+The rest of this page records earlier development checkpoints. Version numbers and measurements in it are as of the checkpoint described.
 
 **V11 development worktree:** [M2b executable extents](M2B-EXECUTABLE-EXTENTS.md) integrates GBX5 relocation and passive GBTop. [M2c2](M2C2-FAST-CONTEXTS.md) brings nine real native residents. [M2c3 pinned contexts](M2C3-PINNED-CONTEXTS.md) gives each descriptor a fixed 256-byte bank-6 context page, so one task's save/restore is bounded by its own stack (measured nine-context worst dispatch 4,120 instructions vs 9,848 in M2c2) and nothing is compacted at dispatch. [M2d](M2D-PREEMPTION.md) implements bounded timer-driven application preemption without making kernel services reentrant; the six-spawn anomaly was traced to an SDCC code-generation defect and guarded in the build. Staged native launch closes the preemption race in pipelines. All 102 software regression modules pass and 76 independently rebuilt artifacts match. Physical CGB validation was deferred. M2d.1 adds in-place ordinary child heaps and relocated procdemo; all 103 software modules pass and 76 independently rebuilt artifacts match. M2d.2 migrates the last two fixed executables to GBX6: actual kernel nested far calls, timer-safe secondary mappings, atomic admission and cleanup. All 105 modules and 76 clean artifacts pass. M2e candidate adds real-only timer accounting, separate sampled scheduler overhead and foreground interruption (status 130). All 107 software regression modules and 76 independent clean-built artifacts passed. Physical GBC acceptance follows desktop GUI completion. Not published. Historical released-state measurements below are unchanged.
 

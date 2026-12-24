@@ -8,7 +8,7 @@ The screenshot above is an actual 160 × 144 LCD frame from PyBoy (128 KiB profi
 
 ## What the user sees
 
-After Nintendo hardware startup and the kernel's safe initialization, a cream screen shows the copper leaf inside a forest-green double ring, the forward-leaning TanuX wordmark and PRESS A TO START. It waits with no timeout and no animation. Pressing and releasing A continues to the normal boot (G-Shell, or whatever init selects). A held at power-on does not count: release it, then press it again. The press is consumed by the splash and never reaches the shell.
+After Nintendo hardware startup and the kernel's safe initialization, a cream screen shows the copper leaf inside a navy double ring, the forward-leaning navy TanuX wordmark and PRESS A TO START in a darker navy. (Until 2026-12-23 the ring and wordmark were forest green; the owner moved them to the GUI guide's mountain navy to match the new logo master.) It waits with no timeout and no animation. Pressing and releasing A continues to the normal boot (G-Shell, or whatever init selects). A held at power-on does not count: release it, then press it again. The press is consumed by the splash and never reaches the shell.
 
 ## Where it runs
 
@@ -39,7 +39,7 @@ Blank saves initialize the filesystem first and then show the splash. Configured
 | Tile data | VRAM bank 0, 9000h upward (signed indices). The 8000h–8FFFh font and the graphics area (VBK 1 8000h, map 9C00h) are not touched. |
 | Map | 9800h, 18 rows × 32. Columns 20–31 are tile 0 (blank). Attributes stay 0: BG palette 0, VRAM bank 0. |
 | LCDC | 81h during the splash (LCD, BG on; signed tile data). This value occurs nowhere else; tests use it to detect the splash. |
-| Palette | BG palette 0 only: cream F4ECD4, copper AD673B, forest 23463A, deep green 12261F (BGR555 6BBE, 1D95, 1D04, 0C82). Shell palette 0 is restored afterwards; the build asserts it matches `kernel/color.py`. |
+| Palette | BG palette 0 only: cream F4ECD4, copper AD673B, navy 0B3F56 (ring and wordmark), deep navy 06222F (prompt). The CGB stores 15-bit colour, so these quantise to BGR555 6BBE, 1D95, 28E1, 1480, which render as F7EFD6, AD6339, 083952, 002129. Before 2026-12-23 colours 2 and 3 were forest 23463A and deep green 12261F (1D04, 0C82). Shell palette 0 is restored afterwards; the build asserts it matches `kernel/color.py`. |
 | Joypad | Existing fixed `joy` routine; A is bit 4, B bit 5 of its result. |
 | WRAM / HRAM | None. No new fixed WRAM, no new state bytes. |
 | Interrupts, scheduler, services | Untouched. No IRQ, timer, scheduler or bank-15 service change; no new service thunk. |
@@ -93,10 +93,14 @@ For the baseline, build 40a6f4b in a `git archive` scratch copy and record the s
 |---|---|
 | `python3 -m tests.test_splash` | Instruction harness: ROM blob and manifest, art in VRAM, LCDC, bank 1 while waiting, 200,000 instructions without A stay at the splash, held A does not continue, held-at-power-on A needs release and a fresh press, bounce, exact VRAM restore, kernel input/command bytes unchanged, B and Start + Select skip. |
 | `OPENBLAS_NUM_THREADS=1 python3 -m tests.test_splash_pyboy` | PyBoy CGB on both profiles: tiles, map, attributes, palette and the rendered frame pixel by pixel; ten seconds without A; 90 frames of held A; release to G-Shell ready; no ghost input; held A at a cold boot of the saved cartridge; bounce; B and Start + Select skip; screenshot capture. |
+| `python3 -m tests.test_splash_navy_pyboy` | The navy colours as literal values, not taken from `kernel/splash_art.py`: palette 6BBE/1D95/28E1/1480 with no forest 1D04/0C82; ring and wordmark use the navy index, the leaf copper, the prompt deep navy; the palette bytes in both ROMs at the manifest offset; PyBoy palette RAM on both profiles while the splash waits; contrast on cream at least 7:1 for navy and deep navy. Profile `splash` runs it with the two tests above. |
+
+Measured contrast on cream (WCAG 2 relative luminance of the quantised CGB colours, printed by `test_splash_navy_pyboy`): navy ring and wordmark 10.64:1, deep navy prompt 14.62:1, copper leaf 3.95:1. These are numbers, not a view of the LCD. The GBC screen's tint and gamma change how they look.
 
 Shared helpers changed rather than weakened: `tools.capture_screenshots.wait()` now presses and releases A explicitly (`press_start`) when the splash is displayed,. `splash=False` disables it. `boot_recovery()` asserts that the splash never appears while B is held. In the instruction harness, `CPU.until()` models the same user action at `splash_press` and `splash_settle`; set `splash_user=False` to drive the joypad explicitly. The release ROM has no bypass.
 
 ## Pending
 
 - Full qualification after M4b is integrated: full regression suite, reproducibility check, both profiles, as one boundary candidate. It was deliberately not rerun for this slice.
-- Physical CGB validation of the splash (colors, contrast, button feel, power-off at the splash) remains with the owner.
+- Physical CGB validation of the splash (colors, contrast, button feel, power-off at the splash) remains with the owner. Checklist for the navy splash: (1) the ring and wordmark look navy, not green or black, and are clearly different from the darker prompt; (2) the copper leaf stands out against the navy ring; (3) the cream field does not look green next to the 0.7.4 shell; (4) PRESS A TO START is readable at arm's length, in daylight and in dim light; (5) note whether the console has a stock or a modded (IPS) screen, because the two render navy differently. If navy reads too dark on the LCD, the fix is a lighter navy in `kernel/splash_art.py` (its tile data and layout stay the same). Then update the literal in `tests/test_splash_navy_pyboy.py`.
+- OQ-12 (`docs/contract/CONTRACT.md`) is answered (owner, 2026-12-24: yes, navy). GUI guide §3 now names `navy` for the splash ring and wordmark. Only the physical CGB check above is still pending.

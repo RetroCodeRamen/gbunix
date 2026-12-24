@@ -64,7 +64,8 @@ SDCC_PLAIN = {
     'diagdisk': 'sdcc/diagdisk.c', 'diagpeer': 'sdcc/diagpeer.c', 'diagfs': 'sdcc/diagfs.c',
     'diagsram': 'sdcc/diagsram.c', 'hwtest': 'sdcc/hwtest.c', 'storcheck': 'sdcc/storcheck.c',
     'tracepool': 'sdcc/tracepool.c', 'procdemo': 'sdcc/procdemo.c',
-    'notes': 'sdcc/notes.c', 'notesmenu': 'sdcc/notesmenu.c',
+    'notes': 'sdcc/notes.c', 'notesmenu': 'sdcc/notesmenu.c', 'pg': 'sdcc/pg.c',
+    'reboot': 'sdcc/reboot.c', 'shutdown': 'sdcc/shutdown.c',
 }
 SDCC_ARGV = {
     'sdargs': 'sdcc/args.c', 'sdcp': 'sdcc/copy.c', 'sdwc': 'ports/wc.c', 'sdcmp': 'ports/cmp.c',
@@ -82,9 +83,9 @@ HOOKS = ('upper.gbh',)
 # PROCESS-MEMORY-REVIEW.md section 6 audit categories (plus v0.7.4 additions).
 CATEGORY = {}
 for _cat, _names in {
-    'shell-supervision': 'gsh sh recovery gbtop',
+    'shell-supervision': 'gsh sh recovery gbtop reboot shutdown',
     'desktop-editing': 'desk files fileview edit notes notesmenu paint fileops filecopy guidemo',
-    'text-file-stream': 'basename capture cat cmp dirname grep head ls pwd sdcp sdcmp sduniq sdwc sort strings sum tail uniq wc',
+    'text-file-stream': 'basename capture cat cmp dirname grep head ls pg pwd sdcp sdcmp sduniq sdwc sort strings sum tail uniq wc',
     'small-startup': 'args chello echo false hello sdargs sddata sdhello true',
     'alloc-code-ipc': 'allocdemo bankdemo bigdemo cbank fardemo procdemo topworker',
     'io-runtime': 'cblock cfile filedemo fmtdemo readline sdfmt sdstream streamdemo termdemo',
@@ -1021,22 +1022,31 @@ M0_LABEL = 'v0.7.4 local checkpoint (GBX 4 / GBUFS 10), apps/ and dist/ROM-MANIF
 # notes and its File-menu helper notesmenu, and rebuilt desk (Apps > Notes
 # runs notes), files and fileview (Open offers Notes and Edit for text).
 # Baselines before it hold 64 programs.
-CURRENT_REPORT = 'memory-notes-0.7.4.json'
-CURRENT_PROGRAMS = 66
+# G-Shell cat (C-041) rebuilt gsh (the cat name runs /usr/bin/cat -v, with a
+# console-sized recovery fallback) and cat (-v display mode).
+# Later steps regenerate this report in place: G-Shell title (C-052), ls
+# columns (C-053), and the shared pager pg (C-054), the 67th factory
+# program, then reboot and shutdown (C-055), the 68th and 69th; earlier
+# reports keep their own counts below.
+CURRENT_REPORT = 'memory-cat-0.7.4.json'
+CURRENT_PROGRAMS = 69
 BASELINE_PROGRAMS = 64
+# Baselines taken after Notes landed hold 66 programs.
+BASELINE_PROGRAMS_BY_REPORT = {'memory-notes-0.7.4.json': 66}
 BASELINE_REPORTS = ('memory-m0-0.7.4.json', 'memory-m1a-0.7.4.json', 'memory-m1b-0.7.4.json',
                     'memory-m2c2-0.7.4.json', 'memory-m2d-0.7.4.json', 'memory-m2d1-0.7.4.json', 'memory-m3a-0.7.4.json',
                     'memory-m3b-0.7.4.json', 'memory-m3c-0.7.4.json', 'memory-abi6-0.7.4.json',
                     'memory-m4b-0.7.4.json', 'memory-desk1-0.7.4.json', 'memory-desk2-0.7.4.json',
                     'memory-desk3-0.7.4.json', 'memory-controls-0.7.4.json',
-                    'memory-desk5-0.7.4.json', 'memory-desk6-0.7.4.json', 'memory-desk7-0.7.4.json')
+                    'memory-desk5-0.7.4.json', 'memory-desk6-0.7.4.json', 'memory-desk7-0.7.4.json',
+                    'memory-notes-0.7.4.json')
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     p.add_argument('--sdcc', default='sdcc')
     p.add_argument('--out', type=Path, default=ROOT / 'docs' / 'benchmarks' / CURRENT_REPORT)
-    p.add_argument('--label', default='v0.7.4 V11 M4b + desktop round trips 1-2 + Files save feedback + controls audit + Desk and Files Paint status + File tools New picture + Notes graphical editor, ABI 6 (GBX 5/6 / GBUFS 10), apps/ and dist/ROM-MANIFEST.json')
+    p.add_argument('--label', default='v0.7.4 V11 M4b + desktop round trips 1-2 + Files save feedback + controls audit + Desk and Files Paint status + File tools New picture + Notes graphical editor + G-Shell cat whole file, ABI 6 (GBX 5/6 / GBUFS 10), apps/ and dist/ROM-MANIFEST.json')
     p.add_argument('--markdown', action='store_true', help='print the per-executable table')
     a = p.parse_args()
     report = inventory(a.sdcc, a.label)

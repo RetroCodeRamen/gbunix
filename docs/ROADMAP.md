@@ -1,6 +1,6 @@
-# GB/UNIX current roadmap
+# TanuX roadmap
 
-Published milestones are retained below; historical tags are immutable. See [roadmap history](ROADMAP-HISTORY.md) for superseded milestones and rationale.
+TanuX (formerly GB/UNIX) has two editions, Game Boy Color and PC, with one shared version number. Published milestones are retained below; historical tags are immutable. Releases before 0.7.4 were Game Boy only. See [roadmap history](ROADMAP-HISTORY.md) for superseded milestones and rationale.
 
 | Released | Scope | Status |
 |---|---|---|
@@ -25,6 +25,20 @@ Published milestones are retained below; historical tags are immutable. See [roa
 | 0.7.2.5 | [Kernel-space and unified input consolidation](CONSOLIDATION-RESULTS-0.7.2.5.md) | Released |
 | 0.7.3 | [Native desktop, reusable controls, file picker and preview](DESKTOP-RESULTS-0.7.3.md) | Released |
 | 0.7.4 | [GBUI toolkit, graphical file operations and content associations](GBUI-RESULTS-0.7.4.md) | Released |
+| 0.7.4.1 | ["The PC catches up": graphical Notes editor, save feedback, File tools > New picture; first PC floppy image (P4c2c: G-Shell and the shared command-line programs)](RELEASE-NOTES-0.7.4.1.md) | Released 2026-12-23 |
+
+## Current target: 0.7.4.2, owner fixes and parity groundwork
+
+Fixes the two problems the owner found on real hardware (the G-Shell prompt not following `cd`, and the PC `ls /` listing every program at the root) and brings both editions to the same shell level: whole-file `cat`, keyboard-first input and typed text entry, the navy logo and GUI guide on both editions, `ls` in columns, `pg`, `reboot` and `shutdown` on the Game Boy, and on the PC the remaining text utilities, `hwtest` and a clean root directory. It ships when both editions pass the full release gate and an independent clean rebuild, including the PC floppy image.
+
+## Parity plan (owner, 2026-12-24)
+
+The Game Boy pauses new features after its parity steps while the PC catches up; then both editions move in step, so one version number means the same thing on each. See the [parity table](PLATFORM-PARITY.md).
+
+| Target | Scope | Status |
+|---|---|---|
+| 0.7.4.3 (provisional) | PC graphics (640 × 480, Game Boy desktop at 3×), PS/2 mouse, GBUI and **Desk on the PC**; files saved to the floppy at shutdown; Paint and FileView if ready. Owner goal: a desktop on the PC by 2026-12-31 | Planned |
+| 0.7.5 | Milestone below, plus PC keyboard text entry, Files, pipes and the parity sweep; Game Boy file and script utilities once the hold lifts; then the PC serial console and `hwinfo` as sub-releases | Planned |
 
 ## Planned direction (agreed after v0.7.1)
 
@@ -32,23 +46,28 @@ See [design direction](DESIGN-DIRECTION.md) for the rationale, constraints and m
 
 | Milestone | Scope | Status |
 |---|---|---|
-| 0.7.5 (next, provisional) | GBUI widget/layout expansion, editable association configuration, graphical text editor, application registration and desktop polish; physical validation | Planned |
+| 0.7.5 (provisional) | GBUI widget/layout expansion, editable association configuration, graphical text editor, application registration and desktop polish; physical validation. PC: Desk running with the parity table | Planned |
 | Following 0.7.x | Feature-driven whole-file/compound GBUFS transaction evaluation, native in-cart publication refinements and reset fault injection as needed; preserve editable overlays | Planned |
 | Following 0.7.x | G-Shell quoting, bounded environment/variables, exit status and incremental scripting improvements | Planned |
-| 0.8 | GB Dock and external peripherals using the shared input contract; optional hardware | Planned |
-| 0.9 | Offline native SM83 assembler, linker and GBX writer; feasibility study for a lightweight Lua subset vs structured BASIC; incremental native C-subset compiler | Planned |
+| 0.8 | GB Dock and external peripherals using the shared input contract; optional hardware. PC: native-resolution Compact mode, and live floppy writes as an option on top of the save-at-shutdown mode that arrives with 0.7.4.x | Planned |
+| 0.9 | Assemble on the device: offline native SM83 assembler and GBX writer; edit, assemble and run a single-file program without a PC. PC: FAT32 hard-disk install (`C:\TanuX`) | Planned |
+| 0.10 | Link on the device: object files, linker, a small library and multi-file programs | Planned |
+| 0.11 | Scripting language: measure a lightweight Lua subset against structured BASIC on real hardware limits, then ship one small interpreter | Planned |
+| 0.12 | C on the device: incremental native C-subset compiler on the assembler and linker | Planned |
 | 1.0 | Standalone validation, native development workflow, optional dock and compatibility review | Planned |
+
+The former single 0.9 milestone was split into 0.9 to 0.12 on 2026-12-24 (owner). Each one must be coherent and useful on its own and ship before the next starts; more minor versions may be added before 1.0 if a milestone proves too big. Version numbers count up, so 0.10 follows 0.9.
 
 ### Portability and GB Dock expansion (owner direction, 2026-12-21)
 
-Plan a native independently bootable 32-bit x86 GB/UNIX PC target (IBM ThinkPad
+Plan a native independently bootable 32-bit x86 TanuX PC target (IBM ThinkPad
 380ED), sharing SDK semantics, source-portable applications, documents and
 architecture-tagged packages with GBC, followed by PC-side SM83 GBX
 compatibility. Expand optional 0.8 GB Dock with an active RS-232 DE-9 interface
 for old-PC file transfer and authorized field console work.
 See [portable platform and Dock milestones](PORTABILITY-PC-DOCK.md).
-Finish V11 and GBC desktop qualification first; documentation and hardware
-research can proceed independently.
+Update (2026-12-24): the PC edition is under way and shipped its first floppy
+image in 0.7.4.1; see the current target and parity plan above.
 
 Preserve the 1.0 standalone native C development goal and document the interpreted language subset and measured limits; Forth is not the planned language. C-subset implementation follows the assembler/linker foundation, independently of the interpreted language choice. No host compiler or dock is required for the standalone acceptance workflow.
 

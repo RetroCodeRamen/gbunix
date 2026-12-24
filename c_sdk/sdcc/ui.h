@@ -3,10 +3,11 @@
 #include "gfx.h"
 #include "input.h"
 /* Bounded tile controls: row/column, zero-based. Label pads/clips to width. */
-#define UI_NORMAL 0
-#define UI_ACTIVE 1
-#define UI_PANEL 2
-#define UI_DISABLED 0
+/* Control roles over the C-043 palette tokens in gfx.h. */
+#define UI_NORMAL GFX_PAL_CREAM
+#define UI_ACTIVE GFX_PAL_NAVY
+#define UI_PANEL GFX_PAL_MOUNTAIN
+#define UI_DISABLED GFX_PAL_CREAM
 int ui_label(gfx_u8 row,gfx_u8 col,gfx_u8 width,const char *text,gfx_u8 palette);
 int ui_button(gfx_u8 row,gfx_u8 col,gfx_u8 width,const char *text,gfx_u8 enabled);
 typedef struct {gfx_u8 row,col,width,palette; const char *text;} ui_control;

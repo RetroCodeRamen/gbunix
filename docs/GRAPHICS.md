@@ -45,6 +45,35 @@ Use static buffers for tiles and rows. A source on the shared stack fails addres
 
 The kernel checks each complete transfer within D000–DFFF before writing. The attribute mask 6F keeps palette bits 0–2, bank bit 3 and flip bits 5–6. A clear bank bit selects the font. Use GFX_TILE for custom graphics. The library provides batched uploads, fills, labels, 2 × 2 icons and 16 × 16 planar pixel access. A sequence of calls is not transactional.
 
+## Palette tokens (C-043)
+
+Apps select colours by token, not by palette number ([GUI guide](contract/GUI-GUIDE.md) §3, rule 3). The tokens are macros in `c_sdk/sdcc/gfx.h`. Use them wherever a palette goes: `ui_label`/`ui_text`/`ui_fill`, `gfx_cell.attr` (`GFX_TILE|token` for graphics tiles), `ui_icon`, `gb_rowcolor` and `gb_cellcolor`. `ui.h`'s roles are defined over them: `UI_NORMAL` and `UI_DISABLED` are cream, `UI_ACTIVE` is navy and `UI_PANEL` is mountain. A token names a four-colour palette. Colour 0 is its field and colour 3 its text. The values belong to each platform. On the GBC they are `kernel/color.py` `PALETTES`, unchanged by this step:
+
+| Token | GBC palette | Field, text (BGR555) | Guide value it renders | Used for |
+|---|---|---|---|---|
+| `GFX_PAL_CREAM` | 0 | `77FF`, `0C83`; colours 1–2 `4ED5`, `2529` | cream `#F3EEDB`, ink `#1D3A32`; border-light / border-dark | window bodies, menu titles, leaf and panel edges |
+| `GFX_PAL_NAVY` | 1 | `24A3`, `7FFF` | navy `#0B3F56` (darker GBC pill rendition) | focus, active pills, Desk button, title rows, Paint canvas tones |
+| `GFX_PAL_MOUNTAIN` | 2 | `3500`, `7FFF` | navy (the guide's "mountain") | wallpaper, icon labels, panel strips |
+| `GFX_PAL_ACCENT_PAINT` | 4 | `0DFF`, `0806` | accent-paint `#F27D16` | Paint icon, Paint menu footer |
+| `GFX_PAL_ACCENT_TASKS` | 5 | `10B2`, `7FFF` | accent-tasks `#9A3423` | Tasks icon |
+| `GFX_PAL_ACCENT_NOTES` | = MOUNTAIN | | accent-notes `#0B3F56` | Notes icon |
+| `GFX_PAL_COPPER` | = ACCENT_TASKS | | copper `#A55B2A` (no own GBC palette) | failure status, About X |
+
+Each GBC field colour is nearer to its token's guide value than to any other guide token. The one exception is copper, which shares the tasks red: with accent-tasks set aside, it is nearest copper. `tests/test_palette_tokens_pyboy.py` checks this and the live Desk attributes. Palettes 3 (green), 6 (gray) and 7 (blue) have no token. Only the handheld diagnostics `hwtest` and `storcheck` use them.
+
+## Content area (C-051)
+
+A GUI app draws in the content area that Desk gives it ([GUI guide](contract/GUI-GUIDE.md), contract C-043). It asks for the area's size with `gfx_area(what)` in `gfx.h` instead of writing 160, 144, 20 or 18:
+
+| `what` | Meaning | GBC value |
+|---|---|---:|
+| `GFX_AREA_W` | width in pixels | 160 |
+| `GFX_AREA_H` | height in pixels | 144 |
+| `GFX_AREA_COLS` | width in 8 × 8 cells | 20 |
+| `GFX_AREA_ROWS` | height in cells | 18 |
+
+The origin is the area's cell (0,0). On the GBC (Game Boy mode) the area is always the whole canvas. `gfx_area` is a constant expression there and costs no code. A larger screen can return a tile or window size. `mouse.h` keeps the pointer inside 0 to W−1 × 0 to H−1, and `ui_start` puts it at the centre (80, 72 on the GBC). Desk writes its hit boxes in cells (`PX(c)` = 8·c), so they follow the drawn layout. Still fixed at 20 × 18 for now: Desk's panels, GBUI's window/dialog/status rows (C-022d), the text area and picker width, and `curses.h`. They move to `gfx_area` together with the change that removes app-drawn title rows. Test: `tests/test_content_area_pyboy.py`.
+
 ## Ownership and timing
 
 Only the active terminal owner can issue graphics calls. A foreground launch, owner exit, application return or stack recovery selects the text map. A terminal refresh does so after checking ownership. Legacy raw text blits update the text map without changing the displayed page. The shared canvas is neither private nor saved with a task. Rebuild the entire visible map and referenced patterns before showing it after an ownership change.

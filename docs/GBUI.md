@@ -8,6 +8,18 @@ compositor. One foreground terminal owner draws at a time; background
 native processes remain cooperative. No kernel framebuffer, toolkit
 dispatcher, new syscall or fixed WRAM is introduced.
 
+Graphical contract (C-043, owner, 2026-12-23): GBUI follows the
+[TanuX GUI guide](contract/GUI-GUIDE.md) and the owner mockups in
+[contract/gui/](contract/gui/). Apps take their content area from Desk,
+work full screen at 160 x 144 and in a tile or window, and use palette
+tokens rather than raw colours. Where today's GBUI differs (for example
+the app-drawn title row from `gbui_window`), see the 2026-12-23 C-043
+audit in [NOTES-GBC-TO-X86.md](contract/NOTES-GBC-TO-X86.md); those
+differences are not fixed yet. Fixed so far: palette tokens. `gfx.h`
+defines `GFX_PAL_*`, `UI_NORMAL`/`UI_ACTIVE`/`UI_PANEL` are defined over
+them, and GBUI, Desk, Paint and the Files helpers pass tokens instead of
+palette numbers ([GRAPHICS.md](GRAPHICS.md#palette-tokens-c-043)).
+
 ![Demonstration](screenshots/0.7.4/guidemo.png)
 ![File tools](screenshots/0.7.4/file-tools-modal.png)
 
@@ -95,6 +107,23 @@ depending on Desk.
   gbui_picker_key: Select toggles the page, the D-pad moves sel (no wrap),
   A returns the key's character, anything else 0. The app decides focus
   (Notes: A in the text enters the picker, B leaves it).
+- gbui_text_type (lib/gbui_type.c, keyboard first, contract C-042 and
+  C-022d): applies one gb_key_char() result to gbui_text_area. Printable
+  ASCII 32-126 is inserted at pos, GB_KEY_ENTER (13) inserts LF,
+  GB_KEY_BACKSPACE (8) deletes the character before pos. Returns 0 after a
+  change, -1 otherwise (full, at pos 0, or any other value); no redraw.
+  Read gb_key_char() right after gb_key(); when it returns a character,
+  give it to gbui_text_type and ignore that press's buttons, otherwise
+  use the picker and pad as before. On the Game Boy gb_key_char() is the
+  constant -1 until the keyboard dock, so the branch compiles away and
+  this file is not linked.
+- gbui_prompt and the keyboard (C-042b): the prompt's keyboard path is
+  the console readline. It takes typed characters first, with the
+  on-screen keyboard as the fallback (PC: the console keyboard readline;
+  Game Boy: the joypad translator, and later the dock producer in the
+  kernel). gbui_prompt has no key loop of its own, so no press is taken
+  before the prompt opens and the 1..37 limit, B+Start cancel and history
+  stay in one place.
 - gfx.h remains available for artwork/games requiring their own
   foreground canvas; Paint uses the pad for individual pixel editing.
   Raw native programs can continue using kernel graphics/input directly.
@@ -191,7 +220,7 @@ and open descriptors. Empty-directory checks, A8 redo and root/virtual
 restrictions are unchanged. This is a narrowly justified kernel fix,
 not another kernel-space consolidation phase.
 
-The new catalog reaches the former flag/probe collision at BFFF. Overlay indices 127 onward now spill into BDD6..BDFE (since 0.7.5 the last factory entry, notesmenu at index 129, uses BDD8; the spill rule itself is unchanged); BDFF and BFFF remain reserved for boot and diagnostic probes at byte 511 of data banks. Every probe write boundary is checked on fully allocated SRAM with a live spill flag. Six VFS IDs remain before the root sentinel; further growth will need namespace planning.
+The new catalog reaches the former flag/probe collision at BFFF. Overlay indices 127 onward now spill into BDD6..BDFE (since 0.7.5 notesmenu at index 129 uses BDD8, since C-054 the pager pg at index 130 uses BDD9, and since C-055 reboot and shutdown use BDDA and BDDB, shutdown at index 132 being the last factory entry; the spill rule itself is unchanged); BDFF and BFFF remain reserved for boot and diagnostic probes at byte 511 of data banks. Every probe write boundary is checked on fully allocated SRAM with a live spill flag. **No VFS ID remains before the root sentinel** (measured in the C-055 step): 112 ordinary records + 64 ROM nodes + 69 factory files = TOTAL 245, and the 9 `/rom` view aliases end at `VIEW_TOTAL` = 254, the largest value `kernel/build.py` accepts below ROOT (255). The spill bytes are not the limit (35 of BDD6..BDFE are still free). A 70th factory program needs a namespace change first (for example 16-bit VFS IDs or fewer view aliases), which is a kernel decision and possibly a GBUFS-layout one.
 
 Physical handheld acceptance is still required. See the
 [engineering results](GBUI-RESULTS-0.7.4.md).

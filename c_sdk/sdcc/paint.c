@@ -11,6 +11,10 @@ static gfx_u8 file[SIZE],original[SIZE+1],tile[16],x=7,y=7,ink;
 static unsigned expected=GB_ABSENT;
 static gfx_cell row[16];
 static const gfx_u8 preview[]={8,9,10,11};
+/* C-043 palette tokens: the canvas uses the navy ramp's four tones. */
+#define CANVAS GFX_PAL_NAVY
+#define SIDE GFX_PAL_MOUNTAIN
+#define FOOT GFX_PAL_NAVY
 
 static int load(void){
     int fd,n;
@@ -42,13 +46,13 @@ static void swatches(void){
     }
 }
 static void cell(gfx_u8 cursor){
-    ui_fill(y+1,x,1,1,gfx_get(BITMAP,x,y)+cursor,1|GFX_TILE);
+    ui_fill(y+1,x,1,1,gfx_get(BITMAP,x,y)+cursor,CANVAS|GFX_TILE);
 }
 static void legend(void){
     gfx_u8 i;
     for(i=0;i<3;i++){
-        ui_text(6+i*2,16,ink==i?">":" ",2);
-        ui_fill(6+i*2,17,2,1,i,1|GFX_TILE);
+        ui_text(6+i*2,16,ink==i?">":" ",SIDE);
+        ui_fill(6+i*2,17,2,1,i,CANVAS|GFX_TILE);
     }
 }
 static void footer(const char *msg,gfx_u8 pal){
@@ -59,21 +63,21 @@ static void draw(void){
     gfx_u8 i,j;
     swatches();
     gb_tiles(8,4,BITMAP);
-    ui_text(0,0," PAINT     16 x 16  ",1);
+    ui_text(0,0," PAINT     16 x 16  ",GFX_PAL_NAVY);
     for(j=0;j<16;j++){
         for(i=0;i<16;i++){
             row[i].tile=gfx_get(BITMAP,i,j);
-            row[i].attr=GFX_TILE|1;
+            row[i].attr=GFX_TILE|CANVAS;
         }
         gb_tile_row(j+1,0,16,row);
     }
-    ui_fill(1,16,4,16,' ',2);
-    ui_icon(2,17,preview,1);
-    ui_text(5,16,"INK ",2);
-    ui_text(13,16,"SEL ",2);
-    ui_text(14,16,"tone",2);
+    ui_fill(1,16,4,16,' ',SIDE);
+    ui_icon(2,17,preview,CANVAS);
+    ui_text(5,16,"INK ",SIDE);
+    ui_text(13,16,"SEL ",SIDE);
+    ui_text(14,16,"tone",SIDE);
     legend();cell(4);
-    footer("A Ink B Rub ST Menu",1);
+    footer("A Ink B Rub ST Menu",FOOT);
 }
 int main(void){
     int key;
@@ -88,15 +92,15 @@ int main(void){
         key=gb_key();
         if(key<0)return 2;
         if(key&GB_START){
-            footer("A Save B Quit ST Art",4);
+            footer("A Save B Quit ST Art",GFX_PAL_ACCENT_PAINT);
             key=gb_key();
             if(key&GB_B)break;
             if(key&GB_A){
                 if(gb_replace_if(path,file,SIZE,original,expected)==0)break;
-                footer("Save failed! ST Menu",5);
+                footer("Save failed! ST Menu",GFX_PAL_COPPER);
                 continue;
             }
-            footer("A Ink B Rub ST Menu",1);
+            footer("A Ink B Rub ST Menu",FOOT);
         }else if(key&GB_SELECT){
             ink=(ink==2)?0:ink+1;legend();
         }else if(key&(GB_A|GB_B)){

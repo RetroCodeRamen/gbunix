@@ -231,7 +231,9 @@ Source: `docs/USER-MANUAL.md` §4. Status: GBC current. PC current for
 `/usr/local/bin`, plus `/README.TXT`, `/motd.txt` and `/MANUAL.TXT`
 (`x86/docs/NS.md`). Packed programs live at `/usr/bin/NAME` and, since
 2026-12-24, are listed only there: PC `ls /` no longer prints them
-(owner bug report on 0.7.4.1). Packed `/etc/input.conf`, `/etc/screen.conf` and `/etc/store.conf`
+(owner bug report on 0.7.4.1). The PC-only launch alias that ran
+`/usr/bin/NAME` for `/NAME` was retired the same day: `/echo` names no
+file and prints `Command not found`, as on the Game Boy. Packed `/etc/input.conf`, `/etc/screen.conf` and `/etc/store.conf`
 live under `/etc`. The PC reads `/etc/input.conf` for the keyboard
 set, `/etc/screen.conf` for canvas-mode scale, and
 `/etc/store.conf` for floppy mode.
@@ -239,8 +241,9 @@ set, `/etc/screen.conf` for canvas-mode scale, and
 `/proc` and `/dev` are PC targets with C-019b and C-020. Test: `ls` of each
 shared row succeeds on both editions. PC: `make -C x86 etc-test`;
 `make -C x86 dirs-test` also requires `ls /` to list no program name,
-`ls /usr/bin` to list them, and `cd /etc; ls` to list exactly the three
-`.conf` files.
+`ls /usr/bin` to list them, `cd /etc; ls` to list exactly the three
+`.conf` files, and `/echo x` to print exactly `Command not found`
+(status 2).
 
 #### C-007b Naming new programs and files
 - Names are lowercase ASCII with no spaces or slashes, and case-sensitive.
@@ -1702,7 +1705,7 @@ run):
 | CLI `uniq` / `cmp` / `sum` / `strings` / `basename` / `dirname` / `true` / `false` | `cli-test` | `uniq /home/u` is `aa` then `bb`; `uniq -c /home/u` is `2 aa` then `1 bb`; `uniq -c` status line is `2`; identical `cmp` prints `Files are identical`; differing `cmp /home/t /home/u` prints `Differ at byte 1` and status line is `1`; `strings /motd.txt` reprints the three packed motd lines; `basename /motd.txt` is `motd.txt`; `dirname /home/t` is `/home`; `true` status 0; `false` status 1 |
 | CLI `sdwc` / `sduniq` / `sdcmp` | `cli-test` | `sdwc /home/t` is `2 4 19`; `sduniq /home/u` is `aa` then `bb`; `sduniq -c /home/u` is `2 aa` then `1 bb`; identical `sdcmp` prints `Files are identical`; differing `sdcmp /home/t /home/u` prints `Differ at byte 1` and status line is `1` |
 | CLI `sdcp` / `sdfmt` / `sddata` | `cli-test` | `sdcp` usage is `sdcp SRC DST` and status `2`; `sdcp /motd.txt /home/cp` prints `Copied.` and status `0`; a second copy prints `Destination exists` and status `2`; `sdcp /home/cp /home/cp` prints `Same path` and status `2`; `sdfmt` prints `C -32768 65535 BEEF % !` and status `0`; `sddata` prints `Z` and status `0` |
-| CLI `fmtdemo` / `sdstream` / `streamdemo` / `readline` | `cli-test` | `fmtdemo` prints `Value:-3276` then `65535 beef BEEF % !` and status `0`; `sdstream` prints `SDCC stream OK` and status `0` after `cd /home`; `streamdemo` prints `FILE I/O OK` and status `0`; `readline` prints `Enter text:` then `You typed: hello` after a typed line; Ctrl+D prints `EOF` and status `0`. Retained `/ls /usr/bin` lists `readline` before `reboot` |
+| CLI `fmtdemo` / `sdstream` / `streamdemo` / `readline` | `cli-test` | `fmtdemo` prints `Value:-3276` then `65535 beef BEEF % !` and status `0`; `sdstream` prints `SDCC stream OK` and status `0` after `cd /home`; `streamdemo` prints `FILE I/O OK` and status `0`; `readline` prints `Enter text:` then `You typed: hello` after a typed line; Ctrl+D prints `EOF` and status `0`. Retained `/usr/bin/ls -l /usr/bin` lists `readline` before `reboot` |
 
 GBC mapping (from reading the test sources, not a measured run):
 
@@ -1750,9 +1753,6 @@ Each PC entry must converge or be recorded with its reason (C-001). Remove
 an entry when it converges or is recorded.
 
 Converge (PC action):
-- Explicit `/NAME` launch alias (`/echo`, `/ls`, `/pwd`) still runs
-  `/usr/bin/NAME` on the PC (C-006b). Retire it with the retained tests
-  that type it. (Default CWD converged to `/home` on 2026-12-24, C-009c.)
 - Name collisions on `args`, `hello` and `formattest` (C-007b).
   `sdargs` is packed from `c_sdk/sdcc/args.c`. Packed `args` still
   ships that same source. `sdfmt` is packed from
@@ -2621,3 +2621,9 @@ the owner parity plan: the pager is the shared `pg`, C-054).
   Owner clause wording unchanged. The PC note under C-039 saying the PC
   worktree's `gsh.c` still has the 608-byte `cat` is out of date on main:
   main now builds the GBC chain's whole-file `cat` for the PC.
+- 2026-12-24 (PC `/NAME` launch alias retired): PC builder. `/echo` no
+  longer runs `/usr/bin/echo` on the PC; a path with a slash names
+  exactly that file, as on the Game Boy. C-006b status and test notes
+  updated; the C-038x converge entry is removed because it converged.
+  No rule changed, so no new clause id and no revision letter. No new
+  call, ABI number or format. Owner clause wording unchanged.

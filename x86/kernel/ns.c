@@ -360,8 +360,9 @@ int ns_spawn(const char *cwd, const char *path, char *name_out,
     if (base == 0 || base[0] == 0)
         return SYS_EINVAL;
 
-    /* Retained packed basename and explicit /NAME launches. */
-    if (!has_slash(path) || (path[0] == '/' && !has_slash(path + 1))) {
+    /* A bare packed name (spawn("echo")) means /usr/bin/NAME. A path with
+     * a slash names exactly that file, so /echo fails (C-006b). */
+    if (!has_slash(path)) {
         if (copy_str(prog, sizeof prog, "/usr/bin/") != 0 ||
             copy_str(prog + 9, sizeof prog - 9u, base) != 0)
             return SYS_ENAMETOOLONG;

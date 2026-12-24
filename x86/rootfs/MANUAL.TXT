@@ -127,10 +127,10 @@ Overlay names are at most 11 characters.
 Packed names may be 15 characters.
 Overlay limit: 128 entries and 1 MiB.
 Packed image limit: 80 names and 320 KiB.
-ls / and packed /ls / print only the folders and
-the three factory text files. ls /usr/bin lists
-the programs. ls /etc and packed /ls /etc print
-input.conf, screen.conf, then store.conf.
+ls / prints only the folders and the three factory
+text files. ls /usr/bin lists the programs. Run one
+as chello or /usr/bin/chello, not /chello.
+ls /etc prints input.conf, screen.conf, store.conf.
 ls prints names in columns, down then across, with
 / after a directory name. ls -l prints one name per
 line, and so does ls > FILE. ls prints no sizes. An
@@ -293,7 +293,7 @@ reboot       reboot
 shutdown     shutdown
 chello       chello
              Hello from C!
-echo         /echo hello
+echo         /usr/bin/echo hello
 cat          cat /motd.txt
 ls           ls /usr/bin
              ls -l /usr/bin prints one per line

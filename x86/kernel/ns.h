@@ -37,9 +37,10 @@ int ns_open(const char *cwd, const char *path, uint32_t *index_out,
 /*
  * Resolve a spawn path to a launch basename and, when CANON_OUT is
  * non-NULL, the effective canonical path. Accepts /usr/bin/NAME, a
- * CWD-relative name, a packed basename, and an explicit /NAME for
- * retained /echo launches. Overlay files at the resolved path are
- * the image that runs. A whiteout hides the packed program.
+ * CWD-relative name, and a bare packed name. A path with a slash names
+ * exactly that file: /echo is not /usr/bin/echo. Overlay files at the
+ * resolved path are the image that runs. A whiteout hides the packed
+ * program.
  */
 int ns_spawn(const char *cwd, const char *path, char *name_out,
              char *canon_out);

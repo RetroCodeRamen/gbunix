@@ -249,7 +249,7 @@ try:
     require_ok("copy /motd.txt /zz", 8.0, needles=("Copied.",))
     require_ok("cat /README.TXT > /MANUAL.TXT", 8.0, banned=("sh: command failed",))
     # C-009c: G-Shell starts in /home, so name / explicitly.
-    rest = require_ok("/ls -l /", 6.0)
+    rest = require_ok("/usr/bin/ls -l /", 6.0)
     exact_output(
         rest,
         "home/\nusr/\netc/\nMANUAL.TXT\nREADME.TXT\nmotd.txt\nzz\n",
@@ -278,7 +278,7 @@ try:
         "%d %d %d\n" % (motd.count("\n"), len(motd.split()), motd_size),
         "wc of copied-up cat",
     )
-    rest = require_ok("/ls -l /usr/bin", 8.0)
+    rest = require_ok("/usr/bin/ls -l /usr/bin", 8.0)
     exact_output(
         rest,
         "args\nbadarch\nbadhdr\nbasename\ncat\nchello\ncmp\nconprobe\ncopy\ndirname\necho\nedit\n"
@@ -288,12 +288,12 @@ try:
         "streamdemo\nstrings\nsum\ntail\ntermdemo\ntoobig\ntrue\nuniq\nwc\n",
         "packed ls /usr/bin after program copy-up",
     )
-    rest = require_ok("/cat /motd.txt", 6.0, needles=("Cannot launch",))
+    rest = require_ok("/usr/bin/cat /motd.txt", 6.0, needles=("Cannot launch",))
     for line in motd_lines:
         if line in rest:
             raise SystemExit("replaced /usr/bin/cat still ran packed cat: %r" % rest)
     require_ok("restore /usr/bin/cat", 4.0, banned=("failed",))
-    rest = require_ok("/cat /motd.txt", 6.0)
+    rest = require_ok("/usr/bin/cat /motd.txt", 6.0)
     for line in motd_lines:
         if line not in rest:
             raise SystemExit("restored packed cat missed %r" % line)
@@ -315,14 +315,14 @@ try:
     rest = require_ok("ls /usr/bin", 8.0)
     if "echo" in ls_names(rest, "ls /usr/bin after rm echo"):
         raise SystemExit("G-Shell ls /usr/bin still listed whiteout echo: %r" % rest)
-    rest = require_ok("/echo gone", 4.0, needles=("Command not found",))
+    rest = require_ok("/usr/bin/echo gone", 4.0, needles=("Command not found",))
     if "gone" in rest:
         raise SystemExit("whiteout /usr/bin/echo still launched: %r" % rest)
     require_ok("restore /usr/bin/echo", 4.0, banned=("failed",))
-    require_ok("/echo back", 4.0, needles=("back",))
+    require_ok("/usr/bin/echo back", 4.0, needles=("back",))
 
     require_ok("ovfill copyup", 6.0, needles=("copyup ready",))
-    require_ok("/echo stillok", 4.0, needles=("stillok",))
+    require_ok("/usr/bin/echo stillok", 4.0, needles=("stillok",))
     require_ok("restore /usr/bin/echo", 4.0, banned=("failed",))
     require_ok("ovfill raw", 40.0, needles=("raw ok",), banned=("raw failed",))
 

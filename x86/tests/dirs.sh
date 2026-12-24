@@ -5,7 +5,9 @@
 # and free-page restore after fallback. C-009c / C-006b: G-Shell starts
 # in /home, `ls /` lists no packed program, `ls /usr/bin` still does,
 # `cd /etc; ls` lists the three .conf files and bare `cd` returns to
-# /home. C-052: every prompt must show the directory the test is in,
+# /home. `/echo x` prints `Command not found` (status 2) while
+# `/usr/bin/echo x` runs: /NAME is no launch alias (C-006b).
+# C-052: every prompt must show the directory the test is in,
 # also one longer than the old 20-character title limit, and a path over
 # 28 characters as "..." plus its last 25. C-053: ls output must
 # match the column layout. Writes only under x86/build.

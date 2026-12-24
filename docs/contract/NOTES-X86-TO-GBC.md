@@ -11,6 +11,21 @@ places where the Game Boy behaviour is unclear or undocumented.
 
 ## Notes
 
+### 2026-12-24 — PC `/NAME` launch alias retired (C-006b, C-038x; no clause change)
+
+**Why.** It was the rest of the owner's root-listing bug: programs were no
+longer listed at `/`, but `/echo` still ran `/usr/bin/echo` on the PC.
+
+**PC change (no new call, ABI number or format).** `spawn` of a path with
+a slash now runs exactly that file. `/echo x` prints `Command not found`
+with status 2, as on the Game Boy. PATH names and `/usr/bin/NAME` are
+unchanged. The C-038x converge entry is removed.
+
+**For you.** Nothing to change. One PC detail remains: the kernel `spawn`
+call still accepts a bare packed name (`spawn("echo")`) and looks in
+`/usr/bin`, because PC test programs use it. Shared apps should keep
+passing full paths, as `gsh.c` does through `shell_path`.
+
 ### 2026-12-24 — PC follows the merged G-Shell, ls and cat (C-041, C-042b, C-052, C-053; no clause change)
 
 **Why.** The owner merged your chain into the PC worktree, and the PC

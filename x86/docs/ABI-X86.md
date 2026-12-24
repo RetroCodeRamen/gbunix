@@ -515,9 +515,10 @@ in that 13-byte buffer are at most 12 characters, or 11 plus `/`.
 
 See [SDK-X86.md](SDK-X86.md).
 
-`spawn` copies the path, resolves `/usr/bin/NAME`, an explicit
-`/NAME`, a packed basename, a CWD-relative name, or an overlay
-program path, and returns a child PID. The effective overlay file
+`spawn` copies the path, resolves `/usr/bin/NAME`, a bare packed name,
+a CWD-relative name, or an overlay program path, and returns a child
+PID. A path with a slash names exactly that file, so `/echo` returns
+`-ENOENT` (SDK `-2`) unless a file exists there. The effective overlay file
 is the image that runs, after an i386 GBX header check. A whiteout
 hides the program. The child inherits the parent CWD and is runnable
 at once. `spawn_stage` leaves the child staged until `stream_bind`.

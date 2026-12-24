@@ -62,8 +62,8 @@ when no overlay entry exists, so listings and `open` keep the ramdisk
 path until copy-up.
 
 User `spawn` follows that same effective path. A whiteout of
-`/usr/bin/NAME` hides the program, including the retained basename
-and `/NAME` fallback. An overlay file at the resolved path is the
+`/usr/bin/NAME` hides the program, including the retained bare-name
+fallback. An overlay file at the resolved path is the
 image that runs. The loader checks the i386 GBX header of those
 bytes, matching the Game Boy rule that a replacement file is what
 runs after a header check. Text copied over a program therefore
@@ -150,7 +150,7 @@ read-back, rename, delete, mkdir/rmdir, ramdisk whiteout and restore,
 ENOSPC at the entry bound and at the data bound, `copy`, `filecopy`,
 an `sh` script that writes a file, and `edit` of an existing copy of
 `/motd.txt`. After copying up a packed factory file and a packed
-`/usr/bin` program, packed `/ls -l` and `/ls -l /usr/bin` must still
+`/usr/bin` program, packed `ls -l /` and `ls -l /usr/bin` must still
 print the exact name lists, including a later overlay-only root file.
 `ovfill` must create exactly 128 overlay entries before
 the next create fails, and `ovfill bytes` must write exactly 1 MiB

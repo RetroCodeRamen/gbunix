@@ -178,25 +178,25 @@ if GSH_PROMPT_OLD in serial_text():
 sock = connect_monitor(4.0)
 try:
     # C-009c: G-Shell starts in /home, so a child pwd inherits /home.
-    run_line(sock, "/pwd")
-    rest = wait_prompt_after("/pwd", 6.0)
+    run_line(sock, "/usr/bin/pwd")
+    rest = wait_prompt_after("/usr/bin/pwd", 6.0)
     exact_output(rest, "/home\n", "packed pwd")
 
     # C-053: ls -l prints one name per line, plain ls prints columns.
-    run_line(sock, "/ls -l /")
-    rest = wait_prompt_after("/ls -l /", 6.0)
+    run_line(sock, "/usr/bin/ls -l /")
+    rest = wait_prompt_after("/usr/bin/ls -l /", 6.0)
     if rest is None:
-        raise SystemExit("/ls -l / was not reprinted")
+        raise SystemExit("/usr/bin/ls -l / was not reprinted")
     expect_root = "home/\nusr/\netc/\nMANUAL.TXT\nREADME.TXT\nmotd.txt\n"
     exact_output(rest, expect_root, "packed ls -l /")
-    run_line(sock, "/ls /")
-    rest = wait_prompt_after("/ls /", 6.0)
+    run_line(sock, "/usr/bin/ls /")
+    rest = wait_prompt_after("/usr/bin/ls /", 6.0)
     exact_output(rest, ls_layout(expect_root.splitlines()), "packed ls /")
 
-    run_line(sock, "/ls -l /usr/bin")
-    rest = wait_prompt_after("/ls -l /usr/bin", 8.0)
+    run_line(sock, "/usr/bin/ls -l /usr/bin")
+    rest = wait_prompt_after("/usr/bin/ls -l /usr/bin", 8.0)
     if rest is None:
-        raise SystemExit("/ls -l /usr/bin was not reprinted")
+        raise SystemExit("/usr/bin/ls -l /usr/bin was not reprinted")
     expect_bin = (
         "args\nbadarch\nbadhdr\nbasename\ncat\nchello\ncmp\nconprobe\ncopy\ndirname\necho\nedit\n"
         "false\nfault\nfilecopy\nfmtdemo\nformattest\ngbtop\ngrep\ngsh\nhead\nhello\ninput\njobloop\nls\nnest\n"
@@ -207,38 +207,38 @@ try:
     exact_output(rest, expect_bin, "packed ls -l /usr/bin")
     if "motd.txt" in rest:
         raise SystemExit("packed ls /usr/bin listed factory motd.txt")
-    run_line(sock, "/ls /usr/bin")
-    rest = wait_prompt_after("/ls /usr/bin", 8.0)
+    run_line(sock, "/usr/bin/ls /usr/bin")
+    rest = wait_prompt_after("/usr/bin/ls /usr/bin", 8.0)
     exact_output(rest, ls_layout(expect_bin.splitlines()), "packed ls /usr/bin")
 
-    run_line(sock, "/sort /motd.txt")
-    rest = wait_prompt_after("/sort /motd.txt", 6.0)
+    run_line(sock, "/usr/bin/sort /motd.txt")
+    rest = wait_prompt_after("/usr/bin/sort /motd.txt", 6.0)
     if rest is None:
-        raise SystemExit("/sort /motd.txt was not reprinted")
+        raise SystemExit("/usr/bin/sort /motd.txt was not reprinted")
     motd = open(motd_path, "r", encoding="utf-8", newline="").read()
     expect_sort = "".join(line + "\n" for line in sorted(motd.splitlines()))
     exact_output(rest, expect_sort, "sort /motd.txt")
 
-    run_line(sock, "/args one two")
-    rest = wait_prompt_after("/args one two", 6.0)
+    run_line(sock, "/usr/bin/args one two")
+    rest = wait_prompt_after("/usr/bin/args one two", 6.0)
     if rest is None:
-        raise SystemExit("/args one two was not reprinted")
+        raise SystemExit("/usr/bin/args one two was not reprinted")
     # spawn_fg copies the typed path into argv[0]; crt0 passes that word
-    # through to main. /args is the G-Shell command, not the basename.
-    exact_output(rest, "3\n/args\none\ntwo\n", "args")
+    # through to main: the full path, not the basename.
+    exact_output(rest, "3\n/usr/bin/args\none\ntwo\n", "args")
 
-    run_line(sock, "/sdhello")
-    rest = wait_prompt_after("/sdhello", 6.0)
+    run_line(sock, "sdhello")
+    rest = wait_prompt_after("sdhello", 6.0)
     exact_output(rest, "Hello from SDCC!\n", "sdhello")
 
-    run_line(sock, "/formattest")
-    rest = wait_prompt_after("/formattest", 6.0)
+    run_line(sock, "formattest")
+    rest = wait_prompt_after("formattest", 6.0)
     exact_output(rest, "C -32768 65535 BEEF % !\n", "formattest")
 
-    run_line(sock, "/termdemo")
+    run_line(sock, "termdemo")
     deadline = time.time() + 6.0
     while time.time() < deadline:
-        if "> /termdemo\n" in serial_text():
+        if "\n> termdemo\n" in serial_text():
             break
         time.sleep(0.05)
     else:
@@ -254,10 +254,10 @@ try:
     if not wait_for(GSH_PROMPT, 6.0):
         raise SystemExit("G-Shell prompt missing after termdemo")
 
-    run_line(sock, "/gbtop")
+    run_line(sock, "gbtop")
     deadline = time.time() + 6.0
     while time.time() < deadline:
-        if "> /gbtop\n" in serial_text():
+        if "\n> gbtop\n" in serial_text():
             break
         time.sleep(0.05)
     else:

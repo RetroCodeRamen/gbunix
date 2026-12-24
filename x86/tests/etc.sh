@@ -188,7 +188,7 @@ if not wait_for(GSH_PROMPT, 6.0):
 
 sock = connect_monitor(4.0)
 try:
-    rest = require_ok("/ls -l /", 6.0)
+    rest = require_ok("/usr/bin/ls -l /", 6.0)
     exact_output(rest, "home/\nusr/\netc/\nMANUAL.TXT\nREADME.TXT\nmotd.txt\n",
                  "packed ls -l /")
     rest = require_ok("ls /", 6.0)
@@ -207,7 +207,7 @@ try:
     rest = require_ok("pwd", 4.0)
     if rest is None or "/etc" not in rest.splitlines():
         raise SystemExit("pwd after cd /etc missed /etc: %r" % rest)
-    rest = require_ok("/ls -l /etc", 6.0)
+    rest = require_ok("/usr/bin/ls -l /etc", 6.0)
     exact_output(rest, "input.conf\nscreen.conf\nstore.conf\n", "packed ls -l /etc")
     # G-Shell `cat` prints the file bytes, then one more newline
     # (`cat -v`). Packed configs already end in LF.

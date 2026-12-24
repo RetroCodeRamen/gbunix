@@ -272,8 +272,8 @@ try:
     if rest is None or not rest.startswith(want):
         raise SystemExit("Ctrl+D cancel changed the editor file: %r" % rest)
 
-    run_line(sock, "/gbtop")
-    if not wait_for("> /gbtop\n", 6.0):
+    run_line(sock, "gbtop")
+    if not wait_for("\n> gbtop\n", 6.0):
         raise SystemExit("gbtop was not reprinted")
     time.sleep(0.8)
     sendkey(sock, "ctrl")

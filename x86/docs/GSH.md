@@ -76,7 +76,8 @@ one as `...` and its last 25. `ls` and `cat` run `/usr/bin/ls` and
 `help / exit` before the first readline, and `G-Shell closed.` on exit.
 
 `echo` remains a G-Shell builtin. The focused test starts the packed
-`echo` program with `/echo TEXT` so the command is a child process.
+`echo` program with `/usr/bin/echo TEXT` so the command is a child
+process. `/echo TEXT` names no file and prints `Command not found`.
 `chello` is not a builtin and runs as a child.
 
 ## Build
@@ -98,17 +99,17 @@ boots the floppy image and uses `x86/tests/inject-keys.py` to drive:
 - `ls` in `/home` (`(empty)`) and `/`, in the exact column layout
   (`x86/tests/gsh_expect.py`)
 - `cat motd.txt`
-- `/echo child-echo` and `chello` as child programs
+- `/usr/bin/echo child-echo` and `chello` as child programs
 - an unknown command reporting `Command not found`
 - `rm motd.txt`, which whiteouts the packed file, then `ls` that
   hides `motd.txt`, then `restore motd.txt` that reveals it again
 - `exit` returning to the kernel shell
-- packed `reboot` and `shutdown` are visible to `/ls /usr/bin`; the
+- packed `reboot` and `shutdown` are visible to `ls /usr/bin`; the
   focused power test drives those commands, Up/Down history, `clear`
   keeping history, Ctrl+C leaving the session, and Ctrl+D closing
   G-Shell. The focused scrollback test fills the screen, walks
   Shift+PageUp until the boot greeting is visible, a 12-row
-  Shift+PageUp shows the earlier `/ls -l /usr/bin` name `orphan`,
+  Shift+PageUp shows the earlier `ls -l /usr/bin` name `orphan`,
   Shift+PageDown and a key return to the bottom, Backspace erases
   a typed character, Up and Tab+Up recall a command by counting
   G-Shell reprints, Esc+Up looks back one line to the earlier
@@ -116,9 +117,10 @@ boots the floppy image and uses `x86/tests/inject-keys.py` to drive:
 
 The boot syscall demo already writes `motd.txt` to the console, and
 G-Shell readline echoes each typed command. The focused test therefore
-matches `cat` and `/echo` results only in the serial text after those
-commands. `/echo` must print `child-echo` as its own line, which the
-typed command and the `> /echo child-echo` reprint do not produce.
+matches `cat` and child `echo` results only in the serial text after
+those commands. The child must print `child-echo` as its own line, which
+the typed command and the `> /usr/bin/echo child-echo` reprint do not
+produce.
 `inject-keys.py verify-gsh` repeats the same post-command slices on the
 saved log after QEMU stops.
 

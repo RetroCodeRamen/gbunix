@@ -2,7 +2,7 @@
 # Focused QEMU regression for TanuX PC console scrollback and G-Shell
 # history. Boots G-Shell, fills the 25-line VGA screen, walks Shift+PageUp
 # until the boot greeting is visible, dumps VGA text after a 12-row
-# Shift+PageUp, requires the earlier /ls -l /usr/bin name orphan plus
+# Shift+PageUp, requires the earlier /usr/bin/ls -l /usr/bin name orphan plus
 # the SCROLL marker, then Shift+PageDown and a typed key return to the
 # live bottom. Backspace must erase a typed character. Up and Alt+Up
 # recall a command. Esc+Up, Backspace+Up and Shift+Up each look back
@@ -162,9 +162,9 @@ def wait_prompt_after(marker, timeout):
     return False
 
 def require_half_screen_back(rows, live, label):
-    # Packed /ls -l /usr/bin prints 62 one-per-line names (pgwrap.txt,
+    # Packed /usr/bin/ls -l /usr/bin prints 62 one-per-line names (pgwrap.txt,
     # the pager test fixture, sits after pg). G-Shell also reprints
-    # `> /ls -l /usr/bin` under the typed command. After that listing the
+    # `> /usr/bin/ls -l /usr/bin` under the typed command. After that listing the
     # live screen starts at sdargs (name 39). Shift+PageUp moves 12
     # rows, so the look-back starts at name 27 (orphan) and still shows
     # later names such as pwd. The boot greeting is still required by
@@ -187,7 +187,7 @@ def without_scroll(row):
     return row
 
 def require_one_line_back(rows, live, label):
-    # /ls -l /usr/bin prints 62 one-per-line names. After that listing the
+    # /usr/bin/ls -l /usr/bin prints 62 one-per-line names. After that listing the
     # live screen holds names 39-62 plus the prompt, so a one-line look-back
     # reveals name 38 (screen) and never a startup line. SCROLL overlays the
     # last look-back row; dump_vga rstrip()s, so strip that marker before
@@ -220,9 +220,9 @@ if not wait_for(GSH_PROMPT, 6.0):
 
 sock = connect_monitor(4.0)
 try:
-    run_line(sock, "/ls -l /usr/bin")
-    if not wait_prompt_after("> /ls -l /usr/bin\n", 8.0):
-        raise SystemExit("G-Shell prompt missing after /ls -l /usr/bin")
+    run_line(sock, "/usr/bin/ls -l /usr/bin")
+    if not wait_prompt_after("> /usr/bin/ls -l /usr/bin\n", 8.0):
+        raise SystemExit("G-Shell prompt missing after /usr/bin/ls -l /usr/bin")
     time.sleep(0.2)
 
     live_rows = dump_vga(sock, vga_live)
@@ -378,8 +378,8 @@ try:
     if not wait_prompt_after(SBHIST_REPRINT, 6.0):
         raise SystemExit("G-Shell prompt missing after Alt+Up recall")
 
-    run_line(sock, "/gbtop")
-    if not wait_for("> /gbtop\n", 6.0):
+    run_line(sock, "gbtop")
+    if not wait_for("\n> gbtop\n", 6.0):
         raise SystemExit("gbtop was not reprinted")
     time.sleep(0.8)
     dump_vga(sock, vga_top)

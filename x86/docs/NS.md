@@ -66,8 +66,8 @@ G-Shell starts in `/home` (C-009c), as on the Game Boy: the loader
 sets that CWD when it launches the session shell at boot or from
 kernel-shell `gsh`. Bare `cd` also goes to `/home` (`gsh.c`). The
 kernel fallback shell and its `run` children keep `/` (OQ-8
-divergence). PATH lookup works from any directory, so `chello` and
-the retained `/echo child-echo` alias still launch from `/home`.
+divergence). PATH lookup works from any directory, so `chello` still
+launches from `/home`.
 
 ## Path rules
 
@@ -96,10 +96,13 @@ launches from `/usr/bin`, matching GBC. An overlay file in
 `/usr/local/bin` wins that search. `spawn` then loads that overlay
 image and checks its i386 GBX header.
 
-`spawn` of `/usr/bin/NAME`, an explicit `/NAME` path used by retained
-`/echo`, a packed basename used by retained spawn tests, or a
-CWD-relative name under `/usr/bin` loads the effective file at
-`/usr/bin/NAME`. A whiteout hides that program.
+`spawn` of `/usr/bin/NAME`, a bare packed name used by retained spawn
+tests, or a CWD-relative name under `/usr/bin` loads the effective
+file at `/usr/bin/NAME`. A whiteout hides that program. A path with a
+slash names exactly that file: `/echo` is not `/usr/bin/echo`, so
+G-Shell prints `Command not found`, as on the Game Boy. Earlier PC
+builds ran `/usr/bin/NAME` for `/NAME`; that alias was retired on
+2026-12-24.
 
 `mkdir`, `unlink`, `rmdir`, `rename`, `restore`, and overlay file
 writes succeed against the P4b RAM overlay. Packed bytes stay
@@ -126,7 +129,7 @@ G-Shell `ls` also appends `/` after a directory name. `dir_next` copies a visibl
 directory. Start at 0 and pass the last ID plus one. `dir=-1` walks
 parents; `start=255` means the live CWD. Path-accurate `dir_next` at
 `/` lists `home/`, `usr/`, `etc/`, `MANUAL.TXT`, `README.TXT`, and `motd.txt`. Packed
-programs appear under `/usr/bin`. Packed `/ls /etc` lists `input.conf`,
+programs appear under `/usr/bin`. `ls /etc` lists `input.conf`,
 `screen.conf` and `store.conf`. A packed name keeps its packed ID
 after copy-up, so that last-ID-plus-one walk still sees every later
 packed entry. G-Shell `ls` runs `/usr/bin/ls` over `dir_next` (C-053).
@@ -153,8 +156,10 @@ drive G-Shell over serial:
 - `ls /home` is empty
 - `cat motd.txt` from `/home` reports `open failed`
 - `cat /motd.txt` prints the packed motd
-- a child `/cat motd.txt` from `/home` does not print the motd, and
-  `/cat /motd.txt` does, proving CWD inheritance
+- `/echo x` prints exactly `Command not found` with status 2, and
+  `/usr/bin/echo x` prints `x`
+- a child `/usr/bin/cat motd.txt` from `/home` does not print the motd,
+  and `/usr/bin/cat /motd.txt` does, proving CWD inheritance
 - `cd /usr/bin` then `pwd` prints `/usr/bin` and `ls` lists `chello`
   and `gsh`
 - `chello` still prints `Hello from C!`
@@ -179,9 +184,6 @@ measurement is still required before RESULTS.md may record P3h PASS.
 - `/etc` stays protected in this slice so packed factory configs are not
   lost by a rename that has no factory-directory binding
 - Packed names still at most 15 characters; overlay names at most 11; at most 80 packed files
-- An explicit `/NAME` launch (retained `/echo`, `/ls`, `/pwd` test
-  alias) still runs `/usr/bin/NAME`; the Game Boy has no such alias
-  (PLATFORM-DIFFERENCES.md)
 - `pgwrap.txt` is a test-only text file packed in `/usr/bin` beside
   the reject fixtures
 - PIT round-robin among loaded programs; one mapped user window

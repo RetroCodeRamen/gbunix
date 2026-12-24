@@ -424,7 +424,7 @@ added for the merged `kill` built-in.
 `make -C x86 test` also includes `x86/tests/scrollback.sh`, which
 fills the VGA screen, walks Shift+PageUp until the boot greeting is
 visible, requires a 12-row Shift+PageUp to show the earlier
-`/ls /usr/bin` name `gsh`, returns to the live bottom on
+`ls -l /usr/bin` name `orphan`, returns to the live bottom on
 Shift+PageDown and on a typed key, requires Backspace to erase that
 key, recalls history with Up and with Tab+Up, checks Esc+Up and
 Backspace+Up look back one line to the earlier `ls` name, and

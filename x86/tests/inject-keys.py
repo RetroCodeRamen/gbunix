@@ -233,7 +233,7 @@ def verify_gsh_serial(serial_path, motd_path):
     """Prove G-Shell command results from post-command serial text only.
 
     The boot syscall demo already writes motd.txt, and readline echoes
-    typed commands, so a whole-log search can pass when cat or /echo fail.
+    typed commands, so a whole-log search can pass when cat or echo fail.
     """
     blob = serial_text(serial_path)
     ready = blob.find("G-Shell ready.")
@@ -264,14 +264,14 @@ def verify_gsh_serial(serial_path, motd_path):
     if "open failed" in cat_slices[0]:
         raise SystemExit("cat motd.txt reported open failed")
 
-    echo_slices = command_slices(session, "/echo child-echo")
+    echo_slices = command_slices(session, "/usr/bin/echo child-echo")
     if not echo_slices:
-        raise SystemExit("gsh did not reprint /echo child-echo")
+        raise SystemExit("gsh did not reprint /usr/bin/echo child-echo")
     echo_lines = echo_slices[0].splitlines()
     if "child-echo" not in echo_lines:
-        raise SystemExit("/echo child-echo did not print child-echo as its own line")
+        raise SystemExit("/usr/bin/echo child-echo did not print child-echo as its own line")
     if "Command not found" in echo_slices[0]:
-        raise SystemExit("/echo child-echo was not found")
+        raise SystemExit("/usr/bin/echo child-echo was not found")
 
     chello_slices = command_slices(session, "chello")
     if not chello_slices:
@@ -374,17 +374,17 @@ def run_gsh_session(monitor, serial, motd_path):
         # Match the program output as its own line so typed/echoed input
         # cannot satisfy the check.
         echo_offset = serial_len(serial)
-        run_line(sock, "/echo child-echo")
-        require_after(serial, echo_offset, "> /echo child-echo\n", 6.0, "gsh-echo-reprint")
+        run_line(sock, "/usr/bin/echo child-echo")
+        require_after(serial, echo_offset, "> /usr/bin/echo child-echo\n", 6.0, "gsh-echo-reprint")
         deadline = time.time() + 6.0
         while time.time() < deadline:
-            rest = output_after_reprint(serial, "/echo child-echo", until_prompt=True)
+            rest = output_after_reprint(serial, "/usr/bin/echo child-echo", until_prompt=True)
             if rest is not None and "child-echo" in rest.splitlines():
                 break
             time.sleep(0.05)
         else:
             raise SystemExit("missing after gsh-echo-child: own-line child-echo")
-        require_prompt_after(serial, "/echo child-echo", "/", 6.0, "gsh-echo-prompt")
+        require_prompt_after(serial, "/usr/bin/echo child-echo", "/", 6.0, "gsh-echo-prompt")
         run_gsh_command(sock, serial, "chello", ("Hello from C!",), 6.0, "gsh-chello-child")
         run_gsh_command(sock, serial, "nosuchcmd", ("Command not found",), 4.0, "gsh-unknown")
         run_gsh_command(sock, serial, "rm motd.txt", (), 4.0, "gsh-rm")
@@ -486,6 +486,12 @@ def run_dirs_session(monitor, serial, motd_path):
         pwd_home = run_dirs_command(sock, serial, "pwd", 4.0, "dirs-pwd-home")
         if pwd_home is None or not slice_has_line(pwd_home, "/home"):
             raise SystemExit("pwd after bare cd did not print /home: %r" % pwd_home)
+        # C-006b: programs live only in /usr/bin, so /echo names no file.
+        for cmd, want in (("/echo x", "Command not found"), ("status", "2"),
+                          ("/usr/bin/echo x", "x")):
+            out = run_dirs_command(sock, serial, cmd, 6.0, "dirs-alias " + cmd)
+            if out is None or out.splitlines() != [want]:
+                raise SystemExit("%s did not print exactly %r: %r" % (cmd, want, out))
         ls_home = run_dirs_command(sock, serial, "ls /home", 4.0, "dirs-ls-home")
         if ls_home is None:
             raise SystemExit("ls /home was not reprinted")
@@ -504,15 +510,15 @@ def run_dirs_session(monitor, serial, motd_path):
                 raise SystemExit("cat /motd.txt missed %r" % line)
         if "open failed" in cat_abs:
             raise SystemExit("cat /motd.txt reported open failed")
-        child_rel = run_dirs_command(sock, serial, "/cat motd.txt", 6.0, "dirs-child-rel")
+        child_rel = run_dirs_command(sock, serial, "/usr/bin/cat motd.txt", 6.0, "dirs-child-rel")
         if child_rel is None:
-            raise SystemExit("/cat motd.txt was not reprinted")
+            raise SystemExit("/usr/bin/cat motd.txt was not reprinted")
         for line in motd_lines:
             if line in child_rel:
                 raise SystemExit("child cat motd.txt from /home still printed the motd")
-        child_abs = run_dirs_command(sock, serial, "/cat /motd.txt", 6.0, "dirs-child-abs")
+        child_abs = run_dirs_command(sock, serial, "/usr/bin/cat /motd.txt", 6.0, "dirs-child-abs")
         if child_abs is None:
-            raise SystemExit("/cat /motd.txt was not reprinted")
+            raise SystemExit("/usr/bin/cat /motd.txt was not reprinted")
         for line in motd_lines:
             if line not in child_abs:
                 raise SystemExit("child cat /motd.txt missed %r" % line)
@@ -616,17 +622,19 @@ def verify_dirs_serial(serial_path, motd_path):
         raise SystemExit("ls /usr/bin missed chello")
     if "cd failed" in last_slice("cd"):
         raise SystemExit("bare cd failed")
+    if last_slice("/echo x").splitlines() != ["Command not found"]:
+        raise SystemExit("/echo x did not print exactly Command not found")
     if "open failed" not in last_slice("cat motd.txt"):
         raise SystemExit("cat motd.txt from /home missed open failed")
     cat_abs = last_slice("cat /motd.txt")
     for line in motd_lines:
         if line not in cat_abs:
             raise SystemExit("cat /motd.txt missed %r" % line)
-    child_rel = last_slice("/cat motd.txt")
+    child_rel = last_slice("/usr/bin/cat motd.txt")
     for line in motd_lines:
         if line in child_rel:
             raise SystemExit("child cat motd.txt inherited the wrong CWD")
-    child_abs = last_slice("/cat /motd.txt")
+    child_abs = last_slice("/usr/bin/cat /motd.txt")
     for line in motd_lines:
         if line not in child_abs:
             raise SystemExit("child cat /motd.txt missed %r" % line)

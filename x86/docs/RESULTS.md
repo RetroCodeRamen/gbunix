@@ -1,5 +1,19 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b/CLI checkpoint results
 
+## PC `/NAME` launch alias retired (C-006b)
+
+Status: **PENDING coordinator qualification**. QEMU is not ThinkPad
+validation.
+
+`ns_spawn` no longer maps `/NAME` to `/usr/bin/NAME`, so `/echo x`
+prints `Command not found` with status 2, as on the Game Boy. Tests that
+typed `/echo`, `/cat`, `/ls`, `/pwd`, `/sort`, `/args`, `/sdhello`,
+`/formattest`, `/termdemo` or `/gbtop` now type `/usr/bin/NAME` or the
+bare name; `args` therefore prints argv[0] `/usr/bin/args`. Older
+entries below still name the commands as they were typed then. Focused
+check: `make -C x86 dirs-test` requires the exact `/echo x` output, then
+`status` 2, then `/usr/bin/echo x` printing `x`.
+
 ## PC on the merged G-Shell, ls and cat (C-041, C-042b, C-052, C-053)
 
 Status: **PENDING coordinator qualification**. On 2026-12-24 the

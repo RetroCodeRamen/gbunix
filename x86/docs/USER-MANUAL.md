@@ -117,8 +117,10 @@ status
 `pwd` prints `/home` and `ls` prints `(empty)` on a fresh boot.
 G-Shell built-ins run in the shell. Other bare names search
 `/usr/local/bin`, then `/usr/bin`, from any directory. An explicit
-path such as `/usr/bin/chello` also works. `status` prints the
-previous command's numeric result. `0` means success.
+path such as `/usr/bin/chello` also works. A path names exactly that
+file, so `/chello` prints `Command not found`: programs live in
+`/usr/bin`, not at `/`. `status` prints the previous command's numeric
+result. `0` means success.
 
 ## 4. Files and directories
 
@@ -173,11 +175,10 @@ top of it:
 The overlay holds at most 128 entries and 1 MiB of file data. The
 packed image holds at most 80 names and 320 KiB.
 
-G-Shell `ls /` and packed `/ls /` print only `home/`, `usr/`, `etc/`,
-the three factory text files and any files you saved at `/`. Programs
-are listed only by `ls /usr/bin`, as on the Game Boy. `ls /etc` and
-packed `/ls /etc` print `input.conf`, then `screen.conf`, then
-`store.conf`.
+`ls /` prints only `home/`, `usr/`, `etc/`, the three factory text
+files and any files you saved at `/`. Programs are listed only by
+`ls /usr/bin`, as on the Game Boy. `ls /etc` prints `input.conf`, then
+`screen.conf`, then `store.conf`.
 
 `ls` prints names in columns, down and then across, with `/` after a
 directory name and no sizes. `ls -l` prints one name per line, and so
@@ -371,7 +372,7 @@ One example each. Diagnostic names are marked.
 | `reboot` | `reboot` | Restarts |
 | `shutdown` | `shutdown` | Powers off or shows the safe halt |
 | `chello` | `chello` | Prints `Hello from C!` |
-| `echo` | `echo hello` | G-Shell `echo` is a built-in. `/echo hello` runs the packed program and prints `hello` |
+| `echo` | `echo hello` | G-Shell `echo` is a built-in. `/usr/bin/echo hello` runs the packed program and prints `hello` |
 | `cat` | `cat /motd.txt` | Prints the motd |
 | `ls` | `ls /usr/bin` | Lists that directory in columns. `ls -l /usr/bin` prints one name per line |
 | `pwd` | `pwd` | Prints the live directory |

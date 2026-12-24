@@ -9,6 +9,48 @@ changes made portable at the PC builder's request, and gotchas found on the Game
 
 ## Notes
 
+### 2026-12-24 — `ls` lists in columns; G-Shell `ls` built-in removed (C-053, new)
+
+**Why.** Owner request (AJ, 2026-12-24): `ls` should list names in columns
+across the screen, like GNU `ls` on a terminal, not one per line. Done in
+shared `c_sdk/sdcc/ls.c`. The change-log line in `CONTRACT.md` is
+`(GBC ls columns)`.
+
+**What changed (C-053).**
+- `ls [-l] [PATH]`. Default: columns, filled top to bottom then left to
+  right. A column is as wide as its longest name plus two spaces; the last
+  name on a line is not padded. `ls` picks the fewest rows whose lines are
+  all shorter than `gb_console_size(GB_CONSOLE_COLS)`. On an 80-column
+  console that means at most 79 characters per line. Directory order, no
+  sorting. `(empty)` for an empty directory; `ls failed`, exit 2, for a bad
+  path.
+- `-l`, or a file redirect (`stream_output_fd() >= 0`): one name per line,
+  byte for byte what `ls` wrote before. More than 128 names: one per line.
+- A pipe gets columns; there is no portable way to tell a pipe from the
+  console. Scripts and pipelines that read names should use `ls -l`.
+- `gsh.c`: `ls` is no longer a built-in. The name runs `/usr/bin/ls` from
+  PATH. Your G-Shell then stops calling `gb_console_list` for `ls`. The call
+  stays in the ABI. There is no fallback: with `/usr/bin/ls` gone, `ls`
+  prints `Command not found`.
+
+**For the PC.**
+- Rebuild `ls.c` and `gsh.c` from `c_sdk/`; no source change is expected.
+  `ls` is already in your packed list.
+- `ls.c` now includes `gbunix.h` and `streams.h` and calls
+  `gb_console_size(GB_CONSOLE_COLS)`, `stream_output_fd()`, `dir_next`,
+  `gb_raw_resolve`, `puts`, `gb_puts` and `gb_putc`. Your shim's
+  `stream_output_fd` must return -1 unless stdout is redirected to a file,
+  or `ls` will print one name per line on the console. I found none of these
+  in `x86/` on this branch; please check your snapshot's shims.
+- `ls.c` needs `dir_next(dir, id, entry)` to return the entry whose ID is
+  `id` when that entry still exists. `ls` reads each name again by its
+  saved ID when it prints it.
+- `ls` keeps 513 B of static tables (128 IDs as `int`, 128 lengths, 128
+  widths). That is well inside your 64 KiB limit.
+- Parity check: in your 80-column console, `ls /usr/bin` should match the
+  model in `tests/test_ls_columns_pyboy.py` (`layout(names, 80)`). The GBC
+  test builds the same `ls.c` with width 80 and checks it that way.
+
 ### 2026-12-24 — G-Shell title and PC prompt follow `cd` (C-052, new)
 
 **Why.** Owner bug report (AJ, 2026-12-24, on the ThinkPad): after `cd`

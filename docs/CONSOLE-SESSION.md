@@ -41,3 +41,14 @@ Owner bug report (AJ, 2026-12-24): the title stayed `G-Shell  /usr/bin` after `c
 - **Bank space.** G-Shell's 4 KiB bank had 65 bytes free; this feature alone cost about 210. To make it fit, the `<command> failed` messages are now `print(cmd)` plus one shared ` failed` (the same text, C-014c), the four path built-ins `rmdir`, `rm`, `restore` and `mkdir` share one call through a table, and `wait` and `Command not found` each have one site. G-Shell's mem_len went from 4,031 to 4,090 and the arena now has 6 bytes free, so the next G-Shell feature needs more compaction or a banked (GBX6) build.
 
 Test: `tests/test_gsh_title_pyboy.py` (both profiles). It covers the start directory against `pwd`, `cd /`, `cd /etc`, a failed `cd`, the exact 11-character fit, trimming at 12 and 14 characters, and `cd` with no argument. `tests/test_gsh.py` now expects `G-Shell  /home` in the title of a shell started in `/home`.
+
+## `ls` in columns (0.7.5 step, contract C-053)
+
+Owner request (AJ, 2026-12-24): `ls` lists names in columns across the screen, like GNU `ls` on a terminal. The work is in the shared program `c_sdk/sdcc/ls.c`. It is userspace only: there is no kernel, ABI, GBX, GBUFS, ring or save change.
+
+- **Layout.** `ls` reads every entry once with `dir_next` and keeps only its ID and name length, at most 128 entries. It then tries 1, 2, 3 … rows. With R rows, column c holds entries cR to cR+R−1. Each column is its longest name plus two spaces wide; the last name on a line is not padded. The first R whose lines are all shorter than `gb_console_size(GB_CONSOLE_COLS)` wins. To print, `ls` reads each name again by its ID.
+- **Why shorter than the width.** The console's `putc` (`kernel/console_core.py`) moves to the next row as soon as a character lands in cell 20. A full 20-cell line followed by its line feed would leave a blank row. GNU `ls` uses the same rule.
+- **One name per line.** `ls -l`, a file redirect (`stream_output_fd() >= 0`), and more than 128 entries all print one name per line, the old output. A pipe has no such marker, so it gets columns.
+- **G-Shell.** The `ls` built-in, which called the kernel's one-per-line `gb_console_list`, is gone. The name resolves on PATH like any program. Removing it freed 40 bytes of G-Shell's arena: mem_len went from 4,090 to 4,050, leaving 46 bytes free. `ls` grew from 233 to 1,428 bytes of mem_len, still a compact single-bank image.
+
+Test: `tests/test_ls_columns_pyboy.py` (both profiles; registered in `tools/test_profiles.py`, profile `ls`).

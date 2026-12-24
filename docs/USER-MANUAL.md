@@ -133,6 +133,15 @@ rmdir work
 
 G-Shell `cat FILE` shows the whole file, however long, and replaces non-printable bytes (except line feeds) with dots. It runs `/usr/bin/cat -v FILE`. Long output scrolls past; the console keeps the last 32 rows, so use B+Up to scroll back, or `head`/`tail` for one part of a bigger file. Plain `cat` (no FILE) shows typed lines until B+Start. For exact bytes, use `/usr/bin/cat FILE` or `cat` inside a pipe or redirect. If `/usr/bin/cat` has been removed, G-Shell falls back to a small built-in that shows only as much as the console keeps (20 × 32 = 640 bytes) and then prints `Output limit`; `restore /usr/bin/cat` brings back the full program. `rename` renames within the same directory.
 
+**Listing in columns.** `ls` lists names in columns across the screen, like `ls` on a Linux terminal. Names run down each column, then on to the next one. Each column is as wide as its longest name plus two spaces. `ls` uses as many columns as fit, and every line stays shorter than the screen (under 20 characters on the Game Boy, under 80 on the PC), because a line that filled all 20 cells would wrap and leave a blank row. Folders end in `/`. Names appear in directory order; they are not sorted. An empty folder shows `(empty)`. A path that is missing or is not a folder shows `ls failed` (`status` 2). For example, a folder holding `apple`, `b/`, `cherry` and `d` lists as:
+
+```text
+apple  cherry
+b/     d
+```
+
+`ls -l [PATH]` prints one name per line, as `ls` did before. It prints nothing else: no `(empty)` and no error text. `ls` also prints one name per line when its output goes to a file (`ls > names`). A pipe looks the same to `ls` as the screen, so `ls | sort` gets columns; use `ls -l | sort` in pipes and scripts that read names. `ls -l` shows names only, no sizes. `ls` is the program `/usr/bin/ls`, not a G-Shell built-in. If it has been removed, `ls` prints `Command not found`; `restore /usr/bin/ls` brings it back, and the Files app and the ROM monitor's `ls` still list folders.
+
 **Where you are.** The G-Shell title bar always shows the current directory, so after `cd /etc` it reads `G-Shell  /etc`. The title has 20 cells, leaving 11 for the directory. A longer directory is trimmed from the left: `...` followed by its last 8 characters, so `/home/abcdefgh` shows as `G-Shell  ...abcdefgh`. `pwd` always prints the whole path. On the PC the prompt shows the same directory, as `/etc> `.
 
 **Factory view.** Unchanged files are read straight from ROM and use no SRAM. `ls /rom` or `cd /rom/usr/bin` shows the original factory files; `cat /rom/boot/version` always shows the ROM build's version. `/rom` is read-only and has no live `/proc` or device contents. Every ordinary file elsewhere is editable whether its bytes come from ROM or SRAM: for example `edit /boot/version` or `echo updated > /boot/version`. `rm PATH` deletes a file, including hiding a factory file. `restore PATH` brings back the original factory file at that path. `restore` does not reset children of a directory. A renamed factory file is copied to its new name; restoring the original does not delete the copy. Renaming a directory keeps its children. `/home` and the live virtual nodes cannot be removed. Stop background jobs before such namespace changes. Ordinary byte writes and appends are not yet guaranteed atomic across power loss; the editor, Paint and File tools save atomically (section 5).
@@ -286,7 +295,7 @@ The utilities are small bounded subsets of Unix commands; section 11.3 lists eac
     wc < unique.txt
     echo done >> log.txt
 
-Each stage is a program found on the search path, so `ls`, `cat`, `echo` and `pwd` here are the factory programs, not the G-Shell built-ins. Redirection writes can leave a partial file. A pipe runs the `sh` runner and both programs at once, so it needs three free process descriptors; finish background jobs first if a pipe will not start. `&` cannot be combined with pipes (`Foreground only`). A failed pipe prints `sh: command failed`. See [language and limits](STREAMS.md).
+Each stage is a program found on the search path, so `cat`, `echo` and `pwd` here are the factory programs, not the G-Shell built-ins (`ls` is always the program). `ls` writes columns into a pipe; use `ls -l` there to get one name per line (section 4). Redirection writes can leave a partial file. A pipe runs the `sh` runner and both programs at once, so it needs three free process descriptors; finish background jobs first if a pipe will not start. `&` cannot be combined with pipes (`Foreground only`). A failed pipe prints `sh: command failed`. See [language and limits](STREAMS.md).
 
 **Scripts.** Save one command per line with the editor, then run `sh FILE`. Lines starting with `#` are comments. Lines are at most 37 bytes. In scripts `cd` and `mkdir` work as commands; every other word is a program. `exit` ends the script. The script stops at the first command that fails and returns its status; check it with `status`. On the demo save, `sh demo.sh` filters `sample.txt` and counts the original file.
 
@@ -412,7 +421,6 @@ Notation: PATH and FILE are arguments; `[ ]` marks an optional part (do not type
 | `help` | List the built-ins and the search path | — |
 | `pwd` | Print the current directory | — |
 | `cd [PATH]` | Change directory; no argument goes to `/home`. The title bar (PC: the prompt) then shows the new directory, trimmed from the left with `...` past 11 characters (section 4) | `cd failed` |
-| `ls [PATH]` | List a directory; default `.` (folders end in `/`) | `ls failed` |
 | `mkdir PATH` | Create a directory | `mkdir failed` |
 | `rmdir PATH` | Remove an empty directory | `rmdir failed` |
 | `rm PATH` | Remove a file (hides a factory file) | `rm failed` |
@@ -431,7 +439,7 @@ Notation: PATH and FILE are arguments; `[ ]` marks an optional part (do not type
 | `COMMAND &` | Start COMMAND in the background (`N started`); no arguments | `BG args unsupported`, `Foreground only` |
 | `A \| B`, `< FILE`, `> FILE`, `>> FILE` | Run through `sh` (section 6) | `sh: command failed` |
 
-A failed built-in sets status 2.
+A failed built-in sets status 2. `help` also names `ls`, which is not a built-in: it is the program `/usr/bin/ls` (section 11.3).
 
 ### 11.2 Desktop and graphical programs
 
@@ -456,7 +464,7 @@ A failed built-in sets status 2.
 | `capture FILE` | Write typed lines to FILE, replacing it, until B+Start; prints `Saved.` |
 | `cat [-v] [FILE]` | Copy FILE (or stdin) exactly to the output; one FILE. `-v` (display mode, what G-Shell's `cat` uses) shows non-printable bytes except line feed as dots, prints `open failed` for a missing file and ends console output with a line feed. Typed bare, `cat FILE` is display mode; use `/usr/bin/cat` or a pipe for exact bytes. `/dev/zero` is refused (exit 2) |
 | `echo TEXT` | Print TEXT (factory program; used in pipes and scripts) |
-| `ls [PATH]` | One name per line (factory program; used in pipes and scripts) |
+| `ls [-l] [PATH]` | List a directory; default `.`; folders end in `/`; directory order, no sorting. Default: columns across the screen, filled top to bottom, each as wide as its longest name plus two spaces, every line shorter than the screen width; `(empty)` for an empty folder; `ls failed` (exit 2) for a missing path or a file. `-l`, or output redirected to a file: one name per line and nothing else (exit 2, no text, on failure). A pipe gets columns, so use `ls -l` in pipes and scripts. More than 128 names: one per line. No sizes (section 4) |
 | `pwd` | Print the directory (factory program; used in pipes and scripts) |
 | `wc [FILE]` / `sdwc [FILE]` | Lines, words and bytes of FILE or stdin |
 | `head [-N] [FILE]` | First N lines (default 10) of FILE or stdin |

@@ -63,10 +63,12 @@ static void jobs(void){
         putchar(10);
     }
 }
-/* Built-in names in B_* order: one lookup instead of a strcmp per name. */
-static const char builtins[]="help\0echo\0clear\0exit\0restart\0status\0cd\0pwd\0ls\0rename\0rmdir\0rm\0"
+/* Built-in names in B_* order: one lookup instead of a strcmp per name.
+   C-053: ls is not a built-in. The name finds /usr/bin/ls on PATH like any
+   program, which lists in columns (the kernel list printed one per line). */
+static const char builtins[]="help\0echo\0clear\0exit\0restart\0status\0cd\0pwd\0rename\0rmdir\0rm\0"
     "restore\0mkdir\0cat\0jobs\0swap\0kill\0wait\0";
-enum{B_HELP,B_ECHO,B_CLEAR,B_EXIT,B_RESTART,B_STATUS,B_CD,B_PWD,B_LS,B_RENAME,B_RMDIR,B_RM,
+enum{B_HELP,B_ECHO,B_CLEAR,B_EXIT,B_RESTART,B_STATUS,B_CD,B_PWD,B_RENAME,B_RMDIR,B_RM,
      B_RESTORE,B_MKDIR,B_CAT,B_JOBS,B_SWAP,B_KILL,B_WAIT};
 static unsigned char builtin(const char *c){
     const char *t=builtins;unsigned char k=0;
@@ -125,7 +127,6 @@ static int execute(char *cmd){
     case B_STATUS:print_uint(status);putchar(10);return status;
     case B_CD:if(chdir(*arg?arg:"/home"))goto failed;return 0;
     case B_PWD:gb_console_pwd();putchar(10);return 0;
-    case B_LS:if(gb_console_list(*arg?arg:"."))goto failed;return 0;
     case B_RENAME:
         end=arg;while(*end && *end!=' ')++end;
         if(!*end)return error("rename PATH NAME");

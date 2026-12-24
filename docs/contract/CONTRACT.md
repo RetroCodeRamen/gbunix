@@ -82,7 +82,8 @@ closed by C-041 (`gb_console_size`, header constant on the GBC; the
 ## Clauses
 
 Clauses run C-001 to C-039 with no gaps, plus C-041, C-042 and C-043, and
-the GBC builder's C-050 (palette tokens) and C-051 (content area query).
+the GBC builder's C-050 (palette tokens), C-051 (content area query),
+C-052 (G-Shell title) and C-053 (`ls` columns).
 Sections group them by topic, so ids are not in numeric order within the
 file. C-039 is the owner decisions of 2026-12-23. C-040 is the old name
 of C-038 and is not reused. C-041 is the G-Shell `cat` clause, which was
@@ -596,6 +597,53 @@ only. Test: GBC `tests/test_gsh_title_pyboy.py` (both profiles: the start
 directory against `pwd`, `cd /`, `cd /etc`, a failed `cd`, an exact fit,
 the trim at 12 and 14 characters, plain `cd`). PC parity: after `cd /` the
 prompt is `/> `; after `cd /etc` it is `/etc> `.
+
+#### C-053 `ls` lists in columns
+Owner request (AJ, 2026-12-24): `ls` lists names in columns across the
+screen, like GNU `ls` on a terminal. Shared `c_sdk/sdcc/ls.c`, so both
+editions behave the same:
+- `ls [-l] [PATH]`, default `.`. Names come from `dir_next`, in directory
+  order (not sorted); a directory ends in `/`.
+- Default (columns): fill each column top to bottom, then go left to right.
+  A column is as wide as its longest name plus two spaces; the last name on
+  a line gets no padding, and no line ends in a space. `ls` uses the fewest
+  rows whose every line is shorter than `gb_console_size(GB_CONSOLE_COLS)`
+  (GBC 20, so at most 19 cells; PC its live width, for example 79 of 80).
+  This is the GNU rule. On the GBC it is required: a character in cell 20
+  wraps at once, so a full 20-cell line plus its line feed would leave a
+  blank row. When only one column fits, the output is one name per line.
+  An empty directory prints `(empty)`; a missing path or a file prints
+  `ls failed` and exits 2 (the strings of the old G-Shell built-in).
+- `-l`, or output redirected to a file (`stream_output_fd() >= 0`): one name
+  per line and nothing else: the bytes `ls` always wrote, no `(empty)`,
+  silent exit 2 on failure. More than 128 names also print one per line.
+  The `-l` form has no size column: `ls` never printed sizes.
+- A pipe looks the same to `ls` as the console: no call tells them apart
+  without side effects, so `ls | X` gets columns. Pipelines and scripts
+  that read names use `ls -l`.
+- G-Shell has no `ls` built-in any more: the name finds `/usr/bin/ls` (or
+  `/usr/local/bin/ls`) on PATH like any program. There is no kernel-list
+  fallback; without `/usr/bin/ls` the name gives `Command not found`, and
+  `restore /usr/bin/ls` brings it back. `gb_console_list` stays in the ABI
+  (the ROM monitor and native recovery keep their own one-per-line `ls`).
+  `help` still names `ls`.
+- Portable C (C-002, C-005): no multiply helper, no int width assumed; the
+  PC builds the file unchanged. Its calls are `shell_args`,
+  `gb_raw_resolve`, `dir_next`, `stream_output_fd`, `gb_console_size`,
+  `puts`, `gb_puts` and `gb_putc`.
+
+Source: `c_sdk/sdcc/ls.c`, `c_sdk/sdcc/gsh.c` (built-in table),
+`kernel/console_core.py` (`putc` wrap), `docs/USER-MANUAL.md` §4, §6,
+§11.1, §11.3. Status: GBC current. PC: rebuild `ls.c` and `gsh.c`; the PC
+shims need `stream_output_fd` (returning -1 unless output is a file) and
+`gb_console_size`. Test: GBC `tests/test_ls_columns_pyboy.py` (both
+profiles): a 4-name folder shows 2 rows × 2 columns on screen (one row
+would be exactly 20 cells and is refused); `ls -l` and `ls / > FILE` are
+one name per line and equal; `ls /usr/bin | cat > FILE` matches the layout
+model at width 20, and the same `ls.c` built with width 80 matches it at
+80; `(empty)`; `ls failed` with status 2; with `/usr/bin/ls` removed,
+`Command not found`, and `restore` brings the columns back. PC parity: in
+an 80-column console, `ls /usr/bin` matches the same model at 80.
 
 ### Processes
 
@@ -1825,4 +1873,11 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   left with `...` to `gb_console_size(GB_CONSOLE_COLS)` cells (capped at
   37). The C-011 *Verified* note is updated to match; the C-011 Owner wording
   is unchanged and still describes a shell whose CWD is `/usr/bin`. Only
+  `gsh.c` changed. No kernel, ABI, GBX, GBUFS or save change.
+- 2026-12-24 (GBC `ls` columns): Game Boy builder, owner request (AJ,
+  2026-12-24). Added **C-053**: shared `ls.c` lists in columns at
+  `gb_console_size(GB_CONSOLE_COLS)`, lines shorter than the width (GNU
+  rule); `ls -l` and file redirection keep the old one-name-per-line bytes;
+  pipes get columns; `(empty)` and `ls failed` as before. G-Shell's `ls`
+  built-in is removed, so the name runs `/usr/bin/ls`. Only `ls.c` and
   `gsh.c` changed. No kernel, ABI, GBX, GBUFS or save change.

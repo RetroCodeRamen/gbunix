@@ -35,7 +35,7 @@ All 66 GBX files are provided at /usr/bin through GBUFS; writable shadows take p
 | fmtdemo | Formatting example | 3,613 | 1 | Normal |
 | gbtop | Task manager and launcher | 4,571 | 1 | Group leader |
 | grep | Literal text search | 2,961 | 1 | Normal |
-| gsh | Independent G-Shell with user-first PATH; `cat` runs `/usr/bin/cat -v` (whole file); title shows the CWD | 4,710 | 1 | Group leader |
+| gsh | Independent G-Shell with user-first PATH; `cat` runs `/usr/bin/cat -v` (whole file); title shows the CWD; `ls` runs `/usr/bin/ls` (no built-in) | 4,664 | 1 | Group leader |
 | head | First N lines | 3,593 | 1 | Normal |
 | hello | Native hello world | 41 | 1 | Normal |
 | hwtest | Integrated hardware self-test | 4,312 | 1 | Group leader |
@@ -64,7 +64,7 @@ All 66 GBX files are provided at /usr/bin through GBUFS; writable shadows take p
 | echo | Write arguments and newline | 117 | 1 | Compact |
 | paint | Four-tone icon editor | 2,866 | 1 | Compact |
 | pwd | Stream current directory | 375 | 1 | Compact |
-| ls | Stream visible directory entries | 216 | 1 | Compact |
+| ls | Directory listing in columns at the console width; `-l` or a file redirect: one name per line | 1,023 | 1 | Compact |
 | sh | G-Shell script and pipeline runner, shared PATH | 3,104 | 1 | Group leader |
 | sort | Bytewise text line sort | 852 | 1 | Compact |
 | wc | Line, word and byte count | 3,392 | 1 | Normal |

@@ -4,6 +4,19 @@ The Game Boy edition is the reference. This file records each PC
 divergence and the reason. Provisional entries are marked. QEMU is not
 ThinkPad validation.
 
+## Graphical contract
+
+The owner GUI guide, [GUI-GUIDE.md](../../docs/contract/GUI-GUIDE.md),
+and the owner mockups in [docs/contract/gui/](../../docs/contract/gui/)
+are the graphical contract on every platform (owner C-043). The PC's
+640×480 4:3 display is a Compact-mode display. Until the PC has
+Compact mode, it may show the Game Boy mode scaled (the 3× canvas,
+C-021) as a stopgap. Today it has neither: Game Boy canvas mode still
+maps 20×18 cells onto VGA text (see Display below). Known conflicts
+with the guide are listed in
+[NOTES-X86-TO-GBC.md](../../docs/contract/NOTES-X86-TO-GBC.md)
+(2026-12-23, PC adopts owner C-043) and are not fixed yet.
+
 ## Recorded divergences
 
 | Topic | Game Boy | PC | Reason |
@@ -49,8 +62,8 @@ ThinkPad validation.
 | Input query | No packed `input` program | PC-only `/usr/bin/input` and ABI v0 `input_info` (54) | The Game Boy has no `/etc/input.conf` yet. `input` is absent from `docs/PROGRAM-CATALOG.md` (C-007b). Provisional until the Game Boy edition names a shared input query |
 | Store query | No packed `store` program; GBC SRAM has no fast/live switch | PC-only `/usr/bin/store` and ABI v0 `store_info` (55) | Fast floppy mode is a PC divergence (C-036c). `store` is absent from `docs/PROGRAM-CATALOG.md` (C-007b). Provisional until the Game Boy edition names a shared store query |
 | Copied `c_sdk` app warnings | SDCC accepts mixed `int`/`unsigned` compares such as `filecopy.c` `n>65520u-total` and `head.c` `i<got`, unused `main` parameters in `true.c` / `false.c`, and the one-line `if` plus following statements in `strings.c:19` | `filecopy.o` and every `CSDK_CLI` object add `-Wno-error=sign-compare`; `CSDK_CLI` objects also add `-Wno-error=unused-parameter` and `-Wno-error=misleading-indentation`. The warnings stay visible. Copied apps keep `-Wno-error=parentheses` | Shared sources must stay unchanged; PC GCC treats those compares as `-Wsign-compare`, unused `argc`/`argv` as `-Wunused-parameter`, and `strings.c` `if(n==4) putchar(10); close(fd);` as `-Wmisleading-indentation`. Kernel, `x86/sdk`, and PC-only helpers still fail on them |
-| Console size values | `gb_console_size` reports the Game Boy console (20 columns) | `gb_console_size` reports the live VGA text console: 80 columns, 25 rows, 400 kept lines (ABI v0 `console_size`, 56) | Same prototype and field numbers (C-039). The values differ because PC console text is VGA 80×25 with a 400-line scrollback (C-032k), not the 20×18 LCD. The 20×18 canvas-mode grid is never reported |
-| Console probe | No `conprobe` program | PC-only `/usr/bin/conprobe` prints `gb_console_size` and the `gb_key_char` codes | QEMU check for the shared calls (C-039, C-042). `conprobe` is absent from `docs/PROGRAM-CATALOG.md` (C-007b) |
+| Console size values | `gb_console_size` reports the Game Boy console (20 columns) | `gb_console_size` reports the live VGA text console: 80 columns, 25 rows, 400 kept lines (ABI v0 `console_size`, 56) | Same prototype and field numbers (C-041). The values differ because PC console text is VGA 80×25 with a 400-line scrollback (C-032k), not the 20×18 LCD. The 20×18 canvas-mode grid is never reported |
+| Console probe | No `conprobe` program | PC-only `/usr/bin/conprobe` prints `gb_console_size` and the `gb_key_char` codes | QEMU check for the shared calls (C-041, C-042). `conprobe` is absent from `docs/PROGRAM-CATALOG.md` (C-007b) |
 | Open files during namespace change | A8 namespace calls require closed descriptors | Unlink, rename, or restore of an open file keeps that descriptor on the retired slot until the last close | PC descriptors hold a slot index; orphaning the slot prevents a reused entry from aliasing another file |
 
 ## Provisional
@@ -113,7 +126,7 @@ ThinkPad validation.
   skipped control bytes are provisional until the Game Boy notes
   for C-042 say which characters a dock keyboard reports.
 - This worktree's shared `c_sdk/sdcc/gsh.c` predates the Game Boy
-  C-039 whole-file `cat`, so PC G-Shell `cat` still stops after 608
+  C-041 whole-file `cat`, so PC G-Shell `cat` still stops after 608
   bytes and prints `Output limit` until that source is integrated.
   `make -C x86 console-test` checks whichever behaviour the compiled
   `gsh.c` has.

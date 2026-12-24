@@ -242,7 +242,7 @@ Shift-scroll on the VGA console. At a text prompt, Backspace deletes
 on release or the first auto-repeat. No new SDK call was added for
 scrollback.
 
-Shared console calls from the Game Boy chain (C-039, C-042) are in
+Shared console calls from the Game Boy chain (C-041, C-042) are in
 the `gbunix.h` shim with the Game Boy prototypes and values:
 `unsigned int gb_console_size(unsigned int what)` with
 `GB_CONSOLE_COLS` 0, `GB_CONSOLE_ROWS` 1, `GB_CONSOLE_KEPT` 2, and

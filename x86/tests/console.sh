@@ -1,13 +1,13 @@
 #!/bin/sh
 # Focused QEMU regression for the shared console calls the Game Boy
-# chain added for G-Shell whole-file cat (contract C-039) and typed
+# chain added for G-Shell whole-file cat (contract C-041) and typed
 # keys (C-042). Boots the floppy image, drives G-Shell, and requires:
 #   - PC-only conprobe to print gb_console_size COLS 80, ROWS 25,
 #     KEPT 400 and 0 for an unknown field;
 #   - gb_key_char to return 97, 90, 8 (Backspace) and 13 (Enter) for
 #     typed a, Z, Backspace, Enter, with no extra codes;
 #   - G-Shell cat of a 16-line file over 608 bytes: when the compiled
-#     x86/build/apps/gsh.c calls gb_console_size (Game Boy C-039
+#     x86/build/apps/gsh.c calls gb_console_size (Game Boy C-041
 #     source), the whole file with no `Output limit`; with the older
 #     shared source, the 608-byte cut and `Output limit`.
 # Writes only under x86/build. Does not touch physical disks or the
@@ -45,7 +45,7 @@ if grep -F -q "gb_console_size" "$GSH_SRC"; then
     echo "console-test: G-Shell source calls gb_console_size; expecting whole-file cat"
 else
     WHOLE_CAT=0
-    echo "console-test: G-Shell source predates C-039 cat; expecting the 608-byte cut"
+    echo "console-test: G-Shell source predates C-041 cat; expecting the 608-byte cut"
 fi
 export WHOLE_CAT
 
@@ -240,22 +240,22 @@ try:
     if rest != "0\n":
         raise SystemExit("conprobe status %r != '0\\n'" % rest)
 
-    # G-Shell cat of a file over 608 bytes (C-039).
+    # G-Shell cat of a file over 608 bytes (C-041).
     require_ok("head -16 /MANUAL.TXT > /home/big", 8.0,
                banned=("sh: command failed", "Cannot launch"))
     rest = require_ok("cat /home/big", 8.0, banned=("open failed", "read failed"))
     if WHOLE_CAT:
         if "Output limit" in rest:
-            raise SystemExit("C-039 G-Shell cat still printed Output limit: %r" % rest[-200:])
+            raise SystemExit("C-041 G-Shell cat still printed Output limit: %r" % rest[-200:])
         if not rest.startswith(big_text):
-            raise SystemExit("C-039 G-Shell cat did not print the whole file: %r" % rest[-200:])
+            raise SystemExit("C-041 G-Shell cat did not print the whole file: %r" % rest[-200:])
     else:
         if "Output limit" not in rest:
-            raise SystemExit("pre-C-039 G-Shell cat did not print Output limit: %r" % rest[-200:])
+            raise SystemExit("pre-C-041 G-Shell cat did not print Output limit: %r" % rest[-200:])
         if not rest.startswith(big_text[:608]):
-            raise SystemExit("pre-C-039 G-Shell cat did not print the first 608 bytes")
+            raise SystemExit("pre-C-041 G-Shell cat did not print the first 608 bytes")
         if big_last in rest:
-            raise SystemExit("pre-C-039 G-Shell cat printed past 608 bytes")
+            raise SystemExit("pre-C-041 G-Shell cat printed past 608 bytes")
     run_line(sock, "exit")
     if not wait_for("G-Shell closed.", 6.0):
         raise SystemExit("G-Shell closed. missing after exit")

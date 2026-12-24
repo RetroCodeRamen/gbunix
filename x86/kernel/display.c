@@ -157,7 +157,7 @@ int display_info(uint32_t field)
 }
 
 /*
- * Live text console size for shared gb_console_size (C-039). G-Shell
+ * Live text console size for shared gb_console_size (C-041). G-Shell
  * and other console text always land on the native VGA text screen,
  * even while a GBC-cell app owns the picture, so these are the VGA
  * values. KEPT is the scrollback ring including the live screen.

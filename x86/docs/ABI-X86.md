@@ -200,7 +200,7 @@ on failure.
 
 `console_size` backs the shared SDK call
 `unsigned int gb_console_size(unsigned int what)` (Game Boy contract
-C-039, G-Shell whole-file `cat`). It is a shared call, not PC-only:
+C-041, G-Shell whole-file `cat`, renumbered from the builder C-039). It is a shared call, not PC-only:
 the prototype and field numbers match the Game Boy `gbunix.h`.
 Fields: 0 `GB_CONSOLE_COLS` (80), 1 `GB_CONSOLE_ROWS` (25),
 2 `GB_CONSOLE_KEPT` (400, the VGA scrollback lines including the

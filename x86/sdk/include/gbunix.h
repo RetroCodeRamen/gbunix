@@ -38,7 +38,7 @@ int gb_console_reset(void);
 int gb_console_readline(char *buf, const char *title, unsigned int flags);
 int gb_console_session(unsigned int enable);
 
-/* Live console geometry (Game Boy contract C-039, G-Shell whole-file
+/* Live console geometry (Game Boy contract C-041, G-Shell whole-file
  * cat). Same prototype and field numbers as the Game Boy gbunix.h.
  * PC: 80 columns, 25 rows, 400 kept lines; unknown fields return 0. */
 unsigned int gb_console_size(unsigned int what);

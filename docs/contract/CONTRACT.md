@@ -863,7 +863,7 @@ picture. At 3×, the 160×144 canvas is 480×432, centered on 640×480.
 The Game Boy chain named the console-size query
 `unsigned int gb_console_size(unsigned int what)` with
 `GB_CONSOLE_COLS` 0, `GB_CONSOLE_ROWS` 1 and `GB_CONSOLE_KEPT` 2
-(C-039 whole-file `cat`). The PC `gbunix.h` shim has the same
+(C-041 whole-file `cat`). The PC `gbunix.h` shim has the same
 prototype and values, backed by ABI v0 `console_size` (56), and
 returns the live VGA text console: 80 columns, 25 rows, 400 kept
 lines. Unknown fields return 0 on the PC (provisional). `gfx.h` calls (`gb_tiles`, `gb_tile_row`, `gb_gfx_show`,
@@ -986,7 +986,7 @@ Status: process rule. Next free PC number today is 57. Calls 50 and 51
 are PC-only `sys_reboot` and `sys_poweroff` (C-023, C-026b). Call 52
 is shared `proc_signal` (C-018). Calls 53–55 are PC-only
 `display_info`, `input_info` and `store_info`. Call 56 backs shared
-`gb_console_size` (C-021, C-039). Test: each shared call has a row in
+`gb_console_size` (C-021, C-041). Test: each shared call has a row in
 both ABI documents and a test on each edition that has it.
 
 #### C-025e Memory and size budgets
@@ -1468,7 +1468,7 @@ Record (PC-only by design):
   (C-002, C-012, C-039).
 - PC `gb_console_size` reports the VGA text console (80, 25, 400
   kept lines), not the Game Boy 20-column console. Same prototype
-  and field numbers (C-021, C-032k, C-039). Unknown fields return 0
+  and field numbers (C-021, C-032k, C-041). Unknown fields return 0
   (provisional).
 - PC `gb_key_char` returns printable ASCII and Tab as typed, Enter
   as 13 and Backspace as 8, and skips other control bytes such as
@@ -1476,7 +1476,7 @@ Record (PC-only by design):
   which characters a keyboard reports).
 - PC-only `/usr/bin/conprobe` prints `gb_console_size` and the
   `gb_key_char` codes. The Game Boy catalog has no `conprobe`
-  (C-007b, C-039).
+  (C-007b, C-041).
 
 Not a divergence: `proc_info` answering for any held PID is GBC behaviour
 (C-017e).
@@ -1523,7 +1523,8 @@ overlay writes in RAM until reboot. The upscaled Game Boy canvas
 is still absent. `store-test` requires the factory `fast` mode,
 live apply, fast rewrite, malformed fallback, missing-file
 default, and restore.
-PC builder note (2026-12-23, whole-file `cat` adoption): the PC
+PC builder note (2026-12-23, whole-file `cat` adoption, C-041,
+renumbered from the Game Boy builder's C-039 by owner C-043): the PC
 `gbunix.h` shim now has `gb_console_size` (`GB_CONSOLE_COLS` /
 `ROWS` / `KEPT` = 0 / 1 / 2, live VGA 80 / 25 / 400) and
 `gb_key_char` (`GB_KEY_NONE` -1, `GB_KEY_ENTER` 13,
@@ -1532,6 +1533,16 @@ Boy chain's shared `gsh.c` can build for the PC. This worktree's
 `gsh.c` still has the 608-byte `cat`; `console-test` checks
 whichever behaviour the compiled `gsh.c` has.
 Test: `make -C x86 store-test`; `make -C x86 console-test`.
+
+#### C-043 Graphical contract and GUI guide (*Owner*)
+Recorded by the owner session for AJ; both editions carry this text verbatim. (C-040 is not reused: old notes cite C-040 for C-038. C-041 is the G-Shell whole-file cat clause, renumbered from the builder C-039. C-042 is keyboard character input.)
+- `docs/contract/GUI-GUIDE.md` and the owner mockups in `docs/contract/gui/` are the graphical contract and the guide for GUI assets on every platform. The mockups show the goal, not a pixel specification.
+- Three presentations of one Desk: Game Boy mode (everything full screen between a top and a bottom bar), Compact mode (4:3; GNOME 2 style panels, the active app tiled), Desktop mode (16:9 and wider; overlapping windows, workspaces). A platform picks its mode from its display and `/etc` (C-039). A scaled Game Boy mode is a stopgap until a platform has its native mode.
+- Shared language: the panel structure (leaf, Apps, Places, System on top; Desk, running apps and the page or workspace counter below), the palette tokens (cream, ink, copper, navy, borders, app accents) with platform-tuned values allowed, the mountain-lake wallpaper, the splash, label chips and pill focus cues, and no blur, ads or AI sidebars.
+- GUI apps are written once against the shared libraries, take their content area from Desk, work both full screen at 160x144 and in a tile or window, and use palette tokens rather than raw colours.
+- Shared art has one source and per-platform renditions; a change on one edition is noted for the other.
+- Compact tiling, Desktop windows, workspaces and the ALT-F1 Safe recovery overlay are directions; they are not scheduled until the owner requests them.
+Source: owner design mockups and direction, 2026-12-23. Status: decision; no code change required by this clause alone.
 
 ## Open questions for the owner
 
@@ -2075,3 +2086,10 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   C-024b status, the C-039 builder note, and amended C-038w to
   **C-038x**. Owner clause wording unchanged. Change-log line:
   `(PC console size and typed keys for whole-file cat)`.
+- 2026-12-23 (PC adopts owner C-043): builder citations of the
+  G-Shell whole-file `cat` clause renumbered from C-039 to C-041 in
+  C-021, C-024b, C-038x and the whole-file `cat` builder note under
+  C-039, as owner C-043 records. Owner C-039 and C-043 wording
+  unchanged. No clause rule changed, so no revision letter.
+  Change-log line: `(PC adopts owner C-043)`.
+- 2026-12-23 (owner decision C-043): graphical contract; docs/contract/GUI-GUIDE.md and owner mockups in docs/contract/gui/ guide GUI assets on every platform.

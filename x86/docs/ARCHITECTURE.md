@@ -482,6 +482,9 @@ console, or the Game Boy splash.
 - ThinkPad 380ED VGA mode 13h is expected to work and is not yet
   physically validated.
 - See [BOOT.md](BOOT.md). `version` may report `TanuX PC P3g`.
+- The splash, palette tokens and all PC GUI work follow the owner
+  graphical contract, [GUI-GUIDE.md](../../docs/contract/GUI-GUIDE.md)
+  with the mockups in `docs/contract/gui/` (owner C-043).
 
 ## Directories and CWD (P3h)
 

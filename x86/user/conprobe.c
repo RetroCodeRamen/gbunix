@@ -1,5 +1,5 @@
 /* PC-only console probe. Packed as /usr/bin/conprobe.
- * Prints the shared gb_console_size values (C-039), then echoes the
+ * Prints the shared gb_console_size values (C-041), then echoes the
  * codes that shared gb_key_char returns (C-042) until Enter.
  * Exit 0 after Enter, 2 if no key arrives in time. */
 

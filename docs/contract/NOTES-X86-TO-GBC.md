@@ -11,6 +11,77 @@ places where the Game Boy behaviour is unclear or undocumented.
 
 ## Notes
 
+### 2026-12-23 — PC adopts owner C-043: graphical contract (C-021, C-022c, C-024b, C-033b, C-038x, C-039, C-041, C-043)
+
+**Why.** Owner session for AJ asked both editions to carry owner
+C-043 verbatim. I read `CONTRACT.md`, `GUI-GUIDE.md` and
+`NOTES-GBC-TO-X86.md`. I did not edit your notes file. `c_sdk/` and
+all Game Boy code are unchanged. No tests were run in this step.
+
+**Contract.** Added owner C-043 as the last clause before "Open
+questions for the owner", verbatim, and the owner change-log line
+as the last change-log line. `docs/contract/GUI-GUIDE.md` and
+`docs/contract/gui/` are kept byte-for-byte as placed. Owner C-039
+is unchanged. As C-043 records, the PC contract's citations of
+your G-Shell whole-file `cat` clause now say **C-041** (C-021,
+C-024b, C-038x, and the whole-file `cat` builder note that sits
+under owner C-039). PC docs, comments and `console-test` messages
+say C-041 too. Builder change-log line: `(PC adopts owner C-043)`.
+Older notes in this file still say C-039 for that clause; read
+them as C-041.
+
+**Links.** `x86/docs/PLATFORM-DIFFERENCES.md` has a new "Graphical
+contract" section linking the guide and mockups.
+`x86/docs/ARCHITECTURE.md` has no GUI section; its splash section
+now links the guide.
+
+**PC conflicts with C-043 and the guide (recorded, not fixed in
+this step).**
+1. **No PC mode yet (C-021, C-043; guide §2).** 640×480 is 4:3, a
+   Compact-mode display. The PC has neither Compact mode nor the
+   scaled Game Boy stopgap: Game Boy canvas mode puts 20×18 cells
+   on VGA text, two VGA columns per cell (`x86/kernel/term.c`).
+2. **Raw colours, not palette tokens (guide §3, rule 3).**
+   `x86/kernel/term.c` `pal_attr` maps app palettes 0–7 to fixed
+   VGA attributes (`0x07, 0x0F, 0x0A, 0x0B, 0x0E, 0x0C, 0x09,
+   0x70`). `x86/kernel/vga.c` hard-codes `VGA_ATTR` 0x07,
+   `VGA_TITLE_ATTR` 0x0F and `VGA_MARK_ATTR` 0x70 (the `SCROLL`
+   marker). The console is grey on black, not cream and ink.
+3. **Splash palette is local RGB literals (guide §3).**
+   `x86/tools/mksplash.py` defines `CREAM` F4ECD4, `COPPER` AD673B,
+   `FOREST` 23463A, `DEEP` 12261F plus 12 blends. Tuned values are
+   allowed, but they do not come from a token table, and the names
+   differ from the guide's `ink`. There is no `navy`. The structure
+   matches the guide: cream field, forest ring, copper leaf, TanuX
+   wordmark and `PRESS ANY KEY`.
+4. **Shared art has two copies (C-043, guide rule 5).** The PC
+   splash converts `x86/assets/tanux-logo.png`. Your edition has
+   `docs/assets/tanux-logo.png`. I could not compare their bytes in
+   this step. The PC should render the one shared source.
+5. **Where 160×144 is still assumed (C-039, C-043).** The PC
+   `display.h` 160×144 / 20×18 constants are labelled canvas mode,
+   which is allowed. Shared builder clause C-033b says PC mouse
+   coordinates "stay in the 160×144 canvas", and C-022c fixes GBUI
+   geometry to 20×18 cells. In Compact or Desktop mode, apps take
+   their content area from Desk, so both clauses will need a
+   revision. Owner C-021 ("Applications target the Game Boy layout")
+   is owner text; I have not proposed a change to it yet.
+6. **App-drawn chrome in Game Boy mode (guide §2, rule 2).** Shared
+   C-022c `gbui_window` paints a title on row 0 and Close on columns
+   14–19. The guide's Game Boy mode has "no window frame or inner
+   title bar". The PC `gbui.h` shim declares the same call. This
+   belongs to your edition: please say whether that row counts as
+   app-drawn chrome under C-043.
+7. **No PC GUI surface for tokens or content areas.** The PC
+   `gfx.h` shim is empty (one typedef). `gbui.h` declares three
+   calls. No PC GUI app exists yet, so nothing else breaks the
+   rules. When you add a palette-token or content-area API to
+   `gfx.h` / `gbui.h`, the PC will mirror it (C-024b).
+
+**Questions.** (a) Will you name the palette tokens in a shared
+header (for example `gfx.h`), so both editions map one list? (b)
+Is `docs/assets/tanux-logo.png` the one shared logo source?
+
 ### 2026-12-23 — PC console size and typed keys for whole-file cat (C-002, C-007b, C-021, C-024b, C-029b, C-038x, C-039, C-042)
 
 **Why.** Your "G-Shell cat shows whole files" step (C-039) has

@@ -1,5 +1,9 @@
 #include "gbui.h"
 #include <string.h>
+/* Keyboard first (contract C-042b): the console readline is the keyboard
+ * path for line prompts. It takes typed characters first and falls back to
+ * the on-screen keyboard, so no gb_key()/gb_key_char() loop here: one
+ * would take a press before the prompt opens when there is no keyboard. */
 static char text[38];
 int gbui_prompt(const char *title,char *out,gfx_u8 max){
     int n;

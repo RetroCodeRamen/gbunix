@@ -51,7 +51,7 @@ The 160 × 144 LCD shows 20 columns × 18 text rows. G-Shell shows a title bar (
 | Start + Select | Interrupt the foreground job (SIGINT, section 7) | — |
 | A + B + Select + Start, held about 1 s | Emergency break to the ROM monitor (section 7) | — |
 
-**Keyboard first.** TanuX is designed for a keyboard. On the Game Boy the buttons stand in for one: the on-screen keyboards and pickers emulate typing. A keyboard dock for the Game Boy is planned but does not exist yet, so on the Game Boy everything works with the buttons exactly as described in this manual. Programs that take text (Notes, the editor) read typed characters first, when a keyboard is present, and fall back to the buttons. On the PC edition the keys map to the buttons like this:
+**Keyboard first.** TanuX is designed for a keyboard. On the Game Boy the buttons stand in for one: the on-screen keyboards and pickers emulate typing. A keyboard dock for the Game Boy is planned but does not exist yet, so on the Game Boy everything works with the buttons exactly as described in this manual. Programs that take text (Notes, the editor) read typed characters first, when a keyboard is present, and fall back to the buttons. Text prompts (the G-Shell line, the Desk and Files name and path prompts, the `gbtop` launch prompt) take their keys from the console line editor, which works the same way: typed characters first, the on-screen keyboard otherwise. On the PC edition the keys map to the buttons like this:
 
 | PC key | Acts as |
 |---|---|

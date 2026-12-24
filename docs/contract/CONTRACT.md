@@ -416,7 +416,7 @@ Source: `docs/USER-MANUAL.md` §2, §7; `docs/M4A-SIGNALS.md`. Status: GBC
 current. PC gap: there are no chord keys yet (OQ-3). Test: in the editor,
 the PC B+Start key prints `Cancelled.` and exits 0.
 
-#### C-042 Keyboard character input (`gb_key_char`)
+#### C-042b Keyboard character input (`gb_key_char`)
 Keyboard first (C-012): a program that takes text reads typed characters
 first and falls back to its on-screen picker or button scheme. Both
 editions implement the same call in `gbunix.h`:
@@ -443,18 +443,36 @@ editions implement the same call in `gbunix.h`:
   call (C-024) and keeps the prototype. PC: the `gbunix.h` shim returns
   the keyboard's characters under the C-012 mapping.
 - Users today (2026-12-23): GBUI `gbui_text_type` (C-022d), used by Notes;
-  the editor `edit`. `gbui_prompt` and the G-Shell line use the console
-  readline, which reads the console's own keyboard (the PC console;
-  on the GBC the kernel on-screen keyboard until the dock).
+  the editor `edit`.
+- Line prompts (C-042b): the keyboard path for whole-line input is the
+  console readline `gb_console_readline`, not a loop in the app. Its
+  rules: a typed character goes into the line first; the on-screen
+  keyboard (GBC) is the fallback and stays usable; printable 32–126
+  appends (refused at 37 characters), Backspace deletes the last
+  character, Enter submits, and the C-013 chords and history keys keep
+  their meaning. So `gbui_prompt`, the G-Shell line, `gbtop`'s launch
+  prompt and recovery read typed characters first with no app code: the
+  readline is the one place that changes. Apps must not wrap the readline
+  in their own `gb_key()` / `gb_key_char()` loop (that would take a press
+  before the prompt opens and duplicate history and editing). PC: the
+  `gb_console_readline` shim is the PC console's keyboard readline. GBC:
+  the kernel readline reads the joypad translator (`docs/INPUT.md`, TEXT
+  mode); the dock step adds the keyboard producer (input source 2) to
+  that translator, inside the kernel, with no ABI, app or prompt change.
 
 Source: owner decision (AJ, 2026-12-23), C-012, `c_sdk/sdcc/gbunix.h`,
-`c_sdk/sdcc/input.h`, `docs/INPUT.md`. Status: GBC current (stub, always
-`-1`). PC target. Test: GBC `tests/test_key_char.py` (the stub returns
+`c_sdk/sdcc/input.h`, `c_sdk/sdcc/lib/gbui_prompt.c`, `docs/INPUT.md`.
+Status: GBC current (stub, always `-1`; readline joypad only until the
+dock). PC target. Test: GBC `tests/test_key_char.py` (the stub returns
 `-1`; `gbui_text_type` inserts, deletes and refuses as specified); every
 existing input, Notes, editor and GBUI test passes unchanged with no
-keyboard. PC: in a new Notes file, typing `h`, `i`, Backspace, Enter,
-`x` leaves `h`, a line feed and `x`, and the C-012 button tests still
-pass.
+keyboard, including the `gbui_prompt` entry and B+Start cancel in
+`tests/test_gbui_pyboy.py` and `tests/test_console_readline.py`. PC: in a
+new Notes file, typing `h`, `i`, Backspace, Enter, `x` leaves `h`, a line
+feed and `x`; in `guidemo`'s name prompt, typing `a`, `b`, Backspace,
+Enter returns `a`; the C-012 button tests still pass. GBC dock step:
+the same Notes, `edit` and prompt sequences, fed through the dock
+producer in PyBoy.
 
 #### C-014c Messages and error style
 - New user-facing status and error messages are short, in sentence case,
@@ -1651,3 +1669,11 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   note. Added **C-042** keyboard character input (`gb_key_char`, `-1`
   stub on the GBC; ids C-040 and C-041 skipped, see Clauses). C-022c →
   **C-022d**: `gbui_text_type`, Notes reads typed characters first.
+- 2026-12-23 (GBC keyboard first, line prompts): Game Boy builder. Owner
+  wording unchanged. C-042 → **C-042b**: the keyboard path for line
+  prompts (`gbui_prompt`, G-Shell, `gbtop`, recovery) is the console
+  readline; typed characters first, on-screen keyboard fallback; apps do
+  not wrap the readline in their own key loop; the GBC dock producer goes
+  into the kernel translator. Documentation and contract only: no source,
+  kernel, ABI, GBX, GBUFS or save change. The `gb_key_char` macro stays
+  until the dock exists.

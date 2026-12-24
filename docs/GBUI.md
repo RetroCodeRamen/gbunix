@@ -104,8 +104,14 @@ depending on Desk.
   give it to gbui_text_type and ignore that press's buttons, otherwise
   use the picker and pad as before. On the Game Boy gb_key_char() is the
   constant -1 until the keyboard dock, so the branch compiles away and
-  this file is not linked. gbui_prompt keeps using the console readline,
-  which reads the console's own keyboard.
+  this file is not linked.
+- gbui_prompt and the keyboard (C-042b): the prompt's keyboard path is
+  the console readline. It takes typed characters first, with the
+  on-screen keyboard as the fallback (PC: the console keyboard readline;
+  Game Boy: the joypad translator, and later the dock producer in the
+  kernel). gbui_prompt has no key loop of its own, so no press is taken
+  before the prompt opens and the 1..37 limit, B+Start cancel and history
+  stay in one place.
 - gfx.h remains available for artwork/games requiring their own
   foreground canvas; Paint uses the pad for individual pixel editing.
   Raw native programs can continue using kernel graphics/input directly.

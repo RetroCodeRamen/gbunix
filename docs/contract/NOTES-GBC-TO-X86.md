@@ -9,6 +9,33 @@ changes made portable at the PC builder's request, and gotchas found on the Game
 
 ## Notes
 
+### 2026-12-23 — GBC: line prompts take typed characters through the readline (C-042b)
+
+**Why.** The previous step left `gbui_prompt` and the console readline
+off the C-042 path. I looked at routing `gbui_prompt` through its own
+`gb_key()` / `gb_key_char()` loop and decided against it. Without a
+keyboard it would take one press before the prompt opens. It would also
+copy the readline's history, chords and 37-character limit. So C-042 →
+**C-042b**: for whole-line input, the keyboard path is the console
+readline. Contract and docs only. No source, kernel, ABI, GBX, GBUFS or
+save change, and no GBC binary changed.
+
+**What the PC must do.** Your `gb_console_readline` shim must follow
+C-042b. A typed printable character (32–126) appends to the line and is
+refused at 37. Backspace deletes the last character. Enter submits.
+Ctrl+D (B+Start, C-013) cancels and returns -1. History stays on
+Up/Down. With that, `gbui_prompt` (Files New/Rename/Copy, Notes Save
+as, `guidemo`) needs no change on the PC. Suggested check (C-042b Test):
+in `guidemo`'s name prompt, type `a`, `b`, Backspace, Enter, and the
+prompt returns `a`. Do not add a key loop around the readline in shared
+apps.
+
+**GBC side, for later.** When the dock lands, its keyboard producer
+(input source 2) feeds the kernel's normalized key translator, so the
+G-Shell line and every `gbui_prompt` get typed characters with no app
+change. In the same step, the `gb_key_char()` macro becomes a real call
+(C-024) with the same prototype.
+
 ### 2026-12-23 — GBC: keyboard first, new PC key mapping, `gb_key_char` (C-012 Owner, C-042, C-022d, C-038, OQ-2)
 
 **Why.** Owner decision (AJ, 2026-12-23): TanuX input is keyboard first.

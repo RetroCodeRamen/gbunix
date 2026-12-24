@@ -67,9 +67,21 @@ real call and keeps the prototype.
 
 **Users.** GBUI `gbui_text_type(ch)` (`lib/gbui_type.c`) applies one result
 to the text area: Notes calls it before the picker. The editor `edit`
-inserts typed characters at the cursor. `gbui_prompt` and the G-Shell line
-use the console readline, which reads the console's own keyboard (the PC
-console; the kernel on-screen keyboard on the Game Boy).
+inserts typed characters at the cursor.
+
+**Line prompts (contract C-042b).** For whole-line input the keyboard
+path is the console readline `gb_console_readline`, not a loop in the
+app. A typed character goes into the line first (printable appends, up to
+37; Backspace deletes the last character; Enter submits). The on-screen
+keyboard is the fallback, and the chords and history keys are unchanged.
+`gbui_prompt`, the G-Shell line, `gbtop`'s launch prompt and recovery all
+use it, so they get typed characters without app code. Do not wrap the
+readline in your own `gb_key()` / `gb_key_char()` loop: without a
+keyboard, that loop takes a press before the prompt opens. On the PC the
+readline is the PC console's keyboard readline. On the Game Boy it reads
+the joypad translator (TEXT mode below). The dock adds its keyboard
+producer (source 2) to that translator in the kernel, so there is no
+app, prompt or ABI change.
 
 ## Native SDK
 

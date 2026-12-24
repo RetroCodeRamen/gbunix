@@ -257,6 +257,17 @@ sizes plus `bad 0` for an unknown field, then `key N` for each
 typed key until Enter (`make -C x86 console-test`). `gbui_text_type`
 is not in the PC `gbui.h` shim yet.
 
+Palette tokens (owner C-043, `docs/contract/GUI-GUIDE.md` §3): the
+Game Boy SDK has no palette-token or content-area call yet
+(`c_sdk/sdcc/gfx.h`, `gbui.h`), so the PC `gfx.h` and `gbui.h` shims
+add none. No new SDK call or ABI number in this step. `gb_rowcolor`
+palettes 0–7 keep their Game Boy meaning (text colour on a row
+background, `kernel/color.py`). The kernel renders them from the PC
+token table `x86/kernel/palette.h`: 0 ink on cream, 1 cream on navy,
+then teal, green, amber, red, gray and sky backgrounds (ABI-X86.md,
+P3i). When the Game Boy builder adds a token or content-area API,
+the PC shims mirror its names and values (C-024b).
+
 PC-only power wrappers live in `tanux_power.h`: `tanux_reboot` and
 `tanux_poweroff`. Packed `/usr/bin/reboot` and `/usr/bin/shutdown`
 call those wrappers. A denied call returns `-1` at the C boundary

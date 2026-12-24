@@ -40,7 +40,7 @@ KERNEL_HDRS := $(ROOT)/kernel/io.h $(ROOT)/kernel/serial.h $(ROOT)/kernel/vga.h 
                $(ROOT)/kernel/term.h $(ROOT)/kernel/overlay.h \
                $(ROOT)/kernel/power.h $(ROOT)/kernel/sched.h \
                $(ROOT)/kernel/display.h $(ROOT)/kernel/input.h \
-               $(ROOT)/kernel/store.h
+               $(ROOT)/kernel/store.h $(ROOT)/kernel/palette.h
 
 KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/user_probe_asm.o \
                $(BUILD)/kmain.o $(BUILD)/vga.o $(BUILD)/serial.o $(BUILD)/kstring.o \
@@ -146,7 +146,7 @@ CSDK_PROCDEMO := $(CSDK)/sdcc/procdemo.c
 CSDK_PROCROOT := $(CSDK)/sdcc/proc_root.c
 CSDK_PROCPEER := $(CSDK)/sdcc/proc_peer.c
 
-.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test clean
+.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test clean
 
 all: image
 
@@ -193,8 +193,13 @@ $(BUILD)/splash.bin: $(BUILD)/splash.elf
 	@python3 -c "import pathlib; n=pathlib.Path('$@').stat().st_size; assert 0<n<=$(SPLASH_SECTORS)*512, f'splash {n} exceeds $(SPLASH_SECTORS)-sector window'"
 	@python3 -c "import pathlib; p=pathlib.Path('$@'); b=p.read_bytes(); p.write_bytes(b + bytes($(SPLASH_SECTORS)*512 - len(b)))"
 
-$(BUILD)/splash.dat: $(ROOT)/tools/mksplash.py $(ROOT)/assets/tanux-logo.png | $(BUILD)
-	python3 $(ROOT)/tools/mksplash.py --logo $(ROOT)/assets/tanux-logo.png --out $@
+# One shared logo source (C-043, GUI-GUIDE rule 5); palette from the PC
+# token table in kernel/palette.h.
+SPLASH_LOGO := $(abspath $(ROOT)/../docs/assets/tanux-logo.png)
+SPLASH_TOKENS := $(ROOT)/kernel/palette.h
+
+$(BUILD)/splash.dat: $(ROOT)/tools/mksplash.py $(SPLASH_LOGO) $(SPLASH_TOKENS) | $(BUILD)
+	python3 $(ROOT)/tools/mksplash.py --logo $(SPLASH_LOGO) --tokens $(SPLASH_TOKENS) --out $@
 	@python3 -c "import pathlib; n=pathlib.Path('$@').stat().st_size; assert 0<n<=$(SPLASH_DATA_MAX), f'splash data {n} exceeds $(SPLASH_DATA_MAX) bytes'; assert n%512==0, 'splash data is not sector-aligned'; assert n<=$(SPLASH_DATA_SECTORS)*512, 'splash data exceeds reserved LBA window'"
 	@python3 -c "import pathlib; p=pathlib.Path('$@'); b=p.read_bytes(); p.write_bytes(b + bytes($(SPLASH_DATA_SECTORS)*512 - len(b)))"
 
@@ -1000,7 +1005,10 @@ store-test: image
 console-test: image
 	sh $(ROOT)/tests/console.sh
 
-test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test
+palette-test: image
+	sh $(ROOT)/tests/palette.sh
+
+test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test
 
 clean:
 	rm -rf $(BUILD)

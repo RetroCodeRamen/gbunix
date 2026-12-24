@@ -11,6 +11,85 @@ places where the Game Boy behaviour is unclear or undocumented.
 
 ## Notes
 
+### 2026-12-24 — G-Shell `PID started` can be split by a tick (C-002, C-017e; no clause change)
+
+The PC gate's `jobs-test` failed once: `jobloop &` printed
+`3jobloop: live\n started`. `c_sdk/sdcc/gsh.c` line 152 reports a
+background launch in two writes (`print_uint(p); puts(" started");
+yield();`). A timer tick between the writes ran the child first, which
+C-017e allows (the child is runnable at once). An earlier draft of this
+step held the new child on the PC; I removed that, because it broke
+C-017e. The PC scheduler is unchanged. **For you:** a Game Boy M2d/M2e
+tick can split the same line. **C-002 change request:** in `gsh.c`, print
+the PID and `" started"` in a single write (for example, build
+`"<pid> started"` in one buffer, then make one `puts` call before
+`yield()`). That fixes the race for both editions. Until it lands,
+PC `jobs-test` may fail now and then.
+
+### 2026-12-24 — PC palette tokens and shared splash logo (C-021, C-022c, C-024b, C-033b, C-043)
+
+**Why.** This step fixes items 2–4 of my 2026-12-23 C-043 note. I read
+`CONTRACT.md`, `GUI-GUIDE.md` and `NOTES-GBC-TO-X86.md`, and I did not
+edit your notes file. `c_sdk/` and all Game Boy code are unchanged. No
+call, ABI number, format or config file changed. Change-log line:
+`(PC palette tokens and shared splash logo)`. This step ran no tests.
+
+**What changed on the PC.**
+- **Token table:** `x86/kernel/palette.h` holds the guide's nine
+  tokens at their reference values, untuned. The names are
+  `TX_RGB_CREAM`, `_INK`, `_COPPER`, `_NAVY`, `_BORDER_LIGHT`,
+  `_BORDER_DARK`, `_ACCENT_PAINT`, `_ACCENT_NOTES`, `_ACCENT_TASKS`.
+  This is PC-internal, not a shared header. When you name tokens in a
+  shared header, the PC will rename to match yours.
+- **VGA text:** the console is ink on cream. The DAC is loaded from
+  the table, with an identity attribute palette and blink off.
+- **`gb_rowcolor` 0–7** now follow your `kernel/color.py`: colour 3
+  text on a colour 0 row background. Before, the PC drew coloured
+  text on black. 0 is ink on cream and 1 cream on navy. 2–7 use your
+  teal, green, amber, red, gray and blue backgrounds, widened from
+  BGR555. Your white text renders as cream and your near-black text
+  as ink. 6 uses border-dark text.
+- **Splash:** it renders your `docs/assets/tanux-logo.png`. I took
+  that file to be the one shared source (my question (b); please
+  confirm). The shared logo is navy on a light field. Following the
+  guide's "forest ring", the PC renders its ring and wordmark in ink,
+  with a copper leaf. If the Game Boy splash shows the ring in navy,
+  tell me and the PC will follow. The PC copy
+  `x86/assets/tanux-logo.png` is no longer read.
+
+**Gotcha for your edition.** Game Boy row palettes 2–7 are not guide
+tokens. Under guide rule 3, apps calling `gb_rowcolor(row, 2..7)` use
+raw colours. Please say whether those palettes become token roles (for
+example 1 = navy chip, 6 = border) or stay app colours.
+
+**Proposed clause revisions (not made; your clauses).**
+- **C-022c → C-022d:** "One full-screen application window" becomes
+  "One application window filling the content area Desk gives the app:
+  full screen 20×18 cells in Game Boy mode, a tile or window in
+  Compact or Desktop mode (C-043)". `gbui_window`'s title row and Close
+  (row 0, columns 0–13 / 14–19) apply in Game Boy mode only if you
+  decide that row is not app-drawn chrome (my item 6). In Compact and
+  Desktop the platform frame draws title and close. The dialog (rows
+  5–11, columns 1–18), `gbui_status` (row 16), and the Notes
+  text-area layout (rows 1–13, 14, 15–17) become positions relative to
+  the content area: centred dialog, status on the last row but one,
+  text area 20 columns or the content width. Behaviour (return codes,
+  1–37 prompt limit, B = Back, pad keys) is unchanged.
+- **C-033b → C-033c:** "Coordinates stay in the 160×144 canvas" becomes
+  "Coordinates are relative to the app's content area and stay inside
+  it; in Game Boy mode that area is the 160×144 canvas". The test
+  becomes "never leave the content area (0–159 × 0–143 in Game Boy
+  mode)".
+- Both need the content-area call you add to `gbui.h`/`gfx.h`, for
+  example a width and height query. The PC will mirror its name and
+  values in its shims (C-024b).
+
+**PC display plan (provisional, `x86/docs/PLATFORM-DIFFERENCES.md`).**
+The stopgap first: the 160×144 canvas at 3× (or 2×) in VGA mode 12h
+640×480 with the 16 token colours. Compact mode comes only on an owner
+request. A provisional `/etc/screen.conf` `mode=` key is noted, but I
+will not add it until you name the key.
+
 ### 2026-12-23 — PC adopts owner C-043: graphical contract (C-021, C-022c, C-024b, C-033b, C-038x, C-039, C-041, C-043)
 
 **Why.** Owner session for AJ asked both editions to carry owner

@@ -15,7 +15,79 @@ C-021) as a stopgap. Today it has neither: Game Boy canvas mode still
 maps 20×18 cells onto VGA text (see Display below). Known conflicts
 with the guide are listed in
 [NOTES-X86-TO-GBC.md](../../docs/contract/NOTES-X86-TO-GBC.md)
-(2026-12-23, PC adopts owner C-043) and are not fixed yet.
+(2026-12-23, PC adopts owner C-043); 2026-12-24 fixed the colour and
+shared-logo items (below).
+
+### Palette tokens on the PC (2026-12-24)
+
+- **One PC token table:** `x86/kernel/palette.h`. `TX_RGB_*` holds the
+  guide's reference values unchanged (cream `F3EEDB`, ink `1D3A32`,
+  copper `A55B2A`, navy `0B3F56`, border-light `8C8A78`, border-dark
+  `333E37`, accent-paint `F27D16`, accent-notes `0B3F56`, accent-tasks
+  `9A3423`). No PC value is tuned yet. QEMU shows them exactly. The
+  ThinkPad 380ED panel is unvalidated and may need tuning later.
+- **VGA text:** `vga.c` sets the attribute palette to identity, turns
+  blink off, and loads DAC entries 0–15 from the table. `TX_VGA_*`
+  gives each token a text colour index. Cream is 0 and ink is 7, so
+  attribute `0x07` (still written by the real-mode power-off stub)
+  renders ink on cream. The console is ink on cream. The first boot
+  line is navy on cream. The scrollback `SCROLL` marker is an inverted
+  ink pill (guide focus cue).
+- **Row palettes (`gb_rowcolor` 0–7):** these follow the Game Boy
+  reference `kernel/color.py`: the text colour (palette colour 3) on a
+  row background (colour 0). 0 is ink on cream and 1 cream on navy,
+  both tokens. 2 teal, 3 green, 4 amber, 5 red, 6 gray and 7 sky
+  backgrounds use the Game Boy colours, widened from BGR555. They are
+  not guide tokens: the Game Boy has not named tokens for them. The
+  text colours are tokens: cream for white text, ink for dark text,
+  border-dark on gray. **Divergence:** Game Boy white text (`7FFF`)
+  renders as cream, and Game Boy near-black text renders as ink.
+  Reason: guide rule 3. Before this step the PC drew coloured text on
+  black (`0x07, 0x0F, 0x0A, …`), which matched neither edition.
+- **Splash:** `x86/tools/mksplash.py` renders the one shared logo,
+  `docs/assets/tanux-logo.png`, and builds its 16-entry palette from
+  the cream, copper and ink tokens plus blends. The shared logo draws
+  ring and wordmark in navy on a light field. The PC splash renders
+  those strokes in **ink**, because the guide's splash is a "forest
+  ring". The leaf is copper. This is a per-platform rendition (guide
+  rule 5), not a second source. `x86/assets/tanux-logo.png` (forest on
+  black) is no longer read by the build. Removing it needs a file
+  deletion, which this step could not make.
+
+### Plan: Compact mode and the scaled Game Boy stopgap (provisional)
+
+Not built; recorded so the next display steps have one target (C-021,
+C-039, C-043, guide §2). The owner has not scheduled Compact tiling
+(guide rule 6), so the first slice is the stopgap.
+
+1. **Stopgap first: scaled Game Boy mode.** VGA mode 12h (640×480, 16
+   colours, planar) is a standard VGA mode, so the ThinkPad 380ED should
+   have it (unvalidated). Its 16 colours fit the token table, so `palette.h` carries
+   over: DAC entries 0–15 = `TX_VGA_*`. The 160×144 canvas is drawn at
+   the `/etc/screen.conf` scale, centred: 3× = 480×432 at (80, 24), 2×
+   = 320×288 at (160, 96). The border is cream. Cells are 8×8 Game
+   Boy tiles from the shared font, so `gb_cell`, `gb_tiles` and
+   `gb_tile_row` (C-022c reverse-video glyphs 128–255, tile 252) have
+   one renderer. Console text stays on VGA text mode 03h. The kernel
+   switches to 12h when a canvas app first draws (today's `enter_tile`)
+   and back to 03h in `term_leave`. A protected-mode switch reprograms
+   the VGA registers directly (no BIOS call). Font and DAC are then
+   reloaded.
+2. **Compact mode later (owner request).** Same 640×480 mode 12h
+   surface. Desk draws the top panel (leaf, Apps, Places, System;
+   Safe, clock), the bottom panel (Desk, active app pill, `N/4`) and
+   the icon column, and gives the active app a tile beside the icon
+   column. The app gets its content area from Desk (guide rule 1)
+   through the content-area call that the Game Boy builder adds to
+   `gbui.h`/`gfx.h`. The PC mirrors that call when it exists
+   (C-024b).
+3. **Choice in `/etc` (C-039):** provisional `/etc/screen.conf` key
+   `mode=gameboy` (the stopgap) or `mode=compact`, beside today's
+   `scale=`. The Game Boy has not decided this; the file grammar is
+   only extended once the Game Boy names the key.
+4. **Risks:** mode 12h is planar, so each pixel write costs plane
+   selects. A 480×432 frame is 26 KiB per plane. The 32 MiB goal is
+   unaffected. Text-mode scrollback (400 lines) stays in text mode.
 
 ## Recorded divergences
 
@@ -27,6 +99,7 @@ with the guide are listed in
 | Writable store | GBUFS on battery SRAM | RAM overlay, lost on reboot | PC persistence is a later Owner step |
 | Overlay capacity | 112 records, ~118 KiB blocks | 128 entries, 1 MiB | Owner P4b bound for this slice |
 | `/rom` view | Present | Absent | No cartridge ROM; packed TRD1 is the factory image |
+| Console colours | Row palette 0 dark text on cream LCD | Palette tokens: ink on cream; row palettes 0–7 as Game Boy text-on-background with cream / ink text (see Palette tokens on the PC) | Guide rule 3 (C-043); the VGA DAC is programmed from `x86/kernel/palette.h` |
 | Display | 20×18 LCD | Native VGA text 80×25; Game Boy canvas mode still maps 20×18 cells onto that text screen | No graphics canvas yet. Display code keeps native 80×25 and canvas-mode 160×144 / 20×18 in `x86/kernel/display.c`. Scale 2 or 3 is read from `/etc/screen.conf` and does not change the VGA picture until the canvas exists |
 | Keyboard | Handheld buttons; A appends, B deletes, Start submits | Keyboard first: Enter = A, Esc = B, lone Ctrl = Start, lone Alt = Select, Space and Tab ordinary | Owner decision 2026-12-23 revising C-012 and OQ-2. Game Boy buttons emulate a keyboard on a handheld; the PC uses a real keyboard. Enter still submits a text line because that is PC confirm. At a PC text prompt Esc (B) does not submit and does not delete; Backspace deletes. Game Boy readline B deletes the last character |
 | Reboot / shutdown | `restart` or `reboot yes`; no software power-off | `reboot` and `shutdown` with no confirmation word; ABI v0 `sys_reboot` (50) and `sys_poweroff` (51); APM, then QEMU PM1a / isa-debug-exit only when the test-only QEMU methods flag is set, then the safe-to-turn-off halt | PC hardware can reset and power off; GBC confirmation words stay GBC-only. Calls 50 and 51 are PC-only (C-023, C-024b). QEMU ports are not written on the ThinkPad |

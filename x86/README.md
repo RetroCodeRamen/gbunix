@@ -110,9 +110,11 @@ Acceptance:
   back to the kernel shell. Focused QEMU `gsh.sh`. `version` may report
   `TanuX PC P3f`. Pending coordinator qualification.
 - P3g: real-mode TanuX boot splash before kernel diagnostics and
-  G-Shell; VGA mode 13h, brand palette, converted
-  `x86/assets/tanux-logo.png`, `PRESS ANY KEY`, INT 16h or COM1
-  continue, restore text mode 03h. Focused QEMU `splash.sh`.
+  G-Shell; VGA mode 13h, palette from the C-043 tokens in
+  `x86/kernel/palette.h`, the shared `docs/assets/tanux-logo.png`
+  (2026-12-24; formerly `x86/assets/tanux-logo.png`), `PRESS ANY KEY`,
+  INT 16h or COM1 continue, restore text mode 03h. Focused QEMU
+  `splash.sh`; token console and splash palette: `palette.sh`.
   `version` may report `TanuX PC P3g`. ThinkPad 380ED mode 13h is
   expected to work and is not yet physically validated. Pending
   coordinator qualification.

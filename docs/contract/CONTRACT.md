@@ -852,7 +852,9 @@ default is 3× on 640×480 (*Owner*). Text that must fit the screen (`man`, page
 asks the console for its width instead of hard-coding 20 or 80.
 
 *Verified:* The PC currently maps the 20×18 cell grid onto VGA text (80×25),
-using two VGA columns per cell and mapping palettes 0–7 to VGA attributes
+using two VGA columns per cell. Palettes 0–7 render as Game Boy
+text-on-background (`kernel/color.py`) with the PC palette-token
+table `x86/kernel/palette.h` (C-043; console ink on cream)
 (`x86/docs/ABI-X86.md`, P3i). That mapping is Game Boy canvas
 mode on a temporary console, not the owner canvas. Native PC
 resolution is VGA 80×25. Canvas-mode 160×144 and 20×18 live in
@@ -2093,3 +2095,13 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   unchanged. No clause rule changed, so no revision letter.
   Change-log line: `(PC adopts owner C-043)`.
 - 2026-12-23 (owner decision C-043): graphical contract; docs/contract/GUI-GUIDE.md and owner mockups in docs/contract/gui/ guide GUI assets on every platform.
+- 2026-12-24 (PC palette tokens and shared splash logo): the PC
+  renders the C-043 palette tokens from one table,
+  `x86/kernel/palette.h`, holding the guide's reference values. The VGA
+  text console is ink on cream. Game Boy row palettes 0–7 follow
+  `kernel/color.py` (text colour on a row background). The splash
+  renders the shared `docs/assets/tanux-logo.png`. Updated C-021 status
+  only. No clause rule changed, so no new clause id and no revision
+  letter. Owner clause wording unchanged. Revisions to C-022c and
+  C-033b for content areas are proposed in `NOTES-X86-TO-GBC.md`, not
+  made. Change-log line: `(PC palette tokens and shared splash logo)`.

@@ -39,12 +39,19 @@ ramdisk larger than 320 KiB, splash code larger than 8 sectors, and
 splash data larger than 24 KiB. It also checks that the image contains
 those payloads at the LBA offsets above.
 
-`x86/tools/mksplash.py` converts `x86/assets/tanux-logo.png` (the
-committed source artwork) into the indexed splash payload. The PNG is
-not replaced by a generated image. The converter keys the black logo
-field to cream `F4ECD4`, scales the leaf-and-wordmark onto a 320×200
-cream canvas, draws `PRESS ANY KEY` beneath it, quantizes to the splash
-palette, and packs simple count/color RLE.
+`x86/tools/mksplash.py` renders the one shared logo source,
+`docs/assets/tanux-logo.png` (owner C-043, GUI-GUIDE rule 5), into the
+indexed splash payload. Colours come from the PC token table
+`x86/kernel/palette.h` (`--tokens`; the `TX_RGB_` lines). The
+converter scales the logo into a 288×118 box. It turns the logo's
+light field into the cream token, its copper strokes into the copper
+token and its dark navy strokes into the ink token. Coverage comes
+from luminance and is snapped to none, half or full so the RLE stays
+small. The logo is placed on a 320×200 cream canvas with
+`PRESS ANY KEY` in ink beneath it. Pixels are quantized to a 16-entry
+palette and packed as simple count/color RLE. That palette is cream,
+copper, ink, deep ink, then cream–copper and cream–ink blends.
+`x86/assets/tanux-logo.png` is no longer read.
 
 Splash payload, little-endian:
 
@@ -104,8 +111,8 @@ still in real mode:
 
 1. Sets VGA mode 13h (320×200, 256 colors) with INT 10h.
 2. Programs the DAC through INT 10h AX=`1012h` from the packed palette:
-   cream `F4ECD4`, copper `AD673B`, forest `23463A`, deep green `12261F`,
-   plus intermediate shades.
+   token cream `F3EEDB`, copper `A55B2A`, ink `1D3A32`, deep ink, plus
+   blends (6 bits per channel).
 3. Decodes the RLE artwork into the mode 13h framebuffer at `0xA0000`.
 4. Prints `TanuX splash: waiting for key` on COM1 when the UART is present,
    after the frame is on screen and the wait loop is about to start.

@@ -425,9 +425,15 @@ rename, lookup of the original path fails. Overlay names are at most
 
 The GBC 20×18 terminal is mapped onto the 80×25 VGA text console.
 GBC cell `(row, col)` occupies VGA row `row` and columns `col*2` and
-`col*2+1`. Palettes 0–7 map to VGA attributes `0x07`, `0x0F`, `0x0A`,
-`0x0B`, `0x0E`, `0x0C`, `0x09` and `0x70`. Tile bit 7 reverses the
-attribute. Drawing and tile keyboard calls require a running user
+`col*2+1`. Palettes 0–7 (`term_rowcolor`) follow the Game Boy
+`kernel/color.py` meaning, text colour on a row background, rendered
+with the PC palette tokens in `x86/kernel/palette.h` (C-043): 0 ink on
+cream, 1 cream on navy, 2 cream on teal, 3 cream on green, 4 ink on
+amber, 5 cream on red, 6 border-dark on gray, 7 ink on sky. Tile bit 7
+reverses the attribute. No call or argument changed; only the colours
+did (`x86/docs/PLATFORM-DIFFERENCES.md`, Palette tokens on the PC).
+
+Drawing and tile keyboard calls require a running user
 context and a held identity; `syscall_dispatch` already returns
 `-EPERM` without that identity, and the `term_*` handlers check the
 same condition. On process exit the kernel leaves tile mode, drains
@@ -513,7 +519,11 @@ is 2 PIT ticks at 100 Hz, matching the Game Boy QUANTUM of 2 ticks
 (`docs/M2D-PREEMPTION.md`, `docs/M2E-SCHEDULING.md`). The PIT rate
 is a PC hardware difference. The timer may switch only when the
 interrupted CS is ring 3. A tick that lands in the kernel wakes
-sleepers and does not switch. Each process-table slot keeps a 4 KiB
+sleepers and does not switch. A `SYS_SPAWN` child is runnable at
+once (C-017e); the next quantum may dispatch it before the parent
+yields.
+
+Each process-table slot keeps a 4 KiB
 kernel stack and a saved kernel ESP. A slot that is already current
 after an idle wake resumes in place. First entry clears EAX, ECX
 and EDX before `iret` so a kernel pointer does not leak to the

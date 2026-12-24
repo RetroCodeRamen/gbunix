@@ -473,9 +473,14 @@ console, or the Game Boy splash.
 
 - Stage2 loads the splash from LBA 828 and the packed artwork from
   LBA 836 before E820, kernel load, or protected mode.
-- The splash uses BIOS INT 10h mode 13h, the cream/copper/forest
-  palette, and the converted `x86/assets/tanux-logo.png` artwork with
-  `PRESS ANY KEY`.
+- The splash uses BIOS INT 10h mode 13h, a palette built from the
+  cream, copper and ink tokens in `x86/kernel/palette.h`, and the one
+  shared logo `docs/assets/tanux-logo.png` (ring and wordmark drawn in
+  ink) with `PRESS ANY KEY`.
+- After the splash, `vga_init` loads the same token table into the VGA
+  text DAC (identity attribute palette, blink off). The console is ink
+  on cream, and Game Boy row palettes use token text colours
+  (`x86/docs/PLATFORM-DIFFERENCES.md`, Palette tokens on the PC).
 - Continue on INT 16h or a COM1 byte. Serial lines are
   `TanuX splash: waiting for key` and `TanuX splash: continue`.
 - Mode 03h is restored before the retained kernel path.

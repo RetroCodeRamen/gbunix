@@ -17,6 +17,8 @@ goes to /home. If G-Shell cannot start, the kernel
 shell prompt is tanux> . Type gsh there.
 The motd includes:
 Type pg MANUAL.TXT for the manual.
+The console is ink text on a cream field. The first
+boot line is navy. The SCROLL marker is a dark pill.
 
 2. Keyboard
 TanuX input is keyboard first. Game Boy buttons

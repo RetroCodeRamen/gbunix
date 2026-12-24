@@ -1,5 +1,34 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b/CLI checkpoint results
 
+## PC palette tokens and shared splash logo (C-043)
+
+Status: **PENDING coordinator qualification**. The source is in this
+worktree. `x86/kernel/palette.h` is the PC token table, with the
+guide's reference values. `vga.c` loads it into the VGA text DAC
+(identity attribute palette, blink off). The console is ink on cream,
+the first boot line is navy, and the `SCROLL` marker is an inverted
+ink pill. `term.c` renders `gb_rowcolor` palettes 0–7 as Game Boy
+text-on-background with token text colours. The power-off message
+uses the token attribute. `mksplash.py` renders the shared
+`docs/assets/tanux-logo.png` with the cream, copper and ink tokens.
+No ABI or SDK call changed.
+
+New focused check: `make -C x86 palette-test` (`x86/tests/palette.sh`,
+wired into `make -C x86 test`). It runs host checks (guide tokens in
+`palette.h`, VGA indices, no raw attributes in `term.c`/`vga.c`,
+shared logo in the Makefile, splash palette entries 0–2 = cream,
+copper, ink). It then boots QEMU and requires a cream field with ink
+text on the text console. `splash-test` still checks the splash
+colours with its own tolerances: the token values lie within them,
+but this step did not run it.
+
+Do not record PASS, sizes or SHA-256 until the coordinator runs an
+independent `make -C x86 clean` and `make -C x86 test`. This step
+ran no build and no tests. The splash RLE size with the new source
+is unmeasured; `mksplash.py` fails the build above 24 KiB. QEMU is
+not ThinkPad validation: the 380ED's DAC, blink-off and colours are
+unvalidated.
+
 ## PC console size and typed keys for whole-file cat
 
 Status: **PENDING coordinator qualification** — source implemented in

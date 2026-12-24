@@ -24,9 +24,17 @@ overlay writes in RAM until reboot.
 ## 1. Getting started
 
 Boot the 1,474,560-byte floppy image. The real-mode splash shows the
-TanuX artwork and `PRESS ANY KEY`. Press a key. The splash restores
-VGA text. The kernel then prints boot diagnostics, including
-`/motd.txt`, and starts G-Shell.
+TanuX artwork on cream: ink ring and wordmark, copper leaf, and
+`PRESS ANY KEY`. Press a key. The splash restores VGA text. The kernel
+then prints boot diagnostics, including `/motd.txt`, and starts
+G-Shell.
+
+The console uses the TanuX palette: ink text on a cream field. The
+first boot line is navy. When you scroll back, the `SCROLL` marker is
+an inverted dark pill. Full-screen Game Boy programs colour their rows
+as on the Game Boy, with cream or ink text (palette 0 is ink on
+cream, 1 cream on navy). Colours on the ThinkPad screen are
+unvalidated.
 
 G-Shell prints `G-Shell ready.` then `help / exit`. The prompt is
 `/usr/bin> `. That prompt is the PC stand-in for the Game Boy title

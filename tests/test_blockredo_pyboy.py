@@ -1,4 +1,5 @@
 """Actual CGB boot after interrupted ordinary chained transactions."""
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from pyboy import PyBoy
@@ -28,7 +29,7 @@ for profile,size,cap in [('',131072,0),('-32k',32768,49)]:
             for offset,value in c.trace[:cut]:image[offset]=value
             with TemporaryDirectory() as tmp:
                 rom=Path(tmp)/'reboot.gbc'
-                rom.write_bytes(Path('dist/gbunix-0.7.4'+profile+'.gbc').read_bytes())
+                rom.write_bytes(Path('dist/gbunix-'+_TV+profile+'.gbc').read_bytes())
                 save=Path(str(rom)+'.ram');save.write_bytes(image)
                 g=PyBoy(str(rom),window='null',cgb=True,sound_emulated=False)
                 try:

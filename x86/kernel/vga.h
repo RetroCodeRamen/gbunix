@@ -9,5 +9,24 @@ void vga_putc(char c);
 void vga_puts(const char *s);
 uint16_t vga_cell(unsigned row, unsigned col);
 void vga_copy_row(unsigned row, char *out, unsigned cap);
+void vga_put_cell(unsigned row, unsigned col, char ch, uint8_t attr);
+void vga_fill(uint8_t attr);
+void vga_set_row_attr(unsigned row, uint8_t attr);
+
+/*
+ * 400-line VGA scrollback: 375 saved rows plus a 25-row live snapshot.
+ * Cell storage is 64,000 bytes in conventional RAM at 0x90000, after the
+ * ramdisk window, so kernel BSS and stack stay below 0x40000.
+ */
+#define VGA_SB_PHYS  0x00090000u
+#define VGA_SB_BYTES 64000u
+/* Lines the text console keeps, live screen included (C-032k). */
+#define VGA_SB_LINES 400u
+
+/* Text-console scrollback. Locked while the GBC-cell screen owns VGA. */
+void vga_scroll_lock(int on);
+void vga_scroll_service(void);
+void vga_scroll_live(void);
+void vga_scroll_by(int lines);
 
 #endif

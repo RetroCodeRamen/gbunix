@@ -1,4 +1,6 @@
-# Integrated GB/UNIX self-test
+# Integrated TanuX self-test (Game Boy)
+
+This page covers the Game Boy `hwtest`. Section headings name the version that introduced each check. The PC edition's on-machine `hwtest` is planned (PC milestone P4c2d) and will be documented under [x86/docs](../x86/docs/).
 
 See also the [v0.7.1 save-based qualification kit](HARDWARE-QUALIFICATION.md). Run the full-pool tests on a separate blank save.
 

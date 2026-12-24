@@ -71,9 +71,8 @@ closed by C-041 (`gb_console_size`, header constant on the GBC; the
    feature. From then on the clause applies in full.
 8. **Sources.** Game Boy paths (`docs/…`, `c_sdk/…`, `kernel/…`, `tests/…`)
    are on this repository's main line. PC paths (`x86/docs/…`, `x86/sdk/…`)
-   are on the PC branch. `x86/docs/X` and `ref/x86-current/docs/X` name the
-   same document; until the PC branch is integrated, the snapshot wins over
-   the older `x86/` on this branch. Main-line Game Boy `docs/` wins over the
+   name the live PC documents on this worktree after the 2026-12-23
+   integration. Main-line Game Boy `docs/` wins over the
    older `ref/gbc-current/docs` snapshot. Rounds 1 to 5 were checked against
    these sources by reading only; no round recorded a measured test run.
 9. **Precedence.** If a source doc and this contract disagree, fix one of
@@ -99,15 +98,14 @@ behaviour, formats and conventions. It diverges only where PC hardware requires
 it, and records each divergence and its reason in
 `x86/docs/PLATFORM-DIFFERENCES.md`.
 
-*Verified:* `x86/docs/PLATFORM-DIFFERENCES.md` does not exist yet on either
-branch. The PC builder creates it in its next implementation step and moves
-the divergences listed under C-038 into it. `docs/PLATFORM-PARITY.md`
-(status table) is older than the PC P3i work: it still says the PC has no
-syscall path, loader or filesystem. Both files are kept (OQ-7, settled):
-PARITY is the status table, refreshed at each integration; DIFFERENCES holds
-the reasoned divergences.
+*Verified:* `x86/docs/PLATFORM-DIFFERENCES.md` exists on this PC worktree
+and records the reasoned divergences, including the 2026-12-23 keyboard-first mapping,
+reboot/shutdown without a GBC confirmation word, and kernel-shell `gsh`.
+`docs/PLATFORM-PARITY.md` (status table) is older than the PC P3i work.
+Both files are kept (OQ-7, settled): PARITY is the status table, refreshed
+at each integration; DIFFERENCES holds the reasoned divergences.
 **Source:** `ref/OWNER-SESSION-OUTLINE.md` C-001. **Status:** GBC current.
-PC gap: DIFFERENCES file missing. **Test:** every C-038 entry not yet
+PC current: DIFFERENCES file present. **Test:** every C-038 entry not yet
 converged has a matching entry, with a reason, in
 `x86/docs/PLATFORM-DIFFERENCES.md`.
 
@@ -124,14 +122,19 @@ change in its notes, and the Game Boy builder makes it portably.
 (`x86/docs/SDK-X86.md`), and the FUZIX-derived utilities live in
 `c_sdk/ports/` and `c_sdk/sdcc/ports/`. Packed P3i names currently include
 `gsh`, `echo`, `cat`, `chello`, `gbtop`, `ls`, `pwd`, `sort`, `args`,
-`sdhello`, `termdemo` and `formattest` (`x86/docs/SDK-X86.md`,
-`x86/docs/RAMDISK.md`). Desk, Files, Paint, the editor and `guidemo` are
-not packed yet.
+`sdhello`, `termdemo`, `formattest`, `edit`, `copy`, `filecopy`, `sh`,
+`grep`, `head`, `tail`, `wc`, `uniq`, `cmp`, `sum`, `strings`,
+`basename`, `dirname`, `true`, `false`, `sdwc`, `sdcmp`,
+`sduniq`, `sdargs`, `sdcp`, `sdfmt`, `sddata`,
+`fmtdemo`, `readline`, `sdstream` and `streamdemo`
+(`x86/docs/SDK-X86.md`, `x86/docs/RAMDISK.md`). Desk, Files,
+Paint and `guidemo` are not packed yet. Remaining portable
+command-line names are listed in `x86/docs/PARITY-NOTES.md`.
 
 The six headers the owner named are not the full set the apps include.
-`ref/x86-current/include/` currently shims `gbunix.h`, `process.h`,
+`x86/sdk/include/` currently shims `gbunix.h`, `process.h`,
 `shell_path.h`, `unistd.h`, `stdio.h`, `string.h`, `fcntl.h`, `streams.h`,
-`shell_args.h`, `curses.h` and `memory.h`. Desk needs `gfx.h`, `mouse.h`
+`shell_args.h`, `curses.h`, `memory.h`, `stdlib.h` and `ctype.h`. Desk needs `gfx.h`, `mouse.h`
 and `input.h`; Files and `guidemo` need `gbui.h` and `ui.h`; Paint needs
 `gfx.h`; Notes needs `gbui.h`, `ui.h` and `process.h`. Those shims do not
 exist yet (C-022d, C-034). `desk.c` also
@@ -161,8 +164,8 @@ differ.
   numbering.
 
 Source: `docs/ABI.md`, `docs/ABI-EXPANSION.md`,
-`ref/x86-current/docs/ABI-X86.md`, `ref/x86-current/docs/P0-PORTABILITY.md`,
-`ref/x86-current/include/tanux_sys.h` (calls 1–39). Status: GBC current;
+`x86/docs/ABI-X86.md`, `x86/docs/P0-PORTABILITY.md`,
+`x86/sdk/include/tanux_sys.h` (calls 1–39). Status: GBC current;
 PC current. Test: loading an SM83 GBX on the PC prints
 `loader: SM83 GBX rejected`; a shared call's prototype is identical in
 `c_sdk/sdcc/` and `x86/sdk/include/`.
@@ -182,12 +185,12 @@ PC current. Test: loading an SM83 GBX on the PC prints
   when the compare argument does not match, and `-1` for other errors
   (`docs/ABI.md`). Shared apps already test those codes.
 
-Source: `ref/x86-current/docs/P0-PORTABILITY.md` (Errors; Files),
-`docs/PLATFORM-PARITY.md` rule 1, `ref/x86-current/docs/PROCESS.md` (SDK
+Source: `x86/docs/P0-PORTABILITY.md` (Errors; Files),
+`docs/PLATFORM-PARITY.md` rule 1, `x86/docs/PROCESS.md` (SDK
 mapping), `docs/ABI.md` (`gb_replace_if`). Status: GBC current. PC current
 for the calls it has. PC gap: table-full spawn maps to `-1`, not
-`SPAWN_NODESC` (`ref/x86-current/docs/PROCESS.md`,
-`ref/x86-current/include/process.h`). PC has no `seek` and no
+`SPAWN_NODESC` (`x86/docs/PROCESS.md`,
+`x86/sdk/include/process.h`). PC has no `seek` and no
 `gb_replace_if` yet (target, C-019b). Test: fill the process table, then
 spawn; the call returns `-3` and G-Shell prints `Process table full`
 (C-016c).
@@ -197,7 +200,7 @@ spawn; the call returns `-3` and G-Shell prints `Process table full`
 `sizeof(int)`. Values that cross a file, the ABI or a protocol use explicit
 widths. A file offset is not assumed to fit `unsigned int` unless its width
 is documented.
-Source: `ref/x86-current/docs/P0-PORTABILITY.md` (Types). Status: rule for
+Source: `x86/docs/P0-PORTABILITY.md` (Types). Status: rule for
 all new code. Test: review of every shared-source change; a file written on
 one edition reads back byte-identical on the other once both have
 persistent storage.
@@ -223,18 +226,22 @@ path on both editions.
 rows are shared. The PC publishes `/boot/version` with the PC version string
 (C-027) once a writable or generated view exists.
 
-Source: `docs/USER-MANUAL.md` §4. Status: GBC current. PC gap: it currently
-synthesizes only `/`, `/home`, `/usr`, `/usr/bin`, `/usr/local` and
-`/usr/local/bin`, plus `/README.TXT` and `/motd.txt`
-(`ref/x86-current/docs/NS.md`). Packed programs live at `/usr/bin/NAME`.
-`/usr/share/man` exists on neither edition (OQ-4). `/etc`, `/boot`, `/lib`,
+Source: `docs/USER-MANUAL.md` §4. Status: GBC current. PC current for
+`/`, `/home`, `/etc`, `/usr`, `/usr/bin`, `/usr/local` and
+`/usr/local/bin`, plus `/README.TXT`, `/motd.txt` and `/MANUAL.TXT`
+(`x86/docs/NS.md`). Packed programs live at `/usr/bin/NAME`.
+Packed `/etc/input.conf`, `/etc/screen.conf` and `/etc/store.conf`
+live under `/etc`. The PC reads `/etc/input.conf` for the keyboard
+set, `/etc/screen.conf` for canvas-mode scale, and
+`/etc/store.conf` for floppy mode.
+`/usr/share/man` exists on neither edition (OQ-4). `/boot`, `/lib`,
 `/proc` and `/dev` are PC targets with C-019b and C-020. Test: `ls` of each
-shared row succeeds on both editions.
+shared row succeeds on both editions. PC: `make -C x86 etc-test`.
 
 #### C-007b Naming new programs and files
 - Names are lowercase ASCII with no spaces or slashes, and case-sensitive.
   Each path component has at most 11 characters, which is the GBUFS limit.
-  The PC ramdisk currently allows 15 (`ref/x86-current/docs/NS.md`); the
+  The PC ramdisk currently allows 15 (`x86/docs/NS.md`); the
   GBC limit applies to shared names. New PC storage uses 11.
 - A program name means the same source on both editions. The PC must not
   pack a different source under a name the GBC factory catalog already uses,
@@ -249,22 +256,26 @@ shared row succeeds on both editions.
   text), not by extension.
 
 Source: `docs/USER-MANUAL.md` §4, `docs/PROGRAM-CATALOG.md`, `docs/GBUI.md`
-(content associations), `ref/x86-current/docs/NS.md`,
+(content associations), `x86/docs/NS.md`,
 `c_sdk/build_sdcc_apps.py`. Status: GBC current. PC gap:
 - `args`: on the GBC this is the host-C demo (`docs/PROGRAM-CATALOG.md`),
-  and `c_sdk/sdcc/args.c` ships as `sdargs`. The PC packs
-  `c_sdk/sdcc/args.c` as `args`.
+  and `c_sdk/sdcc/args.c` ships as `sdargs`. The PC now also packs
+  `c_sdk/sdcc/args.c` as `sdargs`, and still packs that same source
+  as `args` until a later C-007b rename.
 - `hello`: on the GBC this is a factory program. On the PC it is the loader
   example `x86/user/hello.c`. SDCC `hello.c` is already packed as `sdhello`.
 - `formattest`: the PC packs `c_sdk/sdcc/formattest.c` under this name.
   GBC `sdfmt` is built from that same file (`c_sdk/build_sdcc_apps.py`:
-  `('sdcc/formattest.c', 'sdfmt', False)`).
+  `('sdcc/formattest.c', 'sdfmt', False)`). The PC now also packs
+  that source as factory `sdfmt`.
 
-PC action in the next implementation step: pack `args.c` as `sdargs`, pack
-`formattest.c` as `sdfmt`, and rename the loader example to a name absent
-from `docs/PROGRAM-CATALOG.md` (for example `ldhello`). Test: every PC
-packed name is either in `docs/PROGRAM-CATALOG.md` with the same source, or
-absent from it and listed as PC-only (C-029).
+PC action: `sdargs` is packed from `args.c`. `sdfmt` is packed
+from `formattest.c`. Still stop packing `args.c` as `args`, stop
+packing `formattest.c` as `formattest` once a later slice can
+drop the PC-only name, and rename the loader example to a name
+absent from `docs/PROGRAM-CATALOG.md` (for example `ldhello`).
+Test: every PC packed name is either in `docs/PROGRAM-CATALOG.md`
+with the same source, or absent from it and listed as PC-only (C-029).
 
 #### C-008d Length limits
 - Launch names, argument text and shell input lines are at most 37 bytes.
@@ -284,13 +295,13 @@ absent from it and listed as PC-only (C-029).
 
 Source: `docs/USER-MANUAL.md` §2, §11; `docs/INIT.md`;
 `docs/M1A-STARTUP-ARGS.md`; `kernel/shell_ui.py`; `kernel/stdin.py`;
-`tests/test_console_readline.py`; `ref/x86-current/docs/PROCESS.md`;
-`ref/x86-current/docs/SDK-X86.md`; `ref/x86-current/docs/GSH.md`. Status:
+`tests/test_console_readline.py`; `x86/docs/PROCESS.md`;
+`x86/docs/SDK-X86.md`; `x86/docs/GSH.md`. Status:
 GBC current for the submitted length. The screen after the refused key is
 asserted by `tests/test_contract_gsh.py` (added in the GBC 2026-12-22
 manual step; buffer, length 37, input row `SCREEN+182…+218` and the cursor
 at `+219`; no measured run recorded yet). PC current for spawn paths and argument text. PC
-readline "drops characters past 37" (`ref/x86-current/docs/GSH.md`,
+readline "drops characters past 37" (`x86/docs/GSH.md`,
 Limitations); that matches only if a dropped key is never echoed. Test:
 type 40 characters and check that the screen and the submitted line both
 hold the first 37 (C-030d).
@@ -300,13 +311,13 @@ The session shell starts in `/home`. `cd` with no argument goes to `/home`
 (`c_sdk/sdcc/gsh.c:107`). A spawned child inherits its parent's CWD.
 Source: `docs/USER-MANUAL.md` §1, §11; `docs/ABI.md` (process model).
 Status: GBC current. PC gap: G-Shell starts at `/`
-(`ref/x86-current/docs/NS.md`) so retained P3f/P3h transcripts still list
+(`x86/docs/NS.md`) so retained P3f/P3h transcripts still list
 `motd.txt` and `chello` from the default `ls`. The PC converges to `/home`
 and updates those tests. The kernel fallback shell may keep `/` and is
 recorded as a divergence (OQ-8, settled). Test: `pwd` right after
 `G-Shell ready.` prints `/home` (C-030d).
 
-#### C-010b Configuration files
+#### C-010d Configuration files
 - Location: `/etc/NAME.conf`, where `NAME.conf` has at most 11 characters
   (GBUFS name field, `docs/GBUFS.md`). So `NAME` has at most 6.
 - Format: printable ASCII, one `key=value` per line, LF or CRLF line ends.
@@ -320,18 +331,48 @@ recorded as a divergence (OQ-8, settled). Test: `pwd` right after
   bytes). Invalid content falls back once to verified native recovery.
 - PC-only settings live in `/etc` too. Their names are agreed in notes
   before first use. Agreed so far (GBC r3, PC r4):
-  - `/etc/store.conf`: `mode=fast` or `mode=live` (C-036b). Default when
-    missing or invalid: OQ-11.
+  - `/etc/store.conf`: `mode=fast` or `mode=live` (C-036c). Default when
+    missing or invalid: `fast`, the owner OQ-11 default.
   - `/etc/screen.conf`: `scale=2` or `scale=3` (C-021). Default when
     missing or invalid: `scale=3`, the owner default.
+- PC input config (C-039), provisional until the Game Boy edition
+  agrees the name in notes:
+  - `/etc/input.conf`: `set=keyboard`. Default when missing or
+    invalid: `set=keyboard`. `NAME` is `input` (5 characters).
 - Each config file and key is documented in the user manual of every edition
   that reads it.
 
 Source: `docs/INIT.md`, `docs/USER-MANUAL.md` §9, `docs/GBUFS.md`, C-021.
 Status: GBC current for `init.conf`. The multi-key rule is agreed by both
-builders, pending the owner (OQ-9). PC target: there is no `/etc` and no
-writable store. Test: a config with one bad line changes no setting and
-stays on disk.
+builders, pending the owner (OQ-9). PC current for the `/etc` directory,
+the packed factory files `/etc/input.conf` (`set=keyboard`),
+`/etc/screen.conf` (`scale=3`) and `/etc/store.conf` (`mode=fast`),
+reading `/etc/input.conf`, reading `/etc/screen.conf`, and reading
+`/etc/store.conf`.
+A missing or invalid `input.conf` keeps the keyboard set and leaves
+a bad file on disk. A missing or invalid `screen.conf` applies
+scale 3 and leaves a bad file on disk. A missing or invalid
+`store.conf` applies `fast` and leaves a bad file on disk. PC gap:
+`/etc/init.conf` is absent (missing means defaults), and overlay
+edits live in RAM until reboot. Test: a
+config with one bad line changes no setting and stays on disk. PC:
+G-Shell `cat /etc/input.conf` prints `set=keyboard`, G-Shell `cat
+/etc/screen.conf` prints `scale=3` and G-Shell `cat /etc/store.conf`
+prints `mode=fast`. Unchanged G-Shell `cat` then adds one more newline
+after the file (`c_sdk/sdcc/gsh.c`). `make -C x86 etc-test` requires
+those exact G-Shell outputs. `make -C x86 display-test` writes
+`scale=2`, requires `screen` to print `scale 2`, writes `scale=9`,
+requires `screen` to print `scale 3` while `cat` still shows
+`scale=9`, then hides and restores the factory file.
+`make -C x86 input-test` rewrites `set=keyboard`, requires `input`
+to print `set keyboard`, writes `set=pad`, requires `input` to
+print `set keyboard` while `cat` still shows `set=pad`, then hides
+and restores the factory file.
+`make -C x86 store-test` writes `mode=live`, requires `store` to
+print `mode live`, writes `mode=fast`, requires `store` to print
+`mode fast`, writes `mode=slow`, requires `store` to print
+`mode fast` while `cat` still shows `mode=slow`, then hides and
+restores the factory file.
 
 ### Shell and console
 
@@ -349,20 +390,22 @@ CWD, rebuilt before every read (C-052). So the PC prompt is `/usr/bin> `
 when the CWD is `/usr/bin`, and it follows `cd` (`/> `, `/etc> `). The
 built-ins are listed in `docs/USER-MANUAL.md` §11.1.
 
-PC gap, checked against `ref/x86-current/docs/BOOT.md` and `GSH.md`:
-- The kernel shell's commands are `help echo clear mem uptime version ls
-  cat run`. There is no `gsh` command yet.
-- Kernel-shell `run gsh` does load the packed `gsh` image from the ramdisk
-  (`BOOT.md`, `run NAME [ARGS]`). That is a way back today, and it is not
-  the owner `gsh` command.
-- Readline echoes each typed key, then G-Shell reprints `> line`, so each
-  command appears twice (`x86/docs/GSH.md`). Close this gap: the submitted
-  command appears once, as on the GBC session (`docs/CONSOLE-SESSION.md`).
+PC notes, checked against this worktree's `x86/docs/BOOT.md` and `GSH.md`:
+- Kernel-shell `gsh` relaunches packed `/usr/bin/gsh` on the same loader
+  path as boot. After G-Shell exits, the kernel prints
+  `Type gsh to return to G-Shell, or shutdown / reboot.`
+- Kernel-shell `run gsh` still loads the packed image. The owner command
+  is `gsh`.
+- Readline still echoes each typed key, then G-Shell reprints `> line`, so
+  each command appears twice (`x86/docs/GSH.md`). Close this gap: the
+  submitted command appears once, as on the GBC session
+  (`docs/CONSOLE-SESSION.md`).
 
 **Source:** `ref/OWNER-SESSION-OUTLINE.md` C-005, `c_sdk/sdcc/gsh.c`.
-**Status:** GBC current; PC gap as listed. **Test:** the C-030d Shell
-start and `exit` rows; the PC prompt reads `/usr/bin> `; kernel-shell
-`gsh` prints `G-Shell ready.`; one typed command appears once on screen.
+**Status:** GBC current; PC current for the `gsh` return command; PC gap
+for the double echo. **Test:** the C-030d Shell start and `exit` rows;
+the PC prompt reads `/usr/bin> `; kernel-shell `gsh` prints
+`G-Shell ready.`; one typed command appears once on screen.
 
 #### C-012 Logical buttons and keys (*Owner* for the PC mapping)
 TanuX input is keyboard first (*Owner*, revised 2026-12-23, supersedes
@@ -377,10 +420,32 @@ Enter = A (select/confirm, as on any PC), Esc = B (cancel/back; Backspace
 deletes in text entry and otherwise also acts as B), Ctrl = Start (menu),
 Alt = Select, arrows = D-pad. Ctrl and Alt act as Start/Select only when
 pressed and released alone; chords keep their meaning (Ctrl+C = SIGINT,
-Ctrl+D = B+Start/end of input, Ctrl+Alt+Del = reboot,
-Shift+PageUp/PageDown scrollback, Up/Down history at the prompt). Tab and
-Space are ordinary keys again (Space types a space). PC-only extras such as
-scrollback and Ctrl+Alt+Del never reach applications as buttons.
+Ctrl+D = B+Start/end of input, Ctrl+Alt+Del = reboot, Shift+PageUp/PageDown
+scrollback, Up/Down history at the prompt). Tab and Space are ordinary keys
+again (Space types a space). Emergency break stays Game Boy-only. PC-only
+extras such as scrollback and Ctrl+Alt+Del never reach applications as buttons.
+
+*Verified:* Owner mapping 2026-12-23 is implemented in `x86/kernel/kbd.c`.
+Enter sets `GB_A` and still types newline at text prompts. Esc sets
+`GB_B`. A lone Ctrl press and release pulses `GB_START`. A lone Alt
+press and release pulses `GB_SELECT`. Space and Tab set no button bit
+and type their ordinary characters. Ctrl+D sets `GB_B|GB_START` in one
+result. Ctrl+C sets no button bit. Unchanged `edit.c` therefore inserts
+on Enter, saves on a lone Ctrl tap, and inserts a newline on a lone Alt
+tap. Ctrl+Alt+Del reboots and never reaches applications as a button.
+Shift+PageUp / Shift+PageDown and Shift+Up / Shift+Down scroll the VGA
+console and set no button bit. `x86/tests/keys.sh` checks Enter, Esc
+delete in the unchanged editor, Esc leaving a typed G-Shell line
+intact until Enter, lone Ctrl, lone Alt, Space, Ctrl+C leaving the
+session running, and Ctrl+D. `x86/tests/power.sh`
+gsh-history sends Up, Down, Ctrl+C and Ctrl+D at the G-Shell prompt.
+`x86/tests/scrollback.sh` checks Shift+PageUp and that gbtop still
+draws. At a text prompt, Backspace sets `GB_B` on press and queues the
+delete byte on release or the first auto-repeat. A later key queues
+that delayed delete first. At that prompt Esc is `GB_B` and does not
+submit and does not delete. Holding Esc or Backspace and tapping Ctrl
+is B+Start. Releasing one Alt while the other Alt is still held keeps
+Select.
 
 *Verified (builder note, GBC 2026-12-23):* The 2026-12-22 mapping (Enter =
 Start, Space = A, Tab = Select, Esc or Backspace = B) is what
@@ -396,15 +461,24 @@ read before the button bits; the Game Boy buttons stay the fallback. C-013
 lists the Game Boy chords; the emergency break stays Game Boy-only. Alt
 held with arrows no longer gives Select+Up/Down: at the prompt, history is
 Up/Down and scrollback is Shift+PageUp/PageDown, as above.
-**Source:** `ref/OWNER-SESSION-OUTLINE.md` C-006; owner decision (AJ,
-2026-12-23). **Status:** GBC current (buttons; no keyboard until the dock,
-so `gb_key_char` returns -1). PC gap: it implements the 2026-12-22 mapping
-and converges to this one, plus `gb_key_char` (C-042). **Test:** for each
-PC key, the `gb_key` bits a test app reads match the mapping (Enter → A
-only, Ctrl alone → Start, Ctrl+C → no button bit); Shift+PageUp sets no
-button bit; Space and letters give `gb_key_char` their ASCII code.
+**Source:** owner decision 2026-12-23, `ref/OWNER-SESSION-OUTLINE.md` C-006, OQ-2, OQ-3.
+**Status:** GBC current (buttons; no keyboard until the dock, so
+`gb_key_char` returns -1). PC current for the mapping as written; the PC
+`gbunix.h` shim has `gb_key_char` (C-042b, P4c2h).
+The PC input set is the keyboard (`/etc/input.conf`). Keys still
+map onto Game Boy buttons so unchanged shared apps run. Rollback
+of that map is a later C-039 slice.
+**Test:** for each PC key, the `gb_key` bits a test app reads
+match the mapping (Enter → A only, Ctrl alone → Start, Ctrl+C → no
+button bit); Shift+PageUp sets no button bit; Space and letters give
+`gb_key_char` their ASCII code; two Enter
+presses then Esc then a lone Ctrl tap in the unchanged editor save
+a file that starts with `a` and not `aa`; a typed G-Shell line plus
+Esc produces no reprint until Enter, and Enter then runs the intact
+line; a lone Ctrl tap saves, and Space types a space at the G-Shell
+prompt.
 
-#### C-013 Chords
+#### C-013c Chords
 The GBC chords are part of the application contract.
 
 | Chord | Meaning |
@@ -416,10 +490,17 @@ The GBC chords are part of the application contract.
 | A+B+Select+Start held ~1 s | Emergency break to the ROM prompt (GBC only) |
 
 The PC must give each of the first four chords a key that the shared apps see
-as the same chord or the same event. The proposed keys are OQ-3.
-Source: `docs/USER-MANUAL.md` §2, §7; `docs/M4A-SIGNALS.md`. Status: GBC
-current. PC gap: there are no chord keys yet (OQ-3). Test: in the editor,
-the PC B+Start key prints `Cancelled.` and exits 0.
+as the same chord or the same event. Owner C-012 keys: Ctrl+D = B+Start;
+Ctrl+C = SIGINT only; Esc or Backspace held with arrows is B plus that
+D-pad bit; Alt held with arrows is Select plus that D-pad bit; emergency
+break stays GBC-only. Tab is an ordinary key and is not Select.
+Source: `docs/USER-MANUAL.md` §2, §7; `docs/M4A-SIGNALS.md`; C-012.
+Status: GBC current. PC current for Ctrl+D as B+Start and for Esc/Alt
+held with arrows. Holding Esc or Backspace and tapping Ctrl is
+B+Start, matching the Game Boy chord. PC gap: Ctrl+C is recorded as
+SIGINT, but signal delivery is not built yet, so the G-Shell prompt
+stays alive. Test: in the editor, the PC B+Start key
+prints `Cancelled.` and exits 0.
 
 #### C-042b Keyboard character input (`gb_key_char`)
 Keyboard first (C-012): a program that takes text reads typed characters
@@ -503,21 +584,43 @@ producer in PyBoy.
 
 Source: `c_sdk/sdcc/gsh.c` (string table and `launch_error`),
 `docs/DESKTOP-ROUNDTRIP.md`, `docs/USER-MANUAL.md` §5,
-`ref/x86-current/docs/GSH.md`. Status: GBC current. PC gap: on a write to
+`x86/docs/GSH.md`. Status: GBC current. PC gap: on a write to
 the read-only store, the PC kernel prints `fs: read-only filesystem (...)`
 before G-Shell prints `rm failed` (`x86/docs/GSH.md`). Remove that line
 when the writable RAM layer lands (C-035), or record it until then. Test:
 the parity transcripts (C-030d) match string for string; a failing `rm`
 prints only `rm failed`.
 
-#### C-032d Console scrollback, history and pager
+#### C-032l Console scrollback, history and pager
 GBC G-Shell keeps a 32-row circular output buffer and 32 history lines
 (`docs/CONSOLE-SESSION.md`, `docs/USER-MANUAL.md` §2). B+Up/Down scrolls
 output. Select+Up/Down recalls history. `clear` clears output and keeps
 history. Both are volatile across reboot.
-- The PC implements the same session once chords or equivalent keys exist
-  (C-013). Shift+PageUp / Shift+PageDown may scroll as PC extras (C-012)
-  and never appear as buttons.
+- The PC implements the same session keys: Esc or Backspace held with
+  Up/Down scrolls output; Alt held with Up/Down recalls history; Up/Down
+  alone still recall history at the prompt (C-012). History holds
+  32 nonempty lines. The PC VGA text console keeps at least 400 lines of
+  80-column output, which is at least the Game Boy 32-row session buffer.
+  Those 64,000 bytes of cells sit in conventional RAM at `0x00090000`,
+  after the 320 KiB ramdisk window, so kernel BSS and stack stay below
+  `0x00040000`.
+- Shift+PageUp / Shift+PageDown scroll half a VGA screen and
+  Shift+Up / Shift+Down scroll one line. Those keys are PC extras (C-012)
+  and never appear as buttons. While looking back, the last VGA row shows
+  `SCROLL` over columns 74–79 of that row. Any other key or new output
+  returns to the live bottom. Shift keys pressed while a program is
+  printing are dropped on the next console write. That drop, and every
+  other console write, leaves the interrupt flag unchanged. At a text
+  prompt, Backspace deletes on release or the first auto-repeat so
+  Backspace held with Up/Down can scroll without erasing. If another
+  key arrives while Backspace is still held, the delayed delete is
+  queued first. A release after auto-repeat does not delete an extra
+  character. Button apps still see B on the Backspace press.
+- The P4a GBC-cell screen API and gbtop clear scrollback state on entry
+  and exit. gbtop still draws the same 20×18 cells. The VGA hardware
+  cursor is hidden while looking back and while the tile map is on,
+  then restored on the live text console. While the tile map is off,
+  a P4a text wait applies Shift-scroll on the VGA console.
 - Text that must fit the screen asks the console for its size with
   `gb_console_size` (C-021, C-041), never a fixed 20, 80 or 608.
 - Programs do not cut output to fit the scrollback. Output longer than the
@@ -528,11 +631,42 @@ history. Both are volatile across reboot.
   PC-only under a name absent from the catalog: `pg` is now in
   `docs/PROGRAM-CATALOG.md` and built from `c_sdk/sdcc/pg.c`. The names
   `more` and `less` stay free, decided together with `man` (OQ-4).
+- PC current, until it builds the shared program: the PC ships its own
+  `x86/user/pg.c` as `/usr/bin/pg`, with the behaviour in the next bullet.
+  Where it differs from C-054, C-054 is the target.
+- `pg FILE...` pages the named files in order. `pg` with no
+  arguments reads stdin. One screen at a time, status line
+  `-- More -- (NN%) Space page, Enter line, b back, q quit`
+  (`b` when the input is seekable). Long lines wrap. After the last
+  screen of a file that is not last, `pg` waits for a key: Space or
+  Enter opens the next file, `b` steps back in the current file when
+  seekable, and `q` returns to G-Shell without opening later files.
+  `q` returns from the whole invocation. End of the last file, or of
+  stdin, returns. Until pipes exist, `ls | pg` is documented as a
+  later step and tests use packed files and typed stdin.
 
 Source: `docs/CONSOLE-SESSION.md`, `docs/USER-MANUAL.md` §2, C-012, C-054.
-Status: GBC current. PC target. Test: after 33 output lines, scrolling back
-reaches line 2 and not line 1; after `clear`, history still recalls the
-last command.
+Status: GBC current. PC current for 32-line prompt history, G-Shell
+scroll chords, 400-line VGA scrollback, conventional placement of
+that ring at `0x00090000`, and its own `pg`. PC target for the shared
+`pg` (C-054).
+Test: GBC: after 33 output lines, scrolling
+back reaches line 2 and not line 1; after `clear`, history still
+recalls the last command. PC: `x86/tests/power.sh` case `gsh-history`
+reruns a recalled command, restores the unfinished draft on Down,
+keeps history after `clear`, leaves the session running after Ctrl+C,
+and prints `G-Shell closed.` after Ctrl+D at the prompt.
+`x86/tests/scrollback.sh` fills the screen, walks Shift+PageUp until
+the boot greeting `TanuX PC 32-bit i386` is visible, Shift+PageUp
+shows earlier lines in a VGA text dump, a key returns to the bottom,
+history recall works by counting one extra G-Shell reprint
+`\n> echo sbhist\n` after Up, and gbtop still draws correctly.
+`x86/tests/pager.sh` pages packed `/MANUAL.TXT` with Space, Enter,
+`b` and `q`, checks wrap at column 80, pages two packed files so
+that `q` on the first file returns without opening the second,
+returns at the end of a short last file, prints `Unable to open`
+for a missing file, pages typed keyboard stdin, and asserts the
+visible page from a VGA text dump.
 
 #### C-041 G-Shell `cat` shows the whole file
 `cat` is a key program (owner request, AJ 2026-12-23). G-Shell `cat FILE`
@@ -768,10 +902,11 @@ powers off or shows the same two lines (C-026c).
 
 Source: `docs/DESKTOP-ROUNDTRIP.md`, `docs/USER-MANUAL.md` §5, §7, §11,
 `docs/M4B-SUPERVISION.md`, `docs/GBUI.md`, `c_sdk/sdcc/edit.c`. Status:
-GBC current. PC gap: a killed child reports 255, the same value as a
-recovered fault (`ref/x86-current/docs/PROCESS.md`, `ABI-X86.md`); the PC
-converges signal kills to 128 + n. Test: the C-030d `kill`/`wait` and
-editor-status rows.
+GBC current. PC current for `proc_kill_gen` status 143 and SIGKILL
+default status 137. Packed `gsh.c` has the M4b `kill` built-in.
+The focused PC check uses G-Shell `kill PID`, then `wait` and
+`status`. A recovered ring-3 fault still reports 255 (OQ-5).
+Test: `make -C x86 jobs-test` and the C-030d editor-status rows.
 
 *Correction to the owner outline:* the outline said editors return nonzero
 when cancelled. They return 0 (`edit.c:54`).
@@ -794,12 +929,12 @@ Desk is coarser, and the PC matches it because it is the same source
 
 Source: `c_sdk/sdcc/gsh.c`, `c_sdk/sdcc/desk.c:163–171`,
 `docs/DESKTOP-ROUNDTRIP.md`. Status: GBC current. PC current for `-1`,
-`-2` and `-4` (`ref/x86-current/docs/PROCESS.md`). PC gap: table full is
+`-2` and `-4` (`x86/docs/PROCESS.md`). PC gap: table full is
 `-1`, so unchanged G-Shell prints `Cannot launch` instead of
 `Process table full` (C-004b). Test: the C-030d unknown-command row, plus
 the C-004b table-full test.
 
-#### C-017d Process model
+#### C-017e Process model
 - Each process has a PID, a generation, a parent and a state. PID 1 is the
   session root. PIDs are logical identities, not slot indexes.
 - An exited child stays a zombie, holding its identity and exit status,
@@ -809,13 +944,13 @@ the C-004b table-full test.
 - A child inherits its parent's CWD. On the GBC a foreground child starts
   with empty descriptors and terminal ownership (`docs/ABI.md`). On the PC
   a child currently starts with console descriptors 0–2
-  (`ref/x86-current/docs/PROCESS.md`). Shared apps use the `gb_*` console
+  (`x86/docs/PROCESS.md`). Shared apps use the `gb_*` console
   calls and do not assume either layout. Pipes and redirects, when added,
   replace that default.
 - Capacity is not a shared constant. Each edition reports it with
   `proc_info(0, PROC_SYS_CAPACITY)`. The GBC currently reports 9
   (`docs/ABI.md`). The PC currently holds 4 user identities, including
-  zombies (`ref/x86-current/docs/PROCESS.md`). Apps handle "process table
+  zombies (`x86/docs/PROCESS.md`). Apps handle "process table
   full" (C-004).
 - `proc_info` of a held PID is readable by the caller for the portable
   fields (state, parent, generation, exit status, can-kill). GBC GBTop and
@@ -839,15 +974,22 @@ the C-004b table-full test.
 
 Source: `docs/ABI.md` (process model), `docs/M1B-PROCESS-TABLE.md`,
 `docs/M4A-SIGNALS.md`, `c_sdk/sdcc/gsh.c`, `kernel/stdin.py`,
-`ref/x86-current/docs/PROCESS.md`,
-`ref/x86-current/docs/P0-PORTABILITY.md`. Status: GBC current. PC current
-for identity, generation, zombie and collect rules. PC gap: `spawn` leaves
-the child ready and unmapped; `wait` runs it to completion on the shared
-user window (`PROCESS.md`). Background `cmd &` therefore does not run
-until something waits. Converge with C-031b. Test: `topworker &` prints
-`N started` and returns to the prompt; without any `wait`, `jobs` lists N
-as `running` (`gsh.c:59`) and `kill N` then `wait N` gives 137; a reused
-PID with a new generation is not collected by a stale `waitpid`.
+`x86/docs/PROCESS.md`, `x86/docs/ABI-X86.md`. Status: GBC current.
+PC current for identity, generation, zombie, collect, immediately
+runnable `spawn`, `wait` that collects an already scheduled child,
+background `cmd &` while G-Shell waits for a key, `jobs` listing
+`running` / `done STATUS`, G-Shell `kill`, and SIGKILL status 137.
+A PC parent that exits or faults cancels its live descendants at
+once, matching `docs/ABI.md` and `docs/SCHEDULER.md`. PC still
+holds 4 identities. Packed `gsh.c` has `jobs`, `wait`, `kill`, and
+`COMMAND &`, and has no `fg` or `bg`. The focused 137 check is
+`x86/tests/jobs.sh`: `jobloop &`, `jobs`, `kill PID`, `wait`,
+`status` 137, then two background jobs plus a foreground `jobloop`
+killer so one leaked identity cannot launch, and a final `jobs`
+block that matches the pre-job baseline.
+Test: `make -C x86 jobs-test`. `topworker` is still not packed.
+A reused PID with a new generation is not collected by a stale
+`waitpid`.
 
 GBC doc gap closed (GBC manual step, 2026-12-22): `docs/USER-MANUAL.md`
 §7 and §13 now say 9 process descriptors and preemption at safe points,
@@ -869,15 +1011,19 @@ SIGINT, SIGTERM and SIGKILL work as in M4a/M4b:
   shell itself.
 
 Source: `docs/M4A-SIGNALS.md`, `docs/M4B-SUPERVISION.md`,
-`tests/test_gsh_signals_pyboy.py`. Status: GBC current. PC target: there
-are no signals yet. Test: `kill 1` fails with a string from the
-`killerr` table (`gsh.c:37`), the same string on both editions, and the
-session continues; `kill -INT PID` on a target that does not catch
-SIGINT, then `wait PID`, gives 130.
+`tests/test_gsh_signals_pyboy.py`, `c_sdk/sdcc/gsh.c`. Status: GBC
+current for the kernel ABI and G-Shell `kill`. PC kernel
+implements probe, SIGINT, SIGTERM, SIGKILL, catch, pending and
+escalation. Packed `gsh.c` has `kill`. PC current for SIGKILL 137
+through `kill PID`. PC gap: Ctrl+C is still not delivered to a
+non-root foreground job (C-013c), and the focused PC test does not
+yet cover probe, catch, pending, SIGINT/SIGTERM default actions,
+escalation or the denial results. Test: `make -C x86 jobs-test`
+for `kill PID` then wait status 137.
 
-#### C-031b Concurrent execution
+#### C-031c Concurrent execution
 Shared apps may spawn a child and continue, or wait for input, while that
-child runs (C-017d). `gbtop_worker` is an infinite `send` / `sleep_ticks`
+child runs (C-017e). `gbtop_worker` is an infinite `send` / `sleep_ticks`
 loop (`c_sdk/sdcc/gbtop_worker.c`) and is packed on the GBC as
 `topworker`. GBTop never starts it (`docs/PROGRAM-CATALOG.md`). The PC
 packs it under the same name, `topworker` (C-007b).
@@ -885,14 +1031,16 @@ The GBC runs it under bounded application preemption
 (`docs/ABI.md`, Preemption; `docs/M2D-PREEMPTION.md`). `yield` remains
 available. The PC scheduler may differ internally if the documented
 `wait` / `yield` / `waitpid` / `sleep_ticks` results stay intact
-(`ref/x86-current/docs/P0-PORTABILITY.md`). The PC maps one image at a
+(`x86/docs/P0-PORTABILITY.md`). The PC maps one image at a
 time today and defers `gbtop_worker` to P4c (`x86/docs/SDK-X86.md`).
 Private address spaces are a PC mechanism, not a shared-app requirement.
 
 Source: `docs/ABI.md`, `docs/M2D-PREEMPTION.md`, `docs/USER-MANUAL.md` §7,
-`ref/x86-current/docs/PROCESS.md`, `ref/x86-current/docs/SDK-X86.md`.
-Status: GBC current. PC target (preemptive scheduler, upcoming work).
-Test: the C-017d `topworker &` test.
+`x86/docs/PROCESS.md`, `x86/docs/SDK-X86.md`.
+Status: GBC current. PC current for PIT round-robin, `yield`, `sleep`,
+and blocking input that yields. PC still maps one image at a time.
+`topworker` is not packed yet. Test: the C-017e `topworker &` test,
+and `make -C x86 sched-test`.
 
 ### Files and storage
 
@@ -900,7 +1048,7 @@ Test: the C-017d `topworker &` test.
 - Applications use the descriptors that the open calls return and never
   assume fixed numbers. On the GBC, raw handles are 0–3 and `open` returns
   3–6. On the PC, `open` returns 3–7
-  (`ref/x86-current/docs/ABI-X86.md`).
+  (`x86/docs/ABI-X86.md`).
 - Saving uses durable replace (`gb_replace_if`, `c_sdk/sdcc/unistd.h:30`)
   where the GBC does. The compare argument is `GB_ABSENT` for "must not
   exist" and `GB_ANY` for "don't care".
@@ -909,12 +1057,12 @@ Test: the C-017d `topworker &` test.
 - Writes to a read-only store fail through the return value (C-014).
 - Writable `open` accepts the GBC flag subset: access mode in the low two
   bits, plus `O_CREAT`, `O_TRUNC` and `O_APPEND`
-  (`ref/x86-current/docs/P0-PORTABILITY.md`). The PC `fcntl.h` already
-  defines those bits (`ref/x86-current/include/fcntl.h`); `open` still
+  (`x86/docs/P0-PORTABILITY.md`). The PC `fcntl.h` already
+  defines those bits (`x86/sdk/include/fcntl.h`); `open` still
   accepts `O_RDONLY` only (`x86/docs/SDK-X86.md`).
 
-Source: `c_sdk/sdcc/unistd.h`, `ref/x86-current/docs/P0-PORTABILITY.md`,
-`ref/x86-current/docs/ABI-X86.md`, `docs/GBUI.md`. Status: GBC current.
+Source: `c_sdk/sdcc/unistd.h`, `x86/docs/P0-PORTABILITY.md`,
+`x86/docs/ABI-X86.md`, `docs/GBUI.md`. Status: GBC current.
 PC current for read-only open/read/close. PC gap: writes return `-EROFS`;
 there is no `seek`, create, `gb_replace_if`, `unlink` success or `mkdir`
 success (target with C-035). Test: the C-030d `cat` missing-file row; an
@@ -928,17 +1076,18 @@ save-at-shutdown mode and live write-through mode) and later FAT32 with an
 install folder at `C:\TanuX` (*Owner*). Applications see the same file
 semantics on both editions.
 
-*Verified:* Today the PC has only a read-only boot ramdisk (TRD1, at most
-32 names and 256 KiB) with a synthesized directory view. Every write returns
-`-EROFS` (`ref/x86-current/docs/RAMDISK.md`, `NS.md`). The writable RAM
-layer does not exist yet. GBUFS semantics carry over to the PC: the factory
-layer, a writable overlay, `restore` and recovery. The GBUFS on-disk layout
+*Verified:* Today the PC has a read-only boot ramdisk (TRD1, at most
+80 names and 320 KiB) with a synthesized directory view and a RAM
+overlay for writes (`x86/docs/RAMDISK.md`, `NS.md`, `OVERLAY.md`).
+Floppy write-back does not exist yet. GBUFS semantics carry over to
+the PC: the factory layer, a writable overlay, `restore` and recovery.
+The GBUFS on-disk layout
 does not (`docs/PLATFORM-PARITY.md` rule 4). The stages are C-035 (RAM
-layer), C-036b (floppy) and C-037 (FAT32). Until floppy write-back lands,
+layer), C-036c (floppy) and C-037 (FAT32). Until floppy write-back lands,
 a PC reboot loses RAM files; that is the owner roadmap, and C-028 still
 applies.
 **Source:** `ref/OWNER-SESSION-OUTLINE.md` C-011. **Status:** GBC
-current; PC gap (no writable layer). **Test:** C-035, C-036b and C-037.
+current; PC gap (no writable layer). **Test:** C-035, C-036c and C-037.
 
 #### C-035 PC writable RAM layer
 The next PC storage step is a writable RAM overlay on the factory ramdisk.
@@ -950,20 +1099,21 @@ shadow; `restore` removes the shadow. `/home` is writable. This layer is
 lost at reboot. It does not write the floppy or a hard disk.
 
 Source: C-020, `docs/PLATFORM-PARITY.md` rule 4, `docs/GBUFS.md`,
-`ref/x86-current/docs/RAMDISK.md`. Status: PC target. Required before
+`x86/docs/RAMDISK.md`. Status: PC target. Required before
 Desk can save `/home/notes.txt` or `/home/paint.gfx`. Test: the C-030d
 editor rows save `/home/notes.txt`; after `restore` of a shadowed factory
 file, the factory bytes are back.
 
-#### C-036b PC floppy persistence
+#### C-036c PC floppy persistence
 After Desk works on the PC, floppy write-back has two modes (C-020):
 - **Fast:** writes update the RAM overlay immediately. A clean `reboot` or
   `shutdown` (C-026) writes the overlay to the floppy before power-off.
   An unclean stop may lose writes since the last save.
 - **Live:** a successful write is on the floppy before the call returns
   success, so an unclean stop keeps completed writes.
-- The mode is the `mode` key in `/etc/store.conf` (C-010b): `mode=fast`
-  or `mode=live`. A missing or invalid file means the default (OQ-11).
+- The mode is the `mode` key in `/etc/store.conf` (C-010d): `mode=fast`
+  or `mode=live`. A missing or invalid file means `fast`, the owner
+  OQ-11 default.
 - Applications do not branch on the mode. They use C-019 file calls.
 - The GBC has no equivalent switch: SRAM writes persist as they happen
   (C-026). Fast mode is a PC divergence and is recorded.
@@ -972,10 +1122,15 @@ After Desk works on the PC, floppy write-back has two modes (C-020):
   fast mode that message means "saved to RAM until a clean shutdown". The
   PC manual must say so (C-029).
 
-Source: C-020, C-026, C-010b, `c_sdk/sdcc/desk.c:170`. Status: PC target.
-The default mode is OQ-11. Test: in each mode, save Notes, cut QEMU power
-without `shutdown`, boot: live keeps the file; fast keeps the last
-clean-shutdown copy.
+Source: C-020, C-026, C-010d, `c_sdk/sdcc/desk.c:170`. Status: PC
+current for reading `/etc/store.conf` and keeping `fast` or `live`.
+PC target for floppy write-back, the dirty flag, the unclean-boot
+warning, and `sync`. Default when missing or invalid: `fast`.
+Test: `make -C x86 store-test` requires factory `store` to print
+`mode fast`, `mode=live` to print `mode live`, malformed fallback,
+missing-file default, and restore. Later write-back test: in each
+mode, save Notes, cut QEMU power without `shutdown`, boot: live
+keeps the file; fast keeps the last clean-shutdown copy.
 
 #### C-037 PC FAT32 install folder
 Later PC storage may use FAT32 with an install folder at `C:\TanuX`
@@ -997,19 +1152,34 @@ default is 3× on 640×480 (*Owner*). Text that must fit the screen (`man`, page
 asks the console for its width instead of hard-coding 20 or 80.
 
 *Verified:* The PC currently maps the 20×18 cell grid onto VGA text (80×25),
-using two VGA columns per cell and mapping palettes 0–7 to VGA attributes
-(`ref/x86-current/docs/ABI-X86.md`, P3i). That mapping is a temporary
-console, not the owner canvas. There is no PC graphics canvas yet. At 3×,
-the 160×144 canvas is 480×432, centered on 640×480. The console size query
-is `gb_console_size(what)` in `gbunix.h` (C-041, 2026-12-23): a constant
-expression on the GBC (20 columns, 18 rows, 32 kept rows), a PC shim
-function that asks the live console. G-Shell's `cat` fallback is its
-first user. `gfx.h` calls (`gb_tiles`,
-`gb_tile_row`, `gb_gfx_show`, `gb_pointer`) are the shared graphics surface
+using two VGA columns per cell. Palettes 0–7 render as Game Boy
+text-on-background (`kernel/color.py`) with the PC palette-token
+table `x86/kernel/palette.h` (C-043; console ink on cream)
+(`x86/docs/ABI-X86.md`, P3i). That mapping is Game Boy canvas
+mode on a temporary console, not the owner canvas. Native PC
+resolution is VGA 80×25. Canvas-mode 160×144 and 20×18 live in
+`x86/kernel/display.c`. The kernel reads `/etc/screen.conf` and
+keeps scale 2 or 3. Packed `screen` reports those values. There is
+no PC graphics canvas yet, so scale does not change the VGA
+picture. At 3×, the 160×144 canvas is 480×432, centered on 640×480.
+The Game Boy chain named the console-size query
+`unsigned int gb_console_size(unsigned int what)` with
+`GB_CONSOLE_COLS` 0, `GB_CONSOLE_ROWS` 1 and `GB_CONSOLE_KEPT` 2
+(C-041 whole-file `cat`). The PC `gbunix.h` shim has the same
+prototype and values, backed by ABI v0 `console_size` (56), and
+returns the live VGA text console: 80 columns, 25 rows, 400 kept
+lines. Unknown fields return 0 on the PC (provisional). On the GBC `gb_console_size` is a constant
+expression (20 columns, 18 rows, 32 kept rows); G-Shell's `cat`
+fallback is its first user (C-041). `gfx.h` calls (`gb_tiles`, `gb_tile_row`, `gb_gfx_show`,
+`gb_pointer`) are the shared graphics surface
 (`docs/GRAPHICS.md`, `c_sdk/sdcc/gfx.h`). Paint and Desk need them.
 **Source:** `ref/OWNER-SESSION-OUTLINE.md` C-010. **Status:** GBC
-current; PC gap (VGA text only). **Test:** a QEMU screenshot at the default
-scale shows the canvas as 480×432 at offset (80, 24) on 640×480.
+current; PC gap (VGA text only; scale is stored). **Test:** a QEMU
+screenshot at the default scale shows the canvas as 480×432 at
+offset (80, 24) on 640×480. Until that canvas exists,
+`make -C x86 display-test` requires `screen` to print native
+`text 80x25`, canvas-mode `canvas 160x144` and `cells 20x18`, and
+the applied scale.
 
 #### C-022d GBUI behaviour and controls
 GBUI is a userspace library (`c_sdk/sdcc/gbui.h`). It adds no syscall. The
@@ -1132,7 +1302,7 @@ Desk includes `mouse.h` and `gfx.h`.
 Source: `docs/INPUT.md`, `docs/DESK.md`, `docs/GBUI.md`,
 `c_sdk/sdcc/input.h`, `c_sdk/sdcc/mouse.h`. Status: GBC current for D-pad
 pointer. PC target: no `input.h` shim and no mouse yet
-(`ref/x86-current/include/` has no `input.h`). Test: keyboard-only PC Desk
+(`x86/sdk/include/` has no `input.h`). Test: keyboard-only PC Desk
 opens Notes and exits through **System › Exit to shell**; mouse
 coordinates never leave 0 to `gfx_area(GFX_AREA_W)`−1 × 0 to
 `gfx_area(GFX_AREA_H)`−1 (0–159 × 0–143 in Game Boy mode;
@@ -1163,13 +1333,13 @@ RAM-only store until Desk works. Test: the GBC Desk Notes round trip
   header under `x86/sdk/include/`.
 - Shared apps call neither kind of API unconditionally.
 
-Source: `ref/x86-current/docs/P0-PORTABILITY.md` (Console, input, and GUI).
+Source: `x86/docs/P0-PORTABILITY.md` (Console, input, and GUI).
 Status: GBC gap: `memory.h` is currently a shared header, and the PC shim
-reports bank 0 as kernel (`ref/x86-current/include/memory.h`). PC current.
+reports bank 0 as kernel (`x86/sdk/include/memory.h`). PC current.
 Test: no app packed on both editions includes a handheld-only or PC-only
 header outside a guarded fallback.
 
-#### C-024 Adding a system call
+#### C-024b Adding a system call
 1. The GBC builder owns the name, the C prototype and the semantics of any
    call shared apps will use (C-001). If the PC needs one, the PC builder
    proposes it in its notes; it does not invent it.
@@ -1186,12 +1356,15 @@ header outside a guarded fallback.
    `x86/docs/PLATFORM-DIFFERENCES.md`. GBC IDs 235–254 stay reserved. The
    PC never relies on them.
 
-Source: `docs/ABI-EXPANSION.md`, `ref/x86-current/docs/ABI-X86.md`.
-Status: process rule. Next free PC number today is 40. Test: each shared
-call has a row in both ABI documents and a test on each edition that has
-it.
+Source: `docs/ABI-EXPANSION.md`, `x86/docs/ABI-X86.md`.
+Status: process rule. Next free PC number today is 57. Calls 50 and 51
+are PC-only `sys_reboot` and `sys_poweroff` (C-023, C-026b). Call 52
+is shared `proc_signal` (C-018). Calls 53–55 are PC-only
+`display_info`, `input_info` and `store_info`. Call 56 backs shared
+`gb_console_size` (C-021, C-041). Test: each shared call has a row in
+both ABI documents and a test on each edition that has it.
 
-#### C-025b Memory and size budgets
+#### C-025e Memory and size budgets
 - **The GBC budget binds shared source.** A GBX5 app's code, initialized
   data and BSS must fit the 4,096-byte arena at D000. Measure this from the
   linked area table, not from the GBX length.
@@ -1200,20 +1373,21 @@ it.
 - The GBC stack is a shared 256-byte reservation. Shared apps keep large
   buffers static, not on the stack.
 - PC limits: payload plus BSS at most 64 KiB, a 16 KiB user stack, 8
-  descriptors, 4 process slots, a ramdisk of at most 32 names and 256 KiB,
+  descriptors, 4 process slots, a ramdisk of at most 80 names and 320 KiB,
   an 80 KiB kernel window and a 1.44 MB floppy.
 - A PC request for an app source change (C-002) states the change. The GBC
   builder measures its byte cost before accepting it. The PC's larger
   limits are never a reason to grow shared code.
-- Process capacity is reported at runtime (C-017d). The PC's 4 slots are a
+- Process capacity is reported at runtime (C-017e). The PC's 4 slots are a
   PC limit, not a shared constant.
 
 Source: `docs/GBUI.md`, `docs/DESKTOP-ROUNDTRIP.md`, `docs/MEMORY.md`,
 `docs/GBX6-SEGMENTED-DEVELOPMENT.md`, `docs/ABI.md`,
-`ref/x86-current/docs/ABI-X86.md`, `ref/x86-current/docs/RAMDISK.md`,
-`ref/x86-current/docs/BOOT.md`. Status: current on both editions. Test:
+`x86/docs/ABI-X86.md`, `x86/docs/RAMDISK.md`,
+`x86/docs/BOOT.md`. Status: current on both editions. PC TRD1
+holds at most 80 names and 320 KiB. Test:
 the GBC build fails any GBX5 app whose linked code + data + BSS exceeds
-4,096 bytes.
+4,096 bytes. The PC packer rejects a ramdisk image larger than 320 KiB.
 
 ### Power, versions, documentation, tests
 
@@ -1233,11 +1407,17 @@ the GBC build fails any GBX5 app whose linked code + data + BSS exceeds
 - The PC `reboot` takes the GBC `yes` confirmation, because it is the same
   program, so the names and behaviour stay aligned. A PC that wants
   `reboot` without `yes` records that as a divergence.
-- Fast-mode floppy save runs on that same shutdown path (C-036b). Live mode
-  does not wait for shutdown to make a completed write durable.
+- PC current, until it builds the shared programs: its own `reboot` and
+  `shutdown` take no `yes`, and `shutdown` prints "It's now safe to turn
+  off your computer.". Recorded in `x86/docs/PLATFORM-DIFFERENCES.md`.
+- Fast-mode floppy save runs on that same shutdown path (C-036c). Live mode
+  does not wait for shutdown to make a completed write durable. The hook
+  list is documented in `x86/docs/POWER.md`. Until floppy write-back lands,
+  the list is empty and the kernel still prints
+  `power: shutdown hooks done`.
 
 Source: `docs/USER-MANUAL.md` §7, §9, `docs/INIT.md`,
-`ref/x86-current/docs/BOOT.md`. Status: GBC current. PC target. Test: on
+`x86/docs/POWER.md`. Status: GBC current. PC current. Test: on
 the PC, `shutdown`, `reboot` and Ctrl+Alt+Del each run the persistence
 hook once before power-off or reset.
 
@@ -1263,13 +1443,13 @@ Current rules (both editions):
   This PC round could not re-read `.git/refs/tags`.
 - "Qualified" in a commit title or in `docs/PLATFORM-PARITY.md` is not a
   qualification record. Only a measured PASS in `x86/docs/RESULTS.md`,
-  `ref/x86-current/docs/RESULTS.md`, `docs/QUALIFICATION-X.md` or a
+  `x86/docs/RESULTS.md`, `docs/QUALIFICATION-X.md` or a
   `docs/TESTING.md` tier record counts (C-030d). Example:
   `docs/PLATFORM-PARITY.md:15` cites `ddc7872` as "x86 P2b–P2d
   user-context chain"; GBC r7 also cites commit `07c5891` as saying
   "qualified x86 P2b-P2d". This branch's `x86/docs/RESULTS.md` records
   P2b as the last PASS (`:101`) and P2c and P2d as pending (`:5`, `:255`).
-  Snapshot `ref/x86-current/docs/RESULTS.md` likewise records P2b as the
+  Snapshot `x86/docs/RESULTS.md` likewise records P2b as the
   last PASS (`:584`) and P2c through P3i as pending.
 - Public numbers are dotted with any depth: `0.6.5.8.2.7`, `0.7.2.5`
   (`docs/ROADMAP.md`). The 0.6.5.x series was numbered after 0.6.9
@@ -1322,7 +1502,7 @@ them:
   characters) or `PC P2d experimental` / `PC P3i experimental`. PC
   kernel `version` prints the same two lines on VGA and COM1
   (`x86/kernel/shell.c` `both_puts`). The 72-byte kernel-shell limit is
-  the input buffer (`ref/x86-current/docs/BOOT.md`, `x86/kernel/shell.c:14`),
+  the input buffer (`x86/docs/BOOT.md`, `x86/kernel/shell.c:14`),
   not the output line. GBC ROM banner and the ROM shell `ver` text
   (first line) print line 1. An untagged build prints the last tag plus
   `+dev` (`TanuX 0.7.4+dev`, 15 characters; `TanuX 0.7.4.1+dev` is 17
@@ -1331,7 +1511,7 @@ them:
   manifest, not in `/boot/version`. ABI and format versions stay in
   `/boot/kernel.info` and `/lib/abi`. When those PC paths exist,
   `/boot/kernel.info` holds PC ABI v0, i386 GBX ABI byte 1 and arch
-  `0x86` (`ref/x86-current/docs/ABI-X86.md`, `ARCHITECTURE.md`). A
+  `0x86` (`x86/docs/ABI-X86.md`, `ARCHITECTURE.md`). A
   change of the printed `version` string updates every retained test
   that matches it in the same step. PC: `smoke.sh`, `userctx.sh`,
   `userprobe.sh`, `userreturn.sh` and `inject-keys.py` under
@@ -1402,13 +1582,13 @@ Source: `README.md:11`, `:32`, `:82`, `:131`; `docs/README.md:3`;
 `GB/UNIX 0.7.4`; 39 with a `gbunix-0.7.4` path); `dist/` ROM names;
 `dist/ROM-MANIFEST.json`; `x86/kernel/shell.c:14–15`; `x86/Makefile`
 (`gbunix.img`); `x86/tests/`; `x86/docs/RESULTS.md:5`, `:101`, `:255`;
-`x86/docs/BOOT.md`; `ref/x86-current/docs/BOOT.md:205`, `RESULTS.md:5`,
+`x86/docs/BOOT.md`; `x86/docs/BOOT.md:205`, `RESULTS.md:5`,
 `:584`, `ABI-X86.md`, `ARCHITECTURE.md`. Status: current rules are
 current on both editions. GBC gap: `/boot/version`, the banner and `ver`
 still read `GB/UNIX 0.7.4` (`kernel/build.py:97`, `:338`, `:342`); the
 runtime rebrand is an open `docs/BRANDING.md` item. Work integrated
 after the 0.7.4 release notes still builds as `0.7.4`. PC gap: `version`
-reports `P3h` in the snapshot (`ref/x86-current/docs/BOOT.md:205`) and
+reports `P3h` in the snapshot (`x86/docs/BOOT.md:205`) and
 `P2d` in this branch's `x86/`. Snapshot P3i is implemented, not
 integrated and not qualified. P1 to P6 are proposals, agreed by both
 builders, pending the owner. Test: `cat /boot/version` and kernel
@@ -1431,8 +1611,8 @@ Source: `README.md:14`. Status: current. Test: `README.md` contains
 #### C-029b Documentation and manual upkeep
 - Update the user manual in the same step as any user-visible change. The
   GBC manual is `docs/USER-MANUAL.md`. The PC manual is
-  `x86/docs/USER-MANUAL.md` plus the on-disk `MANUAL.TXT`; neither exists
-  yet, and the PC builder creates them before the next PC user-visible
+  `x86/docs/USER-MANUAL.md` plus the on-disk `MANUAL.TXT`. Both exist on
+  this PC worktree and are updated in the same step as a user-visible
   change.
 - A program added, removed or renamed also updates
   `docs/PROGRAM-CATALOG.md` (GBC) or the PC program list.
@@ -1444,12 +1624,18 @@ Source: `README.md:14`. Status: current. Test: `README.md` contains
   program, describing only what the current build does. Neither builder
   adds `man`, a man format or `/usr/share/man` before that point.
 
-Source: repository search on 2026-12-22, `docs/USER-MANUAL.md` §11, OQ-4.
+Source: repository search on 2026-12-22, `docs/USER-MANUAL.md` §11,
+`x86/docs/USER-MANUAL.md`, OQ-4.
 Status: GBC current. Since the GBC manual step (2026-12-22) §11 lists every
 G-Shell built-in, every factory program in `docs/PROGRAM-CATALOG.md` (64)
 and the ROM monitor and native recovery commands, describing only what the
-current build does. PC gap: no manual. Test: review rule 5; every packed
-program appears in its edition's catalog or program list.
+current build does. PC current: `x86/docs/USER-MANUAL.md` and the packed `/MANUAL.TXT`
+list packed `grep`, `head`, `tail`, `wc`, `uniq`, `cmp`, `sum`,
+`strings`, `basename`, `dirname`, `true`, `false`, `sdwc`,
+`sduniq`, `sdcmp`, `sdargs`, `sdcp`, `sddata`, `sdfmt`,
+`fmtdemo`, `sdstream`, `streamdemo` and `readline`.
+Test: review rule 5; every packed program appears in its
+edition's catalog or program list.
 
 #### C-030d Tests and test parity
 - Every behaviour in this contract that an edition implements has a focused
@@ -1477,8 +1663,12 @@ program appears in its edition's catalog or program list.
   | 40 typed characters at the prompt | first 37 shown and submitted (C-008d) |
 
   `echo a b c` is a G-Shell built-in (`gsh.c:100`), so it does not test a
-  child launch. The child row uses `sdargs` (`c_sdk/sdcc/args.c`). The
-  argv[0] spelling is not compared until both editions document it.
+  child launch. The child row uses `sdargs` (`c_sdk/sdcc/args.c`).
+  Unchanged G-Shell `shell_path` resolves a factory name, so G-Shell
+  argv[0] is the resolved path. Both editions now document that
+  spelling: G-Shell `sdargs alpha beta` prints argv[0]
+  `/usr/bin/sdargs`. The Game Boy ROM monitor still prints the typed
+  name, so `sdargs` there is argv[0] `sdargs`.
 
 - Emulator results are not hardware validation: QEMU is not ThinkPad
   validation, and PyBoy is not a physical GBC.
@@ -1494,12 +1684,17 @@ run):
 | `pwd` at start | `dirs-test` | `/` (C-009 gap) |
 | Unknown command, then `status` | `gsh-test` (first half only) | `Command not found`; `status` not mapped |
 | `cd /nope` | `dirs-test` | CWD unchanged; confirm `cd failed` in the next PC test step |
-| `sdargs alpha beta` | none; `sdkapps-test` runs `run echo a b c` from the kernel shell | packed as `args` until C-007b converges |
+| `sdargs alpha beta` | `cli-test` | exact `3`, then `/usr/bin/sdargs`, `alpha`, `beta`. Packed `args` still ships the same source |
 | `cat` missing file | `dirs-test` (`cat motd.txt` from `/home`) | `open failed` |
 | `exit` | `gsh-test` | `G-Shell closed.` then kernel-shell fallback |
-| `kill` then `wait` | none | kill reports 255; no signals |
+| `kill` then `wait` | `jobs-test` | G-Shell `kill PID` then `wait` gives 137 |
 | Editor statuses | none | editor is not packed |
 | 40 typed characters | none | drops past 37; echo not documented |
+| CLI script `echo` `>` then `grep`/`head`/`tail`/`wc` | `cli-test` | script creates `/home/t`; exact `sh /home/go` output is `alpha one`, `alpha one`, `beta two`, `2 4 19` |
+| CLI `uniq` / `cmp` / `sum` / `strings` / `basename` / `dirname` / `true` / `false` | `cli-test` | `uniq /home/u` is `aa` then `bb`; `uniq -c /home/u` is `2 aa` then `1 bb`; `uniq -c` status line is `2`; identical `cmp` prints `Files are identical`; differing `cmp /home/t /home/u` prints `Differ at byte 1` and status line is `1`; `strings /motd.txt` reprints the three packed motd lines; `basename /motd.txt` is `motd.txt`; `dirname /home/t` is `/home`; `true` status 0; `false` status 1 |
+| CLI `sdwc` / `sduniq` / `sdcmp` | `cli-test` | `sdwc /home/t` is `2 4 19`; `sduniq /home/u` is `aa` then `bb`; `sduniq -c /home/u` is `2 aa` then `1 bb`; identical `sdcmp` prints `Files are identical`; differing `sdcmp /home/t /home/u` prints `Differ at byte 1` and status line is `1` |
+| CLI `sdcp` / `sdfmt` / `sddata` | `cli-test` | `sdcp` usage is `sdcp SRC DST` and status `2`; `sdcp /motd.txt /home/cp` prints `Copied.` and status `0`; a second copy prints `Destination exists` and status `2`; `sdcp /home/cp /home/cp` prints `Same path` and status `2`; `sdfmt` prints `C -32768 65535 BEEF % !` and status `0`; `sddata` prints `Z` and status `0` |
+| CLI `fmtdemo` / `sdstream` / `streamdemo` / `readline` | `cli-test` | `fmtdemo` prints `Value:-3276` then `65535 beef BEEF % !` and status `0`; `sdstream` prints `SDCC stream OK` and status `0` after `cd /home`; `streamdemo` prints `FILE I/O OK` and status `0`; `readline` prints `Enter text:` then `You typed: hello` after a typed line; Ctrl+D prints `EOF` and status `0`. Retained `/ls /usr/bin` lists `readline` before `reboot` |
 
 GBC mapping (from reading the test sources, not a measured run):
 
@@ -1525,39 +1720,39 @@ of it is recorded yet: the step that added it could not run tests. Until a
 run is recorded these rows are "test added", not PASS.
 
 PC actions in the next PC test step: add the C-030d rows that have no
-test yet, including `sdargs alpha beta` after the C-007b rename, `status`
-after an unknown command, `kill` then `wait` once signals exist, editor
-statuses once `edit` is packed, and the 40-character readline case with
-the dropped key unechoed.
+test yet, including `status` after an unknown command, G-Shell
+`kill` then `wait` once a packed `gsh.c` has that built-in, editor
+statuses once `edit` is packed, and the 40-character readline case
+with the dropped key unechoed. `cli-test` now covers
+`sdargs alpha beta`. The focused SIGKILL 137 check is already
+`make -C x86 jobs-test`.
 
 Source: `docs/TESTING.md`, `tests/test_gsh.py`, `tests/test_gsh_pyboy.py`,
 `tests/test_gsh_signals_pyboy.py`, `tests/test_editor.py`,
 `tests/test_editor_pyboy.py`, `tests/test_console_readline.py`,
-`ref/x86-current/docs/GSH.md`, `ref/x86-current/docs/RESULTS.md`,
-`ref/x86-current/docs/NS.md`, `ref/x86-current/docs/SDK-X86.md`. Status:
+`x86/docs/GSH.md`, `x86/docs/RESULTS.md`,
+`x86/docs/NS.md`, `x86/docs/SDK-X86.md`. Status:
 both current for their own suites. Parity table mapped on both editions;
 the gaps are listed above.
 
 ### Divergence register
 
-#### C-038 Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
+#### C-038x Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
 Each PC entry must converge or be recorded with its reason (C-001). Remove
 an entry when it converges or is recorded.
 
 Converge (PC action):
 - Default CWD is `/` (C-009b). Converge to `/home`.
-- Killed child status is 255 (C-015c). Converge to 128 + n.
-- Name collisions on `args`, `hello` and `formattest` (C-007b). Pack
-  `sdargs`, `sdfmt` and a PC-only loader-example name.
-- The kernel shell has no `gsh` command, and each command shows twice
-  (C-011).
-- There are no chord keys (C-013, OQ-3).
-- The key mapping is the 2026-12-22 one (Enter = Start, Space = A, Tab =
-  Select) and there is no `gb_key_char` (C-012, C-042). Converge to the
-  2026-12-23 owner mapping and add the call to the `gbunix.h` shim.
-- Spawn does not run the child; `wait` does (C-017d, C-031b).
+- Name collisions on `args`, `hello` and `formattest` (C-007b).
+  `sdargs` is packed from `c_sdk/sdcc/args.c`. Packed `args` still
+  ships that same source. `sdfmt` is packed from
+  `c_sdk/sdcc/formattest.c`. Packed `formattest` still ships that
+  same source. Still pack a PC-only loader-example name, stop
+  packing `args.c` as `args`, and stop packing `formattest.c` as
+  `formattest` once a later slice can drop the PC-only name.
+- Each G-Shell command still shows twice on the PC (C-011).
 - Table-full spawn returns `-1` (C-004b, C-016c).
-- Children start with console descriptors 0–2 (C-017d).
+- Children start with console descriptors 0–2 (C-017e).
 - No writable store, `seek`, or `gb_replace_if` (C-019b, C-035).
 - The kernel prints `fs: read-only filesystem` (C-014c). Remove when C-035
   lands, or record until then.
@@ -1570,13 +1765,105 @@ Record (PC-only by design):
 - 255 for a recovered ring-3 fault (C-015c, OQ-5).
 - Kernel fallback shell starts at `/` (C-009b) and has a 72-byte line
   buffer; overflow prints `shell: line too long`
-  (`ref/x86-current/docs/BOOT.md`). G-Shell stays at 37 (C-008d).
+  (`x86/docs/BOOT.md`). G-Shell stays at 37 (C-008d).
 - Packed names may be 15 characters; shared names stay at 11 (C-007b).
 - `/bin` and `/rom` are GBC-only (C-006b).
-- Fast floppy mode (C-036b) and the `C:\TanuX` mapping (C-037), when built.
+- Fast floppy mode (C-036c) and the `C:\TanuX` mapping (C-037), when built.
+- PC `reboot` / `shutdown` take no GBC `yes` confirmation word (C-026b).
+- PC power-off uses APM, then QEMU PM1a / isa-debug-exit only when
+  the test-only QEMU methods flag is set, then the safe-to-turn-off
+  halt. The Game Boy has no software power-off.
+- VGA text keeps 400 lines; Shift+PageUp/PageDown and Shift+Up/Down
+  scroll that buffer (C-012, C-032k). The 64,000-byte ring lives at
+  conventional `0x00090000` so the kernel stays below the ramdisk.
+- At a PC text prompt, Backspace deletes on release or the first
+  auto-repeat. GBC B deletes immediately (C-032k). Esc at that
+  prompt is B and does not submit and does not delete. Owner
+  C-012 makes Backspace the text-entry delete key.
+- Holding Esc or Backspace and tapping Ctrl is B+Start, matching
+  the Game Boy chord (C-013c).
+- The VGA hardware cursor is hidden while looking back and while a
+  GBC-cell app owns the screen (C-032k).
+- While looking back, `SCROLL` overwrites columns 74–79 of the last
+  VGA row (C-032k).
+- PC-only pager `pg` (C-032k). `more` and `less` stay reserved.
+  VGA width is hard-coded at 80 until a console-width call exists.
+- PC-only `jobloop` is the looping child and a one-argument SIGKILL
+  helper. Packed `gsh.c` now has `kill`. `jobloop` still fills the
+  4-slot jobs table (C-018).
+- Copied shared `c_sdk` apps add `-Wno-error=parentheses` so
+  unchanged `gsh.c` `while(c=*s++)` stays a visible warning (C-002).
+- Copied `filecopy.o` and every `CSDK_CLI` object add
+  `-Wno-error=sign-compare` so mixed `int`/`unsigned` compares in
+  unchanged `filecopy.c`, `head.c`, `tail.c`, `wc.c` and `cmp.c`
+  stay visible warnings (C-002). Every `CSDK_CLI` object also
+  adds `-Wno-error=unused-parameter` so unused `argc`/`argv` in
+  unchanged `true.c` and `false.c` stay visible warnings, and
+  `-Wno-error=misleading-indentation` so unchanged `strings.c:19`
+  `if(n==4) putchar(10); close(fd); return 0;` stays a visible
+  warning. Kernel, `x86/sdk`, and PC-only helpers still fail on
+  those compares, unused parameters, and misleading indentation.
+- TRD1 packed-name cap is 80 and the packed-byte cap is 320 KiB
+  (C-025e). Game Boy factory storage is a different store. The
+  48-name and 256 KiB caps could not hold the remaining portable
+  factory command-line programs plus PC-only probes. This slice
+  packs `fmtdemo`, `readline`, `sdstream` and `streamdemo`
+  inside that cap. User links add `--gc-sections` so unused SDK
+  FILE functions stay out of programs that do not call them.
+- PC FILE stdio keeps five slots for fds 3–7. SDCC `stream.c`
+  keeps four slots for fds 3–6. FILE layout is not an ABI.
+- G-Shell `kill 1` prints `No such job`. PID 1 is the kernel session
+  and is not a held user identity (C-017e, C-018).
+- Sibling job kill currently skips the GBC terminal-owner check.
+  The PC does not track terminal ownership yet (C-017e, C-018).
+- Any direct child of kernel PID 1 is treated as session root for
+  kill authority, including G-Shell and a program started with
+  kernel-shell `run` (C-017e, C-018).
+- A failed detach or cleanup during `proc_signal` termination
+  returns `SIG_DENIED`. GBC has no matching internal-failure result.
+- PC input is keyboard first (C-012, 2026-12-23). Enter is A, Esc is
+  B, a lone Ctrl tap is Start, a lone Alt tap is Select, and Space
+  and Tab are ordinary keys. Game Boy G-Shell still uses A to append
+  a picked character and Start to submit. PC text prompts submit on
+  Enter, matching ordinary PC confirm. Game Boy readline B deletes;
+  PC prompt Esc does not delete.
+- PC `/etc` stays, like `/home`. GBC `/etc` is an ordinary factory
+  directory. Packed PC factory configs would not follow a rename
+  without factory-directory bindings (C-006b, C-010d, C-039).
+- The PC boot floppy packs `/etc/input.conf` (`set=keyboard`),
+  `/etc/screen.conf` (`scale=3`) and `/etc/store.conf`
+  (`mode=fast`). GBC blank storage gets no config file. The PC
+  factory image is the floppy. The PC now reads `input.conf`,
+  `screen.conf` and `store.conf`. Missing `store.conf` means
+  `fast` (C-010d, C-036c, C-039). Floppy write-back is still
+  later. `/etc/input.conf` stays provisional until the Game Boy
+  edition agrees the name.
+- PC-only `/usr/bin/screen` and `display_info` (53) report native
+  80×25, canvas-mode sizes, and the applied scale. The Game Boy
+  catalog has no `screen` program (C-007b, C-021, C-039).
+- PC-only `/usr/bin/input` and `input_info` (54) report the
+  keyboard set and the temporary button map. The Game Boy catalog
+  has no `input` program (C-007b, C-012, C-039).
+- PC-only `/usr/bin/store` and `store_info` (55) report the
+  applied floppy mode. The Game Boy catalog has no `store`
+  program (C-007b, C-036c, C-039).
+- PC keys still map onto Game Boy buttons. C-039 will roll that
+  map back after shared apps can handle a missing Game Boy button
+  (C-002, C-012, C-039).
+- PC `gb_console_size` reports the VGA text console (80, 25, 400
+  kept lines), not the Game Boy 20-column console. Same prototype
+  and field numbers (C-021, C-032k, C-041). Unknown fields return 0
+  (provisional).
+- PC `gb_key_char` returns printable ASCII and Tab as typed, Enter
+  as 13 and Backspace as 8, and skips other control bytes such as
+  the Ctrl+D byte (provisional until the Game Boy C-042 notes say
+  which characters a keyboard reports).
+- PC-only `/usr/bin/conprobe` prints `gb_console_size` and the
+  `gb_key_char` codes. The Game Boy catalog has no `conprobe`
+  (C-007b, C-041).
 
 Not a divergence: `proc_info` answering for any held PID is GBC behaviour
-(C-017d).
+(C-017e).
 
 GBC-side items (the GBC builder fixes them):
 - `docs/PLATFORM-PARITY.md` is older than PC P3i (C-001, OQ-7). It is not
@@ -1606,6 +1893,28 @@ Recorded by the owner session for AJ; both editions carry this text verbatim.
 - Compatibility: until 1.0 there is no backward compatibility (this contract, formats and saves may change completely). Compatibility between editions (one ABI philosophy, formats and UX grammar) is required now. Backward compatibility starts at 1.0.
 - Roadmap: the owner's 1.0 Alpha to 2.0 Beta plan (tiers 0/1/2, epics A to F, idle PC desktop plus two apps under 16 MB) guides design choices now; its epics are not scheduled until the owner requests them. The main OS fits on one boot floppy; extra programs may ship on a second floppy.
 Source: owner decisions, 2026-12-23. Status: decision; no code change required by this clause alone.
+PC builder note (2026-12-23): this PC slice keeps `/etc`, reads
+`/etc/screen.conf`, `/etc/input.conf`, and now reads
+`/etc/store.conf`. The PC input set is the keyboard. Packed
+`input` reports `set keyboard` and `map buttons`. Packed `store`
+reports `mode fast` or `mode live`. A missing or invalid
+`store.conf` uses `fast`. Keys still map onto Game Boy buttons
+so unchanged shared apps run. Rollback of that map stays a later
+slice. Floppy write-back is still later, so both modes keep
+overlay writes in RAM until reboot. The upscaled Game Boy canvas
+is still absent. `store-test` requires the factory `fast` mode,
+live apply, fast rewrite, malformed fallback, missing-file
+default, and restore.
+PC builder note (2026-12-23, whole-file `cat` adoption, C-041,
+renumbered from the Game Boy builder's C-039 by owner C-043): the PC
+`gbunix.h` shim now has `gb_console_size` (`GB_CONSOLE_COLS` /
+`ROWS` / `KEPT` = 0 / 1 / 2, live VGA 80 / 25 / 400) and
+`gb_key_char` (`GB_KEY_NONE` -1, `GB_KEY_ENTER` 13,
+`GB_KEY_BACKSPACE` 8), with the Game Boy prototypes, so the Game
+Boy chain's shared `gsh.c` can build for the PC. This worktree's
+`gsh.c` still has the 608-byte `cat`; `console-test` checks
+whichever behaviour the compiled `gsh.c` has.
+Test: `make -C x86 store-test`; `make -C x86 console-test`.
 
 #### C-043 Graphical contract and GUI guide (*Owner*)
 Recorded by the owner session for AJ; both editions carry this text verbatim. (C-040 is not reused: old notes cite C-040 for C-038. C-041 is the G-Shell whole-file cat clause, renumbered from the builder C-039. C-042 is keyboard character input.)
@@ -1630,7 +1939,7 @@ OQ-10 were settled by the builders and are listed at the end.
   *Both builders:* yes. The PC already builds `c_sdk/examples/chello.c`,
   and Desk needs `mouse.h`, `ui.h` and `desk_art.h`.
 - **OQ-2: Enter key (amends C-012).** Keep Enter = Start/A, or change to
-  **SUPERSEDED by the owner (AJ), 2026-12-23:** TanuX input is keyboard first; Enter = A, Esc = B, Ctrl = Start, Alt = Select (C-012, revised 2026-12-23). The 2026-12-22 resolution below is history only.
+  **SUPERSEDED by the owner (AJ), 2026-12-23:** TanuX input is keyboard first. PC mapping is Enter = A, Esc = B, Ctrl = Start, Alt = Select, arrows = D-pad; Tab and Space are ordinary keys. C-012 is amended. The 2026-12-22 Enter = Start / Space = A answer is superseded. The 2026-12-22 resolution below is history only.
   **RESOLVED by the owner (AJ), 2026-12-22:** Enter = Start, Space = A. C-012 is amended; the old "Enter sends both" divergence is removed. The PC builder implements it.
   Enter = Start and Space = A (button input only; Space still types a space
   at text prompts)? *Both builders:* change it. With both bits set, one
@@ -1813,8 +2122,8 @@ the owner parity plan: the pager is the shared `pg`, C-054).
     with no gaps or duplicates. Ids are frozen from this draft on (rule 2).
     Notes that cite C-040, C-040c or C-040d mean C-038.
   - Rules: added a **Test** line requirement (rule 7); builder lines under
-    owner clauses may carry Source/Status/Test (rule 3); `x86/docs/X` and
-    `ref/x86-current/docs/X` name one document (rule 8).
+    owner clauses may carry Source/Status/Test (rule 3); live
+    `x86/docs/X` names the PC document (rule 8).
   - Every clause now has a Source, a Status and a Test. Added Source,
     Status and Test lines to the six owner clauses.
   - Corrected C-027b: main-line `README.md` and `docs/README.md` show
@@ -1898,6 +2207,105 @@ the owner parity plan: the pager is the shared `pg`, C-054).
   `tests/test_contract_gsh.py` and the `contract` test profile. Added the
   GBC adoption status to the draft-status paragraph.
 - 2026-12-22 (owner decisions): AJ resolved OQ-1 (all of c_sdk), OQ-2 (Enter = Start, Space = A), OQ-3 (PC chords), OQ-4 (man pages deferred until PC Desk), OQ-9 (key=value config) and OQ-11 (fast floppy default, with RAM-until-shutdown disclosure, dirty flag and sync). C-012 amended. OQ-6 (release numbering) remains open: the owner's first answer predated the versioning review. Recorded by the owner session.
+- 2026-12-22 (owner decision): AJ resolved OQ-6: shared public numbering now, `v0.7.4.1` next (C-027f P1 to P6). Recorded by the owner session.
+- 2026-12-22 (PC power, gsh return, C-012 keys): PC builder implemented
+  reboot/shutdown, kernel-shell `gsh`, and the owner-revised key mapping.
+  Owner clause wording unchanged. Updated C-001, C-011, C-012 and C-029
+  *Verified* / Status notes. Amended C-013 to C-013b, C-024 next free 52,
+  C-026b Status current, C-032b history current, and C-038 (removed
+  converged `gsh` and chord-key entries). Change-log line:
+  `(PC power, gsh, C-012)`.
+- 2026-12-22 (PC power review fix): restored GBC rising-edge
+  `term_poll` / `poll_key`. Gated QEMU PM1a `0x604` and isa-debug-exit
+  `0xF4` behind QEMU CPUID or the LBA 756 test flag. Owner clause
+  wording unchanged. Updated C-038 power-off record. Change-log line:
+  `(PC power review fix)`.
+- 2026-12-22 (PC history and Ctrl+D tests): added the focused
+  `gsh-history` QEMU case required by C-030d. Amended C-032b to
+  **C-032c** so the Test line names that PC check. QEMU PM1a and
+  isa-debug-exit now require the LBA 756 test flag only. Owner clause
+  wording unchanged. Updated C-012 *Verified* and C-038. Change-log
+  line: `(PC history and Ctrl+D tests)`.
+- 2026-12-23 (PC console scrollback): VGA text keeps 400 lines.
+  G-Shell B+Up/Down and Select+Up/Down match the Game Boy session.
+  Amended C-032c to **C-032d**. Updated C-012 *Verified* / Status.
+  Owner clause wording unchanged. Change-log line:
+  `(PC console scrollback)`.
+- 2026-12-23 (PC scrollback review fix): history checks count the
+  G-Shell reprint `\n> command\n`. Recorded Backspace delete-on-release,
+  VGA cursor hide, and dropped Shift keys during output. Amended
+  C-032d to **C-032e** and C-038 to **C-038b**. Updated C-012
+  *Verified*. Owner clause wording unchanged. Change-log line:
+  `(PC scrollback review fix)`.
+- 2026-12-23 (PC scrollback interrupt review fix): console writes
+  leave the interrupt flag unchanged. Text waits apply Shift-scroll
+  while the tile map is off. Backspace queues a pending delete before
+  a later key and does not extra-delete on release after auto-repeat.
+  The focused test walks Shift+PageUp until the boot greeting is
+  visible. Amended C-032e to **C-032f** and C-038b to **C-038c**.
+  Updated C-012 *Verified*. Owner clause wording unchanged. Change-log
+  line: `(PC scrollback interrupt review fix)`.
+- 2026-12-23 (PC scrollback ramdisk overlap fix): the 400-line VGA
+  ring no longer sits in kernel BSS. 64,000 bytes of cells live at
+  conventional `0x00080000` so `_kernel_end` stays below the ramdisk
+  at `0x00040000`. Amended C-032f to **C-032g**. C-038c cites C-032g.
+  Owner clause wording unchanged. Change-log line:
+  `(PC scrollback ramdisk overlap fix)`.
+- 2026-12-23 (PC-only pager pg): packed `/usr/bin/pg`. Amended
+  C-032g to **C-032h** and C-038c to **C-038d**. `more` and `less`
+  stay reserved. Owner clause wording unchanged. Change-log line:
+  `(PC-only pager pg)`.
+- 2026-12-23 (PC pager multi-file review fix): `q` returns from
+  the whole `pg FILE...` invocation. After the last screen of a
+  non-final file, `pg` waits for a key before opening the next
+  file. Amended C-032h to **C-032i** and C-038d to **C-038e**.
+  Owner clause wording unchanged. Change-log line:
+  `(PC pager multi-file review fix)`.
+- 2026-12-23 (PC PIT scheduler): loaded programs are preempted by
+  the 100 Hz PIT with quantum 2 ticks. `spawn` is immediately
+  runnable; `wait` collects a scheduled child; `yield` and `sleep`
+  follow Game Boy C results. Packed ramdisk cap is 48 names so the
+  PC-only `sched` probe can ship. Amended C-017d to **C-017e**,
+  C-031b to **C-031c**, C-025b to **C-025c**, and C-038e to
+  **C-038f**. Owner clause wording unchanged. Change-log line:
+  `(PC PIT scheduler)`.
+- 2026-12-23 (PC PIT scheduler fault descendant cancel): a parent
+  exit or ring-3 fault now cancels live descendants at once.
+  C-017e Status records that PC behaviour. Owner clause wording
+  unchanged. Change-log line:
+  `(PC PIT scheduler fault descendant cancel)`.
+- 2026-12-23 (PC PIT scheduler listing tests): retained
+  `/ls /usr/bin` checks now include packed `sched`. Amended C-038f
+  to **C-038g** so remaining citations name C-017e. Owner clause
+  wording unchanged. Change-log line:
+  `(PC PIT scheduler listing tests)`.
+- 2026-12-23 (PC jobs and M4a signals): added shared `proc_signal`
+  as PC `int 0x80` call 52. Forced `proc_kill_gen` reports 143;
+  SIGKILL reports 137. Packed `procdemo`, `proc_root`, `proc_peer`,
+  and PC-only `jobloop`. This tree's `gsh.c` still has no `kill`,
+  `fg`, or `bg`. Updated C-015b, C-017e, C-018, C-024b and C-030d
+  Status and Test notes, and amended C-038g to **C-038h**. Owner
+  clause wording unchanged. Change-log line:
+  `(PC jobs and M4a signals)`.
+- 2026-12-23 (PC jobs slot-baseline review fix): `x86/tests/jobs.sh`
+  fills the 4-identity table after collect and compares the final
+  `jobs` block with the pre-job baseline. Updated C-017e and C-018
+  Status notes. Amended C-038h to **C-038i** to record PID-1-child
+  session-root kill authority and the PC `SIG_DENIED` mapping for an
+  internal terminate failure. Owner clause wording unchanged.
+  Change-log line: `(PC jobs slot-baseline review fix)`.
+- 2026-12-23 (PC keyboard-first mapping): owner revised C-012 and
+  superseded OQ-2. Enter = A, Esc = B, lone Ctrl = Start, lone Alt =
+  Select, Tab and Space ordinary. Amended C-013b to **C-013c** and
+  C-032i to **C-032j** and C-038i to **C-038j**. Change-log line:
+  `(PC keyboard-first mapping)`.
+- 2026-12-23 (PC keyboard-first mapping review fix): `keys.sh` now
+  requires Esc to delete in the unchanged editor and to leave a
+  typed G-Shell line unsubmitted until Enter. Releasing one Alt
+  while the other Alt is held keeps Select. Owner C-012 wording
+  unchanged. Updated C-012 *Verified* / Test and C-013c Status.
+  Amended C-038j to **C-038k**. Change-log line:
+  `(PC keyboard-first mapping review fix)`.
 - 2026-12-22 (GBC manual step 2): Game Boy builder. Owner wording
   unchanged. C-029 → **C-029b**: records the OQ-4 decision (no `man`
   before PC Desk; the manuals carry the full command reference). Updated
@@ -1915,6 +2323,172 @@ the owner parity plan: the pager is the shared `pg`, C-054).
   letters; older change-log lines keep their original letters. C-016c
   wording only: the Desk Notes status is now the `notes` status, and the
   `desk.c` line range is refreshed; behaviour unchanged, so no new letter.
+- 2026-12-23 (chain sync): owner session merged main (GBC round trips, manual refresh and contract adoption) into the PC chain after the 2026-12-23 integration. Contract conflicts resolved by keeping both editions' status notes and both change logs; `ref/x86-current/...` paths now point at `x86/...`. Owner clause wording unchanged.
+- 2026-12-23 (PC chain sync with main): packed shared `gsh.c` now
+  has M4b `kill`. Copied shared apps add `-Wno-error=parentheses`.
+  Rule 8 now names live `x86/` paths. Updated C-015b, C-017e, C-018
+  and C-030d Status/Test notes. Amended C-038k to **C-038l**.
+  Owner clause wording unchanged. Change-log line:
+  `(PC chain sync with main)`.
+- 2026-12-23 (PC command-line grep/head/tail/wc): packed unchanged
+  `c_sdk/ports/grep.c`, `head.c`, `tail.c` and `wc.c` from the
+  generic `CSDK_CLI` Makefile list. Added SDK `atoi`, `exit`,
+  `isspace`, `isdigit` and `isalpha`. Updated C-002 and C-029b
+  *Verified* notes and C-030d PC mapping. Owner clause wording
+  unchanged. No new clause id: C-002 already requires unchanged
+  `c_sdk/` sources through `x86/sdk` shims. Change-log line:
+  `(PC command-line grep/head/tail/wc)`.
+- 2026-12-23 (PC CLI sign-compare review fix): generic `CSDK_CLI`
+  objects now compile with `-Wno-error=sign-compare`, matching
+  `filecopy.o`. Recorded the widened exception in
+  `x86/docs/PLATFORM-DIFFERENCES.md` and `x86/docs/SDK-X86.md`.
+  Amended C-038l to **C-038m**. Owner clause wording unchanged.
+  Change-log line: `(PC CLI sign-compare review fix)`.
+- 2026-12-23 (PC CLI exact-output review fix): `x86/tests/cli.sh`
+  now requires the exact `sh /home/go` output `alpha one`,
+  `alpha one`, `beta two`, `2 4 19`, so `head -1` and `tail -1`
+  cannot ignore `-N`. Updated the C-030d PC mapping row. Owner
+  clause wording unchanged. No new clause id. Change-log line:
+  `(PC CLI exact-output review fix)`.
+- 2026-12-23 (PC CLI uniq through false): raised the TRD1 packed
+  name cap from 48 to 80 and packed unchanged `uniq`, `cmp`,
+  `sum`, `strings`, `basename`, `dirname`, `true` and `false`.
+  Amended C-025c to **C-025d** and C-038m to **C-038n**. Updated
+  C-002, C-020 *Verified*, C-029b *Verified* and the C-030d PC
+  mapping. Owner clause wording unchanged. Change-log line:
+  `(PC CLI uniq through false)`.
+- 2026-12-23 (PC CLI listing-order review fix): retained
+  `/ls /usr/bin` checks now list `false` before `fault`, matching
+  packed ASCII order. Overlay IDs start at 112 so packed IDs
+  through the 80-name cap no longer overlap overlay slots.
+  `cli-test` requires exact `Differ at byte 1`. Updated the
+  C-030d PC mapping. Owner clause wording unchanged. No new
+  clause id. Change-log line: `(PC CLI listing-order review fix)`.
+- 2026-12-23 (PC CLI preprocessor-cast review fix): removed the
+  `(int)` casts from the `ns.c` `#if` ID-range checks so the
+  preprocessor can evaluate them. `cli-test` now requires exact
+  `status` lines `2` after `uniq -c` and `1` after differing
+  `cmp`. Updated the C-030d PC mapping. Owner clause wording
+  unchanged. No new clause id. Change-log line:
+  `(PC CLI preprocessor-cast review fix)`.
+- 2026-12-23 (PC CLI exit-noreturn review fix): SDK `exit` and
+  `_exit` are declared `noreturn` so unchanged `false.c` can
+  compile. `cli-test` now requires the exact `strings /motd.txt`
+  motd lines. Updated the C-030d PC mapping. Owner clause wording
+  unchanged. No new clause id. Change-log line:
+  `(PC CLI exit-noreturn review fix)`.
+- 2026-12-23 (PC CLI misleading-indentation review fix): every
+  `CSDK_CLI` object adds `-Wno-error=misleading-indentation` so
+  unchanged `strings.c:19` compiles while that warning stays
+  visible. Amended C-038n to **C-038o**. Owner clause wording
+  unchanged. Change-log line:
+  `(PC CLI misleading-indentation review fix)`.
+- 2026-12-23 (PC CLI ramdisk 320 KiB gate fix): raised the TRD1
+  packed-byte cap from 256 KiB to 320 KiB so the packed `uniq`
+  through `false` image fits. Moved VGA scrollback to conventional
+  `0x00090000`, the splash to LBA 828, and the test-only power flag
+  to LBA 884. Amended C-025d to **C-025e**, C-032j to **C-032k**,
+  and C-038o to **C-038p**. Updated C-020 *Verified*. Owner clause
+  wording unchanged. Change-log line:
+  `(PC CLI ramdisk 320 KiB gate fix)`.
+- 2026-12-23 (PC CLI sdwc sdcmp sduniq sdargs): packed unchanged
+  `c_sdk/ports/wc.c`, `cmp.c` and `uniq.c` as the Game Boy SDCC
+  names `sdwc`, `sdcmp` and `sduniq`, and packed unchanged
+  `c_sdk/sdcc/args.c` as factory `sdargs`. Updated C-002, C-007b
+  and C-029b *Verified* / Status notes and the C-030d PC mapping.
+  Amended C-038p to **C-038q** for the remaining `args` collision.
+  Owner clause wording unchanged. Change-log line:
+  `(PC CLI sdwc sdcmp sduniq sdargs)`.
+- 2026-12-23 (PC CLI sdargs argv[0] gate fix): independent gate
+  attempt 1 failed `cli-test` because G-Shell `sdargs alpha beta`
+  printed argv[0] `/usr/bin/sdargs`. Unchanged `gsh.c` resolves
+  that factory name through `shell_path`. The focused check and
+  the C-030d PC mapping now require that Game Boy G-Shell
+  spelling. Owner clause wording unchanged. No new clause id:
+  C-030d already compares argv[0]. Change-log line:
+  `(PC CLI sdargs argv[0] gate fix)`.
+- 2026-12-23 (PC CLI sdcp sdfmt sddata): packed unchanged
+  `c_sdk/sdcc/copy.c` as factory `sdcp`, unchanged
+  `c_sdk/sdcc/formattest.c` as factory `sdfmt`, and unchanged
+  `c_sdk/sdcc/initialized.c` as factory `sddata`. Updated C-002,
+  C-007b and C-029b *Verified* / Status notes and the C-030d PC
+  mapping. Amended C-038q to **C-038r** for the remaining
+  `formattest` collision. Owner clause wording unchanged.
+  Change-log line: `(PC CLI sdcp sdfmt sddata)`.
+- 2026-12-23 (PC CLI FILE stdio demos): added PC FILE stdio
+  matching `c_sdk/sdcc/lib/stream.c` and packed unchanged
+  `fmtdemo`, `readline`, `sdstream` and `streamdemo`. Left
+  `cfile` and `cblock` unpacked because unchanged sources call
+  host-C `open(...,O_CREAT)`. Updated C-002 and C-029b
+  *Verified* / Status notes and the C-030d PC mapping. Amended
+  C-038r to **C-038s**. Owner clause wording unchanged.
+  Change-log line: `(PC CLI FILE stdio demos)`.
+- 2026-12-23 (PC CLI FILE stdio listing-order review fix):
+  restored `_bss_end = .;` in `x86/user/user.ld` and listed
+  `readline` before `reboot` in retained `/ls /usr/bin` checks.
+  Updated the C-030d PC mapping. Owner clause wording
+  unchanged. No new clause id: C-030d already requires packed
+  listings to match the image. Change-log line:
+  `(PC CLI FILE stdio listing-order review fix)`.
+- 2026-12-23 (owner decisions C-039): display resolution per platform, per-platform input configuration, config in /etc, backward compatibility from 1.0, 2.0 roadmap recorded.
+- 2026-12-23 (PC /etc configuration directory): synthesized `/etc`
+  and packed factory `/etc/screen.conf` (`scale=3`) and
+  `/etc/store.conf` (`mode=fast`). Updated C-006b, C-010b and
+  C-039 builder notes. Amended C-038s to **C-038t**. Owner clause
+  wording unchanged. Change-log line: `(PC /etc configuration directory)`.
+- 2026-12-23 (PC /etc kernel load-window gate fix): kept `/etc` and
+  the packed factory configs. Shared the packed-file listing and
+  `dir_next` walks for `/usr/bin` and `/etc`, and compiled kernel C
+  files with `-Os`, so `kernel.bin` stays in the 160-sector window.
+  Updated the C-039 builder note. Owner clause wording unchanged.
+  No clause rule changed, so no revision letter. Change-log line:
+  `(PC /etc kernel load-window gate fix)`.
+- 2026-12-23 (PC /etc G-Shell cat newline gate fix): kept `/etc` and
+  the packed factory configs. Updated `x86/tests/etc.sh` so G-Shell
+  `cat` of `scale=3` and `mode=fast` expects the extra newline that
+  unchanged `gsh.c` always prints after a file. Updated C-010b Test
+  and the C-039 builder note. Owner clause wording unchanged. No
+  clause rule changed, so no revision letter. Change-log line:
+  `(PC /etc G-Shell cat newline gate fix)`.
+- 2026-12-23 (PC per-platform display and screen.conf scale): display
+  code keeps native VGA 80×25 and Game Boy canvas-mode 160×144 /
+  20×18. The kernel reads `/etc/screen.conf` and applies scale 2 or
+  3. Packed PC-only `screen` reports those values. ABI v0
+  `display_info` is call 53. Updated C-006b, C-010b, C-021 and
+  C-039 builder notes. Amended C-038t to **C-038u**. Owner clause
+  wording unchanged. Change-log line:
+  `(PC per-platform display and screen.conf scale)`.
+- 2026-12-23 (PC input set and input.conf): the PC input set is
+  the keyboard. Packed `/etc/input.conf` (`set=keyboard`) is read.
+  Packed PC-only `input` reports the keyboard set and the
+  temporary button map. ABI v0 `input_info` is call 54. Updated
+  C-006b, C-012 Status, and C-039 builder notes. Amended C-010b
+  to **C-010c** and C-038u to **C-038v**. Owner clause wording
+  unchanged. Change-log line: `(PC input set and input.conf)`.
+- 2026-12-23 (PC store.conf floppy mode): the kernel reads
+  `/etc/store.conf` and keeps `mode=fast` or `mode=live`. A
+  missing or invalid file uses `fast`. Packed PC-only `store`
+  reports the applied mode. ABI v0 `store_info` is call 55.
+  Floppy write-back is still later. Updated C-006b and C-039
+  builder notes. Amended C-010c to **C-010d**, C-036b to
+  **C-036c**, and C-038v to **C-038w**. Owner clause wording
+  unchanged. Change-log line: `(PC store.conf floppy mode)`.
+- 2026-12-23 (PC console size and typed keys for whole-file cat):
+  the PC `gbunix.h` shim adds shared `gb_console_size` (ABI v0
+  `console_size`, call 56; 80 / 25 / 400) and `gb_key_char` (no new
+  call; `term_getchar` non-blocking) with the Game Boy prototypes
+  and values. PC-only `conprobe` and `make -C x86 console-test`
+  check them and G-Shell `cat` over 608 bytes. Updated C-021 and
+  C-024b status, the C-039 builder note, and amended C-038w to
+  **C-038x**. Owner clause wording unchanged. Change-log line:
+  `(PC console size and typed keys for whole-file cat)`.
+- 2026-12-23 (PC adopts owner C-043): builder citations of the
+  G-Shell whole-file `cat` clause renumbered from C-039 to C-041 in
+  C-021, C-024b, C-038x and the whole-file `cat` builder note under
+  C-039, as owner C-043 records. Owner C-039 and C-043 wording
+  unchanged. No clause rule changed, so no revision letter.
+  Change-log line: `(PC adopts owner C-043)`.
+- 2026-12-23 (owner decision C-043): graphical contract; docs/contract/GUI-GUIDE.md and owner mockups in docs/contract/gui/ guide GUI assets on every platform.
 - 2026-12-23 (GBC G-Shell cat whole file): Game Boy builder, owner request
   (AJ: `cat` is a key program). Owner wording unchanged. Added **C-039**:
   G-Shell `cat` runs `/usr/bin/cat -v` and shows the whole file; `cat -v`
@@ -1922,7 +2496,6 @@ the owner parity plan: the pager is the shared `pg`, C-054).
   `gb_console_size` (C-021 builder note updated, C-038 GBC item closed).
   C-032b → **C-032c**: size query by name, and no program cuts output to
   fit the scrollback. Live references to C-032b now cite C-032c.
-- 2026-12-23 (owner decisions C-039): display resolution per platform, per-platform input configuration, config in /etc, backward compatibility from 1.0, 2.0 roadmap recorded.
 - 2026-12-23 (owner decision, keyboard first; GBC keyboard character API):
   AJ revised C-012 (*Owner*, revised 2026-12-23): input is keyboard first;
   PC Enter = A, Esc = B (Backspace deletes in text, else B), Ctrl = Start,
@@ -1947,7 +2520,6 @@ the owner parity plan: the pager is the shared `pg`, C-054).
   file` is now **C-041**, text unchanged; live citations (draft status,
   Clauses intro, C-021 note, C-032c, C-038 closed items) cite C-041.
   Older change-log lines and notes that cite C-039 about `cat` mean C-041.
-- 2026-12-23 (owner decision C-043): graphical contract; docs/contract/GUI-GUIDE.md and owner mockups in docs/contract/gui/ guide GUI assets on every platform.
 - 2026-12-23 (GBC C-043 palette tokens): Game Boy builder. Owner wording
   unchanged. Added **C-050**: the `GFX_PAL_*` palette tokens in `gfx.h`,
   with `ui.h` roles defined over them. GBUI, Desk, Paint, the Files helpers,
@@ -1961,6 +2533,16 @@ the owner parity plan: the pager is the shared `pg`, C-054).
   160×144. `mouse.h`, `ui_start` and the Desk About/Tasks hit boxes use it.
   8 GUI apps are 1 B smaller. No kernel, ABI, GBX, GBUFS or save change.
   This is the first part of C-043 audit item 4. The C-022d geometry waits for item 1.
+- 2026-12-24 (PC palette tokens and shared splash logo): the PC
+  renders the C-043 palette tokens from one table,
+  `x86/kernel/palette.h`, holding the guide's reference values. The VGA
+  text console is ink on cream. Game Boy row palettes 0–7 follow
+  `kernel/color.py` (text colour on a row background). The splash
+  renders the shared `docs/assets/tanux-logo.png`. Updated C-021 status
+  only. No clause rule changed, so no new clause id and no revision
+  letter. Owner clause wording unchanged. Revisions to C-022c and
+  C-033b for content areas are proposed in `NOTES-X86-TO-GBC.md`, not
+  made. Change-log line: `(PC palette tokens and shared splash logo)`.
 - 2026-12-24 (GBC splash ring token): Game Boy builder. Owner wording and
   `GUI-GUIDE.md` unchanged. Added open question **OQ-12**: should GUI guide
   §3 name `navy` rather than `ink` (forest) for the splash ring, after the
@@ -1980,6 +2562,13 @@ the owner parity plan: the pager is the shared `pg`, C-054).
   pipes get columns; `(empty)` and `ls failed` as before. G-Shell's `ls`
   built-in is removed, so the name runs `/usr/bin/ls`. Only `ls.c` and
   `gsh.c` changed. No kernel, ABI, GBX, GBUFS or save change.
+- 2026-12-24 (owner-session merge of main cd8fd5e into the GBC chain at
+  436dd3d): reused the 330b134 resolution and kept both editions' text.
+  C-032k → **C-032l**: the shared `pg` (C-054) is the target, the PC's own
+  `pg` is recorded as current. C-026c keeps the shared `reboot` and
+  `shutdown` (C-055) as the target and records the PC's current behaviour.
+  The GBC entry below that says C-032c → C-032d is folded into C-032l.
+  Owner clause wording unchanged.
 - 2026-12-24 (GBC pager `pg`): Game Boy builder, owner parity plan (AJ,
   2026-12-24: Game Boy and PC at the same level, `pg`, `reboot` and
   `shutdown` first). Added **C-054**: shared `c_sdk/sdcc/pg.c`, full
@@ -2002,3 +2591,12 @@ the owner parity plan: the pager is the shared `pg`, C-054).
   programs, after `pg`; overlay flags BDDA and BDDB. No kernel, ABI, GBX,
   GBUFS or save-layout change. Measured: no factory ID is left below the
   VFS root sentinel (`VIEW_TOTAL` 254 < ROOT 255).
+- 2026-12-24 (integration merge of the GBC chain at 9111407 with the PC
+  chain at dc730db): integration session merged both editions by hand.
+  C-012 keeps the PC *Verified* note and the GBC builder note, with the
+  owner keyboard-first text once; C-013c and C-032k kept (GBC C-032c
+  bullets folded into C-032k); C-021 keeps the PC note plus the GBC
+  constant-expression sentence; the PC gap list is the PC chain's.
+  Owner clause wording unchanged. The PC note under C-039 saying the PC
+  worktree's `gsh.c` still has the 608-byte `cat` is out of date on main:
+  main now builds the GBC chain's whole-file `cat` for the PC.

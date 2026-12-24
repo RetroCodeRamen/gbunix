@@ -1,4 +1,5 @@
 """Real CGB: nine native residents and no synthetic monitor-created jobs."""
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from pyboy import PyBoy
@@ -12,7 +13,7 @@ ROOT=Path(__file__).resolve().parents[1]
 for suffix in ("", "-32k"):
     with TemporaryDirectory() as td:
         rom=Path(td)/"test.gbc"
-        copyfile(ROOT/"dist"/("gbunix-0.7.4"+suffix+".gbc"),rom)
+        copyfile(ROOT/"dist"/("gbunix-"+_TV+suffix+".gbc"),rom)
         g=PyBoy(str(rom),window="null",cgb=True,sound_emulated=False)
         try:
             g.set_emulation_speed(0)

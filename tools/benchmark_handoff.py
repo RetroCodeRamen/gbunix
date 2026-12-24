@@ -1,4 +1,5 @@
 """Measure supervised commands from real START submission through input or recovery."""
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import json
@@ -11,7 +12,7 @@ COMMANDS=('restart','restart /usr/bin/gsh','restart /missing')
 def frames(suffix):
     with TemporaryDirectory() as td:
         path=Path(td)/'bench.gbc'
-        path.write_bytes(Path('dist/gbunix-0.7.4'+suffix+'.gbc').read_bytes())
+        path.write_bytes(Path('dist/gbunix-'+_TV+suffix+'.gbc').read_bytes())
         g=PyBoy(str(path),window='null',cgb=True,sound_emulated=False)
         g.set_emulation_speed(0)
         clock=0

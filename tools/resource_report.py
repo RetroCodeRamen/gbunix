@@ -6,12 +6,13 @@ from pathlib import Path
 import argparse,hashlib,json,sys
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
+from tools.version import VERSION as _TV
 from kernel import proctable as T, stack as S
 from c_sdk import gbx
 from tools.save_tool import inspect,record,N,ROMRECS,FLAG_DIRECT,FLAG_SPILL,FACTORY_END
 def main():
  p=argparse.ArgumentParser(description=__doc__)
- p.add_argument('--version',default='0.7.4')
+ p.add_argument('--version',default=_TV)
  args=p.parse_args()
  rom=(ROOT/'dist'/f'gbunix-{args.version}.gbc').read_bytes()
  assert len(rom)==(32768<<rom[0x148]) and rom[0x147]==0x1b and rom[0x149]==4

@@ -6411,8 +6411,8 @@
   "tests_hardcoded_pid_or_slot": {
    "count": 3,
    "locations": [
-    "tests/test_gbtop_pyboy.py:40",
-    "tests/test_gui_pyboy.py:144",
+    "tests/test_gbtop_pyboy.py:41",
+    "tests/test_gui_pyboy.py:145",
     "tests/test_swap_auto_direct.py:246"
    ]
   },

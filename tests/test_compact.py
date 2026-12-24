@@ -1,4 +1,5 @@
 """Cross-release ROM directory, mapper and cover compatibility."""
+from tools.version import VERSION as _TV, BANNER as _TB
 import json
 from tests.test import P, CPU, rom, sym
 from tools.save_tool import N, ROMRECS, decode_rom_records, inspect
@@ -71,7 +72,7 @@ for i,rec in enumerate(ROMRECS):
     assert handler==(sym['do_'+name] if any(prior[60:62]) else 0)
     data=rec[12:60].split(b'\0')[0]
     if name=='version':
-        assert data==b'GB/UNIX 0.7.4'
+        assert data==_TB.encode()
     elif name=='abi' and prior[12:16]==b'CALL':
         # The factory ABI descriptor deliberately states the current
         # system-call ABI (6: direct tier and numbered gate).

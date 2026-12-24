@@ -53,7 +53,7 @@ static int reserved_overlap(uint32_t page_base)
         return 1;
     if (range_overlap(page_base, page_end, 0x00008000u, 0x00009000u))
         return 1;
-    if (range_overlap(page_base, page_end, 0x00090000u, 0x00091000u))
+    if (range_overlap(page_base, page_end, 0x0009F000u, 0x000A0000u))
         return 1;
     if (k1 < k0)
         return 1;
@@ -145,6 +145,13 @@ int pmm_is_managed(uint32_t page_addr)
     if (!page_index_ok(page_addr, &index))
         return 0;
     return bit_get(managed_bits, index);
+}
+
+int pmm_is_allocated(uint32_t page_addr)
+{
+    uint32_t index;
+    return pmm_ready && page_index_ok(page_addr, &index) &&
+           bit_get(managed_bits, index) && bit_get(allocated_bits, index);
 }
 
 void *pmm_alloc(void)

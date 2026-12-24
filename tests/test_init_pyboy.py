@@ -1,4 +1,5 @@
 """Real CGB boots: persistent config, power cycle after ready, failure and manual recovery."""
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from pyboy import PyBoy
@@ -19,7 +20,7 @@ def ready(g):
  assert g.memory[0xa004]==0
 with TemporaryDirectory() as td:
  for profile in ('','-32k'):
-  f=Path(td)/('cart'+profile+'.gbc');shutil.copyfile(ROOT/'dist'/('gbunix-0.7.4'+profile+'.gbc'),f)
+  f=Path(td)/('cart'+profile+'.gbc');shutil.copyfile(ROOT/'dist'/('gbunix-'+_TV+profile+'.gbc'),f)
   g=open_game(f)
   try:ready(g)
   finally:g.stop(save=True)
@@ -27,7 +28,7 @@ with TemporaryDirectory() as td:
   try:
    ready(g)
    g.tick(30,False);type_command(g,'exit')
-   wait(g,lambda:g.memory[0xc9da]==7 and tiles(g).startswith(b'GB/UNIX'),'exit to ROM')
+   wait(g,lambda:g.memory[0xc9da]==7 and tiles(g).startswith(_TB.encode()),'exit to ROM')
    g.tick(30,False);type_command(g,'write /etc/init.conf shell=recovery')
    wait(g,lambda:shell_has(g,'Saved.'),'configure recovery')
   finally:g.stop(save=True)
@@ -37,7 +38,7 @@ with TemporaryDirectory() as td:
    g.tick(30,False);type_command(g,'restore yes')
    wait(g,lambda:shell_has(g,'Factory boot set.'),'native repair')
    g.tick(30,False);type_command(g,'exit')
-   wait(g,lambda:tiles(g).startswith(b'GB/UNIX'),'exit to repair monitor')
+   wait(g,lambda:tiles(g).startswith(_TB.encode()),'exit to repair monitor')
    g.tick(30,False);type_command(g,'rm /etc/init.conf')
    wait(g,lambda:shell_has(g,'Removed.'),'restore default')
    g.tick(30,False);type_command(g,'cd /etc')

@@ -1,3 +1,4 @@
+from tools.version import VERSION as _TV, BANNER as _TB
 from c_sdk import gbx
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -7,7 +8,7 @@ from tools.save_tool import import_file
 from c_sdk.cc import compile_file
 from c_sdk.ihx2gbx import convert
 P=Path(__file__).resolve().parent.parent
-s=bytearray((P/'dist'/'gbunix-0.7.4-demo.sav').read_bytes())
+s=bytearray((P/'dist'/('gbunix-'+_TV+'-demo.sav')).read_bytes())
 c=CPU(s).boot();assert c.command('fmtdemo')=='Value:-3276\n65535 beef BEEF % !'
 with TemporaryDirectory() as t:
  p=Path(t)/'fmt.c'

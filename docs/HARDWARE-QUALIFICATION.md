@@ -1,4 +1,6 @@
-# GB/UNIX v0.7.4 hardware qualification
+# TanuX hardware qualification kit
+
+This kit matches the release named in its VERSION file and its ROM file names (`dist/gbunix-<version>.gbc`).
 
 This is a disposable test kit. Back up the cartridge and saves first. Use a new folder and a fresh copy of the kit for each trial. Never overwrite an existing save, including a previous GBUQ trial. Leave the flashcart firmware unchanged.
 
@@ -15,9 +17,9 @@ The ROMs are the ordinary release binaries under separate names. The supplied sa
 
 ## Run on the handheld
 
-1. Record console revision, flashcart model, selected pair and power source. Boot cold into G-Shell. Check the display and keyboard. Enter `sh qa` and press Start.
+1. Record console revision, flashcart model, selected pair and power source. Boot cold, confirm the leaf splash and press/release A to enter G-Shell. Check the display and keyboard. Enter `sh qa` and press Start.
 2. Expect eight numbered rounds followed by **QA COMPLETE**. Let the shell return. If it stops early, type `status` immediately. Photograph any failure and preserve the save.
-3. Type `exit` to return to ROM recovery. Allow the cartridge to finish persisting its save using its normal procedure. Power down only after writes complete. Start the same ROM again from a cold boot with the same save. Avoid save states and instant resume.
+3. Type `exit` to return to ROM recovery. Allow the cartridge to finish persisting its save using its normal procedure. Power down only after writes complete. Start the same ROM again from a cold boot with the same save and press/release A at the splash. Avoid save states and instant resume.
 4. Run `sh check`. Expect **CHECK COMPLETE**. Type `exit` again, wait for recovery and complete the cartridge save procedure. Copy the resulting battery save back to a computer under a new filename such as returned.sav.
 5. Inspect a copy from the extracted kit root with Python 3.10 or newer. This reads the supplied image and prints JSON. It does not change the save.
 

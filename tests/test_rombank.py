@@ -1,4 +1,5 @@
 """Banked archive and MBC5 9-bit copy tests with real SDCC and PyBoy."""
+from tools.version import VERSION as _TV, BANNER as _TB
 from tools.capture_screenshots import boot_recovery
 from pathlib import Path
 import sys,json,struct,tempfile,shutil
@@ -103,7 +104,7 @@ with tempfile.TemporaryDirectory() as td:
   file=root/(tag+'.gbc');file.write_bytes(image);Path(str(file)+'.ram').write_bytes(s)
   g=PyBoy(str(file),window='null',cgb=True,sound_emulated=False)
   try:
-   g.set_emulation_speed(0);boot_recovery(g);wait(g,lambda:tiles(g).startswith(b'GB/UNIX 0.7.4'),'boot '+tag)
+   g.set_emulation_speed(0);boot_recovery(g);wait(g,lambda:tiles(g).startswith(_TB.encode()),'boot '+tag)
    g.tick(30,False);type_command(g,'romtest')
    wait(g,lambda:shell_has(g,'ROM banks OK'),'native bank read '+tag,frames=1800)
    assert g.memory[0xff07]&4==0 and g.memory[0xc680]==0

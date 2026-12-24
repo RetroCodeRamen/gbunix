@@ -1,14 +1,33 @@
 <p align="center">
-  <img src="docs/assets/tanux-logo.png" alt="TanuX — copper leaf and forest-green wordmark" width="620">
+  <img src="docs/assets/tanux-logo.png" alt="TanuX — copper leaf and navy wordmark" width="620">
 </p>
 
 # TanuX
 
 **One OS. Many Machines.**
 
-A small, native, Unix-inspired operating system from [Retro Code Ramen](https://retrocodera.men/), my workshop for computers from timelines that never quite happened.
+A small, native, Unix-inspired operating system from [Retro Code Ramen](https://retrocodera.men/), my workshop for computers from timelines that never quite happened. It runs on a **Game Boy Color** and boots on a **32-bit x86 PC** from a 1.44 MB floppy, and both editions run the same shell and the same programs, built from the same C source.
 
-[Latest public alpha (GB/UNIX 0.7.3)](https://github.com/RetroCodeRamen/tanux/releases/tag/v0.7.3) · [User manual](docs/USER-MANUAL.md) · [Documentation](docs/README.md) · [Roadmap](docs/ROADMAP.md) · [Develop applications](c_sdk/README.md)
+[Download TanuX v0.7.4.1](https://github.com/RetroCodeRamen/tanux/releases/tag/v0.7.4.1) · [User manual](docs/USER-MANUAL.md) · [PC manual](x86/docs/USER-MANUAL.md) · [Documentation](docs/README.md) · [Roadmap](docs/ROADMAP.md) · [Develop applications](c_sdk/README.md)
+
+> [!WARNING]
+> **TanuX is not stable — yet.** I'm still building the contract for this OS. System calls, executable and file formats, the SDK, the filesystem layout, the shell and the PC edition's interfaces are all still being designed, and anything and everything is up for change at any time. At this point I'd consider TanuX too unstable for anyone to take seriously as a platform. Try it, poke at it and have fun with it, but don't build anything you depend on against it until 1.0.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/tanux/splash.png" alt="TanuX Game Boy Color boot screen: navy ring and wordmark with a copper leaf" width="320"><br>Game Boy Color</td>
+    <td align="center"><img src="docs/screenshots/pc/splash.png" alt="TanuX PC boot screen: navy ring and wordmark with a copper leaf, PRESS ANY KEY" width="400"><br>PC (32-bit x86)</td>
+  </tr>
+</table>
+
+## Where things stand
+
+| Edition | Status |
+| --- | --- |
+| **Game Boy Color** (SM83) | Alpha. A real kernel, filesystem, processes and signals, G-Shell, and a pointer-driven desktop (Desk) with Files, Paint, Notes, an editor, GBTop and the GBUI toolkit. 66 native programs ship in ROM. Runs on real hardware from a flashcart. |
+| **PC** (32-bit x86, BIOS) | Experimental, catching up fast. Boots from a floppy into protected mode with ring-3 processes, preemptive scheduling, signals and jobs, and runs **the same G-Shell and command-line programs as the Game Boy**, compiled unchanged from the shared C sources. Files live in RAM for now. Verified in QEMU and on a real ThinkPad 380ED. |
+
+The two editions are built side by side against a written [contract](docs/contract/CONTRACT.md): shared names, messages, formats and behaviour, with the Game Boy as the reference and every PC difference recorded in [PLATFORM-DIFFERENCES](x86/docs/PLATFORM-DIFFERENCES.md). The [GUI guide](docs/contract/GUI-GUIDE.md) does the same for the desktop: one palette, one look, scaled to each machine.
 
 ## A little computer with bigger ideas
 
@@ -18,62 +37,39 @@ Not a collection of built-in applications pretending to be a computer. A kernel,
 
 Naturally, the sensible thing to do was start another operating system.
 
-That system was **GB/UNIX**, an original native SM83 OS inspired by Unix and projects such as [FUZIX](https://github.com/EtchedPixels/FUZIX). It was never a port of Linux or the FUZIX kernel, nor a Unix-certified system. The name captured its origins: a Unix-inspired tiny computer on a cartridge. As the kernel grew and work on a native 32-bit x86 edition began, the name stopped fitting the whole project.
+That system was **GB/UNIX**, an original native SM83 OS inspired by Unix and projects such as [FUZIX](https://github.com/EtchedPixels/FUZIX). It was never a port of Linux or the FUZIX kernel, nor a Unix-certified system. As the kernel grew and a native 32-bit x86 edition began, the name stopped fitting the whole project.
 
-**Enter TanuX.** Same project, bigger ambition. The name draws on the tanuki behind Retro Code Ramen: a nod to transformation, curiosity and machines that turn out to be more capable than they look. The copper leaf and forest-green wordmark are a little love letter to the computer makers of the 1980s and 1990s.
+**Enter TanuX.** Same project, bigger ambition. The name draws on the tanuki behind Retro Code Ramen: a nod to transformation, curiosity and machines that turn out to be more capable than they look. The copper leaf and mountain-navy wordmark are a little love letter to the computer makers of the 1980s and 1990s.
 
-I'm building a family of native operating-system targets that share application-facing semantics and, where practical, source code and documents. The Game Boy remains the original target, not an abandoned experiment; the PC edition is a second, independently bootable target. A real 32-bit x86 PC is vastly different from a Game Boy, and TanuX should respect the differences rather than pretend they are the same machine. Source-portable applications come first; running existing SM83 GBX executables on x86 would require a compatibility environment, a separate future milestone.
+The Game Boy remains the original target, not an abandoned experiment; the PC is a second, independently bootable target. A real PC is vastly different from a Game Boy, and TanuX respects the differences rather than pretending they are the same machine. Source-portable applications come first: the PC builds the Game Boy's `c_sdk/` programs unchanged through a thin SDK shim. Running Game Boy GBX binaries on x86 would need a compatibility layer, which is a separate, later idea.
 
-| Target | Status |
-| --- | --- |
-| Game Boy Color (SM83) | Native OS with published alpha ROMs; ongoing kernel, GUI and hardware qualification work. |
-| PC (32-bit x86, BIOS) | Early independent development in a separate worktree; QEMU first, IBM ThinkPad 380ED as a future physical target. No PC release yet. |
+## The PC edition
 
-See the [PC and Dock roadmap](docs/PORTABILITY-PC-DOCK.md), [desktop workstation vision](docs/DESKTOP-VISION.md) and [long-term application ecosystem](docs/LONG-TERM-APPLICATIONS.md). G-Shell, GBUI, GBX, GBUFS and the historical release names remain useful identifiers; the brand change does not retroactively rename old artifacts or promise binary compatibility.
+In 0.7.4, a few days ago, the PC image printed a banner and offered four commands. Now it boots to the TanuX splash, starts G-Shell, and runs the shared userland: `ls`, `cat`, `grep`, `head`, `tail`, `wc`, `sort`, `uniq`, `sum`, `strings`, `cmp`, the editor, the `pg` pager, scripts with `<`, `>` and `>>`, background jobs and `kill`. Configuration lives in `/etc`, the manual is on the disk, and the Game Boy buttons map to the keyboard (Enter = A, Esc = B, Ctrl = Start, Alt = Select) until the PC gets its own input set.
 
-**Alpha policy:** until version 1.0 there are no guarantees of backward compatibility or cross-build save preservation. File formats, APIs and executables may change; use matching release components and a fresh save when instructed. GBUFS is the normal editable filesystem, with factory-backed overlays, a read-only /rom view and deliberate recovery. The emulator is a development tool, not part of the native OS.
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/pc/gshell.png" alt="G-Shell on the PC listing its built-in commands" width="400"><br>G-Shell's built-in commands</td>
+    <td align="center"><img src="docs/screenshots/pc/programs.png" alt="ls /usr/bin on the PC listing native programs and their sizes" width="400"><br>Native programs in <code>/usr/bin</code></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/pc/files-etc.png" alt="G-Shell on the PC: cat the message of the day, list /etc, write and read a file" width="400"><br>Files, <code>/etc</code> and redirection</td>
+    <td align="center"><img src="docs/screenshots/pc/text-tools.png" alt="wc, grep, sort, tail and sum on the PC" width="400"><br>Shared text tools</td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2"><img src="docs/screenshots/pc/manual-pager.png" alt="The PC manual open in the pg pager" width="400"><br>The on-disk manual in <code>pg</code></td>
+  </tr>
+</table>
 
-## The Game Boy edition: released and in development
+<sub>Captured in QEMU from the current PC development build (milestone P4c2j): the 640 × 400 VGA boot splash and 720 × 400 text-mode G-Shell frames in the GUI guide's cream and ink.</sub>
 
-**Alpha 0.7.3** pivots to the native desktop: [Files, previews, reusable UI controls and file picker](docs/DESKTOP-0.7.3.md) run as independently compiled native applications. Type `desk` in G-Shell, choose Places, and click Home, Programs or Processes. Navigate folders, select Open to preview a file, and explicitly choose Edit or Run when available. D-pad controls the pointer; A clicks. B on the bare desktop does not exit: choose **System → Exit to shell**. The [unified input contract](docs/INPUT.md), [durable writes](docs/BLOCK-DURABILITY.md), [editable GBUFS overlays](docs/OVERLAY-LIFECYCLE.md), read-only /rom, in-cart component publication and deliberate factory reset remain intact. Kernel development remains open as we prioritize the desktop.
+Next on the PC: the navy splash, a clean root directory, the on-machine `hwtest`, then **640 × 480 graphics, a PS/2 mouse, the GBUI toolkit and Desk** — the same desktop as the Game Boy, drawn at 3×. A desktop on the PC before the end of 2026 is the goal. Paint, Files, pipes and job control follow, then a parity sweep that brings both editions to the same level, and then the serial console. After that come native-resolution modes, floppy write-back and a hard-disk install.
 
-**Unpublished 0.7.4 source checkpoint** (built from this repository, not a public download) introduces [GBUI, the native desktop toolkit](docs/GBUI.md): standardized full-screen windows, title bars, bounded menus, modal dialogs and unified text entry. Type desk in G-Shell, choose Places and Home. Files now offers Tools for creating files/folders, renaming, deleting and staged copying; preview offers Edit, Run or Paint as appropriate. Try guidemo for the independent toolkit example. D-pad moves the pointer; A clicks. Choose **System → Exit to shell** to leave Desk. Writable GBUFS overlays, original read-only /rom, in-cart component publication and deliberate factory reset remain intact. Kernel development remains open as desktop requirements justify it.
+## The Game Boy edition
 
-G-Shell supports [scripts, native byte pipes and file redirection](docs/STREAMS.md). Try `echo hello | wc` on a new save. On the demo save try `sh demo.sh` or `sort repeat.txt | uniq > unique.txt`. See [benchmarks and tests](docs/STREAM-RESULTS.md).
+**TanuX 0.7.4** introduced [GBUI, the native desktop toolkit](docs/GBUI.md): full-screen windows, title bars, menus, modal dialogs and text entry. **0.7.4.1** ([release notes](docs/RELEASE-NOTES-0.7.4.1.md)) added the graphical Notes editor, save feedback in Desk and Files, and File tools > New picture. Since then the Game Boy development line has gained whole-file `cat`, keyboard-first input with typed text entry (ready for the planned dock keyboard), a terminal-size API shared with the PC, the GUI guide's palette across the desktop apps, the mountain-navy boot splash, a G-Shell prompt that follows `cd`, `ls` in columns, and the PC's `pg`, `reboot` and `shutdown`. These reach `main` at the next integration and ship in 0.7.4.2.
 
-[Supervised restart and recovery](docs/INIT.md) remain available. Run `restart` to reread the boot configuration or `restart /usr/bin/alt` to try an installed shell once. Both end the current session and its jobs. GBTop can request a confirmed restart by selecting PID 1. Use the matching ROM for both programs. Physical validation is pending.
-
-| Component | Current capabilities |
-| --- | --- |
-| Kernel and applications | Native system calls, GBX executable loader, banked code and data; 64 factory executables in ROM under /usr/bin. |
-| Shell | Independent G-Shell native executable; verified native recovery plus the ROM repair monitor; local-first PATH lookup, joypad keyboard and 32-line per-command output buffer. |
-| Processes | Up to four cooperative task contexts, background jobs, timed sleep, blocking receive, parent/child relationships, foreground execution with arguments, exit status, terminal ownership handoff and byte-mailbox IPC. |
-| Storage | [GBUFS](docs/GBUFS.md), a hierarchical filesystem combining immutable ROM resources and writable SRAM; binary files, inline data, chained blocks and journaled file publication, replacement and bounded ordinary writes. |
-| Recovery | Writable overlays for supported system resources, revision history, rollback and immutable factory recovery. |
-| Display | Full-screen text and graphics, eight CGB palettes, per-cell color, shared button/keyboard/pointer events and small native UI libraries. |
-| Development | Host-side SDCC SM83 toolchain, partial libc and POSIX-style I/O, experimental host C-subset compiler. |
-| Utilities | Native text editor, GBTop process monitor, file utilities and selected FUZIX adaptations. |
-| Devices | Live /proc resource and process views, null/zero devices, experimental 255-byte infrared file transfer (digital loopback tested). |
-
-The table above describes the unpublished 0.7.4 source checkpoint (the published 0.7.3 alpha ships 61 factory executables); both use a cooperative scheduler. Native code is trusted and has no hardware memory protection. G-Shell is independently executable; boot enters G-Shell by default. The V11 development line described below has since implemented bounded application preemption.
-
-## Under the hood: the development line
-
-The V11 Game Boy development branch is ahead of the public alpha. The last qualified M4a checkpoint added generation-checked process signals, opt-in polled catching, and the following foundations:
-
-- Nine process descriptors, relocatable and segmented executable images, pinned stack contexts, bounded timer-driven application preemption and process accounting.
-- Explicit SRAM backing plus opt-in automatic backing, with G-Shell job visibility and exact-range restore.
-- Protected root identity, wait/exit status, orphan cleanup and default actions for SIGINT, SIGTERM and SIGKILL.
-- 117/117 regression modules and 76/76 independently rebuilt artifacts matched, with 106 system-call slots and 64 compiled factory executables at M4a. The next ABI expansion is in development; these are historical checkpoint measurements, not an unverified claim about a later candidate.
-- Physical Game Boy validation is still pending for this development line.
-
-The newest TanuX development checkpoint, M4b, builds on system-call ABI 6. It makes those signals usable from userspace. G-Shell gains `kill [-INT|-TERM|-KILL|-0] PID`: the generation is checked in the same call, the kernel decides authority, and plain kill is the uncatchable force-stop. `jobs` shows exit statuses and pending signals. GBTop marks pending and catching processes and keeps its forced kill. There is no kernel change. Focused tests pass on both cartridge profiles; full qualification and physical testing are pending. See [M4b supervision](docs/M4B-SUPERVISION.md).
-
-The desktop integration branch adds a [TanuX boot splash](docs/TANUX-SPLASH.md) on top of M4b: fresh A press/release skips it and the recovery key combinations bypass it. It is development work, not part of any published release, and physical validation is pending.
-
-See [development state](docs/DEVELOPMENT_STATE.md), [V11 architecture](docs/ARCHITECTURE-V11.md) [M4a signals](docs/M4A-SIGNALS.md) and [M4b supervision](docs/M4B-SUPERVISION.md) for the details. Current development checkpoints are not public release downloads.
-
-The Game Boy is still doing a frankly unreasonable amount of work. On the PC side, we are going to find out what the same idea looks like with a few more bytes to spare.
+Type `desk` in G-Shell, choose Places and Home. Files offers Tools for creating, renaming, deleting and copying; previews offer Edit, Run or Paint. The D-pad moves the pointer and A clicks. Choose **System → Exit to shell** to leave Desk.
 
 <table>
   <tr>
@@ -94,43 +90,63 @@ The Game Boy is still doing a frankly unreasonable amount of work. On the PC sid
   </tr>
 </table>
 
-Actual 160 × 144 LCD frames captured in PyBoy from 0.6.0, 0.7.1 and the unpublished 0.7.4 source checkpoint. See the [full screenshot archive](docs/screenshots).
+<sub>Actual 160 × 144 LCD frames captured in PyBoy. See the [full screenshot archive](docs/screenshots).</sub>
 
-## Run the published Game Boy alpha
+| Component | Current capabilities |
+| --- | --- |
+| Kernel | Native system calls, GBX executable loader, banked code and data, relocatable and segmented executables. |
+| Processes | Nine process descriptors, bounded preemption for applications, background jobs, parent/child wait and exit status, byte-mailbox IPC, and signals (`kill -INT`, `-TERM`, `-KILL`). |
+| Shell | G-Shell, a separate replaceable program: PATH lookup, scripts, [native byte pipes and redirection](docs/STREAMS.md) (`echo hello \| wc`), `jobs` and `kill`. |
+| Desktop | Desk, Files, file preview, Paint, Notes, the editor and GBTop, each an independent native program, on the GBUI toolkit. |
+| Storage | [GBUFS](docs/GBUFS.md): a hierarchical filesystem over read-only ROM and writable SRAM, with journaled writes, revision history, rollback and factory recovery. |
+| Recovery | The TanuX boot screen, [supervised restart](docs/INIT.md), automatic fallback to a verified recovery program, and a key combination for full factory recovery. |
+| Devices | Live `/proc`, null and zero devices, and experimental infrared file transfer. |
+| Development | SDCC SM83 toolchain, partial libc and POSIX-style I/O, and an experimental host C-subset compiler. |
 
-The published GB/UNIX 0.7.3 alpha targets the **Game Boy Color**, in CGB mode, with a non-rumble MBC5 cartridge supporting battery-backed SRAM. It also runs in a compatible emulator.
+Native code is trusted, and the Game Boy has no memory protection. It's 1998 in there. See [development state](docs/DEVELOPMENT_STATE.md), [V11 architecture](docs/ARCHITECTURE-V11.md), [signals](docs/M4A-SIGNALS.md) and [supervision](docs/M4B-SUPERVISION.md) for the details.
+
+**Alpha policy:** until 1.0 there are no guarantees of backward compatibility or save preservation between builds. Use matching release components and a fresh save when told to.
+
+## Built carefully
+
+Every step on both editions goes through a written task, an independent code review and a full test gate before it is committed, and releases are rebuilt from clean to prove the output is byte-identical. The [0.7.4 qualification](docs/QUALIFICATION-0.7.4.md) passed 123 of 124 modules on the first full run (the one failure was the test pressing A too early), and all 64 factory programs rebuilt byte-for-byte. The PC is tested headless in QEMU on every step, with a serial transcript and screen captures, and then on real hardware.
+
+## Run the Game Boy alpha
+
+TanuX 0.7.4.1 targets the **Game Boy Color**, in CGB mode, with a non-rumble MBC5 cartridge supporting battery-backed SRAM. It also runs in a compatible emulator.
 
 | Download | When to use it |
 | --- | --- |
-| [Hardware kit](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.3/gbunix-0.7.3-hardware.zip) | Isolated 32 and 128 KiB test pairs, instructions and offline save reader. |
-| [Standard ROM](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.3/gbunix-0.7.3.gbc) | Default 128 KiB SRAM header; detects supported smaller mappings at boot. |
-| [32 KiB ROM](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.3/gbunix-0.7.3-32k.gbc) | Flashcarts that require a 32 KiB save header. |
-| [Desk GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.3/desk-0.7.3.gbx) | Desktop for the matching pointer-enabled kernel. |
-| [Files GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.3/files-0.7.3.gbx) | Graphical browser and picker; use with fileview. |
-| [File preview GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.3/fileview-0.7.3.gbx) | Native Files preview/action helper. |
-| [Paint GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.3/paint-0.7.3.gbx) | Native 16 × 16 icon editor. |
-| [Editor GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.3/edit-0.7.3.gbx) | Journaled text editor for this kernel. |
-| [Installer GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.3/install-0.7.3.gbx) | Validates a staged GBX and publishes it to the canonical path. |
-| [Recovery GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.3/recovery-0.7.3.gbx) | Compact factory recovery for this kernel; the trusted copy is already mounted in ROM. |
-| [G-Shell GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.3/gsh-0.7.3.gbx) | Use with the matching kernel and /usr/bin/sh. Older writable overlays can hide updated programs. |
-| [Script runner GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.3/sh-0.7.3.gbx) | Native script and pipeline runner. |
-| [GBTop GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.3/gbtop-0.7.3.gbx) | Native live monitor and launcher; requires the 30FC syscall. |
-| [Demo save](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.3/gbunix-0.7.3-demo.sav) | Optional sample files, for full 128 KiB geometry only. |
-| [All factory GBX executables](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.3/gbunix-0.7.3-gbx.zip) | 61 applications, each independently packaged. |
-| [SHA-256 checksums](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.3/gbunix-0.7.3-SHA256SUMS.txt) | Verify the downloaded release assets. |
+| [Hardware kit](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.1/gbunix-0.7.4.1-hardware.zip) | Isolated 32 and 128 KiB test pairs, instructions and offline save reader. |
+| [Standard ROM](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.1/gbunix-0.7.4.1.gbc) | Default 128 KiB SRAM header; detects supported smaller mappings at boot. |
+| [32 KiB ROM](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.1/gbunix-0.7.4.1-32k.gbc) | Flashcarts that require a 32 KiB save header. |
+| [Desk GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.1/desk-0.7.4.1.gbx) | Desktop for the matching pointer-enabled kernel. |
+| [Files GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.1/files-0.7.4.1.gbx) | Graphical browser and picker; use with fileview. |
+| [File preview GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.1/fileview-0.7.4.1.gbx) | Native Files preview/action helper. |
+| [Paint GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.1/paint-0.7.4.1.gbx) | Native 16 × 16 icon editor. |
+| [Editor GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.1/edit-0.7.4.1.gbx) | Journaled text editor for this kernel. |
+| [Installer GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.1/install-0.7.4.1.gbx) | Validates a staged GBX and publishes it to the canonical path. |
+| [Recovery GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.1/recovery-0.7.4.1.gbx) | Compact factory recovery for this kernel; the trusted copy is already mounted in ROM. |
+| [G-Shell GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.1/gsh-0.7.4.1.gbx) | Use with the matching kernel and /usr/bin/sh. Older writable overlays can hide updated programs. |
+| [Script runner GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.1/sh-0.7.4.1.gbx) | Native script and pipeline runner. |
+| [GBTop GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.1/gbtop-0.7.4.1.gbx) | Native live monitor and launcher; requires the 30FC syscall. |
+| [Demo save](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.1/gbunix-0.7.4.1-demo.sav) | Optional sample files, for full 128 KiB geometry only. |
+| [All factory GBX executables](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.1/gbunix-0.7.4.1-gbx.zip) | 66 applications plus the factory hook, independently packaged. |
+| [SHA-256 checksums](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.1/gbunix-0.7.4.1-SHA256SUMS.txt) | Verify the downloaded release assets. |
+| [PC P4c2c floppy image](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.1/tanux-pc-p4c2c-0.7.4.1.img) | Experimental 1.44 MB BIOS image, QEMU verified; files are kept in RAM only, no hard disk support yet. See the release notes for writing it to a floppy. |
 
-All factory programs are already in the ROM. A fresh save is enough to get started. To use the demo save in an emulator, close it and place a copy beside the standard ROM, renamed to match its battery-save naming convention (often gbunix-0.7.3.sav).
+All factory programs are already in the ROM. A fresh save is enough to get started. To use the demo save in an emulator, close it and place a copy beside the standard ROM, renamed to match its battery-save naming convention (often gbunix-0.7.4.1.sav).
 
 Back up existing saves. Use a fresh save for a different SRAM geometry and do not reuse old emulator save states. A mismatched signed filesystem is refused rather than silently reformatted.
 
 ### G-Shell
 
-G-Shell launches automatically. From the ROM recovery prompt, type `gsh` (or `/usr/bin/gsh`) and press Start. Use `help`, `pwd`, `cd`, `ls`, `mkdir`, `cat`, `echo`, `clear`, `status`, `jobs`, `wait PID`, and `exit`. Bare external commands try `/usr/local/bin` then `/usr/bin`; explicit paths also work. Use `command &` for an argument-free background job. B + Start exits on EOF. The 37-byte line limit, whitespace-only argument splitting, bounded cat output, and per-command scroll buffer are current alpha restrictions. Foreground expressions support two programs and file redirects. Quoting and environment expansion remain future work.
+Press and release A at the startup screen; G-Shell then launches automatically. From the ROM recovery prompt, type `gsh` (or `/usr/bin/gsh`) and press Start. Use `help`, `pwd`, `cd`, `ls`, `mkdir`, `cat`, `echo`, `clear`, `status`, `jobs`, `wait PID`, and `exit`. Bare external commands try `/usr/local/bin` then `/usr/bin`; explicit paths also work. Use `command &` for an argument-free background job. B + Start exits on EOF. The 37-byte line limit, whitespace-only argument splitting, bounded cat output, and per-command scroll buffer are current alpha restrictions. Foreground expressions support two programs and file redirects. Quoting and environment expansion remain future work.
 
 The factory G-Shell is a flag-3 leader. Native install STAGE TARGET atomically replaces an existing component; /rom is the read-only original factory view. Install alternatives into /usr/local/bin and choose their explicit path in /etc/init.conf using the native editor or offline import. Default init follows the editable /usr/bin/gsh; choose shell=factory to bypass shadows. With a matching development save and the standalone release GBX:
 
 ```sh
-python3 -m tools.save_tool import old.sav gsh-0.7.3.gbx gsh new.sav --local-bin
+python3 -m tools.save_tool import old.sav gsh-0.7.4.gbx gsh new.sav --local-bin
 ```
 
 The import creates a new save and refuses to overwrite an existing output. The package needs the 0.6.5.7 console session ABI; installing it on an older kernel is unsupported.
@@ -181,6 +197,16 @@ There is something wonderfully unnecessary about running a process monitor on a 
 
 The shell accepts up to 37 characters per command. The root console retains 32 history entries. External keyboard input remains planned.
 
+## Run the PC edition
+
+Download the [PC floppy image](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.1/tanux-pc-p4c2c-0.7.4.1.img) from the latest release. It is a 1,474,560-byte BIOS boot floppy.
+
+```sh
+qemu-system-i386 -machine pc -cpu pentium -m 32 -drive file=tanux-pc-p4c2c-0.7.4.1.img,format=raw,if=floppy -boot a
+```
+
+On real hardware, write it to a 1.44 MB floppy and boot from it (the release notes show how). Don't install it to a hard drive: there's no disk support yet, and everything you write lives in RAM until you power off. At the splash press any key, then try `help`, `ls /usr/bin`, `cat motd.txt`, `pg MANUAL.TXT`, `wc MANUAL.TXT` and `shutdown`.
+
 ## Every Game Boy byte has a job
 
 Some of those bytes have two jobs and would probably like a union.
@@ -224,7 +250,7 @@ From the repository root:
 
 ```sh
 python3 -m c_sdk.sdcc_build hello.c hello.gbx --sdcc /path/to/sdcc
-python3 -m tools.save_tool import dist/gbunix-0.7.4-demo.sav hello.gbx myhello new.sav --local-bin
+python3 -m tools.save_tool import dist/gbunix-0.7.4.1-demo.sav hello.gbx myhello new.sav --local-bin
 ```
 
 Close the emulator, install new.sav under the standard ROM's battery-save filename, then boot and run `myhello`. The program is native machine code loaded by the OS, with no kernel rebuild.
@@ -237,11 +263,11 @@ I want the Game Boy edition to feel less like a ROM that happens to have a shell
 
 | Milestone | Direction |
 | --- | --- |
-| 0.6.5.x | Structural audit: component separation, 128-line scrollback target, command history, memory ownership and a replaceable native shell (gsh). |
-| 0.7 | Tile graphics, Desk, Paint and the D-pad pointer are shipped. Consolidation phase 1 shipped. Next: editable merged filesystem, streamlined overlays, factory reset and a native system-update foundation, plus monitor retirement, shared input events, durable storage and reusable controls/file selection. |
-| 0.8 | Hardware control: link port, programmable IR, wireless GBC-to-GBC transfers and the optional ESP32-based GB Dock using shared input events. |
-| 0.9 | Offline SM83 assembler, linker and GBX packaging; measured lightweight Lua-subset vs structured BASIC interpreter feasibility; incremental native C-subset compiler and integrated programming environment. |
-| 1.0 | Stable offline operating system and native development workflow, working optional dock, hardware validation and compatibility review. |
+| 0.7.4.x | Parity: the PC catches up with on-machine `hwtest`, 640 × 480 graphics, mouse, GBUI and **Desk on the PC**, then Paint, Files, pipes and job control, while the Game Boy pauses new features. From then on both editions move in step, with one version number that means the same thing on each. |
+| 0.7.5 | Desktop polish on both editions, Game Boy file and script utilities, shell scripting, app registration, then the PC serial console and `hwinfo`. |
+| 0.8 | Hardware control: link port, programmable IR, wireless GBC-to-GBC transfers and the optional ESP32-based GB Dock with a real keyboard. On the PC: native-resolution Compact mode and saving back to the floppy. |
+| 0.9 | Offline SM83 assembler, linker and GBX packaging; a lightweight scripting language; an incremental native C-subset compiler and programming environment. |
+| 1.0 | Stable offline operating system and native development workflow on both editions, the optional dock, hardware validation and a compatibility review. |
 
 The [agreed design direction](docs/DESIGN-DIRECTION.md) keeps TanuX Unix-inspired, with a native core, G-Shell automation, an approachable userspace scripting language (Lua preferred; structured BASIC fallback), and genuine native assembly/C development. Desk remains an original early GNOME 2-inspired, pointer-driven desktop with intentional System → Exit to shell, full-screen apps and lightweight controls rather than a general window compositor. Phase 1 is shipped; further consolidation and the interpreter remain planned.
 
@@ -264,7 +290,8 @@ Until 1.0, the ABI, filesystem and internal layout are free to change. Historica
 | tests/ | Regression tests and instruction harness |
 | tools/ | Build, diagnostics and reporting utilities |
 | docs/ | Architecture, artwork and screenshot archive |
-| x86/ | Independent PC implementation (on the active PC development branch until integration) |
+| x86/ | The PC edition: kernel, SDK shim, tests and PC documentation |
+| docs/contract/ | The contract and GUI guide shared by both editions |
 
 See the [test guide](tests/README.md) for commands and dependencies.
 

@@ -17,6 +17,7 @@ tests/native/spin.gbx (59 bytes) is the SDCC build of preempt_sources 'spin'
 Optional argument: a ROM path prefix (default dist/gbunix-0.7.4), used by
 tools/benchmark_m2d.py to show the same script on a cooperative kernel.
 """
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 import re, sys, shutil, time
 from tempfile import TemporaryDirectory
@@ -160,7 +161,7 @@ def session(prefix, suffix, spin):
 
 
 if __name__ == '__main__':
-    prefix = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'dist/gbunix-0.7.4'
+    prefix = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / ('dist/gbunix-'+_TV)
     spin = SPIN.read_bytes()
     for suffix in ('', '-32k'):
         r = session(prefix, suffix, spin)

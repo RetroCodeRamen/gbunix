@@ -1,4 +1,5 @@
 """Real filecopy failure after partial staging; no destination or leaked blocks."""
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from pyboy import PyBoy
@@ -58,7 +59,7 @@ with TemporaryDirectory() as td:
         before,used,errors=inspect(save)
         assert not errors and len(used)==capacity(save)-1
         f=td/('copyfail'+suffix+'.gbc')
-        f.write_bytes((P/f'dist/gbunix-0.7.4{suffix}.gbc').read_bytes())
+        f.write_bytes((P/f'dist/gbunix-{_TV}{suffix}.gbc').read_bytes())
         ram=Path(str(f)+'.ram');ram.write_bytes(save)
         g=PyBoy(str(f),window='null',cgb=True,sound_emulated=False);g.set_emulation_speed(0)
         try:

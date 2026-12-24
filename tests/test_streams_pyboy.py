@@ -1,4 +1,5 @@
 """Drive actual G-Shell syntax from the on-screen keyboard under both headers."""
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from pyboy import PyBoy
@@ -11,7 +12,7 @@ LIVE_MARKER=0xa004-0xa000  # SRAM bank 0 live startup marker
 for suffix in ('','-32k'):
     with TemporaryDirectory() as td:
         f=Path(td)/'pipe.gbc'
-        f.write_bytes(Path('dist/gbunix-0.7.4'+suffix+'.gbc').read_bytes())
+        f.write_bytes(Path('dist/gbunix-'+_TV+suffix+'.gbc').read_bytes())
         ram=Path(str(f)+'.ram')
         def start():
             g=PyBoy(str(f),window='null',cgb=True,sound_emulated=False)

@@ -35,6 +35,7 @@ own tables as well as the screen:
 
 Usage: python -m tests.test_gsh_signals_pyboy [sdcc]
 """
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import os, re, shutil, sys
@@ -282,6 +283,6 @@ if __name__ == '__main__':
     imgs = compile_all(compiler, names=set(NAMES), cache=os.environ.get('GBUNIX_SDCC_CACHE'))
     for n in NAMES:
         print(n, len(imgs[n]), 'bytes', flush=True)
-    for rom in ('gbunix-0.7.4.gbc', 'gbunix-0.7.4-32k.gbc'):
+    for rom in ('gbunix-'+_TV+'.gbc', ('gbunix-'+_TV+'-32k.gbc')):
         run(rom, imgs)
     print('PASS: V11 M4b G-Shell and GBTop supervision on both real ROM profiles.')

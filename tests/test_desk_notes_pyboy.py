@@ -12,6 +12,7 @@ Failure, also on both profiles: notes.txt holds 47 bytes (inline, no data
 block) and the block pool is exhausted, so one insertion cannot be saved.
 Notes shows " Not saved"; Close asks "Discard changes?", Discard exits 3
 and Desk must show "Notes not saved"; the file must be unchanged."""
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from pyboy import PyBoy
@@ -130,7 +131,7 @@ def session(g, polls, failure):
 
 def run(td, suffix, save, failure):
     rom = td / ('desknotes%s.gbc' % suffix)
-    rom.write_bytes((P / ('dist/gbunix-0.7.4%s.gbc' % suffix)).read_bytes())
+    rom.write_bytes((P / (('dist/gbunix-'+_TV+'%s.gbc') % suffix)).read_bytes())
     ram = Path(str(rom) + '.ram')
     ram.write_bytes(save)
     g = PyBoy(str(rom), window='null', cgb=True, sound_emulated=False)

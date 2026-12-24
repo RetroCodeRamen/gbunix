@@ -1,4 +1,5 @@
 """Actual joypad chord recall/edit, draft restore and scrollback under PyBoy."""
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import shutil
@@ -10,7 +11,7 @@ def chord(g,a,b):
 def line(g):
  return bytes(g.memory[0xc020:0xc020+g.memory[0xc000]]) if g.memory[0xc000] else b""
 with TemporaryDirectory() as td:
- f=Path(td)/'shell.gbc';shutil.copyfile(ROOT/'dist/gbunix-0.7.4.gbc',f)
+ f=Path(td)/'shell.gbc';shutil.copyfile(ROOT/('dist/gbunix-'+_TV+'.gbc'),f)
  g=PyBoy(str(f),window='null',cgb=True,sound_emulated=False)
  try:
   g.set_emulation_speed(0);wait(g,lambda:g.memory[0xc9de]==1 and tiles(g).startswith(b'G-Shell'),'boot')
@@ -39,7 +40,7 @@ with TemporaryDirectory() as td:
   chord(g,'select','up');assert line(g)==b'clear'
   for _ in range(5):tap(g,'b')
   assert line(g)==b''
-  type_command(g,'exit');wait(g,lambda:tiles(g).startswith(b'GB/UNIX'),'recovery')
+  type_command(g,'exit');wait(g,lambda:tiles(g).startswith((_TB.encode(),b'GB/UNIX')),'recovery')
   assert not g.memory[0xc9e0]
  finally:g.stop(save=False)
 print('PASS: PyBoy persistent terminal, scroll chords, history recall, draft, edit and submit, circular eviction, clear preserves history, recovery.')

@@ -1,4 +1,5 @@
 """Start+Select returns to actual G-Shell without killing background jobs."""
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import shutil
@@ -10,7 +11,7 @@ from kernel.state import TERMINAL_PID, STACK_FAULT, INIT_READY
 
 for suffix in ('','-32k'):
  with TemporaryDirectory() as td:
-  rom=Path(td)/'m2e.gbc';shutil.copyfile(ROOT/('dist/gbunix-0.7.4'+suffix+'.gbc'),rom)
+  rom=Path(td)/'m2e.gbc';shutil.copyfile(ROOT/('dist/gbunix-'+_TV+suffix+'.gbc'),rom)
   g=boot(rom)
   # Save only after readline cleared the live-app marker (INIT_READY).
   try:wait(g,lambda:shell_has(g,'G-Shell ready.') and g.memory[INIT_READY],'format')

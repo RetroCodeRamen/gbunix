@@ -7,6 +7,7 @@ the splash, and a cold reboot of the saved cartridge. Captures the actual
 LCD frame to docs/screenshots/tanux/splash.png (128 KiB profile).
 Run after python3 build.py; set OPENBLAS_NUM_THREADS=1 where threads are tight.
 """
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import json
@@ -96,7 +97,7 @@ with TemporaryDirectory() as td:
     for profile in ('', '-32k'):
         label = profile or '128k'
         f = Path(td) / ('cart' + profile + '.gbc')
-        shutil.copyfile(ROOT / 'dist' / ('gbunix-0.7.4' + profile + '.gbc'), f)
+        shutil.copyfile(ROOT / 'dist' / ('gbunix-'+_TV + profile + '.gbc'), f)
         r = results[label] = {}
         # 1. Blank save: splash, no A for ten seconds, then press and release.
         g = open_game(f)

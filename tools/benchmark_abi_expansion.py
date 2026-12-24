@@ -14,6 +14,7 @@ All on the real shipping ROM (no patched images):
 3. Fixed ROM, resident bank 1, bank 15 and WRAM against c5c32b9.
 
 Usage: python -m tools.benchmark_abi_expansion <sdcc> [--out docs/benchmarks/abi-expansion.json]"""
+from tools.version import VERSION as _TV, BANNER as _TB
 import json, subprocess, sys, shutil, statistics
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -131,7 +132,7 @@ def pyboy_frames(imgs, trials=3):
     out = {}
     with TemporaryDirectory() as td:
         rom = Path(td) / 'b.gbc'
-        shutil.copyfile(ROOT / 'dist/gbunix-0.7.4.gbc', rom)
+        shutil.copyfile(ROOT / ('dist/gbunix-'+_TV+'.gbc'), rom)
         g = PyBoy(str(rom), window='null', cgb=True, sound_emulated=False); g.set_emulation_speed(0)
         try:
             wait(g, lambda: shell_has(g, 'G-Shell ready.') and g.memory[INIT_READY], 'format')

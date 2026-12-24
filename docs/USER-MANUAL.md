@@ -4,7 +4,7 @@
 
 TanuX is an original native, Unix-inspired operating system for the Game Boy Color. It is not Linux and not a desktop simulator. Until 0.7.3 it was called GB/UNIX. This manual describes what works in the current development build. The latest published download is 0.7.4. TanuX is alpha software, not stable: keep backups.
 
-**Names on screen.** The runtime rebrand is not finished. The ROM prompt banner, `/boot/version`, the editor title and the About Desk card still read `GB/UNIX` or `GB/UNIX 0.7.4`. They name this same system. Release asset names keep the `gbunix-` prefix.
+**Names on screen.** The runtime rebrand is not finished. Since 0.7.4.1 the ROM prompt banner, `ver` and `/boot/version` read `TanuX` and the release number. The welcome line and the editor title still read `GB/UNIX`, and the About Desk card still reads `GB/UNIX 0.7.4`. They name this same system. Release asset names keep the `gbunix-` prefix.
 
 ## Contents
 
@@ -30,7 +30,7 @@ Download the 0.7.4 release from the [release page](https://github.com/RetroCodeR
 
 **Physical GBC:** back up the original cartridge files. Copy the ROM using your flashcart's documented procedure. Start with disposable storage and test persistence. See [SRAM geometry](SRAM-GEOMETRY.md). A header cannot create physical RAM. Do not flash unknown firmware. Full physical validation of this build is pending.
 
-**Start screen.** After power-on and the kernel's start-up checks, the cream TanuX screen shows the copper leaf in a navy ring, the navy TanuX wordmark and PRESS A TO START. It waits with no timeout. Press and release A to continue. If A was already held at power-on, release it and press it again. The A press never types into the shell. Holding B (one-boot recovery) or Start + Select (factory recovery) at power-on skips the start screen, and so does an automatic safe recovery. Turning the Game Boy off at the start screen is safe: nothing has been launched or written. (The published 0.7.4 ROM has no start screen; it is in development builds.)
+**Start screen.** After power-on and the kernel's start-up checks, the cream TanuX screen shows the copper leaf in a navy ring, the navy TanuX wordmark and PRESS A TO START. It waits with no timeout. Press and release A to continue. If A was already held at power-on, release it and press it again. The A press never types into the shell. Holding B (one-boot recovery) or Start + Select (factory recovery) at power-on skips the start screen, and so does an automatic safe recovery. Use the normal cartridge power-off procedure; interrupted startup may select recovery on the next boot.
 
 A normal boot then starts G-Shell in `/home`. If you see recovery instead, see section 9.
 

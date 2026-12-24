@@ -1,4 +1,5 @@
 """Trusted factory entry, corrupt archive, safe repair, and explicit install PATH."""
+from tools.version import VERSION as _TV, BANNER as _TB
 import json
 from pathlib import Path
 from tests.test import sym,rom,P
@@ -43,7 +44,7 @@ c=Bench(s).boot()
 c.command('patch safe')
 c=run_to_recovery(c)
 before=bytes(c.sram)
-for cmd,expected in [('status','Boot reason'),('cat /boot/version','GB/UNIX 0.7.4'),
+for cmd,expected in [('status','Boot reason'),('cat /boot/version',_TB),
                      ('cat /dev/zero','Output limit'),('ls /home','(empty)'),('gsh','Unknown')]:
     c.submit(cmd);assert expected in c.text(),(cmd,c.text())
 assert bytes(c.sram)==before

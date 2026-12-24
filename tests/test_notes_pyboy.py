@@ -11,6 +11,7 @@ in PyBoy, both SRAM profiles, no mocks.
    B+Start and Discard close without saving.
 3. edit /home/n.txt still works from G-Shell (text editor): A, Start,
    "Saved.". Final bytes b'a8i'."""
+from tools.version import VERSION as _TV, BANNER as _TB
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from pyboy import PyBoy
@@ -141,7 +142,7 @@ def session(g, polls):
 
 def run(td, suffix, save):
     rom = td / ('notes%s.gbc' % suffix)
-    rom.write_bytes((P / ('dist/gbunix-0.7.4%s.gbc' % suffix)).read_bytes())
+    rom.write_bytes((P / (('dist/gbunix-'+_TV+'%s.gbc') % suffix)).read_bytes())
     ram = Path(str(rom) + '.ram')
     ram.write_bytes(save)
     g = PyBoy(str(rom), window='null', cgb=True, sound_emulated=False)

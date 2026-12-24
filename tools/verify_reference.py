@@ -4,7 +4,9 @@ import re,json
 from kernel.rompack import verify
 ROOT=Path(__file__).resolve().parents[1]
 manifest=json.loads((ROOT/'dist/ROM-MANIFEST.json').read_text())
-version=re.search(r'Release v([0-9.]+)',(ROOT/'docs/ABI.md').read_text()).group(1)
+# The ROM under test is this tree's build (contract C-027f P6), not the
+# release named in docs/ABI.md.
+from tools.version import VERSION as version
 rom=(ROOT/'dist'/f'gbunix-{version}.gbc').read_bytes()
 symbols={n:int(a,16) for a,n in (l.split() for l in (ROOT/'dist/symbols.txt').read_text().splitlines())}
 from c_sdk import syscalls as S

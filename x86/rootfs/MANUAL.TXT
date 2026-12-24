@@ -1,0 +1,392 @@
+TanuX PC manual (pre-1.0)
+Edition PC. Pre-1.0 experimental.
+QEMU success is not ThinkPad validation.
+The ThinkPad 380ED boot path is unvalidated here.
+This file is /MANUAL.TXT. Read it with pg MANUAL.TXT.
+On this image G-Shell cat still stops after 608 bytes.
+This packed wrap line is longer than eighty columns so the pager must split it across two VGA rows without dropping the tail WRAP-TAIL.
+
+1. Booting
+Boot the 1474560-byte floppy image.
+The splash shows TanuX artwork and PRESS ANY KEY.
+Press a key. VGA text returns. Diagnostics print.
+Then G-Shell prints G-Shell ready. and help / exit.
+The prompt is /usr/bin> . pwd prints /.
+cd /home moves to user files. cd with no path also
+goes to /home. If G-Shell cannot start, the kernel
+shell prompt is tanux> . Type gsh there.
+The motd includes:
+Type pg MANUAL.TXT for the manual.
+The console is ink text on a cream field. The first
+boot line is navy. The SCROLL marker is a dark pill.
+
+2. Keyboard
+TanuX input is keyboard first. Game Boy buttons
+stand in for that keyboard on the handheld.
+The PC input set is the keyboard.
+/etc/input.conf is set=keyboard.
+A missing or invalid file keeps that set.
+Type input to print set keyboard and map buttons.
+Keys still map onto Game Boy buttons.
+That mapping is temporary.
+Arrows = D-pad. Enter = A, select or confirm.
+At a text prompt Enter still submits the line.
+Esc = B, cancel or back. In the editor Esc
+deletes. At a text prompt Esc does not submit
+and does not delete; Backspace deletes there.
+Backspace deletes in text entry and otherwise
+also acts as B. At a text prompt Backspace
+deletes on release or the first auto-repeat.
+A lone Ctrl tap = Start. A lone Alt tap = Select.
+Ctrl or Alt used in a chord keep the chord.
+Hold Esc or Backspace and tap Ctrl for B+Start.
+Space types a space. Tab is an ordinary key.
+Ctrl+D = B+Start: cancel, end input, leave G-Shell.
+Ctrl+C is SIGINT only. SIGINT is not delivered yet.
+Up/Down at the G-Shell prompt recall history.
+Alt held with Up/Down also recalls history.
+Esc or Backspace held with Up/Down scrolls output.
+Shift+PageUp/PageDown scroll half a VGA screen.
+Shift+Up/Down scroll one VGA line.
+Ctrl+Alt+Del reboots.
+History holds 32 lines. clear keeps history.
+The VGA console keeps at least 400 lines.
+Look-back shows SCROLL on the last row.
+Any other key returns to the live bottom.
+GBTop clears VGA scrollback on entry and exit.
+A G-Shell line holds at most 37 characters.
+Each submitted command currently appears twice.
+The Game Boy emergency break is not on this PC.
+
+3. First session
+help
+pwd
+ls
+ls /usr/bin
+echo Hello PC
+chello
+pg MANUAL.TXT
+status
+Bare names search /usr/local/bin then /usr/bin.
+
+4. Files and folders
+/
+  MANUAL.TXT README.TXT motd.txt home/ usr/ etc/
+/home
+  User files. Empty after boot.
+/etc
+  System configuration. Packs input.conf,
+  screen.conf and store.conf.
+/usr/bin
+  Factory programs and reject fixtures.
+/usr/local/bin
+  Preferred PATH folder. Empty after boot.
+/bin and /rom stay Game Boy-only.
+/boot /lib /proc /dev are not on this image.
+/etc/input.conf is set=keyboard.
+/etc/screen.conf is scale=3.
+/etc/store.conf is mode=fast.
+The kernel reads input.conf, screen.conf and
+store.conf.
+A missing or invalid input.conf keeps the
+keyboard set and leaves a bad file on disk.
+Type input to print set keyboard and map buttons.
+scale=2 or scale=3 is kept for Game Boy
+canvas mode. A missing or invalid screen.conf
+uses scale 3 and leaves a bad file on disk.
+Type screen to print text 80x25, canvas
+160x144, cells 20x18, and the applied scale.
+The live console stays VGA text 80x25.
+Changing scale does not change the picture yet.
+mode=fast or mode=live is kept as floppy mode.
+A missing or invalid store.conf uses fast and
+leaves a bad file on disk. Type store to print
+mode fast or mode live. In fast mode a save is
+in RAM until a clean shutdown or sync. This
+image does not write the floppy yet, so both
+modes keep overlay writes in RAM until reboot.
+A missing /etc/init.conf is normal.
+Overlay edits of /etc vanish at reboot.
+/etc stays, like /home.
+
+The packed image is read-only. Overlay writes live
+in RAM and vanish on reboot.
+cat of a packed file reads the packed bytes.
+A writable open copies those bytes into RAM.
+rm of a packed file hides it until restore.
+rename OLD NEW stays in the same directory.
+mkdir and rmdir work on empty directories.
+/ /home and /etc stay.
+Overlay names are at most 11 characters.
+Packed names may be 15 characters.
+Overlay limit: 128 entries and 1 MiB.
+Packed image limit: 80 names and 320 KiB.
+G-Shell ls at / also prints packed program names.
+Packed /ls of / prints only the folders and the
+three factory text files. Packed /ls /etc prints
+input.conf, screen.conf, then store.conf.
+ls prints / after a directory name.
+Kernel-shell ls and cat stay a flat packed view.
+A child inherits the parent directory.
+
+5. Editing, copy, scripts, pager
+edit FILE
+  Enter inserts. A lone Ctrl tap saves. Prints Saved.
+  Esc or Backspace deletes. A lone Alt tap inserts
+  a newline. Ctrl+D prints Cancelled. Holds 200 bytes.
+copy SRC DST
+  Prints Copied. Refuses an existing destination.
+filecopy /motd.txt
+  Asks Copy to: /path. Enter accepts the path and
+  confirms with Enter as A. Esc cancels.
+sh FILE
+  One command per line. < > >> work.
+  A pipe prints sh: command failed.
+Packed grep, head, tail, wc, uniq, cmp, sum and
+strings run from a script.
+Save these lines with edit /home/go, then sh /home/go:
+  echo alpha one > /home/t
+  echo beta two >> /home/t
+  grep alpha /home/t
+  head -1 /home/t
+  tail -1 /home/t
+  wc /home/t
+grep prints matching lines. head -1 prints the first
+line. tail -1 prints the last line. wc prints lines,
+words and bytes. uniq FILE merges adjacent duplicate
+lines. uniq -c FILE counts them. A flag requires FILE.
+cmp FILE FILE prints Files are identical, Differ at
+byte N, or Different lengths. sum FILE prints the
+checksum and block count. strings FILE prints
+printable runs of at least four characters.
+basename PATH prints the last component. dirname PATH
+prints the directory part. true exits 0. false exits 1.
+sdwc, sduniq and sdcmp are the same programs under
+the Game Boy SDCC names. sdwc /home/t prints 2 4 19.
+sdargs alpha beta prints 3, then /usr/bin/sdargs,
+alpha, beta.
+sdcp SRC DST copies to a new file and prints Copied.
+An existing DST prints Destination exists.
+The same path prints Same path.
+sddata prints Z. sdfmt prints the same line as
+formattest.
+fmtdemo prints Value:-3276 then 65535 beef BEEF % !.
+sdstream prints SDCC stream OK.
+streamdemo prints FILE I/O OK.
+readline prints Enter text: then You typed: and the
+typed line. Ctrl+D prints EOF.
+Overlay writes vanish at reboot.
+
+pg FILE... pages files. pg with no arguments reads
+stdin. Each page is 24 rows, then:
+-- More -- (NN%) Space page, Enter line, b back, q quit
+Space next page. Enter next line. b back. q quit.
+b appears when the file is seekable.
+Long lines wrap at 80 columns.
+After a file that is not last, Space or Enter
+opens the next file. q skips later files.
+A missing file prints Unable to open.
+stdin is held up to 4096 bytes.
+Ctrl+C is ignored while pg waits.
+pg clears VGA text and scrollback.
+ls | pg waits for pipes.
+
+6. Jobs and GBTop
+chello &
+jobs
+gbtop
+COMMAND & takes no arguments.
+It prints N started.
+The child can keep running at the prompt.
+jobs lists children as running, swapped, or
+done STATUS, with pending when a caught
+signal is waiting.
+wait PID collects a child.
+kill PID ends a job at once (SIGKILL, 137).
+kill -TERM PID (143) and kill -INT PID (130)
+ask it to stop. kill -0 PID only checks that
+the job exists and may be signalled.
+A bad kill line prints kill [-SIG] PID.
+Errors: No such job, Not permitted,
+Already done, kill failed.
+This G-Shell has no fg or bg.
+GBTop forced kill reports 143.
+If a program faults, its children stop.
+gbtop draws the 20x18 tile map. Esc returns
+and prints Monitor closed.
+Four held identities, including unreaped children.
+topworker is not packed yet.
+
+7. Kernel shell
+exit prints G-Shell closed.
+The kernel prints:
+Type gsh to return to G-Shell, or shutdown / reboot.
+Commands: help echo clear mem uptime version ls
+cat run gsh reboot shutdown
+version prints the release and PC milestone.
+run NAME loads a packed ramdisk name.
+Kernel-shell lines hold at most 72 bytes.
+
+8. Reboot and shutdown
+reboot restarts. shutdown powers off, or prints
+It's now safe to turn off your computer.
+ThinkPad APM power-off is unvalidated on hardware.
+QEMU test ports are not used on a normal boot.
+Ctrl+Alt+Del reboots.
+These commands take no Game Boy yes word.
+RAM overlay writes vanish at reboot.
+
+9. G-Shell built-ins
+help      works; prints the Game Boy help text
+pwd       works
+cd        works; no path means /home
+ls        works
+mkdir     works on the RAM overlay
+cat       works; this image stops at 608 bytes
+          and prints Output limit
+echo      works
+clear     works; keeps history
+status    works
+jobs      works; lists running, swapped, or done STATUS
+kill PID  works; plain kill is SIGKILL (137)
+wait PID  works for this shell's children
+exit      works; returns to the kernel shell
+rm        works; packed files hide until restore
+rmdir     works for an empty directory
+rename    works in the same directory; no mv
+restore   works for a hidden packed path
+restart   prints Restart denied
+swap      prints Auto swap on or Auto swap off;
+          the kernel ignores the setting
+COMMAND & prints N started; the child can run
+          at the prompt; no arguments
+
+10. Programs in /usr/bin
+gsh          gsh from the kernel shell
+pg           pg MANUAL.TXT
+input        input
+             prints set keyboard and map buttons
+screen       screen
+             prints text, canvas, cells, scale
+store        store
+             prints mode fast or mode live
+conprobe     conprobe
+             diagnostic; cols 80, rows 25, kept 400,
+             bad 0, keys, then key N per typed key;
+             Enter is key 13 and returns
+reboot       reboot
+shutdown     shutdown
+chello       chello
+             Hello from C!
+echo         /echo hello
+cat          cat /motd.txt
+ls           ls /usr/bin
+pwd          pwd
+sort         sort /motd.txt
+grep         grep TanuX /motd.txt
+head         head -1 /motd.txt
+tail         tail -1 /motd.txt
+wc           wc /motd.txt
+uniq         uniq /home/u
+             uniq -c FILE counts; a flag needs FILE
+cmp          cmp /home/a /home/b
+             Files are identical, or a difference line
+sum          sum /home/t
+strings      strings /motd.txt
+basename     basename /motd.txt
+dirname      dirname /home/t
+true         exits 0
+false        exits 1
+sdwc         sdwc /motd.txt
+             same counts as wc
+sduniq       sduniq /home/u
+             same merge as uniq; a flag needs FILE
+sdcmp        sdcmp /home/a /home/b
+             same compare as cmp
+sdargs       sdargs alpha beta
+             prints 3, then /usr/bin/sdargs,
+             alpha, beta
+sdcp         sdcp /motd.txt /home/cp
+             Copied. Existing DST: Destination exists
+             Same path prints Same path
+args         args one two
+sdhello      sdhello
+             Hello from SDCC!
+sddata       sddata
+             Z
+sdfmt        sdfmt
+             C -32768 65535 BEEF % !
+fmtdemo      fmtdemo
+             Value:-3276
+             65535 beef BEEF % !
+sdstream     sdstream
+             SDCC stream OK
+streamdemo   streamdemo
+             FILE I/O OK
+readline     readline
+             Enter text: then You typed:
+             Ctrl+D prints EOF
+formattest   formattest
+             C -32768 65535 BEEF % !
+termdemo     termdemo
+             Enter chooses. Esc: Menu closed.
+gbtop        gbtop
+             Esc: Monitor closed.
+edit         edit /home/note.txt
+copy         copy /motd.txt /home/a
+filecopy     filecopy /motd.txt
+sh           sh /home/s
+hello        hello
+             PC loader example: argc and argv
+fault        fault
+             diagnostic; status 255
+spawn        spawn
+             diagnostic spawn/wait probe
+sched        sched
+             diagnostic scheduler probe
+jobloop      jobloop &
+             diagnostic looping job
+             prints live, then tick
+             jobloop PID sends SIGKILL
+procdemo     procdemo
+             IPC demo; mailbox not built yet
+proc_root    proc_root
+             prelinked IPC; needs PID 1
+proc_peer    proc_peer
+             prelinked IPC; needs PID 2
+nest         nest
+             diagnostic nested-spawn probe
+orphan       orphan
+             diagnostic unreaped-child probe
+ovfill       ovfill
+             diagnostic overlay-bound helper
+badhdr       Cannot launch
+sm83gbx      loader: SM83 GBX rejected
+badarch      reject fixture
+toobig       reject fixture
+Desk, Files, Paint, guidemo and topworker are
+not packed on this image.
+
+11. Limits
+Pre-1.0 experimental PC image.
+QEMU is not ThinkPad validation.
+32 MiB QEMU RAM is the current goal.
+Overlay data is RAM-only and lost at reboot.
+No floppy write-back yet.
+No pipes yet. Redirects work.
+One mapped user program at a time.
+The PIT switches among runnable programs.
+Floating-point state is not saved on a switch.
+Table-full spawn prints Cannot launch.
+Ctrl+C does not yet deliver SIGINT.
+Desk, graphics canvas and mouse are absent.
+/etc/input.conf is read. input shows keyboard.
+Keys still map onto Game Boy buttons.
+/etc/screen.conf is read. screen shows scale.
+Scale does not change the VGA picture yet.
+/etc/store.conf is read. store shows the mode.
+Floppy write-back is not on this image.
+SM83 Game Boy programs do not run.
+VGA text 80x25, not the upscaled canvas.
+G-Shell lines are 37 characters.
+Keep this factory file readable with pg MANUAL.TXT.

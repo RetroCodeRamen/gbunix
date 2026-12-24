@@ -1,4 +1,5 @@
 """Test the real cartridge image, then inject mirrored SRAM in the CPU harness."""
+from tools.version import VERSION as _TV, BANNER as _TB
 from tools.capture_screenshots import boot_recovery
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -8,13 +9,13 @@ from tests.test import CPU,sym
 import shutil
 ROOT=Path(__file__).resolve().parent.parent
 with TemporaryDirectory() as td:
- p=Path(td)/'test.gbc';shutil.copyfile(ROOT/'dist'/'gbunix-0.7.4.gbc',p)
+ p=Path(td)/'test.gbc';shutil.copyfile(ROOT/'dist'/('gbunix-'+_TV+'.gbc'),p)
  g=PyBoy(str(p),window='null',cgb=True,sound_emulated=False)
  try:
   g.set_emulation_speed(0);boot_recovery(g)
   def row(i):return tiles(g)[i*20:(i+1)*20]
   def report():print('\n'.join(row(i).decode('ascii','replace').rstrip() for i in range(18)),flush=True)
-  wait(g,lambda:row(0).startswith(b'GB/UNIX 0.7.4'),'boot')
+  wait(g,lambda:row(0).startswith(_TB.encode()),'boot')
   g.tick(30,False);type_command(g,'storcheck')
   wait(g,lambda:row(0).startswith(b'GB/UNIX SRAM TRACE') and row(17).startswith(b'B: exit'),'storage trace',frames=240000)
   report();assert row(10).startswith(b'RAW PASS');assert row(3).startswith(b'5051525354555657');assert row(4).startswith(b'58595A5B5C5D5E5F');assert row(13).startswith(b'RESTORE: PASS')
@@ -23,7 +24,7 @@ with TemporaryDirectory() as td:
   tap(g,'a');wait(g,lambda:row(0).startswith(b'GB/UNIX FS TRACE') and row(17).startswith(b'B: exit'),'FS page')
   report();assert row(1).startswith(b'Inline:  PASS');assert row(2).startswith(b'Pool:    PASS')
   capture(g,out,'storcheck-fs',lambda:row(2).startswith(b'Pool:    PASS'))
-  tap(g,'b');wait(g,lambda:row(0).startswith(b'GB/UNIX 0.7.4'),'shell return')
+  tap(g,'b');wait(g,lambda:row(0).startswith(_TB.encode()),'shell return')
  finally:g.stop(save=False)
 print('PASS: real PyBoy normal ROM raw bank tags and full-pool trace, both pages and shell return')
 class Mirrored(CPU):

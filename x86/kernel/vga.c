@@ -1,3 +1,4 @@
+#include "display.h"
 #include "io.h"
 #include "kbd.h"
 #include "vga.h"
@@ -5,8 +6,8 @@
 #include <stdint.h>
 
 #define VGA_BASE ((volatile uint16_t *)0xB8000)
-#define VGA_COLS 80
-#define VGA_ROWS 25
+#define VGA_COLS DISP_NATIVE_COLS
+#define VGA_ROWS DISP_NATIVE_ROWS
 #define VGA_ATTR 0x07
 #define VGA_TITLE_ATTR 0x0F
 #define VGA_MARK_ATTR 0x70

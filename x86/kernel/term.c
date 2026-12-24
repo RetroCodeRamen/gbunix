@@ -1,4 +1,5 @@
 #include "cpu.h"
+#include "display.h"
 #include "kbd.h"
 #include "power.h"
 #include "sched.h"
@@ -49,6 +50,7 @@ static void enter_tile(void)
     if (tile_on)
         return;
     tile_on = 1;
+    display_reload();
     /* Drop the Enter that launched the app so it is not a GBC A. */
     kbd_drain();
     pad_holdoff = (uint8_t)kbd_pad_held();

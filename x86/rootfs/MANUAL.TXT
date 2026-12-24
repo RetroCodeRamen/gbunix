@@ -77,7 +77,15 @@ Bare names search /usr/local/bin then /usr/bin.
 /boot /lib /proc /dev are not on this image.
 /etc/screen.conf is scale=3.
 /etc/store.conf is mode=fast.
-This image does not apply those settings yet.
+The kernel reads screen.conf. scale=2 or
+scale=3 is kept for Game Boy canvas mode.
+A missing or invalid file uses scale 3 and
+leaves a bad file on disk. Type screen to
+print text 80x25, canvas 160x144, cells
+20x18, and the applied scale. The live
+console stays VGA text 80x25. Changing
+scale does not change the picture yet.
+store.conf is packed and is not applied yet.
 A missing /etc/init.conf is normal.
 Overlay edits of /etc vanish at reboot.
 /etc stays, like /home.
@@ -236,6 +244,8 @@ COMMAND & prints N started; the child can run
 10. Programs in /usr/bin
 gsh          gsh from the kernel shell
 pg           pg MANUAL.TXT
+screen       screen
+             prints text, canvas, cells, scale
 reboot       reboot
 shutdown     shutdown
 chello       chello
@@ -342,8 +352,10 @@ Floating-point state is not saved on a switch.
 Table-full spawn prints Cannot launch.
 Ctrl+C does not yet deliver SIGINT.
 Desk, graphics canvas and mouse are absent.
-/etc is present. Scale and store mode are not applied yet.
+/etc/screen.conf is read. screen shows scale.
+Scale does not change the VGA picture yet.
+/etc/store.conf is packed; mode is not applied.
 SM83 Game Boy programs do not run.
-VGA text, not the upscaled canvas.
+VGA text 80x25, not the upscaled canvas.
 G-Shell lines are 37 characters.
 Keep this factory file readable with pg MANUAL.TXT.

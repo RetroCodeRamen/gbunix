@@ -221,6 +221,7 @@ Source: `docs/USER-MANUAL.md` §4. Status: GBC current. PC current for
 `/usr/local/bin`, plus `/README.TXT`, `/motd.txt` and `/MANUAL.TXT`
 (`x86/docs/NS.md`). Packed programs live at `/usr/bin/NAME`.
 Packed `/etc/screen.conf` and `/etc/store.conf` live under `/etc`.
+The PC reads `/etc/screen.conf` for canvas-mode scale.
 `/usr/share/man` exists on neither edition (OQ-4). `/boot`, `/lib`,
 `/proc` and `/dev` are PC targets with C-019b and C-020. Test: `ls` of each
 shared row succeeds on both editions. PC: `make -C x86 etc-test`.
@@ -327,16 +328,21 @@ recorded as a divergence (OQ-8, settled). Test: `pwd` right after
 
 Source: `docs/INIT.md`, `docs/USER-MANUAL.md` §9, `docs/GBUFS.md`, C-021.
 Status: GBC current for `init.conf`. The multi-key rule is agreed by both
-builders, pending the owner (OQ-9). PC current for the `/etc` directory
-and the packed factory files `/etc/screen.conf` (`scale=3`) and
-`/etc/store.conf` (`mode=fast`). PC gap: nothing on this image reads
-those files yet, `/etc/init.conf` is absent (missing means defaults),
-and overlay edits live in RAM until reboot. Test: a config with one bad
+builders, pending the owner (OQ-9). PC current for the `/etc` directory,
+the packed factory files `/etc/screen.conf` (`scale=3`) and
+`/etc/store.conf` (`mode=fast`), and reading `/etc/screen.conf`.
+A missing or invalid `screen.conf` applies scale 3 and leaves a bad
+file on disk. PC gap: `/etc/store.conf` is not read yet,
+`/etc/init.conf` is absent (missing means defaults), and overlay
+edits live in RAM until reboot. Test: a config with one bad
 line changes no setting and stays on disk. PC: G-Shell `cat
 /etc/screen.conf` prints `scale=3` and G-Shell `cat /etc/store.conf`
 prints `mode=fast`. Unchanged G-Shell `cat` then adds one more newline
 after the file (`c_sdk/sdcc/gsh.c`). `make -C x86 etc-test` requires
-those exact G-Shell outputs.
+those exact G-Shell outputs. `make -C x86 display-test` writes
+`scale=2`, requires `screen` to print `scale 2`, writes `scale=9`,
+requires `screen` to print `scale 3` while `cat` still shows
+`scale=9`, then hides and restores the factory file.
 
 ### Shell and console
 
@@ -818,16 +824,25 @@ asks the console for its width instead of hard-coding 20 or 80.
 
 *Verified:* The PC currently maps the 20×18 cell grid onto VGA text (80×25),
 using two VGA columns per cell and mapping palettes 0–7 to VGA attributes
-(`x86/docs/ABI-X86.md`, P3i). That mapping is a temporary
-console, not the owner canvas. There is no PC graphics canvas yet. At 3×,
-the 160×144 canvas is 480×432, centered on 640×480. Neither edition has a
-console-width query call yet. The GBC builder will propose its name and
-prototype under C-024 before any app needs it. `gfx.h` calls (`gb_tiles`,
-`gb_tile_row`, `gb_gfx_show`, `gb_pointer`) are the shared graphics surface
+(`x86/docs/ABI-X86.md`, P3i). That mapping is Game Boy canvas
+mode on a temporary console, not the owner canvas. Native PC
+resolution is VGA 80×25. Canvas-mode 160×144 and 20×18 live in
+`x86/kernel/display.c`. The kernel reads `/etc/screen.conf` and
+keeps scale 2 or 3. Packed `screen` reports those values. There is
+no PC graphics canvas yet, so scale does not change the VGA
+picture. At 3×, the 160×144 canvas is 480×432, centered on 640×480.
+Neither edition has a console-width query call yet. The GBC builder
+will propose its name and prototype under C-024 before any app needs
+it. `gfx.h` calls (`gb_tiles`, `gb_tile_row`, `gb_gfx_show`,
+`gb_pointer`) are the shared graphics surface
 (`docs/GRAPHICS.md`, `c_sdk/sdcc/gfx.h`). Paint and Desk need them.
 **Source:** `ref/OWNER-SESSION-OUTLINE.md` C-010. **Status:** GBC
-current; PC gap (VGA text only). **Test:** a QEMU screenshot at the default
-scale shows the canvas as 480×432 at offset (80, 24) on 640×480.
+current; PC gap (VGA text only; scale is stored). **Test:** a QEMU
+screenshot at the default scale shows the canvas as 480×432 at
+offset (80, 24) on 640×480. Until that canvas exists,
+`make -C x86 display-test` requires `screen` to print native
+`text 80x25`, canvas-mode `canvas 160x144` and `cells 20x18`, and
+the applied scale.
 
 #### C-022c GBUI behaviour and controls
 GBUI is a userspace library (`c_sdk/sdcc/gbui.h`). It adds no syscall. The
@@ -1303,7 +1318,7 @@ the gaps are listed above.
 
 ### Divergence register
 
-#### C-038t Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
+#### C-038u Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
 Each PC entry must converge or be recorded with its reason (C-001). Remove
 an entry when it converges or is recorded.
 
@@ -1398,8 +1413,11 @@ Record (PC-only by design):
   without factory-directory bindings (C-006b, C-010b, C-039).
 - The PC boot floppy packs `/etc/screen.conf` (`scale=3`) and
   `/etc/store.conf` (`mode=fast`). GBC blank storage gets no config
-  file. The PC factory image is the floppy. This slice does not apply
-  those files yet (C-010b, C-039).
+  file. The PC factory image is the floppy. The PC now reads
+  `screen.conf`. `store.conf` is still unread (C-010b, C-039).
+- PC-only `/usr/bin/screen` and `display_info` (53) report native
+  80×25, canvas-mode sizes, and the applied scale. The Game Boy
+  catalog has no `screen` program (C-007b, C-021, C-039).
 
 Not a divergence: `proc_info` answering for any held PID is GBC behaviour
 (C-017e).
@@ -1434,14 +1452,15 @@ Recorded by the owner session for AJ; both editions carry this text verbatim.
 - Compatibility: until 1.0 there is no backward compatibility (this contract, formats and saves may change completely). Compatibility between editions (one ABI philosophy, formats and UX grammar) is required now. Backward compatibility starts at 1.0.
 - Roadmap: the owner's 1.0 Alpha to 2.0 Beta plan (tiers 0/1/2, epics A to F, idle PC desktop plus two apps under 16 MB) guides design choices now; its epics are not scheduled until the owner requests them. The main OS fits on one boot floppy; extra programs may ship on a second floppy.
 Source: owner decisions, 2026-12-23. Status: decision; no code change required by this clause alone.
-PC builder note (2026-12-23): this PC slice creates `/etc` and packs
-`/etc/screen.conf` and `/etc/store.conf`. Display scale, PC input set,
-input config, and rollback of the key-to-button map stay later slices.
-Kernel C files compile with `-Os`, and `/etc` packed listings share
-the `/usr/bin` walks, so `kernel.bin` stays in the 160-sector window.
-`etc-test` requires G-Shell `cat` of those files to include the extra
-newline that unchanged `gsh.c` always prints after a file.
-Test: `make -C x86 etc-test`.
+PC builder note (2026-12-23): this PC slice keeps `/etc` and now
+reads `/etc/screen.conf`. Display code keeps native 80×25 and
+canvas-mode 160×144 / 20×18 per platform. Packed `screen` reports
+those values and the applied scale. `/etc/store.conf` is still
+unread. The PC input set, `/etc/input.conf`, and rollback of the
+key-to-button map stay later slices. `display-test` requires the
+factory scale, overlay `scale=2`, malformed fallback, missing-file
+default, and restore.
+Test: `make -C x86 display-test`.
 
 ## Open questions for the owner
 
@@ -1953,3 +1972,11 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   and the C-039 builder note. Owner clause wording unchanged. No
   clause rule changed, so no revision letter. Change-log line:
   `(PC /etc G-Shell cat newline gate fix)`.
+- 2026-12-23 (PC per-platform display and screen.conf scale): display
+  code keeps native VGA 80×25 and Game Boy canvas-mode 160×144 /
+  20×18. The kernel reads `/etc/screen.conf` and applies scale 2 or
+  3. Packed PC-only `screen` reports those values. ABI v0
+  `display_info` is call 53. Updated C-006b, C-010b, C-021 and
+  C-039 builder notes. Amended C-038t to **C-038u**. Owner clause
+  wording unchanged. Change-log line:
+  `(PC per-platform display and screen.conf scale)`.

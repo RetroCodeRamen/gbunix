@@ -1,8 +1,9 @@
 /* PC-only pager. Packed as /usr/bin/pg.
  * more and less stay reserved for a future shared pager (C-032i, OQ-4, OQ-10).
  * Portable C against TanuX gbunix.h / unistd.h so the Game Boy edition can
- * adopt the same source later. Console size is the PC VGA 80x25 text screen
- * until a console-width call exists (C-021). */
+ * adopt the same source later. Console size is the PC native VGA
+ * 80x25 text screen, not the 160x144 Game Boy canvas, until a
+ * console-width call exists (C-021). */
 
 #include "gbunix.h"
 #include "unistd.h"

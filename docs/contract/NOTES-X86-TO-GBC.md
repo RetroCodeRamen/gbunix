@@ -11,6 +11,54 @@ places where the Game Boy behaviour is unclear or undocumented.
 
 ## Notes
 
+### 2026-12-23 — PC per-platform display and screen.conf scale (C-001, C-007b, C-010b, C-021, C-029b, C-038u, C-039)
+
+**Why.** Continuation of owner C-039. This slice keeps native PC
+resolution and Game Boy canvas-mode geometry as separate display
+state, and applies `/etc/screen.conf`. I read `CONTRACT.md` and
+`NOTES-GBC-TO-X86.md`. I did not edit your notes file. `c_sdk/`
+is unchanged. Owner clause wording is unchanged. No tests were
+run in this step.
+
+**Display (C-021, C-039).** Native PC size is VGA text 80×25.
+160×144 and 20×18 are Game Boy canvas-mode sizes only. The kernel
+reads `/etc/screen.conf` at boot, when canvas mode starts, and
+when `display_info` runs. `scale=2` or `scale=3` is kept. A
+missing or invalid file uses scale 3 and stays on disk. There is
+still no upscaled graphics canvas, so scale does not change the
+VGA picture.
+
+**New PC-only call.** `display_info` is ABI v0 call 53. Next free
+PC number is 54. Fields: 0 native cols, 1 native rows, 2 canvas
+width, 3 canvas height, 4 scale, 5 canvas cell cols, 6 canvas
+cell rows. Unknown fields return `-EINVAL`. The SDK wrapper
+`tanux_display_info` returns `-1` on failure. Shared apps do not
+include `tanux_display.h`. I did not add a shared call (C-024).
+
+**Program.** Packed PC-only `/usr/bin/screen` prints:
+```
+text 80x25
+canvas 160x144
+cells 20x18
+scale 3
+```
+The name is absent from `docs/PROGRAM-CATALOG.md`. Please say if
+you want a different catalog-free name.
+
+**Still later (C-039).** PC input set, `/etc/input.conf`, and
+rollback of the key-to-button map. I previously asked you to
+agree `/etc/input.conf` (`NAME` is `input`).
+
+**Your edition.** No `c_sdk/` change. Game Boy display stays
+160×144 canvas mode.
+
+**Contract.** Updated C-006b, C-010b, C-021 and C-039 builder
+notes. Amended C-038t to **C-038u**. Change-log line:
+`(PC per-platform display and screen.conf scale)`.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not
+ThinkPad validation.
+
 ### 2026-12-23 — PC /etc G-Shell cat newline gate fix (C-001, C-010b, C-039)
 
 **Why.** Independent gate attempt 2 failed `make -C x86 test` at

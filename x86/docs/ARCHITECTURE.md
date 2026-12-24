@@ -493,7 +493,7 @@ stores a CWD in each process-table slot.
 - `/` contains `home`, `usr`, `etc`, `README.TXT`, `MANUAL.TXT` and
   `motd.txt`. `/usr/bin` holds packed programs. `/home` and
   `/usr/local/bin` are empty. `/etc` holds packed `screen.conf` and
-  `store.conf`.
+  `store.conf`. The kernel reads `screen.conf` for canvas-mode scale.
 - Default G-Shell CWD stays `/`. Kernel-shell `ls`/`cat` stay a flat
   packed-file view.
 - `chdir`, `pwd`, `ls`, `open`, and resolve use the live CWD. A child

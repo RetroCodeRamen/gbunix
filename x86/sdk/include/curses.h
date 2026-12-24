@@ -1,6 +1,7 @@
 #ifndef GBUNIX_X86_CURSES_H
 #define GBUNIX_X86_CURSES_H
 /* i386 shim of c_sdk/sdcc/curses.h. Same 20x18 source-level subset.
+ * LINES/COLS are Game Boy canvas-mode cells, not the native 80x25 console.
  * Helpers are static inline so unused subset members such as mvaddch
  * do not trip -Wunused-function under -Werror. */
 #include "gbunix.h"

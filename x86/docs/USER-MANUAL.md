@@ -117,11 +117,17 @@ Names are case-sensitive. Overlay create and rename names are at most
 `/boot`, `/lib`, `/proc` and `/dev` wait for later PC storage work.
 
 `/etc/screen.conf` holds one line, `scale=3`. `/etc/store.conf` holds
-one line, `mode=fast`. Those are the owner defaults. This image does
-not yet apply the scale or the floppy mode: the graphics canvas and
-floppy write-back are later steps. A missing `/etc/init.conf` is
-normal; this image does not read that file yet. Overlay edits of
-`/etc` live in RAM until reboot. `/etc` stays, like `/home`.
+one line, `mode=fast`. Those are the owner defaults. The kernel reads
+`/etc/screen.conf`. `scale=2` or `scale=3` is kept for Game Boy canvas
+mode. A missing or invalid file uses scale 3 and leaves a bad file on
+disk so you can repair it. Type `screen` to print the native 80×25
+text size, the canvas-mode sizes, and the applied scale. The live
+console stays VGA text 80×25. The upscaled graphics canvas is not on
+this image, so changing scale does not change the picture yet.
+`/etc/store.conf` is packed and is not applied yet. A missing
+`/etc/init.conf` is normal; this image does not read that file yet.
+Overlay edits of `/etc` live in RAM until reboot. `/etc` stays, like
+`/home`.
 
 The packed boot image is read-only. A writable RAM overlay sits on
 top of it:
@@ -314,6 +320,7 @@ One example each. Diagnostic names are marked.
 |---|---|---|
 | `gsh` | `gsh` from the kernel shell | Starts G-Shell |
 | `pg` | `pg MANUAL.TXT` | Pages the manual; `q` returns |
+| `screen` | `screen` | Prints `text 80x25`, `canvas 160x144`, `cells 20x18`, and `scale` 2 or 3 |
 | `reboot` | `reboot` | Restarts |
 | `shutdown` | `shutdown` | Powers off or shows the safe halt |
 | `chello` | `chello` | Prints `Hello from C!` |
@@ -388,7 +395,8 @@ Desk, Files, Paint, the editor-from-Desk path, `guidemo` and
 - Ctrl+C does not yet deliver SIGINT
 - `pg` ignores Ctrl+C while it waits for a key
 - Desk, graphics canvas, mouse and persistent storage are not on this image
-- `/etc/screen.conf` and `/etc/store.conf` are present; this image does not apply them yet
+- `/etc/screen.conf` is read; `screen` shows the applied scale. The graphics canvas is absent, so scale does not change the VGA picture yet
+- `/etc/store.conf` is present; this image does not apply floppy mode yet
 - SM83 Game Boy programs do not run
-- VGA text, not the upscaled 160×144 canvas
+- VGA text 80×25, not the upscaled 160×144 canvas
 - G-Shell command lines are 37 characters; kernel-shell lines are 72 bytes

@@ -1,5 +1,24 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b/CLI checkpoint results
 
+## PC per-platform display and screen.conf scale
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. Display code keeps native VGA 80×25 and Game Boy
+canvas-mode 160×144 / 20×18 in `x86/kernel/display.c`. The kernel
+reads `/etc/screen.conf` and applies scale 2 or 3. A missing or
+invalid file uses scale 3 and leaves a bad file on disk. Packed
+PC-only `screen` prints `text 80x25`, `canvas 160x144`,
+`cells 20x18` and `scale N`. ABI v0 `display_info` is call 53.
+Focused check: `make -C x86 display-test`. Retained `/ls /usr/bin`
+listings now include `screen`. Scrollback expects 58 `/usr/bin`
+names, live first row `screen`, one-line look-back `sched`, and
+12-row look-back first row `ls`. The graphics canvas is still
+absent, so scale does not change the VGA picture. `/etc/store.conf`
+is still unread. PC input-set rollback stays a later slice. Do not
+record PASS, sizes, or SHA-256 until the coordinator runs an
+independent `make -C x86 clean` and `make -C x86 test`. This step
+did not run tests. QEMU is not ThinkPad validation.
+
 ## PC /etc G-Shell cat newline gate fix
 
 Status: **PENDING coordinator qualification** — source implemented in

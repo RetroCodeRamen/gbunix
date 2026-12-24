@@ -88,8 +88,9 @@ process when one exists. `iret` restores the saved user flags.
 | 50 | `sys_reboot` | — | — | — | Does not return on success; `-EPERM` outside the G-Shell session tree |
 | 51 | `sys_poweroff` | — | — | — | Does not return on success; `-EPERM` outside the G-Shell session tree |
 | 52 | `proc_signal` | pid | generation | sig | 0 or M4a `-1`..`-4`; catch/pending use pid 0 |
+| 53 | `display_info` | field | — | — | Display field value, or `-EINVAL` |
 
-Next free PC number is 53. `proc_signal` follows `docs/M4A-SIGNALS.md`
+Next free PC number is 54. `proc_signal` follows `docs/M4A-SIGNALS.md`
 at the C boundary: probe 0, SIGINT 2, SIGKILL 9, SIGTERM 15, catch
 `0x40`, pending `0x41`. Kernel results are the GBC `SIG_*` codes, not
 errno. `proc_kill_gen` stays forced termination with status 143. A
@@ -159,6 +160,19 @@ stdin was redirected to a file.
 NUL-terminates it, and returns the name length. `namelen` must be at
 least name length plus one. This is the listing call for the packed
 ramdisk; it is not GBC `dir_next`.
+
+`display_info` is a PC-only query (C-021, C-039). It re-reads
+`/etc/screen.conf` before returning. Fields:
+0 native columns (80), 1 native rows (25), 2 Game Boy canvas-mode
+width (160), 3 canvas-mode height (144), 4 applied scale (2 or 3),
+5 canvas-mode cell columns (20), 6 canvas-mode cell rows (18).
+Unknown fields return `-EINVAL`. The 160×144 and 20×18 values are
+canvas-mode geometry. The live console stays the native 80×25 VGA
+text screen. Scale 2 or 3 is stored for canvas mode. This image
+still has no upscaled graphics canvas, so scale does not change
+the VGA picture. A missing or invalid `/etc/screen.conf` applies
+scale 3 and leaves a bad file on disk. The SDK wrapper
+`tanux_display_info` returns the field value, or `-1` on failure.
 
 `sys_reboot` and `sys_poweroff` enter the single kernel shutdown path
 documented in [POWER.md](POWER.md). Both calls are PC-only (C-023).

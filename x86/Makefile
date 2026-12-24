@@ -38,7 +38,8 @@ KERNEL_HDRS := $(ROOT)/kernel/io.h $(ROOT)/kernel/serial.h $(ROOT)/kernel/vga.h 
                $(ROOT)/kernel/loader.h $(ROOT)/kernel/gshsvc.h \
                $(ROOT)/kernel/ns.h $(ROOT)/kernel/shell.h \
                $(ROOT)/kernel/term.h $(ROOT)/kernel/overlay.h \
-               $(ROOT)/kernel/power.h $(ROOT)/kernel/sched.h
+               $(ROOT)/kernel/power.h $(ROOT)/kernel/sched.h \
+               $(ROOT)/kernel/display.h
 
 KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/user_probe_asm.o \
                $(BUILD)/kmain.o $(BUILD)/vga.o $(BUILD)/serial.o $(BUILD)/kstring.o \
@@ -48,7 +49,7 @@ KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/user_probe_asm.o \
                $(BUILD)/syscall.o $(BUILD)/loader.o $(BUILD)/gshsvc.o \
                $(BUILD)/ns.o $(BUILD)/shell.o $(BUILD)/term.o \
                $(BUILD)/overlay.o $(BUILD)/power.o $(BUILD)/power_rm.o \
-               $(BUILD)/sched.o $(BUILD)/sched_switch.o
+               $(BUILD)/sched.o $(BUILD)/sched_switch.o $(BUILD)/display.o
 
 STAGE2_SECTORS := 8
 KERNEL_SECTORS := 160
@@ -88,7 +89,8 @@ CSDK_CLI_CFLAGS := $(CSDK_APP_CFLAGS) -Wno-error=sign-compare -Wno-error=unused-
 SDK_LIB_OBJS := $(BUILD)/sdk_crt0.o $(BUILD)/sdk_syscall.o $(BUILD)/sdk_gbunix.o \
                 $(BUILD)/sdk_string.o $(BUILD)/sdk_stdio.o $(BUILD)/sdk_unistd.o \
                 $(BUILD)/sdk_process.o $(BUILD)/sdk_memory.o $(BUILD)/sdk_gbui.o \
-                $(BUILD)/sdk_power.o $(BUILD)/sdk_stdlib.o $(BUILD)/sdk_ctype.o
+                $(BUILD)/sdk_power.o $(BUILD)/sdk_display.o $(BUILD)/sdk_stdlib.o \
+                $(BUILD)/sdk_ctype.o
 
 # Portable Game Boy command-line programs. After a chain sync, add one
 # name to CSDK_CLI and one CSDK_CLI_SRC_<name> path. The generic rules
@@ -301,6 +303,9 @@ $(BUILD)/sdk_gbui.o: $(ROOT)/sdk/lib/gbui.c $(SDK_INC)/gbui.h $(SDK_INC)/gbunix.
 $(BUILD)/sdk_power.o: $(ROOT)/sdk/lib/power.c $(SDK_INC)/tanux_power.h $(SDK_INC)/tanux_sys.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
+$(BUILD)/sdk_display.o: $(ROOT)/sdk/lib/display.c $(SDK_INC)/tanux_display.h $(SDK_INC)/tanux_sys.h | $(BUILD)
+	$(CC) $(SDK_CFLAGS) -c $< -o $@
+
 # Copy unchanged app sources so quoted includes resolve against x86/sdk/include
 # shims instead of the SM83 headers sitting beside the original .c files.
 $(BUILD)/apps/chello.c: $(CSDK_CHELLO) | $(BUILD)
@@ -454,6 +459,9 @@ $(BUILD)/ovfill.o: $(ROOT)/user/ovfill.c $(SDK_INC)/unistd.h $(SDK_INC)/stdio.h 
 $(BUILD)/reboot.o: $(ROOT)/user/reboot.c $(SDK_INC)/tanux_power.h $(SDK_INC)/stdio.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
+$(BUILD)/screen.o: $(ROOT)/user/screen.c $(SDK_INC)/tanux_display.h $(SDK_INC)/stdio.h | $(BUILD)
+	$(CC) $(SDK_CFLAGS) -c $< -o $@
+
 $(BUILD)/shutdown.o: $(ROOT)/user/shutdown.c $(SDK_INC)/tanux_power.h $(SDK_INC)/stdio.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
@@ -525,6 +533,9 @@ $(BUILD)/ovfill.elf: $(SDK_LIB_OBJS) $(BUILD)/ovfill.o $(ROOT)/user/user.ld
 
 $(BUILD)/reboot.elf: $(SDK_LIB_OBJS) $(BUILD)/reboot.o $(ROOT)/user/user.ld
 	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/reboot.o
+
+$(BUILD)/screen.elf: $(SDK_LIB_OBJS) $(BUILD)/screen.o $(ROOT)/user/user.ld
+	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/screen.o
 
 $(BUILD)/shutdown.elf: $(SDK_LIB_OBJS) $(BUILD)/shutdown.o $(ROOT)/user/user.ld
 	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/shutdown.o
@@ -605,6 +616,9 @@ $(BUILD)/ovfill.bin: $(BUILD)/ovfill.elf
 	$(OBJCOPY) -O binary $< $@
 
 $(BUILD)/reboot.bin: $(BUILD)/reboot.elf
+	$(OBJCOPY) -O binary $< $@
+
+$(BUILD)/screen.bin: $(BUILD)/screen.elf
 	$(OBJCOPY) -O binary $< $@
 
 $(BUILD)/shutdown.bin: $(BUILD)/shutdown.elf
@@ -749,6 +763,10 @@ $(BUILD)/rootfs/reboot: $(ROOT)/tools/packgbx.py $(BUILD)/reboot.elf $(BUILD)/re
 	mkdir -p $(BUILD)/rootfs
 	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/reboot.elf --bin $(BUILD)/reboot.bin --out $@
 
+$(BUILD)/rootfs/screen: $(ROOT)/tools/packgbx.py $(BUILD)/screen.elf $(BUILD)/screen.bin | $(BUILD)
+	mkdir -p $(BUILD)/rootfs
+	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/screen.elf --bin $(BUILD)/screen.bin --out $@
+
 $(BUILD)/rootfs/shutdown: $(ROOT)/tools/packgbx.py $(BUILD)/shutdown.elf $(BUILD)/shutdown.bin | $(BUILD)
 	mkdir -p $(BUILD)/rootfs
 	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/shutdown.elf --bin $(BUILD)/shutdown.bin --out $@
@@ -806,7 +824,7 @@ $(BUILD)/ramdisk.img: $(ROOT)/tools/mkramdisk.py $(ROOT)/tools/packgbx.py \
 		$(BUILD)/rootfs/copy $(BUILD)/rootfs/filecopy \
 		$(BUILD)/rootfs/sh $(BUILD)/rootfs/ovfill \
 		$(BUILD)/rootfs/reboot $(BUILD)/rootfs/shutdown \
-		$(BUILD)/rootfs/pg $(BUILD)/rootfs/sched \
+		$(BUILD)/rootfs/pg $(BUILD)/rootfs/sched $(BUILD)/rootfs/screen \
 		$(BUILD)/rootfs/procdemo $(BUILD)/rootfs/proc_root \
 		$(BUILD)/rootfs/proc_peer $(BUILD)/rootfs/jobloop \
 		$(CSDK_CLI_ROOTFS) | $(BUILD)
@@ -919,7 +937,10 @@ cli-test: image
 etc-test: image
 	sh $(ROOT)/tests/etc.sh
 
-test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test
+display-test: image
+	sh $(ROOT)/tests/display.sh
+
+test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test
 
 clean:
 	rm -rf $(BUILD)

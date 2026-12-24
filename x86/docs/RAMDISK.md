@@ -161,6 +161,8 @@ may record P3a PASS.
 - Later command-line slice packs unchanged `fmtdemo`,
   `readline`, `sdstream` and `streamdemo`. The TRD1 cap stays
   80 names and 320 KiB. See [PARITY-NOTES.md](PARITY-NOTES.md)
+- Display slice packs PC-only `screen` from `x86/user/screen.c`.
+  The TRD1 cap stays 80 names and 320 KiB
 - Conventional load occupies `0x00040000` and assumes the kernel image,
   BSS, and stack stay below that address. The 400-line VGA scrollback
   ring lives at `0x00090000`, after the maximum ramdisk extent

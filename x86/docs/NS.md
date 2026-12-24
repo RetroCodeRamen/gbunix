@@ -158,8 +158,8 @@ measurement is still required before RESULTS.md may record P3h PASS.
 - Synthesized directories over packed TRD1 files
 - P4b overlay is RAM-only; no GBUFS and no persistence
 - No `/proc`, `/dev`, `/boot` or `/lib`
-- This image packs `/etc/screen.conf` and `/etc/store.conf` but does not
-  apply scale or floppy mode yet
+- This image reads `/etc/screen.conf` and applies scale 2 or 3.
+  `/etc/store.conf` is packed and is not applied yet
 - `/etc` stays protected in this slice so packed factory configs are not
   lost by a rename that has no factory-directory binding
 - Packed names still at most 15 characters; overlay names at most 11; at most 80 packed files

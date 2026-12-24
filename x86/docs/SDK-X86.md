@@ -247,6 +247,12 @@ call those wrappers. A denied call returns `-1` at the C boundary
 do not include that header. See [POWER.md](POWER.md) and
 [ABI-X86.md](ABI-X86.md).
 
+PC-only display wrappers live in `tanux_display.h`:
+`tanux_display_info`. Packed `/usr/bin/screen` prints the native
+80×25 text size, the Game Boy canvas-mode 160×144 and 20×18 sizes,
+and the applied scale. Shared `c_sdk/` sources do not include that
+header.
+
 ## P4b writable overlay applications
 
 | Ramdisk name | Source | Notes |
@@ -259,6 +265,7 @@ do not include that header. See [POWER.md](POWER.md) and
 | `reboot` | `x86/user/reboot.c` | PC-only; packed so G-Shell finds `reboot` on PATH |
 | `shutdown` | `x86/user/shutdown.c` | PC-only; packed so G-Shell finds `shutdown` on PATH |
 | `pg` | `x86/user/pg.c` | PC-only pager; `pg FILE...` or stdin; Space/Enter/`b`/`q` |
+| `screen` | `x86/user/screen.c` | PC-only display report; native 80×25, canvas-mode sizes, and `/etc/screen.conf` scale |
 | `grep` | `c_sdk/ports/grep.c` | Literal search; stdin if no FILE |
 | `head` | `c_sdk/ports/head.c` | First N lines; needs `atoi` |
 | `tail` | `c_sdk/ports/tail.c` | Last N lines; FILE required; uses `seek` |
@@ -420,8 +427,8 @@ FILE slots. Host-C `FILE` is an opaque token; unchanged
 User links add `--gc-sections` so unused SDK functions stay
 out of programs that do not call them. The 320 KiB ramdisk
 window ends where VGA scrollback starts at `0x00090000`.
-`malloc` is not provided yet. No new `int 0x80` number. Next
-free PC number stays 53.
+`malloc` is not provided yet. PC-only `display_info` is
+`int 0x80` call 53. Next free PC number is 54.
 History counts use the G-Shell reprint line `\n> command\n`, so the
 readline echo cannot fake a recall.
 
@@ -438,7 +445,8 @@ readline echo cannot fake a recall.
 - FILE stdio is the SDCC stream subset, not a hosted libc
 - Argument text reconstructed for `shell_args` is capped at 37 bytes
 - Public text stdin remains the kernel line-buffered keyboard path
-- Tile apps use the 20×18 map on VGA; QEMU is not ThinkPad validation
+- Tile apps use the 20×18 Game Boy canvas-mode map on VGA; the live
+  console stays native 80×25. QEMU is not ThinkPad validation
 - `gbtop_worker` is not packed yet
 - SM83 GBX binaries still do not run natively
 - QEMU is not ThinkPad validation

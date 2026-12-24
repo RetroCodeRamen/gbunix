@@ -146,7 +146,7 @@ CSDK_PROCDEMO := $(CSDK)/sdcc/procdemo.c
 CSDK_PROCROOT := $(CSDK)/sdcc/proc_root.c
 CSDK_PROCPEER := $(CSDK)/sdcc/proc_peer.c
 
-.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test clean
+.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test abi-test clean
 
 all: image
 
@@ -282,7 +282,7 @@ $(BUILD)/sdk_crt0.o: $(ROOT)/sdk/crt0.S | $(BUILD)
 $(BUILD)/sdk_syscall.o: $(ROOT)/sdk/lib/syscall.c $(SDK_INC)/tanux_sys.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
-$(BUILD)/sdk_gbunix.o: $(ROOT)/sdk/lib/gbunix.c $(SDK_INC)/gbunix.h $(SDK_INC)/unistd.h $(SDK_INC)/tanux_sys.h | $(BUILD)
+$(BUILD)/sdk_gbunix.o: $(ROOT)/sdk/lib/gbunix.c $(SDK_INC)/gbunix.h $(SDK_INC)/gfx.h $(SDK_INC)/unistd.h $(SDK_INC)/tanux_sys.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
 $(BUILD)/sdk_string.o: $(ROOT)/sdk/lib/string.c $(SDK_INC)/string.h | $(BUILD)
@@ -418,7 +418,7 @@ $(BUILD)/gsh.o: $(BUILD)/apps/gsh.c $(SDK_INC)/gbunix.h $(SDK_INC)/process.h $(S
 # -Wparentheses at the owner-row expression and -Wsign-compare on
 # proc_info epoch. Keep the source untouched and silence those two
 # warnings for this translation unit only.
-$(BUILD)/gbtop.o: $(BUILD)/apps/gbtop.c $(SDK_INC)/gbunix.h $(SDK_INC)/process.h $(SDK_INC)/memory.h
+$(BUILD)/gbtop.o: $(BUILD)/apps/gbtop.c $(SDK_INC)/gbunix.h $(SDK_INC)/gfx.h $(SDK_INC)/process.h $(SDK_INC)/memory.h
 	$(CC) $(SDK_CFLAGS) -Wno-parentheses -Wno-sign-compare -c $< -o $@
 
 $(BUILD)/ls.o: $(BUILD)/apps/ls.c $(SDK_INC)/unistd.h $(SDK_INC)/stdio.h $(SDK_INC)/streams.h $(SDK_INC)/shell_args.h
@@ -516,6 +516,14 @@ $(BUILD)/gsh.elf: $(SDK_LIB_OBJS) $(BUILD)/gsh.o $(ROOT)/user/user.ld
 
 $(BUILD)/gbtop.elf: $(SDK_LIB_OBJS) $(BUILD)/gbtop.o $(ROOT)/user/user.ld
 	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/gbtop.o
+
+# abi-test only: gfx.h shim (C-050 / C-051) compile-and-link check.
+# Never packed into the ramdisk.
+$(BUILD)/gfxshim.o: $(ROOT)/tests/gfxshim.c $(SDK_INC)/gbunix.h $(SDK_INC)/gfx.h | $(BUILD)
+	$(CC) $(SDK_CFLAGS) -c $< -o $@
+
+$(BUILD)/gfxshim.elf: $(SDK_LIB_OBJS) $(BUILD)/gfxshim.o $(ROOT)/user/user.ld
+	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/gfxshim.o
 
 $(BUILD)/ls.elf: $(SDK_LIB_OBJS) $(BUILD)/ls.o $(ROOT)/user/user.ld
 	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/ls.o
@@ -1008,7 +1016,10 @@ console-test: image
 palette-test: image
 	sh $(ROOT)/tests/palette.sh
 
-test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test
+abi-test: check-toolchain $(BUILD)/gfxshim.elf
+	sh $(ROOT)/tests/abi.sh
+
+test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test abi-test
 
 clean:
 	rm -rf $(BUILD)

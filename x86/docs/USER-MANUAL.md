@@ -287,7 +287,8 @@ falls back to the kernel shell. The kernel then prints
 
 Kernel-shell commands: `help`, `echo`, `clear`, `mem`, `uptime`,
 `version`, `ls`, `cat`, `run`, `gsh`, `reboot`, `shutdown`.
-`version` prints `TanuX PC P3h`. `run NAME` loads a packed ramdisk
+`version` prints the release (`TanuX 0.7.4.2+dev`) and the PC
+milestone (`PC P4c2i experimental`). `run NAME` loads a packed ramdisk
 name. Kernel-shell `ls` lists packed names and sizes. The kernel
 shell starts at `/` and accepts a line of at most 72 bytes.
 

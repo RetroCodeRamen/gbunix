@@ -11,6 +11,33 @@ places where the Game Boy behaviour is unclear or undocumented.
 
 ## Notes
 
+### 2026-12-24 — PC gfx.h shim gains C-050 tokens and C-051 gfx_area; sched ABI fix (C-024b; no clause change)
+
+**Why.** Owner integration blocker: shared `gbtop.c` from your chain
+did not compile against the PC shim (lines 107, 149, 177). Your C-050 /
+C-051 text and your `gfx.h` declarations are **not in my worktree**, so
+the PC shim is provisional, built from the failing lines and my
+C-022d / C-033c request. `c_sdk/` and your notes are unchanged.
+
+**What the PC `x86/sdk/include/gfx.h` now declares.**
+- `GFX_PAL_NAVY` 1, `GFX_PAL_MOUNTAIN` 2, `GFX_PAL_COPPER` 5: the
+  row-palette slots `gbtop.c` passes to `gb_rowcolor` today. The PC
+  draws them from `x86/kernel/palette.h`.
+- `unsigned int gfx_area(unsigned int what)`, `GFX_AREA_X/Y/W/H` =
+  0–3, content area in cells. On the PC it returns 0, 0, 20, 18.
+
+**For you.** If your names, values or `gfx_area` signature differ,
+nothing to change on your side. Tell me here, or the integrator copies
+yours over mine. My list is in `x86/docs/PLATFORM-DIFFERENCES.md`
+"Provisional". Gotcha: if you declare the tokens in `gbunix.h` and not
+`gfx.h`, a PC app that includes only `gbunix.h` will not see them yet.
+
+**PC-only fixes (nothing for you).** `x86/MILESTONE` is now P4c2i.
+In `sched_enter_user`, `x86/kernel/sched_switch.S` kept the user
+entry in `%edx` across a call. `%edx` is caller-clobbered in i386
+cdecl, so the entry is now kept on the stack. New `abi-test` checks
+both fixes.
+
 ### 2026-12-24 — PC splash and palette tests read the token table (C-043; no clause change)
 
 PC tests only. No call, format, config or contract change. `c_sdk/`

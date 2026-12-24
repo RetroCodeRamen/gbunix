@@ -141,6 +141,19 @@ C-039, C-043, guide §2). The owner has not scheduled Compact tiling
 
 ## Provisional
 
+- **C-050 palette tokens and C-051 `gfx_area` (2026-12-24).** The
+  Game Boy chain's declarations are not in this worktree; the PC
+  `x86/sdk/include/gfx.h` shim adds them so shared `gbtop.c` from the
+  integration branch compiles. `GFX_PAL_NAVY` = 1, `GFX_PAL_MOUNTAIN`
+  = 2 and `GFX_PAL_COPPER` = 5 are the Game Boy row-palette slots
+  `gbtop.c` already passes to `gb_rowcolor`, drawn by `term.c` from the
+  `x86/kernel/palette.h` token table (navy, row teal, row red).
+  `unsigned int gfx_area(unsigned int what)` with `GFX_AREA_X/Y/W/H`
+  (0–3) is the content-area query from the PC C-022d / C-033c
+  proposal, shaped like `gb_console_size`; the PC has only Game Boy
+  canvas mode, so it returns 0, 0, 20, 18 cells. At integration, copy
+  the Game Boy names, values and signature over these; slot 5 may move
+  from row red to the `copper` token if the Game Boy retunes it.
 - Overlay IDs start at 112, after packed IDs `32+index` through the
   80-name ramdisk cap. `dir_next` keeps packed IDs `32+index`
   after copy-up so the GBC last-ID-plus-one walk stays valid.

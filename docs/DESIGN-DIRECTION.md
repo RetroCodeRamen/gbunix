@@ -74,7 +74,7 @@ Keep the separate native G-Shell and script runner. Improve familiar daily workf
 
 ## 6. Standalone development environment
 
-Retain on-device native SM83 assembler, linker and GBX output as the core 0.9 deliverables, with a genuine restricted C compiler as a subsequent native development goal. Existing SDCC cross-development remains useful. Edits, assembly/compilation, linking, publication and execution must be possible offline on the GBC without another computer or a dock; do not pass off interpretation or host compilation as native compilation.
+Retain on-device native SM83 assembler and GBX output (0.9) and linker (0.10) as core deliverables, with a genuine restricted C compiler as a subsequent native development goal. Existing SDCC cross-development remains useful. Edits, assembly/compilation, linking, publication and execution must be possible offline on the GBC without another computer or a dock; do not pass off interpretation or host compilation as native compilation.
 
 Provide one accessible general-purpose interpreted language as a separately compiled GBX, using ordinary source files and native syscall-backed console, file, input and graphics libraries. Lua is the preferred candidate; structured BASIC is the fallback candidate if measured constraints favor it. Python syntax is appealing, but full Python/MicroPython and full desktop Lua compatibility are not assumed feasible. Forth is not the selected direction: friendliness to ordinary programmers and joypad users matters. Do not build three interpreters; define an honest, documented subset of the chosen familiar language and test its conformance. See [native toolchain](NATIVE-TOOLCHAIN.md) for the feasibility and acceptance gates.
 

@@ -37,7 +37,7 @@ The Game Boy pauses new features after its parity steps while the PC catches up;
 
 | Target | Scope | Status |
 |---|---|---|
-| 0.7.4.3 (provisional) | PC graphics (640 × 480, Game Boy desktop at 3×), PS/2 mouse, GBUI and **Desk on the PC**; Paint and FileView if ready. Owner goal: a desktop on the PC by 2026-12-31 | Planned |
+| 0.7.4.3 (provisional) | PC graphics (640 × 480, Game Boy desktop at 3×), PS/2 mouse, GBUI and **Desk on the PC**; files saved to the floppy at shutdown; Paint and FileView if ready. Owner goal: a desktop on the PC by 2026-12-31 | Planned |
 | 0.7.5 | Milestone below, plus PC keyboard text entry, Files, pipes and the parity sweep; Game Boy file and script utilities once the hold lifts; then the PC serial console and `hwinfo` as sub-releases | Planned |
 
 ## Planned direction (agreed after v0.7.1)
@@ -49,9 +49,14 @@ See [design direction](DESIGN-DIRECTION.md) for the rationale, constraints and m
 | 0.7.5 (provisional) | GBUI widget/layout expansion, editable association configuration, graphical text editor, application registration and desktop polish; physical validation. PC: Desk running with the parity table | Planned |
 | Following 0.7.x | Feature-driven whole-file/compound GBUFS transaction evaluation, native in-cart publication refinements and reset fault injection as needed; preserve editable overlays | Planned |
 | Following 0.7.x | G-Shell quoting, bounded environment/variables, exit status and incremental scripting improvements | Planned |
-| 0.8 | GB Dock and external peripherals using the shared input contract; optional hardware. PC: saving back to the floppy (fast save-on-shutdown by default, live write as an option) | Planned |
-| 0.9 | Offline native SM83 assembler, linker and GBX writer; feasibility study for a lightweight Lua subset vs structured BASIC; incremental native C-subset compiler. PC: FAT32 hard-disk install (`C:\TanuX`) | Planned |
+| 0.8 | GB Dock and external peripherals using the shared input contract; optional hardware. PC: native-resolution Compact mode, and live floppy writes as an option on top of the save-at-shutdown mode that arrives with 0.7.4.x | Planned |
+| 0.9 | Assemble on the device: offline native SM83 assembler and GBX writer; edit, assemble and run a single-file program without a PC. PC: FAT32 hard-disk install (`C:\TanuX`) | Planned |
+| 0.10 | Link on the device: object files, linker, a small library and multi-file programs | Planned |
+| 0.11 | Scripting language: measure a lightweight Lua subset against structured BASIC on real hardware limits, then ship one small interpreter | Planned |
+| 0.12 | C on the device: incremental native C-subset compiler on the assembler and linker | Planned |
 | 1.0 | Standalone validation, native development workflow, optional dock and compatibility review | Planned |
+
+The former single 0.9 milestone was split into 0.9 to 0.12 on 2026-12-24 (owner). Each one must be coherent and useful on its own and ship before the next starts; more minor versions may be added before 1.0 if a milestone proves too big. Version numbers count up, so 0.10 follows 0.9.
 
 ### Portability and GB Dock expansion (owner direction, 2026-12-21)
 

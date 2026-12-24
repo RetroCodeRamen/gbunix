@@ -63,9 +63,9 @@ All 69 GBX files are provided at /usr/bin through GBUFS; writable shadows take p
 | cat | Binary stream copy; `-v` shows non-printable bytes as dots | 658 | 1 | Compact |
 | echo | Write arguments and newline | 117 | 1 | Compact |
 | paint | Four-tone icon editor | 2,866 | 1 | Compact |
-| pg | Pager: one screen of a text file at a time, at the console size; D-pad and A/B to page and quit (C-054) | 919 | 1 | Compact |
+| pg | Pager: one screen at a time of files, a pipe or typed input, at the console size; D-pad and A/B to page and quit (C-054b) | 1,293 | 1 | Compact |
 | pwd | Stream current directory | 375 | 1 | Compact |
-| reboot | `reboot yes`: restart the session through init, as G-Shell `restart` does (C-055) | 209 | 1 | Compact |
+| reboot | `reboot yes`: restart the session through init, as G-Shell `restart` does (C-055b) | 208 | 1 | Compact |
 | shutdown | Show "It's now safe to turn off." full screen, then hold the terminal until power-off (C-055) | 195 | 1 | Compact |
 | ls | Directory listing in columns at the console width; `-l` or a file redirect: one name per line | 1,023 | 1 | Compact |
 | sh | G-Shell script and pipeline runner, shared PATH | 3,104 | 1 | Group leader |

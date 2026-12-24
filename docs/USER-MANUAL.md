@@ -133,17 +133,21 @@ rmdir work
 
 G-Shell `cat FILE` shows the whole file, however long, and replaces non-printable bytes (except line feeds) with dots. It runs `/usr/bin/cat -v FILE`. Long output scrolls past; the console keeps the last 32 rows, so use B+Up to scroll back, or `head`/`tail` for one part of a bigger file. Plain `cat` (no FILE) shows typed lines until B+Start. For exact bytes, use `/usr/bin/cat FILE` or `cat` inside a pipe or redirect. If `/usr/bin/cat` has been removed, G-Shell falls back to a small built-in that shows only as much as the console keeps (20 × 32 = 640 bytes) and then prints `Output limit`; `restore /usr/bin/cat` brings back the full program. `rename` renames within the same directory.
 
-**Reading a long file.** `pg FILE` (the pager) shows a text file one screen at a time, so nothing scrolls away. It uses the whole screen: 17 lines of text and a status line at the bottom that reads `--More--` while there is more to read and `(END)` on the last page. Long lines wrap at the screen width, and non-printable bytes show as dots, as in `cat`. Keys:
+**Reading a long file.** `pg FILE` (the pager) shows a text file one screen at a time, so nothing scrolls away. It uses the whole screen: 17 lines of text and a status line at the bottom that reads `--More--` while there is more to read and `(END)` on the last page. Long lines wrap at the screen width, a tab shows as one space, and other non-printable bytes show as dots, as in `cat`. Keys:
 
 | Button | Keyboard (PC, Game Boy keyboard dock) | Action |
 |---|---|---|
-| A or Right | Enter, Space | Next page (at `(END)`: quit) |
-| Down | Down | Next line |
+| A or Right | Space | Next page (at `(END)`: next file, or quit) |
+| Down | Down, Enter | Next line (Enter at `(END)`: next file, or quit) |
 | Up | Up | Previous line |
 | Left | `b` | Previous page |
 | B | Esc, `q`, Backspace | Quit |
 
-`pg` returns to G-Shell with `status` 0. `pg nope` prints `open failed` and `pg` alone prints `pg FILE`; both set `status` 2 and leave the screen as it was. `pg` takes one FILE; it does not read a pipe yet. On the PC, `pg` uses the PC console's size instead of 20 × 18.
+`pg ONE TWO` shows several files in turn. The last page of a file that is not the last reads `(END) more files`: A opens the next file, and B quits without opening it. `pg` returns to G-Shell with `status` 0. A file that cannot be opened prints `Unable to open`; the other files are still shown, and `status` is 2.
+
+`pg` also reads a pipe or a redirect: `ls -l /usr/bin | pg`, `sort names | pg`, `pg < names`. `pg` alone takes lines you type: end them with B+Start (Ctrl+D on a PC keyboard), and `pg` shows them. Input from a pipe, redirect or typing is held in memory, at most 2,048 bytes; more prints `Out of memory` (`status` 1). A named FILE has no size limit, so use `pg FILE` for long files.
+
+The PC image still has an earlier `pg` of its own until it is rebuilt from this one. That version shows `-- More -- (NN%)` and a key list, and returns by itself at the end of the last file.
 
 **Listing in columns.** `ls` lists names in columns across the screen, like `ls` on a Linux terminal. Names run down each column, then on to the next one. Each column is as wide as its longest name plus two spaces. `ls` uses as many columns as fit, and every line stays shorter than the screen (under 20 characters on the Game Boy, under 80 on the PC), because a line that filled all 20 cells would wrap and leave a blank row. Folders end in `/`. Names appear in directory order; they are not sorted. An empty folder shows `(empty)`. A path that is missing or is not a folder shows `ls failed` (`status` 2). For example, a folder holding `apple`, `b/`, `cherry` and `d` lists as:
 
@@ -350,7 +354,7 @@ At the launch prompt (`Run path [args]`) enter an exact path and optional argume
 
 **Restart.** In a G-Shell started by init, `restart` ends all jobs and reloads the configured shell; `restart /usr/bin/alt` tries another installed shell once. In GBTop select PID 1, press Select, then A. Restart clears history. A missing or invalid target leaves you in recovery. A shell you started by hand prints `Restart denied`. Save your work first. See [init](INIT.md).
 
-**Reboot and shutdown.** `reboot yes` does the same as `restart`: it ends every job and init starts the configured shell again, with a fresh screen and empty history. The word `yes` is required, so a stray `reboot` only prints `Type reboot yes`. Type it at the prompt of the G-Shell init started; elsewhere it prints `Reboot refused`. The Game Boy has no software reset, so `reboot` does not restart the boot screen; to start from the very beginning, switch the Game Boy off and on. `shutdown` shows `It's now safe to` / `turn off.` in the middle of a blank screen and then ignores the buttons until you switch off. There is nothing to wait for: every completed save is already in the cartridge's battery memory, so you may also switch off at the prompt at any time when no save is in progress. `shutdown` only makes that state clear. Background jobs keep running behind the message; stop them first if they write files. On the PC edition (later), `reboot` restarts the computer and `shutdown` turns it off or shows the same message, after writing files held in memory to the floppy.
+**Reboot and shutdown.** `reboot yes` does the same as `restart`: it ends every job and init starts the configured shell again, with a fresh screen and empty history. The word `yes` is required, so a stray `reboot` only prints `Type reboot yes`. Type it at the prompt of the G-Shell init started; elsewhere it prints `Reboot denied` (`status` 1). The Game Boy has no software reset, so `reboot` does not restart the boot screen; to start from the very beginning, switch the Game Boy off and on. `shutdown` shows `It's now safe to` / `turn off.` in the middle of a blank screen and then ignores the buttons until you switch off. There is nothing to wait for: every completed save is already in the cartridge's battery memory, so you may also switch off at the prompt at any time when no save is in progress. `shutdown` only makes that state clear. Background jobs keep running behind the message; stop them first if they write files. On the PC edition (later), `reboot` restarts the computer and `shutdown` turns it off or shows the same message, after writing files held in memory to the floppy.
 
 ## 8. Installing and updating programs
 
@@ -479,7 +483,7 @@ A failed built-in sets status 2. `help` also names `ls`, which is not a built-in
 | `cat [-v] [FILE]` | Copy FILE (or stdin) exactly to the output; one FILE. `-v` (display mode, what G-Shell's `cat` uses) shows non-printable bytes except line feed as dots, prints `open failed` for a missing file and ends console output with a line feed. Typed bare, `cat FILE` is display mode; use `/usr/bin/cat` or a pipe for exact bytes. `/dev/zero` is refused (exit 2) |
 | `echo TEXT` | Print TEXT (factory program; used in pipes and scripts) |
 | `ls [-l] [PATH]` | List a directory; default `.`; folders end in `/`; directory order, no sorting. Default: columns across the screen, filled top to bottom, each as wide as its longest name plus two spaces, every line shorter than the screen width; `(empty)` for an empty folder; `ls failed` (exit 2) for a missing path or a file. `-l`, or output redirected to a file: one name per line and nothing else (exit 2, no text, on failure). A pipe gets columns, so use `ls -l` in pipes and scripts. More than 128 names: one per line. No sizes (section 4) |
-| `pg FILE` | Pager: show FILE one screen at a time, full screen, with a `--More--` / `(END)` status line; long lines wrap, non-printable bytes show as dots. A or Right next page (quits at `(END)`), Down / Up one line, Left previous page, B quits; keyboard: Enter or Space next page, `b` previous page, `q`, Esc or Backspace quit (section 4). Exit 0; `open failed` or usage `pg FILE`, exit 2. One FILE, no stdin yet |
+| `pg [FILE …]` | Pager: show each FILE, or stdin when none is given (pipe, `<` or typed lines up to B+Start), one screen at a time, full screen, with a `--More--` / `(END)` / `(END) more files` status line; long lines wrap, a tab is one space, other non-printable bytes show as dots. A or Right next page (at the end: next FILE, or quit), Down / Up one line, Left previous page, B quits; keyboard: Space next page, Enter next line, `b` previous page, `q`, Esc or Backspace quit (section 4). Exit 0; 2 if a FILE printed `Unable to open`; 1 with `Out of memory` for more than 2,048 bytes of stdin |
 | `pwd` | Print the directory (factory program; used in pipes and scripts) |
 | `wc [FILE]` / `sdwc [FILE]` | Lines, words and bytes of FILE or stdin |
 | `head [-N] [FILE]` | First N lines (default 10) of FILE or stdin |
@@ -505,7 +509,7 @@ Do not give `/dev/zero` to a program that reads until the end: it never ends.
 |---|---|
 | `gsh` | G-Shell; from the ROM monitor type `gsh` (native recovery cannot launch it: `exit` to the monitor first) |
 | `recovery` | Native recovery (section 9); started automatically after a failed boot |
-| `reboot yes` | Restart the session, like `restart`: all jobs end and init starts the configured shell again (section 7). `reboot` without `yes` prints `Type reboot yes` (exit 2). Only from the G-Shell init started, typed at its prompt; from a script, a pipe or a G-Shell you started by hand it prints `Reboot refused` (exit 2) |
+| `reboot yes` | Restart the session, like `restart`: all jobs end and init starts the configured shell again (section 7). `reboot` without `yes` prints `Type reboot yes` (exit 2). Only from the G-Shell init started, typed at its prompt; from a script, a pipe or a G-Shell you started by hand it prints `Reboot denied` (exit 1) |
 | `shutdown` | Clear the screen and show `It's now safe to` / `turn off.`, then ignore every button until you switch the Game Boy off (section 7) |
 | `hwtest` / `storcheck` | Hardware self-test / storage trace; run from G-Shell; disposable saves only (section 10) |
 | `topworker` | Endless background workload for trying jobs and GBTop; start it with `topworker &` and stop it with `kill` |

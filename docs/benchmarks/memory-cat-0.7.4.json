@@ -11,9 +11,9 @@
   "all_match_committed": true,
   "all_match_rom_manifest": true,
   "rom_manifest_entries": 69,
-  "disk_bytes_gbx": 141145,
-  "current_reservation_bytes_if_each_launched_once": 133392,
-  "loaded_high_water_bytes_sum_single_bank": 130542,
+  "disk_bytes_gbx": 141518,
+  "current_reservation_bytes_if_each_launched_once": 135712,
+  "loaded_high_water_bytes_sum_single_bank": 132853,
   "by_family": {
    "asm-app_sdk": 6,
    "asm-banked": 1,
@@ -2759,21 +2759,21 @@
   "pg": {
    "family": "sdcc",
    "category": "text-file-stream",
-   "gbx_file_bytes": 919,
+   "gbx_file_bytes": 1293,
    "header": {
-    "payload_bytes": 783,
+    "payload_bytes": 1107,
     "extra_banks": 0,
     "flag": 1,
-    "mem_len": 894,
+    "mem_len": 3206,
     "relocatable": true,
-    "relocation_count": 59,
+    "relocation_count": 85,
     "spawnable_child": true,
     "spawnable_foreground": true,
     "flag_name": "compact SDCC (no heap)"
    },
    "current_banks": 1,
-   "current_runtime_reservation_bytes": 896,
-   "sha256": "6149c69643fed76f44e8f83175dec4b7a34740d68b33f72e606b3456e3b7b5be",
+   "current_runtime_reservation_bytes": 3216,
+   "sha256": "30ba42fc39a9dfef7dfa64005b47bc85cab652808f43a44e5b15df78caf94fd2",
    "matches_committed": true,
    "matches_rom_manifest": true,
    "stack": {
@@ -2783,25 +2783,25 @@
    "footprint": {
     "bridge_reserved_bytes": 0,
     "bridge_used_bytes": 0,
-    "code_bytes": 784,
+    "code_bytes": 1108,
     "initialized_data_bytes": 0,
     "initializer_shadow_bytes": 0,
-    "uninitialized_data_bytes": 110,
+    "uninitialized_data_bytes": 2098,
     "alignment_gap_bytes": 0,
-    "linked_high_water_bytes": 894,
-    "loaded_high_water_bytes": 894,
-    "disk_payload_bytes": 783,
-    "zero_tail_not_on_disk_bytes": 111,
-    "arena_tail_free_bytes": 3202
+    "linked_high_water_bytes": 3206,
+    "loaded_high_water_bytes": 3206,
+    "disk_payload_bytes": 1107,
+    "zero_tail_not_on_disk_bytes": 2099,
+    "arena_tail_free_bytes": 890
    },
    "areas": {
     "_CODE": [
      "0xd000",
-     784
+     1108
     ],
     "_DATA": [
-     "0xd310",
-     110
+     "0xd454",
+     2098
     ]
    },
    "linked_modules": [
@@ -2809,14 +2809,14 @@
     "pg"
    ],
    "relocations": {
-    "word": 57,
-    "low_byte": 1,
-    "high_byte": 1,
+    "word": 85,
+    "low_byte": 0,
+    "high_byte": 0,
     "bridge_entry_word": 0,
     "layout_stable": true,
     "unclassified": 0,
     "method": "ASxxxx object relocation records, independently relinked",
-    "linker_relocatable_total": 59,
+    "linker_relocatable_total": 85,
     "fixed_bridge_literals": 0,
     "fixed_arena_literals": 0
    },
@@ -3034,12 +3034,12 @@
   "reboot": {
    "family": "sdcc",
    "category": "shell-supervision",
-   "gbx_file_bytes": 209,
+   "gbx_file_bytes": 208,
    "header": {
-    "payload_bytes": 175,
+    "payload_bytes": 174,
     "extra_banks": 0,
     "flag": 1,
-    "mem_len": 213,
+    "mem_len": 212,
     "relocatable": true,
     "relocation_count": 9,
     "spawnable_child": true,
@@ -3048,7 +3048,7 @@
    },
    "current_banks": 1,
    "current_runtime_reservation_bytes": 224,
-   "sha256": "6fb8ce886b068e31363690db353633656f44486af825934b0f490bb45de7fbc3",
+   "sha256": "27511afb462934352e38c5e2778a0220e3c40c16f3770a4734b2dfde987406c1",
    "matches_committed": true,
    "matches_rom_manifest": true,
    "stack": {
@@ -3058,24 +3058,24 @@
    "footprint": {
     "bridge_reserved_bytes": 0,
     "bridge_used_bytes": 0,
-    "code_bytes": 175,
+    "code_bytes": 174,
     "initialized_data_bytes": 0,
     "initializer_shadow_bytes": 0,
     "uninitialized_data_bytes": 38,
     "alignment_gap_bytes": 0,
-    "linked_high_water_bytes": 213,
-    "loaded_high_water_bytes": 213,
-    "disk_payload_bytes": 175,
+    "linked_high_water_bytes": 212,
+    "loaded_high_water_bytes": 212,
+    "disk_payload_bytes": 174,
     "zero_tail_not_on_disk_bytes": 38,
-    "arena_tail_free_bytes": 3883
+    "arena_tail_free_bytes": 3884
    },
    "areas": {
     "_CODE": [
      "0xd000",
-     175
+     174
     ],
     "_DATA": [
-     "0xd0af",
+     "0xd0ae",
      38
     ]
    },
@@ -5669,9 +5669,9 @@
     "copies_with_gsh": 4
    },
    "pg": {
-    "need_bytes": 894,
+    "need_bytes": 3206,
     "heap_known": true,
-    "copies_with_gsh": 16
+    "copies_with_gsh": 4
    },
    "procdemo": {
     "need_bytes": 400,
@@ -5689,7 +5689,7 @@
     "copies_with_gsh": 12
    },
    "reboot": {
-    "need_bytes": 213,
+    "need_bytes": 212,
     "heap_known": true,
     "copies_with_gsh": 72
    },
@@ -5818,38 +5818,38 @@
    "g16_first": {
     "ops": 4000,
     "seed": 74,
-    "admission_failures": 562,
-    "failures_despite_enough_total_free": 441,
-    "peak_live_including_gsh": 18,
-    "mean_live_including_gsh": 6.72,
-    "probes": 9077
+    "admission_failures": 578,
+    "failures_despite_enough_total_free": 435,
+    "peak_live_including_gsh": 17,
+    "mean_live_including_gsh": 6.74,
+    "probes": 9280
    },
    "g16_best": {
     "ops": 4000,
     "seed": 74,
-    "admission_failures": 571,
-    "failures_despite_enough_total_free": 365,
-    "peak_live_including_gsh": 17,
-    "mean_live_including_gsh": 6.98,
-    "probes": 13944
+    "admission_failures": 582,
+    "failures_despite_enough_total_free": 388,
+    "peak_live_including_gsh": 18,
+    "mean_live_including_gsh": 6.97,
+    "probes": 13950
    },
    "g64_first": {
     "ops": 4000,
     "seed": 74,
-    "admission_failures": 572,
-    "failures_despite_enough_total_free": 425,
-    "peak_live_including_gsh": 18,
-    "mean_live_including_gsh": 6.87,
-    "probes": 6916
+    "admission_failures": 564,
+    "failures_despite_enough_total_free": 371,
+    "peak_live_including_gsh": 19,
+    "mean_live_including_gsh": 6.42,
+    "probes": 6602
    },
    "g64_best": {
     "ops": 4000,
     "seed": 74,
-    "admission_failures": 560,
-    "failures_despite_enough_total_free": 345,
-    "peak_live_including_gsh": 20,
-    "mean_live_including_gsh": 6.97,
-    "probes": 10889
+    "admission_failures": 569,
+    "failures_despite_enough_total_free": 371,
+    "peak_live_including_gsh": 18,
+    "mean_live_including_gsh": 6.61,
+    "probes": 10591
    }
   }
  },
@@ -6084,9 +6084,9 @@
     "full_bank_pages": 9
    },
    "pg": {
-    "resident_bytes": 894,
-    "pages_504": 2,
-    "raw_sram_bytes": 1024,
+    "resident_bytes": 3206,
+    "pages_504": 7,
+    "raw_sram_bytes": 3584,
     "full_bank_pages": 9
    },
    "procdemo": {
@@ -6108,7 +6108,7 @@
     "full_bank_pages": 9
    },
    "reboot": {
-    "resident_bytes": 213,
+    "resident_bytes": 212,
     "pages_504": 1,
     "raw_sram_bytes": 512,
     "full_bank_pages": 9

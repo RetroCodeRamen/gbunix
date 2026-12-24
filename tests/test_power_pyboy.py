@@ -4,7 +4,8 @@ Under both cartridge profiles, from the init-started G-Shell:
 * `reboot` and `reboot no` print `Type reboot yes`, status 2, and nothing
   restarts (a background job keeps running);
 * `reboot yes` run from a script (`sh FILE`, so reboot is not the shell's
-  direct foreground child) prints `Reboot refused` and the job survives;
+  direct foreground child) prints `Reboot denied`, status 1 (the PC message
+  and status, C-055b), and the job survives;
 * `reboot yes` typed at the prompt restarts through init like `restart`:
   the background job is gone, only PID 1 is left, the console is fresh
   (`G-Shell ready.` again, the old output is cleared) and the next command
@@ -87,7 +88,8 @@ for suffix in ('','-32k'):
             worker=[p for p in t.pids() if p!=1][0]
             # Not the shell's direct foreground child: init refuses.
             command('sh rb')
-            assert b'Reboot refused' in rows(g),rows(g)
+            assert b'Reboot denied' in rows(g),rows(g)
+            status(b'1')
             assert worker in t.pids(),t.pids()
             command('echo marker')
             # The supervised restart: the whole session ends, G-Shell returns.

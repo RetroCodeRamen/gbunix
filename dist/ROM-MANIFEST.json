@@ -3,8 +3,8 @@
   "index_offset": 32768,
   "index_bytes": 1388,
   "rom_bytes": 262144,
-  "payload_bytes": 141145,
-  "padding_bytes": 67675,
+  "payload_bytes": 141518,
+  "padding_bytes": 67302,
   "service_bank": 15,
   "service_offset": 245760,
   "service_capacity": 16384,
@@ -547,22 +547,22 @@
       "offset": 173978,
       "bank": 10,
       "bank_offset": 10138,
-      "bytes": 919,
-      "sha256": "6149c69643fed76f44e8f83175dec4b7a34740d68b33f72e606b3456e3b7b5be"
+      "bytes": 1293,
+      "sha256": "30ba42fc39a9dfef7dfa64005b47bc85cab652808f43a44e5b15df78caf94fd2"
     },
     {
       "name": "reboot",
-      "offset": 174897,
+      "offset": 175271,
       "bank": 10,
-      "bank_offset": 11057,
-      "bytes": 209,
-      "sha256": "6fb8ce886b068e31363690db353633656f44486af825934b0f490bb45de7fbc3"
+      "bank_offset": 11431,
+      "bytes": 208,
+      "sha256": "27511afb462934352e38c5e2778a0220e3c40c16f3770a4734b2dfde987406c1"
     },
     {
       "name": "shutdown",
-      "offset": 175106,
+      "offset": 175479,
       "bank": 10,
-      "bank_offset": 11266,
+      "bank_offset": 11639,
       "bytes": 195,
       "sha256": "ef469da3d1e843a35c9727b99ec4f1df1728b681eea3b32ead3d206ea81f0d66"
     }

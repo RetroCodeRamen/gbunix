@@ -220,7 +220,7 @@ and open descriptors. Empty-directory checks, A8 redo and root/virtual
 restrictions are unchanged. This is a narrowly justified kernel fix,
 not another kernel-space consolidation phase.
 
-The new catalog reaches the former flag/probe collision at BFFF. Overlay indices 127 onward now spill into BDD6..BDFE (since 0.7.5 the last factory entry, notesmenu at index 129, uses BDD8; the spill rule itself is unchanged); BDFF and BFFF remain reserved for boot and diagnostic probes at byte 511 of data banks. Every probe write boundary is checked on fully allocated SRAM with a live spill flag. Six VFS IDs remain before the root sentinel; further growth will need namespace planning.
+The new catalog reaches the former flag/probe collision at BFFF. Overlay indices 127 onward now spill into BDD6..BDFE (since 0.7.5 notesmenu at index 129 uses BDD8, and since C-054 the last factory entry, the pager pg at index 130, uses BDD9; the spill rule itself is unchanged); BDFF and BFFF remain reserved for boot and diagnostic probes at byte 511 of data banks. Every probe write boundary is checked on fully allocated SRAM with a live spill flag. Six VFS IDs remain before the root sentinel; further growth will need namespace planning.
 
 Physical handheld acceptance is still required. See the
 [engineering results](GBUI-RESULTS-0.7.4.md).

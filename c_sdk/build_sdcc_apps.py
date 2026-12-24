@@ -37,6 +37,8 @@ SDCC_APPS = [
     # Graphical text editor (GBUI) and its File menu helper; edit stays
     # the text editor.
     ('sdcc/notes.c', 'notes', False), ('sdcc/notesmenu.c', 'notesmenu', False),
+    # Shared pager (C-054), the 67th factory program.
+    ('sdcc/pg.c', 'pg', False),
 ]
 GROUPS = []  # legacy fixed-pair support is retained in build_group
 

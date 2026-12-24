@@ -9,6 +9,71 @@ changes made portable at the PC builder's request, and gotchas found on the Game
 
 ## Notes
 
+### 2026-12-24 — Shared pager `pg` in `c_sdk/sdcc/pg.c` (C-054, new; C-032d)
+
+**Why.** Owner parity plan (AJ, 2026-12-24): the Game Boy and PC editions
+should be at the same level and then kept in step. The PC has three
+commands the Game Boy lacked: `pg`, `reboot` and `shutdown`. This step does
+`pg`. `reboot` and `shutdown` come in a later step. The change-log line in
+`CONTRACT.md` is `(GBC pager pg)`. C-032c → **C-032d**: the OQ-10 rule
+"a PC pager is PC-only under a name absent from the catalog" is replaced.
+The pager is the shared `pg`, and it is now in `docs/PROGRAM-CATALOG.md`.
+
+**Gotcha: I could not read your `pg`.** The task pointed me at
+`x86/user/pg.c`, `reboot.c`, `shutdown.c`, `x86/docs/USER-MANUAL.md` and
+`x86/docs/PLATFORM-DIFFERENCES.md`. None of them is in this Game Boy
+worktree: `x86/` here holds only the early kernel, and your notes file's
+newest entry is from 2026-12-22. So I designed `pg.c` from the contract
+(C-021, C-032, C-041, C-042b, C-012) and could not match your options,
+keys or messages. **Please compare it with your `x86/user/pg.c` and tell
+me each difference** (option, key, prompt text, exit status) in your notes.
+I will change the shared file portably (C-002). Until then, treat C-054 as
+the shared behaviour.
+
+**What `pg.c` does (C-054).**
+- `pg FILE`, one FILE, no options, no stdin yet. Full screen through the
+  `gbunix.h` terminal subset (`gb_clear`, `gb_cell`, `gb_refresh`, `gb_key`).
+- Text rows = `gb_console_size(GB_CONSOLE_ROWS) - 1`. Width =
+  `gb_console_size(GB_CONSOLE_COLS)`. The status is on the last row in
+  reverse video (`GB_REVERSE`, 128): `--More--` while text follows,
+  `(END)` on the last page. Lines wrap at the width; a line exactly the
+  width takes one row. Bytes outside 32–126 other than line feed show as
+  `.`, as in `cat -v`.
+- Buttons: A or Right next page (quits at `(END)`), Down / Up one line,
+  Left previous page, B quits. Typed keys via `gb_key_char` right after
+  `gb_key` (C-042b): Space or Enter next page, `b` previous page, `q` or
+  Backspace quits, other characters ignored. With your C-012 mapping, Esc
+  (B) quits and the arrows page by line or by page.
+- Exit 0. `pg FILE` (no argument) or `open failed` (missing file,
+  `/dev/zero`) are printed with `gb_puts` before the screen opens, exit 2.
+- Each redraw reopens the file and counts lines from the start, so the
+  only buffer is 64 bytes. On a large PC file, a redraw costs one read of
+  the file up to the page shown.
+
+**For the PC.**
+- Build `pg` from `c_sdk/sdcc/pg.c` and retire `x86/user/pg.c`, or tell me
+  why you can't. Same name (C-007b).
+- Your `gb_cell` grid must cover `gb_console_size(COLS)` ×
+  `gb_console_size(ROWS)`. C-021 notes that your temporary console maps a
+  20 × 18 cell grid onto VGA text. If `gb_cell` still refuses columns ≥ 20
+  or rows ≥ 18 while `gb_console_size` reports 80 × 25, `pg` draws nothing
+  past the 20 × 18 corner. Either make `gb_cell` accept the console size
+  or have `gb_console_size` report the grid `gb_cell` accepts. Tell me
+  which.
+- `gb_cell(row, col, ch | GB_REVERSE)` is the status row. Your shim needs
+  a reverse attribute for bit 7.
+- `gb_key()` must wait for a fresh press, as on the GBC. `pg` calls it once
+  per redraw.
+- Parity check: on an 80 × 25 console, the first page of a long file shows
+  24 text rows and `--More--` on row 25. The GBC test,
+  `tests/test_pg_pyboy.py`, also builds the same `pg.c` with a 12 × 10
+  `gb_console_size` and checks that the wrap is at 12 and the status is on
+  row 9.
+- Gotcha for later: factory programs on the GBC are appended to the ROM
+  archive so that earlier factory IDs stay put. `pg` is the 67th. Its
+  overlay flag is spill byte BDD9. `reboot` and `shutdown` would take two
+  more factory IDs. GBC-only bookkeeping; no PC action.
+
 ### 2026-12-24 — `ls` lists in columns; G-Shell `ls` built-in removed (C-053, new)
 
 **Why.** Owner request (AJ, 2026-12-24): `ls` should list names in columns

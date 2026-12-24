@@ -83,7 +83,7 @@ closed by C-041 (`gb_console_size`, header constant on the GBC; the
 
 Clauses run C-001 to C-039 with no gaps, plus C-041, C-042 and C-043, and
 the GBC builder's C-050 (palette tokens), C-051 (content area query),
-C-052 (G-Shell title) and C-053 (`ls` columns).
+C-052 (G-Shell title), C-053 (`ls` columns) and C-054 (the pager `pg`).
 Sections group them by topic, so ids are not in numeric order within the
 file. C-039 is the owner decisions of 2026-12-23. C-040 is the old name
 of C-038 and is not reused. C-041 is the G-Shell `cat` clause, which was
@@ -509,7 +509,7 @@ when the writable RAM layer lands (C-035), or record it until then. Test:
 the parity transcripts (C-030d) match string for string; a failing `rm`
 prints only `rm failed`.
 
-#### C-032c Console scrollback, history and pager
+#### C-032d Console scrollback, history and pager
 GBC G-Shell keeps a 32-row circular output buffer and 32 history lines
 (`docs/CONSOLE-SESSION.md`, `docs/USER-MANUAL.md` §2). B+Up/Down scrolls
 output. Select+Up/Down recalls history. `clear` clears output and keeps
@@ -522,13 +522,13 @@ history. Both are volatile across reboot.
 - Programs do not cut output to fit the scrollback. Output longer than the
   kept rows scrolls past; the user scrolls back as far as the console keeps
   (G-Shell `cat`, C-041).
-- The GBC catalog has no pager program. A PC pager, if added, is a PC-only
-  program under a name absent from `docs/PROGRAM-CATALOG.md` (C-007b).
-  It must not be called `more` or `less`, so those names stay free for a
-  shared pager, decided together with `man` (OQ-4). Settled by both
-  builders (OQ-10).
+- The pager is `pg`, one shared program on both editions (C-054, owner
+  parity plan AJ 2026-12-24). This replaces the OQ-10 rule that a pager is
+  PC-only under a name absent from the catalog: `pg` is now in
+  `docs/PROGRAM-CATALOG.md` and built from `c_sdk/sdcc/pg.c`. The names
+  `more` and `less` stay free, decided together with `man` (OQ-4).
 
-Source: `docs/CONSOLE-SESSION.md`, `docs/USER-MANUAL.md` §2, C-012.
+Source: `docs/CONSOLE-SESSION.md`, `docs/USER-MANUAL.md` §2, C-012, C-054.
 Status: GBC current. PC target. Test: after 33 output lines, scrolling back
 reaches line 2 and not line 1; after `clear`, history still recalls the
 last command.
@@ -644,6 +644,52 @@ model at width 20, and the same `ls.c` built with width 80 matches it at
 80; `(empty)`; `ls failed` with status 2; with `/usr/bin/ls` removed,
 `Command not found`, and `restore` brings the columns back. PC parity: in
 an 80-column console, `ls /usr/bin` matches the same model at 80.
+
+#### C-054 The pager `pg`
+Owner parity plan (AJ, 2026-12-24): the Game Boy and PC editions carry the
+same user commands. The PC already has a pager, `pg`. The shared version
+is `c_sdk/sdcc/pg.c`, and both editions build that file unchanged (C-002):
+- `pg FILE` takes one FILE and runs full screen through the `gbunix.h`
+  terminal subset (`gb_clear`, `gb_cell`, `gb_refresh`, `gb_key`), not
+  console output, so it can page back and replace its status line.
+- Size: text rows = `gb_console_size(GB_CONSOLE_ROWS) - 1` and width =
+  `gb_console_size(GB_CONSOLE_COLS)` (GBC 17 × 20). The last row is the
+  status in reverse video (`GB_REVERSE`): `--More--` while text follows,
+  `(END)` on the last page. A screen line ends at a line feed or after the
+  width; a line exactly the width takes one row. Bytes other than line feed
+  outside 32–126 show as `.` (the `cat -v` rule, C-041).
+- Buttons: A or Right next page (at `(END)` it quits), Down next line, Up
+  previous line, Left previous page (each stops at the top), B quits.
+  Keyboard (C-042b, read right after `gb_key`): Space or Enter next page,
+  `b` previous page, `q` or Backspace quits; other typed characters are
+  ignored. With the C-012 PC mapping, Esc (B) also quits, and the arrows
+  are the D-pad.
+- Exit 0 after quitting. Before the screen opens: no FILE prints `pg FILE`,
+  and a missing file or `/dev/zero` prints `open failed`; both exit 2.
+  A process ended by a signal follows C-015c.
+- No file buffer: each redraw reads the file again from its start, so
+  paging back works on any length. No stdin or pipe input yet.
+- Portable C (C-002, C-005): no multiply helper, no int width assumed.
+  Calls: `shell_args`, `gb_raw_resolve`, `gb_raw_open`, `gb_raw_read`,
+  `gb_raw_close`, `gb_puts`, `gb_console_size`, `gb_key_char` and the
+  terminal subset above.
+
+Source: `c_sdk/sdcc/pg.c`, `docs/CONSOLE-SESSION.md` (The pager `pg`),
+`docs/USER-MANUAL.md` §4, §11.3, `docs/PROGRAM-CATALOG.md`. The PC
+`x86/user/pg.c` and its PC manual entry were not in the GBC worktree for
+this step, so the PC's existing options, keys and messages could not be
+compared; the PC builder lists any difference in its notes (see
+NOTES-GBC-TO-X86.md). Status: GBC current (67th factory program, appended
+after `notesmenu`; overlay flag spill byte BDD9). PC: build `pg.c` from
+`c_sdk/` in place of `x86/user/pg.c`; its `gb_cell` grid must cover
+`gb_console_size` columns × rows. Test: GBC `tests/test_pg_pyboy.py` (both
+profiles): every page matches a screen model (wrap at 20, a 20-character
+line, a dot, an empty line, no final line feed); Down, Up, A, Right and Left,
+stopping at the top and at `(END)`; A at `(END)` and B quit with status 0;
+an empty file shows `(END)`; `open failed` and `pg FILE` give status 2;
+the same `pg.c` built for 12 × 10 wraps at 12 and puts the status on row 9.
+PC parity: in an 80 × 25 console, the first page of a long file shows 24
+text rows and `--More--` on row 25.
 
 ### Processes
 
@@ -1629,8 +1675,9 @@ OQ-10 were settled by the builders and are listed at the end.
 Settled by the builders, no owner action needed: OQ-5 (PC fault status
 255 is recorded; signal kills report 128 + n; C-015b), OQ-7 (keep both
 `PLATFORM-PARITY.md` and `PLATFORM-DIFFERENCES.md`; C-001), OQ-8 (PC
-G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
-`more` or `less`; C-032c).
+G-Shell starts in `/home`; C-009b), OQ-10 (a pager is never named
+`more` or `less`; C-032d. Its "PC-only" part was replaced on 2026-12-24 by
+the owner parity plan: the pager is the shared `pg`, C-054).
 
 ## Change log
 - 2026-12-22: owner session outline created (`ref/OWNER-SESSION-OUTLINE.md`,
@@ -1881,3 +1928,13 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   pipes get columns; `(empty)` and `ls failed` as before. G-Shell's `ls`
   built-in is removed, so the name runs `/usr/bin/ls`. Only `ls.c` and
   `gsh.c` changed. No kernel, ABI, GBX, GBUFS or save change.
+- 2026-12-24 (GBC pager `pg`): Game Boy builder, owner parity plan (AJ,
+  2026-12-24: Game Boy and PC at the same level, `pg`, `reboot` and
+  `shutdown` first). Added **C-054**: shared `c_sdk/sdcc/pg.c`, full
+  screen at `gb_console_size`, `--More--` / `(END)`, the button and
+  keyboard keys, `pg FILE` / `open failed` exit 2. C-032c → **C-032d**:
+  the pager is the shared `pg`, no longer a PC-only name (OQ-10 note
+  updated). `pg` is the 67th factory program, appended after `notesmenu`,
+  so earlier factory IDs are unchanged. Its overlay flag uses the reserved
+  spill byte BDD9. No kernel, ABI, GBX, GBUFS or save-layout change.
+  `reboot` and `shutdown` (C-026b) are not in this step.

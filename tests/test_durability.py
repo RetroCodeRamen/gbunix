@@ -63,8 +63,8 @@ def geometry():
     # be outside the journal and all data, including block links.
     s=import_file(import_file(BASE,'one',b'Z'*60480),'two',b'T'*60480)
     # Final immutable entry must spill, not collide with BFFF probe.
-    # Index 129 (notesmenu, the 66th program) is the third spill byte, BDD8.
-    assert flag_offset(FACTORY_END-1)==0x1dd8
+    # Index 130 (pg, the 67th program, C-054) is the fourth spill byte, BDD9.
+    assert flag_offset(FACTORY_END-1)==0x1dd9
     s[flag_offset(FACTORY_END-1)]=1 # legal hidden factory entry; preserve at EVERY write boundary
     assert not inspect(s)[2]
     c=Trace(bytearray(s))

@@ -133,6 +133,18 @@ rmdir work
 
 G-Shell `cat FILE` shows the whole file, however long, and replaces non-printable bytes (except line feeds) with dots. It runs `/usr/bin/cat -v FILE`. Long output scrolls past; the console keeps the last 32 rows, so use B+Up to scroll back, or `head`/`tail` for one part of a bigger file. Plain `cat` (no FILE) shows typed lines until B+Start. For exact bytes, use `/usr/bin/cat FILE` or `cat` inside a pipe or redirect. If `/usr/bin/cat` has been removed, G-Shell falls back to a small built-in that shows only as much as the console keeps (20 × 32 = 640 bytes) and then prints `Output limit`; `restore /usr/bin/cat` brings back the full program. `rename` renames within the same directory.
 
+**Reading a long file.** `pg FILE` (the pager) shows a text file one screen at a time, so nothing scrolls away. It uses the whole screen: 17 lines of text and a status line at the bottom that reads `--More--` while there is more to read and `(END)` on the last page. Long lines wrap at the screen width, and non-printable bytes show as dots, as in `cat`. Keys:
+
+| Button | Keyboard (PC, Game Boy keyboard dock) | Action |
+|---|---|---|
+| A or Right | Enter, Space | Next page (at `(END)`: quit) |
+| Down | Down | Next line |
+| Up | Up | Previous line |
+| Left | `b` | Previous page |
+| B | Esc, `q`, Backspace | Quit |
+
+`pg` returns to G-Shell with `status` 0. `pg nope` prints `open failed` and `pg` alone prints `pg FILE`; both set `status` 2 and leave the screen as it was. `pg` takes one FILE; it does not read a pipe yet. On the PC, `pg` uses the PC console's size instead of 20 × 18.
+
 **Listing in columns.** `ls` lists names in columns across the screen, like `ls` on a Linux terminal. Names run down each column, then on to the next one. Each column is as wide as its longest name plus two spaces. `ls` uses as many columns as fit, and every line stays shorter than the screen (under 20 characters on the Game Boy, under 80 on the PC), because a line that filled all 20 cells would wrap and leave a blank row. Folders end in `/`. Names appear in directory order; they are not sorted. An empty folder shows `(empty)`. A path that is missing or is not a folder shows `ls failed` (`status` 2). For example, a folder holding `apple`, `b/`, `cherry` and `d` lists as:
 
 ```text
@@ -465,6 +477,7 @@ A failed built-in sets status 2. `help` also names `ls`, which is not a built-in
 | `cat [-v] [FILE]` | Copy FILE (or stdin) exactly to the output; one FILE. `-v` (display mode, what G-Shell's `cat` uses) shows non-printable bytes except line feed as dots, prints `open failed` for a missing file and ends console output with a line feed. Typed bare, `cat FILE` is display mode; use `/usr/bin/cat` or a pipe for exact bytes. `/dev/zero` is refused (exit 2) |
 | `echo TEXT` | Print TEXT (factory program; used in pipes and scripts) |
 | `ls [-l] [PATH]` | List a directory; default `.`; folders end in `/`; directory order, no sorting. Default: columns across the screen, filled top to bottom, each as wide as its longest name plus two spaces, every line shorter than the screen width; `(empty)` for an empty folder; `ls failed` (exit 2) for a missing path or a file. `-l`, or output redirected to a file: one name per line and nothing else (exit 2, no text, on failure). A pipe gets columns, so use `ls -l` in pipes and scripts. More than 128 names: one per line. No sizes (section 4) |
+| `pg FILE` | Pager: show FILE one screen at a time, full screen, with a `--More--` / `(END)` status line; long lines wrap, non-printable bytes show as dots. A or Right next page (quits at `(END)`), Down / Up one line, Left previous page, B quits; keyboard: Enter or Space next page, `b` previous page, `q`, Esc or Backspace quit (section 4). Exit 0; `open failed` or usage `pg FILE`, exit 2. One FILE, no stdin yet |
 | `pwd` | Print the directory (factory program; used in pipes and scripts) |
 | `wc [FILE]` / `sdwc [FILE]` | Lines, words and bytes of FILE or stdin |
 | `head [-N] [FILE]` | First N lines (default 10) of FILE or stdin |
@@ -512,7 +525,7 @@ These show the SDK; most just print a few lines. Multi-bank and prelinked demos 
 
 GUI programs choose colours with the `GFX_PAL_*` palette tokens in `c_sdk/sdcc/gfx.h`, never raw palette numbers ([Graphics](GRAPHICS.md#palette-tokens-c-043), C-043). They take the size of their drawing area from `gfx_area(GFX_AREA_W/H/COLS/ROWS)`, not from the numbers 160, 144, 20 or 18. On the Game Boy that is always the whole 160 × 144 screen (20 × 18 cells) ([Graphics](GRAPHICS.md#content-area-c-051), C-051). Nothing on screen changes. The Desk pointer still stops at the screen edges, and the About and Tasks click areas are the same as before.
 
-The [factory program catalog](PROGRAM-CATALOG.md) lists all 66 programs with sizes; [utility provenance](../c_sdk/PORTS.md) lists differences from FUZIX.
+The [factory program catalog](PROGRAM-CATALOG.md) lists all 67 programs with sizes; [utility provenance](../c_sdk/PORTS.md) lists differences from FUZIX.
 
 ### 11.6 ROM monitor commands
 

@@ -2,7 +2,7 @@
 # Focused QEMU check for the TanuX PC real-mode boot splash.
 # Boots the floppy, dumps the VGA surface while the splash waits, asserts
 # a 320x200-equivalent graphics frame with the brand colors (cream, copper
-# and ink read from x86/kernel/palette.h), sends one key,
+# and navy read from x86/kernel/palette.h), sends one key,
 # then requires text mode and the G-Shell or kernel-shell prompt.
 # Writes only under x86/build. Does not touch physical disks or the network.
 # QEMU is not ThinkPad validation.
@@ -76,15 +76,16 @@ with open(header, "r", encoding="ascii") as fh:
                          fh.read(), re.M):
         v = int(m.group(2), 16)
         rgb[m.group(1)] = ((v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF)
-for token in ("CREAM", "COPPER", "INK"):
+for token in ("CREAM", "COPPER", "NAVY"):
     if token not in rgb:
         raise SystemExit("palette.h lacks TX_RGB_%s" % token)
 CREAM = rgb["CREAM"]
 COPPER = rgb["COPPER"]
-# Ring and wordmark use the ink token (the forest green of the logo).
-FOREST = rgb["INK"]
-# Deep ink is mksplash.py palette entry 3: ink mixed 40% toward black.
-DEEP = tuple(int(round(c * 0.6)) for c in FOREST)
+# Ring and wordmark use the navy token (owner answer OQ-12, 2026-12-24;
+# intended owner change from the earlier ink/forest ring).
+NAVY = rgb["NAVY"]
+# Deep navy is mksplash.py palette entry 3: navy mixed 40% toward black.
+DEEP = tuple(int(round(c * 0.6)) for c in NAVY)
 
 
 def serial_text():
@@ -182,7 +183,7 @@ def analyze_splash(path):
     scale_x = width / 320.0
     scale_y = height / 200.0
     colors = set()
-    cream = copper = forest = deep = 0
+    cream = copper = navy = deep = 0
     nonzero = 0
     step_x = max(1, int(scale_x))
     step_y = max(1, int(scale_y))
@@ -197,8 +198,8 @@ def analyze_splash(path):
                 cream += 1
             elif close_to(pix, COPPER, 22):
                 copper += 1
-            elif close_to(pix, FOREST, 22):
-                forest += 1
+            elif close_to(pix, NAVY, 22):
+                navy += 1
             elif close_to(pix, DEEP, 18):
                 deep += 1
     if len(colors) < 4 or nonzero < 200:
@@ -209,13 +210,13 @@ def analyze_splash(path):
         raise SystemExit("splash frame missing cream field")
     if copper < 4:
         raise SystemExit("splash frame missing copper leaf color")
-    if forest < 8:
-        raise SystemExit("splash frame missing forest wordmark/ring color")
-    if deep < 2 and forest < 8:
-        raise SystemExit("splash frame missing deep green")
+    if navy < 8:
+        raise SystemExit("splash frame missing navy wordmark/ring color")
+    if deep < 2 and navy < 8:
+        raise SystemExit("splash frame missing deep navy")
     print(
-        "PASS: splash graphics %dx%d cream=%d copper=%d forest=%d deep=%d colors=%d"
-        % (width, height, cream, copper, forest, deep, len(colors))
+        "PASS: splash graphics %dx%d cream=%d copper=%d navy=%d deep=%d colors=%d"
+        % (width, height, cream, copper, navy, deep, len(colors))
     )
 
 

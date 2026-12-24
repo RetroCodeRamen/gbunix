@@ -45,13 +45,17 @@ indexed splash payload. Colours come from the PC token table
 `x86/kernel/palette.h` (`--tokens`; the `TX_RGB_` lines). The
 converter scales the logo into a 288×118 box. It turns the logo's
 light field into the cream token, its copper strokes into the copper
-token and its dark navy strokes into the ink token. Coverage comes
+token and its dark navy strokes into the navy token (owner answer
+OQ-12, 2026-12-24: the splash ring and wordmark are navy; before that
+the PC drew them in the ink/forest token). Coverage comes
 from luminance and is snapped to none, half or full so the RLE stays
 small. The logo is placed on a 320×200 cream canvas with
-`PRESS ANY KEY` in ink beneath it. Pixels are quantized to a 16-entry
+`PRESS ANY KEY` in navy beneath it. Pixels are quantized to a 16-entry
 palette and packed as simple count/color RLE. That palette is cream,
-copper, ink, deep ink, then cream–copper and cream–ink blends.
-The old `x86/assets/tanux-logo.png` was removed (2026-12-24).
+copper, navy, deep navy, then cream–copper and cream–navy blends,
+copper–navy, dark copper, copper tint and navy tint.
+`x86/assets/tanux-logo.png` is an owner-placed copy of the same logo;
+the build reads only `docs/assets/tanux-logo.png`.
 
 Splash payload, little-endian:
 
@@ -111,7 +115,7 @@ still in real mode:
 
 1. Sets VGA mode 13h (320×200, 256 colors) with INT 10h.
 2. Programs the DAC through INT 10h AX=`1012h` from the packed palette:
-   token cream `F3EEDB`, copper `A55B2A`, ink `1D3A32`, deep ink, plus
+   token cream `F3EEDB`, copper `A55B2A`, navy `0B3F56`, deep navy, plus
    blends (6 bits per channel).
 3. Decodes the RLE artwork into the mode 13h framebuffer at `0xA0000`.
 4. Prints `TanuX splash: waiting for key` on COM1 when the UART is present,

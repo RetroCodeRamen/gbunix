@@ -24,8 +24,8 @@ overlay writes in RAM until reboot.
 ## 1. Getting started
 
 Boot the 1,474,560-byte floppy image. The real-mode splash shows the
-TanuX artwork on cream: ink ring and wordmark, copper leaf, and
-`PRESS ANY KEY`. Press a key. The splash restores VGA text. The kernel
+TanuX artwork on cream: navy ring and wordmark, copper leaf, and
+`PRESS ANY KEY` in navy. Press a key. The splash restores VGA text. The kernel
 then prints boot diagnostics, including `/motd.txt`, and starts
 G-Shell.
 

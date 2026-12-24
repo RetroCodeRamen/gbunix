@@ -5,7 +5,7 @@
 #    guide's reference value, VGA indices are valid, term.c / vga.c use
 #    token attributes instead of raw ones, the splash is built from the
 #    shared docs/assets/tanux-logo.png, and build/splash.dat starts its
-#    palette with the cream, copper and ink tokens.
+#    palette with the cream, copper and navy tokens (navy ring, OQ-12).
 # 2. QEMU: boots the floppy, passes the splash, waits for the G-Shell or
 #    kernel-shell prompt, dumps the VGA text picture and requires a cream
 #    field with ink text (not grey on black).
@@ -166,7 +166,9 @@ print("MEASURE: splash RLE %d B, payload %d B of 24,576 B window (%d B free, %d 
 pal = [tuple(blob[16 + i * 3:19 + i * 3]) for i in range(count)]
 def split(v):
     return ((v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF)
-for i, token in enumerate(("CREAM", "COPPER", "INK")):
+# Entry 2 is the ring and wordmark token: navy since owner answer OQ-12
+# (2026-12-24; intended change from ink).
+for i, token in enumerate(("CREAM", "COPPER", "NAVY")):
     if pal[i] != split(rgb[token]):
         raise SystemExit("splash palette entry %d is %r, not token %s" % (i, pal[i], token))
 print("PASS: palette tokens in palette.h, VGA indices, token attributes, shared logo, splash palette")

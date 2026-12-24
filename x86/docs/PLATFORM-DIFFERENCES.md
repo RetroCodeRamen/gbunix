@@ -46,13 +46,17 @@ shared-logo items (below).
   black (`0x07, 0x0F, 0x0A, …`), which matched neither edition.
 - **Splash:** `x86/tools/mksplash.py` renders the one shared logo,
   `docs/assets/tanux-logo.png`, and builds its 16-entry palette from
-  the cream, copper and ink tokens plus blends. The shared logo draws
-  ring and wordmark in navy on a light field. The PC splash renders
-  those strokes in **ink**, because the guide's splash is a "forest
-  ring". The leaf is copper. This is a per-platform rendition (guide
-  rule 5), not a second source. The old
-  `x86/assets/tanux-logo.png` (forest on black) was removed on
-  2026-12-24; `docs/assets/tanux-logo.png` is the only logo source.
+  the cream, copper and navy tokens plus blends. The shared logo draws
+  ring and wordmark in navy on a light field, and since owner answer
+  OQ-12 (2026-12-24) the PC splash renders those strokes and the
+  `PRESS ANY KEY` prompt in the **navy** token too (earlier PC builds
+  used ink, from the guide's old "forest ring"). The leaf is copper.
+  This is a per-platform rendition (guide rule 5), not a second
+  source. No divergence from the Game Boy: its `kernel/splash_art.py`
+  moves its forest ring and deep-green prompt to navy shades in its own
+  step. `x86/assets/tanux-logo.png` is an owner-placed copy of the same
+  navy logo (2026-12-24); the build and `palette-test` use only
+  `docs/assets/tanux-logo.png`.
 
 ### Plan: Compact mode and the scaled Game Boy stopgap (provisional)
 

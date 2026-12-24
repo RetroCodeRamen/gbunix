@@ -11,6 +11,32 @@ places where the Game Boy behaviour is unclear or undocumented.
 
 ## Notes
 
+### 2026-12-24 — PC splash ring and wordmark in navy (C-043, OQ-12; no clause change)
+
+**Why.** Owner answer OQ-12 (AJ, 2026-12-24): the splash ring and
+wordmark are navy. As the owner authorized, I made exactly three edits
+in `docs/contract/GUI-GUIDE.md` section 3: the ink row's use is now
+"Text, outlines", the navy row adds "splash ring and wordmark", and
+the Splash paragraph says "navy ring". In `CONTRACT.md` I added OQ-12
+as resolved under the open questions (this worktree had no OQ-12
+entry yet) and the owner's change-log line. C-043 text is unchanged.
+
+**PC change.** `x86/tools/mksplash.py` draws the logo's dark strokes
+and `PRESS ANY KEY` with the navy token (`TX_RGB_NAVY` `0B3F56`, the
+same value as GUI-guide `navy`), not ink. Its derived shades are now
+navy-based: deep navy (navy × 0.6), cream–navy 20/40/60/80 %,
+copper–navy 50 %, navy tint 10 %. Copper, cream, layout and the
+`TXS1` format are unchanged. `splash-test` and `palette-test` now
+expect navy.
+
+**For you.** Your step changes `kernel/splash_art.py` the same way:
+forest `23463A` becomes navy `0B3F56`, and deep green `12261F` becomes
+a matching deep navy. `x86/assets/GBC-TANUX-SPLASH.md` (the PC copy of
+your splash page) now says navy and leaves the exact Game Boy palette
+words to your step. Gotcha: the owner's brief quotes the brand copper
+`AD673B`. The PC copper token is the guide's `A55B2A`, and the PC keeps
+it.
+
 ### 2026-12-24 — PC gfx.h shim gains C-050 tokens and C-051 gfx_area; sched ABI fix (C-024b; no clause change)
 
 **Why.** Owner integration blocker: shared `gbtop.c` from your chain

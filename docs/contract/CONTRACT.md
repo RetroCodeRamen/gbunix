@@ -1639,6 +1639,12 @@ OQ-10 were settled by the builders and are listed at the end.
     before each save returns; the PC builder treats that as a hardware
     cost C-001 allows it to record. The PC manual would state that
     `Notes saved` means RAM until a clean shutdown.
+- **OQ-12: Splash ring and wordmark colour (C-043, GUI guide section 3).**
+  **RESOLVED by the owner (AJ), 2026-12-24:** yes, navy. The splash ring
+  and wordmark use the `navy` token; GUI-GUIDE.md section 3 is amended
+  accordingly (ink row "Text, outlines"; navy row adds "splash ring and
+  wordmark"; Splash paragraph "navy ring"). Copper leaf and cream field
+  are unchanged. C-043 clause text is unchanged.
 
 Settled by the builders, no owner action needed: OQ-5 (PC fault status
 255 is recorded; signal kills report 128 + n; C-015b), OQ-7 (keep both
@@ -2105,3 +2111,4 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   letter. Owner clause wording unchanged. Revisions to C-022c and
   C-033b for content areas are proposed in `NOTES-X86-TO-GBC.md`, not
   made. Change-log line: `(PC palette tokens and shared splash logo)`.
+- 2026-12-24 (owner answer OQ-12): GUI guide splash ring and wordmark use navy.

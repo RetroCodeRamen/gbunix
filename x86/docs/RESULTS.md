@@ -1,5 +1,19 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b/CLI checkpoint results
 
+## PC splash ring and wordmark in navy (OQ-12, C-043)
+
+Status: **PENDING coordinator qualification**. Owner answer OQ-12
+(2026-12-24): the splash ring and wordmark are navy. `mksplash.py`
+now draws the logo's dark strokes and `PRESS ANY KEY` with the navy
+token (`TX_RGB_NAVY` `0B3F56`) instead of ink; the derived shades
+(deep navy, cream–navy blends, copper–navy, navy tint) replace the ink
+blends so the antialiasing keeps its steps. Cream, copper, layout,
+header format and the 24 KiB window are unchanged; the floppy stays
+1,474,560 bytes. `splash-test` now counts navy and deep navy (navy ×
+0.6) pixels, and `palette-test` requires splash palette entry 2 =
+navy; both are intended owner changes, tolerances and pass rules
+unchanged. Not yet run in this step; QEMU is not ThinkPad validation.
+
 ## PC palette tokens and shared splash logo (C-043)
 
 Status: **PENDING coordinator qualification**. The source is in this

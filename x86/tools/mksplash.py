@@ -5,15 +5,16 @@ The logo source is the one shared asset, docs/assets/tanux-logo.png
 (C-043, docs/contract/GUI-GUIDE.md rule 5). Colours come from the PC
 palette-token table, x86/kernel/palette.h (`TX_RGB_` lines). The
 packed blob is documented in x86/docs/BOOT.md. Pixels are indexed with
-a 16-entry splash palette built from the cream, copper and ink tokens
+a 16-entry splash palette built from the cream, copper and navy tokens
 and stored with simple count/color RLE. The on-disk payload must stay
 within 24 KiB.
 
-Rendition (GUI-GUIDE section 3, Splash): cream field, ink (forest)
-ring and wordmark, copper leaf, `PRESS ANY KEY` in ink. The shared
-logo is drawn on a light field; its copper strokes become the copper
-token and its dark strokes become the ink token, with coverage taken
-from the logo's luminance.
+Rendition (GUI-GUIDE section 3, Splash; owner answer OQ-12,
+2026-12-24): cream field, navy (mountain) ring and wordmark, copper
+leaf, `PRESS ANY KEY` in navy. The shared logo is drawn on a light
+field; its copper strokes become the copper token and its dark strokes
+become the navy token, with coverage taken from the logo's luminance.
+Before OQ-12 the ring used the ink (forest) token; only that role moved.
 """
 from __future__ import annotations
 
@@ -37,7 +38,9 @@ PALETTE_ENTRIES = 16
 
 DEFAULT_TOKENS = pathlib.Path(__file__).resolve().parent.parent / "kernel" / "palette.h"
 TOKEN_RE = re.compile(r"^#define\s+TX_RGB_([A-Z0-9_]+)\s+0x([0-9A-Fa-f]{6})u?\s*$")
-REQUIRED_TOKENS = ("CREAM", "INK", "COPPER")
+REQUIRED_TOKENS = ("CREAM", "NAVY", "COPPER")
+# Token that draws the ring, wordmark and prompt (OQ-12: navy).
+RING_TOKEN = "NAVY"
 
 # 5x7 glyphs for the PRESS ANY KEY prompt. Each row is five bits, MSB left.
 FONT = {
@@ -76,22 +79,22 @@ def build_palette(tokens):
     """16 splash entries: tokens first, then blends of those tokens."""
     cream = tokens["CREAM"]
     copper = tokens["COPPER"]
-    ink = tokens["INK"]
+    navy = tokens[RING_TOKEN]
     black = (0, 0, 0)
     palette = [
         cream,                      # 0 token cream (field)
         copper,                     # 1 token copper (leaf)
-        ink,                        # 2 token ink (ring, wordmark, prompt)
-        mix(ink, black, 0.4),       # 3 deep ink
+        navy,                       # 2 token navy (ring, wordmark, prompt)
+        mix(navy, black, 0.4),      # 3 deep navy
     ]
     for t in (0.2, 0.4, 0.6, 0.8):  # 4-7 cream to copper
         palette.append(mix(cream, copper, t))
-    for t in (0.2, 0.4, 0.6, 0.8):  # 8-11 cream to ink
-        palette.append(mix(cream, ink, t))
-    palette.append(mix(copper, ink, 0.5))       # 12 copper meets ink
+    for t in (0.2, 0.4, 0.6, 0.8):  # 8-11 cream to navy (ring antialiasing)
+        palette.append(mix(cream, navy, t))
+    palette.append(mix(copper, navy, 0.5))      # 12 copper meets navy
     palette.append(mix(copper, black, 0.25))    # 13 dark copper
     palette.append(mix(cream, copper, 0.1))     # 14 copper tint
-    palette.append(mix(cream, ink, 0.1))        # 15 ink tint
+    palette.append(mix(cream, navy, 0.1))       # 15 navy tint
     if len(palette) != PALETTE_ENTRIES:
         raise SystemExit("splash palette is not %d entries" % PALETTE_ENTRIES)
     return palette
@@ -155,7 +158,7 @@ def render_logo(src_path, tokens, max_w, max_h):
             dark[cls] = min(dark[cls], lum)
 
     cream = tokens["CREAM"]
-    target = {True: tokens["COPPER"], False: tokens["INK"]}
+    target = {True: tokens["COPPER"], False: tokens[RING_TOKEN]}
     out = Image.new("RGB", new_size, cream)
     dst = out.load()
     for y in range(new_size[1]):
@@ -174,7 +177,7 @@ def render_logo(src_path, tokens, max_w, max_h):
 
 def compose(src_path, tokens):
     cream = tokens["CREAM"]
-    ink = tokens["INK"]
+    ring = tokens[RING_TOKEN]
     logo = render_logo(src_path, tokens, 288, 118)
 
     canvas = Image.new("RGB", (WIDTH, HEIGHT), cream)
@@ -194,7 +197,7 @@ def compose(src_path, tokens):
         for row, bits in enumerate(rows):
             for col in range(5):
                 if bits & (1 << (4 - col)):
-                    draw[gx + col, ty + row] = ink
+                    draw[gx + col, ty + row] = ring
     return canvas
 
 

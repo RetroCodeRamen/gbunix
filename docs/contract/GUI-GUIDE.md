@@ -46,9 +46,9 @@ rendering):
 | Token | Value | Use |
 |---|---|---|
 | `cream` | `#F3EEDB` | Panels, title bars, window bodies |
-| `ink` (forest) | `#1D3A32` | Text, outlines, splash ring |
+| `ink` (forest) | `#1D3A32` | Text, outlines |
 | `copper` (leaf) | `#A55B2A` | Leaf emblem, active-window top edge, status accents |
-| `navy` (mountain) | `#0B3F56` | Label chips, active pills, the mountain |
+| `navy` (mountain) | `#0B3F56` | Label chips, active pills, the mountain, splash ring and wordmark |
 | `border-light` / `border-dark` | `#8C8A78` / `#333E37` | Panel and window borders |
 | `accent-paint` / `accent-notes` / `accent-tasks` | `#F27D16` / `#0B3F56` / `#9A3423` | App icon accents |
 
@@ -60,7 +60,7 @@ role.
 band, mist horizon, a snow-capped navy mountain, a plain round sun, layered
 hills, water with horizontal ripples and a vertical sun reflection.
 
-**Splash:** cream field, forest ring with the copper leaf, TanuX wordmark,
+**Splash:** cream field, navy ring with the copper leaf, TanuX wordmark,
 and a start prompt (`PRESS A TO START` on the Game Boy; any key on the PC).
 
 **Focus cues:** inverted dark pills, label chips and the `▲` arrow. Never

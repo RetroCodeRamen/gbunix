@@ -8,7 +8,7 @@ This packed wrap line is longer than eighty columns so the pager must split it a
 
 1. Booting
 Boot the 1474560-byte floppy image.
-The splash shows TanuX artwork and PRESS ANY KEY.
+Splash: navy TanuX logo, copper leaf, PRESS ANY KEY.
 Press a key. VGA text returns. Diagnostics print.
 Then G-Shell prints G-Shell ready. and help / exit.
 The prompt is /usr/bin> . pwd prints /.

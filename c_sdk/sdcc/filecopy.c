@@ -42,9 +42,9 @@ static int copy(void){
 static int draw(void){
     unsigned char n;
     if(gbui_window(" Copy file"))return -1;
-    for(n=1;n<18;n++)ui_label(n,0,20,"",0);
-    n=strlen(src);ui_label(2,0,20,src+(n>20?n-20:0),2);
-    n=strlen(dst);ui_label(4,0,20,dst+(n>20?n-20:0),2);
+    for(n=1;n<18;n++)ui_label(n,0,20,"",UI_NORMAL);
+    n=strlen(src);ui_label(2,0,20,src+(n>20?n-20:0),UI_PANEL);
+    n=strlen(dst);ui_label(4,0,20,dst+(n>20?n-20:0),UI_PANEL);
     return 0;
 }
 int main(void){
@@ -61,7 +61,7 @@ int main(void){
     }
     k=gbui_dialog(" Copy"," Create new file?"," Copy"," Cancel");
     if(k){ui_end();return k<0?2:0;}
-    draw();ui_label(7,1,18," Copying...",1);
+    draw();ui_label(7,1,18," Copying...",UI_ACTIVE);
     k=copy();
     gbui_dialog(k?" Failed":" Done",k?" Copy refused":" File copied","   OK",0);
     ui_end();return 0;

@@ -67,7 +67,7 @@ FULL = [
     'test_input_events_pyboy', 'test_ir_redo', 'test_key_char', 'test_libc043', 'test_lifecycle', 'test_lookup',
     'test_m2e_interrupt_pyboy', 'test_m2e_scheduler', 'test_maintenance', 'test_memory_inventory',
     'test_native', 'test_nine_resident_pyboy', 'test_notes_pyboy', 'test_overlay_foundation', 'test_overlay_lifecycle',
-    'test_overlay_lifecycle_pyboy', 'test_overlay_pyboy', 'test_paint_storage', 'test_pinned_contexts',
+    'test_overlay_lifecycle_pyboy', 'test_overlay_pyboy', 'test_paint_storage', 'test_palette_tokens_pyboy', 'test_pinned_contexts',
     'test_preemption', 'test_preemption_pyboy', 'test_proc_ps_max', 'test_processes', 'test_pyboy',
     'test_qualification', 'test_recovery_native', 'test_recovery_native_pyboy', 'test_relax',
     'test_relocation', 'test_replace', 'test_replace_pyboy', 'test_resources', 'test_rombank',
@@ -108,7 +108,13 @@ PROFILES = {
              'test_graphics_pyboy', 'test_input_events', 'test_input_events_pyboy', 'test_editor_pyboy',
              'test_desk_edit_pyboy', 'test_desk_notes_pyboy', 'test_files_save_pyboy',
              'test_desk_controls_pyboy', 'test_desk_paint_pyboy', 'test_files_paint_pyboy',
-             'test_files_newpic_pyboy', 'test_notes_pyboy', 'test_files_notes_pyboy', 'test_key_char'],
+             'test_files_newpic_pyboy', 'test_notes_pyboy', 'test_files_notes_pyboy', 'test_key_char',
+             'test_palette_tokens_pyboy'],
+    # C-043 palette tokens: token roles and Desk attributes, plus the GUI
+    # round trips whose screens now draw through the tokens.
+    'tokens': ['test_palette_tokens_pyboy', 'test_desk_controls_pyboy', 'test_desk_paint_pyboy',
+               'test_desk_notes_pyboy', 'test_files_paint_pyboy', 'test_files_newpic_pyboy',
+               'test_gbui_pyboy', 'test_gbui_copy_fail_pyboy', 'test_graphics_pyboy', 'test_splash_pyboy'],
     # C-012 / C-042 keyboard first: gb_key_char stub and gbui_text_type, plus
     # every text-entry suite unchanged with no keyboard present.
     'keyboard': ['test_key_char', 'test_notes_pyboy', 'test_files_notes_pyboy', 'test_desk_notes_pyboy',

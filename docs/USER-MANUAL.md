@@ -158,6 +158,8 @@ Enter `desk`. A blank save is enough. The arrow is a pointer: tap the D-pad to m
 
 A writable copy of an older Desk can shadow the factory one; use matching Desk and kernel versions. See [Desk](DESK.md).
 
+The colours on these screens are the [TanuX GUI guide](contract/GUI-GUIDE.md)'s palette tokens in their Game Boy Color rendering. Cream is used for window bodies and menus. Navy marks the focused item and the Desk button. The mountain navy is used for the wallpaper, icon labels and header strips. Each app icon has its own accent (amber Paint, navy Notes, red Tasks), and a red-brown copper tone marks failures such as `Launch failed` or `Save failed!`. Since 2026-12-23, Desk, Paint and the Files windows pick colours by token. They look exactly as before (C-043).
+
 ![Desk](screenshots/0.7.4/desk.png) ![Files](screenshots/0.7.4/files.png) ![Paint](screenshots/0.7.4/paint.png)
 
 ### Files
@@ -497,6 +499,8 @@ These show the SDK; most just print a few lines. Multi-bank and prelinked demos 
 | `allocdemo`, `bankdemo`, `bigdemo` | Bump allocator; banked workspace; large image |
 | `cbank`, `fardemo` | Segmented (GBX6) multi-bank programs and far calls |
 | `procdemo` | Process IPC (needs the ROM monitor) |
+
+GUI programs choose colours with the `GFX_PAL_*` palette tokens in `c_sdk/sdcc/gfx.h`, never raw palette numbers ([Graphics](GRAPHICS.md#palette-tokens-c-043), C-043).
 
 The [factory program catalog](PROGRAM-CATALOG.md) lists all 66 programs with sizes; [utility provenance](../c_sdk/PORTS.md) lists differences from FUZIX.
 

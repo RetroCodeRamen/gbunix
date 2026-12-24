@@ -9,10 +9,10 @@ static const gbui_item menu[]={
 static int draw(void){
     unsigned char n;
     if(gbui_window(" GBUI Demo"))return -1;
-    for(n=2;n<18;n++)ui_label(n,0,20,"",0);
-    ui_label(4,1,18," Native application",1);
-    ui_label(7,1,18,value,0);
-    ui_label(17,0,20," A Click B Close",1);
+    for(n=2;n<18;n++)ui_label(n,0,20,"",UI_NORMAL);
+    ui_label(4,1,18," Native application",UI_ACTIVE);
+    ui_label(7,1,18,value,UI_NORMAL);
+    ui_label(17,0,20," A Click B Close",UI_ACTIVE);
     return gbui_menu(menu,3);
 }
 int main(void){

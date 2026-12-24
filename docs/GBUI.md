@@ -15,7 +15,10 @@ work full screen at 160 x 144 and in a tile or window, and use palette
 tokens rather than raw colours. Where today's GBUI differs (for example
 the app-drawn title row from `gbui_window`), see the 2026-12-23 C-043
 audit in [NOTES-GBC-TO-X86.md](contract/NOTES-GBC-TO-X86.md); those
-differences are not fixed yet.
+differences are not fixed yet. Fixed so far: palette tokens. `gfx.h`
+defines `GFX_PAL_*`, `UI_NORMAL`/`UI_ACTIVE`/`UI_PANEL` are defined over
+them, and GBUI, Desk, Paint and the Files helpers pass tokens instead of
+palette numbers ([GRAPHICS.md](GRAPHICS.md#palette-tokens-c-043)).
 
 ![Demonstration](screenshots/0.7.4/guidemo.png)
 ![File tools](screenshots/0.7.4/file-tools-modal.png)

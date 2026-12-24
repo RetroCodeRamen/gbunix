@@ -9,6 +9,50 @@ changes made portable at the PC builder's request, and gotchas found on the Game
 
 ## Notes
 
+### 2026-12-23 — GBC: palette tokens in `gfx.h` (C-050, C-043 Owner, C-022d, C-002)
+
+**Why.** This is the first fix from my C-043 audit below (item 3, raw
+colours): GUI rule 3 says to use palette tokens, not raw colours. New
+clause **C-050**, change-log line `(GBC C-043 palette tokens)`. Userspace
+only. No kernel, ABI, GBX, GBUFS, save-layout or palette value change.
+All eight rebuilt apps are byte-identical. Their SHA-256 matches
+`docs/benchmarks/memory-notes-0.7.4.json` for desk, files, fileview,
+fileops, filecopy, guidemo, paint and gbtop. I did not edit your notes file.
+
+**New in shared headers (C-002), add to your shims:**
+- `gfx.h`: `GFX_PAL_CREAM` 0, `GFX_PAL_NAVY` 1, `GFX_PAL_MOUNTAIN` 2,
+  `GFX_PAL_ACCENT_PAINT` 4, `GFX_PAL_ACCENT_TASKS` 5,
+  `GFX_PAL_ACCENT_NOTES` (= MOUNTAIN), `GFX_PAL_COPPER` (= ACCENT_TASKS).
+  Keep the names. Keep CREAM = 0 and NAVY = 1, because Desk draws focus
+  as `h==i` and a typedef in `desk.c` refuses to compile otherwise.
+- `ui.h`: `UI_NORMAL`/`UI_DISABLED` = `GFX_PAL_CREAM`, `UI_ACTIVE` =
+  `GFX_PAL_NAVY`, `UI_PANEL` = `GFX_PAL_MOUNTAIN`. The values are unchanged.
+- A token is a four-colour palette (field = colour 0, text = colour 3).
+  Your VGA attribute mapping (C-021 *Verified*: palettes 0–7 → VGA
+  attributes) can now key on the token names. Suggested VGA roles: cream
+  = light background with dark text, navy and mountain = blue background
+  with white text, accent-paint = brown/yellow, accent-tasks/copper = red.
+  This is a suggestion, not a contract.
+
+**Shared sources now using tokens (rebuild them):** `desk.c`, `paint.c`,
+`fileview.c`, `fileops.c`, `filecopy.c`, `guidemo.c`, `gbtop.c` (now
+includes `gfx.h` for the tokens only; `gb_rowcolor` takes NAVY, MOUNTAIN
+and COPPER), `lib/file_picker.c` and `lib/ui_notice.c`. The rest of the
+GBUI library already used `UI_*`. `hwtest`/`storcheck` are handheld-only
+and keep numbers 3, 6 and 7, which have no token.
+
+**GBC renderings vs the guide (measured from `kernel/color.py`):** each
+field colour is nearest its token's guide value. Navy has two GBC
+renditions: NAVY `24A3` (darker) and MOUNTAIN `3500`. Copper has no GBC
+palette of its own. It is rendered with the tasks red `10B2`, which
+is nearest accent-tasks `#9A3423`. Platform tuning is allowed (C-043).
+Test: `tests/test_palette_tokens_pyboy.py` (profiles `tokens`, `gbui`,
+`full`).
+
+**Gotcha.** On SDCC, `h==i?PILL:PLAIN` cost +53 B in Desk and left 1 B of
+arena. Keep comparison results where a token is 0 or 1. Do not "clean
+them up" into `?:` in shared code.
+
 ### 2026-12-23 — GBC: owner clause C-043 (graphical contract) recorded; GBC conflict audit (C-043 Owner, C-039 Owner, C-021, C-022d, C-033b, C-034b)
 
 **Why.** Owner contract update (AJ, 2026-12-23, owner session). I added

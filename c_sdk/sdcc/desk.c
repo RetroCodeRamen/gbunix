@@ -25,7 +25,18 @@ static const char about_desk[]="About Desk";
 static const char tasks[]=" Tasks";
 static const char *const labels[]={"Paint","Notes",tasks+1,"Home","Programs","Processes","Task Manager",about_desk,"Exit to shell"};
 static const char *arg;
-static const u8 colors[]={12,10,13};
+/* C-043 palette tokens. Icon accents by app, then the shared attributes. */
+static const u8 colors[]={GFX_TILE|GFX_PAL_ACCENT_PAINT,GFX_TILE|GFX_PAL_ACCENT_NOTES,GFX_TILE|GFX_PAL_ACCENT_TASKS};
+#define ART (GFX_TILE|GFX_PAL_CREAM)    /* panel edges, leaf logo */
+#define SCENE (GFX_TILE|GFX_PAL_MOUNTAIN)  /* wallpaper */
+#define CHIP GFX_PAL_MOUNTAIN           /* icon label */
+#define PILL GFX_PAL_NAVY               /* focus, Desk button, saved */
+#define PLAIN GFX_PAL_CREAM
+#define ALERT GFX_PAL_COPPER            /* not saved, launch failed */
+/* Focus is drawn as a comparison result (true = PILL, false = PLAIN):
+ * cheaper than ?: on SDCC (measured +53 B). The typedef fails to compile
+ * if the tokens ever stop being 1 and 0; it costs no bytes. */
+typedef char desk_focus_tokens[(PILL==1&&PLAIN==0)?1:-1];
 static const u8 left[]={0,0,4,5};
 static const char *note;
 static u8 tone;
@@ -63,11 +74,11 @@ static void desktop(void){
         for(i=0;i<20;i++){
             t=j==1?0:j==16?1:*v++;
             line[i].tile=t;
-            line[i].attr=t<2?8:t<ICON_FIRST?10:colors[(t-ICON_FIRST)>>2];
+            line[i].attr=t<2?ART:t<ICON_FIRST?SCENE:colors[(t-ICON_FIRST)>>2];
         }
         gb_tile_row(j,0,20,line);
     }
-    if(menu)for(i=0;i<3;i++)bar(5+4*i,1,5,2,labels[i]);
+    if(menu)for(i=0;i<3;i++)bar(5+4*i,1,5,CHIP,labels[i]);
 }
 
 /* Menu titles at columns 0, 6 and 13, seven wide; each overwrites the
@@ -76,16 +87,16 @@ static const char *const heads[]={" Apps","Places","System"};
 static const u8 edge[]={0,6,13};
 static void panels(void){
     int i;u8 n;
-    for(n=0;n<3;n++)bar(0,edge[n],7,menu==n+1,heads[n]);
-    bar(0,0,1,8,"\x02");
+    for(n=0;n<3;n++)bar(0,edge[n],7,menu==n+1,heads[n]);   /* PILL if open */
+    bar(0,0,1,ART,"\x02");
     n='0';
-    bar(17,0,7,1,about_desk+5);
-    bar(17,7,13,0,tasks);
+    bar(17,0,7,PILL,about_desk+5);
+    bar(17,7,13,PLAIN,tasks);
     /* Live processes of any PID; no fixed task count. proc_next returns
      * -1 at the end, so the cursor must be a signed int. */
     for(i=proc_next(0);i>0;i=proc_next(i))if(proc_info(i,PROC_STATE)>0)n++;
     if(n>'9')n='+';
-    line[0].tile=n;line[0].attr=0;gb_tile_row(17,16,1,line);
+    line[0].tile=n;line[0].attr=PLAIN;gb_tile_row(17,16,1,line);
 }
 
 static u8 hit(void){
@@ -101,9 +112,9 @@ static void highlight(void){
     u8 i,h=hit();
     for(i=0;i<3;i++){
         if(menu){
-            bar(2+2*i,left[menu],15,h==i,labels[(menu-1)*3+i]);
+            bar(2+2*i,left[menu],15,h==i,labels[(menu-1)*3+i]);  /* PILL if hit */
             bar(3+2*i,left[menu],15,h==i,"");
-        }else bar(5+4*i,1,5,h==i?1:2,labels[i]);
+        }else bar(5+4*i,1,5,h==i?PILL:CHIP,labels[i]);
     }
 }
 
@@ -115,12 +126,12 @@ static int mouse(void){
 
 /* About Desk, rows 3-9 at columns 2-17, then the X on the title row. */
 static const char *const card[]={about_desk,""," GB/UNIX 0.7.4"," Native desktop"," A Click B Back","","        B Back"};
-static const u8 shade[]={1,0,0,0,0,0,2};
+static const u8 shade[]={PILL,PLAIN,PLAIN,PLAIN,PLAIN,PLAIN,CHIP};
 static void about(void){
     int k;
     u8 i;
     for(i=0;i<7;i++)bar(3+i,2,16,shade[i],card[i]);
-    bar(3,16,2,5," X");
+    bar(3,16,2,ALERT," X");
     for(;;){
         k=mouse();
         if(k<0||k&GB_POINTER_SECONDARY)return;
@@ -177,11 +188,11 @@ int main(void){
         /* Paint and Notes: any nonzero status (Paint 2 or notes 2 refused the
          * file, notes 3 closed with changes not saved, or a signal) means
          * the last changes were not saved. */
-        note=0;tone=5;
+        note=0;tone=ALERT;
         if(action<2&&rc>=0){
             if(!rc){
                 if(fingerprint(arg)==stamp)continue;   /* quit, cancel or same bytes */
-                action+=2;tone=1;
+                action+=2;tone=PILL;
             }
             note=outcome[action];
         }else if(rc)note="Launch failed";

@@ -8,6 +8,22 @@ typedef struct { gfx_u8 tile, attr; } gfx_cell;
 #define GFX_FLIP_Y 64
 #define GFX_TEXT 0
 #define GFX_CANVAS 1
+/* C-043 palette tokens (docs/contract/GUI-GUIDE.md section 3). Apps pass
+ * these, never raw palette numbers, as ui_label/ui_text/ui_fill palettes,
+ * as gfx_cell attributes (GFX_TILE|token for graphics tiles) and as
+ * gb_rowcolor/gb_cellcolor palettes. Each token names a four-colour palette:
+ * colour 0 is its field, colour 3 its text. Per-platform values; the GBC
+ * rendering is kernel/color.py PALETTES (docs/GRAPHICS.md, Palette tokens).
+ * Navy has two GBC renditions: NAVY for chips and pills, MOUNTAIN (the
+ * guide's alias for navy) for art, the wallpaper and panel strips. On the
+ * GBC, copper shares the accent-tasks palette. */
+#define GFX_PAL_CREAM 0        /* cream field, ink text; 1-2 border light/dark */
+#define GFX_PAL_NAVY 1         /* navy field, cream text: chips, active pills */
+#define GFX_PAL_MOUNTAIN 2     /* navy art ramp: wallpaper, panel strips */
+#define GFX_PAL_ACCENT_PAINT 4 /* Paint icon accent; prompt footers */
+#define GFX_PAL_ACCENT_TASKS 5 /* Tasks icon accent */
+#define GFX_PAL_ACCENT_NOTES GFX_PAL_MOUNTAIN
+#define GFX_PAL_COPPER GFX_PAL_ACCENT_TASKS /* status accents: failures */
 /* SDCC call(0), owner only. Sources must reside entirely in D000-DFFF.
  * The map mixes font tiles (bank 0) and graphics tiles (bank 1).
  * Redraw all resources after transferring the terminal to another app. */

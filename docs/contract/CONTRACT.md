@@ -884,6 +884,40 @@ renderer (C-021) and pointer events (C-033). `ui_start`, `ui_poll` and
 `ui_end` stay userspace (`docs/GBUI.md`). Test: `guidemo` on each edition
 shows the dialog on rows 5–11 and returns 1 on B.
 
+#### C-050 Palette tokens in `gfx.h` (C-043)
+Shared GUI sources select colours only through these `gfx.h` macros. They
+never use a raw palette number. The names are the contract. The numbers
+are the GBC slots; the PC shim may define its own values but keeps the names
+and roles:
+- `GFX_PAL_CREAM` 0: cream field, ink text. Its colours 1 and 2 are
+  border-light and border-dark. Use it for window bodies and menu titles,
+  and with `GFX_TILE` for the leaf and panel edges.
+- `GFX_PAL_NAVY` 1: navy field, light text: focus, active pills, the Desk
+  button, title rows.
+- `GFX_PAL_MOUNTAIN` 2: the guide's navy alias for art: wallpaper, icon
+  labels, panel strips.
+- `GFX_PAL_ACCENT_PAINT` 4 and `GFX_PAL_ACCENT_TASKS` 5: app icon accents.
+- `GFX_PAL_ACCENT_NOTES` = `GFX_PAL_MOUNTAIN`. `GFX_PAL_COPPER` =
+  `GFX_PAL_ACCENT_TASKS`: the GBC has no separate copper palette.
+`ui.h` defines its roles over them (`UI_NORMAL`/`UI_DISABLED` cream,
+`UI_ACTIVE` navy, `UI_PANEL` mountain). A token is a four-colour palette:
+colour 0 is the field and colour 3 the text, in every place a palette
+goes (`ui_label`, `ui_text`, `ui_fill`, `ui_icon`, `gfx_cell.attr` with
+`GFX_TILE`, `gb_rowcolor`, `gb_cellcolor`). A platform may render a token
+with any value that keeps its guide role. Desk lights focus with a
+comparison result, so `GFX_PAL_NAVY` must stay 1 and `GFX_PAL_CREAM` 0
+(a typedef in `desk.c` enforces this). GBC palettes 3, 6 and 7 have no token.
+Only the handheld diagnostics (`hwtest`, `storcheck`) use them.
+
+Source: `docs/contract/GUI-GUIDE.md` §3, `c_sdk/sdcc/gfx.h`, `ui.h`,
+`kernel/color.py`, `docs/GRAPHICS.md` (Palette tokens). Status: GBC
+current (2026-12-23) for GBUI, Desk, Paint, `fileview`, `fileops`,
+`filecopy`, `guidemo` and `gbtop` (`gb_rowcolor`), with byte-identical
+binaries. PC target: the `gfx.h`/`ui.h` shims. Test:
+`tests/test_palette_tokens_pyboy.py`. Every token's GBC field colour is
+nearest its guide value (copper with accent-tasks set aside). Desk's live
+palette RAM equals `PALETTES`, and its attribute map uses the tokens above.
+
 #### C-033b Pointer, mouse and unified input
 Applications read one 10-byte `gb_input_event` through `gb_input_read`
 (`c_sdk/sdcc/input.h`, `docs/INPUT.md`). Modes are PAD, POINTER and TEXT.
@@ -1697,3 +1731,9 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   Clauses intro, C-021 note, C-032c, C-038 closed items) cite C-041.
   Older change-log lines and notes that cite C-039 about `cat` mean C-041.
 - 2026-12-23 (owner decision C-043): graphical contract; docs/contract/GUI-GUIDE.md and owner mockups in docs/contract/gui/ guide GUI assets on every platform.
+- 2026-12-23 (GBC C-043 palette tokens): Game Boy builder. Owner wording
+  unchanged. Added **C-050**: the `GFX_PAL_*` palette tokens in `gfx.h`,
+  with `ui.h` roles defined over them. GBUI, Desk, Paint, the Files helpers,
+  `guidemo` and `gbtop` now pass tokens and produce byte-identical binaries. No
+  kernel, ABI, GBX, GBUFS, save or palette value change. First fix from the
+  C-043 audit (item 3).

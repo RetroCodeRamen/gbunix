@@ -51,7 +51,7 @@ small. The logo is placed on a 320×200 cream canvas with
 `PRESS ANY KEY` in ink beneath it. Pixels are quantized to a 16-entry
 palette and packed as simple count/color RLE. That palette is cream,
 copper, ink, deep ink, then cream–copper and cream–ink blends.
-`x86/assets/tanux-logo.png` is no longer read.
+The old `x86/assets/tanux-logo.png` was removed (2026-12-24).
 
 Splash payload, little-endian:
 

@@ -50,9 +50,9 @@ shared-logo items (below).
   ring and wordmark in navy on a light field. The PC splash renders
   those strokes in **ink**, because the guide's splash is a "forest
   ring". The leaf is copper. This is a per-platform rendition (guide
-  rule 5), not a second source. `x86/assets/tanux-logo.png` (forest on
-  black) is no longer read by the build. Removing it needs a file
-  deletion, which this step could not make.
+  rule 5), not a second source. The old
+  `x86/assets/tanux-logo.png` (forest on black) was removed on
+  2026-12-24; `docs/assets/tanux-logo.png` is the only logo source.
 
 ### Plan: Compact mode and the scaled Game Boy stopgap (provisional)
 

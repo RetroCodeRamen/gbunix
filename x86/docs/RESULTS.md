@@ -35,8 +35,8 @@ size is printed by `palette-test` as
 
 | Item | Budget | Measured |
 |---|---|---|
-| Splash RLE (with end byte) | ≤ 24,512 B | **pending**: copy from the `MEASURE:` line of the coordinator `palette-test` log |
-| Splash payload | ≤ 24,576 B (48 sectors) | **pending** (same line) |
+| Splash RLE (with end byte) | ≤ 24,512 B | 4,167 B (coordinator gate log, step 38: `MEASURE: splash RLE 4167 B, payload 4231 B of 24,576 B window (20345 B free, 9 sectors used of 48)`); `splash-test` and `palette-test` PASS |
+| Splash payload | ≤ 24,576 B (48 sectors) | 4,231 B, 9 of 48 sectors (20,345 B free) |
 
 This step had no shell, so it could not run `mksplash.py`; no number
 is recorded until a run prints one.
@@ -697,9 +697,9 @@ Acceptance (for qualification):
 - Serial prints `TanuX splash: waiting for key` then `TanuX splash: continue`
 - After a key, text mode returns and G-Shell or the kernel shell prompt
   appears
-- Splash payload stays at most 24 KiB; `x86/assets/tanux-logo.png`
-  remains the committed source artwork (P3g record; since C-043 the
-  source is `docs/assets/tanux-logo.png` and the x86 copy is unused)
+- Splash payload stays at most 24 KiB; the source
+  artwork is `docs/assets/tanux-logo.png` (C-043; the P3g-era
+  `x86/assets/tanux-logo.png` was removed on 2026-12-24)
 - Preserve i386 BIOS floppy boot, PIT/keyboard/VGA/serial, P2c–P3f
   behaviour, and the interactive kernel shell as fallback
 - ThinkPad 380ED VGA mode 13h is expected to work and is not yet

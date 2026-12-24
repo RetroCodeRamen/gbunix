@@ -88,8 +88,12 @@ process when one exists. `iret` restores the saved user flags.
 | 50 | `sys_reboot` | — | — | — | Does not return on success; `-EPERM` outside the G-Shell session tree |
 | 51 | `sys_poweroff` | — | — | — | Does not return on success; `-EPERM` outside the G-Shell session tree |
 | 52 | `proc_signal` | pid | generation | sig | 0 or M4a `-1`..`-4`; catch/pending use pid 0 |
+| 53 | `display_info` | field | — | — | Display field value, or `-EINVAL` |
+| 54 | `input_info` | field | — | — | Input field value, or `-EINVAL` |
+| 55 | `store_info` | field | — | — | Store field value, or `-EINVAL` |
+| 56 | `console_size` | field | — | — | Console field value, or `-EINVAL` |
 
-Next free PC number is 53. `proc_signal` follows `docs/M4A-SIGNALS.md`
+Next free PC number is 57. `proc_signal` follows `docs/M4A-SIGNALS.md`
 at the C boundary: probe 0, SIGINT 2, SIGKILL 9, SIGTERM 15, catch
 `0x40`, pending `0x41`. Kernel results are the GBC `SIG_*` codes, not
 errno. `proc_kill_gen` stays forced termination with status 143. A
@@ -159,6 +163,62 @@ stdin was redirected to a file.
 NUL-terminates it, and returns the name length. `namelen` must be at
 least name length plus one. This is the listing call for the packed
 ramdisk; it is not GBC `dir_next`.
+
+`display_info` is a PC-only query (C-021, C-039). It re-reads
+`/etc/screen.conf` before returning. Fields:
+0 native columns (80), 1 native rows (25), 2 Game Boy canvas-mode
+width (160), 3 canvas-mode height (144), 4 applied scale (2 or 3),
+5 canvas-mode cell columns (20), 6 canvas-mode cell rows (18).
+Unknown fields return `-EINVAL`. The 160×144 and 20×18 values are
+canvas-mode geometry. The live console stays the native 80×25 VGA
+text screen. Scale 2 or 3 is stored for canvas mode. This image
+still has no upscaled graphics canvas, so scale does not change
+the VGA picture. A missing or invalid `/etc/screen.conf` applies
+scale 3 and leaves a bad file on disk. The SDK wrapper
+`tanux_display_info` returns the field value, or `-1` on failure.
+
+`input_info` is a PC-only query (C-012, C-039). It re-reads
+`/etc/input.conf` before returning. Fields:
+0 applied set (1 = keyboard), 1 compatibility map (1 = keys still
+map onto Game Boy buttons). Unknown fields return `-EINVAL`.
+The PC input set is the keyboard. A missing or invalid
+`/etc/input.conf` keeps `set=keyboard` and leaves a bad file on
+disk. `map=buttons` is the temporary C-012 compatibility layer,
+not a key in the config file. Rollback of that map is a later
+slice. Shared apps still call `gb_key` and still see Game Boy
+button bits. The SDK wrapper `tanux_input_info` returns the field
+value, or `-1` on failure.
+
+`store_info` is a PC-only query (C-010d, C-036c, C-039). It re-reads
+`/etc/store.conf` before returning. Field 0 is the applied mode
+(1 = `fast`, 2 = `live`). Unknown fields return `-EINVAL`. A missing
+or invalid `/etc/store.conf` applies `fast`, the owner default, and
+leaves a bad file on disk. Overlay writes stay in RAM until floppy
+write-back lands, so the applied mode does not yet change durability.
+The SDK wrapper `tanux_store_info` returns the field value, or `-1`
+on failure.
+
+`console_size` backs the shared SDK call
+`unsigned int gb_console_size(unsigned int what)` (Game Boy contract
+C-041, G-Shell whole-file `cat`, renumbered from the builder C-039). It is a shared call, not PC-only:
+the prototype and field numbers match the Game Boy `gbunix.h`.
+Fields: 0 `GB_CONSOLE_COLS` (80), 1 `GB_CONSOLE_ROWS` (25),
+2 `GB_CONSOLE_KEPT` (400, the VGA scrollback lines including the
+live screen, C-032k). Unknown fields return `-EINVAL`; the SDK
+wrapper returns 0 for them (provisional, see
+[PLATFORM-DIFFERENCES.md](PLATFORM-DIFFERENCES.md)). These are the
+live text-console values: console text always lands on the native
+VGA text screen, also while a GBC-cell app owns the picture, so the
+20×18 canvas-mode grid is never reported here. The Game Boy
+reports its own 20-column console.
+
+`gb_key_char` (Game Boy contract C-042) adds no call. The SDK reads
+one byte from `term_getchar` (33) without blocking and returns it as
+a typed character: printable ASCII, Tab 9, Enter `GB_KEY_ENTER` (13,
+the queue holds LF) and Backspace `GB_KEY_BACKSPACE` (8). Other
+control bytes, such as the Ctrl+D byte, are skipped. An empty queue
+returns `GB_KEY_NONE` (-1). Button bits from the same key presses
+still reach `gb_key` (C-012).
 
 `sys_reboot` and `sys_poweroff` enter the single kernel shutdown path
 documented in [POWER.md](POWER.md). Both calls are PC-only (C-023).
@@ -365,9 +425,15 @@ rename, lookup of the original path fails. Overlay names are at most
 
 The GBC 20×18 terminal is mapped onto the 80×25 VGA text console.
 GBC cell `(row, col)` occupies VGA row `row` and columns `col*2` and
-`col*2+1`. Palettes 0–7 map to VGA attributes `0x07`, `0x0F`, `0x0A`,
-`0x0B`, `0x0E`, `0x0C`, `0x09` and `0x70`. Tile bit 7 reverses the
-attribute. Drawing and tile keyboard calls require a running user
+`col*2+1`. Palettes 0–7 (`term_rowcolor`) follow the Game Boy
+`kernel/color.py` meaning, text colour on a row background, rendered
+with the PC palette tokens in `x86/kernel/palette.h` (C-043): 0 ink on
+cream, 1 cream on navy, 2 cream on teal, 3 cream on green, 4 ink on
+amber, 5 cream on red, 6 border-dark on gray, 7 ink on sky. Tile bit 7
+reverses the attribute. No call or argument changed; only the colours
+did (`x86/docs/PLATFORM-DIFFERENCES.md`, Palette tokens on the PC).
+
+Drawing and tile keyboard calls require a running user
 context and a held identity; `syscall_dispatch` already returns
 `-EPERM` without that identity, and the `term_*` handlers check the
 same condition. On process exit the kernel leaves tile mode, drains
@@ -410,8 +476,9 @@ is EOF. The PC SDK wrapper `gb_getchar_raw` is `term_getchar` with
 `block=1` and does not echo. Packed `pg` uses that wrapper for
 Space, Enter, `b` and `q`. No new `int 0x80` number was added.
 
-`resolve` returns 255 for `/`, 1–5 for the synthesized directories,
-and `32+index` for a packed file that has not been copied up.
+`resolve` returns 255 for `/`, 1–6 for the synthesized directories
+(`/home` 1, `/usr` 2, `/usr/bin` 3, `/usr/local` 4, `/usr/local/bin` 5,
+`/etc` 6), and `32+index` for a packed file that has not been copied up.
 `dir_next` copies a visible name
 into 13 bytes, appends `/` for a directory, and follows GBC start
 and parent rules: start at 0, then pass the last ID plus one. A
@@ -452,7 +519,11 @@ is 2 PIT ticks at 100 Hz, matching the Game Boy QUANTUM of 2 ticks
 (`docs/M2D-PREEMPTION.md`, `docs/M2E-SCHEDULING.md`). The PIT rate
 is a PC hardware difference. The timer may switch only when the
 interrupted CS is ring 3. A tick that lands in the kernel wakes
-sleepers and does not switch. Each process-table slot keeps a 4 KiB
+sleepers and does not switch. A `SYS_SPAWN` child is runnable at
+once (C-017e); the next quantum may dispatch it before the parent
+yields.
+
+Each process-table slot keeps a 4 KiB
 kernel stack and a saved kernel ESP. A slot that is already current
 after an idle wake resumes in place. First entry clears EAX, ECX
 and EDX before `iret` so a kernel pointer does not leak to the

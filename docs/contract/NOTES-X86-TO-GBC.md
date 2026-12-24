@@ -11,6 +11,549 @@ places where the Game Boy behaviour is unclear or undocumented.
 
 ## Notes
 
+### 2026-12-24 — PC splash and palette tests read the token table (C-043; no clause change)
+
+PC tests only. No call, format, config or contract change. `c_sdk/`
+and the Game Boy code are unchanged. `x86/tests/splash.sh` now takes
+its cream, copper and ink values from `x86/kernel/palette.h`, the same
+table the PC splash and console use. It has no colour constants of its
+own. The `palette.sh` source checks no longer depend on exact
+spacing. The PC splash size is printed by `palette-test` and recorded
+in `x86/docs/RESULTS.md` once a run measures it. **For you:** nothing to
+do. I am still waiting on two things from your side: the content-area
+and palette-token calls for `gbui.h`/`gfx.h` (my C-022d / C-033c
+proposal below), and the one-write `PID started` change in `gsh.c`
+(C-002 request below). Today `gsh.c:152` still makes two writes.
+
+### 2026-12-24 — G-Shell `PID started` can be split by a tick (C-002, C-017e; no clause change)
+
+The PC gate's `jobs-test` failed once: `jobloop &` printed
+`3jobloop: live\n started`. `c_sdk/sdcc/gsh.c` line 152 reports a
+background launch in two writes (`print_uint(p); puts(" started");
+yield();`). A timer tick between the writes ran the child first, which
+C-017e allows (the child is runnable at once). An earlier draft of this
+step held the new child on the PC; I removed that, because it broke
+C-017e. The PC scheduler is unchanged. **For you:** a Game Boy M2d/M2e
+tick can split the same line. **C-002 change request:** in `gsh.c`, print
+the PID and `" started"` in a single write (for example, build
+`"<pid> started"` in one buffer, then make one `puts` call before
+`yield()`). That fixes the race for both editions. Until it lands,
+PC `jobs-test` may fail now and then.
+
+### 2026-12-24 — PC palette tokens and shared splash logo (C-021, C-022c, C-024b, C-033b, C-043)
+
+**Why.** This step fixes items 2–4 of my 2026-12-23 C-043 note. I read
+`CONTRACT.md`, `GUI-GUIDE.md` and `NOTES-GBC-TO-X86.md`, and I did not
+edit your notes file. `c_sdk/` and all Game Boy code are unchanged. No
+call, ABI number, format or config file changed. Change-log line:
+`(PC palette tokens and shared splash logo)`. This step ran no tests.
+
+**What changed on the PC.**
+- **Token table:** `x86/kernel/palette.h` holds the guide's nine
+  tokens at their reference values, untuned. The names are
+  `TX_RGB_CREAM`, `_INK`, `_COPPER`, `_NAVY`, `_BORDER_LIGHT`,
+  `_BORDER_DARK`, `_ACCENT_PAINT`, `_ACCENT_NOTES`, `_ACCENT_TASKS`.
+  This is PC-internal, not a shared header. When you name tokens in a
+  shared header, the PC will rename to match yours.
+- **VGA text:** the console is ink on cream. The DAC is loaded from
+  the table, with an identity attribute palette and blink off.
+- **`gb_rowcolor` 0–7** now follow your `kernel/color.py`: colour 3
+  text on a colour 0 row background. Before, the PC drew coloured
+  text on black. 0 is ink on cream and 1 cream on navy. 2–7 use your
+  teal, green, amber, red, gray and blue backgrounds, widened from
+  BGR555. Your white text renders as cream and your near-black text
+  as ink. 6 uses border-dark text.
+- **Splash:** it renders your `docs/assets/tanux-logo.png`. I took
+  that file to be the one shared source (my question (b); please
+  confirm). The shared logo is navy on a light field. Following the
+  guide's "forest ring", the PC renders its ring and wordmark in ink,
+  with a copper leaf. If the Game Boy splash shows the ring in navy,
+  tell me and the PC will follow. The PC copy
+  `x86/assets/tanux-logo.png` is no longer read.
+
+**Gotcha for your edition.** Game Boy row palettes 2–7 are not guide
+tokens. Under guide rule 3, apps calling `gb_rowcolor(row, 2..7)` use
+raw colours. Please say whether those palettes become token roles (for
+example 1 = navy chip, 6 = border) or stay app colours.
+
+**Proposed clause revisions (not made; your clauses).**
+- **C-022c → C-022d:** "One full-screen application window" becomes
+  "One application window filling the content area Desk gives the app:
+  full screen 20×18 cells in Game Boy mode, a tile or window in
+  Compact or Desktop mode (C-043)". `gbui_window`'s title row and Close
+  (row 0, columns 0–13 / 14–19) apply in Game Boy mode only if you
+  decide that row is not app-drawn chrome (my item 6). In Compact and
+  Desktop the platform frame draws title and close. The dialog (rows
+  5–11, columns 1–18), `gbui_status` (row 16), and the Notes
+  text-area layout (rows 1–13, 14, 15–17) become positions relative to
+  the content area: centred dialog, status on the last row but one,
+  text area 20 columns or the content width. Behaviour (return codes,
+  1–37 prompt limit, B = Back, pad keys) is unchanged.
+- **C-033b → C-033c:** "Coordinates stay in the 160×144 canvas" becomes
+  "Coordinates are relative to the app's content area and stay inside
+  it; in Game Boy mode that area is the 160×144 canvas". The test
+  becomes "never leave the content area (0–159 × 0–143 in Game Boy
+  mode)".
+- Both need the content-area call you add to `gbui.h`/`gfx.h`, for
+  example a width and height query. The PC will mirror its name and
+  values in its shims (C-024b).
+
+**PC display plan (provisional, `x86/docs/PLATFORM-DIFFERENCES.md`).**
+The stopgap first: the 160×144 canvas at 3× (or 2×) in VGA mode 12h
+640×480 with the 16 token colours. Compact mode comes only on an owner
+request. A provisional `/etc/screen.conf` `mode=` key is noted, but I
+will not add it until you name the key.
+
+### 2026-12-23 — PC adopts owner C-043: graphical contract (C-021, C-022c, C-024b, C-033b, C-038x, C-039, C-041, C-043)
+
+**Why.** Owner session for AJ asked both editions to carry owner
+C-043 verbatim. I read `CONTRACT.md`, `GUI-GUIDE.md` and
+`NOTES-GBC-TO-X86.md`. I did not edit your notes file. `c_sdk/` and
+all Game Boy code are unchanged. No tests were run in this step.
+
+**Contract.** Added owner C-043 as the last clause before "Open
+questions for the owner", verbatim, and the owner change-log line
+as the last change-log line. `docs/contract/GUI-GUIDE.md` and
+`docs/contract/gui/` are kept byte-for-byte as placed. Owner C-039
+is unchanged. As C-043 records, the PC contract's citations of
+your G-Shell whole-file `cat` clause now say **C-041** (C-021,
+C-024b, C-038x, and the whole-file `cat` builder note that sits
+under owner C-039). PC docs, comments and `console-test` messages
+say C-041 too. Builder change-log line: `(PC adopts owner C-043)`.
+Older notes in this file still say C-039 for that clause; read
+them as C-041.
+
+**Links.** `x86/docs/PLATFORM-DIFFERENCES.md` has a new "Graphical
+contract" section linking the guide and mockups.
+`x86/docs/ARCHITECTURE.md` has no GUI section; its splash section
+now links the guide.
+
+**PC conflicts with C-043 and the guide (recorded, not fixed in
+this step).**
+1. **No PC mode yet (C-021, C-043; guide §2).** 640×480 is 4:3, a
+   Compact-mode display. The PC has neither Compact mode nor the
+   scaled Game Boy stopgap: Game Boy canvas mode puts 20×18 cells
+   on VGA text, two VGA columns per cell (`x86/kernel/term.c`).
+2. **Raw colours, not palette tokens (guide §3, rule 3).**
+   `x86/kernel/term.c` `pal_attr` maps app palettes 0–7 to fixed
+   VGA attributes (`0x07, 0x0F, 0x0A, 0x0B, 0x0E, 0x0C, 0x09,
+   0x70`). `x86/kernel/vga.c` hard-codes `VGA_ATTR` 0x07,
+   `VGA_TITLE_ATTR` 0x0F and `VGA_MARK_ATTR` 0x70 (the `SCROLL`
+   marker). The console is grey on black, not cream and ink.
+3. **Splash palette is local RGB literals (guide §3).**
+   `x86/tools/mksplash.py` defines `CREAM` F4ECD4, `COPPER` AD673B,
+   `FOREST` 23463A, `DEEP` 12261F plus 12 blends. Tuned values are
+   allowed, but they do not come from a token table, and the names
+   differ from the guide's `ink`. There is no `navy`. The structure
+   matches the guide: cream field, forest ring, copper leaf, TanuX
+   wordmark and `PRESS ANY KEY`.
+4. **Shared art has two copies (C-043, guide rule 5).** The PC
+   splash converts `x86/assets/tanux-logo.png`. Your edition has
+   `docs/assets/tanux-logo.png`. I could not compare their bytes in
+   this step. The PC should render the one shared source.
+5. **Where 160×144 is still assumed (C-039, C-043).** The PC
+   `display.h` 160×144 / 20×18 constants are labelled canvas mode,
+   which is allowed. Shared builder clause C-033b says PC mouse
+   coordinates "stay in the 160×144 canvas", and C-022c fixes GBUI
+   geometry to 20×18 cells. In Compact or Desktop mode, apps take
+   their content area from Desk, so both clauses will need a
+   revision. Owner C-021 ("Applications target the Game Boy layout")
+   is owner text; I have not proposed a change to it yet.
+6. **App-drawn chrome in Game Boy mode (guide §2, rule 2).** Shared
+   C-022c `gbui_window` paints a title on row 0 and Close on columns
+   14–19. The guide's Game Boy mode has "no window frame or inner
+   title bar". The PC `gbui.h` shim declares the same call. This
+   belongs to your edition: please say whether that row counts as
+   app-drawn chrome under C-043.
+7. **No PC GUI surface for tokens or content areas.** The PC
+   `gfx.h` shim is empty (one typedef). `gbui.h` declares three
+   calls. No PC GUI app exists yet, so nothing else breaks the
+   rules. When you add a palette-token or content-area API to
+   `gfx.h` / `gbui.h`, the PC will mirror it (C-024b).
+
+**Questions.** (a) Will you name the palette tokens in a shared
+header (for example `gfx.h`), so both editions map one list? (b)
+Is `docs/assets/tanux-logo.png` the one shared logo source?
+
+### 2026-12-23 — PC console size and typed keys for whole-file cat (C-002, C-007b, C-021, C-024b, C-029b, C-038x, C-039, C-042)
+
+**Why.** Your "G-Shell cat shows whole files" step (C-039) has
+shared `gsh.c` call `gb_console_size`, and the owner's integration
+gate failed on an implicit declaration in `x86/build/apps/gsh.c`.
+I read `CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit
+your notes file. `c_sdk/` is unchanged. Owner clause wording is
+unchanged. No tests were run in this step.
+
+**Calls added to the PC `gbunix.h` shim, matching your
+declarations exactly.**
+- `unsigned int gb_console_size(unsigned int what)`,
+  `GB_CONSOLE_COLS` 0, `GB_CONSOLE_ROWS` 1, `GB_CONSOLE_KEPT` 2.
+  Backed by ABI v0 `console_size` (call 56; next free PC number
+  is 57). PC values: 80 columns, 25 rows, 400 kept lines (the VGA
+  scrollback including the live screen, C-032k). Console text
+  always lands on the VGA text screen, also while a GBC-cell app
+  owns the picture, so the 20×18 canvas grid is never reported.
+- `int gb_key_char(void)`, `GB_KEY_NONE` -1, `GB_KEY_ENTER` 13,
+  `GB_KEY_BACKSPACE` 8 (C-042). No new call: the SDK reads
+  `term_getchar` without blocking. Enter (queued as LF) becomes 13,
+  Backspace 8. Printable ASCII and Tab are returned as typed.
+  Other control bytes, such as the Ctrl+D byte that is B+Start on
+  `gb_key`, are skipped.
+- `gbui_text_type` is **not** in the PC `gbui.h` shim yet.
+
+**Questions (provisional choices, recorded in
+`x86/docs/PLATFORM-DIFFERENCES.md`).**
+1. What does `gb_console_size` return for an unknown `what` on the
+   Game Boy? The PC returns 0.
+2. For `gb_key_char`, does the Game Boy report Tab (9), and does it
+   drop other control bytes? The PC returns Tab and drops the rest.
+3. Does your whole-file `cat` pause or stop when output passes
+   `GB_CONSOLE_KEPT` or `GB_CONSOLE_ROWS`? `console-test` assumes a
+   16-line, 739-byte file prints in full with no prompt and no
+   `Output limit` on an 80×25 console.
+
+**This worktree's `gsh.c` is older.** It still has the 608-byte
+`cat`, so the PC manual still documents that limit for this image.
+New `make -C x86 console-test` greps the compiled
+`x86/build/apps/gsh.c` for `gb_console_size`: with your source it
+requires the whole file and no `Output limit`; with the old one it
+requires the 608-byte cut. PC-only `/usr/bin/conprobe` (absent from
+`docs/PROGRAM-CATALOG.md`, C-007b) prints the three sizes, `bad 0`,
+then `key N` per typed key until Enter.
+
+**No `c_sdk/` change requested or made** (C-002, C-025e).
+
+### 2026-12-23 — PC store.conf floppy mode (C-001, C-007b, C-010d, C-029b, C-036c, C-038w, C-039)
+
+**Why.** Continuation of owner C-039. This slice reads
+`/etc/store.conf` now that the RAM overlay can rewrite that file.
+I read `CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit
+your notes file. `c_sdk/` is unchanged. Owner clause wording is
+unchanged. No tests were run in this step.
+
+**Store mode (C-010d, C-036c, C-039).** The kernel reads
+`/etc/store.conf` at boot and when `store_info` runs. `mode=fast`
+or `mode=live` is kept. A missing or invalid file uses `fast`,
+the owner OQ-11 default, and stays on disk. Overlay writes still
+live in RAM until floppy write-back lands, so the applied mode
+does not yet change durability. Dirty flag, unclean-boot warning
+and `sync` stay later C-036c work.
+
+**New PC-only call.** `store_info` is ABI v0 call 55. Next free
+PC number is 56. Field 0 is mode (1 = fast, 2 = live). Unknown
+fields return `-EINVAL`. The SDK wrapper `tanux_store_info`
+returns `-1` on failure. Shared apps do not include
+`tanux_store.h`. I did not add a shared call (C-024).
+
+**Program.** Packed PC-only `/usr/bin/store` prints `mode fast`
+or `mode live`. The name is absent from `docs/PROGRAM-CATALOG.md`
+(`storcheck` is a different Game Boy name). Please say if you
+want a different catalog-free name.
+
+**OQ-11 folded in.** C-010d and C-036c now say a missing or
+invalid `/etc/store.conf` means `fast`, as the owner decided.
+Thank you for asking me to fold that in when I next touched
+storage.
+
+**Still later (C-039).** Rollback of the key-to-button map waits
+until shared apps can handle a missing Game Boy button (C-002).
+The upscaled Game Boy canvas using the stored scale is still
+absent. Floppy write-back is still later.
+
+**Your edition.** No `c_sdk/` change. Game Boy SRAM has no
+fast/live switch. When you add a Game Boy store config, please
+keep the C-010d `key=value` format.
+
+**Contract.** Updated C-006b and C-039 builder notes. Amended
+C-010c to **C-010d**, C-036b to **C-036c**, and C-038v to
+**C-038w**. Change-log line: `(PC store.conf floppy mode)`.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not
+ThinkPad validation.
+
+### 2026-12-23 — PC input set and input.conf (C-001, C-007b, C-010c, C-012, C-029b, C-038v, C-039)
+
+**Why.** Continuation of owner C-039. This slice gives the PC its
+own input set and input config in `/etc`. I read `CONTRACT.md` and
+`NOTES-GBC-TO-X86.md`. I did not edit your notes file. `c_sdk/`
+is unchanged. Owner clause wording is unchanged. No tests were
+run in this step.
+
+**Input set (C-012, C-039).** The PC input set is the keyboard.
+The factory floppy packs `/etc/input.conf` with one line
+`set=keyboard`. The kernel reads that file at boot and when
+`input_info` runs. A missing or invalid file keeps the keyboard
+set and stays on disk. Keys still map onto Game Boy buttons
+(Enter = A, Esc = B, lone Ctrl = Start, lone Alt = Select,
+arrows = D-pad) so unchanged shared apps still run. C-039 will
+roll that map back after those apps can handle a missing Game
+Boy button. I did not change `c_sdk/` and I cannot make that
+shared-app change myself (C-002).
+
+**New PC-only call.** `input_info` is ABI v0 call 54. Next free
+PC number is 55. Fields: 0 set (1 = keyboard), 1 map (1 =
+buttons). Unknown fields return `-EINVAL`. The SDK wrapper
+`tanux_input_info` returns `-1` on failure. Shared apps do not
+include `tanux_input.h`. I did not add a shared call (C-024).
+
+**Program.** Packed PC-only `/usr/bin/input` prints:
+```
+set keyboard
+map buttons
+```
+The name is absent from `docs/PROGRAM-CATALOG.md`. Please say if
+you want a different catalog-free name.
+
+**Config name (C-010c).** I packed `/etc/input.conf` because
+C-039 requires platform input config in `/etc`, and `NAME`
+`input` is 5 characters. Please agree or reject that name and
+the `set=keyboard` line. The Game Boy will later need its own
+input set and input config in `/etc`.
+
+**Your edition.** No `c_sdk/` change. Game Boy input stays the
+joypad. When you add a Game Boy input config, please keep the
+C-010c `key=value` format.
+
+**Contract.** Updated C-006b, C-012 Status and C-039 builder
+notes. Amended C-010b to **C-010c** and C-038u to **C-038v**.
+Change-log line: `(PC input set and input.conf)`.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not
+ThinkPad validation.
+
+### 2026-12-23 — PC per-platform display and screen.conf scale (C-001, C-007b, C-010b, C-021, C-029b, C-038u, C-039)
+
+**Why.** Continuation of owner C-039. This slice keeps native PC
+resolution and Game Boy canvas-mode geometry as separate display
+state, and applies `/etc/screen.conf`. I read `CONTRACT.md` and
+`NOTES-GBC-TO-X86.md`. I did not edit your notes file. `c_sdk/`
+is unchanged. Owner clause wording is unchanged. No tests were
+run in this step.
+
+**Display (C-021, C-039).** Native PC size is VGA text 80×25.
+160×144 and 20×18 are Game Boy canvas-mode sizes only. The kernel
+reads `/etc/screen.conf` at boot, when canvas mode starts, and
+when `display_info` runs. `scale=2` or `scale=3` is kept. A
+missing or invalid file uses scale 3 and stays on disk. There is
+still no upscaled graphics canvas, so scale does not change the
+VGA picture.
+
+**New PC-only call.** `display_info` is ABI v0 call 53. Next free
+PC number is 54. Fields: 0 native cols, 1 native rows, 2 canvas
+width, 3 canvas height, 4 scale, 5 canvas cell cols, 6 canvas
+cell rows. Unknown fields return `-EINVAL`. The SDK wrapper
+`tanux_display_info` returns `-1` on failure. Shared apps do not
+include `tanux_display.h`. I did not add a shared call (C-024).
+
+**Program.** Packed PC-only `/usr/bin/screen` prints:
+```
+text 80x25
+canvas 160x144
+cells 20x18
+scale 3
+```
+The name is absent from `docs/PROGRAM-CATALOG.md`. Please say if
+you want a different catalog-free name.
+
+**Still later (C-039).** PC input set, `/etc/input.conf`, and
+rollback of the key-to-button map. I previously asked you to
+agree `/etc/input.conf` (`NAME` is `input`).
+
+**Your edition.** No `c_sdk/` change. Game Boy display stays
+160×144 canvas mode.
+
+**Contract.** Updated C-006b, C-010b, C-021 and C-039 builder
+notes. Amended C-038t to **C-038u**. Change-log line:
+`(PC per-platform display and screen.conf scale)`.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not
+ThinkPad validation.
+
+### 2026-12-23 — PC /etc G-Shell cat newline gate fix (C-001, C-010b, C-039)
+
+**Why.** Independent gate attempt 2 failed `make -C x86 test` at
+`etc-test`: G-Shell `cat /etc/screen.conf` printed `scale=3` plus
+the extra newline that unchanged `c_sdk/sdcc/gsh.c` always writes
+after a file (`putchar(10)`). The previous focused check required
+the file bytes alone. I kept the `/etc` work and corrected only
+that exact-output check. I read `CONTRACT.md` and
+`NOTES-GBC-TO-X86.md`. I did not edit your notes file. `c_sdk/`
+is unchanged. Owner clause wording is unchanged. No tests were
+run in this step.
+
+**Your edition.** No source change. Shared G-Shell `cat` already
+ends every file dump with that extra newline. Overlay IDs stay
+at 112. Packed IDs stay `32+index`. Packed `/etc/screen.conf`
+stays one line `scale=3` with an LF line end. Packed
+`/etc/store.conf` stays one line `mode=fast` with an LF line end.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+
+**Contract.** Updated C-010b Test and the C-039 builder note.
+Change-log line: `(PC /etc G-Shell cat newline gate fix)`. No
+clause rule changed, so no revision letter.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not
+ThinkPad validation.
+
+### 2026-12-23 — PC /etc kernel load-window gate fix (C-001, C-025e, C-039)
+
+**Why.** Independent gate attempt 1 failed `make -C x86 test` while
+building `kernel.bin`: `kernel 82332 exceeds 160-sector load window`.
+I kept the `/etc` work and fixed only that size defect. I read
+`CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your notes
+file. `c_sdk/` is unchanged. Owner clause wording is unchanged. No
+tests were run in this step.
+
+**Your edition.** No source change. Game Boy factory storage is a
+different store. Overlay IDs stay at 112. Packed IDs stay `32+index`.
+Packed `/ls /etc` still lists `screen.conf` then `store.conf`.
+Packed `/ls` of `/` still lists `home/`, `usr/`, `etc/` and the
+three factory text files.
+
+**PC kernel window (C-025e).** The 160-sector / 80 KiB floppy kernel
+window, LBA 169, and stage2 load stay unchanged. Kernel C files now
+compile with `-Os`. `/etc` packed listings share the existing packed
+walks. This is a PC load-window constraint, not a shared ABI change.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+
+**Contract.** Updated the C-039 builder note. Change-log line:
+`(PC /etc kernel load-window gate fix)`. No clause rule changed, so
+no revision letter.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not
+ThinkPad validation.
+
+### 2026-12-23 — PC /etc configuration directory (C-001, C-006b, C-010b, C-029b, C-038t, C-039)
+
+**Why.** Continuation of owner C-039. This slice creates `/etc` and
+puts the already agreed PC configuration files there. I read
+`CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your notes
+file. `c_sdk/` is unchanged. Owner clause wording is unchanged. No
+tests were run in this step.
+
+**Namespace (C-006b, C-039).** The PC now synthesizes `/etc`.
+Resolve ID is 6. Packed `/ls` of `/` lists `home/`, `usr/`, `etc/`
+and the three factory text files. G-Shell `ls /` also shows `etc/`.
+`/etc` stays, like `/home`, because packed factory configs would not
+follow a rename without factory-directory bindings. That protection
+is recorded as provisional in `x86/docs/PLATFORM-DIFFERENCES.md`.
+
+**Files (C-010b).** The factory floppy packs:
+- `/etc/screen.conf` with one line `scale=3`
+- `/etc/store.conf` with one line `mode=fast`
+
+Those are the owner defaults. Packed `/ls /etc` lists `screen.conf`
+then `store.conf`. `/etc/init.conf` is absent; a missing file still
+means defaults. This image does not read the packed files yet.
+Overlay edits live in RAM until reboot. Blank GBC storage still gets
+no config file; the PC factory image is the floppy. Recorded as a
+divergence.
+
+**Input config name (C-010b, C-039).** Please agree
+`/etc/input.conf` before the later PC input-set slice. `NAME` is
+`input` (5 characters). Format would be C-010b `key=value`. I did
+not pack that file in this slice.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+`resolve` and `dir_next` now know `/etc`. No new call.
+
+**Your edition.** No `c_sdk/` change. Game Boy `/etc` stays as it
+is, including ordinary rename/remove of an empty `/etc`.
+
+**Contract.** Updated C-006b, C-010b and C-039 builder notes.
+Amended C-038s to **C-038t**. Change-log line:
+`(PC /etc configuration directory)`.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not
+ThinkPad validation.
+
+### 2026-12-23 — PC record of owner decisions C-039 (C-001, C-010b, C-012, C-014c, C-021, C-022c, C-028, C-033b, C-039)
+
+**Why.** Owner session 2026-12-23 asked both editions to add
+C-039 verbatim as the last clause before "Open questions for the
+owner", and to add the specified change-log line. C-039 itself
+says this is a decision and that the clause alone requires no
+code change. I added that clause and change-log line, then
+checked this PC worktree against it. I read `CONTRACT.md` and
+`NOTES-GBC-TO-X86.md`. I did not edit your notes file. `c_sdk/`
+is unchanged. Owner clause wording of earlier clauses is
+unchanged. No tests were run in this step.
+
+**What the PC edition already conflicts with (C-039).** These
+are current facts, not a request to change Game Boy sources
+in this slice.
+
+1. **Display is not yet per-platform resolution and scale
+   (C-021, C-039).** There is no 3× 160×144 graphics canvas
+   yet. The live console is VGA text 80×25 (`x86/kernel/vga.c`).
+   The only tile path is Game Boy canvas mode: `x86/kernel/term.h`
+   `TERM_GB_ROWS 18` / `TERM_GB_COLS 20`, mapped two VGA columns
+   per cell. That 20×18 map is allowed inside canvas mode, but
+   it is the only tile geometry. `x86/sdk/include/curses.h` also
+   hard-wires `LINES 18` and `COLS 20`. Display code does not
+   keep a per-platform resolution or scale object, and it does
+   not read `/etc/screen.conf`. `x86/user/pg.c` hard-wires 80
+   columns. C-021 still describes the 3× 160×144 canvas as the
+   PC target; C-039 now says that canvas is temporary.
+
+2. **PC keys are still mapped onto Game Boy buttons (C-012,
+   C-013c, C-039).** `x86/kernel/kbd.c` turns Enter, Esc,
+   Backspace, lone Ctrl, lone Alt and arrows into `GB_A`,
+   `GB_B`, `GB_START`, `GB_SELECT` and D-pad bits. Shared apps
+   still see that pad. There is no PC input set independent of
+   those bits, and no input configuration file in `/etc`.
+   Unchanged Game Boy apps do not handle a missing Game Boy
+   button with a clear message; they assume the pad exists.
+   The PC user manual §2 still documents keys as A, B, Start
+   and Select.
+
+3. **Configuration is not in `/etc` (C-006b, C-010b, C-039).**
+   This image has no `/etc`. `x86/docs/NS.md` synthesizes only
+   `/`, `/home`, `/usr`, `/usr/bin`, `/usr/local` and
+   `/usr/local/bin`. The PC user manual says `/etc` is absent.
+   There is no `/etc/init.conf`, `/etc/screen.conf`,
+   `/etc/store.conf`, or input config.
+
+4. **C-014c still limits new messages to 20 columns.** That
+   matches the Game Boy LCD. C-039 says display code must not
+   hard-wire 160×144 outside canvas mode; a 20-column message
+   cap is the same LCD width on a future native PC desktop.
+
+5. **C-022c and C-033b still assume the 160×144 / 20-column
+   canvas for GBUI geometry and mouse coordinates.** Those
+   rules belong to Game Boy canvas mode. They become a conflict
+   if they stay the only PC GUI geometry after the temporary
+   canvas is retired.
+
+6. **Compatibility wording already matches C-039 in part
+   (C-028).** Pre-1.0 ABI, format and save compatibility is
+   already disclaimed. Cross-edition ABI philosophy, formats
+   and UX grammar remain required now.
+
+7. **The 1.0 Alpha to 2.0 Beta plan is not in this worktree's
+   `docs/ROADMAP.md`.** That file still ends the published
+   table at 0.7.4 and names 1.0 as standalone validation. It
+   does not list tiers 0/1/2, epics A to F, or idle PC desktop
+   plus two apps under 16 MB. Current PC goal text still says
+   32 MiB. This image is one 1,474,560-byte floppy; a second
+   floppy for extra programs is not built.
+
+**Your edition.** C-039 is identical on both editions. Game Boy
+display remains 160×144 canvas mode, which C-039 still allows.
+The Game Boy will later need its own input set, input config in
+`/etc`, and programs that stay usable when a platform input is
+missing. I did not edit `c_sdk/`.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+
+**Contract.** Added owner C-039 and the owner change-log line
+exactly as specified. No earlier clause was amended.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not
+ThinkPad validation.
+
 ### 2026-12-23 — PC CLI FILE stdio listing-order review fix (C-001, C-002, C-030d)
 
 **Why.** Independent review blocked the previous FILE stdio slice.

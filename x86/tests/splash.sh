@@ -1,7 +1,8 @@
 #!/bin/sh
 # Focused QEMU check for the TanuX PC real-mode boot splash.
 # Boots the floppy, dumps the VGA surface while the splash waits, asserts
-# a 320x200-equivalent graphics frame with the brand colors, sends one key,
+# a 320x200-equivalent graphics frame with the brand colors (cream, copper
+# and ink read from x86/kernel/palette.h), sends one key,
 # then requires text mode and the G-Shell or kernel-shell prompt.
 # Writes only under x86/build. Does not touch physical disks or the network.
 # QEMU is not ThinkPad validation.
@@ -57,18 +58,33 @@ cleanup() {
 trap cleanup EXIT
 
 set +e
-python3 - "$MONITOR" "$SERIAL" "$DUMP" "$TEXT_DUMP" "$VGA_DUMP" <<'PY'
+python3 - "$MONITOR" "$SERIAL" "$DUMP" "$TEXT_DUMP" "$VGA_DUMP" "$ROOT/kernel/palette.h" <<'PY'
 import os
+import re
 import socket
 import sys
 import time
 
-monitor, serial, dump, text_dump, vga_dump = sys.argv[1:6]
+monitor, serial, dump, text_dump, vga_dump, header = sys.argv[1:7]
 
-CREAM = (0xF4, 0xEC, 0xD4)
-COPPER = (0xAD, 0x67, 0x3B)
-FOREST = (0x23, 0x46, 0x3A)
-DEEP = (0x12, 0x26, 0x1F)
+# Brand colours come from the PC palette-token table (C-043,
+# docs/contract/GUI-GUIDE.md section 3), the same TX_RGB_ lines that
+# x86/tools/mksplash.py and x86/tests/palette.sh read.
+rgb = {}
+with open(header, "r", encoding="ascii") as fh:
+    for m in re.finditer(r"^\s*#\s*define\s+TX_RGB_([A-Z0-9_]+)\s+0[xX]([0-9A-Fa-f]{6})[uU]?\b",
+                         fh.read(), re.M):
+        v = int(m.group(2), 16)
+        rgb[m.group(1)] = ((v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF)
+for token in ("CREAM", "COPPER", "INK"):
+    if token not in rgb:
+        raise SystemExit("palette.h lacks TX_RGB_%s" % token)
+CREAM = rgb["CREAM"]
+COPPER = rgb["COPPER"]
+# Ring and wordmark use the ink token (the forest green of the logo).
+FOREST = rgb["INK"]
+# Deep ink is mksplash.py palette entry 3: ink mixed 40% toward black.
+DEEP = tuple(int(round(c * 0.6)) for c in FOREST)
 
 
 def serial_text():

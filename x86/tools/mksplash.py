@@ -1,15 +1,25 @@
 #!/usr/bin/env python3
-"""Convert x86/assets/tanux-logo.png into the TanuX PC splash payload.
+"""Render the shared TanuX logo into the TanuX PC splash payload.
 
-The packed blob is documented in x86/docs/BOOT.md. Pixels are indexed
-with only the splash palette (cream, copper, forest, deep green, and
-intermediate shades) and stored with simple count/color RLE. The on-disk
-payload must stay within 24 KiB.
+The logo source is the one shared asset, docs/assets/tanux-logo.png
+(C-043, docs/contract/GUI-GUIDE.md rule 5). Colours come from the PC
+palette-token table, x86/kernel/palette.h (`TX_RGB_` lines). The
+packed blob is documented in x86/docs/BOOT.md. Pixels are indexed with
+a 16-entry splash palette built from the cream, copper and ink tokens
+and stored with simple count/color RLE. The on-disk payload must stay
+within 24 KiB.
+
+Rendition (GUI-GUIDE section 3, Splash): cream field, ink (forest)
+ring and wordmark, copper leaf, `PRESS ANY KEY` in ink. The shared
+logo is drawn on a light field; its copper strokes become the copper
+token and its dark strokes become the ink token, with coverage taken
+from the logo's luminance.
 """
 from __future__ import annotations
 
 import argparse
 import pathlib
+import re
 import struct
 import sys
 
@@ -23,30 +33,11 @@ WIDTH = 320
 HEIGHT = 200
 MAX_BYTES = 24 * 1024
 HEADER_BYTES = 16
+PALETTE_ENTRIES = 16
 
-CREAM = (0xF4, 0xEC, 0xD4)
-COPPER = (0xAD, 0x67, 0x3B)
-FOREST = (0x23, 0x46, 0x3A)
-DEEP = (0x12, 0x26, 0x1F)
-
-PALETTE = [
-    CREAM,                          # 0
-    COPPER,                         # 1
-    FOREST,                         # 2
-    DEEP,                           # 3
-    (0xE4, 0xC8, 0xA0),             # 4 cream-copper
-    (0xD0, 0x9A, 0x68),             # 5 light copper
-    (0x8C, 0x54, 0x32),             # 6 dark copper
-    (0xC8, 0xA8, 0x88),             # 7 muted
-    (0x8A, 0x9A, 0x78),             # 8 cream-forest
-    (0x4A, 0x6A, 0x52),             # 9 mid forest
-    (0x1A, 0x36, 0x2C),             # 10 forest-deep
-    (0xF0, 0xD8, 0xB0),             # 11 light cream
-    (0xC4, 0x78, 0x48),             # 12 copper mid
-    (0xE8, 0xB0, 0x78),             # 13 leaf highlight
-    (0x2C, 0x50, 0x40),             # 14 ring mid
-    (0xB8, 0x86, 0x58),             # 15 copper-cream edge
-]
+DEFAULT_TOKENS = pathlib.Path(__file__).resolve().parent.parent / "kernel" / "palette.h"
+TOKEN_RE = re.compile(r"^#define\s+TX_RGB_([A-Z0-9_]+)\s+0x([0-9A-Fa-f]{6})u?\s*$")
+REQUIRED_TOKENS = ("CREAM", "INK", "COPPER")
 
 # 5x7 glyphs for the PRESS ANY KEY prompt. Each row is five bits, MSB left.
 FONT = {
@@ -62,11 +53,55 @@ FONT = {
 }
 
 
-def nearest_index(rgb):
+def load_tokens(path):
+    """Return {NAME: (r, g, b)} from the TX_RGB_ lines of palette.h."""
+    tokens = {}
+    text = pathlib.Path(path).read_text(encoding="ascii")
+    for line in text.splitlines():
+        m = TOKEN_RE.match(line.strip())
+        if m:
+            value = int(m.group(2), 16)
+            tokens[m.group(1)] = ((value >> 16) & 0xFF, (value >> 8) & 0xFF, value & 0xFF)
+    missing = [name for name in REQUIRED_TOKENS if name not in tokens]
+    if missing:
+        raise SystemExit("token table %s lacks TX_RGB_%s" % (path, ", TX_RGB_".join(missing)))
+    return tokens
+
+
+def mix(a, b, t):
+    return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))
+
+
+def build_palette(tokens):
+    """16 splash entries: tokens first, then blends of those tokens."""
+    cream = tokens["CREAM"]
+    copper = tokens["COPPER"]
+    ink = tokens["INK"]
+    black = (0, 0, 0)
+    palette = [
+        cream,                      # 0 token cream (field)
+        copper,                     # 1 token copper (leaf)
+        ink,                        # 2 token ink (ring, wordmark, prompt)
+        mix(ink, black, 0.4),       # 3 deep ink
+    ]
+    for t in (0.2, 0.4, 0.6, 0.8):  # 4-7 cream to copper
+        palette.append(mix(cream, copper, t))
+    for t in (0.2, 0.4, 0.6, 0.8):  # 8-11 cream to ink
+        palette.append(mix(cream, ink, t))
+    palette.append(mix(copper, ink, 0.5))       # 12 copper meets ink
+    palette.append(mix(copper, black, 0.25))    # 13 dark copper
+    palette.append(mix(cream, copper, 0.1))     # 14 copper tint
+    palette.append(mix(cream, ink, 0.1))        # 15 ink tint
+    if len(palette) != PALETTE_ENTRIES:
+        raise SystemExit("splash palette is not %d entries" % PALETTE_ENTRIES)
+    return palette
+
+
+def nearest_index(palette, rgb):
     r, g, b = rgb
     best = 0
     best_d = 1 << 30
-    for i, (pr, pg, pb) in enumerate(PALETTE):
+    for i, (pr, pg, pb) in enumerate(palette):
         d = (r - pr) * (r - pr) + (g - pg) * (g - pg) + (b - pb) * (b - pb)
         if d < best_d:
             best_d = d
@@ -74,49 +109,78 @@ def nearest_index(rgb):
     return best
 
 
-def is_background(rgba):
-    r, g, b, a = rgba
-    if a < 16:
-        return True
-    return r < 18 and g < 18 and b < 18
+def luminance(rgb):
+    return 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]
 
 
-def compose(src_path):
+def is_copper(rgb):
+    r, g, b = rgb
+    return r > b + 24 and r >= g
+
+
+def snap(t):
+    """Keep at most one edge shade per crossing so the RLE stays small."""
+    if t < 0.3:
+        return 0.0
+    if t > 0.7:
+        return 1.0
+    return 0.5
+
+
+def render_logo(src_path, tokens, max_w, max_h):
     src = Image.open(src_path).convert("RGBA")
-    keyed = Image.new("RGBA", src.size, CREAM + (255,))
-    pixels = src.load()
-    out = keyed.load()
-    for y in range(src.size[1]):
-        for x in range(src.size[0]):
-            px = pixels[x, y]
-            if is_background(px):
-                continue
-            r, g, b, a = px
-            if a < 255:
-                # Blend anti-aliased edges toward the cream field.
-                inv = 255 - a
-                r = (r * a + CREAM[0] * inv) // 255
-                g = (g * a + CREAM[1] * inv) // 255
-                b = (b * a + CREAM[2] * inv) // 255
-            out[x, y] = (r, g, b, 255)
-
-    max_w = 288
-    max_h = 118
-    scale = min(max_w / keyed.size[0], max_h / keyed.size[1])
+    flat = Image.new("RGBA", src.size, (255, 255, 255, 255))
+    flat.alpha_composite(src)
+    flat = flat.convert("RGB")
+    scale = min(max_w / flat.size[0], max_h / flat.size[1])
     new_size = (
-        max(1, int(round(keyed.size[0] * scale))),
-        max(1, int(round(keyed.size[1] * scale))),
+        max(1, int(round(flat.size[0] * scale))),
+        max(1, int(round(flat.size[1] * scale))),
     )
     try:
         resample = Image.Resampling.LANCZOS
     except AttributeError:
         resample = Image.LANCZOS
-    logo = keyed.resize(new_size, resample)
+    small = flat.resize(new_size, resample)
+    px = small.load()
 
-    canvas = Image.new("RGB", (WIDTH, HEIGHT), CREAM)
+    paper = 0.0
+    dark = {True: 255.0, False: 255.0}
+    for y in range(new_size[1]):
+        for x in range(new_size[0]):
+            rgb = px[x, y]
+            lum = luminance(rgb)
+            paper = max(paper, lum)
+            cls = is_copper(rgb)
+            dark[cls] = min(dark[cls], lum)
+
+    cream = tokens["CREAM"]
+    target = {True: tokens["COPPER"], False: tokens["INK"]}
+    out = Image.new("RGB", new_size, cream)
+    dst = out.load()
+    for y in range(new_size[1]):
+        for x in range(new_size[0]):
+            rgb = px[x, y]
+            cls = is_copper(rgb)
+            span = paper - dark[cls]
+            if span < 1.0:
+                continue
+            t = (paper - luminance(rgb)) / span
+            t = snap(max(0.0, min(1.0, t)))
+            if t > 0.0:
+                dst[x, y] = mix(cream, target[cls], t)
+    return out
+
+
+def compose(src_path, tokens):
+    cream = tokens["CREAM"]
+    ink = tokens["INK"]
+    logo = render_logo(src_path, tokens, 288, 118)
+
+    canvas = Image.new("RGB", (WIDTH, HEIGHT), cream)
     ox = (WIDTH - logo.size[0]) // 2
     oy = 28
-    canvas.paste(logo.convert("RGB"), (ox, oy))
+    canvas.paste(logo, (ox, oy))
 
     prompt = "PRESS ANY KEY"
     glyph_w = 6
@@ -130,16 +194,22 @@ def compose(src_path):
         for row, bits in enumerate(rows):
             for col in range(5):
                 if bits & (1 << (4 - col)):
-                    draw[gx + col, ty + row] = FOREST
+                    draw[gx + col, ty + row] = ink
     return canvas
 
 
-def index_image(img):
+def index_image(img, palette):
     px = img.load()
+    cache = {}
     indexed = []
     for y in range(HEIGHT):
         for x in range(WIDTH):
-            indexed.append(nearest_index(px[x, y]))
+            rgb = px[x, y]
+            idx = cache.get(rgb)
+            if idx is None:
+                idx = nearest_index(palette, rgb)
+                cache[rgb] = idx
+            indexed.append(idx)
     return indexed
 
 
@@ -160,15 +230,17 @@ def rle_encode(indices):
     return bytes(out)
 
 
-def pack(src_path):
-    img = compose(src_path)
-    indexed = index_image(img)
+def pack(src_path, tokens_path):
+    tokens = load_tokens(tokens_path)
+    palette = build_palette(tokens)
+    img = compose(src_path, tokens)
+    indexed = index_image(img, palette)
     rle = rle_encode(indexed)
-    palette = b"".join(bytes(rgb) for rgb in PALETTE)
+    palette_bytes = b"".join(bytes(rgb) for rgb in palette)
     header = struct.pack(
         "<IHHHH I",
         MAGIC,
-        len(PALETTE),
+        len(palette),
         WIDTH,
         HEIGHT,
         0,
@@ -176,7 +248,7 @@ def pack(src_path):
     )
     if len(header) != HEADER_BYTES:
         raise SystemExit("splash header size mismatch")
-    blob = header + palette + rle
+    blob = header + palette_bytes + rle
     if len(blob) > MAX_BYTES:
         raise SystemExit(
             "splash payload %d exceeds %d bytes" % (len(blob), MAX_BYTES)
@@ -190,20 +262,25 @@ def main():
     parser.add_argument("--logo", required=True)
     parser.add_argument("--out", required=True)
     parser.add_argument(
+        "--tokens",
+        default=str(DEFAULT_TOKENS),
+        help="PC palette-token table (default x86/kernel/palette.h)",
+    )
+    parser.add_argument(
         "--preview",
         help="optional host PNG preview; written only when requested",
     )
     args = parser.parse_args()
 
-    blob, img = pack(pathlib.Path(args.logo))
+    blob, img = pack(pathlib.Path(args.logo), pathlib.Path(args.tokens))
     out = pathlib.Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(blob)
     if args.preview:
         img.save(args.preview)
     print(
-        "splash payload %d bytes (%d sectors) from %s"
-        % (len(blob), len(blob) // 512, args.logo)
+        "splash payload %d bytes (%d sectors) from %s, tokens %s"
+        % (len(blob), len(blob) // 512, args.logo, args.tokens)
     )
 
 

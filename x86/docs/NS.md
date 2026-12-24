@@ -18,13 +18,14 @@ packed-file view so retained ramdisk tests keep their transcript.
 
 ## Synthesized namespace
 
-The packed image is unchanged. The kernel synthesizes these
-directories. Overlay rename and rmdir may hide or rename an empty
-factory directory except `/` and `/home`:
+The kernel synthesizes these directories over the packed TRD1
+image. Overlay rename and rmdir may hide or rename an empty
+factory directory except `/`, `/home` and `/etc`:
 
 | Path | Contents |
 |---|---|
-| `/` | directories `home` and `usr`, plus factory files `MANUAL.TXT`, `README.TXT` and `motd.txt` |
+| `/` | directories `home`, `usr` and `etc`, plus factory files `MANUAL.TXT`, `README.TXT` and `motd.txt` |
+| `/etc` | factory files `input.conf` (`set=keyboard`), `screen.conf` (`scale=3`) and `store.conf` (`mode=fast`) |
 | `/usr` | directories `bin` and `local` |
 | `/usr/bin` | every packed program and reject fixture |
 | `/usr/local` | directory `bin` |
@@ -111,14 +112,16 @@ Packed `ls` and `pwd` use GBC IDs over this same view:
 | 3 | `/usr/bin` |
 | 4 | `/usr/local` |
 | 5 | `/usr/local/bin` |
+| 6 | `/etc` |
 | `32+index` | packed file |
 | 112 + slot | overlay entry |
 
 G-Shell `ls` also appends `/` after a directory name. `dir_next` copies a visible name into 13 bytes and appends `/` for a
 directory. Start at 0 and pass the last ID plus one. `dir=-1` walks
 parents; `start=255` means the live CWD. Path-accurate `dir_next` at
-`/` lists `home/`, `usr/`, `MANUAL.TXT`, `README.TXT`, and `motd.txt`. Packed
-programs appear under `/usr/bin`. A packed name keeps its packed ID
+`/` lists `home/`, `usr/`, `etc/`, `MANUAL.TXT`, `README.TXT`, and `motd.txt`. Packed
+programs appear under `/usr/bin`. Packed `/ls /etc` lists `input.conf`,
+`screen.conf` and `store.conf`. A packed name keeps its packed ID
 after copy-up, so that last-ID-plus-one walk still sees every later
 packed entry. G-Shell builtin `ls` still uses
 `console_list`, which also prints packed program names at `/`.
@@ -154,7 +157,12 @@ measurement is still required before RESULTS.md may record P3h PASS.
 
 - Synthesized directories over packed TRD1 files
 - P4b overlay is RAM-only; no GBUFS and no persistence
-- No `/proc` or `/dev`
+- No `/proc`, `/dev`, `/boot` or `/lib`
+- This image reads `/etc/input.conf` and keeps the keyboard set.
+  This image reads `/etc/screen.conf` and applies scale 2 or 3.
+  This image reads `/etc/store.conf` and applies `fast` or `live`
+- `/etc` stays protected in this slice so packed factory configs are not
+  lost by a rename that has no factory-directory binding
 - Packed names still at most 15 characters; overlay names at most 11; at most 80 packed files
 - `/` listing also prints packed program names for the retained
   G-Shell `ls` transcript; those names open only under `/usr/bin`

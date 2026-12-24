@@ -1,5 +1,7 @@
 #include "cpu.h"
+#include "display.h"
 #include "kbd.h"
+#include "palette.h"
 #include "power.h"
 #include "sched.h"
 #include "syscall.h"
@@ -16,10 +18,22 @@ static uint8_t row_pal[TERM_GB_ROWS];
 static int tile_on;
 static uint8_t pad_holdoff;
 
+/*
+ * Game Boy row palettes 0-7 (gb_rowcolor) as token attributes. The
+ * Game Boy font draws glyphs in colour 3 on colour 0 (kernel/color.py),
+ * so each palette is a text colour on a row background, as there.
+ */
 static uint8_t pal_attr(uint8_t pal, int reverse)
 {
     static const uint8_t map[8] = {
-        0x07, 0x0F, 0x0A, 0x0B, 0x0E, 0x0C, 0x09, 0x70
+        TX_ATTR(TX_VGA_INK, TX_VGA_CREAM),          /* 0 default */
+        TX_ATTR(TX_VGA_CREAM, TX_VGA_NAVY),         /* 1 navy/cream */
+        TX_ATTR(TX_VGA_CREAM, TX_VGA_ROW_TEAL),     /* 2 teal */
+        TX_ATTR(TX_VGA_CREAM, TX_VGA_ROW_GREEN),    /* 3 green */
+        TX_ATTR(TX_VGA_INK, TX_VGA_ROW_AMBER),      /* 4 amber */
+        TX_ATTR(TX_VGA_CREAM, TX_VGA_ROW_RED),      /* 5 red */
+        TX_ATTR(TX_VGA_BORDER_DARK, TX_VGA_ROW_GRAY), /* 6 gray */
+        TX_ATTR(TX_VGA_INK, TX_VGA_ROW_SKY),        /* 7 blue */
     };
     uint8_t attr = map[pal & 7u];
 
@@ -49,11 +63,12 @@ static void enter_tile(void)
     if (tile_on)
         return;
     tile_on = 1;
+    display_reload();
     /* Drop the Enter that launched the app so it is not a GBC A. */
     kbd_drain();
     pad_holdoff = (uint8_t)kbd_pad_held();
     vga_scroll_lock(1);
-    vga_fill(0x07);
+    vga_fill(TX_ATTR_TEXT);
     for (r = 0; r < TERM_GB_ROWS; r++) {
         row_pal[r] = 0;
         for (c = 0; c < TERM_GB_COLS; c++)
@@ -115,7 +130,7 @@ int term_clear(void)
             cells[r][c] = ' ';
         row_pal[r] = 0;
     }
-    vga_fill(0x07);
+    vga_fill(TX_ATTR_TEXT);
     return 0;
 }
 

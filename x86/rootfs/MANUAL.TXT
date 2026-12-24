@@ -3,7 +3,7 @@ Edition PC. Pre-1.0 experimental.
 QEMU success is not ThinkPad validation.
 The ThinkPad 380ED boot path is unvalidated here.
 This file is /MANUAL.TXT. Read it with pg MANUAL.TXT.
-cat /MANUAL.TXT stops after 608 bytes in G-Shell.
+On this image G-Shell cat still stops after 608 bytes.
 This packed wrap line is longer than eighty columns so the pager must split it across two VGA rows without dropping the tail WRAP-TAIL.
 
 1. Booting
@@ -17,10 +17,18 @@ goes to /home. If G-Shell cannot start, the kernel
 shell prompt is tanux> . Type gsh there.
 The motd includes:
 Type pg MANUAL.TXT for the manual.
+The console is ink text on a cream field. The first
+boot line is navy. The SCROLL marker is a dark pill.
 
 2. Keyboard
 TanuX input is keyboard first. Game Boy buttons
 stand in for that keyboard on the handheld.
+The PC input set is the keyboard.
+/etc/input.conf is set=keyboard.
+A missing or invalid file keeps that set.
+Type input to print set keyboard and map buttons.
+Keys still map onto Game Boy buttons.
+That mapping is temporary.
 Arrows = D-pad. Enter = A, select or confirm.
 At a text prompt Enter still submits the line.
 Esc = B, cancel or back. In the editor Esc
@@ -63,15 +71,43 @@ Bare names search /usr/local/bin then /usr/bin.
 
 4. Files and folders
 /
-  MANUAL.TXT README.TXT motd.txt home/ usr/
+  MANUAL.TXT README.TXT motd.txt home/ usr/ etc/
 /home
   User files. Empty after boot.
+/etc
+  System configuration. Packs input.conf,
+  screen.conf and store.conf.
 /usr/bin
   Factory programs and reject fixtures.
 /usr/local/bin
   Preferred PATH folder. Empty after boot.
 /bin and /rom stay Game Boy-only.
-/etc /boot /lib /proc /dev are not on this image.
+/boot /lib /proc /dev are not on this image.
+/etc/input.conf is set=keyboard.
+/etc/screen.conf is scale=3.
+/etc/store.conf is mode=fast.
+The kernel reads input.conf, screen.conf and
+store.conf.
+A missing or invalid input.conf keeps the
+keyboard set and leaves a bad file on disk.
+Type input to print set keyboard and map buttons.
+scale=2 or scale=3 is kept for Game Boy
+canvas mode. A missing or invalid screen.conf
+uses scale 3 and leaves a bad file on disk.
+Type screen to print text 80x25, canvas
+160x144, cells 20x18, and the applied scale.
+The live console stays VGA text 80x25.
+Changing scale does not change the picture yet.
+mode=fast or mode=live is kept as floppy mode.
+A missing or invalid store.conf uses fast and
+leaves a bad file on disk. Type store to print
+mode fast or mode live. In fast mode a save is
+in RAM until a clean shutdown or sync. This
+image does not write the floppy yet, so both
+modes keep overlay writes in RAM until reboot.
+A missing /etc/init.conf is normal.
+Overlay edits of /etc vanish at reboot.
+/etc stays, like /home.
 
 The packed image is read-only. Overlay writes live
 in RAM and vanish on reboot.
@@ -80,14 +116,15 @@ A writable open copies those bytes into RAM.
 rm of a packed file hides it until restore.
 rename OLD NEW stays in the same directory.
 mkdir and rmdir work on empty directories.
-/ and /home stay.
+/ /home and /etc stay.
 Overlay names are at most 11 characters.
 Packed names may be 15 characters.
 Overlay limit: 128 entries and 1 MiB.
 Packed image limit: 80 names and 320 KiB.
 G-Shell ls at / also prints packed program names.
 Packed /ls of / prints only the folders and the
-three factory text files.
+three factory text files. Packed /ls /etc prints
+input.conf, screen.conf, then store.conf.
 ls prints / after a directory name.
 Kernel-shell ls and cat stay a flat packed view.
 A child inherits the parent directory.
@@ -205,7 +242,8 @@ pwd       works
 cd        works; no path means /home
 ls        works
 mkdir     works on the RAM overlay
-cat       works; at most 608 bytes
+cat       works; this image stops at 608 bytes
+          and prints Output limit
 echo      works
 clear     works; keeps history
 status    works
@@ -226,6 +264,16 @@ COMMAND & prints N started; the child can run
 10. Programs in /usr/bin
 gsh          gsh from the kernel shell
 pg           pg MANUAL.TXT
+input        input
+             prints set keyboard and map buttons
+screen       screen
+             prints text, canvas, cells, scale
+store        store
+             prints mode fast or mode live
+conprobe     conprobe
+             diagnostic; cols 80, rows 25, kept 400,
+             bad 0, keys, then key N per typed key;
+             Enter is key 13 and returns
 reboot       reboot
 shutdown     shutdown
 chello       chello
@@ -331,8 +379,14 @@ The PIT switches among runnable programs.
 Floating-point state is not saved on a switch.
 Table-full spawn prints Cannot launch.
 Ctrl+C does not yet deliver SIGINT.
-Desk, graphics canvas, mouse and /etc are absent.
+Desk, graphics canvas and mouse are absent.
+/etc/input.conf is read. input shows keyboard.
+Keys still map onto Game Boy buttons.
+/etc/screen.conf is read. screen shows scale.
+Scale does not change the VGA picture yet.
+/etc/store.conf is read. store shows the mode.
+Floppy write-back is not on this image.
 SM83 Game Boy programs do not run.
-VGA text, not the upscaled canvas.
+VGA text 80x25, not the upscaled canvas.
 G-Shell lines are 37 characters.
 Keep this factory file readable with pg MANUAL.TXT.

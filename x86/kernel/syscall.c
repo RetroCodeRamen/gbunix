@@ -1,6 +1,9 @@
 #include "cpu.h"
+#include "display.h"
 #include "gshsvc.h"
+#include "input.h"
 #include "kbd.h"
+#include "store.h"
 #include "ns.h"
 #include "pmm.h"
 #include "power.h"
@@ -1213,6 +1216,22 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
 
     case SYS_PROC_SIGNAL:
         rc = user_proc_signal(user_ident_pid(), ebx, ecx, edx);
+        break;
+
+    case SYS_DISPLAY:
+        rc = display_info(ebx);
+        break;
+
+    case SYS_INPUT:
+        rc = input_info(ebx);
+        break;
+
+    case SYS_STORE:
+        rc = store_info(ebx);
+        break;
+
+    case SYS_CONSOLE_SIZE:
+        rc = console_size(ebx);
         break;
 
     default:

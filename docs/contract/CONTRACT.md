@@ -216,13 +216,17 @@ path on both editions.
 rows are shared. The PC publishes `/boot/version` with the PC version string
 (C-027) once a writable or generated view exists.
 
-Source: `docs/USER-MANUAL.md` §4. Status: GBC current. PC gap: it currently
-synthesizes only `/`, `/home`, `/usr`, `/usr/bin`, `/usr/local` and
-`/usr/local/bin`, plus `/README.TXT` and `/motd.txt`
+Source: `docs/USER-MANUAL.md` §4. Status: GBC current. PC current for
+`/`, `/home`, `/etc`, `/usr`, `/usr/bin`, `/usr/local` and
+`/usr/local/bin`, plus `/README.TXT`, `/motd.txt` and `/MANUAL.TXT`
 (`x86/docs/NS.md`). Packed programs live at `/usr/bin/NAME`.
-`/usr/share/man` exists on neither edition (OQ-4). `/etc`, `/boot`, `/lib`,
+Packed `/etc/input.conf`, `/etc/screen.conf` and `/etc/store.conf`
+live under `/etc`. The PC reads `/etc/input.conf` for the keyboard
+set, `/etc/screen.conf` for canvas-mode scale, and
+`/etc/store.conf` for floppy mode.
+`/usr/share/man` exists on neither edition (OQ-4). `/boot`, `/lib`,
 `/proc` and `/dev` are PC targets with C-019b and C-020. Test: `ls` of each
-shared row succeeds on both editions.
+shared row succeeds on both editions. PC: `make -C x86 etc-test`.
 
 #### C-007b Naming new programs and files
 - Names are lowercase ASCII with no spaces or slashes, and case-sensitive.
@@ -303,7 +307,7 @@ and updates those tests. The kernel fallback shell may keep `/` and is
 recorded as a divergence (OQ-8, settled). Test: `pwd` right after
 `G-Shell ready.` prints `/home` (C-030d).
 
-#### C-010b Configuration files
+#### C-010d Configuration files
 - Location: `/etc/NAME.conf`, where `NAME.conf` has at most 11 characters
   (GBUFS name field, `docs/GBUFS.md`). So `NAME` has at most 6.
 - Format: printable ASCII, one `key=value` per line, LF or CRLF line ends.
@@ -317,18 +321,48 @@ recorded as a divergence (OQ-8, settled). Test: `pwd` right after
   bytes). Invalid content falls back once to verified native recovery.
 - PC-only settings live in `/etc` too. Their names are agreed in notes
   before first use. Agreed so far (GBC r3, PC r4):
-  - `/etc/store.conf`: `mode=fast` or `mode=live` (C-036b). Default when
-    missing or invalid: OQ-11.
+  - `/etc/store.conf`: `mode=fast` or `mode=live` (C-036c). Default when
+    missing or invalid: `fast`, the owner OQ-11 default.
   - `/etc/screen.conf`: `scale=2` or `scale=3` (C-021). Default when
     missing or invalid: `scale=3`, the owner default.
+- PC input config (C-039), provisional until the Game Boy edition
+  agrees the name in notes:
+  - `/etc/input.conf`: `set=keyboard`. Default when missing or
+    invalid: `set=keyboard`. `NAME` is `input` (5 characters).
 - Each config file and key is documented in the user manual of every edition
   that reads it.
 
 Source: `docs/INIT.md`, `docs/USER-MANUAL.md` §9, `docs/GBUFS.md`, C-021.
 Status: GBC current for `init.conf`. The multi-key rule is agreed by both
-builders, pending the owner (OQ-9). PC target: there is no `/etc` and no
-writable store. Test: a config with one bad line changes no setting and
-stays on disk.
+builders, pending the owner (OQ-9). PC current for the `/etc` directory,
+the packed factory files `/etc/input.conf` (`set=keyboard`),
+`/etc/screen.conf` (`scale=3`) and `/etc/store.conf` (`mode=fast`),
+reading `/etc/input.conf`, reading `/etc/screen.conf`, and reading
+`/etc/store.conf`.
+A missing or invalid `input.conf` keeps the keyboard set and leaves
+a bad file on disk. A missing or invalid `screen.conf` applies
+scale 3 and leaves a bad file on disk. A missing or invalid
+`store.conf` applies `fast` and leaves a bad file on disk. PC gap:
+`/etc/init.conf` is absent (missing means defaults), and overlay
+edits live in RAM until reboot. Test: a
+config with one bad line changes no setting and stays on disk. PC:
+G-Shell `cat /etc/input.conf` prints `set=keyboard`, G-Shell `cat
+/etc/screen.conf` prints `scale=3` and G-Shell `cat /etc/store.conf`
+prints `mode=fast`. Unchanged G-Shell `cat` then adds one more newline
+after the file (`c_sdk/sdcc/gsh.c`). `make -C x86 etc-test` requires
+those exact G-Shell outputs. `make -C x86 display-test` writes
+`scale=2`, requires `screen` to print `scale 2`, writes `scale=9`,
+requires `screen` to print `scale 3` while `cat` still shows
+`scale=9`, then hides and restores the factory file.
+`make -C x86 input-test` rewrites `set=keyboard`, requires `input`
+to print `set keyboard`, writes `set=pad`, requires `input` to
+print `set keyboard` while `cat` still shows `set=pad`, then hides
+and restores the factory file.
+`make -C x86 store-test` writes `mode=live`, requires `store` to
+print `mode live`, writes `mode=fast`, requires `store` to print
+`mode fast`, writes `mode=slow`, requires `store` to print
+`mode fast` while `cat` still shows `mode=slow`, then hides and
+restores the factory file.
 
 ### Shell and console
 
@@ -403,6 +437,9 @@ is B+Start. Releasing one Alt while the other Alt is still held keeps
 Select.
 **Source:** owner decision 2026-12-23, `ref/OWNER-SESSION-OUTLINE.md` C-006, OQ-2, OQ-3.
 **Status:** GBC current; PC current for the mapping as written.
+The PC input set is the keyboard (`/etc/input.conf`). Keys still
+map onto Game Boy buttons so unchanged shared apps run. Rollback
+of that map is a later C-039 slice.
 **Test:** for each PC key, the `gb_key` bits a test app reads
 match the mapping; Shift+PageUp sets no button bit; two Enter
 presses then Esc then a lone Ctrl tap in the unchanged editor save
@@ -746,11 +783,11 @@ Floppy write-back does not exist yet. GBUFS semantics carry over to
 the PC: the factory layer, a writable overlay, `restore` and recovery.
 The GBUFS on-disk layout
 does not (`docs/PLATFORM-PARITY.md` rule 4). The stages are C-035 (RAM
-layer), C-036b (floppy) and C-037 (FAT32). Until floppy write-back lands,
+layer), C-036c (floppy) and C-037 (FAT32). Until floppy write-back lands,
 a PC reboot loses RAM files; that is the owner roadmap, and C-028 still
 applies.
 **Source:** `ref/OWNER-SESSION-OUTLINE.md` C-011. **Status:** GBC
-current; PC gap (no writable layer). **Test:** C-035, C-036b and C-037.
+current; PC gap (no writable layer). **Test:** C-035, C-036c and C-037.
 
 #### C-035 PC writable RAM layer
 The next PC storage step is a writable RAM overlay on the factory ramdisk.
@@ -767,15 +804,16 @@ Desk can save `/home/notes.txt` or `/home/paint.gfx`. Test: the C-030d
 editor rows save `/home/notes.txt`; after `restore` of a shadowed factory
 file, the factory bytes are back.
 
-#### C-036b PC floppy persistence
+#### C-036c PC floppy persistence
 After Desk works on the PC, floppy write-back has two modes (C-020):
 - **Fast:** writes update the RAM overlay immediately. A clean `reboot` or
   `shutdown` (C-026) writes the overlay to the floppy before power-off.
   An unclean stop may lose writes since the last save.
 - **Live:** a successful write is on the floppy before the call returns
   success, so an unclean stop keeps completed writes.
-- The mode is the `mode` key in `/etc/store.conf` (C-010b): `mode=fast`
-  or `mode=live`. A missing or invalid file means the default (OQ-11).
+- The mode is the `mode` key in `/etc/store.conf` (C-010d): `mode=fast`
+  or `mode=live`. A missing or invalid file means `fast`, the owner
+  OQ-11 default.
 - Applications do not branch on the mode. They use C-019 file calls.
 - The GBC has no equivalent switch: SRAM writes persist as they happen
   (C-026). Fast mode is a PC divergence and is recorded.
@@ -784,10 +822,15 @@ After Desk works on the PC, floppy write-back has two modes (C-020):
   fast mode that message means "saved to RAM until a clean shutdown". The
   PC manual must say so (C-029).
 
-Source: C-020, C-026, C-010b, `c_sdk/sdcc/desk.c:170`. Status: PC target.
-The default mode is OQ-11. Test: in each mode, save Notes, cut QEMU power
-without `shutdown`, boot: live keeps the file; fast keeps the last
-clean-shutdown copy.
+Source: C-020, C-026, C-010d, `c_sdk/sdcc/desk.c:170`. Status: PC
+current for reading `/etc/store.conf` and keeping `fast` or `live`.
+PC target for floppy write-back, the dirty flag, the unclean-boot
+warning, and `sync`. Default when missing or invalid: `fast`.
+Test: `make -C x86 store-test` requires factory `store` to print
+`mode fast`, `mode=live` to print `mode live`, malformed fallback,
+missing-file default, and restore. Later write-back test: in each
+mode, save Notes, cut QEMU power without `shutdown`, boot: live
+keeps the file; fast keeps the last clean-shutdown copy.
 
 #### C-037 PC FAT32 install folder
 Later PC storage may use FAT32 with an install folder at `C:\TanuX`
@@ -809,17 +852,32 @@ default is 3× on 640×480 (*Owner*). Text that must fit the screen (`man`, page
 asks the console for its width instead of hard-coding 20 or 80.
 
 *Verified:* The PC currently maps the 20×18 cell grid onto VGA text (80×25),
-using two VGA columns per cell and mapping palettes 0–7 to VGA attributes
-(`x86/docs/ABI-X86.md`, P3i). That mapping is a temporary
-console, not the owner canvas. There is no PC graphics canvas yet. At 3×,
-the 160×144 canvas is 480×432, centered on 640×480. Neither edition has a
-console-width query call yet. The GBC builder will propose its name and
-prototype under C-024 before any app needs it. `gfx.h` calls (`gb_tiles`,
-`gb_tile_row`, `gb_gfx_show`, `gb_pointer`) are the shared graphics surface
+using two VGA columns per cell. Palettes 0–7 render as Game Boy
+text-on-background (`kernel/color.py`) with the PC palette-token
+table `x86/kernel/palette.h` (C-043; console ink on cream)
+(`x86/docs/ABI-X86.md`, P3i). That mapping is Game Boy canvas
+mode on a temporary console, not the owner canvas. Native PC
+resolution is VGA 80×25. Canvas-mode 160×144 and 20×18 live in
+`x86/kernel/display.c`. The kernel reads `/etc/screen.conf` and
+keeps scale 2 or 3. Packed `screen` reports those values. There is
+no PC graphics canvas yet, so scale does not change the VGA
+picture. At 3×, the 160×144 canvas is 480×432, centered on 640×480.
+The Game Boy chain named the console-size query
+`unsigned int gb_console_size(unsigned int what)` with
+`GB_CONSOLE_COLS` 0, `GB_CONSOLE_ROWS` 1 and `GB_CONSOLE_KEPT` 2
+(C-041 whole-file `cat`). The PC `gbunix.h` shim has the same
+prototype and values, backed by ABI v0 `console_size` (56), and
+returns the live VGA text console: 80 columns, 25 rows, 400 kept
+lines. Unknown fields return 0 on the PC (provisional). `gfx.h` calls (`gb_tiles`, `gb_tile_row`, `gb_gfx_show`,
+`gb_pointer`) are the shared graphics surface
 (`docs/GRAPHICS.md`, `c_sdk/sdcc/gfx.h`). Paint and Desk need them.
 **Source:** `ref/OWNER-SESSION-OUTLINE.md` C-010. **Status:** GBC
-current; PC gap (VGA text only). **Test:** a QEMU screenshot at the default
-scale shows the canvas as 480×432 at offset (80, 24) on 640×480.
+current; PC gap (VGA text only; scale is stored). **Test:** a QEMU
+screenshot at the default scale shows the canvas as 480×432 at
+offset (80, 24) on 640×480. Until that canvas exists,
+`make -C x86 display-test` requires `screen` to print native
+`text 80x25`, canvas-mode `canvas 160x144` and `cells 20x18`, and
+the applied scale.
 
 #### C-022c GBUI behaviour and controls
 GBUI is a userspace library (`c_sdk/sdcc/gbui.h`). It adds no syscall. The
@@ -926,9 +984,11 @@ header outside a guarded fallback.
    PC never relies on them.
 
 Source: `docs/ABI-EXPANSION.md`, `x86/docs/ABI-X86.md`.
-Status: process rule. Next free PC number today is 53. Calls 50 and 51
+Status: process rule. Next free PC number today is 57. Calls 50 and 51
 are PC-only `sys_reboot` and `sys_poweroff` (C-023, C-026b). Call 52
-is shared `proc_signal` (C-018). Test: each shared call has a row in
+is shared `proc_signal` (C-018). Calls 53–55 are PC-only
+`display_info`, `input_info` and `store_info`. Call 56 backs shared
+`gb_console_size` (C-021, C-041). Test: each shared call has a row in
 both ABI documents and a test on each edition that has it.
 
 #### C-025e Memory and size budgets
@@ -968,7 +1028,7 @@ the GBC build fails any GBX5 app whose linked code + data + BSS exceeds
   these go through one kernel shutdown path with persistence hooks (C-020).
 - PC `reboot` and `shutdown` take no GBC `yes` confirmation word. That
   divergence is recorded in `x86/docs/PLATFORM-DIFFERENCES.md`.
-- Fast-mode floppy save runs on that same shutdown path (C-036b). Live mode
+- Fast-mode floppy save runs on that same shutdown path (C-036c). Live mode
   does not wait for shutdown to make a completed write durable. The hook
   list is documented in `x86/docs/POWER.md`. Until floppy write-back lands,
   the list is empty and the kernel still prints
@@ -1295,7 +1355,7 @@ the gaps are listed above.
 
 ### Divergence register
 
-#### C-038s Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
+#### C-038x Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
 Each PC entry must converge or be recorded with its reason (C-001). Remove
 an entry when it converges or is recorded.
 
@@ -1326,7 +1386,7 @@ Record (PC-only by design):
   (`x86/docs/BOOT.md`). G-Shell stays at 37 (C-008d).
 - Packed names may be 15 characters; shared names stay at 11 (C-007b).
 - `/bin` and `/rom` are GBC-only (C-006b).
-- Fast floppy mode (C-036b) and the `C:\TanuX` mapping (C-037), when built.
+- Fast floppy mode (C-036c) and the `C:\TanuX` mapping (C-037), when built.
 - PC `reboot` / `shutdown` take no GBC `yes` confirmation word (C-026b).
 - PC power-off uses APM, then QEMU PM1a / isa-debug-exit only when
   the test-only QEMU methods flag is set, then the safe-to-turn-off
@@ -1385,6 +1445,40 @@ Record (PC-only by design):
   a picked character and Start to submit. PC text prompts submit on
   Enter, matching ordinary PC confirm. Game Boy readline B deletes;
   PC prompt Esc does not delete.
+- PC `/etc` stays, like `/home`. GBC `/etc` is an ordinary factory
+  directory. Packed PC factory configs would not follow a rename
+  without factory-directory bindings (C-006b, C-010d, C-039).
+- The PC boot floppy packs `/etc/input.conf` (`set=keyboard`),
+  `/etc/screen.conf` (`scale=3`) and `/etc/store.conf`
+  (`mode=fast`). GBC blank storage gets no config file. The PC
+  factory image is the floppy. The PC now reads `input.conf`,
+  `screen.conf` and `store.conf`. Missing `store.conf` means
+  `fast` (C-010d, C-036c, C-039). Floppy write-back is still
+  later. `/etc/input.conf` stays provisional until the Game Boy
+  edition agrees the name.
+- PC-only `/usr/bin/screen` and `display_info` (53) report native
+  80×25, canvas-mode sizes, and the applied scale. The Game Boy
+  catalog has no `screen` program (C-007b, C-021, C-039).
+- PC-only `/usr/bin/input` and `input_info` (54) report the
+  keyboard set and the temporary button map. The Game Boy catalog
+  has no `input` program (C-007b, C-012, C-039).
+- PC-only `/usr/bin/store` and `store_info` (55) report the
+  applied floppy mode. The Game Boy catalog has no `store`
+  program (C-007b, C-036c, C-039).
+- PC keys still map onto Game Boy buttons. C-039 will roll that
+  map back after shared apps can handle a missing Game Boy button
+  (C-002, C-012, C-039).
+- PC `gb_console_size` reports the VGA text console (80, 25, 400
+  kept lines), not the Game Boy 20-column console. Same prototype
+  and field numbers (C-021, C-032k, C-041). Unknown fields return 0
+  (provisional).
+- PC `gb_key_char` returns printable ASCII and Tab as typed, Enter
+  as 13 and Backspace as 8, and skips other control bytes such as
+  the Ctrl+D byte (provisional until the Game Boy C-042 notes say
+  which characters a keyboard reports).
+- PC-only `/usr/bin/conprobe` prints `gb_console_size` and the
+  `gb_key_char` codes. The Game Boy catalog has no `conprobe`
+  (C-007b, C-041).
 
 Not a divergence: `proc_info` answering for any held PID is GBC behaviour
 (C-017e).
@@ -1410,6 +1504,47 @@ Closed GBC items (GBC manual step, 2026-12-22): the manual's four-slot and
 added).
 
 Source: the clauses cited in each entry. Status: register. Test: C-001.
+
+#### C-039 Owner decisions 2026-12-23 (*Owner*)
+Recorded by the owner session for AJ; both editions carry this text verbatim.
+- Display: the PC 3x Game Boy canvas is temporary, to avoid divergence while the editions converge. TanuX will support other resolutions on other systems, including a native-resolution PC desktop. Display code keeps resolution and scale per platform and never hard-wires 160x144 outside the Game Boy canvas mode.
+- Input: the PC mapping of keys to Game Boy buttons is temporary and will be rolled back. Each platform has its own input set and its own input configuration in `/etc`. Programs map platform inputs to their own actions; platforms need not match one to one, but every app must handle a missing input (still usable, or a clear message).
+- Configuration lives in one place, `/etc`.
+- Compatibility: until 1.0 there is no backward compatibility (this contract, formats and saves may change completely). Compatibility between editions (one ABI philosophy, formats and UX grammar) is required now. Backward compatibility starts at 1.0.
+- Roadmap: the owner's 1.0 Alpha to 2.0 Beta plan (tiers 0/1/2, epics A to F, idle PC desktop plus two apps under 16 MB) guides design choices now; its epics are not scheduled until the owner requests them. The main OS fits on one boot floppy; extra programs may ship on a second floppy.
+Source: owner decisions, 2026-12-23. Status: decision; no code change required by this clause alone.
+PC builder note (2026-12-23): this PC slice keeps `/etc`, reads
+`/etc/screen.conf`, `/etc/input.conf`, and now reads
+`/etc/store.conf`. The PC input set is the keyboard. Packed
+`input` reports `set keyboard` and `map buttons`. Packed `store`
+reports `mode fast` or `mode live`. A missing or invalid
+`store.conf` uses `fast`. Keys still map onto Game Boy buttons
+so unchanged shared apps run. Rollback of that map stays a later
+slice. Floppy write-back is still later, so both modes keep
+overlay writes in RAM until reboot. The upscaled Game Boy canvas
+is still absent. `store-test` requires the factory `fast` mode,
+live apply, fast rewrite, malformed fallback, missing-file
+default, and restore.
+PC builder note (2026-12-23, whole-file `cat` adoption, C-041,
+renumbered from the Game Boy builder's C-039 by owner C-043): the PC
+`gbunix.h` shim now has `gb_console_size` (`GB_CONSOLE_COLS` /
+`ROWS` / `KEPT` = 0 / 1 / 2, live VGA 80 / 25 / 400) and
+`gb_key_char` (`GB_KEY_NONE` -1, `GB_KEY_ENTER` 13,
+`GB_KEY_BACKSPACE` 8), with the Game Boy prototypes, so the Game
+Boy chain's shared `gsh.c` can build for the PC. This worktree's
+`gsh.c` still has the 608-byte `cat`; `console-test` checks
+whichever behaviour the compiled `gsh.c` has.
+Test: `make -C x86 store-test`; `make -C x86 console-test`.
+
+#### C-043 Graphical contract and GUI guide (*Owner*)
+Recorded by the owner session for AJ; both editions carry this text verbatim. (C-040 is not reused: old notes cite C-040 for C-038. C-041 is the G-Shell whole-file cat clause, renumbered from the builder C-039. C-042 is keyboard character input.)
+- `docs/contract/GUI-GUIDE.md` and the owner mockups in `docs/contract/gui/` are the graphical contract and the guide for GUI assets on every platform. The mockups show the goal, not a pixel specification.
+- Three presentations of one Desk: Game Boy mode (everything full screen between a top and a bottom bar), Compact mode (4:3; GNOME 2 style panels, the active app tiled), Desktop mode (16:9 and wider; overlapping windows, workspaces). A platform picks its mode from its display and `/etc` (C-039). A scaled Game Boy mode is a stopgap until a platform has its native mode.
+- Shared language: the panel structure (leaf, Apps, Places, System on top; Desk, running apps and the page or workspace counter below), the palette tokens (cream, ink, copper, navy, borders, app accents) with platform-tuned values allowed, the mountain-lake wallpaper, the splash, label chips and pill focus cues, and no blur, ads or AI sidebars.
+- GUI apps are written once against the shared libraries, take their content area from Desk, work both full screen at 160x144 and in a tile or window, and use palette tokens rather than raw colours.
+- Shared art has one source and per-platform renditions; a change on one edition is noted for the other.
+- Compact tiling, Desktop windows, workspaces and the ALT-F1 Safe recovery overlay are directions; they are not scheduled until the owner requests them.
+Source: owner design mockups and direction, 2026-12-23. Status: decision; no code change required by this clause alone.
 
 ## Open questions for the owner
 
@@ -1901,3 +2036,72 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   unchanged. No new clause id: C-030d already requires packed
   listings to match the image. Change-log line:
   `(PC CLI FILE stdio listing-order review fix)`.
+- 2026-12-23 (owner decisions C-039): display resolution per platform, per-platform input configuration, config in /etc, backward compatibility from 1.0, 2.0 roadmap recorded.
+- 2026-12-23 (PC /etc configuration directory): synthesized `/etc`
+  and packed factory `/etc/screen.conf` (`scale=3`) and
+  `/etc/store.conf` (`mode=fast`). Updated C-006b, C-010b and
+  C-039 builder notes. Amended C-038s to **C-038t**. Owner clause
+  wording unchanged. Change-log line: `(PC /etc configuration directory)`.
+- 2026-12-23 (PC /etc kernel load-window gate fix): kept `/etc` and
+  the packed factory configs. Shared the packed-file listing and
+  `dir_next` walks for `/usr/bin` and `/etc`, and compiled kernel C
+  files with `-Os`, so `kernel.bin` stays in the 160-sector window.
+  Updated the C-039 builder note. Owner clause wording unchanged.
+  No clause rule changed, so no revision letter. Change-log line:
+  `(PC /etc kernel load-window gate fix)`.
+- 2026-12-23 (PC /etc G-Shell cat newline gate fix): kept `/etc` and
+  the packed factory configs. Updated `x86/tests/etc.sh` so G-Shell
+  `cat` of `scale=3` and `mode=fast` expects the extra newline that
+  unchanged `gsh.c` always prints after a file. Updated C-010b Test
+  and the C-039 builder note. Owner clause wording unchanged. No
+  clause rule changed, so no revision letter. Change-log line:
+  `(PC /etc G-Shell cat newline gate fix)`.
+- 2026-12-23 (PC per-platform display and screen.conf scale): display
+  code keeps native VGA 80×25 and Game Boy canvas-mode 160×144 /
+  20×18. The kernel reads `/etc/screen.conf` and applies scale 2 or
+  3. Packed PC-only `screen` reports those values. ABI v0
+  `display_info` is call 53. Updated C-006b, C-010b, C-021 and
+  C-039 builder notes. Amended C-038t to **C-038u**. Owner clause
+  wording unchanged. Change-log line:
+  `(PC per-platform display and screen.conf scale)`.
+- 2026-12-23 (PC input set and input.conf): the PC input set is
+  the keyboard. Packed `/etc/input.conf` (`set=keyboard`) is read.
+  Packed PC-only `input` reports the keyboard set and the
+  temporary button map. ABI v0 `input_info` is call 54. Updated
+  C-006b, C-012 Status, and C-039 builder notes. Amended C-010b
+  to **C-010c** and C-038u to **C-038v**. Owner clause wording
+  unchanged. Change-log line: `(PC input set and input.conf)`.
+- 2026-12-23 (PC store.conf floppy mode): the kernel reads
+  `/etc/store.conf` and keeps `mode=fast` or `mode=live`. A
+  missing or invalid file uses `fast`. Packed PC-only `store`
+  reports the applied mode. ABI v0 `store_info` is call 55.
+  Floppy write-back is still later. Updated C-006b and C-039
+  builder notes. Amended C-010c to **C-010d**, C-036b to
+  **C-036c**, and C-038v to **C-038w**. Owner clause wording
+  unchanged. Change-log line: `(PC store.conf floppy mode)`.
+- 2026-12-23 (PC console size and typed keys for whole-file cat):
+  the PC `gbunix.h` shim adds shared `gb_console_size` (ABI v0
+  `console_size`, call 56; 80 / 25 / 400) and `gb_key_char` (no new
+  call; `term_getchar` non-blocking) with the Game Boy prototypes
+  and values. PC-only `conprobe` and `make -C x86 console-test`
+  check them and G-Shell `cat` over 608 bytes. Updated C-021 and
+  C-024b status, the C-039 builder note, and amended C-038w to
+  **C-038x**. Owner clause wording unchanged. Change-log line:
+  `(PC console size and typed keys for whole-file cat)`.
+- 2026-12-23 (PC adopts owner C-043): builder citations of the
+  G-Shell whole-file `cat` clause renumbered from C-039 to C-041 in
+  C-021, C-024b, C-038x and the whole-file `cat` builder note under
+  C-039, as owner C-043 records. Owner C-039 and C-043 wording
+  unchanged. No clause rule changed, so no revision letter.
+  Change-log line: `(PC adopts owner C-043)`.
+- 2026-12-23 (owner decision C-043): graphical contract; docs/contract/GUI-GUIDE.md and owner mockups in docs/contract/gui/ guide GUI assets on every platform.
+- 2026-12-24 (PC palette tokens and shared splash logo): the PC
+  renders the C-043 palette tokens from one table,
+  `x86/kernel/palette.h`, holding the guide's reference values. The VGA
+  text console is ink on cream. Game Boy row palettes 0–7 follow
+  `kernel/color.py` (text colour on a row background). The splash
+  renders the shared `docs/assets/tanux-logo.png`. Updated C-021 status
+  only. No clause rule changed, so no new clause id and no revision
+  letter. Owner clause wording unchanged. Revisions to C-022c and
+  C-033b for content areas are proposed in `NOTES-X86-TO-GBC.md`, not
+  made. Change-log line: `(PC palette tokens and shared splash logo)`.

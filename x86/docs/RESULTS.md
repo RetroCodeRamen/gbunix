@@ -1,5 +1,171 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b/CLI checkpoint results
 
+## PC palette tokens and shared splash logo (C-043)
+
+Status: **PENDING coordinator qualification**. The source is in this
+worktree. `x86/kernel/palette.h` is the PC token table, with the
+guide's reference values. `vga.c` loads it into the VGA text DAC
+(identity attribute palette, blink off). The console is ink on cream,
+the first boot line is navy, and the `SCROLL` marker is an inverted
+ink pill. `term.c` renders `gb_rowcolor` palettes 0–7 as Game Boy
+text-on-background with token text colours. The power-off message
+uses the token attribute. `mksplash.py` renders the shared
+`docs/assets/tanux-logo.png` with the cream, copper and ink tokens.
+No ABI or SDK call changed.
+
+New focused check: `make -C x86 palette-test` (`x86/tests/palette.sh`,
+wired into `make -C x86 test`). It runs host checks (guide tokens in
+`palette.h`, VGA indices, no raw attributes in `term.c`/`vga.c`,
+shared logo in the Makefile, splash palette entries 0–2 = cream,
+copper, ink). It then boots QEMU and requires a cream field with ink
+text on the text console. `splash-test` now reads cream, copper and
+ink from `palette.h` too (no private colour constants); deep ink is
+`mksplash.py` entry 3, ink × 0.6. Its tolerances and pass rules are
+unchanged. `palette.sh` source checks now match C tokens with
+flexible spacing and ignore comments, so reformatting does not break
+them; the Makefile check requires every `tanux-logo.png` path it names
+to be `docs/assets/tanux-logo.png`.
+
+**Splash floppy budget.** The payload (16-byte header, 48-byte
+palette, RLE) lives in the 48-sector window LBA 836–883 (24,576 B) of
+the 2,880-sector, 1,474,560-byte floppy. The build fails above that
+(`mksplash.py` and the Makefile `SPLASH_DATA_MAX` check). The measured
+size is printed by `palette-test` as
+`MEASURE: splash RLE N B, payload M B of 24,576 B window ...`.
+
+| Item | Budget | Measured |
+|---|---|---|
+| Splash RLE (with end byte) | ≤ 24,512 B | **pending**: copy from the `MEASURE:` line of the coordinator `palette-test` log |
+| Splash payload | ≤ 24,576 B (48 sectors) | **pending** (same line) |
+
+This step had no shell, so it could not run `mksplash.py`; no number
+is recorded until a run prints one.
+
+Do not record PASS, sizes or SHA-256 until the coordinator runs an
+independent `make -C x86 clean` and `make -C x86 test`. These steps
+ran no build and no tests. QEMU is not ThinkPad validation: the
+380ED's DAC, blink-off and colours are unvalidated.
+
+## PC console size and typed keys for whole-file cat
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. The `gbunix.h` shim adds shared `gb_console_size`
+(ABI v0 `console_size`, call 56; 80 / 25 / 400) and `gb_key_char`
+(non-blocking `term_getchar`; Enter 13, Backspace 8, none -1) with
+the Game Boy prototypes, so the Game Boy chain's `gsh.c` (C-039)
+can build. PC-only `conprobe` is packed. Focused check:
+`make -C x86 console-test`; it checks the whole-file G-Shell `cat`
+only when the compiled `gsh.c` calls `gb_console_size`, otherwise
+the 608-byte cut. This worktree's `gsh.c` is still the older one.
+Retained exact `/ls /usr/bin` listings now include `conprobe`;
+scrollback expects 61 `/usr/bin` names with live first row
+`sdargs`. Do not record PASS, sizes, or SHA-256 until the
+coordinator runs an independent `make -C x86 clean` and
+`make -C x86 test`. This step did not run tests. QEMU is not
+ThinkPad validation.
+
+## PC store.conf floppy mode
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. The kernel reads `/etc/store.conf` and keeps
+`mode=fast` or `mode=live`. A missing or invalid file uses `fast`,
+the owner default, and leaves a bad file on disk. Packed PC-only
+`store` prints `mode fast` or `mode live`. ABI v0 `store_info` is
+call 55. Overlay writes stay in RAM until floppy write-back lands,
+so the applied mode does not yet change durability. Focused check:
+`make -C x86 store-test`. Retained `/ls /usr/bin` listings now
+include `store`. Scrollback expects 60 `/usr/bin` names; live first
+row is `sdargs`. Keys still map onto Game Boy buttons. The
+graphics canvas is still absent. Do not record PASS, sizes, or
+SHA-256 until the coordinator runs an independent `make -C x86
+clean` and `make -C x86 test`. This step did not run tests. QEMU
+is not ThinkPad validation.
+
+## PC input set and input.conf
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. The PC input set is the keyboard. The factory floppy
+packs `/etc/input.conf` (`set=keyboard`). The kernel reads that file.
+A missing or invalid file keeps the keyboard set and leaves a bad
+file on disk. Packed PC-only `input` prints `set keyboard` and
+`map buttons`. ABI v0 `input_info` is call 54. Keys still map onto
+Game Boy buttons so unchanged shared apps run; rollback of that map
+stays a later slice. Focused check: `make -C x86 input-test`.
+Retained `/ls /etc` listings now include `input.conf`. Retained
+`/ls /usr/bin` listings now include `input`. Scrollback expects 59
+`/usr/bin` names; live first row stays `screen`. `/etc/store.conf`
+is still unread. The graphics canvas is still absent. Do not record
+PASS, sizes, or SHA-256 until the coordinator runs an independent
+`make -C x86 clean` and `make -C x86 test`. This step did not run
+tests. QEMU is not ThinkPad validation.
+
+## PC per-platform display and screen.conf scale
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. Display code keeps native VGA 80×25 and Game Boy
+canvas-mode 160×144 / 20×18 in `x86/kernel/display.c`. The kernel
+reads `/etc/screen.conf` and applies scale 2 or 3. A missing or
+invalid file uses scale 3 and leaves a bad file on disk. Packed
+PC-only `screen` prints `text 80x25`, `canvas 160x144`,
+`cells 20x18` and `scale N`. ABI v0 `display_info` is call 53.
+Focused check: `make -C x86 display-test`. Retained `/ls /usr/bin`
+listings now include `screen`. Scrollback expects 58 `/usr/bin`
+names, live first row `screen`, one-line look-back `sched`, and
+12-row look-back first row `ls`. The graphics canvas is still
+absent, so scale does not change the VGA picture. `/etc/store.conf`
+is still unread. PC input-set rollback stays a later slice. Do not
+record PASS, sizes, or SHA-256 until the coordinator runs an
+independent `make -C x86 clean` and `make -C x86 test`. This step
+did not run tests. QEMU is not ThinkPad validation.
+
+## PC /etc G-Shell cat newline gate fix
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. Independent gate attempt 2 failed `make -C x86 test`
+at `etc-test`: `cat /etc/screen.conf output 'scale=3\n\n' !=
+'scale=3\n'`. The packed files and G-Shell are unchanged. Unchanged
+`c_sdk/sdcc/gsh.c` prints the file bytes and then one more newline.
+`x86/tests/etc.sh` now requires that exact G-Shell output for
+`scale=3` and `mode=fast`. Focused check remains `make -C x86
+etc-test`. Do not record PASS, sizes, or SHA-256 until the
+coordinator runs an independent `make -C x86 clean` and `make -C
+x86 test`. This step did not run tests. QEMU is not ThinkPad
+validation.
+
+## PC /etc kernel load-window gate fix
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. Independent gate attempt 1 failed `make -C x86 test`
+while building `kernel.bin`: `kernel 82332 exceeds 160-sector load
+window` (80 KiB is 81,920 bytes). The previous `/etc` slice is kept.
+`x86/kernel/ns.c` now shares one packed-file listing walk and one
+`dir_next` packed-file walk for `/usr/bin` and `/etc`. Kernel C files
+compile with `-Os` so `kernel.bin` can stay inside the existing
+160-sector window. LBA 169, stage2, and the 80 KiB window are
+unchanged. Focused check remains `make -C x86 etc-test`. Do not
+record PASS, sizes, or SHA-256 until the coordinator runs an
+independent `make -C x86 clean` and `make -C x86 test`. This step
+did not run tests. QEMU is not ThinkPad validation.
+
+## PC /etc configuration directory
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. The PC namespace now synthesizes `/etc` (resolve ID 6).
+The factory floppy packs `/etc/screen.conf` (`scale=3`) and
+`/etc/store.conf` (`mode=fast`). Focused check: `make -C x86 etc-test`
+requires packed `/ls` of `/` to list `home/`, `usr/`, `etc/` and the
+three factory text files; packed `/ls /etc` to list `screen.conf` then
+`store.conf`; `cat /etc/screen.conf` to print `scale=3`;
+`cat /etc/store.conf` to print `mode=fast`; missing `/etc/init.conf`
+and `/screen.conf` to print `open failed`; and `rmdir /etc` to print
+`rmdir failed`. Retained exact packed `/ls` checks in `textapps.sh`
+and `writefs.sh` now include `etc/`. This image does not yet apply
+scale or floppy mode, and it does not yet ship a PC input config.
+`/etc` stays, like `/home`. Do not record PASS, sizes, or SHA-256
+until the coordinator runs an independent `make -C x86 clean` and
+`make -C x86 test`. This step did not run tests. QEMU is not
+ThinkPad validation.
+
 ## PC CLI FILE stdio listing-order review fix
 
 Status: **PENDING coordinator qualification** — source implemented in
@@ -532,7 +698,8 @@ Acceptance (for qualification):
 - After a key, text mode returns and G-Shell or the kernel shell prompt
   appears
 - Splash payload stays at most 24 KiB; `x86/assets/tanux-logo.png`
-  remains the committed source artwork
+  remains the committed source artwork (P3g record; since C-043 the
+  source is `docs/assets/tanux-logo.png` and the x86 copy is unused)
 - Preserve i386 BIOS floppy boot, PIT/keyboard/VGA/serial, P2c–P3f
   behaviour, and the interactive kernel shell as fallback
 - ThinkPad 380ED VGA mode 13h is expected to work and is not yet

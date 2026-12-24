@@ -1,6 +1,7 @@
 #include "cpu.h"
 #include "io.h"
 #include "kbd.h"
+#include "palette.h"
 #include "power.h"
 #include "serial.h"
 #include "user_ctx.h"
@@ -157,7 +158,8 @@ static void show_safe_and_halt(void)
     serial_puts("\n");
     col = (80u - 40u) / 2u;
     for (i = 0; msg[i]; i++)
-        vga[12u * 80u + col + i] = (uint16_t)msg[i] | 0x0700u;
+        vga[12u * 80u + col + i] =
+            (uint16_t)((uint8_t)msg[i] | ((uint16_t)TX_ATTR_TEXT << 8));
     halt_forever();
 }
 

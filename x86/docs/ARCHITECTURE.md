@@ -473,15 +473,23 @@ console, or the Game Boy splash.
 
 - Stage2 loads the splash from LBA 828 and the packed artwork from
   LBA 836 before E820, kernel load, or protected mode.
-- The splash uses BIOS INT 10h mode 13h, the cream/copper/forest
-  palette, and the converted `x86/assets/tanux-logo.png` artwork with
-  `PRESS ANY KEY`.
+- The splash uses BIOS INT 10h mode 13h, a palette built from the
+  cream, copper and ink tokens in `x86/kernel/palette.h`, and the one
+  shared logo `docs/assets/tanux-logo.png` (ring and wordmark drawn in
+  ink) with `PRESS ANY KEY`.
+- After the splash, `vga_init` loads the same token table into the VGA
+  text DAC (identity attribute palette, blink off). The console is ink
+  on cream, and Game Boy row palettes use token text colours
+  (`x86/docs/PLATFORM-DIFFERENCES.md`, Palette tokens on the PC).
 - Continue on INT 16h or a COM1 byte. Serial lines are
   `TanuX splash: waiting for key` and `TanuX splash: continue`.
 - Mode 03h is restored before the retained kernel path.
 - ThinkPad 380ED VGA mode 13h is expected to work and is not yet
   physically validated.
 - See [BOOT.md](BOOT.md). `version` may report `TanuX PC P3g`.
+- The splash, palette tokens and all PC GUI work follow the owner
+  graphical contract, [GUI-GUIDE.md](../../docs/contract/GUI-GUIDE.md)
+  with the mockups in `docs/contract/gui/` (owner C-043).
 
 ## Directories and CWD (P3h)
 
@@ -490,8 +498,12 @@ and process path semantics without a new filesystem format. This slice
 synthesizes a bounded read-only namespace over the packed files and
 stores a CWD in each process-table slot.
 
-- `/` contains `home`, `usr`, `README.TXT`, and `motd.txt`. `/usr/bin`
-  holds packed programs. `/home` and `/usr/local/bin` are empty.
+- `/` contains `home`, `usr`, `etc`, `README.TXT`, `MANUAL.TXT` and
+  `motd.txt`. `/usr/bin` holds packed programs. `/home` and
+  `/usr/local/bin` are empty. `/etc` holds packed `input.conf`,
+  `screen.conf` and `store.conf`. The kernel reads `input.conf` for
+  the keyboard set, `screen.conf` for canvas-mode scale, and
+  `store.conf` for floppy mode.
 - Default G-Shell CWD stays `/`. Kernel-shell `ls`/`cat` stay a flat
   packed-file view.
 - `chdir`, `pwd`, `ls`, `open`, and resolve use the live CWD. A child

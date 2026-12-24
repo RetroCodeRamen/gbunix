@@ -107,7 +107,9 @@ handle back to `gb_raw_read` and `gb_raw_close`, so the PC numbering
 works for that program.
 
 `gb_raw_resolve` now returns the GBC directory or file ID. Directories
-such as `/` and `/usr/bin` succeed. `gb_raw_resolve("/dev/zero")`
+such as `/`, `/usr/bin` and `/etc` succeed. Packed
+`/etc/input.conf`, `/etc/screen.conf` and `/etc/store.conf` resolve as files.
+`gb_raw_resolve("/dev/zero")`
 returns `-1` because that name is not on the ramdisk. `cat` therefore
 does not treat a missing `/dev/zero` as a reason to skip a real file.
 
@@ -207,6 +209,8 @@ SDK mappings that mirror GBC C semantics:
 | `gb_getchar` | line-buffered `read(0)` | byte or `-1` |
 | `gb_getchar_nb` | `term_getchar` with block 0 | byte or `-1` |
 | `gb_getchar_raw` | `term_getchar` with block 1 | blocking raw byte or `-1` |
+| `gb_console_size(what)` | `console_size` (56) | `GB_CONSOLE_COLS` 80, `GB_CONSOLE_ROWS` 25, `GB_CONSOLE_KEPT` 400; 0 for an unknown field |
+| `gb_key_char` | `term_getchar` with block 0 | typed character, `GB_KEY_ENTER` 13, `GB_KEY_BACKSPACE` 8, or `GB_KEY_NONE` -1; never waits |
 | `gb_raw_resolve` | `resolve` | directory/file ID or `-1` |
 | `dir_next` | `dir_next` | ID, `-1`, or `-2` |
 | `proc_namechar` / `proc_snap` | name and 32-byte snapshot | GBC-style |
@@ -238,12 +242,53 @@ Shift-scroll on the VGA console. At a text prompt, Backspace deletes
 on release or the first auto-repeat. No new SDK call was added for
 scrollback.
 
+Shared console calls from the Game Boy chain (C-041, C-042) are in
+the `gbunix.h` shim with the Game Boy prototypes and values:
+`unsigned int gb_console_size(unsigned int what)` with
+`GB_CONSOLE_COLS` 0, `GB_CONSOLE_ROWS` 1, `GB_CONSOLE_KEPT` 2, and
+`int gb_key_char(void)` with `GB_KEY_NONE` -1, `GB_KEY_ENTER` 13,
+`GB_KEY_BACKSPACE` 8. Shared G-Shell uses `gb_console_size` for its
+whole-file `cat`; the PC returns the live VGA text console (80
+columns, 25 rows, 400 kept lines). `gb_key_char` never waits. It
+returns printable ASCII and Tab as typed, maps the queued LF from
+Enter to 13 and Backspace to 8, and skips other control bytes such
+as Ctrl+D. Packed PC-only `/usr/bin/conprobe` prints the three
+sizes plus `bad 0` for an unknown field, then `key N` for each
+typed key until Enter (`make -C x86 console-test`). `gbui_text_type`
+is not in the PC `gbui.h` shim yet.
+
+Palette tokens (owner C-043, `docs/contract/GUI-GUIDE.md` §3): the
+Game Boy SDK has no palette-token or content-area call yet
+(`c_sdk/sdcc/gfx.h`, `gbui.h`), so the PC `gfx.h` and `gbui.h` shims
+add none. No new SDK call or ABI number in this step. `gb_rowcolor`
+palettes 0–7 keep their Game Boy meaning (text colour on a row
+background, `kernel/color.py`). The kernel renders them from the PC
+token table `x86/kernel/palette.h`: 0 ink on cream, 1 cream on navy,
+then teal, green, amber, red, gray and sky backgrounds (ABI-X86.md,
+P3i). When the Game Boy builder adds a token or content-area API,
+the PC shims mirror its names and values (C-024b).
+
 PC-only power wrappers live in `tanux_power.h`: `tanux_reboot` and
 `tanux_poweroff`. Packed `/usr/bin/reboot` and `/usr/bin/shutdown`
 call those wrappers. A denied call returns `-1` at the C boundary
 (C-004b); the kernel still reports `-EPERM`. Shared `c_sdk/` sources
 do not include that header. See [POWER.md](POWER.md) and
 [ABI-X86.md](ABI-X86.md).
+
+PC-only display wrappers live in `tanux_display.h`:
+`tanux_display_info`. Packed `/usr/bin/screen` prints the native
+80×25 text size, the Game Boy canvas-mode 160×144 and 20×18 sizes,
+and the applied scale. Shared `c_sdk/` sources do not include that
+header.
+
+PC-only input wrappers live in `tanux_input.h`:
+`tanux_input_info`. Packed `/usr/bin/input` prints `set keyboard`
+and `map buttons`. Shared `c_sdk/` sources do not include that
+header.
+
+PC-only store wrappers live in `tanux_store.h`:
+`tanux_store_info`. Packed `/usr/bin/store` prints `mode fast` or
+`mode live`. Shared `c_sdk/` sources do not include that header.
 
 ## P4b writable overlay applications
 
@@ -257,6 +302,9 @@ do not include that header. See [POWER.md](POWER.md) and
 | `reboot` | `x86/user/reboot.c` | PC-only; packed so G-Shell finds `reboot` on PATH |
 | `shutdown` | `x86/user/shutdown.c` | PC-only; packed so G-Shell finds `shutdown` on PATH |
 | `pg` | `x86/user/pg.c` | PC-only pager; `pg FILE...` or stdin; Space/Enter/`b`/`q` |
+| `screen` | `x86/user/screen.c` | PC-only display report; native 80×25, canvas-mode sizes, and `/etc/screen.conf` scale |
+| `input` | `x86/user/input.c` | PC-only input report; keyboard set from `/etc/input.conf`, and the temporary button map |
+| `store` | `x86/user/store.c` | PC-only store report; floppy mode from `/etc/store.conf` |
 | `grep` | `c_sdk/ports/grep.c` | Literal search; stdin if no FILE |
 | `head` | `c_sdk/ports/head.c` | First N lines; needs `atoi` |
 | `tail` | `c_sdk/ports/tail.c` | Last N lines; FILE required; uses `seek` |
@@ -418,8 +466,9 @@ FILE slots. Host-C `FILE` is an opaque token; unchanged
 User links add `--gc-sections` so unused SDK functions stay
 out of programs that do not call them. The 320 KiB ramdisk
 window ends where VGA scrollback starts at `0x00090000`.
-`malloc` is not provided yet. No new `int 0x80` number. Next
-free PC number stays 53.
+`malloc` is not provided yet. PC-only `display_info` is
+`int 0x80` call 53. PC-only `input_info` is call 54. PC-only
+`store_info` is call 55. Next free PC number is 56.
 History counts use the G-Shell reprint line `\n> command\n`, so the
 readline echo cannot fake a recall.
 
@@ -436,7 +485,8 @@ readline echo cannot fake a recall.
 - FILE stdio is the SDCC stream subset, not a hosted libc
 - Argument text reconstructed for `shell_args` is capped at 37 bytes
 - Public text stdin remains the kernel line-buffered keyboard path
-- Tile apps use the 20×18 map on VGA; QEMU is not ThinkPad validation
+- Tile apps use the 20×18 Game Boy canvas-mode map on VGA; the live
+  console stays native 80×25. QEMU is not ThinkPad validation
 - `gbtop_worker` is not packed yet
 - SM83 GBX binaries still do not run natively
 - QEMU is not ThinkPad validation

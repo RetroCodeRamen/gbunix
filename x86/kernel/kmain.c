@@ -1,5 +1,7 @@
 #include "cpu.h"
+#include "display.h"
 #include "gdt.h"
+#include "input.h"
 #include "idt.h"
 #include "io.h"
 #include "kbd.h"
@@ -13,6 +15,7 @@
 #include "power.h"
 #include "ramdisk.h"
 #include "serial.h"
+#include "store.h"
 #include "shell.h"
 #include "syscall.h"
 #include "user_ctx.h"
@@ -221,6 +224,9 @@ void kernel_main(void)
     /* Bad magic or CRC disables the ramdisk and still reaches the shell. */
     ramdisk_init();
     overlay_init();
+    display_init();
+    input_init();
+    store_init();
 
     if (syscall_demo_run() != 0)
         boot_fail("syscall");

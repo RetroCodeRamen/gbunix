@@ -504,7 +504,8 @@ static int packed_kind(const char *canon)
 {
     char mapped[OV_PATH_MAX];
 
-    if (names_eq(canon, "/") || names_eq(canon, "/home"))
+    if (names_eq(canon, "/") || names_eq(canon, "/home") ||
+        names_eq(canon, "/etc"))
         return ns_ramdisk_kind(canon);
     if (overlay_map_factory(canon, mapped, sizeof mapped) != 0)
         return NS_MISSING;
@@ -912,8 +913,11 @@ static void rewrite_children(const char *old_canon, const char *new_canon)
 static int protected_dir(const char *canon)
 {
     /* GBC protects root and the /home anchor. Other factory directories
-     * may be renamed or removed when empty. */
-    return names_eq(canon, "/") || names_eq(canon, "/home");
+     * may be renamed or removed when empty. PC /etc stays in this slice:
+     * packed factory configs would not follow a rename without factory
+     * directory bindings. */
+    return names_eq(canon, "/") || names_eq(canon, "/home") ||
+           names_eq(canon, "/etc");
 }
 
 void overlay_init(void)

@@ -38,6 +38,22 @@ int gb_console_reset(void);
 int gb_console_readline(char *buf, const char *title, unsigned int flags);
 int gb_console_session(unsigned int enable);
 
+/* Live console geometry (Game Boy contract C-041, G-Shell whole-file
+ * cat). Same prototype and field numbers as the Game Boy gbunix.h.
+ * PC: 80 columns, 25 rows, 400 kept lines; unknown fields return 0. */
+unsigned int gb_console_size(unsigned int what);
+#define GB_CONSOLE_COLS 0
+#define GB_CONSOLE_ROWS 1
+#define GB_CONSOLE_KEPT 2
+
+/* One typed keyboard character, or GB_KEY_NONE when none is queued
+ * (Game Boy contract C-042). Never waits. Enter is GB_KEY_ENTER and
+ * Backspace is GB_KEY_BACKSPACE. */
+int gb_key_char(void);
+#define GB_KEY_NONE -1
+#define GB_KEY_ENTER 13
+#define GB_KEY_BACKSPACE 8
+
 int gb_init_switch(unsigned int mode, const char *path);
 #define INIT_CAN_RESTART 0
 #define INIT_RESTART 1

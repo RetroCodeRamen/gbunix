@@ -3,9 +3,11 @@
 **Edition: PC · pre-1.0 · experimental**
 
 This is the user manual for a person at the machine. The on-disk copy is
-`/MANUAL.TXT`. Read it with `pg MANUAL.TXT`. `cat /MANUAL.TXT` still
-prints the file, but G-Shell `cat` stops after 608 bytes and then
-prints `Output limit`.
+`/MANUAL.TXT`. Read it with `pg MANUAL.TXT`. On this image G-Shell
+`cat` still stops after 608 bytes and then prints `Output limit`. The
+PC already has the console-size call that the Game Boy whole-file
+`cat` uses; the limit goes away when that shared G-Shell is built
+into a PC image.
 
 QEMU success is not ThinkPad validation. The target machine is an IBM
 ThinkPad 380ED; this image has been built for QEMU i386 with 32 MiB of
@@ -13,14 +15,26 @@ RAM. Physical boot, keyboard, APM power-off and splash appearance on
 that laptop are unvalidated here.
 
 TanuX is not stable — yet. Overlay writes live in RAM and vanish on
-reboot. Floppy write-back is a later step.
+reboot. Floppy write-back is a later step. `/etc/store.conf` holds
+the floppy mode (`fast` or `live`). Missing or invalid files use
+`fast`. In `fast` mode a save is in RAM until a clean shutdown or
+`sync`; this image does not write the floppy yet, so both modes keep
+overlay writes in RAM until reboot.
 
 ## 1. Getting started
 
 Boot the 1,474,560-byte floppy image. The real-mode splash shows the
-TanuX artwork and `PRESS ANY KEY`. Press a key. The splash restores
-VGA text. The kernel then prints boot diagnostics, including
-`/motd.txt`, and starts G-Shell.
+TanuX artwork on cream: ink ring and wordmark, copper leaf, and
+`PRESS ANY KEY`. Press a key. The splash restores VGA text. The kernel
+then prints boot diagnostics, including `/motd.txt`, and starts
+G-Shell.
+
+The console uses the TanuX palette: ink text on a cream field. The
+first boot line is navy. When you scroll back, the `SCROLL` marker is
+an inverted dark pill. Full-screen Game Boy programs colour their rows
+as on the Game Boy, with cream or ink text (palette 0 is ink on
+cream, 1 cream on navy). Colours on the ThinkPad screen are
+unvalidated.
 
 G-Shell prints `G-Shell ready.` then `help / exit`. The prompt is
 `/usr/bin> `. That prompt is the PC stand-in for the Game Boy title
@@ -40,7 +54,12 @@ Type that command, then read the first page and press `q` to return.
 ## 2. Keyboard
 
 TanuX input is keyboard first. Game Boy buttons are the handheld
-stand-in for that keyboard. On this PC:
+stand-in for that keyboard. On this PC the input set is the
+keyboard. `/etc/input.conf` holds one line, `set=keyboard`. A
+missing or invalid file keeps that keyboard set and leaves a bad
+file on disk. Type `input` to print `set keyboard` and `map buttons`.
+Keys still map onto Game Boy buttons so unchanged Game Boy programs
+run. That mapping is temporary. On this PC:
 
 | Key | Meaning |
 |---|---|
@@ -106,15 +125,36 @@ Names are case-sensitive. Overlay create and rename names are at most
 
 | Path | Purpose on this PC |
 |---|---|
-| `/` | Factory files `MANUAL.TXT`, `README.TXT`, `motd.txt`, plus `home/` and `usr/` |
+| `/` | Factory files `MANUAL.TXT`, `README.TXT`, `motd.txt`, plus `home/`, `usr/` and `etc/` |
 | `/home` | User files; empty after boot |
+| `/etc` | System configuration. This image packs `input.conf`, `screen.conf` and `store.conf` |
 | `/usr/bin` | Factory programs and reject fixtures |
 | `/usr/local/bin` | Preferred PATH directory; empty after boot |
 | `/usr`, `/usr/local` | Parent directories of the program folders |
 
-`/bin`, `/rom`, `/etc`, `/boot`, `/lib`, `/proc` and `/dev` are not
-on this PC image. `/bin` and `/rom` stay Game Boy-only. The others
-wait for later PC storage work.
+`/bin` and `/rom` stay Game Boy-only and are not on this PC image.
+`/boot`, `/lib`, `/proc` and `/dev` wait for later PC storage work.
+
+`/etc/input.conf` holds one line, `set=keyboard`. `/etc/screen.conf`
+holds one line, `scale=3`. `/etc/store.conf` holds one line,
+`mode=fast`. Those are the owner defaults. The kernel reads
+`/etc/input.conf`, `/etc/screen.conf` and `/etc/store.conf`. A missing
+or invalid `input.conf` keeps the keyboard set and leaves a bad file
+on disk. Type `input` to print the applied set and the temporary
+button map. `scale=2` or `scale=3` is kept for Game Boy canvas mode.
+A missing or invalid `screen.conf` uses scale 3 and leaves a bad file
+on disk so you can repair it. Type `screen` to print the native 80×25
+text size, the canvas-mode sizes, and the applied scale. The live
+console stays VGA text 80×25. The upscaled graphics canvas is not on
+this image, so changing scale does not change the picture yet.
+`mode=fast` or `mode=live` is kept as the floppy mode. A missing or
+invalid `store.conf` uses `fast` and leaves a bad file on disk so you
+can repair it. Type `store` to print `mode fast` or `mode live`. In
+`fast` mode a save is in RAM until a clean shutdown or `sync`. This
+image does not write the floppy yet, so both modes keep overlay
+writes in RAM until reboot. A missing `/etc/init.conf` is normal;
+this image does not read that file yet. Overlay edits of `/etc` live
+in RAM until reboot. `/etc` stays, like `/home`.
 
 The packed boot image is read-only. A writable RAM overlay sits on
 top of it:
@@ -125,7 +165,7 @@ top of it:
 - `restore PATH` removes that hide or the copied-up shadow
 - `rename OLD NEW` stays in the same directory
 - `mkdir` / `rmdir` create and remove empty directories
-- `/` and `/home` stay
+- `/`, `/home` and `/etc` stay
 - overlay writes live in RAM until reboot
 
 The overlay holds at most 128 entries and 1 MiB of file data. The
@@ -133,8 +173,9 @@ packed image holds at most 80 names and 320 KiB.
 
 G-Shell `ls` at `/` also prints packed program names, so the default
 listing still shows `chello`. Packed `/ls` of `/` prints only
-`home/`, `usr/`, and the three factory text files. `ls` prints `/`
-after a directory name.
+`home/`, `usr/`, `etc/`, and the three factory text files. Packed
+`/ls /etc` prints `input.conf`, then `screen.conf`, then `store.conf`.
+`ls` prints `/` after a directory name.
 
 Kernel-shell `ls` and `cat` stay a flat packed-file view. They do
 not see overlay files.
@@ -281,7 +322,7 @@ what this image actually does.
 | `cd [PATH]` | Works. No PATH means `/home` |
 | `ls [PATH]` | Works. Defaults to `.` |
 | `mkdir PATH` | Works on the RAM overlay |
-| `cat FILE` | Works. At most 608 bytes |
+| `cat FILE` | Works. This image still stops at 608 bytes and prints `Output limit`; the Game Boy whole-file `cat` arrives with the next shared G-Shell |
 | `echo TEXT` | Works |
 | `clear` | Works. Keeps history |
 | `status` | Works |
@@ -306,6 +347,10 @@ One example each. Diagnostic names are marked.
 |---|---|---|
 | `gsh` | `gsh` from the kernel shell | Starts G-Shell |
 | `pg` | `pg MANUAL.TXT` | Pages the manual; `q` returns |
+| `input` | `input` | Prints `set keyboard` and `map buttons` |
+| `screen` | `screen` | Prints `text 80x25`, `canvas 160x144`, `cells 20x18`, and `scale` 2 or 3 |
+| `store` | `store` | Prints `mode fast` or `mode live` from `/etc/store.conf` |
+| `conprobe` | `conprobe` | Diagnostic. Prints `cols 80`, `rows 25`, `kept 400`, `bad 0`, then `keys`; then prints `key N` for each typed key (Enter is `key 13`, Backspace `key 8`) and returns after Enter |
 | `reboot` | `reboot` | Restarts |
 | `shutdown` | `shutdown` | Powers off or shows the safe halt |
 | `chello` | `chello` | Prints `Hello from C!` |
@@ -379,7 +424,10 @@ Desk, Files, Paint, the editor-from-Desk path, `guidemo` and
 - Table-full spawn prints `Cannot launch`
 - Ctrl+C does not yet deliver SIGINT
 - `pg` ignores Ctrl+C while it waits for a key
-- Desk, graphics canvas, mouse, `/etc` and persistent storage are not on this image
+- Desk, graphics canvas, mouse and persistent storage are not on this image
+- `/etc/input.conf` is read; `input` shows the keyboard set. Keys still map onto Game Boy buttons
+- `/etc/screen.conf` is read; `screen` shows the applied scale. The graphics canvas is absent, so scale does not change the VGA picture yet
+- `/etc/store.conf` is read; `store` shows the applied mode. Floppy write-back is not on this image, so both modes keep overlay writes in RAM until reboot
 - SM83 Game Boy programs do not run
-- VGA text, not the upscaled 160×144 canvas
+- VGA text 80×25, not the upscaled 160×144 canvas
 - G-Shell command lines are 37 characters; kernel-shell lines are 72 bytes

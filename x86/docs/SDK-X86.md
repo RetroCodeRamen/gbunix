@@ -209,6 +209,8 @@ SDK mappings that mirror GBC C semantics:
 | `gb_getchar` | line-buffered `read(0)` | byte or `-1` |
 | `gb_getchar_nb` | `term_getchar` with block 0 | byte or `-1` |
 | `gb_getchar_raw` | `term_getchar` with block 1 | blocking raw byte or `-1` |
+| `gb_console_size(what)` | `console_size` (56) | `GB_CONSOLE_COLS` 80, `GB_CONSOLE_ROWS` 25, `GB_CONSOLE_KEPT` 400; 0 for an unknown field |
+| `gb_key_char` | `term_getchar` with block 0 | typed character, `GB_KEY_ENTER` 13, `GB_KEY_BACKSPACE` 8, or `GB_KEY_NONE` -1; never waits |
 | `gb_raw_resolve` | `resolve` | directory/file ID or `-1` |
 | `dir_next` | `dir_next` | ID, `-1`, or `-2` |
 | `proc_namechar` / `proc_snap` | name and 32-byte snapshot | GBC-style |
@@ -239,6 +241,21 @@ map is off, `term_key`, `term_poll`, and `term_getchar` apply
 Shift-scroll on the VGA console. At a text prompt, Backspace deletes
 on release or the first auto-repeat. No new SDK call was added for
 scrollback.
+
+Shared console calls from the Game Boy chain (C-039, C-042) are in
+the `gbunix.h` shim with the Game Boy prototypes and values:
+`unsigned int gb_console_size(unsigned int what)` with
+`GB_CONSOLE_COLS` 0, `GB_CONSOLE_ROWS` 1, `GB_CONSOLE_KEPT` 2, and
+`int gb_key_char(void)` with `GB_KEY_NONE` -1, `GB_KEY_ENTER` 13,
+`GB_KEY_BACKSPACE` 8. Shared G-Shell uses `gb_console_size` for its
+whole-file `cat`; the PC returns the live VGA text console (80
+columns, 25 rows, 400 kept lines). `gb_key_char` never waits. It
+returns printable ASCII and Tab as typed, maps the queued LF from
+Enter to 13 and Backspace to 8, and skips other control bytes such
+as Ctrl+D. Packed PC-only `/usr/bin/conprobe` prints the three
+sizes plus `bad 0` for an unknown field, then `key N` for each
+typed key until Enter (`make -C x86 console-test`). `gbui_text_type`
+is not in the PC `gbui.h` shim yet.
 
 PC-only power wrappers live in `tanux_power.h`: `tanux_reboot` and
 `tanux_poweroff`. Packed `/usr/bin/reboot` and `/usr/bin/shutdown`

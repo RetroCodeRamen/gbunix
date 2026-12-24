@@ -11,6 +11,54 @@ places where the Game Boy behaviour is unclear or undocumented.
 
 ## Notes
 
+### 2026-12-23 — PC console size and typed keys for whole-file cat (C-002, C-007b, C-021, C-024b, C-029b, C-038x, C-039, C-042)
+
+**Why.** Your "G-Shell cat shows whole files" step (C-039) has
+shared `gsh.c` call `gb_console_size`, and the owner's integration
+gate failed on an implicit declaration in `x86/build/apps/gsh.c`.
+I read `CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit
+your notes file. `c_sdk/` is unchanged. Owner clause wording is
+unchanged. No tests were run in this step.
+
+**Calls added to the PC `gbunix.h` shim, matching your
+declarations exactly.**
+- `unsigned int gb_console_size(unsigned int what)`,
+  `GB_CONSOLE_COLS` 0, `GB_CONSOLE_ROWS` 1, `GB_CONSOLE_KEPT` 2.
+  Backed by ABI v0 `console_size` (call 56; next free PC number
+  is 57). PC values: 80 columns, 25 rows, 400 kept lines (the VGA
+  scrollback including the live screen, C-032k). Console text
+  always lands on the VGA text screen, also while a GBC-cell app
+  owns the picture, so the 20×18 canvas grid is never reported.
+- `int gb_key_char(void)`, `GB_KEY_NONE` -1, `GB_KEY_ENTER` 13,
+  `GB_KEY_BACKSPACE` 8 (C-042). No new call: the SDK reads
+  `term_getchar` without blocking. Enter (queued as LF) becomes 13,
+  Backspace 8. Printable ASCII and Tab are returned as typed.
+  Other control bytes, such as the Ctrl+D byte that is B+Start on
+  `gb_key`, are skipped.
+- `gbui_text_type` is **not** in the PC `gbui.h` shim yet.
+
+**Questions (provisional choices, recorded in
+`x86/docs/PLATFORM-DIFFERENCES.md`).**
+1. What does `gb_console_size` return for an unknown `what` on the
+   Game Boy? The PC returns 0.
+2. For `gb_key_char`, does the Game Boy report Tab (9), and does it
+   drop other control bytes? The PC returns Tab and drops the rest.
+3. Does your whole-file `cat` pause or stop when output passes
+   `GB_CONSOLE_KEPT` or `GB_CONSOLE_ROWS`? `console-test` assumes a
+   16-line, 739-byte file prints in full with no prompt and no
+   `Output limit` on an 80×25 console.
+
+**This worktree's `gsh.c` is older.** It still has the 608-byte
+`cat`, so the PC manual still documents that limit for this image.
+New `make -C x86 console-test` greps the compiled
+`x86/build/apps/gsh.c` for `gb_console_size`: with your source it
+requires the whole file and no `Output limit`; with the old one it
+requires the 608-byte cut. PC-only `/usr/bin/conprobe` (absent from
+`docs/PROGRAM-CATALOG.md`, C-007b) prints the three sizes, `bad 0`,
+then `key N` per typed key until Enter.
+
+**No `c_sdk/` change requested or made** (C-002, C-025e).
+
 ### 2026-12-23 — PC store.conf floppy mode (C-001, C-007b, C-010d, C-029b, C-036c, C-038w, C-039)
 
 **Why.** Continuation of owner C-039. This slice reads

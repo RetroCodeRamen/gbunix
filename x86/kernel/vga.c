@@ -11,7 +11,6 @@
 #define VGA_ATTR 0x07
 #define VGA_TITLE_ATTR 0x0F
 #define VGA_MARK_ATTR 0x70
-#define VGA_SB_LINES 400u
 #define VGA_PAST_MAX (VGA_SB_LINES - VGA_ROWS)
 #define past \
     ((uint16_t (*)[VGA_COLS])(uintptr_t)VGA_SB_PHYS)

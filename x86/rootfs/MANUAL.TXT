@@ -3,7 +3,7 @@ Edition PC. Pre-1.0 experimental.
 QEMU success is not ThinkPad validation.
 The ThinkPad 380ED boot path is unvalidated here.
 This file is /MANUAL.TXT. Read it with pg MANUAL.TXT.
-cat /MANUAL.TXT stops after 608 bytes in G-Shell.
+On this image G-Shell cat still stops after 608 bytes.
 This packed wrap line is longer than eighty columns so the pager must split it across two VGA rows without dropping the tail WRAP-TAIL.
 
 1. Booting
@@ -240,7 +240,8 @@ pwd       works
 cd        works; no path means /home
 ls        works
 mkdir     works on the RAM overlay
-cat       works; at most 608 bytes
+cat       works; this image stops at 608 bytes
+          and prints Output limit
 echo      works
 clear     works; keeps history
 status    works
@@ -267,6 +268,10 @@ screen       screen
              prints text, canvas, cells, scale
 store        store
              prints mode fast or mode live
+conprobe     conprobe
+             diagnostic; cols 80, rows 25, kept 400,
+             bad 0, keys, then key N per typed key;
+             Enter is key 13 and returns
 reboot       reboot
 shutdown     shutdown
 chello       chello

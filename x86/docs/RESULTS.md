@@ -1,5 +1,23 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b/CLI checkpoint results
 
+## PC console size and typed keys for whole-file cat
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. The `gbunix.h` shim adds shared `gb_console_size`
+(ABI v0 `console_size`, call 56; 80 / 25 / 400) and `gb_key_char`
+(non-blocking `term_getchar`; Enter 13, Backspace 8, none -1) with
+the Game Boy prototypes, so the Game Boy chain's `gsh.c` (C-039)
+can build. PC-only `conprobe` is packed. Focused check:
+`make -C x86 console-test`; it checks the whole-file G-Shell `cat`
+only when the compiled `gsh.c` calls `gb_console_size`, otherwise
+the 608-byte cut. This worktree's `gsh.c` is still the older one.
+Retained exact `/ls /usr/bin` listings now include `conprobe`;
+scrollback expects 61 `/usr/bin` names with live first row
+`sdargs`. Do not record PASS, sizes, or SHA-256 until the
+coordinator runs an independent `make -C x86 clean` and
+`make -C x86 test`. This step did not run tests. QEMU is not
+ThinkPad validation.
+
 ## PC store.conf floppy mode
 
 Status: **PENDING coordinator qualification** — source implemented in

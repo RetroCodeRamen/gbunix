@@ -167,6 +167,8 @@ may record P3a PASS.
   `x86/user/input.c`. The TRD1 cap stays 80 names and 320 KiB
 - Store slice packs PC-only `store` from `x86/user/store.c`.
   The TRD1 cap stays 80 names and 320 KiB
+- Console slice packs PC-only `conprobe` from `x86/user/conprobe.c`
+  (67 packed names). The TRD1 cap stays 80 names and 320 KiB
 - Conventional load occupies `0x00040000` and assumes the kernel image,
   BSS, and stack stay below that address. The 400-line VGA scrollback
   ring lives at `0x00090000`, after the maximum ramdisk extent

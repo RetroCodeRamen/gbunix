@@ -20,6 +20,8 @@ void vga_set_row_attr(unsigned row, uint8_t attr);
  */
 #define VGA_SB_PHYS  0x00090000u
 #define VGA_SB_BYTES 64000u
+/* Lines the text console keeps, live screen included (C-032k). */
+#define VGA_SB_LINES 400u
 
 /* Text-console scrollback. Locked while the GBC-cell screen owns VGA. */
 void vga_scroll_lock(int on);

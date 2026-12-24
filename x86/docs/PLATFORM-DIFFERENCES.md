@@ -49,6 +49,8 @@ ThinkPad validation.
 | Input query | No packed `input` program | PC-only `/usr/bin/input` and ABI v0 `input_info` (54) | The Game Boy has no `/etc/input.conf` yet. `input` is absent from `docs/PROGRAM-CATALOG.md` (C-007b). Provisional until the Game Boy edition names a shared input query |
 | Store query | No packed `store` program; GBC SRAM has no fast/live switch | PC-only `/usr/bin/store` and ABI v0 `store_info` (55) | Fast floppy mode is a PC divergence (C-036c). `store` is absent from `docs/PROGRAM-CATALOG.md` (C-007b). Provisional until the Game Boy edition names a shared store query |
 | Copied `c_sdk` app warnings | SDCC accepts mixed `int`/`unsigned` compares such as `filecopy.c` `n>65520u-total` and `head.c` `i<got`, unused `main` parameters in `true.c` / `false.c`, and the one-line `if` plus following statements in `strings.c:19` | `filecopy.o` and every `CSDK_CLI` object add `-Wno-error=sign-compare`; `CSDK_CLI` objects also add `-Wno-error=unused-parameter` and `-Wno-error=misleading-indentation`. The warnings stay visible. Copied apps keep `-Wno-error=parentheses` | Shared sources must stay unchanged; PC GCC treats those compares as `-Wsign-compare`, unused `argc`/`argv` as `-Wunused-parameter`, and `strings.c` `if(n==4) putchar(10); close(fd);` as `-Wmisleading-indentation`. Kernel, `x86/sdk`, and PC-only helpers still fail on them |
+| Console size values | `gb_console_size` reports the Game Boy console (20 columns) | `gb_console_size` reports the live VGA text console: 80 columns, 25 rows, 400 kept lines (ABI v0 `console_size`, 56) | Same prototype and field numbers (C-039). The values differ because PC console text is VGA 80×25 with a 400-line scrollback (C-032k), not the 20×18 LCD. The 20×18 canvas-mode grid is never reported |
+| Console probe | No `conprobe` program | PC-only `/usr/bin/conprobe` prints `gb_console_size` and the `gb_key_char` codes | QEMU check for the shared calls (C-039, C-042). `conprobe` is absent from `docs/PROGRAM-CATALOG.md` (C-007b) |
 | Open files during namespace change | A8 namespace calls require closed descriptors | Unlink, rename, or restore of an open file keeps that descriptor on the retired slot until the last close | PC descriptors hold a slot index; orphaning the slot prevents a reused entry from aliasing another file |
 
 ## Provisional
@@ -101,6 +103,20 @@ ThinkPad validation.
 - The PC hides the VGA hardware cursor while looking back and while
   a GBC-cell app owns the screen. The live text console restores the
   BIOS cursor-start scanline. GBC has no separate hardware cursor.
+- `gb_console_size` returns 0 for an unknown field on the PC. The
+  Game Boy result for an unknown field is not in this worktree's
+  Game Boy docs yet; 0 is the natural "no such size" value for an
+  unsigned call. Provisional until the Game Boy notes confirm it.
+- `gb_key_char` on the PC returns printable ASCII and Tab as typed,
+  Enter as 13 and Backspace as 8, and skips other control bytes
+  (the Ctrl+D byte, which is B+Start on `gb_key`). Tab as 9 and the
+  skipped control bytes are provisional until the Game Boy notes
+  for C-042 say which characters a dock keyboard reports.
+- This worktree's shared `c_sdk/sdcc/gsh.c` predates the Game Boy
+  C-039 whole-file `cat`, so PC G-Shell `cat` still stops after 608
+  bytes and prints `Output limit` until that source is integrated.
+  `make -C x86 console-test` checks whichever behaviour the compiled
+  `gsh.c` has.
 - Shift scroll keys pressed while a program is printing are dropped.
   New output already returns to the live bottom, so a queued delta
   would otherwise apply late at the next prompt.

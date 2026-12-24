@@ -146,7 +146,7 @@ CSDK_PROCDEMO := $(CSDK)/sdcc/procdemo.c
 CSDK_PROCROOT := $(CSDK)/sdcc/proc_root.c
 CSDK_PROCPEER := $(CSDK)/sdcc/proc_peer.c
 
-.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test clean
+.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test clean
 
 all: image
 
@@ -483,6 +483,19 @@ $(BUILD)/shutdown.o: $(ROOT)/user/shutdown.c $(SDK_INC)/tanux_power.h $(SDK_INC)
 
 $(BUILD)/pg.o: $(ROOT)/user/pg.c $(SDK_INC)/gbunix.h $(SDK_INC)/unistd.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
+
+$(BUILD)/conprobe.o: $(ROOT)/user/conprobe.c $(SDK_INC)/gbunix.h $(SDK_INC)/process.h | $(BUILD)
+	$(CC) $(SDK_CFLAGS) -c $< -o $@
+
+$(BUILD)/conprobe.elf: $(SDK_LIB_OBJS) $(BUILD)/conprobe.o $(ROOT)/user/user.ld
+	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/conprobe.o
+
+$(BUILD)/conprobe.bin: $(BUILD)/conprobe.elf
+	$(OBJCOPY) -O binary $< $@
+
+$(BUILD)/rootfs/conprobe: $(ROOT)/tools/packgbx.py $(BUILD)/conprobe.elf $(BUILD)/conprobe.bin | $(BUILD)
+	mkdir -p $(BUILD)/rootfs
+	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/conprobe.elf --bin $(BUILD)/conprobe.bin --out $@
 
 $(BUILD)/chello.elf: $(SDK_LIB_OBJS) $(BUILD)/chello.o $(ROOT)/user/user.ld
 	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/chello.o
@@ -862,6 +875,7 @@ $(BUILD)/ramdisk.img: $(ROOT)/tools/mkramdisk.py $(ROOT)/tools/packgbx.py \
 		$(BUILD)/rootfs/reboot $(BUILD)/rootfs/shutdown \
 		$(BUILD)/rootfs/pg $(BUILD)/rootfs/sched $(BUILD)/rootfs/screen \
 		$(BUILD)/rootfs/input $(BUILD)/rootfs/store \
+		$(BUILD)/rootfs/conprobe \
 		$(BUILD)/rootfs/procdemo $(BUILD)/rootfs/proc_root \
 		$(BUILD)/rootfs/proc_peer $(BUILD)/rootfs/jobloop \
 		$(CSDK_CLI_ROOTFS) | $(BUILD)
@@ -983,7 +997,10 @@ input-test: image
 store-test: image
 	sh $(ROOT)/tests/store.sh
 
-test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test
+console-test: image
+	sh $(ROOT)/tests/console.sh
+
+test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test
 
 clean:
 	rm -rf $(BUILD)

@@ -3,6 +3,7 @@
 #include "overlay.h"
 #include "ramdisk.h"
 #include "syscall.h"
+#include "vga.h"
 
 #include <stdint.h>
 
@@ -150,6 +151,26 @@ int display_info(uint32_t field)
         return (int)DISP_CANVAS_COLS;
     case DISP_FIELD_CELL_ROWS:
         return (int)DISP_CANVAS_ROWS;
+    default:
+        return -SYS_EINVAL;
+    }
+}
+
+/*
+ * Live text console size for shared gb_console_size (C-039). G-Shell
+ * and other console text always land on the native VGA text screen,
+ * even while a GBC-cell app owns the picture, so these are the VGA
+ * values. KEPT is the scrollback ring including the live screen.
+ */
+int console_size(uint32_t field)
+{
+    switch (field) {
+    case CON_FIELD_COLS:
+        return (int)DISP_NATIVE_COLS;
+    case CON_FIELD_ROWS:
+        return (int)DISP_NATIVE_ROWS;
+    case CON_FIELD_KEPT:
+        return (int)VGA_SB_LINES;
     default:
         return -SYS_EINVAL;
     }

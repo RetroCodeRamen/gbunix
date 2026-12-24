@@ -25,9 +25,16 @@
 #define DISP_FIELD_CELL_COLS 5u
 #define DISP_FIELD_CELL_ROWS 6u
 
+/* Live text console geometry for shared gb_console_size (C-039 cat).
+ * Field numbers match GB_CONSOLE_COLS / ROWS / KEPT. */
+#define CON_FIELD_COLS 0u
+#define CON_FIELD_ROWS 1u
+#define CON_FIELD_KEPT 2u
+
 void display_init(void);
 void display_reload(void);
 unsigned display_scale(void);
 int display_info(uint32_t field);
+int console_size(uint32_t field);
 
 #endif

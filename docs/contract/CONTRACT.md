@@ -860,9 +860,13 @@ resolution is VGA 80×25. Canvas-mode 160×144 and 20×18 live in
 keeps scale 2 or 3. Packed `screen` reports those values. There is
 no PC graphics canvas yet, so scale does not change the VGA
 picture. At 3×, the 160×144 canvas is 480×432, centered on 640×480.
-Neither edition has a console-width query call yet. The GBC builder
-will propose its name and prototype under C-024 before any app needs
-it. `gfx.h` calls (`gb_tiles`, `gb_tile_row`, `gb_gfx_show`,
+The Game Boy chain named the console-size query
+`unsigned int gb_console_size(unsigned int what)` with
+`GB_CONSOLE_COLS` 0, `GB_CONSOLE_ROWS` 1 and `GB_CONSOLE_KEPT` 2
+(C-039 whole-file `cat`). The PC `gbunix.h` shim has the same
+prototype and values, backed by ABI v0 `console_size` (56), and
+returns the live VGA text console: 80 columns, 25 rows, 400 kept
+lines. Unknown fields return 0 on the PC (provisional). `gfx.h` calls (`gb_tiles`, `gb_tile_row`, `gb_gfx_show`,
 `gb_pointer`) are the shared graphics surface
 (`docs/GRAPHICS.md`, `c_sdk/sdcc/gfx.h`). Paint and Desk need them.
 **Source:** `ref/OWNER-SESSION-OUTLINE.md` C-010. **Status:** GBC
@@ -978,9 +982,11 @@ header outside a guarded fallback.
    PC never relies on them.
 
 Source: `docs/ABI-EXPANSION.md`, `x86/docs/ABI-X86.md`.
-Status: process rule. Next free PC number today is 53. Calls 50 and 51
+Status: process rule. Next free PC number today is 57. Calls 50 and 51
 are PC-only `sys_reboot` and `sys_poweroff` (C-023, C-026b). Call 52
-is shared `proc_signal` (C-018). Test: each shared call has a row in
+is shared `proc_signal` (C-018). Calls 53–55 are PC-only
+`display_info`, `input_info` and `store_info`. Call 56 backs shared
+`gb_console_size` (C-021, C-039). Test: each shared call has a row in
 both ABI documents and a test on each edition that has it.
 
 #### C-025e Memory and size budgets
@@ -1347,7 +1353,7 @@ the gaps are listed above.
 
 ### Divergence register
 
-#### C-038w Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
+#### C-038x Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
 Each PC entry must converge or be recorded with its reason (C-001). Remove
 an entry when it converges or is recorded.
 
@@ -1460,6 +1466,17 @@ Record (PC-only by design):
 - PC keys still map onto Game Boy buttons. C-039 will roll that
   map back after shared apps can handle a missing Game Boy button
   (C-002, C-012, C-039).
+- PC `gb_console_size` reports the VGA text console (80, 25, 400
+  kept lines), not the Game Boy 20-column console. Same prototype
+  and field numbers (C-021, C-032k, C-039). Unknown fields return 0
+  (provisional).
+- PC `gb_key_char` returns printable ASCII and Tab as typed, Enter
+  as 13 and Backspace as 8, and skips other control bytes such as
+  the Ctrl+D byte (provisional until the Game Boy C-042 notes say
+  which characters a keyboard reports).
+- PC-only `/usr/bin/conprobe` prints `gb_console_size` and the
+  `gb_key_char` codes. The Game Boy catalog has no `conprobe`
+  (C-007b, C-039).
 
 Not a divergence: `proc_info` answering for any held PID is GBC behaviour
 (C-017e).
@@ -1506,7 +1523,15 @@ overlay writes in RAM until reboot. The upscaled Game Boy canvas
 is still absent. `store-test` requires the factory `fast` mode,
 live apply, fast rewrite, malformed fallback, missing-file
 default, and restore.
-Test: `make -C x86 store-test`.
+PC builder note (2026-12-23, whole-file `cat` adoption): the PC
+`gbunix.h` shim now has `gb_console_size` (`GB_CONSOLE_COLS` /
+`ROWS` / `KEPT` = 0 / 1 / 2, live VGA 80 / 25 / 400) and
+`gb_key_char` (`GB_KEY_NONE` -1, `GB_KEY_ENTER` 13,
+`GB_KEY_BACKSPACE` 8), with the Game Boy prototypes, so the Game
+Boy chain's shared `gsh.c` can build for the PC. This worktree's
+`gsh.c` still has the 608-byte `cat`; `console-test` checks
+whichever behaviour the compiled `gsh.c` has.
+Test: `make -C x86 store-test`; `make -C x86 console-test`.
 
 ## Open questions for the owner
 
@@ -2041,3 +2066,12 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   builder notes. Amended C-010c to **C-010d**, C-036b to
   **C-036c**, and C-038v to **C-038w**. Owner clause wording
   unchanged. Change-log line: `(PC store.conf floppy mode)`.
+- 2026-12-23 (PC console size and typed keys for whole-file cat):
+  the PC `gbunix.h` shim adds shared `gb_console_size` (ABI v0
+  `console_size`, call 56; 80 / 25 / 400) and `gb_key_char` (no new
+  call; `term_getchar` non-blocking) with the Game Boy prototypes
+  and values. PC-only `conprobe` and `make -C x86 console-test`
+  check them and G-Shell `cat` over 608 bytes. Updated C-021 and
+  C-024b status, the C-039 builder note, and amended C-038w to
+  **C-038x**. Owner clause wording unchanged. Change-log line:
+  `(PC console size and typed keys for whole-file cat)`.

@@ -1230,6 +1230,10 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
         rc = store_info(ebx);
         break;
 
+    case SYS_CONSOLE_SIZE:
+        rc = console_size(ebx);
+        break;
+
     default:
         rc = err(SYS_ENOSYS);
         break;

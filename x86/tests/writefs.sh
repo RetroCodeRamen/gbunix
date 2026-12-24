@@ -263,7 +263,7 @@ try:
     rest = require_ok("/ls /usr/bin", 8.0)
     exact_output(
         rest,
-        "args\nbadarch\nbadhdr\nbasename\ncat\nchello\ncmp\ncopy\ndirname\necho\nedit\n"
+        "args\nbadarch\nbadhdr\nbasename\ncat\nchello\ncmp\nconprobe\ncopy\ndirname\necho\nedit\n"
         "false\nfault\nfilecopy\nfmtdemo\nformattest\ngbtop\ngrep\ngsh\nhead\nhello\ninput\njobloop\nls\nnest\n"
         "orphan\novfill\npg\nproc_peer\nproc_root\nprocdemo\npwd\nreadline\nreboot\nsched\nscreen\nsdargs\n"
         "sdcmp\nsdcp\nsddata\nsdfmt\nsdhello\nsdstream\nsduniq\nsdwc\nsh\nshutdown\nsm83gbx\nsort\nspawn\nstore\n"

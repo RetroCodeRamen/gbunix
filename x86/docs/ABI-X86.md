@@ -91,8 +91,9 @@ process when one exists. `iret` restores the saved user flags.
 | 53 | `display_info` | field | — | — | Display field value, or `-EINVAL` |
 | 54 | `input_info` | field | — | — | Input field value, or `-EINVAL` |
 | 55 | `store_info` | field | — | — | Store field value, or `-EINVAL` |
+| 56 | `console_size` | field | — | — | Console field value, or `-EINVAL` |
 
-Next free PC number is 56. `proc_signal` follows `docs/M4A-SIGNALS.md`
+Next free PC number is 57. `proc_signal` follows `docs/M4A-SIGNALS.md`
 at the C boundary: probe 0, SIGINT 2, SIGKILL 9, SIGTERM 15, catch
 `0x40`, pending `0x41`. Kernel results are the GBC `SIG_*` codes, not
 errno. `proc_kill_gen` stays forced termination with status 143. A
@@ -196,6 +197,28 @@ leaves a bad file on disk. Overlay writes stay in RAM until floppy
 write-back lands, so the applied mode does not yet change durability.
 The SDK wrapper `tanux_store_info` returns the field value, or `-1`
 on failure.
+
+`console_size` backs the shared SDK call
+`unsigned int gb_console_size(unsigned int what)` (Game Boy contract
+C-039, G-Shell whole-file `cat`). It is a shared call, not PC-only:
+the prototype and field numbers match the Game Boy `gbunix.h`.
+Fields: 0 `GB_CONSOLE_COLS` (80), 1 `GB_CONSOLE_ROWS` (25),
+2 `GB_CONSOLE_KEPT` (400, the VGA scrollback lines including the
+live screen, C-032k). Unknown fields return `-EINVAL`; the SDK
+wrapper returns 0 for them (provisional, see
+[PLATFORM-DIFFERENCES.md](PLATFORM-DIFFERENCES.md)). These are the
+live text-console values: console text always lands on the native
+VGA text screen, also while a GBC-cell app owns the picture, so the
+20×18 canvas-mode grid is never reported here. The Game Boy
+reports its own 20-column console.
+
+`gb_key_char` (Game Boy contract C-042) adds no call. The SDK reads
+one byte from `term_getchar` (33) without blocking and returns it as
+a typed character: printable ASCII, Tab 9, Enter `GB_KEY_ENTER` (13,
+the queue holds LF) and Backspace `GB_KEY_BACKSPACE` (8). Other
+control bytes, such as the Ctrl+D byte, are skipped. An empty queue
+returns `GB_KEY_NONE` (-1). Button bits from the same key presses
+still reach `gb_key` (C-012).
 
 `sys_reboot` and `sys_poweroff` enter the single kernel shutdown path
 documented in [POWER.md](POWER.md). Both calls are PC-only (C-023).

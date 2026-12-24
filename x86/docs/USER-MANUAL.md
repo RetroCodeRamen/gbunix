@@ -3,9 +3,11 @@
 **Edition: PC · pre-1.0 · experimental**
 
 This is the user manual for a person at the machine. The on-disk copy is
-`/MANUAL.TXT`. Read it with `pg MANUAL.TXT`. `cat /MANUAL.TXT` still
-prints the file, but G-Shell `cat` stops after 608 bytes and then
-prints `Output limit`.
+`/MANUAL.TXT`. Read it with `pg MANUAL.TXT`. On this image G-Shell
+`cat` still stops after 608 bytes and then prints `Output limit`. The
+PC already has the console-size call that the Game Boy whole-file
+`cat` uses; the limit goes away when that shared G-Shell is built
+into a PC image.
 
 QEMU success is not ThinkPad validation. The target machine is an IBM
 ThinkPad 380ED; this image has been built for QEMU i386 with 32 MiB of
@@ -312,7 +314,7 @@ what this image actually does.
 | `cd [PATH]` | Works. No PATH means `/home` |
 | `ls [PATH]` | Works. Defaults to `.` |
 | `mkdir PATH` | Works on the RAM overlay |
-| `cat FILE` | Works. At most 608 bytes |
+| `cat FILE` | Works. This image still stops at 608 bytes and prints `Output limit`; the Game Boy whole-file `cat` arrives with the next shared G-Shell |
 | `echo TEXT` | Works |
 | `clear` | Works. Keeps history |
 | `status` | Works |
@@ -340,6 +342,7 @@ One example each. Diagnostic names are marked.
 | `input` | `input` | Prints `set keyboard` and `map buttons` |
 | `screen` | `screen` | Prints `text 80x25`, `canvas 160x144`, `cells 20x18`, and `scale` 2 or 3 |
 | `store` | `store` | Prints `mode fast` or `mode live` from `/etc/store.conf` |
+| `conprobe` | `conprobe` | Diagnostic. Prints `cols 80`, `rows 25`, `kept 400`, `bad 0`, then `keys`; then prints `key N` for each typed key (Enter is `key 13`, Backspace `key 8`) and returns after Enter |
 | `reboot` | `reboot` | Restarts |
 | `shutdown` | `shutdown` | Powers off or shows the safe halt |
 | `chello` | `chello` | Prints `Hello from C!` |

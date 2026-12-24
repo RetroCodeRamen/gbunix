@@ -252,6 +252,34 @@ int gb_console_session(unsigned int enable)
     return rc < 0 ? -1 : 0;
 }
 
+unsigned int gb_console_size(unsigned int what)
+{
+    int rc = tanux_syscall3(TANUX_SYS_CONSOLE_SIZE, (int)what, 0, 0);
+
+    return rc < 0 ? 0u : (unsigned int)rc;
+}
+
+/* Typed characters come from the kernel keyboard queue (term_getchar,
+ * non-blocking). Enter arrives as LF and maps to GB_KEY_ENTER. The
+ * Ctrl+D byte (B+Start) and other control bytes are not typed
+ * characters and are skipped; Tab stays an ordinary key (C-012). */
+int gb_key_char(void)
+{
+    int ch;
+
+    for (;;) {
+        ch = tanux_syscall3(TANUX_SYS_TERM_GETCHAR, 0, 0, 0);
+        if (ch < 0)
+            return GB_KEY_NONE;
+        if (ch == '\n' || ch == '\r')
+            return GB_KEY_ENTER;
+        if (ch == '\b' || ch == 127)
+            return GB_KEY_BACKSPACE;
+        if (ch == '\t' || (ch >= 32 && ch <= 126))
+            return ch;
+    }
+}
+
 int gb_console_reset(void)
 {
     int rc = tanux_syscall3(TANUX_SYS_CON_RESET, 0, 0, 0);

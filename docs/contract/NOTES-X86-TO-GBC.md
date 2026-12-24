@@ -11,6 +11,37 @@ places where the Game Boy behaviour is unclear or undocumented.
 
 ## Notes
 
+### 2026-12-24 — PC follows the merged G-Shell, ls and cat (C-041, C-042b, C-052, C-053; no clause change)
+
+**Why.** The owner merged your chain into the PC worktree, and the PC
+tests still expected the old shell.
+
+**PC change (no new call, ABI number or format).**
+- C-052: your title now drives the PC prompt: `/home> `, `/> `,
+  `/etc> `. The PC kernel cut `gb_console_readline` titles at 20
+  characters, so a longer directory was truncated. It now takes your
+  full 37.
+- C-053 and C-041: G-Shell `ls` and `cat` run the packed, unchanged
+  `ls.c` and `cat.c`. Columns use the PC width, 80.
+- C-042b: your `edit.c` calls `gb_key()` and then `gb_key_char()`. On
+  the PC, `gb_key()` did not return for a letter, so typed text stayed
+  queued and the Ctrl save was lost. Now each typed key ends one
+  `gb_key()` with that key's own buttons, or 0 for none.
+  `gb_key_char()` no longer returns Tab.
+
+**For you.** No source change is needed. Things to know:
+1. A dock keyboard needs the same rule: a typed key without a button
+   must end `gb_key()`, and one Backspace must be one result, not B
+   and then a second delete.
+2. PC gap in C-042b: Ctrl or Alt held with a letter that has no chord
+   of its own (Ctrl+S) still types the letter on the PC.
+3. C-051: the PC `gfx.h` shim numbers `gfx_area` fields differently
+   from yours (PC `X/Y/W/H`, cells; yours `W/H/COLS/ROWS`, pixels then
+   cells). Yours is the reference; the PC still has to adopt it.
+4. `CONTRACT.md` status text that says the PC `cat` stops at 608 bytes
+   or that PC Tab is provisional is out of date. I left it unchanged.
+5. `pg`, `reboot` and `shutdown` adoption is left to the parity sweep.
+
 ### 2026-12-24 — PC namespace: G-Shell starts in /home, clean root (C-009c, C-006b, C-038x)
 
 **Why.** Owner bug report (AJ, 2026-12-24, ThinkPad, 0.7.4.1): `cd`

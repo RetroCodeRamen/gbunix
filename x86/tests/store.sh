@@ -60,7 +60,7 @@ python3 - "$MONITOR" "$SERIAL" <<'PY'
 import socket, sys, time
 
 monitor, serial = sys.argv[1:3]
-GSH_PROMPT = "/usr/bin> "
+GSH_PROMPT = "/home> "
 STORE_FAST = "mode fast\n"
 STORE_LIVE = "mode live\n"
 
@@ -262,7 +262,7 @@ need() {
 
 need "gsh: boot PID 2"
 need "G-Shell ready."
-need "/usr/bin> "
+need "/home> "
 need "mode fast"
 need "mode live"
 need "G-Shell closed."

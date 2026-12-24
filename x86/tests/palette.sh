@@ -316,7 +316,7 @@ finally:
     sock.close()
 if not wait_for("TanuX splash: continue", 6.0):
     raise SystemExit("serial log missing TanuX splash: continue")
-ready = wait_for("/usr/bin> ", 22.0) or wait_for("tanux> ", 8.0)
+ready = wait_for("/home> ", 22.0) or wait_for("tanux> ", 8.0)
 if not ready:
     raise SystemExit("neither G-Shell nor kernel shell prompt appeared")
 time.sleep(0.5)

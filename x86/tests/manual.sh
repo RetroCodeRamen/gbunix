@@ -57,7 +57,7 @@ python3 - "$MONITOR" "$SERIAL" "$VGA_FIRST" <<'PY'
 import os, socket, sys, time
 
 monitor, serial, vga_first = sys.argv[1:4]
-GSH_PROMPT = "/usr/bin> "
+GSH_PROMPT = "/home> "
 MORE = "-- More -- ("
 MANUAL_FIRST = "TanuX PC manual (pre-1.0)"
 

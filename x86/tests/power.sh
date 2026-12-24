@@ -6,7 +6,7 @@
 # hooks and show the boot splash again. Kernel-shell shutdown must
 # work. The safe-to-turn-off fallback appears when a test-only boot
 # flag disables power-off methods. After G-Shell exit, kernel-shell
-# gsh returns to the /usr/bin> prompt, echo must run, and a second
+# gsh returns to the /home> prompt, echo must run, and a second
 # exit reprints the return hint. Up/Down at the G-Shell prompt recall
 # history, `clear` keeps that history, Down restores the unfinished
 # draft, Ctrl+C leaves the session running, and Ctrl+D at the prompt
@@ -70,7 +70,7 @@ import os, socket, sys, time
 
 monitor, serial, name, qpid_s = sys.argv[1:5]
 qpid = int(qpid_s)
-GSH_PROMPT = "/usr/bin> "
+GSH_PROMPT = "/home> "
 HELP = "commands: help echo clear mem uptime version ls cat run gsh reboot shutdown"
 SAFE = "It's now safe to turn off your computer."
 HINT = "Type gsh to return to G-Shell, or shutdown / reboot."
@@ -298,7 +298,7 @@ elif name == "gsh-relaunch":
                 break
             time.sleep(0.05)
         else:
-            raise SystemExit("/usr/bin> prompt missing after gsh relaunch")
+            raise SystemExit("/home> prompt missing after gsh relaunch")
     sock = connect_monitor(4.0)
     try:
         run_line(sock, "echo relaunched")
@@ -318,7 +318,7 @@ elif name == "gsh-relaunch":
     if not echoed:
         raise SystemExit("echo relaunched did not run after gsh relaunch")
     if not wait_for(GSH_PROMPT, 4.0):
-        raise SystemExit("/usr/bin> missing after relaunched echo")
+        raise SystemExit("/home> missing after relaunched echo")
     sock = connect_monitor(4.0)
     try:
         run_line(sock, "exit")
@@ -328,12 +328,12 @@ elif name == "gsh-relaunch":
         raise SystemExit("relaunched G-Shell did not close")
     if not wait_count(HINT, 2, 4.0):
         raise SystemExit("kernel-shell return hint missing after relaunched G-Shell exit")
-    print("PASS: exit, gsh, /usr/bin> returns; help lists commands")
+    print("PASS: exit, gsh, /home> returns; help lists commands")
 
 elif name == "gsh-history":
     def wait_reprint(cmd, count, timeout):
         # Leading newline matches the G-Shell reprint, not the readline
-        # echo after /usr/bin>. One typed command already contains
+        # echo after /home>. One typed command already contains
         # "> cmd" twice without that prefix.
         needle = "\n> %s\n" % cmd
         if not wait_count(needle, count, timeout):
@@ -351,7 +351,7 @@ elif name == "gsh-history":
                 if at < 0:
                     break
                 rest = blob[at + len(needle):]
-                nxt = rest.find("\n/usr/bin> ")
+                nxt = rest.find("\n" + GSH_PROMPT)
                 # Keep the newline that ends the last output line; the
                 # following prompt starts after it.
                 chunk = rest if nxt < 0 else rest[:nxt + 1]

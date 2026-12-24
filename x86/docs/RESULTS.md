@@ -1,5 +1,25 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b/CLI checkpoint results
 
+## PC on the merged G-Shell, ls and cat (C-041, C-042b, C-052, C-053)
+
+Status: **PENDING coordinator qualification**. On 2026-12-24 the
+builder ran `make -C x86 clean` and then `make -C x86 test` in this
+worktree: exit 0, every target. QEMU is not ThinkPad validation.
+
+The tests now expect the current directory in the prompt, `ls` in
+columns, and a whole-file `cat`. `x86/tests/gsh_expect.py` holds the
+prompt pattern (an absolute path and `> ` at the start of a line) and
+the exact column layout. PC defects found and fixed on the way:
+
+- `console_readline` cut prompt titles at 20 characters; now 37.
+- `gb_key()` did not end on a typed letter, so the shared editor missed
+  typed text and the Ctrl save. It now follows C-042b. Backspace in a
+  full-screen program is one result, and `gb_key_char` no longer
+  returns Tab.
+
+Known gap: Ctrl or Alt held with a letter that has no chord (Ctrl+S)
+still types the letter. C-042b says chords type nothing.
+
 ## PC splash ring and wordmark in navy (OQ-12, C-043)
 
 Status: **PENDING coordinator qualification**. Owner answer OQ-12

@@ -42,6 +42,17 @@ static uint8_t bs_down;
 static uint8_t bs_chord;
 static uint8_t bs_sent;
 
+/* C-042b: every typed key ends one gb_key() wait, with its own button
+ * bits (0 for letters and Space). q_bits holds those bits per queued
+ * byte and q_new counts the newest bytes no gb_key() has reported yet.
+ * pad_own holds pressed buttons that typed nothing (Esc, arrows, lone
+ * Ctrl or Alt), and pad_lead how many unreported bytes came first. */
+static uint8_t q_bits[KBD_Q];
+static volatile unsigned q_new;
+static volatile unsigned pad_lead;
+static volatile uint8_t pad_own;
+static uint8_t key_mode;
+
 static int ctrl_held(void)
 {
     return lctrl_down || rctrl_down;
@@ -67,15 +78,28 @@ static const char keymap_shift[128] = {
     'Z', 'X', 'C', 'V', 'B', 'N', 'M', '<', '>', '?', 0, '*', 0, ' ',
 };
 
-static void kbd_enqueue(uint8_t value)
+static void pad_own_add(uint8_t bits)
+{
+    if (bits == 0)
+        return;
+    if (pad_own == 0)
+        pad_lead = q_new;
+    pad_own |= bits;
+}
+
+/* BITS are the buttons this press just set, 0 for none or a repeat. */
+static void kbd_enqueue(uint8_t value, uint8_t bits)
 {
     if (q_count >= KBD_Q) {
         drops++;
+        pad_own_add(bits); /* the button press still counts */
         return;
     }
     queue[q_tail] = value;
+    q_bits[q_tail] = bits;
     q_tail = (q_tail + 1u) % KBD_Q;
     q_count++;
+    q_new++;
 }
 
 static void kbd_flush(void)
@@ -114,6 +138,10 @@ void kbd_init(void)
     bs_down = 0;
     bs_chord = 0;
     bs_sent = 0;
+    q_new = 0;
+    pad_lead = 0;
+    pad_own = 0;
+    key_mode = 0;
     kbd_flush();
 }
 
@@ -122,7 +150,7 @@ void kbd_init(void)
 static void bs_commit_if_pending(void)
 {
     if (bs_down && !bs_chord && !bs_sent) {
-        kbd_enqueue((uint8_t)'\b');
+        kbd_enqueue((uint8_t)'\b', 0);
         bs_sent = 1;
     }
 }
@@ -132,21 +160,27 @@ static void scroll_add(int delta)
     scroll_pending += delta;
 }
 
-static void pad_set(uint8_t bit, int down)
+/* Returns BIT on a new press, 0 on a repeat or release. */
+static uint8_t pad_set(uint8_t bit, int down)
 {
+    uint8_t edge = 0;
+
     if (down) {
-        if ((pad_held & bit) == 0)
+        if ((pad_held & bit) == 0) {
             pad_seen |= bit;
+            edge = bit;
+        }
         pad_held |= bit;
     } else {
         pad_held = (uint8_t)(pad_held & (uint8_t)~bit);
     }
+    return edge;
 }
 
 static void pad_pulse(uint8_t bit)
 {
-    pad_set(bit, 1);
-    pad_set(bit, 0);
+    pad_own_add(pad_set(bit, 1));
+    (void)pad_set(bit, 0);
 }
 
 static void mark_mod_chord(void)
@@ -191,7 +225,7 @@ static void alt_break(void)
      * still held. Lone-tap Select is pulsed only after the last Alt. */
     if (alt_held())
         return;
-    pad_set(KBD_GB_SELECT, 0);
+    (void)pad_set(KBD_GB_SELECT, 0);
     if (alt_alone)
         pad_pulse(KBD_GB_SELECT);
     alt_alone = 0;
@@ -240,6 +274,7 @@ void kbd_on_irq(void)
     char base;
     char ch;
     int release;
+    uint8_t edge = 0;
 
     status = inb(KBD_STATUS);
     if ((status & 0x01) == 0)
@@ -296,7 +331,7 @@ void kbd_on_irq(void)
             if (shift_down && release) {
                 /* Up may have gone down before Shift. Still clear the pad bit. */
                 if (pad_from_code(code, 1, &bit))
-                    pad_set(bit, 0);
+                    (void)pad_set(bit, 0);
                 return;
             }
         }
@@ -304,11 +339,11 @@ void kbd_on_irq(void)
             mark_mod_chord();
         if (!release && alt_held() && (code == 0x48 || code == 0x50 ||
                                       code == 0x4B || code == 0x4D))
-            pad_set(KBD_GB_SELECT, 1);
+            pad_own_add(pad_set(KBD_GB_SELECT, 1));
         if (!release && bs_down && (code == 0x48 || code == 0x50))
             bs_chord = 1;
         if (pad_from_code(code, 1, &bit))
-            pad_set(bit, !release);
+            pad_own_add(pad_set(bit, !release));
         return;
     }
 
@@ -318,7 +353,11 @@ void kbd_on_irq(void)
         uint8_t bit = 0;
 
         if (pad_from_code(code, 0, &bit))
-            pad_set(bit, !release);
+            edge = pad_set(bit, !release);
+        /* Enter, Ctrl+D and a tile program's Backspace queue a byte
+         * below, which carries the button. Esc has no byte. */
+        if (code == 0x01 || (code == 0x0E && !key_mode))
+            pad_own_add(edge);
     }
 
     if (code == SC_LSHIFT || code == SC_RSHIFT) {
@@ -356,7 +395,7 @@ void kbd_on_irq(void)
         if (!release) {
             ctrl_d_chord = 1;
             bs_commit_if_pending();
-            kbd_enqueue(0x04);
+            kbd_enqueue(0x04, edge);
         } else {
             ctrl_d_chord = 0;
         }
@@ -374,19 +413,25 @@ void kbd_on_irq(void)
     }
     if (code == 0x0E) {
         /* Delay the delete byte until release so Backspace held + arrow
-         * can act as GBC B+Up/Down without first erasing a character. */
+         * can act as GBC B+Up/Down without first erasing a character.
+         * A tile program gets the byte with the press, so one Backspace
+         * is one gb_key() result and not B and then a second delete. */
         if (!release) {
             if (!bs_down) {
                 bs_down = 1;
                 bs_chord = 0;
                 bs_sent = 0;
+                if (key_mode) {
+                    kbd_enqueue((uint8_t)'\b', edge);
+                    bs_sent = 1;
+                }
             } else if (!bs_chord) {
-                kbd_enqueue((uint8_t)'\b');
+                kbd_enqueue((uint8_t)'\b', 0);
                 bs_sent = 1;
             }
         } else {
             if (bs_down && !bs_chord && !bs_sent)
-                kbd_enqueue((uint8_t)'\b');
+                kbd_enqueue((uint8_t)'\b', 0);
             bs_down = 0;
             bs_chord = 0;
             bs_sent = 0;
@@ -399,7 +444,7 @@ void kbd_on_irq(void)
 
     if (code == 0x0F) { /* Tab is an ordinary key again (C-012). */
         bs_commit_if_pending();
-        kbd_enqueue((uint8_t)'\t');
+        kbd_enqueue((uint8_t)'\t', 0);
         return;
     }
 
@@ -417,7 +462,7 @@ void kbd_on_irq(void)
 
     if (ch) {
         bs_commit_if_pending();
-        kbd_enqueue((uint8_t)ch);
+        kbd_enqueue((uint8_t)ch, edge);
     }
 }
 
@@ -433,8 +478,47 @@ int kbd_getchar(void)
     ch = queue[q_head];
     q_head = (q_head + 1u) % KBD_Q;
     q_count--;
+    if (q_new > q_count) { /* read before gb_key() reported it */
+        q_new = q_count;
+        if (pad_lead)
+            pad_lead--;
+    }
     cpu_sti();
     return ch;
+}
+
+/* The next key press for gb_key(), in typing order. Returns 0 when
+ * nothing is pending, else 1 with the press's button bits in BITS and
+ * TYPED set when the press also queued a byte. */
+int kbd_key_next(int *bits, int *typed)
+{
+    int got = 1;
+    uint8_t out = 0;
+
+    cpu_cli();
+    *typed = 0;
+    if (pad_own && (pad_lead == 0 || q_new == 0)) {
+        out = pad_own;
+        pad_own = 0;
+    } else if (q_new) {
+        out = q_bits[(q_tail + KBD_Q - q_new) % KBD_Q];
+        q_new--;
+        if (pad_lead)
+            pad_lead--;
+        *typed = 1;
+    } else {
+        got = 0;
+    }
+    pad_seen = (uint8_t)((pad_seen & (uint8_t)~out) | pad_own);
+    cpu_sti();
+    *bits = (int)out;
+    return got;
+}
+
+/* ON while a program owns the tile screen. */
+void kbd_key_mode(int on)
+{
+    key_mode = on ? 1u : 0u;
 }
 
 unsigned kbd_drops(void)
@@ -454,6 +538,10 @@ int kbd_pad_pressed(void)
     cpu_cli();
     bits = (int)pad_seen;
     pad_seen = 0;
+    /* This caller has every press so far; gb_key() must not repeat one. */
+    pad_own = 0;
+    pad_lead = 0;
+    q_new = 0;
     cpu_sti();
     return bits;
 }
@@ -464,6 +552,9 @@ void kbd_drain(void)
     q_head = 0;
     q_tail = 0;
     q_count = 0;
+    q_new = 0;
+    pad_lead = 0;
+    pad_own = 0;
     pad_seen = 0;
     ctrl_d_chord = 0;
     ctrl_alone = 0;

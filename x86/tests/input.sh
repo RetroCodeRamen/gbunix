@@ -60,7 +60,7 @@ python3 - "$MONITOR" "$SERIAL" <<'PY'
 import socket, sys, time
 
 monitor, serial = sys.argv[1:3]
-GSH_PROMPT = "/usr/bin> "
+GSH_PROMPT = "/home> "
 INPUT_OK = "set keyboard\nmap buttons\n"
 
 def serial_text():
@@ -255,7 +255,7 @@ need() {
 
 need "gsh: boot PID 2"
 need "G-Shell ready."
-need "/usr/bin> "
+need "/home> "
 need "set keyboard"
 need "map buttons"
 need "G-Shell closed."

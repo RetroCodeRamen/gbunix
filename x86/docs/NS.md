@@ -78,7 +78,8 @@ characters fail and leave CWD unchanged.
 
 `pwd` prints the live CWD. `ls` with no argument lists the current
 directory. `ls /usr/bin` lists packed program names. `ls /home`
-succeeds and lists nothing. `ls` of a missing path fails.
+succeeds and prints `(empty)` until a file is saved there. `ls` of a
+missing path prints `ls failed`.
 
 `open` and `gb_raw_resolve` are path-accurate against the live CWD
 and absolute paths:
@@ -128,8 +129,9 @@ parents; `start=255` means the live CWD. Path-accurate `dir_next` at
 programs appear under `/usr/bin`. Packed `/ls /etc` lists `input.conf`,
 `screen.conf` and `store.conf`. A packed name keeps its packed ID
 after copy-up, so that last-ID-plus-one walk still sees every later
-packed entry. G-Shell builtin `ls` uses `console_list`, which now
-prints the same root view (with sizes) and no packed programs at `/`.
+packed entry. G-Shell `ls` runs `/usr/bin/ls` over `dir_next` (C-053).
+`console_list` stays in the ABI and prints the same root view with
+sizes.
 
 ## Checks
 
@@ -137,7 +139,11 @@ prints the same root view (with sizes) and no packed programs at `/`.
 test boots the floppy image and uses `x86/tests/inject-keys.py` to
 drive G-Shell over serial:
 
-- after the prompt, `pwd` prints `/home` and `ls` lists nothing
+- every prompt shows the directory the test is in, also
+  `/usr/local/bin`, a 28-character path in full and a 29-character
+  path as `...` and its last 25 (C-052)
+- every `ls` output matches the C-053 column layout
+- after the prompt, `pwd` prints `/home` and `ls` prints `(empty)`
 - `cd /` then `ls`, and `ls /`, list only `home/`, `usr/`, `etc/`,
   `MANUAL.TXT`, `README.TXT` and `motd.txt`: no program names
 - `ls /usr/bin` still lists `chello`, `gsh` and `cat`

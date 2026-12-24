@@ -58,7 +58,7 @@ originals:
 |---|---|
 | `chello` | `c_sdk/examples/chello.c` |
 | `echo` | `c_sdk/sdcc/echo.c` |
-| `cat` | `c_sdk/sdcc/cat.c` |
+| `cat` | `c_sdk/sdcc/cat.c` (also G-Shell `cat`, as `cat -v`, C-041) |
 
 Those sources are not edited. Include-path shims supply:
 
@@ -182,7 +182,7 @@ rule. Packed names:
 | Ramdisk name | Source | Notes |
 |---|---|---|
 | `gbtop` | `c_sdk/sdcc/gbtop.c` | Needs tile console, `poll_key`, process snapshot fields |
-| `ls` | `c_sdk/sdcc/ls.c` | `gb_raw_resolve` plus `dir_next`; packed names keep packed IDs after copy-up |
+| `ls` | `c_sdk/sdcc/ls.c` | `gb_raw_resolve` plus `dir_next`; columns at `gb_console_size` (80), `-l` or a redirect one per line (C-053); G-Shell `ls` runs it; packed names keep packed IDs after copy-up |
 | `pwd` | `c_sdk/sdcc/pwd.c` | Parent walk through `dir_next(-1, …)` |
 | `sort` | `c_sdk/sdcc/sort.c` | File argument; stdin remains line-buffered |
 | `args` | `c_sdk/sdcc/args.c` | Uses crt0 `argc`/`argv`; factory Game Boy name is `sdargs` |
@@ -212,7 +212,7 @@ SDK mappings that mirror GBC C semantics:
 | SDK call | Kernel path | C result |
 |---|---|---|
 | `gb_clear` / `gb_cell` / `gb_refresh` / `gb_rowcolor` / `gb_cellcolor` | `term_*` | 0 or `-1` |
-| `gb_key` | `term_key` | blocking button mask |
+| `gb_key` | `term_key` | blocking button mask; 0 for a typed key with no button (letters, Space), so call `gb_key_char` next (C-042b) |
 | `poll_key` | `term_poll` | rising-edge mask or 0 |
 | `gb_getchar` | line-buffered `read(0)` | byte or `-1` |
 | `gb_getchar_nb` | `term_getchar` with block 0 | byte or `-1` |
@@ -258,9 +258,11 @@ the `gbunix.h` shim with the Game Boy prototypes and values:
 `GB_KEY_BACKSPACE` 8. Shared G-Shell uses `gb_console_size` for its
 whole-file `cat`; the PC returns the live VGA text console (80
 columns, 25 rows, 400 kept lines). `gb_key_char` never waits. It
-returns printable ASCII and Tab as typed, maps the queued LF from
-Enter to 13 and Backspace to 8, and skips other control bytes such
-as Ctrl+D. Packed PC-only `/usr/bin/conprobe` prints the three
+returns printable ASCII as typed and maps the queued LF from Enter to
+13 and Backspace to 8. Tab and Ctrl+D return `GB_KEY_NONE`; other
+control bytes are skipped. A program that takes text calls `gb_key()`
+and then `gb_key_char()`: when a character comes back it ignores the
+buttons of that press. Shared `edit` works this way. Packed PC-only `/usr/bin/conprobe` prints the three
 sizes plus `bad 0` for an unknown field, then `key N` for each
 typed key until Enter (`make -C x86 console-test`). `gbui_text_type`
 is not in the PC `gbui.h` shim yet.
@@ -302,7 +304,7 @@ PC-only store wrappers live in `tanux_store.h`:
 
 | Ramdisk name | Source | Notes |
 |---|---|---|
-| `edit` | `c_sdk/sdcc/edit.c` | `gb_raw_canwrite`, `gb_replace_if`; Enter inserts, lone Ctrl saves, Ctrl+D cancels |
+| `edit` | `c_sdk/sdcc/edit.c` | `gb_raw_canwrite`, `gb_replace_if`, `gb_key_char`; typed text and Enter (newline) insert, lone Ctrl saves, Ctrl+D cancels |
 | `copy` | `c_sdk/sdcc/copy.c` | `open` with `O_WRONLY\|O_CREAT` |
 | `filecopy` | `c_sdk/sdcc/filecopy.c` | Needs the PC `gbui.h` shim and `gb_raw_create` |
 | `sh` | `c_sdk/sdcc/sh.c` | Script runner; file redirects work; a pipe (`\|`) fails closed because `stream_bind` rejects a non-zero writer |
@@ -378,15 +380,17 @@ Overlay `write` commits in 64-byte kernel chunks.
 
 `make -C x86 test` includes `x86/tests/writefs.sh`. That test also
 requires that one lone Ctrl tap in the unchanged editor saves without
-inserting, that Enter inserts `a`, and that Ctrl+D prints
+inserting, that a typed `a` is inserted, and that Ctrl+D prints
 `Cancelled.` without changing the file. `x86/tests/keys.sh` covers
-Enter/A, Esc deleting in the unchanged editor, Esc leaving a typed
+typed letters, Space, Enter and Backspace in the shared editor
+(C-042b), Esc deleting there, Esc leaving a typed
 G-Shell line intact until Enter, lone Ctrl/Start, lone Alt/Select,
 Space, Ctrl+C leaving the session running, and Ctrl+D.
 
 GBC `gb_console_readline` titles stay unchanged in `gsh.c`. The PC
-prompt drops a leading `G-Shell` word so the visible prompt is
-`/usr/bin> `. See [GSH.md](GSH.md) and [ABI-X86.md](ABI-X86.md).
+prompt drops a leading `G-Shell` word, so the visible prompt is the
+current directory, such as `/home> ` (C-052). Titles may be 37
+characters long; longer ones are cut. See [GSH.md](GSH.md) and [ABI-X86.md](ABI-X86.md).
 
 `make -C x86 test` includes `x86/tests/textapps.sh`.
 `make -C x86 test` also includes `x86/tests/power.sh`, which checks

@@ -122,7 +122,8 @@ Acceptance:
   per-process CWD, path-accurate `open`/`resolve`, and child CWD
   inheritance. Focused QEMU `dirs.sh`. `version` may report
   `TanuX PC P3h`. Pending coordinator qualification.
-- P3i: G-Shell prompt `/usr/bin> `, Game Boy console API on VGA,
+- P3i: G-Shell prompt `/usr/bin> ` (now the current directory, such as
+  `/home> `, C-052), Game Boy console API on VGA,
   process snapshot, and packed text/tile apps from unchanged
   `c_sdk/sdcc` sources. Focused QEMU `textapps.sh`. `gbtop_worker`
   is deferred to P4c. Pending coordinator qualification.

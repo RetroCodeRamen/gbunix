@@ -101,7 +101,8 @@ C-039, C-043, guide §2). The owner has not scheduled Compact tiling
 | Root listing | `/` lists folders and root files; programs only in `/usr/bin` | Same (C-006b, 2026-12-24). Earlier PC builds also listed every packed program at `/` | No divergence. The old PC listing was a retained-test aid and made `/` look like `/usr/bin` (owner bug report, 0.7.4.1) |
 | Explicit `/NAME` launch | `/echo` is not a file, so it does not launch | `/echo`, `/ls`, `/pwd` … still launch `/usr/bin/NAME` | Retained PC test alias in `ns_spawn`; not listed and not openable at `/`. To retire in a later step together with the retained tests that type it |
 | Pager wrap fixture | No pager | Test-only `/usr/bin/pgwrap.txt` packed from `x86/tests/fixtures/pgwrap.txt` | Keeps pager test text out of the user manual (owner, 2026-12-24). Packed beside the reject fixtures because TRD1 has no test-only area; `pg /usr/bin/pgwrap.txt` is harmless to users |
-| Prompt | Title bar `G-Shell  /usr/bin` | `/usr/bin> ` | Owner PC prompt, 2026-12-22 |
+| Prompt | Title bar `G-Shell  ` and the current directory, 20 cells | The current directory inline, `/home> `, from a title of up to 37 cells | Owner PC prompt, 2026-12-22; the directory follows C-052 (2026-12-24). Same shared `gsh.c`; the wider console shows more of the path |
+| `ls` width | Columns at 20 cells | Columns at 80 | Same shared `ls.c` (C-053); `gb_console_size` differs (C-041) |
 | Packed name length | 11 | TRD1 packed names may be 15; overlay create and rename stay at 11 | TRD1 dirent slots are 15 bytes. Overlay names follow GBC 11 so `dir_next` can copy the name, or the name plus `/`, into the 13-byte GBC entry buffer |
 | Writable store | GBUFS on battery SRAM | RAM overlay, lost on reboot | PC persistence is a later Owner step |
 | Overlay capacity | 112 records, ~118 KiB blocks | 128 entries, 1 MiB | Owner P4b bound for this slice |
@@ -161,6 +162,11 @@ C-039, C-043, guide §2). The owner has not scheduled Compact tiling
   canvas mode, so it returns 0, 0, 20, 18 cells. At integration, copy
   the Game Boy names, values and signature over these; slot 5 may move
   from row red to the `copper` token if the Game Boy retunes it.
+  Still open: the merged `c_sdk/sdcc/gfx.h` defines
+  `GFX_AREA_W/H/COLS/ROWS` = 0–3 (160, 144, 20, 18), so field numbers
+  0–3 and the meaning of `W`/`H` (pixels, not cells) differ from this
+  shim. The shim and `x86/tests/gfxshim.c` must adopt the shared names
+  before a shared program that uses `gfx_area` is packed.
 - Overlay IDs start at 112, after packed IDs `32+index` through the
   80-name ramdisk cap. `dir_next` keeps packed IDs `32+index`
   after copy-up so the GBC last-ID-plus-one walk stays valid.
@@ -199,8 +205,9 @@ C-039, C-043, guide §2). The owner has not scheduled Compact tiling
   held with Up/Down act as B+Up/Down without first erasing a
   character. If another key arrives while Backspace is still held,
   the delayed delete is queued first. A release after auto-repeat
-  does not delete an extra character. Button apps still see B on the
-  Backspace press. Esc at that same prompt is B: it does not submit
+  does not delete an extra character. Full-screen programs see B on the
+  Backspace press, and its typed byte comes with that press, so one
+  Backspace is one `gb_key()` result (C-042b). Esc at that same prompt is B: it does not submit
   and it does not delete. Owner C-012 makes Backspace the text-entry
   delete key, so PC readline does not copy Game Boy B-as-delete.
 - Holding Esc or Backspace (B) and then tapping Ctrl gives B+Start.
@@ -213,16 +220,12 @@ C-039, C-043, guide §2). The owner has not scheduled Compact tiling
   Game Boy result for an unknown field is not in this worktree's
   Game Boy docs yet; 0 is the natural "no such size" value for an
   unsigned call. Provisional until the Game Boy notes confirm it.
-- `gb_key_char` on the PC returns printable ASCII and Tab as typed,
-  Enter as 13 and Backspace as 8, and skips other control bytes
-  (the Ctrl+D byte, which is B+Start on `gb_key`). Tab as 9 and the
-  skipped control bytes are provisional until the Game Boy notes
-  for C-042 say which characters a dock keyboard reports.
-- This worktree's shared `c_sdk/sdcc/gsh.c` predates the Game Boy
-  C-041 whole-file `cat`, so PC G-Shell `cat` still stops after 608
-  bytes and prints `Output limit` until that source is integrated.
-  `make -C x86 console-test` checks whichever behaviour the compiled
-  `gsh.c` has.
+- `gb_key_char` and `gb_key` on the PC follow C-042b (no longer
+  provisional, 2026-12-24): printable ASCII, Enter 13 and Backspace 8
+  only, Tab types nothing, and each typed key ends one `gb_key()` wait.
+  One known gap: Ctrl or Alt held with a letter that has no chord of
+  its own (Ctrl+S) still types the letter; C-042b says chords type
+  nothing.
 - Shift scroll keys pressed while a program is printing are dropped.
   New output already returns to the live bottom, so a queued delta
   would otherwise apply late at the next prompt.
@@ -235,8 +238,8 @@ codes, and `poll_key` rising-edge masks follow the Game Boy sources. An invalid 
 `-1`. A partial overlay write advances the descriptor by the committed
 prefix. User `spawn` follows the effective overlay path: unlink hides
 the program, and a replacement file is what runs after an i386 header
-check. G-Shell `ls` prints `/` after a directory name, matching GBC
-`console_list`. Writable `open` uses `gb_raw_openwrite`, and `O_APPEND`
+check. G-Shell `ls` prints `/` after a directory name, from the shared
+`ls.c`. Writable `open` uses `gb_raw_openwrite`, and `O_APPEND`
 re-seeks before every write. Empty factory directories except `/` and
 `/home` may be renamed or removed; directory rename rewrites live CWDs.
 Factory-directory restore rebinds the original path only when that

@@ -17,7 +17,7 @@ unchanged mixed `int`/`unsigned` compares stay visible warnings,
 warning. SDK `exit` and `_exit` are `noreturn`, so unchanged
 `false.c` can end `main` in `exit(1)` with no `return`. Adding a
 later portable command-line program to the Makefile is a list
-change plus its source path. Retained exact `/ls /usr/bin` checks and the
+change plus its source path. Retained exact `/ls -l /usr/bin` checks and the
 scrollback name-row expectations still need the new packed names in
 the same step.
 

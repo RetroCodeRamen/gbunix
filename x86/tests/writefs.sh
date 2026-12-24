@@ -56,11 +56,13 @@ cleanup() {
 trap cleanup EXIT
 
 set +e
-python3 - "$MONITOR" "$SERIAL" "$ROOT/rootfs/motd.txt" <<'PY'
+PYTHONPATH="$ROOT/tests" PYTHONDONTWRITEBYTECODE=1 python3 - "$MONITOR" "$SERIAL" "$ROOT/rootfs/motd.txt" <<'PY'
 import socket, sys, time
+from gsh_expect import ls_names
 
 monitor, serial, motd_path = sys.argv[1:4]
-GSH_PROMPT = "/usr/bin> "
+# C-052: the current directory. Set again before each directory change.
+GSH_PROMPT = "/home> "
 motd = open(motd_path, "r", encoding="utf-8", newline="").read()
 motd_size = len(motd.encode("utf-8"))
 motd_lines = [line for line in motd.splitlines() if line]
@@ -223,14 +225,17 @@ try:
 
     require_ok("rename /home/w/a b", 4.0, banned=("rename failed",))
     rest = require_ok("ls /home/w", 4.0)
-    if "b " not in rest or "a " in rest:
+    if ls_names(rest, "ls /home/w") != ["b"]:
         raise SystemExit("rename did not publish b: %r" % rest)
     require_ok("rm /home/w/b", 4.0, banned=("rm failed",))
     require_ok("rmdir /home/w", 4.0, banned=("rmdir failed",))
 
     require_ok("rm /motd.txt", 4.0, banned=("rm failed",))
     rest = require_ok("ls /", 4.0)
-    if "motd.txt " in rest:
+    names = ls_names(rest, "ls / after rm")
+    if "README.TXT" not in names:
+        raise SystemExit("ls / after rm lost README.TXT: %r" % rest)
+    if "motd.txt" in names:
         raise SystemExit("whiteout did not hide ramdisk motd.txt")
     rest = require_ok("cat /motd.txt", 4.0)
     if "open failed" not in rest:
@@ -244,28 +249,36 @@ try:
     require_ok("copy /motd.txt /zz", 8.0, needles=("Copied.",))
     require_ok("cat /README.TXT > /MANUAL.TXT", 8.0, banned=("sh: command failed",))
     # C-009c: G-Shell starts in /home, so name / explicitly.
-    rest = require_ok("/ls /", 6.0)
+    rest = require_ok("/ls -l /", 6.0)
     exact_output(
         rest,
         "home/\nusr/\netc/\nMANUAL.TXT\nREADME.TXT\nmotd.txt\nzz\n",
         "packed ls after factory copy-up",
     )
     rest = require_ok("ls /", 4.0)
-    if "MANUAL.TXT " not in rest or "README.TXT " not in rest:
+    names = ls_names(rest, "ls / after copy-up")
+    if "MANUAL.TXT" not in names or "README.TXT" not in names:
         raise SystemExit("G-Shell ls / missed factory names after copy-up: %r" % rest)
-    if "motd.txt " not in rest or "zz " not in rest:
+    if "motd.txt" not in names or "zz" not in names:
         raise SystemExit("G-Shell ls / missed motd.txt or overlay zz: %r" % rest)
     require_ok("restore /MANUAL.TXT", 4.0, banned=("failed",))
     require_ok("rm /usr/bin/cat", 4.0, banned=("rm failed",))
     require_ok("copy /motd.txt /usr/bin/cat", 8.0, needles=("Copied.",))
     # C-006b: programs are listed under /usr/bin only, never at /.
     rest = require_ok("ls /", 4.0)
-    if rest is not None and any(line.startswith("cat ") for line in rest.splitlines()):
+    if "cat" in ls_names(rest, "ls / after cat copy-up"):
         raise SystemExit("G-Shell ls / listed program cat: %r" % rest)
     rest = require_ok("ls /usr/bin", 8.0)
-    if rest is None or ("cat %d\n" % motd_size) not in rest:
-        raise SystemExit("G-Shell ls /usr/bin missed overlay size of copied-up cat: %r" % rest)
-    rest = require_ok("/ls /usr/bin", 8.0)
+    if ls_names(rest, "ls /usr/bin after cat copy-up").count("cat") != 1:
+        raise SystemExit("G-Shell ls /usr/bin missed copied-up cat: %r" % rest)
+    # ls prints no sizes (C-053), so wc checks the overlay size.
+    rest = require_ok("wc /usr/bin/cat", 6.0)
+    exact_output(
+        rest,
+        "%d %d %d\n" % (motd.count("\n"), len(motd.split()), motd_size),
+        "wc of copied-up cat",
+    )
+    rest = require_ok("/ls -l /usr/bin", 8.0)
     exact_output(
         rest,
         "args\nbadarch\nbadhdr\nbasename\ncat\nchello\ncmp\nconprobe\ncopy\ndirname\necho\nedit\n"
@@ -289,7 +302,7 @@ try:
     # overlay base 64, so G-Shell ls must still see this name.
     require_ok("copy /motd.txt /usr/bin/ovname", 8.0, needles=("Copied.",))
     rest = require_ok("ls /usr/bin", 8.0)
-    if rest is None or "ovname " not in rest:
+    if "ovname" not in ls_names(rest, "ls /usr/bin with ovname"):
         raise SystemExit("G-Shell ls /usr/bin missed overlay ovname: %r" % rest)
     require_ok("rm /usr/bin/ovname", 4.0, banned=("rm failed",))
 
@@ -300,10 +313,8 @@ try:
 
     require_ok("rm /usr/bin/echo", 4.0, banned=("rm failed",))
     rest = require_ok("ls /usr/bin", 8.0)
-    if rest is not None:
-        for line in rest.splitlines():
-            if line.startswith("echo "):
-                raise SystemExit("G-Shell ls /usr/bin still listed whiteout echo: %r" % rest)
+    if "echo" in ls_names(rest, "ls /usr/bin after rm echo"):
+        raise SystemExit("G-Shell ls /usr/bin still listed whiteout echo: %r" % rest)
     rest = require_ok("/echo gone", 4.0, needles=("Command not found",))
     if "gone" in rest:
         raise SystemExit("whiteout /usr/bin/echo still launched: %r" % rest)
@@ -366,7 +377,7 @@ try:
     if not wait_for("> edit /home/ed\n", 6.0):
         raise SystemExit("second edit was not reprinted")
     time.sleep(0.5)
-    sendkey(sock, "ret")
+    sendkey(sock, "a")
     time.sleep(0.2)
     sendkey(sock, "ctrl")
     if not wait_for("Saved.", 6.0):
@@ -394,11 +405,14 @@ try:
         raise SystemExit("Ctrl+D cancel changed the editor file: %r" % rest)
 
     require_ok("mkdir /home/d", 4.0, banned=("mkdir failed",))
+    GSH_PROMPT = "/home/d> "
     require_ok("cd /home/d", 4.0, banned=("cd failed",))
+    GSH_PROMPT = "/home/e> "
     require_ok("rename /home/d e", 4.0, banned=("rename failed",))
     rest = require_ok("pwd", 4.0)
     if rest is None or "/home/e" not in rest.splitlines():
         raise SystemExit("directory rename left a stale CWD: %r" % rest)
+    GSH_PROMPT = "/> "
     require_ok("cd /", 4.0, banned=("cd failed",))
     require_ok("rmdir /home/e", 4.0, banned=("rmdir failed",))
     require_ok("rmdir /usr/local/bin", 4.0, banned=("rmdir failed",))

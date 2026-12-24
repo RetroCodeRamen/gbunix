@@ -5,7 +5,10 @@
 # and free-page restore after fallback. C-009c / C-006b: G-Shell starts
 # in /home, `ls /` lists no packed program, `ls /usr/bin` still does,
 # `cd /etc; ls` lists the three .conf files and bare `cd` returns to
-# /home. Writes only under x86/build.
+# /home. C-052: every prompt must show the directory the test is in,
+# also one longer than the old 20-character title limit, and a path over
+# 28 characters as "..." plus its last 25. C-053: ls output must
+# match the column layout. Writes only under x86/build.
 # Does not touch physical disks or the network. QEMU is not ThinkPad
 # validation.
 set -eu
@@ -86,6 +89,8 @@ need() {
 need "gsh: boot PID 2"
 need "gsh: free_before "
 need "G-Shell ready."
+need "/home> "
+need "/etc> "
 need "/usr/bin> "
 need "G-Shell closed."
 need "gsh: exit status 0"
@@ -113,7 +118,7 @@ if grep -F -q "exc: fatal" "$SERIAL"; then
     exit 1
 fi
 
-if grep -F -q "G-Shell  /usr/bin>" "$SERIAL"; then
+if grep -F -q "G-Shell  /" "$SERIAL"; then
     echo "G-Shell prompt still contains the old title-bar label" >&2
     cat "$SERIAL" >&2
     exit 1

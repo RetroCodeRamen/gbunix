@@ -71,7 +71,7 @@ import os, socket, sys, time
 
 (monitor, serial, vga_first, vga_space, vga_enter, vga_back,
  vga_multi, vga_next, vga_stdin, vga_wrap) = sys.argv[1:11]
-GSH_PROMPT = "/usr/bin> "
+GSH_PROMPT = "/home> "
 MORE = "-- More -- ("
 README_FIRST = "TanuX PC P3a read-only ramdisk."
 MANUAL_FIRST = "TanuX PC manual (pre-1.0)"

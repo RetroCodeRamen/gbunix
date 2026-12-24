@@ -178,8 +178,8 @@ static int copy_user_cstr(uint32_t uptr, char *out, unsigned cap)
 }
 
 /* On the PC console the GBC title is an inline prompt. Drop a leading
- * "G-Shell" word and the spaces after it so "G-Shell  /usr/bin" becomes
- * "/usr/bin> ". An empty remainder prints just "> ". */
+ * "G-Shell" word and the spaces after it so the C-052 title
+ * "G-Shell  /home" becomes "/home> ". An empty remainder prints "> ". */
 static const char *prompt_remainder(const char *title)
 {
     const char *p = title;

@@ -56,12 +56,13 @@ cleanup() {
 trap cleanup EXIT
 
 set +e
-python3 - "$MONITOR" "$SERIAL" "$VGA_DUMP" "$ROOT/rootfs/motd.txt" <<'PY'
+PYTHONPATH="$ROOT/tests" PYTHONDONTWRITEBYTECODE=1 python3 - "$MONITOR" "$SERIAL" "$VGA_DUMP" "$ROOT/rootfs/motd.txt" <<'PY'
 import os, socket, sys, time
+from gsh_expect import ls_layout
 
 monitor, serial, vga_dump, motd_path = sys.argv[1:5]
-GSH_PROMPT = "/usr/bin> "
-GSH_PROMPT_OLD = "G-Shell  /usr/bin>"
+GSH_PROMPT = "/home> "
+GSH_PROMPT_OLD = "G-Shell  /"
 
 def serial_text():
     try:
@@ -109,6 +110,8 @@ def type_text(sock, text):
             sendkey(sock, "slash")
         elif ch == ".":
             sendkey(sock, "dot")
+        elif ch == "-":
+            sendkey(sock, "minus")
         elif "a" <= ch <= "z":
             sendkey(sock, ch)
         elif "A" <= ch <= "Z":
@@ -179,16 +182,21 @@ try:
     rest = wait_prompt_after("/pwd", 6.0)
     exact_output(rest, "/home\n", "packed pwd")
 
+    # C-053: ls -l prints one name per line, plain ls prints columns.
+    run_line(sock, "/ls -l /")
+    rest = wait_prompt_after("/ls -l /", 6.0)
+    if rest is None:
+        raise SystemExit("/ls -l / was not reprinted")
+    expect_root = "home/\nusr/\netc/\nMANUAL.TXT\nREADME.TXT\nmotd.txt\n"
+    exact_output(rest, expect_root, "packed ls -l /")
     run_line(sock, "/ls /")
     rest = wait_prompt_after("/ls /", 6.0)
-    if rest is None:
-        raise SystemExit("/ls / was not reprinted")
-    exact_output(rest, "home/\nusr/\netc/\nMANUAL.TXT\nREADME.TXT\nmotd.txt\n", "packed ls /")
+    exact_output(rest, ls_layout(expect_root.splitlines()), "packed ls /")
 
-    run_line(sock, "/ls /usr/bin")
-    rest = wait_prompt_after("/ls /usr/bin", 8.0)
+    run_line(sock, "/ls -l /usr/bin")
+    rest = wait_prompt_after("/ls -l /usr/bin", 8.0)
     if rest is None:
-        raise SystemExit("/ls /usr/bin was not reprinted")
+        raise SystemExit("/ls -l /usr/bin was not reprinted")
     expect_bin = (
         "args\nbadarch\nbadhdr\nbasename\ncat\nchello\ncmp\nconprobe\ncopy\ndirname\necho\nedit\n"
         "false\nfault\nfilecopy\nfmtdemo\nformattest\ngbtop\ngrep\ngsh\nhead\nhello\ninput\njobloop\nls\nnest\n"
@@ -196,9 +204,12 @@ try:
         "sdcmp\nsdcp\nsddata\nsdfmt\nsdhello\nsdstream\nsduniq\nsdwc\nsh\nshutdown\nsm83gbx\nsort\nspawn\nstore\n"
         "streamdemo\nstrings\nsum\ntail\ntermdemo\ntoobig\ntrue\nuniq\nwc\n"
     )
-    exact_output(rest, expect_bin, "packed ls /usr/bin")
+    exact_output(rest, expect_bin, "packed ls -l /usr/bin")
     if "motd.txt" in rest:
         raise SystemExit("packed ls /usr/bin listed factory motd.txt")
+    run_line(sock, "/ls /usr/bin")
+    rest = wait_prompt_after("/ls /usr/bin", 8.0)
+    exact_output(rest, ls_layout(expect_bin.splitlines()), "packed ls /usr/bin")
 
     run_line(sock, "/sort /motd.txt")
     rest = wait_prompt_after("/sort /motd.txt", 6.0)
@@ -314,7 +325,7 @@ need() {
 
 need "gsh: boot PID 2"
 need "G-Shell ready."
-need "/usr/bin> "
+need "/home> "
 need "Hello from SDCC!"
 need "C -32768 65535 BEEF % !"
 need "Menu closed."
@@ -322,7 +333,7 @@ need "Monitor closed."
 need "G-Shell closed."
 need "gsh: fallback to kernel shell"
 
-if grep -F -q "G-Shell  /usr/bin>" "$SERIAL"; then
+if grep -F -q "G-Shell  /" "$SERIAL"; then
     echo "G-Shell prompt still contains the old title-bar label" >&2
     cat "$SERIAL" >&2
     exit 1

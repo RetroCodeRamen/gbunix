@@ -85,7 +85,8 @@ need() {
 
 need "gsh: boot PID 2"
 need "G-Shell ready."
-need "/usr/bin> "
+need "/home> "
+need "/> "
 need "G-Shell closed."
 need "gsh: exit status 0"
 need "gsh: fallback to kernel shell"
@@ -114,7 +115,7 @@ if grep -F -q "exc: fatal" "$SERIAL"; then
     exit 1
 fi
 
-if grep -F -q "G-Shell  /usr/bin>" "$SERIAL"; then
+if grep -F -q "G-Shell  /" "$SERIAL"; then
     echo "G-Shell prompt still contains the old title-bar label" >&2
     cat "$SERIAL" >&2
     exit 1

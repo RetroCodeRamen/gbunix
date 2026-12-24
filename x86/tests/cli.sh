@@ -1,6 +1,7 @@
 #!/bin/sh
 # Focused QEMU check for packed Game Boy command-line utilities.
-# Saves a script with the unchanged editor, runs it with sh, and
+# Checks ls columns, ls -l and ls into a file (C-053). Then it
+# saves a script with the unchanged editor, runs it with sh, and
 # requires that the script creates a file with echo and >, then
 # sh /home/go prints exactly:
 #   alpha one
@@ -73,11 +74,12 @@ cleanup() {
 trap cleanup EXIT
 
 set +e
-python3 - "$MONITOR" "$SERIAL" <<'PY'
+PYTHONPATH="$ROOT/tests" PYTHONDONTWRITEBYTECODE=1 python3 - "$MONITOR" "$SERIAL" <<'PY'
 import socket, sys, time
+from gsh_expect import ls_names
 
 monitor, serial = sys.argv[1:3]
-GSH_PROMPT = "/usr/bin> "
+GSH_PROMPT = "/home> "
 SCRIPT = (
     "echo alpha one > /home/t\n"
     "echo beta two >> /home/t\n"
@@ -210,29 +212,10 @@ def require_ok(cmd, timeout, needles=(), banned=()):
             raise SystemExit("%r unexpectedly contained %r" % (cmd, needle))
     return rest
 
-def editor_pick_to(sock, current, target):
-    if current == target:
-        return current
-    # Unchanged edit.c walks printable ASCII 32..126.
-    up = (ord(target) - ord(current)) % 95
-    down = (ord(current) - ord(target)) % 95
-    if up <= down:
-        for _ in range(up):
-            sendkey(sock, "up")
-    else:
-        for _ in range(down):
-            sendkey(sock, "down")
-    return target
-
 def editor_type(sock, text):
-    pick = "a"
-    for ch in text:
-        if ch == "\n":
-            sendkey(sock, "alt")
-            continue
-        pick = editor_pick_to(sock, pick, ch)
-        sendkey(sock, "ret")
-    return pick
+    # C-042b: the shared editor takes typed characters. Enter is a newline.
+    for line in text.splitlines():
+        run_line(sock, line)
 
 if not wait_for("TanuX splash: waiting for key", 8.0):
     raise SystemExit("splash did not wait for a key")
@@ -250,7 +233,8 @@ if not wait_for(GSH_PROMPT, 6.0):
 
 sock = connect_monitor(4.0)
 try:
-    rest = require_ok("ls /usr/bin", 8.0)
+    listing = require_ok("ls /usr/bin", 8.0)
+    rest = ls_names(listing, "ls /usr/bin")
     for name in (
         "grep", "head", "tail", "wc", "uniq", "cmp", "sum",
         "strings", "basename", "dirname", "true", "false",
@@ -259,6 +243,20 @@ try:
     ):
         if name not in rest:
             raise SystemExit("ls /usr/bin missed packed %s: %r" % (name, rest))
+
+    # C-053: ls -l, and ls into a file, give one name per line.
+    names = ls_names(require_ok("ls /", 6.0), "ls /")
+    one_per_line = "".join(name + "\n" for name in names)
+    rest = require_ok("ls -l /", 6.0)
+    if rest.replace("\r", "") != one_per_line:
+        raise SystemExit("ls -l / output %r != %r" % (rest, one_per_line))
+    rest = require_ok("ls / > /home/lsr", 6.0)
+    if rest:
+        raise SystemExit("redirected ls / printed on the console: %r" % rest)
+    # G-Shell cat adds one newline after the file.
+    rest = require_ok("cat /home/lsr", 6.0)
+    if rest.replace("\r", "") != one_per_line + "\n":
+        raise SystemExit("redirected ls / wrote %r != %r" % (rest, one_per_line))
 
     run_line(sock, "edit /home/go")
     if not wait_for("> edit /home/go\n", 6.0):

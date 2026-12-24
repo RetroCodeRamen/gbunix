@@ -55,7 +55,7 @@ G-Shell talks to a text console, not the GBC 20×18 tile UI.
 | `gb_console_readline` | Prints the title as an inline prompt. A leading `G-Shell` word and the spaces after it are dropped, then the remainder is printed followed by `> `. An empty remainder prints just `> `. Reads at most 37 characters and returns the length. Up/Down recall 32 nonempty history lines and restore the unfinished draft past the newest. Alt held with Up/Down also recalls history. Esc or Backspace held with Up/Down scrolls VGA output. Space types a space. Enter submits. Esc is B and does not submit; at this text prompt Esc also does not delete. Backspace alone deletes on release or the first auto-repeat; a later key queues that delayed delete first. `clear` keeps history. Ctrl+D cancels, returns a negative result, and G-Shell exits. Ctrl+C is SIGINT only and does not close the prompt |
 | `gb_console_reset` | Clears VGA and writes a serial newline |
 | `gb_console_pwd` | Prints the live CWD; G-Shell starts in `/home` (C-009c) |
-| `gb_console_list` | Lists the live CWD or the given path. Directories print a trailing `/`, matching GBC `console_list`. `/` lists no packed programs; they appear under `/usr/bin` (C-006b) |
+| `gb_console_list` | No longer used by G-Shell: `ls` runs `/usr/bin/ls` (C-053). Still lists the live CWD or the given path. Directories print a trailing `/`, matching GBC `console_list`. `/` lists no packed programs; they appear under `/usr/bin` (C-006b) |
 | `gb_raw_open` / `read` / `close` | Path-accurate read-only files against the live CWD |
 | `gb_raw_resolve` | Path-accurate resolve ID; empty `/usr/local/bin/NAME` misses |
 | `spawn` / `spawn_fg` / `waitpid` | Overlay-aware launch of the effective path; child inherits parent CWD |
@@ -65,9 +65,14 @@ G-Shell talks to a text console, not the GBC 20×18 tile UI.
 | `gb_init_switch` | Returns failure; G-Shell then prints `Restart denied` |
 | `proc_swap_policy` | Always reports automatic backing off |
 
-The visible prompt is `/usr/bin> `. Unchanged `gsh.c` still passes the
-GBC title `G-Shell  /usr/bin`; the PC readline path drops that leading
-`G-Shell` label. G-Shell itself still prints `G-Shell ready.` and
+The visible prompt is the current directory and `> `: `/home> `,
+`/> `, `/etc> ` (C-052). Unchanged `gsh.c` passes the title
+`G-Shell  ` plus that directory, at most 37 cells, and the PC readline
+path drops the leading `G-Shell` label. The kernel accepts all 37
+cells, so 28 directory characters show whole; `gsh.c` shows a longer
+one as `...` and its last 25. `ls` and `cat` run `/usr/bin/ls` and
+`/usr/bin/cat`, so `ls` prints columns at `gb_console_size` (80) and
+`cat` prints the whole file (C-041, C-053). G-Shell itself still prints `G-Shell ready.` and
 `help / exit` before the first readline, and `G-Shell closed.` on exit.
 
 `echo` remains a G-Shell builtin. The focused test starts the packed
@@ -89,8 +94,9 @@ still fit in 64 KiB. The packed-file cap is 80 names and 320 KiB.
 `make -C x86 test` includes `x86/tests/gsh.sh`. That focused QEMU test
 boots the floppy image and uses `x86/tests/inject-keys.py` to drive:
 
-- the G-Shell prompt
-- `ls` of the ramdisk
+- the G-Shell prompt, `/home> ` and then `/> ` after `cd /`
+- `ls` in `/home` (`(empty)`) and `/`, in the exact column layout
+  (`x86/tests/gsh_expect.py`)
 - `cat motd.txt`
 - `/echo child-echo` and `chello` as child programs
 - an unknown command reporting `Command not found`
@@ -102,7 +108,7 @@ boots the floppy image and uses `x86/tests/inject-keys.py` to drive:
   keeping history, Ctrl+C leaving the session, and Ctrl+D closing
   G-Shell. The focused scrollback test fills the screen, walks
   Shift+PageUp until the boot greeting is visible, a 12-row
-  Shift+PageUp shows the earlier `/ls /usr/bin` name `edit`,
+  Shift+PageUp shows the earlier `/ls -l /usr/bin` name `orphan`,
   Shift+PageDown and a key return to the bottom, Backspace erases
   a typed character, Up and Tab+Up recall a command by counting
   G-Shell reprints, Esc+Up looks back one line to the earlier

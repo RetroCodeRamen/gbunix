@@ -226,11 +226,21 @@ reports its own 20-column console.
 
 `gb_key_char` (Game Boy contract C-042) adds no call. The SDK reads
 one byte from `term_getchar` (33) without blocking and returns it as
-a typed character: printable ASCII, Tab 9, Enter `GB_KEY_ENTER` (13,
-the queue holds LF) and Backspace `GB_KEY_BACKSPACE` (8). Other
-control bytes, such as the Ctrl+D byte, are skipped. An empty queue
-returns `GB_KEY_NONE` (-1). Button bits from the same key presses
-still reach `gb_key` (C-012).
+a typed character: printable ASCII, Enter `GB_KEY_ENTER` (13, the
+queue holds LF) and Backspace `GB_KEY_BACKSPACE` (8). An empty queue,
+Tab and the Ctrl+D byte return `GB_KEY_NONE` (-1); other control bytes
+are skipped.
+
+`term_key` (30, `gb_key`) also ends its wait on a typed key (C-042b).
+Each queued byte is reported once, in typing order, with the button
+bits of its own press: Enter gives A, Ctrl+D gives B+Start, and a
+letter, Space or an auto-repeat gives 0, which means no button. The
+program then calls `gb_key_char`. Buttons that type nothing (Esc,
+arrows, a lone Ctrl or Alt tap) are reported in order between them.
+While a program owns the tile screen, Backspace queues its byte on
+press together with B, so one press is one result; at a text prompt it
+still waits for release. `term_poll` (31) still returns only button
+edges, and a press it returned is not reported again by `term_key`.
 
 `sys_reboot` and `sys_poweroff` enter the single kernel shutdown path
 documented in [POWER.md](POWER.md). Both calls are PC-only (C-023).
@@ -239,6 +249,11 @@ returns to the caller. Failure is `-EPERM` when the caller is not
 G-Shell and is not a descendant of the live G-Shell PID. The SDK
 wrappers `tanux_reboot` and `tanux_poweroff` translate that failure
 to `-1` (C-004b).
+
+`console_readline` prints up to 37 characters of `title` as the prompt
+(20 before 2026-12-24, which cut a C-052 directory after 11
+characters). G-Shell's title is `G-Shell  ` plus the current directory;
+the kernel drops the `G-Shell` word, so the prompt is `/home> `.
 
 `console_readline` follows GBC cancel semantics: Ctrl+D (B+Start)
 returns a negative result and leaves the destination unchanged.
@@ -473,8 +488,8 @@ Keyboard mapping, matching GBC buttons:
 | Shift+Up / Shift+Down | PC scrollback one line; no button bit |
 | Esc or Alt held with arrows | the matching GBC chord bits in one `gb_key` result |
 
-`term_key` blocks until a mapped press and returns the held button
-mask, matching the GBC raw joypad sample so a held Esc or Alt plus an
+`term_key` blocks until a mapped press or a typed key and returns the
+held button mask (0 for a typed key with no button, C-042b), matching the GBC raw joypad sample so a held Esc or Alt plus an
 arrow is one chord. A lone Ctrl or Alt tap reports Start or Select on
 release. `term_poll` returns only the rising-edge mask
 when a new press arrived, and 0 when none, matching GBC `poll_key`

@@ -81,9 +81,9 @@ def main():
         if wait_for_any(serial, ("tanux> ",), 4.0) is None:
             raise SystemExit("kernel shell prompt missing after fallback")
         return
-    if wait_for_any(serial, ("/usr/bin> ",), 6.0) is None:
+    if wait_for_any(serial, ("\n/home> ",), 6.0) is None:
         raise SystemExit("G-Shell prompt missing")
-    if "G-Shell  /usr/bin>" in serial_text(serial):
+    if "G-Shell  /" in serial_text(serial):
         raise SystemExit("G-Shell prompt still contains the old title-bar label")
     sock = connect_monitor(monitor, 4.0)
     try:

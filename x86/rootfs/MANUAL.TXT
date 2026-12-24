@@ -3,20 +3,20 @@ Edition PC. Pre-1.0 experimental.
 QEMU success is not ThinkPad validation.
 The ThinkPad 380ED boot path is unvalidated here.
 This file is /MANUAL.TXT. Read it with pg /MANUAL.TXT.
-On this image G-Shell cat still stops after 608 bytes.
+G-Shell cat prints a whole file. Use pg for long ones.
 
 1. Booting
 Boot the 1474560-byte floppy image.
 Splash: navy TanuX logo, copper leaf, PRESS ANY KEY.
 Press a key. VGA text returns. Diagnostics print.
 Then G-Shell prints G-Shell ready. and help / exit.
-The prompt is /usr/bin>. G-Shell starts in /home,
-your user files, so pwd prints /home. cd / moves to
-the root and cd /usr/bin to the programs. cd with no
-path goes back to /home. If G-Shell cannot start,
-the kernel shell prompt is tanux> . Type gsh there.
-In every folder the prompt label stays /usr/bin>.
-Type pwd to see where you are.
+The prompt shows the folder you are in. G-Shell starts
+in /home, your user files, so it is /home> . cd / moves
+to the root, prompt /> . cd /usr/bin moves to the
+programs. cd with no path goes back to /home. If
+G-Shell cannot start, the kernel shell prompt is
+tanux> . Type gsh there. A folder path over 28
+characters shows as ... and its last 25.
 The motd includes:
 Type pg /MANUAL.TXT for the manual.
 The console is ink text on a cream field. The first
@@ -70,7 +70,7 @@ chello
 pg /MANUAL.TXT
 status
 Bare names search /usr/local/bin then /usr/bin.
-pwd prints /home here. ls lists nothing until you
+pwd prints /home here. ls prints (empty) until you
 save a file in /home.
 
 4. Files and folders
@@ -131,7 +131,10 @@ ls / and packed /ls / print only the folders and
 the three factory text files. ls /usr/bin lists
 the programs. ls /etc and packed /ls /etc print
 input.conf, screen.conf, then store.conf.
-ls prints / after a directory name.
+ls prints names in columns, down then across, with
+/ after a directory name. ls -l prints one name per
+line, and so does ls > FILE. ls prints no sizes. An
+empty directory prints (empty).
 G-Shell starts in /home. cd with no path goes to
 /home. The kernel shell and its run programs use /.
 Kernel-shell ls and cat stay a flat packed view.
@@ -141,9 +144,11 @@ From /home use cat /motd.txt, not cat motd.txt.
 
 5. Editing, copy, scripts, pager
 edit FILE
-  Enter inserts. A lone Ctrl tap saves. Prints Saved.
-  Esc or Backspace deletes. A lone Alt tap inserts
-  a newline. Ctrl+D prints Cancelled. Holds 200 bytes.
+  Type to insert text. Enter inserts a newline, and
+  so does a lone Alt tap. Backspace or Esc deletes.
+  Left and Right move. A lone Ctrl tap saves and
+  prints Saved. Ctrl+D prints Cancelled. Holds 200
+  bytes. Tab types nothing.
 copy SRC DST
   Prints Copied. Refuses an existing destination.
 filecopy /motd.txt
@@ -250,10 +255,10 @@ RAM overlay writes vanish at reboot.
 help      works; prints the Game Boy help text
 pwd       works; G-Shell starts in /home
 cd        works; no path means /home
-ls        works
+ls        runs /usr/bin/ls; names in columns;
+          ls -l prints one name per line
 mkdir     works on the RAM overlay
-cat       works; this image stops at 608 bytes
-          and prints Output limit
+cat       runs /usr/bin/cat; prints the whole file
 echo      works
 clear     works; keeps history
 status    works
@@ -291,6 +296,7 @@ chello       chello
 echo         /echo hello
 cat          cat /motd.txt
 ls           ls /usr/bin
+             ls -l /usr/bin prints one per line
 pwd          pwd
 sort         sort /motd.txt
 grep         grep TanuX /motd.txt

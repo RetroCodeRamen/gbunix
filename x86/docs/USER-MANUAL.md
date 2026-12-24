@@ -3,11 +3,9 @@
 **Edition: PC · pre-1.0 · experimental**
 
 This is the user manual for a person at the machine. The on-disk copy is
-`/MANUAL.TXT`. Read it with `pg /MANUAL.TXT`. On this image G-Shell
-`cat` still stops after 608 bytes and then prints `Output limit`. The
-PC already has the console-size call that the Game Boy whole-file
-`cat` uses; the limit goes away when that shared G-Shell is built
-into a PC image.
+`/MANUAL.TXT`. Read it with `pg /MANUAL.TXT`. G-Shell `cat` prints a
+whole file, so a long one runs off the screen; use `pg`, or scroll
+back.
 
 QEMU success is not ThinkPad validation. The target machine is an IBM
 ThinkPad 380ED; this image has been built for QEMU i386 with 32 MiB of
@@ -36,14 +34,15 @@ as on the Game Boy, with cream or ink text (palette 0 is ink on
 cream, 1 cream on navy). Colours on the ThinkPad screen are
 unvalidated.
 
-G-Shell prints `G-Shell ready.` then `help / exit`. The prompt is
-`/usr/bin> `. That prompt is the PC stand-in for the Game Boy title
-bar. It does not change when you `cd`, so type `pwd` to see where
-you are.
+G-Shell prints `G-Shell ready.` then `help / exit`. The prompt shows
+the directory you are in: `/home> ` at the start, `/> ` after `cd /`,
+`/etc> ` after `cd /etc`. It is the PC stand-in for the Game Boy title
+bar. A directory longer than 28 characters shows as `...` and its last
+25 characters; `pwd` prints it whole.
 
 G-Shell starts in `/home`, your user files, as on the Game Boy. After
-the prompt, `pwd` prints `/home` and `ls` lists nothing until you save
-a file there. `cd /` moves to the root, `cd /usr/bin` to the programs
+the prompt, `pwd` prints `/home` and `ls` prints `(empty)` until you
+save a file there. `cd /` moves to the root, `cd /usr/bin` to the programs
 and `cd /etc` to the configuration files. `cd` with no argument goes
 back to `/home`.
 
@@ -66,13 +65,13 @@ run. That mapping is temporary. On this PC:
 | Key | Meaning |
 |---|---|
 | Arrows | D-pad |
-| Enter | A: select or confirm, as on any PC. At a text prompt Enter still submits the line |
+| Enter | A: select or confirm, as on any PC. At a text prompt Enter submits the line. In the editor it types a newline |
 | Esc | B: cancel or back. In the editor Esc deletes. At a text prompt Esc does not submit the line and does not delete; use Backspace to delete |
-| Backspace | Deletes in text entry. Otherwise also acts as B. At a text prompt, Backspace deletes when you release it, or on the first auto-repeat, so Backspace held with an arrow can scroll without erasing. In the editor and other button apps, Backspace still acts as B on press |
+| Backspace | Deletes in text entry. Otherwise also acts as B. At a text prompt, Backspace deletes when you release it, or on the first auto-repeat, so Backspace held with an arrow can scroll without erasing. In the editor and other full-screen programs, Backspace acts on press |
 | Ctrl | Start, only when pressed and released alone. A lone Ctrl tap opens a menu where an app has one. In the editor that saves. Holding Esc or Backspace and then tapping Ctrl is B+Start and cancels the editor |
 | Alt | Select, only when pressed and released alone |
 | Space | Types a space |
-| Tab | Ordinary Tab key |
+| Tab | Ordinary Tab key. In the editor it types nothing |
 | Ctrl+D | B+Start: cancel editor, end text entry, leave G-Shell |
 | Ctrl+C | SIGINT only. This kernel does not yet deliver SIGINT, so Ctrl+C currently leaves the session running |
 | Up / Down at the G-Shell prompt | Command history |
@@ -115,7 +114,7 @@ pg /MANUAL.TXT
 status
 ```
 
-`pwd` prints `/home` and `ls` prints nothing on a fresh boot.
+`pwd` prints `/home` and `ls` prints `(empty)` on a fresh boot.
 G-Shell built-ins run in the shell. Other bare names search
 `/usr/local/bin`, then `/usr/bin`, from any directory. An explicit
 path such as `/usr/bin/chello` also works. `status` prints the
@@ -178,7 +177,13 @@ G-Shell `ls /` and packed `/ls /` print only `home/`, `usr/`, `etc/`,
 the three factory text files and any files you saved at `/`. Programs
 are listed only by `ls /usr/bin`, as on the Game Boy. `ls /etc` and
 packed `/ls /etc` print `input.conf`, then `screen.conf`, then
-`store.conf`. `ls` prints `/` after a directory name.
+`store.conf`.
+
+`ls` prints names in columns, down and then across, with `/` after a
+directory name and no sizes. `ls -l` prints one name per line, and so
+does `ls` redirected to a file (`ls / > /home/list`). An empty
+directory prints `(empty)`, and a bad path prints `ls failed`. `wc FILE`
+shows a file's size in bytes.
 
 Kernel-shell `ls` and `cat` stay a flat packed-file view. They do
 not see overlay files.
@@ -191,11 +196,13 @@ PATH from any directory.
 ## 5. Editing, copying, scripts and the pager
 
 `edit FILE` is the unchanged Game Boy editor. It holds at most 200
-bytes of printable text. Enter is A and inserts. A lone Ctrl tap is
-Start and saves (`Saved.`). Esc or Backspace is B and deletes. A
-lone Alt tap is Select and inserts a newline. Ctrl+D is B+Start,
-prints `Cancelled.` and exits 0. Space types a space only in text
-entry; in the editor Space is not A. Saves go to the RAM overlay.
+bytes of printable text. Type to insert text at the cursor. Enter
+inserts a newline, and so does a lone Alt tap (Select). Backspace or
+Esc deletes the character before the cursor. Left and Right move the
+cursor. A lone Ctrl tap is Start and saves (`Saved.`). Ctrl+D is
+B+Start, prints `Cancelled.` and exits 0. Up and Down change the Game
+Boy `Insert:` character, which you do not need with a keyboard. Saves
+go to the RAM overlay.
 
 `copy SRC DST` copies to a new destination and prints `Copied.` It
 refuses an existing destination.
@@ -330,9 +337,9 @@ what this image actually does.
 | `help` | Works. Prints the Game Boy help text |
 | `pwd` | Works. Prints the live directory; `/home` right after `G-Shell ready.` |
 | `cd [PATH]` | Works. No PATH means `/home` |
-| `ls [PATH]` | Works. Defaults to `.` |
+| `ls [-l] [PATH]` | Runs `/usr/bin/ls`. Defaults to `.`. Names in columns; `-l` prints one per line |
 | `mkdir PATH` | Works on the RAM overlay |
-| `cat FILE` | Works. This image still stops at 608 bytes and prints `Output limit`; the Game Boy whole-file `cat` arrives with the next shared G-Shell |
+| `cat FILE` | Runs `/usr/bin/cat`. Prints the whole file, with `.` for unprintable bytes, then a newline. A missing file prints `open failed` (status 2) |
 | `echo TEXT` | Works |
 | `clear` | Works. Keeps history |
 | `status` | Works |
@@ -366,7 +373,7 @@ One example each. Diagnostic names are marked.
 | `chello` | `chello` | Prints `Hello from C!` |
 | `echo` | `echo hello` | G-Shell `echo` is a built-in. `/echo hello` runs the packed program and prints `hello` |
 | `cat` | `cat /motd.txt` | Prints the motd |
-| `ls` | `ls /usr/bin` | Lists that directory |
+| `ls` | `ls /usr/bin` | Lists that directory in columns. `ls -l /usr/bin` prints one name per line |
 | `pwd` | `pwd` | Prints the live directory |
 | `sort` | `sort /motd.txt` | Prints the motd lines in order |
 | `grep` | `grep TanuX /motd.txt` | Prints motd lines that contain `TanuX`. Exit 0 found, 1 none, 2 error |
@@ -397,7 +404,7 @@ One example each. Diagnostic names are marked.
 | `formattest` | `formattest` | Prints `C -32768 65535 BEEF % !` |
 | `termdemo` | `termdemo` | Tile menu. Enter chooses; Esc prints `Menu closed.` |
 | `gbtop` | `gbtop` | Task list. Esc prints `Monitor closed.` |
-| `edit` | `edit /home/note.txt` | Opens the editor |
+| `edit` | `edit /home/note.txt` | Opens the editor. Type text; a lone Ctrl tap saves, Ctrl+D cancels |
 | `copy` | `copy /motd.txt /home/a` | Prints `Copied.` |
 | `filecopy` | `filecopy /motd.txt` | Asks for a destination path |
 | `sh` | `sh /home/s` | Runs a script you saved in RAM |

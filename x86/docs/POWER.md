@@ -156,12 +156,12 @@ test requires:
 - kernel-shell `reboot` runs the hooks and shows the splash
 - kernel-shell `shutdown` runs the hooks and QEMU exits
 - the safe-to-turn-off fallback when the methods-disabled flag is set
-- `exit`, kernel-shell `help`, then `gsh` returns the `/usr/bin>`
+- `exit`, kernel-shell `help`, then `gsh` returns the `/home> `
   prompt; `echo relaunched` must run, not only echo as typed; a second
   `exit` reprints the kernel-shell return hint
 - Up then Down restores the unfinished draft; Up then Enter reruns the
   last command; `clear` then Up still recalls that command; Ctrl+C
-  leaves G-Shell running; Ctrl+D at `/usr/bin> ` prints
+  leaves G-Shell running; Ctrl+D at `/home> ` prints
   `G-Shell closed.` and the kernel-shell return hint
 
 ## Limitations

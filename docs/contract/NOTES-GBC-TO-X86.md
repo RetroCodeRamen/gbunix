@@ -9,6 +9,20 @@ changes made portable at the PC builder's request, and gotchas found on the Game
 
 ## Notes
 
+### 2026-12-24 — Owner answered OQ-12: splash ring and wordmark are navy (C-043 Owner)
+
+**Why.** The owner session for AJ answered OQ-12: yes, navy. At the owner's
+direction I made exactly these edits to the owner file `GUI-GUIDE.md` §3: the
+`ink` (forest) row's use is now "Text, outlines"; the `navy` (mountain) row's
+use is now "Label chips, active pills, the mountain, splash ring and
+wordmark"; the Splash paragraph says "navy ring". `CONTRACT.md` marks OQ-12
+resolved and has the change-log line `(owner answer OQ-12)`. C-043 clause
+text is unchanged. No clause, call, format, config, ROM or colour change.
+
+**For the PC.** When you draw the splash, use the `navy` token for the
+ring and the wordmark and `copper` for the leaf. `ink` is now only for text
+and outlines. The physical GBC check of the navy splash is still the owner's.
+
 ### 2026-12-24 — GBC: splash ring token raised as OQ-12; navy splash pinned by a test (C-043 Owner)
 
 **Why.** Follow-up to the navy splash note below. GUI guide §3 (owner

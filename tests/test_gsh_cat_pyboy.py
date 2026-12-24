@@ -1,4 +1,4 @@
-"""C-039: G-Shell cat shows the whole file, typed on the real joypad.
+"""C-041: G-Shell cat shows the whole file, typed on the real joypad.
 
 Under both cartridge profiles:
 * a 620-byte file (longer than the old 608-byte cut) shows its last line and
@@ -119,4 +119,4 @@ for suffix in ('','-32k'):
                     command('cat big')
                     assert shell_has(g,'B35 abcdefghijklmno') and not shell_has(g,'Output limit'),screen_rows(g)
         finally:g.stop(save=False)
-        print('PASS: C-039 G-Shell cat whole file (620 and 700 bytes, last line, scrollback start), short file and open failed unchanged, recovery fallback cut at console size 640 bytes, restore',suffix,flush=True)
+        print('PASS: C-041 G-Shell cat whole file (620 and 700 bytes, last line, scrollback start), short file and open failed unchanged, recovery fallback cut at console size 640 bytes, restore',suffix,flush=True)

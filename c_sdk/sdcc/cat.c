@@ -1,5 +1,5 @@
 /* Exact bytes. Batch redirected file writes without delaying console output.
- * C-039: a leading "-v " is display mode, used by the G-Shell built-in name:
+ * C-041: a leading "-v " is display mode, used by the G-Shell built-in name:
  * non-printable bytes except line feed become '.', a refused open prints
  * "open failed", and a final line feed ends console output. */
 #include <unistd.h>

@@ -93,7 +93,7 @@ PROFILES = {
     # Contract parity rows (docs/contract/CONTRACT.md C-030d) on the GBC.
     'contract': ['test_contract_gsh', 'test_gsh', 'test_gsh_pyboy', 'test_gsh_cat_pyboy', 'test_gsh_signals_pyboy',
                  'test_editor', 'test_console_readline'],
-    # C-039 G-Shell cat: whole file, recovery fallback, streams through cat.
+    # C-041 G-Shell cat: whole file, recovery fallback, streams through cat.
     'cat': ['test_gsh_cat_pyboy', 'test_gsh', 'test_contract_gsh', 'test_streams_pyboy', 'test_startup_args_pyboy',
             'test_factory_recovery', 'test_console_session_pyboy'],
     'supervision': ['test_gsh', 'test_gsh_pyboy', 'test_contract_gsh', 'test_gsh_cat_pyboy','test_gsh_signals_pyboy', 'test_gbtop_pyboy', 'test_gsh_swap_pyboy',

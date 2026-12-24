@@ -8,6 +8,15 @@ compositor. One foreground terminal owner draws at a time; background
 native processes remain cooperative. No kernel framebuffer, toolkit
 dispatcher, new syscall or fixed WRAM is introduced.
 
+Graphical contract (C-043, owner, 2026-12-23): GBUI follows the
+[TanuX GUI guide](contract/GUI-GUIDE.md) and the owner mockups in
+[contract/gui/](contract/gui/). Apps take their content area from Desk,
+work full screen at 160 x 144 and in a tile or window, and use palette
+tokens rather than raw colours. Where today's GBUI differs (for example
+the app-drawn title row from `gbui_window`), see the 2026-12-23 C-043
+audit in [NOTES-GBC-TO-X86.md](contract/NOTES-GBC-TO-X86.md); those
+differences are not fixed yet.
+
 ![Demonstration](screenshots/0.7.4/guidemo.png)
 ![File tools](screenshots/0.7.4/file-tools-modal.png)
 

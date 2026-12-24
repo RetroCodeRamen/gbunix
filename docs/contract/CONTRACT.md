@@ -26,7 +26,8 @@ Second GBC manual step (2026-12-22): manual re-audited against the
 sources, C-029 → C-029b for the OQ-4 decision. The open list above is
 unchanged. `tests/test_contract_gsh.py` still has no measured run.
 GBC G-Shell cat step (2026-12-23): C-021 / C-024 console size query
-closed by C-039 (`gb_console_size`, header constant on the GBC).
+closed by C-041 (`gb_console_size`, header constant on the GBC; the
+`cat` clause was C-039 until its renumbering on 2026-12-23).
 
 ## How this contract works
 
@@ -80,11 +81,12 @@ closed by C-039 (`gb_console_size`, header constant on the GBC).
 
 ## Clauses
 
-Clauses run C-001 to C-039 with no gaps, plus C-042. Sections group them
-by topic, so ids are not in numeric order within the file. C-039 is used
-twice (the `cat` clause and the owner decisions; read by heading). C-040
-is the old name of C-038, and C-041 is reserved for the `cat` clause's
-move (NOTES-GBC-TO-X86.md, 2026-12-23), so neither is reused.
+Clauses run C-001 to C-039 with no gaps, plus C-041, C-042 and C-043.
+Sections group them by topic, so ids are not in numeric order within the
+file. C-039 is the owner decisions of 2026-12-23. C-040 is the old name
+of C-038 and is not reused. C-041 is the G-Shell `cat` clause, which was
+numbered C-039 before 2026-12-23's renumbering: older notes and change-log
+lines that cite "C-039" about `cat` mean C-041.
 
 ### Foundations
 
@@ -514,10 +516,10 @@ history. Both are volatile across reboot.
   (C-013). Shift+PageUp / Shift+PageDown may scroll as PC extras (C-012)
   and never appear as buttons.
 - Text that must fit the screen asks the console for its size with
-  `gb_console_size` (C-021, C-039), never a fixed 20, 80 or 608.
+  `gb_console_size` (C-021, C-041), never a fixed 20, 80 or 608.
 - Programs do not cut output to fit the scrollback. Output longer than the
   kept rows scrolls past; the user scrolls back as far as the console keeps
-  (G-Shell `cat`, C-039).
+  (G-Shell `cat`, C-041).
 - The GBC catalog has no pager program. A PC pager, if added, is a PC-only
   program under a name absent from `docs/PROGRAM-CATALOG.md` (C-007b).
   It must not be called `more` or `less`, so those names stay free for a
@@ -529,7 +531,7 @@ Status: GBC current. PC target. Test: after 33 output lines, scrolling back
 reaches line 2 and not line 1; after `clear`, history still recalls the
 last command.
 
-#### C-039 G-Shell `cat` shows the whole file
+#### C-041 G-Shell `cat` shows the whole file
 `cat` is a key program (owner request, AJ 2026-12-23). G-Shell `cat FILE`
 shows the whole file, with no byte limit and no `Output limit` message.
 - When `/usr/bin/cat` resolves, the `cat` name runs it as
@@ -830,7 +832,7 @@ using two VGA columns per cell and mapping palettes 0–7 to VGA attributes
 (`ref/x86-current/docs/ABI-X86.md`, P3i). That mapping is a temporary
 console, not the owner canvas. There is no PC graphics canvas yet. At 3×,
 the 160×144 canvas is 480×432, centered on 640×480. The console size query
-is `gb_console_size(what)` in `gbunix.h` (C-039, 2026-12-23): a constant
+is `gb_console_size(what)` in `gbunix.h` (C-041, 2026-12-23): a constant
 expression on the GBC (20 columns, 18 rows, 32 kept rows), a PC shim
 function that asks the live console. G-Shell's `cat` fallback is its
 first user. `gfx.h` calls (`gb_tiles`,
@@ -1355,7 +1357,7 @@ GBC-side items (the GBC builder fixes them):
 Closed GBC items (GBC manual step, 2026-12-22): the manual's four-slot and
 "no preemption" wording (C-017d); the C-030d parity test gaps (test
 added). Closed 2026-12-23 (GBC G-Shell cat step): the console size query
-(C-021, C-039: `gb_console_size` in `gbunix.h`).
+(C-021, C-041: `gb_console_size` in `gbunix.h`).
 
 Source: the clauses cited in each entry. Status: register. Test: C-001.
 
@@ -1367,6 +1369,16 @@ Recorded by the owner session for AJ; both editions carry this text verbatim.
 - Compatibility: until 1.0 there is no backward compatibility (this contract, formats and saves may change completely). Compatibility between editions (one ABI philosophy, formats and UX grammar) is required now. Backward compatibility starts at 1.0.
 - Roadmap: the owner's 1.0 Alpha to 2.0 Beta plan (tiers 0/1/2, epics A to F, idle PC desktop plus two apps under 16 MB) guides design choices now; its epics are not scheduled until the owner requests them. The main OS fits on one boot floppy; extra programs may ship on a second floppy.
 Source: owner decisions, 2026-12-23. Status: decision; no code change required by this clause alone.
+
+#### C-043 Graphical contract and GUI guide (*Owner*)
+Recorded by the owner session for AJ; both editions carry this text verbatim. (C-040 is not reused: old notes cite C-040 for C-038. C-041 is the G-Shell whole-file cat clause, renumbered from the builder C-039. C-042 is keyboard character input.)
+- `docs/contract/GUI-GUIDE.md` and the owner mockups in `docs/contract/gui/` are the graphical contract and the guide for GUI assets on every platform. The mockups show the goal, not a pixel specification.
+- Three presentations of one Desk: Game Boy mode (everything full screen between a top and a bottom bar), Compact mode (4:3; GNOME 2 style panels, the active app tiled), Desktop mode (16:9 and wider; overlapping windows, workspaces). A platform picks its mode from its display and `/etc` (C-039). A scaled Game Boy mode is a stopgap until a platform has its native mode.
+- Shared language: the panel structure (leaf, Apps, Places, System on top; Desk, running apps and the page or workspace counter below), the palette tokens (cream, ink, copper, navy, borders, app accents) with platform-tuned values allowed, the mountain-lake wallpaper, the splash, label chips and pill focus cues, and no blur, ads or AI sidebars.
+- GUI apps are written once against the shared libraries, take their content area from Desk, work both full screen at 160x144 and in a tile or window, and use palette tokens rather than raw colours.
+- Shared art has one source and per-platform renditions; a change on one edition is noted for the other.
+- Compact tiling, Desktop windows, workspaces and the ALT-F1 Safe recovery overlay are directions; they are not scheduled until the owner requests them.
+Source: owner design mockups and direction, 2026-12-23. Status: decision; no code change required by this clause alone.
 
 ## Open questions for the owner
 
@@ -1677,3 +1689,11 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   into the kernel translator. Documentation and contract only: no source,
   kernel, ABI, GBX, GBUFS or save change. The `gb_key_char` macro stays
   until the dock exists.
+- 2026-12-23 (GBC cat clause renumbered C-039 → C-041): Game Boy builder,
+  at the owner's direction (owner session, AJ 2026-12-23), to end the
+  duplicate id. Owner wording unchanged; the owner clause C-039 Owner
+  decisions keeps its id. The builder clause `G-Shell cat shows the whole
+  file` is now **C-041**, text unchanged; live citations (draft status,
+  Clauses intro, C-021 note, C-032c, C-038 closed items) cite C-041.
+  Older change-log lines and notes that cite C-039 about `cat` mean C-041.
+- 2026-12-23 (owner decision C-043): graphical contract; docs/contract/GUI-GUIDE.md and owner mockups in docs/contract/gui/ guide GUI assets on every platform.

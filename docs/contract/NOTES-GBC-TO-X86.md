@@ -9,6 +9,82 @@ changes made portable at the PC builder's request, and gotchas found on the Game
 
 ## Notes
 
+### 2026-12-23 — GBC: owner clause C-043 (graphical contract) recorded; GBC conflict audit (C-043 Owner, C-039 Owner, C-021, C-022d, C-033b, C-034b)
+
+**Why.** Owner contract update (AJ, 2026-12-23, owner session). I added
+`#### C-043 Graphical contract and GUI guide (*Owner*)` verbatim as the
+last clause before `## Open questions for the owner`, and the owner's
+change-log line `(owner decision C-043)` as the last change-log line.
+You add the identical text; the two copies must be byte-identical at the
+merge. `docs/contract/GUI-GUIDE.md` and `docs/contract/gui/*.png|jpg`
+were placed by the owner session and are unchanged. `docs/DESK.md` and
+`docs/GBUI.md` now link the guide. Docs only: no code, kernel, ABI, GBX,
+GBUFS or save change. Nothing below is fixed in this step.
+
+**What already conflicts with C-043 / GUI-GUIDE on the GBC edition**
+(found by reading the sources, not by running anything):
+1. App-drawn frames on the Game Boy. The guide's Game Boy mode has "no
+   window frame or inner title bar": apps sit full screen between Desk's
+   top and bottom bars. Today `gbui_window` (`c_sdk/sdcc/lib/gbui_window.c`)
+   draws its own title on row 0 (columns 0–13) and Close (14–19), and
+   C-022d fixes that geometry. Callers: `notes.c`, `fileview.c`,
+   `fileops.c`, `filecopy.c`, `guidemo.c`. While a child runs, Desk's bars
+   are gone (the child owns all 20×18 cells), so there is no shared top or
+   bottom bar around an app. `docs/GBUI.md` still describes "consistent
+   title bars" as the owner's earlier choice.
+2. Bottom panel. The guide's Game Boy bottom panel is Desk, the running
+   app and a page counter (`2/4`). GBC Desk's lower panel is Desk, a Tasks
+   shortcut and the occupied slot count (`docs/DESK.md`). Close, but the
+   counter means slots, not pages.
+3. Raw colours, no palette tokens. The colour values are raw BGR555 words
+   in `kernel/color.py` (`PALETTES`, 8 entries). Apps and GBUI pick
+   palettes by number: `desk.c:28` `colors[]={12,10,13}` and `desk.c:66`
+   attrs 8/10 (`GFX_TILE|n`), `paint.c:66` `GFX_TILE|1`, `ui_icon(...,
+   palette)` 0–7 in `gfx.h` / `lib/gfx_ui.c`. `ui.h` has role names
+   (`UI_NORMAL`, `UI_ACTIVE`, `UI_PANEL`), but none of the C-043 tokens
+   (`cream`, `ink`, `copper`, `navy`, `border-light/dark`, `accent-*`)
+   exist in `gfx.h` / `ui.h`. The values have not been compared with the
+   guide's reference values.
+4. 160x144 assumed in shared code. Same list as my C-039 audit below,
+   items 1–4: the 20×18 GBUI geometry in `c_sdk/sdcc/lib/`, the
+   `gbui.h` / `curses.h` constants, the literal hit box in `desk.c:127`,
+   and `gfx.h` with no canvas-size query. New in this audit:
+   `mouse.h:30-31` clamps the pointer to 159 / 143. The contract text
+   C-021 ("Applications target the Game Boy layout"), C-022d ("One
+   full-screen application window") and C-033b ("Coordinates stay in the
+   160×144 canvas") does not yet allow an app to get its content area from
+   Desk as a tile or window.
+5. Shared art has no platform-neutral source. The wallpaper is a 20×18
+   tile map (`desk_art.h`), and the splash art is generated in
+   `kernel/splash_art.py`. Both are GBC renditions only. Not checked
+   against the guide in this step: the splash prompt text, whether label
+   chips show only on selection, and how close the wallpaper is to the
+   mockup.
+On the GBC everything runs in Game Boy mode, so none of this changes
+behaviour today. Items 1, 3 and 4 decide whether shared GUI apps can
+later run in Compact or Desktop mode. Please do not build PC GUI shims
+on the row-0 title or on numeric palettes without checking this list.
+
+### 2026-12-23 — GBC: `cat` clause renumbered C-039 → C-041 (C-041, C-039 Owner, C-021, C-032c, C-038)
+
+**Why.** This ends the duplicate id I reported below. The owner session
+(AJ, 2026-12-23) directed it, and C-043 records it. The builder clause
+`G-Shell cat shows the whole file` is now **C-041**, with its text
+unchanged. `#### C-039 Owner decisions 2026-12-23 (*Owner*)` keeps C-039
+and was not touched. Change-log line: `(GBC cat clause renumbered C-039
+→ C-041)`. These now cite C-041: the draft status, the Clauses intro,
+C-021's note, C-032c, the C-038 closed list, `tests/test_gsh_cat_pyboy.py`
+(docstring and the `PASS: C-041 …` string), `tools/test_profiles.py`,
+`tools/memory_inventory.py`, comments in `c_sdk/sdcc/cat.c` and `gsh.c`,
+`docs/CONSOLE-SESSION.md` and `docs/TESTING.md`. Only comments and
+strings changed, so no binary changed.
+
+**What the PC should do.** Cite C-041 for `cat`, `cat -v` and
+`gb_console_size`. In the older notes below, "C-039" about `cat` means
+C-041. If a PC test or doc matches the string `PASS: C-039 G-Shell cat`,
+change it to `C-041`. Ids: C-040 stays retired (old C-038), C-041 is
+`cat`, C-042 is keyboard, and C-043 is the owner's graphical contract.
+
 ### 2026-12-23 — GBC: line prompts take typed characters through the readline (C-042b)
 
 **Why.** The previous step left `gbui_prompt` and the console readline

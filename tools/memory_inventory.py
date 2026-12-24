@@ -1021,7 +1021,7 @@ M0_LABEL = 'v0.7.4 local checkpoint (GBX 4 / GBUFS 10), apps/ and dist/ROM-MANIF
 # notes and its File-menu helper notesmenu, and rebuilt desk (Apps > Notes
 # runs notes), files and fileview (Open offers Notes and Edit for text).
 # Baselines before it hold 64 programs.
-# G-Shell cat (C-039) rebuilt gsh (the cat name runs /usr/bin/cat -v, with a
+# G-Shell cat (C-041) rebuilt gsh (the cat name runs /usr/bin/cat -v, with a
 # console-sized recovery fallback) and cat (-v display mode).
 CURRENT_REPORT = 'memory-cat-0.7.4.json'
 CURRENT_PROGRAMS = 66

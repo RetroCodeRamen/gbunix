@@ -23,7 +23,7 @@ Instruction tests cover 100 rows, wrapping, eviction, viewport, 40 commands, his
 
 0.6.5.8.1: GBTop foreground return and palette restoration are regression-tested. No session layout changes.
 
-## Console size and G-Shell cat (0.7.5 step, contract C-039)
+## Console size and G-Shell cat (0.7.5 step, contract C-041)
 
 `gb_console_size(what)` in `gbunix.h` answers the console size (contract C-021): `GB_CONSOLE_COLS` 20, `GB_CONSOLE_ROWS` 18 and `GB_CONSOLE_KEPT` 32 (rows this ring keeps). The GBC console is fixed, so it is a constant expression, not a system call; ABI, kernel and ring layout are unchanged. The PC shim answers from its own console.
 

@@ -7,7 +7,7 @@ per candidate at a boundary, not after every edit. Run everything serially.
 | Tier | When | Command |
 |---|---|---|
 | Quick | After every rebuild during development | `python -m tools.test_profiles` (verify_reference, ABI gate, state, compact; ~3 s, no SDCC) |
-| Focused (changed area) | While developing a slice | `python -m tools.test_profiles <area> --sdcc PATH`, where area is `abi`, `signals`, `supervision`, `scheduler`, `swap`, `storage`, `gbui`, `install`, `sdk`, `contract` (the platform-contract parity rows, `docs/contract/CONTRACT.md` C-030d), `cat` (C-039) or `keyboard` (C-012 / C-042: the `gb_key_char` stub and `gbui_text_type` in `test_key_char`, plus every text-entry suite with no keyboard present) |
+| Focused (changed area) | While developing a slice | `python -m tools.test_profiles <area> --sdcc PATH`, where area is `abi`, `signals`, `supervision`, `scheduler`, `swap`, `storage`, `gbui`, `install`, `sdk`, `contract` (the platform-contract parity rows, `docs/contract/CONTRACT.md` C-030d), `cat` (C-041) or `keyboard` (C-012 / C-042: the `gb_key_char` stub and `gbui_text_type` in `test_key_char`, plus every text-entry suite with no keyboard present) |
 | Integration | Risky changes that cross subsystems (scheduler, signals, swap, ABI, shell) | `python -m tools.test_profiles integration --sdcc PATH` |
 | Full + reproducibility | Major section boundaries, release or publication gates, cross-cutting changes (ABI, image format, scheduler contract), and the final candidate of such a change | `python -m tools.test_profiles full --sdcc PATH --prepare --progress P.json --budget 330 --record docs/benchmarks/<name>.json`, then an independent clean rebuild of all tracked artifacts |
 

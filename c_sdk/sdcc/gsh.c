@@ -77,7 +77,7 @@ static unsigned char restore_colors=1;
    clears the policy at every group start, and only the session root may set
    it, so the mirror starts off and changes only after the kernel accepts. */
 static unsigned char autoswap;
-/* C-039: the cat name runs the full program, which shows the whole file.
+/* C-041: the cat name runs the full program, which shows the whole file.
    "-v " (display mode: dots, open failed, final newline) goes into the
    three line bytes before the argument, which only held the "cat" name;
    -1 asks execute to launch it. Without /usr/bin/cat, the recovery

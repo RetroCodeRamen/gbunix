@@ -1,6 +1,7 @@
 #include "cpu.h"
 #include "display.h"
 #include "gdt.h"
+#include "input.h"
 #include "idt.h"
 #include "io.h"
 #include "kbd.h"
@@ -223,6 +224,7 @@ void kernel_main(void)
     ramdisk_init();
     overlay_init();
     display_init();
+    input_init();
 
     if (syscall_demo_run() != 0)
         boot_fail("syscall");

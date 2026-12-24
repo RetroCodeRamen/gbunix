@@ -25,7 +25,7 @@ factory directory except `/`, `/home` and `/etc`:
 | Path | Contents |
 |---|---|
 | `/` | directories `home`, `usr` and `etc`, plus factory files `MANUAL.TXT`, `README.TXT` and `motd.txt` |
-| `/etc` | factory files `screen.conf` (`scale=3`) and `store.conf` (`mode=fast`) |
+| `/etc` | factory files `input.conf` (`set=keyboard`), `screen.conf` (`scale=3`) and `store.conf` (`mode=fast`) |
 | `/usr` | directories `bin` and `local` |
 | `/usr/bin` | every packed program and reject fixture |
 | `/usr/local` | directory `bin` |
@@ -120,8 +120,8 @@ G-Shell `ls` also appends `/` after a directory name. `dir_next` copies a visibl
 directory. Start at 0 and pass the last ID plus one. `dir=-1` walks
 parents; `start=255` means the live CWD. Path-accurate `dir_next` at
 `/` lists `home/`, `usr/`, `etc/`, `MANUAL.TXT`, `README.TXT`, and `motd.txt`. Packed
-programs appear under `/usr/bin`. Packed `/ls /etc` lists `screen.conf`
-and `store.conf`. A packed name keeps its packed ID
+programs appear under `/usr/bin`. Packed `/ls /etc` lists `input.conf`,
+`screen.conf` and `store.conf`. A packed name keeps its packed ID
 after copy-up, so that last-ID-plus-one walk still sees every later
 packed entry. G-Shell builtin `ls` still uses
 `console_list`, which also prints packed program names at `/`.
@@ -158,7 +158,8 @@ measurement is still required before RESULTS.md may record P3h PASS.
 - Synthesized directories over packed TRD1 files
 - P4b overlay is RAM-only; no GBUFS and no persistence
 - No `/proc`, `/dev`, `/boot` or `/lib`
-- This image reads `/etc/screen.conf` and applies scale 2 or 3.
+- This image reads `/etc/input.conf` and keeps the keyboard set.
+  This image reads `/etc/screen.conf` and applies scale 2 or 3.
   `/etc/store.conf` is packed and is not applied yet
 - `/etc` stays protected in this slice so packed factory configs are not
   lost by a rename that has no factory-directory binding

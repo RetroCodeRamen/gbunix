@@ -65,6 +65,7 @@
 #define SYS_POWEROFF        51u
 #define SYS_PROC_SIGNAL     52u
 #define SYS_DISPLAY         53u
+#define SYS_INPUT           54u
 
 #define SYS_EPERM           1
 #define SYS_ENOENT          2

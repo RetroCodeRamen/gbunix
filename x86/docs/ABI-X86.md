@@ -89,8 +89,9 @@ process when one exists. `iret` restores the saved user flags.
 | 51 | `sys_poweroff` | — | — | — | Does not return on success; `-EPERM` outside the G-Shell session tree |
 | 52 | `proc_signal` | pid | generation | sig | 0 or M4a `-1`..`-4`; catch/pending use pid 0 |
 | 53 | `display_info` | field | — | — | Display field value, or `-EINVAL` |
+| 54 | `input_info` | field | — | — | Input field value, or `-EINVAL` |
 
-Next free PC number is 54. `proc_signal` follows `docs/M4A-SIGNALS.md`
+Next free PC number is 55. `proc_signal` follows `docs/M4A-SIGNALS.md`
 at the C boundary: probe 0, SIGINT 2, SIGKILL 9, SIGTERM 15, catch
 `0x40`, pending `0x41`. Kernel results are the GBC `SIG_*` codes, not
 errno. `proc_kill_gen` stays forced termination with status 143. A
@@ -173,6 +174,18 @@ still has no upscaled graphics canvas, so scale does not change
 the VGA picture. A missing or invalid `/etc/screen.conf` applies
 scale 3 and leaves a bad file on disk. The SDK wrapper
 `tanux_display_info` returns the field value, or `-1` on failure.
+
+`input_info` is a PC-only query (C-012, C-039). It re-reads
+`/etc/input.conf` before returning. Fields:
+0 applied set (1 = keyboard), 1 compatibility map (1 = keys still
+map onto Game Boy buttons). Unknown fields return `-EINVAL`.
+The PC input set is the keyboard. A missing or invalid
+`/etc/input.conf` keeps `set=keyboard` and leaves a bad file on
+disk. `map=buttons` is the temporary C-012 compatibility layer,
+not a key in the config file. Rollback of that map is a later
+slice. Shared apps still call `gb_key` and still see Game Boy
+button bits. The SDK wrapper `tanux_input_info` returns the field
+value, or `-1` on failure.
 
 `sys_reboot` and `sys_poweroff` enter the single kernel shutdown path
 documented in [POWER.md](POWER.md). Both calls are PC-only (C-023).

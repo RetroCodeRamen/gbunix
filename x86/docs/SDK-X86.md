@@ -108,7 +108,7 @@ works for that program.
 
 `gb_raw_resolve` now returns the GBC directory or file ID. Directories
 such as `/`, `/usr/bin` and `/etc` succeed. Packed
-`/etc/screen.conf` and `/etc/store.conf` resolve as files.
+`/etc/input.conf`, `/etc/screen.conf` and `/etc/store.conf` resolve as files.
 `gb_raw_resolve("/dev/zero")`
 returns `-1` because that name is not on the ramdisk. `cat` therefore
 does not treat a missing `/dev/zero` as a reason to skip a real file.
@@ -253,6 +253,11 @@ PC-only display wrappers live in `tanux_display.h`:
 and the applied scale. Shared `c_sdk/` sources do not include that
 header.
 
+PC-only input wrappers live in `tanux_input.h`:
+`tanux_input_info`. Packed `/usr/bin/input` prints `set keyboard`
+and `map buttons`. Shared `c_sdk/` sources do not include that
+header.
+
 ## P4b writable overlay applications
 
 | Ramdisk name | Source | Notes |
@@ -266,6 +271,7 @@ header.
 | `shutdown` | `x86/user/shutdown.c` | PC-only; packed so G-Shell finds `shutdown` on PATH |
 | `pg` | `x86/user/pg.c` | PC-only pager; `pg FILE...` or stdin; Space/Enter/`b`/`q` |
 | `screen` | `x86/user/screen.c` | PC-only display report; native 80×25, canvas-mode sizes, and `/etc/screen.conf` scale |
+| `input` | `x86/user/input.c` | PC-only input report; keyboard set from `/etc/input.conf`, and the temporary button map |
 | `grep` | `c_sdk/ports/grep.c` | Literal search; stdin if no FILE |
 | `head` | `c_sdk/ports/head.c` | First N lines; needs `atoi` |
 | `tail` | `c_sdk/ports/tail.c` | Last N lines; FILE required; uses `seek` |
@@ -428,7 +434,8 @@ User links add `--gc-sections` so unused SDK functions stay
 out of programs that do not call them. The 320 KiB ramdisk
 window ends where VGA scrollback starts at `0x00090000`.
 `malloc` is not provided yet. PC-only `display_info` is
-`int 0x80` call 53. Next free PC number is 54.
+`int 0x80` call 53. PC-only `input_info` is call 54. Next free
+PC number is 55.
 History counts use the G-Shell reprint line `\n> command\n`, so the
 readline echo cannot fake a recall.
 

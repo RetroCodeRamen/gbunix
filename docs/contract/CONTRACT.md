@@ -220,8 +220,9 @@ Source: `docs/USER-MANUAL.md` §4. Status: GBC current. PC current for
 `/`, `/home`, `/etc`, `/usr`, `/usr/bin`, `/usr/local` and
 `/usr/local/bin`, plus `/README.TXT`, `/motd.txt` and `/MANUAL.TXT`
 (`x86/docs/NS.md`). Packed programs live at `/usr/bin/NAME`.
-Packed `/etc/screen.conf` and `/etc/store.conf` live under `/etc`.
-The PC reads `/etc/screen.conf` for canvas-mode scale.
+Packed `/etc/input.conf`, `/etc/screen.conf` and `/etc/store.conf`
+live under `/etc`. The PC reads `/etc/input.conf` for the keyboard
+set and `/etc/screen.conf` for canvas-mode scale.
 `/usr/share/man` exists on neither edition (OQ-4). `/boot`, `/lib`,
 `/proc` and `/dev` are PC targets with C-019b and C-020. Test: `ls` of each
 shared row succeeds on both editions. PC: `make -C x86 etc-test`.
@@ -305,7 +306,7 @@ and updates those tests. The kernel fallback shell may keep `/` and is
 recorded as a divergence (OQ-8, settled). Test: `pwd` right after
 `G-Shell ready.` prints `/home` (C-030d).
 
-#### C-010b Configuration files
+#### C-010c Configuration files
 - Location: `/etc/NAME.conf`, where `NAME.conf` has at most 11 characters
   (GBUFS name field, `docs/GBUFS.md`). So `NAME` has at most 6.
 - Format: printable ASCII, one `key=value` per line, LF or CRLF line ends.
@@ -323,19 +324,26 @@ recorded as a divergence (OQ-8, settled). Test: `pwd` right after
     missing or invalid: OQ-11.
   - `/etc/screen.conf`: `scale=2` or `scale=3` (C-021). Default when
     missing or invalid: `scale=3`, the owner default.
+- PC input config (C-039), provisional until the Game Boy edition
+  agrees the name in notes:
+  - `/etc/input.conf`: `set=keyboard`. Default when missing or
+    invalid: `set=keyboard`. `NAME` is `input` (5 characters).
 - Each config file and key is documented in the user manual of every edition
   that reads it.
 
 Source: `docs/INIT.md`, `docs/USER-MANUAL.md` §9, `docs/GBUFS.md`, C-021.
 Status: GBC current for `init.conf`. The multi-key rule is agreed by both
 builders, pending the owner (OQ-9). PC current for the `/etc` directory,
-the packed factory files `/etc/screen.conf` (`scale=3`) and
-`/etc/store.conf` (`mode=fast`), and reading `/etc/screen.conf`.
-A missing or invalid `screen.conf` applies scale 3 and leaves a bad
-file on disk. PC gap: `/etc/store.conf` is not read yet,
-`/etc/init.conf` is absent (missing means defaults), and overlay
-edits live in RAM until reboot. Test: a config with one bad
-line changes no setting and stays on disk. PC: G-Shell `cat
+the packed factory files `/etc/input.conf` (`set=keyboard`),
+`/etc/screen.conf` (`scale=3`) and `/etc/store.conf` (`mode=fast`),
+reading `/etc/input.conf`, and reading `/etc/screen.conf`.
+A missing or invalid `input.conf` keeps the keyboard set and leaves
+a bad file on disk. A missing or invalid `screen.conf` applies
+scale 3 and leaves a bad file on disk. PC gap: `/etc/store.conf`
+is not read yet, `/etc/init.conf` is absent (missing means
+defaults), and overlay edits live in RAM until reboot. Test: a
+config with one bad line changes no setting and stays on disk. PC:
+G-Shell `cat /etc/input.conf` prints `set=keyboard`, G-Shell `cat
 /etc/screen.conf` prints `scale=3` and G-Shell `cat /etc/store.conf`
 prints `mode=fast`. Unchanged G-Shell `cat` then adds one more newline
 after the file (`c_sdk/sdcc/gsh.c`). `make -C x86 etc-test` requires
@@ -343,6 +351,10 @@ those exact G-Shell outputs. `make -C x86 display-test` writes
 `scale=2`, requires `screen` to print `scale 2`, writes `scale=9`,
 requires `screen` to print `scale 3` while `cat` still shows
 `scale=9`, then hides and restores the factory file.
+`make -C x86 input-test` rewrites `set=keyboard`, requires `input`
+to print `set keyboard`, writes `set=pad`, requires `input` to
+print `set keyboard` while `cat` still shows `set=pad`, then hides
+and restores the factory file.
 
 ### Shell and console
 
@@ -417,6 +429,9 @@ is B+Start. Releasing one Alt while the other Alt is still held keeps
 Select.
 **Source:** owner decision 2026-12-23, `ref/OWNER-SESSION-OUTLINE.md` C-006, OQ-2, OQ-3.
 **Status:** GBC current; PC current for the mapping as written.
+The PC input set is the keyboard (`/etc/input.conf`). Keys still
+map onto Game Boy buttons so unchanged shared apps run. Rollback
+of that map is a later C-039 slice.
 **Test:** for each PC key, the `gb_key` bits a test app reads
 match the mapping; Shift+PageUp sets no button bit; two Enter
 presses then Esc then a lone Ctrl tap in the unchanged editor save
@@ -1318,7 +1333,7 @@ the gaps are listed above.
 
 ### Divergence register
 
-#### C-038u Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
+#### C-038v Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
 Each PC entry must converge or be recorded with its reason (C-001). Remove
 an entry when it converges or is recorded.
 
@@ -1411,13 +1426,22 @@ Record (PC-only by design):
 - PC `/etc` stays, like `/home`. GBC `/etc` is an ordinary factory
   directory. Packed PC factory configs would not follow a rename
   without factory-directory bindings (C-006b, C-010b, C-039).
-- The PC boot floppy packs `/etc/screen.conf` (`scale=3`) and
-  `/etc/store.conf` (`mode=fast`). GBC blank storage gets no config
-  file. The PC factory image is the floppy. The PC now reads
-  `screen.conf`. `store.conf` is still unread (C-010b, C-039).
+- The PC boot floppy packs `/etc/input.conf` (`set=keyboard`),
+  `/etc/screen.conf` (`scale=3`) and `/etc/store.conf`
+  (`mode=fast`). GBC blank storage gets no config file. The PC
+  factory image is the floppy. The PC now reads `input.conf` and
+  `screen.conf`. `store.conf` is still unread (C-010c, C-039).
+  `/etc/input.conf` stays provisional until the Game Boy edition
+  agrees the name.
 - PC-only `/usr/bin/screen` and `display_info` (53) report native
   80×25, canvas-mode sizes, and the applied scale. The Game Boy
   catalog has no `screen` program (C-007b, C-021, C-039).
+- PC-only `/usr/bin/input` and `input_info` (54) report the
+  keyboard set and the temporary button map. The Game Boy catalog
+  has no `input` program (C-007b, C-012, C-039).
+- PC keys still map onto Game Boy buttons. C-039 will roll that
+  map back after shared apps can handle a missing Game Boy button
+  (C-002, C-012, C-039).
 
 Not a divergence: `proc_info` answering for any held PID is GBC behaviour
 (C-017e).
@@ -1452,15 +1476,16 @@ Recorded by the owner session for AJ; both editions carry this text verbatim.
 - Compatibility: until 1.0 there is no backward compatibility (this contract, formats and saves may change completely). Compatibility between editions (one ABI philosophy, formats and UX grammar) is required now. Backward compatibility starts at 1.0.
 - Roadmap: the owner's 1.0 Alpha to 2.0 Beta plan (tiers 0/1/2, epics A to F, idle PC desktop plus two apps under 16 MB) guides design choices now; its epics are not scheduled until the owner requests them. The main OS fits on one boot floppy; extra programs may ship on a second floppy.
 Source: owner decisions, 2026-12-23. Status: decision; no code change required by this clause alone.
-PC builder note (2026-12-23): this PC slice keeps `/etc` and now
-reads `/etc/screen.conf`. Display code keeps native 80×25 and
-canvas-mode 160×144 / 20×18 per platform. Packed `screen` reports
-those values and the applied scale. `/etc/store.conf` is still
-unread. The PC input set, `/etc/input.conf`, and rollback of the
-key-to-button map stay later slices. `display-test` requires the
-factory scale, overlay `scale=2`, malformed fallback, missing-file
-default, and restore.
-Test: `make -C x86 display-test`.
+PC builder note (2026-12-23): this PC slice keeps `/etc`, reads
+`/etc/screen.conf`, and now reads `/etc/input.conf`. The PC input
+set is the keyboard. Packed `input` reports `set keyboard` and
+`map buttons`. Keys still map onto Game Boy buttons so unchanged
+shared apps run. Rollback of that map stays a later slice.
+`/etc/store.conf` is still unread. The upscaled Game Boy canvas
+is still absent. `input-test` requires the factory keyboard set,
+a valid rewrite, malformed fallback, missing-file default, and
+restore.
+Test: `make -C x86 input-test`.
 
 ## Open questions for the owner
 
@@ -1980,3 +2005,10 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   C-039 builder notes. Amended C-038t to **C-038u**. Owner clause
   wording unchanged. Change-log line:
   `(PC per-platform display and screen.conf scale)`.
+- 2026-12-23 (PC input set and input.conf): the PC input set is
+  the keyboard. Packed `/etc/input.conf` (`set=keyboard`) is read.
+  Packed PC-only `input` reports the keyboard set and the
+  temporary button map. ABI v0 `input_info` is call 54. Updated
+  C-006b, C-012 Status, and C-039 builder notes. Amended C-010b
+  to **C-010c** and C-038u to **C-038v**. Owner clause wording
+  unchanged. Change-log line: `(PC input set and input.conf)`.

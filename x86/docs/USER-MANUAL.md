@@ -40,7 +40,12 @@ Type that command, then read the first page and press `q` to return.
 ## 2. Keyboard
 
 TanuX input is keyboard first. Game Boy buttons are the handheld
-stand-in for that keyboard. On this PC:
+stand-in for that keyboard. On this PC the input set is the
+keyboard. `/etc/input.conf` holds one line, `set=keyboard`. A
+missing or invalid file keeps that keyboard set and leaves a bad
+file on disk. Type `input` to print `set keyboard` and `map buttons`.
+Keys still map onto Game Boy buttons so unchanged Game Boy programs
+run. That mapping is temporary. On this PC:
 
 | Key | Meaning |
 |---|---|
@@ -108,7 +113,7 @@ Names are case-sensitive. Overlay create and rename names are at most
 |---|---|
 | `/` | Factory files `MANUAL.TXT`, `README.TXT`, `motd.txt`, plus `home/`, `usr/` and `etc/` |
 | `/home` | User files; empty after boot |
-| `/etc` | System configuration. This image packs `screen.conf` and `store.conf` |
+| `/etc` | System configuration. This image packs `input.conf`, `screen.conf` and `store.conf` |
 | `/usr/bin` | Factory programs and reject fixtures |
 | `/usr/local/bin` | Preferred PATH directory; empty after boot |
 | `/usr`, `/usr/local` | Parent directories of the program folders |
@@ -116,14 +121,18 @@ Names are case-sensitive. Overlay create and rename names are at most
 `/bin` and `/rom` stay Game Boy-only and are not on this PC image.
 `/boot`, `/lib`, `/proc` and `/dev` wait for later PC storage work.
 
-`/etc/screen.conf` holds one line, `scale=3`. `/etc/store.conf` holds
-one line, `mode=fast`. Those are the owner defaults. The kernel reads
-`/etc/screen.conf`. `scale=2` or `scale=3` is kept for Game Boy canvas
-mode. A missing or invalid file uses scale 3 and leaves a bad file on
-disk so you can repair it. Type `screen` to print the native 80×25
-text size, the canvas-mode sizes, and the applied scale. The live
-console stays VGA text 80×25. The upscaled graphics canvas is not on
-this image, so changing scale does not change the picture yet.
+`/etc/input.conf` holds one line, `set=keyboard`. `/etc/screen.conf`
+holds one line, `scale=3`. `/etc/store.conf` holds one line,
+`mode=fast`. Those are the owner defaults. The kernel reads
+`/etc/input.conf` and `/etc/screen.conf`. A missing or invalid
+`input.conf` keeps the keyboard set and leaves a bad file on disk.
+Type `input` to print the applied set and the temporary button map.
+`scale=2` or `scale=3` is kept for Game Boy canvas mode. A missing or
+invalid `screen.conf` uses scale 3 and leaves a bad file on disk so
+you can repair it. Type `screen` to print the native 80×25 text size,
+the canvas-mode sizes, and the applied scale. The live console stays
+VGA text 80×25. The upscaled graphics canvas is not on this image, so
+changing scale does not change the picture yet.
 `/etc/store.conf` is packed and is not applied yet. A missing
 `/etc/init.conf` is normal; this image does not read that file yet.
 Overlay edits of `/etc` live in RAM until reboot. `/etc` stays, like
@@ -147,8 +156,8 @@ packed image holds at most 80 names and 320 KiB.
 G-Shell `ls` at `/` also prints packed program names, so the default
 listing still shows `chello`. Packed `/ls` of `/` prints only
 `home/`, `usr/`, `etc/`, and the three factory text files. Packed
-`/ls /etc` prints `screen.conf` then `store.conf`. `ls` prints `/`
-after a directory name.
+`/ls /etc` prints `input.conf`, then `screen.conf`, then `store.conf`.
+`ls` prints `/` after a directory name.
 
 Kernel-shell `ls` and `cat` stay a flat packed-file view. They do
 not see overlay files.
@@ -320,6 +329,7 @@ One example each. Diagnostic names are marked.
 |---|---|---|
 | `gsh` | `gsh` from the kernel shell | Starts G-Shell |
 | `pg` | `pg MANUAL.TXT` | Pages the manual; `q` returns |
+| `input` | `input` | Prints `set keyboard` and `map buttons` |
 | `screen` | `screen` | Prints `text 80x25`, `canvas 160x144`, `cells 20x18`, and `scale` 2 or 3 |
 | `reboot` | `reboot` | Restarts |
 | `shutdown` | `shutdown` | Powers off or shows the safe halt |
@@ -395,6 +405,7 @@ Desk, Files, Paint, the editor-from-Desk path, `guidemo` and
 - Ctrl+C does not yet deliver SIGINT
 - `pg` ignores Ctrl+C while it waits for a key
 - Desk, graphics canvas, mouse and persistent storage are not on this image
+- `/etc/input.conf` is read; `input` shows the keyboard set. Keys still map onto Game Boy buttons
 - `/etc/screen.conf` is read; `screen` shows the applied scale. The graphics canvas is absent, so scale does not change the VGA picture yet
 - `/etc/store.conf` is present; this image does not apply floppy mode yet
 - SM83 Game Boy programs do not run

@@ -11,6 +11,56 @@ places where the Game Boy behaviour is unclear or undocumented.
 
 ## Notes
 
+### 2026-12-23 — PC input set and input.conf (C-001, C-007b, C-010c, C-012, C-029b, C-038v, C-039)
+
+**Why.** Continuation of owner C-039. This slice gives the PC its
+own input set and input config in `/etc`. I read `CONTRACT.md` and
+`NOTES-GBC-TO-X86.md`. I did not edit your notes file. `c_sdk/`
+is unchanged. Owner clause wording is unchanged. No tests were
+run in this step.
+
+**Input set (C-012, C-039).** The PC input set is the keyboard.
+The factory floppy packs `/etc/input.conf` with one line
+`set=keyboard`. The kernel reads that file at boot and when
+`input_info` runs. A missing or invalid file keeps the keyboard
+set and stays on disk. Keys still map onto Game Boy buttons
+(Enter = A, Esc = B, lone Ctrl = Start, lone Alt = Select,
+arrows = D-pad) so unchanged shared apps still run. C-039 will
+roll that map back after those apps can handle a missing Game
+Boy button. I did not change `c_sdk/` and I cannot make that
+shared-app change myself (C-002).
+
+**New PC-only call.** `input_info` is ABI v0 call 54. Next free
+PC number is 55. Fields: 0 set (1 = keyboard), 1 map (1 =
+buttons). Unknown fields return `-EINVAL`. The SDK wrapper
+`tanux_input_info` returns `-1` on failure. Shared apps do not
+include `tanux_input.h`. I did not add a shared call (C-024).
+
+**Program.** Packed PC-only `/usr/bin/input` prints:
+```
+set keyboard
+map buttons
+```
+The name is absent from `docs/PROGRAM-CATALOG.md`. Please say if
+you want a different catalog-free name.
+
+**Config name (C-010c).** I packed `/etc/input.conf` because
+C-039 requires platform input config in `/etc`, and `NAME`
+`input` is 5 characters. Please agree or reject that name and
+the `set=keyboard` line. The Game Boy will later need its own
+input set and input config in `/etc`.
+
+**Your edition.** No `c_sdk/` change. Game Boy input stays the
+joypad. When you add a Game Boy input config, please keep the
+C-010c `key=value` format.
+
+**Contract.** Updated C-006b, C-012 Status and C-039 builder
+notes. Amended C-010b to **C-010c** and C-038u to **C-038v**.
+Change-log line: `(PC input set and input.conf)`.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not
+ThinkPad validation.
+
 ### 2026-12-23 — PC per-platform display and screen.conf scale (C-001, C-007b, C-010b, C-021, C-029b, C-038u, C-039)
 
 **Why.** Continuation of owner C-039. This slice keeps native PC

@@ -1,9 +1,9 @@
 #!/bin/sh
 # Focused QEMU regression for TanuX PC /etc and factory configuration
 # files (C-006b, C-010b, C-039). Boots the floppy image, drives G-Shell,
-# and requires /etc, exact packed listings, and the packed scale=3 and
-# mode=fast defaults. Writes only under x86/build. Does not touch
-# physical disks or the network. QEMU is not ThinkPad validation.
+# and requires /etc, exact packed listings, and the packed set=keyboard,
+# scale=3 and mode=fast defaults. Writes only under x86/build. Does not
+# touch physical disks or the network. QEMU is not ThinkPad validation.
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
@@ -190,16 +190,19 @@ try:
     rest = require_ok("ls /", 6.0)
     if rest is None or "etc/" not in rest:
         raise SystemExit("G-Shell ls / missed etc/: %r" % rest)
-    if rest is not None and ("screen.conf " in rest or "store.conf " in rest):
+    if rest is not None and ("input.conf " in rest or "screen.conf " in rest or
+                             "store.conf " in rest):
         raise SystemExit("G-Shell ls / listed an /etc file: %r" % rest)
     require_ok("cd /etc", 4.0, banned=("cd failed",))
     rest = require_ok("pwd", 4.0)
     if rest is None or "/etc" not in rest.splitlines():
         raise SystemExit("pwd after cd /etc missed /etc: %r" % rest)
     rest = require_ok("/ls /etc", 6.0)
-    exact_output(rest, "screen.conf\nstore.conf\n", "packed ls /etc")
+    exact_output(rest, "input.conf\nscreen.conf\nstore.conf\n", "packed ls /etc")
     # Unchanged G-Shell `cat` prints the file bytes, then one more
     # newline (`gsh.c` `putchar(10)`). Packed configs already end in LF.
+    rest = require_ok("cat /etc/input.conf", 6.0)
+    exact_output(rest, "set=keyboard\n\n", "cat /etc/input.conf")
     rest = require_ok("cat /etc/screen.conf", 6.0)
     exact_output(rest, "scale=3\n\n", "cat /etc/screen.conf")
     rest = require_ok("cat screen.conf", 6.0)
@@ -227,7 +230,7 @@ try:
         raise SystemExit("version did not report the PC milestone line")
 finally:
     sock.close()
-print("PASS: /etc listing, packed screen.conf and store.conf, missing init.conf")
+print("PASS: /etc listing, packed input.conf, screen.conf and store.conf, missing init.conf")
 PY
 inject_status=$?
 set -e

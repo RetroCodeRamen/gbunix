@@ -40,7 +40,8 @@ static int is_root_factory(const char *name)
 
 static int is_etc_conf(const char *name)
 {
-    return names_eq(name, "screen.conf") || names_eq(name, "store.conf");
+    return names_eq(name, "input.conf") || names_eq(name, "screen.conf") ||
+           names_eq(name, "store.conf");
 }
 
 static int is_factory(const char *name)
@@ -213,7 +214,8 @@ int ns_ramdisk_kind(const char *canon)
         return NS_MISSING;
     }
     if (is_etc_conf(base)) {
-        if (names_eq(canon, "/etc/screen.conf") ||
+        if (names_eq(canon, "/etc/input.conf") ||
+            names_eq(canon, "/etc/screen.conf") ||
             names_eq(canon, "/etc/store.conf"))
             return NS_FILE;
         return NS_MISSING;

@@ -21,6 +21,12 @@ Type pg MANUAL.TXT for the manual.
 2. Keyboard
 TanuX input is keyboard first. Game Boy buttons
 stand in for that keyboard on the handheld.
+The PC input set is the keyboard.
+/etc/input.conf is set=keyboard.
+A missing or invalid file keeps that set.
+Type input to print set keyboard and map buttons.
+Keys still map onto Game Boy buttons.
+That mapping is temporary.
 Arrows = D-pad. Enter = A, select or confirm.
 At a text prompt Enter still submits the line.
 Esc = B, cancel or back. In the editor Esc
@@ -67,24 +73,28 @@ Bare names search /usr/local/bin then /usr/bin.
 /home
   User files. Empty after boot.
 /etc
-  System configuration. Packs screen.conf
-  and store.conf.
+  System configuration. Packs input.conf,
+  screen.conf and store.conf.
 /usr/bin
   Factory programs and reject fixtures.
 /usr/local/bin
   Preferred PATH folder. Empty after boot.
 /bin and /rom stay Game Boy-only.
 /boot /lib /proc /dev are not on this image.
+/etc/input.conf is set=keyboard.
 /etc/screen.conf is scale=3.
 /etc/store.conf is mode=fast.
-The kernel reads screen.conf. scale=2 or
-scale=3 is kept for Game Boy canvas mode.
-A missing or invalid file uses scale 3 and
-leaves a bad file on disk. Type screen to
-print text 80x25, canvas 160x144, cells
-20x18, and the applied scale. The live
-console stays VGA text 80x25. Changing
-scale does not change the picture yet.
+The kernel reads input.conf and screen.conf.
+A missing or invalid input.conf keeps the
+keyboard set and leaves a bad file on disk.
+Type input to print set keyboard and map buttons.
+scale=2 or scale=3 is kept for Game Boy
+canvas mode. A missing or invalid screen.conf
+uses scale 3 and leaves a bad file on disk.
+Type screen to print text 80x25, canvas
+160x144, cells 20x18, and the applied scale.
+The live console stays VGA text 80x25.
+Changing scale does not change the picture yet.
 store.conf is packed and is not applied yet.
 A missing /etc/init.conf is normal.
 Overlay edits of /etc vanish at reboot.
@@ -105,7 +115,7 @@ Packed image limit: 80 names and 320 KiB.
 G-Shell ls at / also prints packed program names.
 Packed /ls of / prints only the folders and the
 three factory text files. Packed /ls /etc prints
-screen.conf then store.conf.
+input.conf, screen.conf, then store.conf.
 ls prints / after a directory name.
 Kernel-shell ls and cat stay a flat packed view.
 A child inherits the parent directory.
@@ -244,6 +254,8 @@ COMMAND & prints N started; the child can run
 10. Programs in /usr/bin
 gsh          gsh from the kernel shell
 pg           pg MANUAL.TXT
+input        input
+             prints set keyboard and map buttons
 screen       screen
              prints text, canvas, cells, scale
 reboot       reboot
@@ -352,6 +364,8 @@ Floating-point state is not saved on a switch.
 Table-full spawn prints Cannot launch.
 Ctrl+C does not yet deliver SIGINT.
 Desk, graphics canvas and mouse are absent.
+/etc/input.conf is read. input shows keyboard.
+Keys still map onto Game Boy buttons.
 /etc/screen.conf is read. screen shows scale.
 Scale does not change the VGA picture yet.
 /etc/store.conf is packed; mode is not applied.

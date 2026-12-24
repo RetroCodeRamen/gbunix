@@ -56,6 +56,7 @@
 #define TANUX_SYS_POWEROFF     51
 #define TANUX_SYS_PROC_SIGNAL  52
 #define TANUX_SYS_DISPLAY      53
+#define TANUX_SYS_INPUT        54
 
 int tanux_syscall3(int nr, int a, int b, int c);
 void tanux_exit(int status);

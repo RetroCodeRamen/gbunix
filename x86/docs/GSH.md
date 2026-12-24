@@ -126,8 +126,9 @@ may record P3f PASS.
 
 - Packed ramdisk with a synthesized directory view and a RAM overlay; see [NS.md](NS.md) and [OVERLAY.md](OVERLAY.md)
 - `/home` starts empty; overlay writes are lost on reboot
-- `/etc` holds packed `screen.conf` and `store.conf`. `screen`
-  reports the applied scale. Floppy mode is not applied yet
+- `/etc` holds packed `input.conf`, `screen.conf` and `store.conf`.
+  `input` reports the keyboard set. `screen` reports the applied
+  scale. Floppy mode is not applied yet
 - One mapped user window; the PIT switches among runnable children.
   `cmd &` prints `N started`, and the child can run while G-Shell
   waits for the next key. `jobs` lists those children as `running`,

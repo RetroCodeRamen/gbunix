@@ -1,5 +1,23 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b/CLI checkpoint results
 
+## PC input set and input.conf
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. The PC input set is the keyboard. The factory floppy
+packs `/etc/input.conf` (`set=keyboard`). The kernel reads that file.
+A missing or invalid file keeps the keyboard set and leaves a bad
+file on disk. Packed PC-only `input` prints `set keyboard` and
+`map buttons`. ABI v0 `input_info` is call 54. Keys still map onto
+Game Boy buttons so unchanged shared apps run; rollback of that map
+stays a later slice. Focused check: `make -C x86 input-test`.
+Retained `/ls /etc` listings now include `input.conf`. Retained
+`/ls /usr/bin` listings now include `input`. Scrollback expects 59
+`/usr/bin` names; live first row stays `screen`. `/etc/store.conf`
+is still unread. The graphics canvas is still absent. Do not record
+PASS, sizes, or SHA-256 until the coordinator runs an independent
+`make -C x86 clean` and `make -C x86 test`. This step did not run
+tests. QEMU is not ThinkPad validation.
+
 ## PC per-platform display and screen.conf scale
 
 Status: **PENDING coordinator qualification** — source implemented in

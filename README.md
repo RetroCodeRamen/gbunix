@@ -16,7 +16,7 @@ A small, native, Unix-inspired operating system from [Retro Code Ramen](https://
 <table>
   <tr>
     <td align="center"><img src="docs/screenshots/tanux/splash.png" alt="TanuX Game Boy Color boot screen: navy ring and wordmark with a copper leaf" width="320"><br>Game Boy Color</td>
-    <td align="center"><img src="docs/screenshots/pc/gshell.png" alt="G-Shell on the PC listing its built-in commands" width="400"><br>PC (32-bit x86)</td>
+    <td align="center"><img src="docs/screenshots/pc/splash.png" alt="TanuX PC boot screen: navy ring and wordmark with a copper leaf, PRESS ANY KEY" width="400"><br>PC (32-bit x86)</td>
   </tr>
 </table>
 
@@ -49,16 +49,19 @@ In 0.7.4, a few days ago, the PC image printed a banner and offered four command
 
 <table>
   <tr>
+    <td align="center"><img src="docs/screenshots/pc/gshell.png" alt="G-Shell on the PC listing its built-in commands" width="400"><br>G-Shell's built-in commands</td>
+    <td align="center"><img src="docs/screenshots/pc/programs.png" alt="ls /usr/bin on the PC listing native programs and their sizes" width="400"><br>Native programs in <code>/usr/bin</code></td>
+  </tr>
+  <tr>
     <td align="center"><img src="docs/screenshots/pc/files-etc.png" alt="G-Shell on the PC: cat the message of the day, list /etc, write and read a file" width="400"><br>Files, <code>/etc</code> and redirection</td>
     <td align="center"><img src="docs/screenshots/pc/text-tools.png" alt="wc, grep, sort, tail and sum on the PC" width="400"><br>Shared text tools</td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/pc/manual-pager.png" alt="The PC manual open in the pg pager" width="400"><br>The on-disk manual in <code>pg</code></td>
-    <td align="center"><img src="docs/screenshots/pc/programs.png" alt="ls /usr/bin on the PC listing native programs and their sizes" width="400"><br>Native programs in <code>/usr/bin</code></td>
+    <td align="center" colspan="2"><img src="docs/screenshots/pc/manual-pager.png" alt="The PC manual open in the pg pager" width="400"><br>The on-disk manual in <code>pg</code></td>
   </tr>
 </table>
 
-<sub>VGA text-mode frames captured in QEMU from the current PC build.</sub>
+<sub>Captured in QEMU from the current PC development build (milestone P4c2j): the 640 × 400 VGA boot splash and 720 × 400 text-mode G-Shell frames in the GUI guide's cream and ink.</sub>
 
 Next on the PC: the navy splash, a clean root directory, the on-machine `hwtest`, then **640 × 480 graphics, a PS/2 mouse, the GBUI toolkit and Desk** — the same desktop as the Game Boy, drawn at 3×. A desktop on the PC before the end of 2026 is the goal. Paint, Files, pipes and job control follow, then a parity sweep that brings both editions to the same level, and then the serial console. After that come native-resolution modes, floppy write-back and a hard-disk install.
 

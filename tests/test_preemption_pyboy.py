@@ -127,7 +127,7 @@ def session(prefix, suffix, spin):
             assert out['worker_turns_240_frames'] > 0
             # GBTop sees the real identity and kills it, generation-confirmed.
             cmd('gbtop')
-            wait(g, lambda: in_gbtop() and any(r[0:1] == b'>' for r in (row(y) for y in range(6, 10))), 'gbtop')
+            wait(g, lambda: in_gbtop() and any(r[0:1] == b'>' and r[1:6].isdigit() for r in (row(y) for y in range(6, 10))), 'gbtop')
             for _ in range(12):
                 if selected() == spin_pid:
                     break

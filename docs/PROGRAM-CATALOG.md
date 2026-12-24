@@ -1,6 +1,6 @@
 # Factory program catalog — v0.7.4
 
-All 67 GBX files are provided at /usr/bin through GBUFS; writable shadows take precedence. Original files remain visible at /rom/usr/bin. Sizes include the 16-byte GBX5 header and stored relocation records (these records do not occupy executable WRAM). The catalog is derived from the actual tracked binaries; no separate installation is needed. GBX6 segmented images use relocatable extents and schedule as one process; legacy fixed multi-bank images and prelinked pairs require standalone recovery. Single-bank flag 3 can attach as foreground in an existing group; ordinary background spawn accepts flags 0/1 only. Internal diagnostic helpers are not standalone user commands. See [manual](USER-MANUAL.md) and [ABI](ABI.md).
+All 69 GBX files are provided at /usr/bin through GBUFS; writable shadows take precedence. Original files remain visible at /rom/usr/bin. Sizes include the 16-byte GBX5 header and stored relocation records (these records do not occupy executable WRAM). The catalog is derived from the actual tracked binaries; no separate installation is needed. GBX6 segmented images use relocatable extents and schedule as one process; legacy fixed multi-bank images and prelinked pairs require standalone recovery. Single-bank flag 3 can attach as foreground in an existing group; ordinary background spawn accepts flags 0/1 only. Internal diagnostic helpers are not standalone user commands. See [manual](USER-MANUAL.md) and [ABI](ABI.md).
 
 | Name | Purpose | GBX bytes | Code banks | Header mode |
 |---|---|---:|---:|---|
@@ -65,6 +65,8 @@ All 67 GBX files are provided at /usr/bin through GBUFS; writable shadows take p
 | paint | Four-tone icon editor | 2,866 | 1 | Compact |
 | pg | Pager: one screen of a text file at a time, at the console size; D-pad and A/B to page and quit (C-054) | 919 | 1 | Compact |
 | pwd | Stream current directory | 375 | 1 | Compact |
+| reboot | `reboot yes`: restart the session through init, as G-Shell `restart` does (C-055) | 209 | 1 | Compact |
+| shutdown | Show "It's now safe to turn off." full screen, then hold the terminal until power-off (C-055) | 195 | 1 | Compact |
 | ls | Directory listing in columns at the console width; `-l` or a file redirect: one name per line | 1,023 | 1 | Compact |
 | sh | G-Shell script and pipeline runner, shared PATH | 3,104 | 1 | Group leader |
 | sort | Bytewise text line sort | 852 | 1 | Compact |

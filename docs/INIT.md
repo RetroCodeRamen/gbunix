@@ -38,6 +38,18 @@ The 37-byte interactive line accommodates 29 bytes after the word restart and a 
 
 In a foreground GBTop launched by the supervised shell, select PID 1 and press Select. Press Select again to cancel, or A to confirm. This asks init for a configured restart. The kill operation still rejects PID 1. A shell started manually from ROM recovery has no live init frame.
 
+### `reboot` and `shutdown` (0.7.5 step, contract C-055, C-026c)
+
+Owner parity plan (AJ, 2026-12-24): the PC has `reboot` and `shutdown`, so the Game Boy has the same names as shared programs, `c_sdk/sdcc/reboot.c` and `c_sdk/sdcc/shutdown.c`. They are userspace only: there is no kernel, ABI, GBX, GBUFS or save change. They are the 68th and 69th factory programs, appended after `pg` (`kernel/rompack.py` ranks 11 and 12), so earlier factory IDs stay put; their overlay flags are spill bytes BDDA and BDDB.
+
+- **`reboot yes`** calls `gb_power(GB_POWER_REBOOT)` and then `gb_init_switch(INIT_RESTART, 0)`, the call G-Shell's `restart` and GBTop's PID 1 restart use. Init accepts it because `reboot` is the direct foreground child of the waiting init-selected shell; it ends the whole group and relaunches the configured shell. From a script, a pipeline or a manually started shell init returns -1 and `reboot` prints `Reboot refused` (exit 2). Without the word `yes` it prints `Type reboot yes` (exit 2), the confirmation rule recovery's `reboot yes` already had (C-026b). The Game Boy cannot reset its CPU from software, so this is a session restart, not a cold boot.
+- **`shutdown`** calls `gb_power(GB_POWER_OFF)`, clears the screen, draws `It's now safe to` / `turn off.` on rows `ROWS/2-1` and `ROWS/2`, and waits on `gb_key` forever, ignoring every press. It draws with the full-screen subset because text that a running child writes to the console only appears when the shell redraws its ring; a message printed with `gb_puts` was measured never to show while `shutdown` held the terminal. Without the terminal (for example as a background job) `gb_key` fails, so the code then writes the message to the console and exits 0; that path is not covered by the test yet.
+- **Why no kernel change.** GBUFS writes are synchronous and journaled (`unistd.h`, [durability](DURABILITY.md)), so a completed write is already in battery SRAM and there is nothing to flush; the test writes a file, runs `shutdown`, switches off at the message and reads the file back on the next boot. `gb_key` (`term_key` in `kernel/terminal.py`) yields while it waits, so the held terminal does not stop the scheduler. `gb_power` is the constant 0 in `gbunix.h` (like `gb_key_char`): no system call. A cut during a write in progress is handled by journal replay, as at any other moment; background jobs keep running behind the message.
+- **Size.** `reboot` 209-byte GBX, mem_len 213 (175 code, 38 BSS: the `shell_args` copy); `shutdown` 195-byte GBX, mem_len 172 (all code).
+- **Factory ID headroom: none left.** With these two, TOTAL is 245 and the `/rom` view aliases end at `VIEW_TOTAL` 254, the largest `kernel/build.py` accepts below ROOT 255 (see [GBUI](GBUI.md)). The next factory program needs a namespace change first.
+
+Test: `tests/test_power_pyboy.py` (both profiles; profile `power` in `tools/test_profiles.py`).
+
 ## Recovery
 
 - Hold B at power-on to skip automatic launch for that boot. Ordinary native launch and writable files remain available. Enter gsh to launch manually.

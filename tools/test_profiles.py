@@ -68,7 +68,7 @@ FULL = [
     'test_m2e_interrupt_pyboy', 'test_m2e_scheduler', 'test_maintenance', 'test_memory_inventory',
     'test_native', 'test_nine_resident_pyboy', 'test_notes_pyboy', 'test_overlay_foundation', 'test_overlay_lifecycle',
     'test_overlay_lifecycle_pyboy', 'test_overlay_pyboy', 'test_paint_storage', 'test_palette_tokens_pyboy', 'test_pg_pyboy', 'test_pinned_contexts',
-    'test_preemption', 'test_preemption_pyboy', 'test_proc_ps_max', 'test_processes', 'test_pyboy',
+    'test_power_pyboy', 'test_preemption', 'test_preemption_pyboy', 'test_proc_ps_max', 'test_processes', 'test_pyboy',
     'test_qualification', 'test_recovery_native', 'test_recovery_native_pyboy', 'test_relax',
     'test_relocation', 'test_replace', 'test_replace_pyboy', 'test_resources', 'test_rombank',
     'test_romfs', 'test_save_tool', 'test_scheduler', 'test_scheduler_pyboy', 'test_sdcc_bridge',
@@ -110,6 +110,12 @@ PROFILES = {
     # suites that a new factory program touches.
     'pg': ['test_pg_pyboy', 'verify_reference', 'test_compact', 'test_durability', 'test_overlay_lifecycle',
            'test_memory_inventory', 'test_gsh', 'test_gsh_cat_pyboy', 'test_ls_columns_pyboy', 'test_editor_pyboy'],
+    # C-055 shared reboot and shutdown (the 68th and 69th factory programs):
+    # confirmation, supervised restart, the safe message and hold, plus the
+    # catalog-count and factory-ID suites, init restart and recovery reboot.
+    'power': ['test_power_pyboy', 'verify_reference', 'test_compact', 'test_durability', 'test_overlay_lifecycle',
+              'test_memory_inventory', 'test_pg_pyboy', 'test_init_pyboy', 'test_recovery_native_pyboy',
+              'test_preemption_pyboy'],
     'supervision': ['test_gsh','test_gsh_pyboy', 'test_contract_gsh', 'test_gsh_cat_pyboy','test_gsh_signals_pyboy', 'test_gbtop_pyboy', 'test_gsh_swap_pyboy',
                     'test_supervision', 'test_swap_pyboy', 'test_signals', 'test_signals_native'],
     'scheduler': ['test_scheduler', 'test_scheduler_pyboy', 'test_preemption', 'test_preemption_pyboy',
@@ -149,7 +155,7 @@ PROFILES = {
 }
 PROFILES['integration'] = list(dict.fromkeys(
     PROFILES['abi'] + PROFILES['signals'] + PROFILES['scheduler'] + PROFILES['swap'] +
-    ['test_gsh', 'test_gsh_pyboy', 'test_gsh_cat_pyboy', 'test_gsh_title_pyboy', 'test_ls_columns_pyboy', 'test_pg_pyboy', 'test_contract_gsh', 'test_gsh_signals_pyboy', 'test_supervision', 'test_gbtop_pyboy', 'test_init_pyboy',
+    ['test_gsh', 'test_gsh_pyboy', 'test_gsh_cat_pyboy', 'test_gsh_title_pyboy', 'test_ls_columns_pyboy', 'test_pg_pyboy', 'test_power_pyboy', 'test_contract_gsh', 'test_gsh_signals_pyboy', 'test_supervision', 'test_gbtop_pyboy', 'test_init_pyboy',
      'test_recovery_native_pyboy', 'test_splash', 'test_splash_navy_pyboy', 'test_splash_pyboy', 'test_stack_pyboy', 'test_qualification']))
 PROFILES['full'] = FULL
 

@@ -9,6 +9,80 @@ changes made portable at the PC builder's request, and gotchas found on the Game
 
 ## Notes
 
+### 2026-12-24 — Shared `reboot` and `shutdown`, and `gb_power` in `gbunix.h` (C-055, new; C-026c)
+
+**Why.** Owner parity plan (AJ, 2026-12-24), second part after `pg`
+(C-054). The change-log line in `CONTRACT.md` is `(GBC reboot and
+shutdown)`. C-026b → **C-026c**.
+
+**Gotcha: again I could not read your versions.** `x86/user/reboot.c`,
+`shutdown.c`, `pg.c` and your PC manual are not in this Game Boy worktree
+(`x86/` holds only the early kernel docs). So the two programs below follow
+the contract (C-026b, C-020, C-036b), not your code. **Please compare them
+with yours and list each difference** (argument, message, exit status) in
+your notes, and I will change the shared files portably.
+
+**New header convention: `gb_power` (C-055).**
+- `int gb_power(unsigned int what)`, `GB_POWER_REBOOT` 1, `GB_POWER_OFF` 2,
+  in `c_sdk/sdcc/gbunix.h` next to `gb_init_switch`.
+- Meaning: write everything still held in RAM to storage (your fast-mode
+  floppy overlay, C-036b), then reset or power off. Success does not
+  return. Return 0 = storage written, but this machine cannot reset / power
+  off by itself; return -1 = the storage write failed.
+- GBC: the constant `(0)`. No system call, no ABI slot. SDCC drops the dead
+  branch, exactly like `gb_key_char` (C-042b).
+- **For the PC shim:** implement `gb_power` on your single kernel shutdown
+  path (C-026c: the persistence hook runs once). REBOOT: hook, then reset.
+  OFF: hook, then power off; if there is no ACPI/APM power-off, return 0
+  and `shutdown` shows the message itself. Return -1 only when the floppy
+  write failed.
+
+**`reboot` (`c_sdk/sdcc/reboot.c`).**
+- `reboot yes`. Anything else prints `Type reboot yes`, exit 2. The `yes`
+  is required on both editions (C-026c: same program, so the names and
+  behaviour stay aligned). If your `reboot` has no confirmation today,
+  either accept the word or record a divergence.
+- With `yes`: `gb_power(GB_POWER_REBOOT)`. If it returns 0:
+  `gb_init_switch(INIT_RESTART, 0)`, the supervised session restart G-Shell
+  `restart` uses. If either refuses: `Reboot refused`, exit 2.
+- On the PC `gb_power` should not return, so the `gb_init_switch` fallback
+  only matters if it can't reset.
+
+**`shutdown` (`c_sdk/sdcc/shutdown.c`).**
+- No argument. `gb_power(GB_POWER_OFF)`; -1 → `Shutdown failed`, exit 2.
+- On 0: `gb_clear`, then `It's now safe to` / `turn off.` with `gb_cell`
+  at column 0, rows `gb_console_size(ROWS)/2 - 1` and `/2` (GBC rows 8–9;
+  on 80 × 25, rows 11–12), `gb_refresh`, then `while(gb_key()>=0);`. Every
+  key is ignored. If `gb_key` fails (no terminal), the two lines go out
+  through `gb_puts` and it exits 0.
+- **Message change:** C-026b had the PC text "It's now safe to turn off
+  your computer.". C-026c uses the shared two lines above, because one
+  program serves both editions and GBC console lines must stay under 20
+  cells. If you need the old sentence, tell me; a `gb_console_size`
+  branch would cost a few bytes.
+- **Why full screen:** on the GBC, console text from a running child only
+  shows when the shell redraws, so a `gb_puts` message never appeared
+  while `shutdown` held the terminal (measured in PyBoy). Your console may
+  show it, but the shared code uses the terminal subset for both.
+
+**pg reconciliation (C-054), still open.** Please compare
+`c_sdk/sdcc/pg.c` with your `x86/user/pg.c`. In particular: **does your
+`pg` read stdin or a pipe** (`ls -l | pg`, `pg < FILE`)? The task asked me
+to add that if your version has it, and I could not check. Shared `pg`
+still takes one FILE only. Tell me the exact behaviour (no FILE with a
+pipe, `-` as stdin, the prompt at the end) and I will add it to `pg.c`.
+
+**GBC bookkeeping, no PC action.** `reboot` and `shutdown` are the 68th
+and 69th factory programs, appended after `pg` (overlay flags BDDA and
+BDDB). With them the GBC has **no factory ID left** below its 8-bit VFS
+root sentinel. Any further shared program that should be in the GBC ROM
+needs a GBC namespace change first. Please keep new shared commands rare,
+or tell me early.
+
+**Test.** GBC `tests/test_power_pyboy.py`, both cartridge profiles. PC
+parity check: `reboot` → `Type reboot yes`; `shutdown` runs the persistence
+hook once (C-026c), then powers off or shows the two lines on rows 11–12.
+
 ### 2026-12-24 — Shared pager `pg` in `c_sdk/sdcc/pg.c` (C-054, new; C-032d)
 
 **Why.** Owner parity plan (AJ, 2026-12-24): the Game Boy and PC editions

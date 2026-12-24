@@ -83,7 +83,8 @@ closed by C-041 (`gb_console_size`, header constant on the GBC; the
 
 Clauses run C-001 to C-039 with no gaps, plus C-041, C-042 and C-043, and
 the GBC builder's C-050 (palette tokens), C-051 (content area query),
-C-052 (G-Shell title), C-053 (`ls` columns) and C-054 (the pager `pg`).
+C-052 (G-Shell title), C-053 (`ls` columns), C-054 (the pager `pg`) and
+C-055 (`reboot`, `shutdown` and `gb_power`).
 Sections group them by topic, so ids are not in numeric order within the
 file. C-039 is the owner decisions of 2026-12-23. C-040 is the old name
 of C-038 and is not reused. C-041 is the G-Shell `cat` clause, which was
@@ -691,6 +692,52 @@ the same `pg.c` built for 12 × 10 wraps at 12 and puts the status on row 9.
 PC parity: in an 80 × 25 console, the first page of a long file shows 24
 text rows and `--More--` on row 25.
 
+#### C-055 `reboot`, `shutdown` and `gb_power`
+Owner parity plan (AJ, 2026-12-24), second part after C-054. The shared
+programs are `c_sdk/sdcc/reboot.c` and `c_sdk/sdcc/shutdown.c`; both
+editions build them unchanged (C-002). Power rules are in C-026c.
+- `gbunix.h` declares `int gb_power(unsigned int what)` with
+  `GB_POWER_REBOOT` (1) and `GB_POWER_OFF` (2). It writes everything the
+  system still holds in RAM to storage and then resets or powers off the
+  machine. Success does not return. It returns 0 when storage is written
+  but the machine cannot reset or power off by itself, and -1 when storage
+  could not be written. GBC: the constant expression `(0)`, no system call
+  (battery SRAM is written as each write completes; there is no software
+  reset or power-off). PC: the kernel shutdown path with its persistence
+  hook (C-020, C-036b).
+- `reboot` requires the argument `yes`; otherwise it prints
+  `Type reboot yes` and exits 2 (the C-026c confirmation rule). With `yes`:
+  `gb_power(GB_POWER_REBOOT)`; if that returns 0, `gb_init_switch(INIT_RESTART, 0)`
+  (the supervised session restart, as G-Shell `restart`). If either refuses,
+  `Reboot refused`, exit 2.
+- `shutdown` takes no argument: `gb_power(GB_POWER_OFF)`; -1 prints
+  `Shutdown failed`, exit 2. On 0 it clears the screen, draws
+  `It's now safe to` and `turn off.` with `gb_cell` at column 0 on rows
+  `gb_console_size(GB_CONSOLE_ROWS)/2 - 1` and `/2`, refreshes, and waits on
+  `gb_key` ignoring every press. If `gb_key` fails (no terminal) it writes
+  the same two lines with `gb_puts` and exits 0.
+- Messages stay shorter than 20 cells (the GBC console wraps at cell 20,
+  see C-053). Portable C (C-002, C-005). Calls: `shell_args`, `strcmp`,
+  `gb_puts`, `gb_power`, `gb_init_switch`, `gb_clear`, `gb_cell`,
+  `gb_refresh`, `gb_key`, `gb_console_size`.
+
+Source: `c_sdk/sdcc/reboot.c`, `c_sdk/sdcc/shutdown.c`,
+`c_sdk/sdcc/gbunix.h`, `docs/INIT.md` (`reboot` and `shutdown`),
+`docs/USER-MANUAL.md` §7, §11.4, `docs/PROGRAM-CATALOG.md`. The PC
+`x86/user/reboot.c`, `shutdown.c` and PC docs were not in the GBC worktree,
+so their messages could not be compared; the PC builder lists any
+difference in its notes. Status: GBC current (68th and 69th factory
+programs, after `pg`; overlay flags BDDA and BDDB; no factory ID is left,
+see `docs/GBUI.md`). PC: implement `gb_power` in the shim and build both
+files from `c_sdk/`. Test: GBC `tests/test_power_pyboy.py` (both profiles):
+`reboot` and `reboot no` give `Type reboot yes` and status 2; `reboot yes`
+from `sh FILE` gives `Reboot refused` and a background job survives; typed
+at the prompt it ends the job and G-Shell starts fresh with only PID 1;
+`shutdown` shows exactly the two lines on rows 8–9 of a blank screen and
+holds against every button; a file written before it is read back after
+power-off. PC parity: `shutdown` runs the persistence hook once, then
+powers off or shows the same two lines (C-026c).
+
 ### Processes
 
 #### C-015c Exit statuses
@@ -1170,17 +1217,22 @@ the GBC build fails any GBX5 app whose linked code + data + BSS exceeds
 
 ### Power, versions, documentation, tests
 
-#### C-026b Power
+#### C-026c Power
 - GBC: there is no software power-off, and writes persist to battery SRAM
-  as they happen. Two restart commands exist: `restart` in an init-launched
-  G-Shell, which reloads the configured shell, and `reboot yes` in native
-  recovery. Software restart requires an explicit confirmation word or chord.
-- PC target: `reboot` and `shutdown`. `shutdown` powers off, or shows
-  "It's now safe to turn off your computer.". Ctrl+Alt+Del reboots. All of
+  as they happen. Restart commands: `restart` in an init-launched G-Shell,
+  which reloads the configured shell; `reboot yes`, the shared program
+  (C-055), which does the same supervised restart; and `reboot yes` in
+  native recovery. Software restart requires an explicit confirmation word
+  or chord. `shutdown` (C-055) shows `It's now safe to` / `turn off.` and
+  holds the terminal until power-off.
+- PC target: the same shared `reboot` and `shutdown` (C-055), through
+  `gb_power`. `shutdown` powers off, or shows the shared two-line message
+  `It's now safe to` / `turn off.` (this replaces the earlier wording "It's
+  now safe to turn off your computer."). Ctrl+Alt+Del reboots. All of
   these go through one kernel shutdown path with persistence hooks (C-020).
-  None of them exist yet (`ref/x86-current/docs/BOOT.md`).
-- If the PC `reboot` takes the GBC `yes` confirmation, the names and
-  behaviour stay aligned. Otherwise record the reason as a divergence.
+- The PC `reboot` takes the GBC `yes` confirmation, because it is the same
+  program, so the names and behaviour stay aligned. A PC that wants
+  `reboot` without `yes` records that as a divergence.
 - Fast-mode floppy save runs on that same shutdown path (C-036b). Live mode
   does not wait for shutdown to make a completed write durable.
 
@@ -1938,3 +1990,15 @@ the owner parity plan: the pager is the shared `pg`, C-054).
   so earlier factory IDs are unchanged. Its overlay flag uses the reserved
   spill byte BDD9. No kernel, ABI, GBX, GBUFS or save-layout change.
   `reboot` and `shutdown` (C-026b) are not in this step.
+- 2026-12-24 (GBC `reboot` and `shutdown`): Game Boy builder, owner parity
+  plan, second part. Added **C-055**: shared `c_sdk/sdcc/reboot.c`
+  (`reboot yes` → `gb_power(GB_POWER_REBOOT)`, then the supervised
+  `gb_init_switch(INIT_RESTART, 0)`; `Type reboot yes` / `Reboot refused`
+  exit 2) and `c_sdk/sdcc/shutdown.c` (`gb_power(GB_POWER_OFF)`, then
+  `It's now safe to` / `turn off.` full screen and a held terminal), plus
+  the header convention `gb_power` in `gbunix.h` (GBC constant 0, no
+  system call). C-026b → **C-026c**: the shared programs exist on the GBC,
+  and the PC message is the shared two lines. 68th and 69th factory
+  programs, after `pg`; overlay flags BDDA and BDDB. No kernel, ABI, GBX,
+  GBUFS or save-layout change. Measured: no factory ID is left below the
+  VFS root sentinel (`VIEW_TOTAL` 254 < ROOT 255).

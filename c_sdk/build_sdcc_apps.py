@@ -39,6 +39,8 @@ SDCC_APPS = [
     ('sdcc/notes.c', 'notes', False), ('sdcc/notesmenu.c', 'notesmenu', False),
     # Shared pager (C-054), the 67th factory program.
     ('sdcc/pg.c', 'pg', False),
+    # Shared reboot and shutdown (C-055), the 68th and 69th.
+    ('sdcc/reboot.c', 'reboot', False), ('sdcc/shutdown.c', 'shutdown', False),
 ]
 GROUPS = []  # legacy fixed-pair support is retained in build_group
 

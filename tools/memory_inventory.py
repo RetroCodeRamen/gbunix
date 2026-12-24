@@ -65,6 +65,7 @@ SDCC_PLAIN = {
     'diagsram': 'sdcc/diagsram.c', 'hwtest': 'sdcc/hwtest.c', 'storcheck': 'sdcc/storcheck.c',
     'tracepool': 'sdcc/tracepool.c', 'procdemo': 'sdcc/procdemo.c',
     'notes': 'sdcc/notes.c', 'notesmenu': 'sdcc/notesmenu.c', 'pg': 'sdcc/pg.c',
+    'reboot': 'sdcc/reboot.c', 'shutdown': 'sdcc/shutdown.c',
 }
 SDCC_ARGV = {
     'sdargs': 'sdcc/args.c', 'sdcp': 'sdcc/copy.c', 'sdwc': 'ports/wc.c', 'sdcmp': 'ports/cmp.c',
@@ -82,7 +83,7 @@ HOOKS = ('upper.gbh',)
 # PROCESS-MEMORY-REVIEW.md section 6 audit categories (plus v0.7.4 additions).
 CATEGORY = {}
 for _cat, _names in {
-    'shell-supervision': 'gsh sh recovery gbtop',
+    'shell-supervision': 'gsh sh recovery gbtop reboot shutdown',
     'desktop-editing': 'desk files fileview edit notes notesmenu paint fileops filecopy guidemo',
     'text-file-stream': 'basename capture cat cmp dirname grep head ls pg pwd sdcp sdcmp sduniq sdwc sort strings sum tail uniq wc',
     'small-startup': 'args chello echo false hello sdargs sddata sdhello true',
@@ -1025,9 +1026,10 @@ M0_LABEL = 'v0.7.4 local checkpoint (GBX 4 / GBUFS 10), apps/ and dist/ROM-MANIF
 # console-sized recovery fallback) and cat (-v display mode).
 # Later steps regenerate this report in place: G-Shell title (C-052), ls
 # columns (C-053), and the shared pager pg (C-054), the 67th factory
-# program; earlier reports keep their own counts below.
+# program, then reboot and shutdown (C-055), the 68th and 69th; earlier
+# reports keep their own counts below.
 CURRENT_REPORT = 'memory-cat-0.7.4.json'
-CURRENT_PROGRAMS = 67
+CURRENT_PROGRAMS = 69
 BASELINE_PROGRAMS = 64
 # Baselines taken after Notes landed hold 66 programs.
 BASELINE_PROGRAMS_BY_REPORT = {'memory-notes-0.7.4.json': 66}

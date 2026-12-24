@@ -1,13 +1,13 @@
 {
   "fixed": {
     "capacity_bytes": 16048,
-    "emitted_bytes": 15219,
-    "free_bytes": 829,
+    "emitted_bytes": 15221,
+    "free_bytes": 827,
     "gaps": [
       {
-        "start": "0x2d18",
+        "start": "0x2d1a",
         "end_exclusive": "0x3000",
-        "bytes": 744
+        "bytes": 742
       },
       {
         "start": "0x3fab",

@@ -6,21 +6,21 @@
   "python": "3.12.3"
  },
  "totals": {
-  "gbx_executables": 67,
+  "gbx_executables": 69,
   "hooks": 1,
   "all_match_committed": true,
   "all_match_rom_manifest": true,
-  "rom_manifest_entries": 67,
-  "disk_bytes_gbx": 140741,
-  "current_reservation_bytes_if_each_launched_once": 132992,
-  "loaded_high_water_bytes_sum_single_bank": 130157,
+  "rom_manifest_entries": 69,
+  "disk_bytes_gbx": 141145,
+  "current_reservation_bytes_if_each_launched_once": 133392,
+  "loaded_high_water_bytes_sum_single_bank": 130542,
   "by_family": {
    "asm-app_sdk": 6,
    "asm-banked": 1,
    "cc-banked": 1,
    "cc-subset": 18,
    "hook": 1,
-   "sdcc": 25,
+   "sdcc": 27,
    "sdcc-argv": 8,
    "sdcc-leader": 8
   },
@@ -3031,6 +3031,79 @@
     "reason": "no reachable kalloc call emitted"
    }
   },
+  "reboot": {
+   "family": "sdcc",
+   "category": "shell-supervision",
+   "gbx_file_bytes": 209,
+   "header": {
+    "payload_bytes": 175,
+    "extra_banks": 0,
+    "flag": 1,
+    "mem_len": 213,
+    "relocatable": true,
+    "relocation_count": 9,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "compact SDCC (no heap)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 224,
+   "sha256": "6fb8ce886b068e31363690db353633656f44486af825934b0f490bb45de7fbc3",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 175,
+    "initialized_data_bytes": 0,
+    "initializer_shadow_bytes": 0,
+    "uninitialized_data_bytes": 38,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 213,
+    "loaded_high_water_bytes": 213,
+    "disk_payload_bytes": 175,
+    "zero_tail_not_on_disk_bytes": 38,
+    "arena_tail_free_bytes": 3883
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     175
+    ],
+    "_DATA": [
+     "0xd0af",
+     38
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "reboot",
+    "strcmp.rel"
+   ],
+   "relocations": {
+    "word": 9,
+    "low_byte": 0,
+    "high_byte": 0,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 9,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 2
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
   "recovery": {
    "family": "sdcc",
    "category": "shell-supervision",
@@ -3870,6 +3943,74 @@
    },
    "fixed_literals": {
     "syscall_gate": 37
+   },
+   "heap": {
+    "available": false,
+    "reason": "flag 1 compact image: sys_alloc heap disabled"
+   }
+  },
+  "shutdown": {
+   "family": "sdcc",
+   "category": "shell-supervision",
+   "gbx_file_bytes": 195,
+   "header": {
+    "payload_bytes": 171,
+    "extra_banks": 0,
+    "flag": 1,
+    "mem_len": 172,
+    "relocatable": true,
+    "relocation_count": 4,
+    "spawnable_child": true,
+    "spawnable_foreground": true,
+    "flag_name": "compact SDCC (no heap)"
+   },
+   "current_banks": 1,
+   "current_runtime_reservation_bytes": 176,
+   "sha256": "ef469da3d1e843a35c9727b99ec4f1df1728b681eea3b32ead3d206ea81f0d66",
+   "matches_committed": true,
+   "matches_rom_manifest": true,
+   "stack": {
+    "peak_bytes": null,
+    "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
+   },
+   "footprint": {
+    "bridge_reserved_bytes": 0,
+    "bridge_used_bytes": 0,
+    "code_bytes": 172,
+    "initialized_data_bytes": 0,
+    "initializer_shadow_bytes": 0,
+    "uninitialized_data_bytes": 0,
+    "alignment_gap_bytes": 0,
+    "linked_high_water_bytes": 172,
+    "loaded_high_water_bytes": 172,
+    "disk_payload_bytes": 171,
+    "zero_tail_not_on_disk_bytes": 1,
+    "arena_tail_free_bytes": 3924
+   },
+   "areas": {
+    "_CODE": [
+     "0xd000",
+     172
+    ]
+   },
+   "linked_modules": [
+    "crt0",
+    "shutdown"
+   ],
+   "relocations": {
+    "word": 4,
+    "low_byte": 0,
+    "high_byte": 0,
+    "bridge_entry_word": 0,
+    "layout_stable": true,
+    "unclassified": 0,
+    "method": "ASxxxx object relocation records, independently relinked",
+    "linker_relocatable_total": 4,
+    "fixed_bridge_literals": 0,
+    "fixed_arena_literals": 0
+   },
+   "fixed_literals": {
+    "syscall_gate": 4
    },
    "heap": {
     "available": false,
@@ -5547,6 +5688,11 @@
     "heap_known": true,
     "copies_with_gsh": 12
    },
+   "reboot": {
+    "need_bytes": 213,
+    "heap_known": true,
+    "copies_with_gsh": 72
+   },
    "recovery": {
     "need_bytes": 3531,
     "heap_known": true,
@@ -5601,6 +5747,11 @@
     "need_bytes": 2752,
     "heap_known": true,
     "copies_with_gsh": 4
+   },
+   "shutdown": {
+    "need_bytes": 172,
+    "heap_known": true,
+    "copies_with_gsh": 92
    },
    "sort": {
     "need_bytes": 2549,
@@ -5667,37 +5818,37 @@
    "g16_first": {
     "ops": 4000,
     "seed": 74,
-    "admission_failures": 592,
-    "failures_despite_enough_total_free": 445,
-    "peak_live_including_gsh": 14,
-    "mean_live_including_gsh": 6.29,
-    "probes": 9165
+    "admission_failures": 562,
+    "failures_despite_enough_total_free": 441,
+    "peak_live_including_gsh": 18,
+    "mean_live_including_gsh": 6.72,
+    "probes": 9077
    },
    "g16_best": {
     "ops": 4000,
     "seed": 74,
-    "admission_failures": 599,
-    "failures_despite_enough_total_free": 420,
-    "peak_live_including_gsh": 18,
-    "mean_live_including_gsh": 6.95,
-    "probes": 14095
+    "admission_failures": 571,
+    "failures_despite_enough_total_free": 365,
+    "peak_live_including_gsh": 17,
+    "mean_live_including_gsh": 6.98,
+    "probes": 13944
    },
    "g64_first": {
     "ops": 4000,
     "seed": 74,
-    "admission_failures": 604,
-    "failures_despite_enough_total_free": 458,
-    "peak_live_including_gsh": 16,
-    "mean_live_including_gsh": 6.39,
-    "probes": 6865
+    "admission_failures": 572,
+    "failures_despite_enough_total_free": 425,
+    "peak_live_including_gsh": 18,
+    "mean_live_including_gsh": 6.87,
+    "probes": 6916
    },
    "g64_best": {
     "ops": 4000,
     "seed": 74,
-    "admission_failures": 579,
-    "failures_despite_enough_total_free": 407,
-    "peak_live_including_gsh": 16,
-    "mean_live_including_gsh": 6.7,
+    "admission_failures": 560,
+    "failures_despite_enough_total_free": 345,
+    "peak_live_including_gsh": 20,
+    "mean_live_including_gsh": 6.97,
     "probes": 10889
    }
   }
@@ -5956,6 +6107,12 @@
     "raw_sram_bytes": 1536,
     "full_bank_pages": 9
    },
+   "reboot": {
+    "resident_bytes": 213,
+    "pages_504": 1,
+    "raw_sram_bytes": 512,
+    "full_bank_pages": 9
+   },
    "recovery": {
     "resident_bytes": 3531,
     "pages_504": 8,
@@ -6020,6 +6177,12 @@
     "resident_bytes": 2752,
     "pages_504": 6,
     "raw_sram_bytes": 3072,
+    "full_bank_pages": 9
+   },
+   "shutdown": {
+    "resident_bytes": 172,
+    "pages_504": 1,
+    "raw_sram_bytes": 512,
     "full_bank_pages": 9
    },
    "sort": {

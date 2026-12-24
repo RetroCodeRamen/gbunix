@@ -350,6 +350,8 @@ At the launch prompt (`Run path [args]`) enter an exact path and optional argume
 
 **Restart.** In a G-Shell started by init, `restart` ends all jobs and reloads the configured shell; `restart /usr/bin/alt` tries another installed shell once. In GBTop select PID 1, press Select, then A. Restart clears history. A missing or invalid target leaves you in recovery. A shell you started by hand prints `Restart denied`. Save your work first. See [init](INIT.md).
 
+**Reboot and shutdown.** `reboot yes` does the same as `restart`: it ends every job and init starts the configured shell again, with a fresh screen and empty history. The word `yes` is required, so a stray `reboot` only prints `Type reboot yes`. Type it at the prompt of the G-Shell init started; elsewhere it prints `Reboot refused`. The Game Boy has no software reset, so `reboot` does not restart the boot screen; to start from the very beginning, switch the Game Boy off and on. `shutdown` shows `It's now safe to` / `turn off.` in the middle of a blank screen and then ignores the buttons until you switch off. There is nothing to wait for: every completed save is already in the cartridge's battery memory, so you may also switch off at the prompt at any time when no save is in progress. `shutdown` only makes that state clear. Background jobs keep running behind the message; stop them first if they write files. On the PC edition (later), `reboot` restarts the computer and `shutdown` turns it off or shows the same message, after writing files held in memory to the floppy.
+
 ## 8. Installing and updating programs
 
 Factory programs are already in ROM. A compatible native GBX file can be added without rebuilding the ROM. GBX is the TanuX executable format, not a cartridge ROM. The host tool needs a raw, initialized GBUFS v10 save with no pending journal, and the matching repository ROM.
@@ -503,6 +505,8 @@ Do not give `/dev/zero` to a program that reads until the end: it never ends.
 |---|---|
 | `gsh` | G-Shell; from the ROM monitor type `gsh` (native recovery cannot launch it: `exit` to the monitor first) |
 | `recovery` | Native recovery (section 9); started automatically after a failed boot |
+| `reboot yes` | Restart the session, like `restart`: all jobs end and init starts the configured shell again (section 7). `reboot` without `yes` prints `Type reboot yes` (exit 2). Only from the G-Shell init started, typed at its prompt; from a script, a pipe or a G-Shell you started by hand it prints `Reboot refused` (exit 2) |
+| `shutdown` | Clear the screen and show `It's now safe to` / `turn off.`, then ignore every button until you switch the Game Boy off (section 7) |
 | `hwtest` / `storcheck` | Hardware self-test / storage trace; run from G-Shell; disposable saves only (section 10) |
 | `topworker` | Endless background workload for trying jobs and GBTop; start it with `topworker &` and stop it with `kill` |
 | `diagdisk`, `diagfs`, `diagpeer`, `diagsram`, `tracepool` | Internal helpers for `hwtest` and `storcheck`; not user commands |
@@ -525,7 +529,7 @@ These show the SDK; most just print a few lines. Multi-bank and prelinked demos 
 
 GUI programs choose colours with the `GFX_PAL_*` palette tokens in `c_sdk/sdcc/gfx.h`, never raw palette numbers ([Graphics](GRAPHICS.md#palette-tokens-c-043), C-043). They take the size of their drawing area from `gfx_area(GFX_AREA_W/H/COLS/ROWS)`, not from the numbers 160, 144, 20 or 18. On the Game Boy that is always the whole 160 × 144 screen (20 × 18 cells) ([Graphics](GRAPHICS.md#content-area-c-051), C-051). Nothing on screen changes. The Desk pointer still stops at the screen edges, and the About and Tasks click areas are the same as before.
 
-The [factory program catalog](PROGRAM-CATALOG.md) lists all 67 programs with sizes; [utility provenance](../c_sdk/PORTS.md) lists differences from FUZIX.
+The [factory program catalog](PROGRAM-CATALOG.md) lists all 69 programs with sizes; [utility provenance](../c_sdk/PORTS.md) lists differences from FUZIX.
 
 ### 11.6 ROM monitor commands
 

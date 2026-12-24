@@ -65,13 +65,13 @@ assert call(c,0x3123,'/usr','rom')==65535
 assert call(c,0x311a,'/dev/zero')==65535
 assert call(c,0x3123,'/proc','system')==65535
 valid(c);c=CPU(c.sram).boot();assert content(c,'/usr/bin/gsh')==old
-# Last factory entry (pg since C-054; notesmenu in 0.7.5) spills into BDD9; BFFF remains probe scratch. Boot and
-# factory-view reads must respect the same persistent visibility flag without using it as probe scratch.
-assert call(c,0x311a,'/usr/bin/pg')==0 and c.sram[flag_offset(FACTORY_END-1)]==1
+# Last factory entry (shutdown since C-055; pg in C-054; notesmenu in 0.7.5) spills into BDDB; BFFF remains probe
+# scratch. Boot and factory-view reads must respect the same persistent visibility flag without using it as probe scratch.
+assert call(c,0x311a,'/usr/bin/shutdown')==0 and c.sram[flag_offset(FACTORY_END-1)]==1
 c=CPU(c.sram).boot()
-assert c.sram[flag_offset(FACTORY_END-1)]==1 and content(c,'/usr/bin/pg') is None
-assert content(c,'/rom/usr/bin/pg')==Path('apps/pg').read_bytes()
-assert call(c,0x311d,'/usr/bin/pg')==0 and c.sram[flag_offset(FACTORY_END-1)]==2
+assert c.sram[flag_offset(FACTORY_END-1)]==1 and content(c,'/usr/bin/shutdown') is None
+assert content(c,'/rom/usr/bin/shutdown')==Path('apps/shutdown').read_bytes()
+assert call(c,0x311d,'/usr/bin/shutdown')==0 and c.sram[flag_offset(FACTORY_END-1)]==2
 valid(c)
 assert replace(c,'/boot/version',b'wrong',b'not same')==65533
 assert replace(c,'/boot/version',b'edited',version)==0

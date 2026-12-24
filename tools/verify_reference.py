@@ -44,6 +44,6 @@ for l in (ROOT/'docs/PROGRAM-CATALOG.md').read_text().splitlines():
     assert header_offsets(data) and all(data[o]==S.SYSCALL_ABI for o in header_offsets(data)),(name,'ABI byte')
 assert set(catalog)=={f['name'] for f in manifest['files']}
 # 66 since notes and notesmenu (0.7.5 graphical editor) joined the catalog,
-# 67 since the shared pager pg (C-054).
-assert verify(rom,manifest,ROOT/'apps')==len(catalog)==67
-print('PASS: %d compiled direct slots, gate at %04X with %d extended IDs, and 67 compiled/cataloged factory executables built for ABI %d'%(len(S.DIRECT),S.GATE,len(S.EXTENDED),S.SYSCALL_ABI))
+# 67 since the shared pager pg (C-054); 69 since reboot and shutdown (C-055).
+assert verify(rom,manifest,ROOT/'apps')==len(catalog)==69
+print('PASS: %d compiled direct slots, gate at %04X with %d extended IDs, and 69 compiled/cataloged factory executables built for ABI %d'%(len(S.DIRECT),S.GATE,len(S.EXTENDED),S.SYSCALL_ABI))

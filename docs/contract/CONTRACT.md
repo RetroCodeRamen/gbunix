@@ -219,14 +219,18 @@ rows are shared. The PC publishes `/boot/version` with the PC version string
 Source: `docs/USER-MANUAL.md` §4. Status: GBC current. PC current for
 `/`, `/home`, `/etc`, `/usr`, `/usr/bin`, `/usr/local` and
 `/usr/local/bin`, plus `/README.TXT`, `/motd.txt` and `/MANUAL.TXT`
-(`x86/docs/NS.md`). Packed programs live at `/usr/bin/NAME`.
-Packed `/etc/input.conf`, `/etc/screen.conf` and `/etc/store.conf`
+(`x86/docs/NS.md`). Packed programs live at `/usr/bin/NAME` and, since
+2026-12-24, are listed only there: PC `ls /` no longer prints them
+(owner bug report on 0.7.4.1). Packed `/etc/input.conf`, `/etc/screen.conf` and `/etc/store.conf`
 live under `/etc`. The PC reads `/etc/input.conf` for the keyboard
 set, `/etc/screen.conf` for canvas-mode scale, and
 `/etc/store.conf` for floppy mode.
 `/usr/share/man` exists on neither edition (OQ-4). `/boot`, `/lib`,
 `/proc` and `/dev` are PC targets with C-019b and C-020. Test: `ls` of each
-shared row succeeds on both editions. PC: `make -C x86 etc-test`.
+shared row succeeds on both editions. PC: `make -C x86 etc-test`;
+`make -C x86 dirs-test` also requires `ls /` to list no program name,
+`ls /usr/bin` to list them, and `cd /etc; ls` to list exactly the three
+`.conf` files.
 
 #### C-007b Naming new programs and files
 - Names are lowercase ASCII with no spaces or slashes, and case-sensitive.
@@ -296,16 +300,20 @@ Limitations); that matches only if a dropped key is never echoed. Test:
 type 40 characters and check that the screen and the submitted line both
 hold the first 37 (C-030d).
 
-#### C-009b Starting directory
+#### C-009c Starting directory
 The session shell starts in `/home`. `cd` with no argument goes to `/home`
 (`c_sdk/sdcc/gsh.c:107`). A spawned child inherits its parent's CWD.
-Source: `docs/USER-MANUAL.md` §1, §11; `docs/ABI.md` (process model).
-Status: GBC current. PC gap: G-Shell starts at `/`
-(`x86/docs/NS.md`) so retained P3f/P3h transcripts still list
-`motd.txt` and `chello` from the default `ls`. The PC converges to `/home`
-and updates those tests. The kernel fallback shell may keep `/` and is
-recorded as a divergence (OQ-8, settled). Test: `pwd` right after
-`G-Shell ready.` prints `/home` (C-030d).
+On the PC the kernel sets that CWD when it launches G-Shell (boot and
+kernel-shell `gsh`); `gsh.c` itself never changes directory at start.
+The kernel fallback shell and its `run` children keep `/` (OQ-8,
+settled; recorded in `x86/docs/PLATFORM-DIFFERENCES.md`).
+Source: `docs/USER-MANUAL.md` §1, §11; `docs/ABI.md` (process model);
+`x86/kernel/loader.c` (`loader_start_gsh`), `x86/docs/NS.md`.
+Status: GBC current. PC current (2026-12-24, C-009b gap closed): G-Shell
+starts in `/home`, and retained P3f/P3h/P4 tests now name `/`
+explicitly where they meant the root. Test: `pwd` right after
+`G-Shell ready.` prints `/home`, and bare `cd` then `pwd` prints `/home`
+(C-030d). PC: `make -C x86 dirs-test`.
 
 #### C-010d Configuration files
 - Location: `/etc/NAME.conf`, where `NAME.conf` has at most 11 characters
@@ -1299,7 +1307,7 @@ run):
 | Scenario | PC test today | Visible result today |
 |---|---|---|
 | Shell start | `gsh-test` | `G-Shell ready.` then `help / exit` |
-| `pwd` at start | `dirs-test` | `/` (C-009 gap) |
+| `pwd` at start | `dirs-test` | `/home` (C-009c); bare `cd` then `pwd` is `/home` |
 | Unknown command, then `status` | `gsh-test` (first half only) | `Command not found`; `status` not mapped |
 | `cd /nope` | `dirs-test` | CWD unchanged; confirm `cd failed` in the next PC test step |
 | `sdargs alpha beta` | `cli-test` | exact `3`, then `/usr/bin/sdargs`, `alpha`, `beta`. Packed `args` still ships the same source |
@@ -1360,7 +1368,9 @@ Each PC entry must converge or be recorded with its reason (C-001). Remove
 an entry when it converges or is recorded.
 
 Converge (PC action):
-- Default CWD is `/` (C-009b). Converge to `/home`.
+- Explicit `/NAME` launch alias (`/echo`, `/ls`, `/pwd`) still runs
+  `/usr/bin/NAME` on the PC (C-006b). Retire it with the retained tests
+  that type it. (Default CWD converged to `/home` on 2026-12-24, C-009c.)
 - Name collisions on `args`, `hello` and `formattest` (C-007b).
   `sdargs` is packed from `c_sdk/sdcc/args.c`. Packed `args` still
   ships that same source. `sdfmt` is packed from
@@ -1381,7 +1391,7 @@ Converge (PC action):
 
 Record (PC-only by design):
 - 255 for a recovered ring-3 fault (C-015c, OQ-5).
-- Kernel fallback shell starts at `/` (C-009b) and has a 72-byte line
+- Kernel fallback shell starts at `/` (C-009c) and has a 72-byte line
   buffer; overflow prints `shell: line too long`
   (`x86/docs/BOOT.md`). G-Shell stays at 37 (C-008d).
 - Packed names may be 15 characters; shared names stay at 11 (C-007b).
@@ -2112,3 +2122,14 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   C-033b for content areas are proposed in `NOTES-X86-TO-GBC.md`, not
   made. Change-log line: `(PC palette tokens and shared splash logo)`.
 - 2026-12-24 (owner answer OQ-12): GUI guide splash ring and wordmark use navy.
+- 2026-12-24 (PC namespace: /home start and clean root): owner bug
+  report on 0.7.4.1 (`cd` looked inert; `ls /` looked like
+  `/usr/bin`). The PC kernel now starts G-Shell in `/home` and lists
+  packed programs only under `/usr/bin`, matching the Game Boy.
+  Amended C-009b to **C-009c** (PC gap closed; kernel sets the start
+  CWD; the kernel fallback shell keeps `/`). Updated C-006b status and
+  test notes, the C-030d PC `pwd` row, and the C-038x converge and
+  record lists (no rule change there, so no letter). The PC pager wrap
+  check moved out of the manual into test-only `/usr/bin/pgwrap.txt`.
+  No new call, ABI or format. Owner clause wording unchanged.
+  Change-log line: `(PC namespace: /home start and clean root)`.

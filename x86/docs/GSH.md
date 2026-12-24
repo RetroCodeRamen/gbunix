@@ -54,8 +54,8 @@ G-Shell talks to a text console, not the GBC 20×18 tile UI.
 | `gb_console_session` | Records that a root console session is active |
 | `gb_console_readline` | Prints the title as an inline prompt. A leading `G-Shell` word and the spaces after it are dropped, then the remainder is printed followed by `> `. An empty remainder prints just `> `. Reads at most 37 characters and returns the length. Up/Down recall 32 nonempty history lines and restore the unfinished draft past the newest. Alt held with Up/Down also recalls history. Esc or Backspace held with Up/Down scrolls VGA output. Space types a space. Enter submits. Esc is B and does not submit; at this text prompt Esc also does not delete. Backspace alone deletes on release or the first auto-repeat; a later key queues that delayed delete first. `clear` keeps history. Ctrl+D cancels, returns a negative result, and G-Shell exits. Ctrl+C is SIGINT only and does not close the prompt |
 | `gb_console_reset` | Clears VGA and writes a serial newline |
-| `gb_console_pwd` | Prints the live CWD; default G-Shell CWD is `/` |
-| `gb_console_list` | Lists the live CWD or the given path. Directories print a trailing `/`, matching GBC `console_list` |
+| `gb_console_pwd` | Prints the live CWD; G-Shell starts in `/home` (C-009c) |
+| `gb_console_list` | Lists the live CWD or the given path. Directories print a trailing `/`, matching GBC `console_list`. `/` lists no packed programs; they appear under `/usr/bin` (C-006b) |
 | `gb_raw_open` / `read` / `close` | Path-accurate read-only files against the live CWD |
 | `gb_raw_resolve` | Path-accurate resolve ID; empty `/usr/local/bin/NAME` misses |
 | `spawn` / `spawn_fg` / `waitpid` | Overlay-aware launch of the effective path; child inherits parent CWD |

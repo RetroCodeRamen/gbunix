@@ -27,7 +27,7 @@ factory directory except `/`, `/home` and `/etc`:
 | `/` | directories `home`, `usr` and `etc`, plus factory files `MANUAL.TXT`, `README.TXT` and `motd.txt` |
 | `/etc` | factory files `input.conf` (`set=keyboard`), `screen.conf` (`scale=3`) and `store.conf` (`mode=fast`) |
 | `/usr` | directories `bin` and `local` |
-| `/usr/bin` | every packed program and reject fixture |
+| `/usr/bin` | every packed program and reject fixture, plus the pager test text `pgwrap.txt` |
 | `/usr/local` | directory `bin` |
 | `/usr/local/bin` | empty |
 | `/home` | empty |
@@ -43,13 +43,14 @@ Canonical program paths are `/usr/bin/NAME`. Factory text files live
 at `/README.TXT`, `/motd.txt`, and `/MANUAL.TXT`. `/usr/local/bin/NAME` does not
 resolve.
 
-Retained G-Shell `ls` with no argument still runs at the default CWD
-`/`. That listing prints the synthesized `/` entries and also the
-packed program names, so the P3f transcript still sees `motd.txt` and
-`chello`. Whiteout and copy-up of those programs are checked at
-`/usr/bin/NAME`, so `rm /usr/bin/echo` hides `echo` from `ls /` and
-a copy-up of `/usr/bin/cat` prints the overlay size. Path-accurate
-`open` and `gb_raw_resolve` do **not** treat those program names as
+G-Shell `ls /` prints only the synthesized `/` entries (`home/`,
+`etc/`, `usr/`), the three factory text files and overlay children of
+`/`. Packed programs appear only under `/usr/bin` (C-006b), matching
+the Game Boy layout. Earlier PC builds also printed every packed
+program at `/` for a retained transcript; that is gone. Whiteout and
+copy-up of programs show in `ls /usr/bin`: `rm /usr/bin/echo` hides
+`echo` there, and a copy-up of `/usr/bin/cat` prints the overlay size.
+Path-accurate `open` and `gb_raw_resolve` never treat program names as
 files at `/`; `chello` opens only as `/usr/bin/chello`.
 
 ## Current working directory
@@ -61,8 +62,12 @@ child, which copies the parent CWD. The parent CWD does not change
 while the child runs. `wait` remaps the parent with that parent's own
 CWD restored.
 
-Default G-Shell CWD is `/`, so retained `ls`, `cat motd.txt`,
-`chello`, and `/echo child-echo` keep working.
+G-Shell starts in `/home` (C-009c), as on the Game Boy: the loader
+sets that CWD when it launches the session shell at boot or from
+kernel-shell `gsh`. Bare `cd` also goes to `/home` (`gsh.c`). The
+kernel fallback shell and its `run` children keep `/` (OQ-8
+divergence). PATH lookup works from any directory, so `chello` and
+the retained `/echo child-echo` alias still launch from `/home`.
 
 ## Path rules
 
@@ -123,8 +128,8 @@ parents; `start=255` means the live CWD. Path-accurate `dir_next` at
 programs appear under `/usr/bin`. Packed `/ls /etc` lists `input.conf`,
 `screen.conf` and `store.conf`. A packed name keeps its packed ID
 after copy-up, so that last-ID-plus-one walk still sees every later
-packed entry. G-Shell builtin `ls` still uses
-`console_list`, which also prints packed program names at `/`.
+packed entry. G-Shell builtin `ls` uses `console_list`, which now
+prints the same root view (with sizes) and no packed programs at `/`.
 
 ## Checks
 
@@ -132,9 +137,13 @@ packed entry. G-Shell builtin `ls` still uses
 test boots the floppy image and uses `x86/tests/inject-keys.py` to
 drive G-Shell over serial:
 
-- after the prompt, `pwd` prints `/` and `ls` still lists `motd.txt`
-  and `chello`
-- `cd /home` then `pwd` prints `/home`
+- after the prompt, `pwd` prints `/home` and `ls` lists nothing
+- `cd /` then `ls`, and `ls /`, list only `home/`, `usr/`, `etc/`,
+  `MANUAL.TXT`, `README.TXT` and `motd.txt`: no program names
+- `ls /usr/bin` still lists `chello`, `gsh` and `cat`
+- `cd /etc`, `pwd` prints `/etc`, `ls` lists exactly `input.conf`,
+  `screen.conf` and `store.conf`
+- bare `cd` then `pwd` prints `/home`
 - `ls /home` is empty
 - `cat motd.txt` from `/home` reports `open failed`
 - `cat /motd.txt` prints the packed motd
@@ -164,8 +173,11 @@ measurement is still required before RESULTS.md may record P3h PASS.
 - `/etc` stays protected in this slice so packed factory configs are not
   lost by a rename that has no factory-directory binding
 - Packed names still at most 15 characters; overlay names at most 11; at most 80 packed files
-- `/` listing also prints packed program names for the retained
-  G-Shell `ls` transcript; those names open only under `/usr/bin`
+- An explicit `/NAME` launch (retained `/echo`, `/ls`, `/pwd` test
+  alias) still runs `/usr/bin/NAME`; the Game Boy has no such alias
+  (PLATFORM-DIFFERENCES.md)
+- `pgwrap.txt` is a test-only text file packed in `/usr/bin` beside
+  the reject fixtures
 - PIT round-robin among loaded programs; one mapped user window
 - Four held identities; one mapped user window
 - QEMU is not ThinkPad validation

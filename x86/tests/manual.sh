@@ -1,6 +1,6 @@
 #!/bin/sh
-# Focused QEMU check: pg MANUAL.TXT shows the packed manual's first
-# page, then q returns to G-Shell. Asserts the visible page from a
+# Focused QEMU check: pg /MANUAL.TXT shows the packed manual's first
+# page with no pager test text, then q returns to G-Shell. Asserts the visible page from a
 # VGA text dump. Writes only under x86/build. Does not touch physical
 # disks or the network. QEMU is not ThinkPad validation.
 set -eu
@@ -174,13 +174,15 @@ if not wait_for("G-Shell ready.", 18.0):
     raise SystemExit("G-Shell ready banner missing")
 if not wait_for(GSH_PROMPT, 6.0):
     raise SystemExit("G-Shell prompt missing")
-if not wait_for("Type pg MANUAL.TXT for the manual.", 4.0):
+if not wait_for("Type pg /MANUAL.TXT for the manual.", 4.0):
     raise SystemExit("motd missed the packed-manual hint")
 
 sock = connect_monitor(4.0)
 try:
+    # C-009c: G-Shell starts in /home, so the motd hint uses the
+    # absolute path, and the manual opening reads as a manual.
     before = prompt_count()
-    run_line(sock, "pg MANUAL.TXT")
+    run_line(sock, "pg /MANUAL.TXT")
     rows = wait_dump(
         sock, vga_first,
         lambda rows: rows[0] == MANUAL_FIRST and MORE in rows[24],
@@ -189,13 +191,17 @@ try:
         raise SystemExit("first VGA row is not the manual title: %r" % rows[0])
     if MORE not in rows[24]:
         raise SystemExit("first page missed pager status: %r" % rows[24])
+    # The pager wrap fixture lives in /usr/bin/pgwrap.txt, not here.
+    page = "\n".join(rows)
+    if "WRAP-TAIL" in page or "packed wrap line" in page:
+        raise SystemExit("manual first page still carries pager test text: %r" % rows[:10])
     sendkey(sock, "q")
     if not wait_prompt_increase(before, 8.0):
         raise SystemExit("q did not return to the G-Shell prompt")
 finally:
     sock.close()
 
-print("PASS: pg MANUAL.TXT shows its first page and quits")
+print("PASS: pg /MANUAL.TXT shows its first page without test text and quits")
 PY
 status=$?
 set -e
@@ -212,10 +218,15 @@ if ! grep -F -q "G-Shell ready." "$SERIAL"; then
     exit 1
 fi
 
-if ! grep -F -q "Type pg MANUAL.TXT for the manual." "$SERIAL"; then
+if ! grep -F -q "Type pg /MANUAL.TXT for the manual." "$SERIAL"; then
     echo "serial log missing the packed-manual motd hint" >&2
     cat "$SERIAL" >&2
     exit 1
 fi
 
-echo "PASS: TanuX PC user manual first page via pg MANUAL.TXT"
+if grep -F -q "WRAP-TAIL" "$ROOT/rootfs/MANUAL.TXT"; then
+    echo "packed manual still carries the pager wrap fixture line" >&2
+    exit 1
+fi
+
+echo "PASS: TanuX PC user manual first page via pg /MANUAL.TXT"

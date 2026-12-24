@@ -184,12 +184,17 @@ if not wait_for(GSH_PROMPT, 6.0):
 
 sock = connect_monitor(4.0)
 try:
-    rest = require_ok("/ls", 6.0)
+    rest = require_ok("/ls /", 6.0)
     exact_output(rest, "home/\nusr/\netc/\nMANUAL.TXT\nREADME.TXT\nmotd.txt\n",
                  "packed ls /")
     rest = require_ok("ls /", 6.0)
     if rest is None or "etc/" not in rest:
         raise SystemExit("G-Shell ls / missed etc/: %r" % rest)
+    # C-006b: packed programs are listed under /usr/bin only.
+    for line in (rest or "").splitlines():
+        if line.split() and line.split()[0] not in (
+                "home/", "usr/", "etc/", "MANUAL.TXT", "README.TXT", "motd.txt"):
+            raise SystemExit("G-Shell ls / listed a non-root name: %r" % rest)
     if rest is not None and ("input.conf " in rest or "screen.conf " in rest or
                              "store.conf " in rest):
         raise SystemExit("G-Shell ls / listed an /etc file: %r" % rest)

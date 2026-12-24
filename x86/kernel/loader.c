@@ -606,6 +606,9 @@ static int loader_start_gsh(int require_pid2)
     }
     map_n = 0;
     (void)user_proc_set_name("gsh");
+    /* C-009c: the session shell starts in /home, as on the Game Boy.
+     * The kernel fallback shell and its `run` children keep /. */
+    (void)user_cwd_set("/home");
     if (require_pid2 && user_ident_pid() != 2u) {
         both_puts("gsh: load failed\n");
         user_ctx_cleanup();

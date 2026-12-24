@@ -174,15 +174,16 @@ if GSH_PROMPT_OLD in serial_text():
 
 sock = connect_monitor(4.0)
 try:
+    # C-009c: G-Shell starts in /home, so a child pwd inherits /home.
     run_line(sock, "/pwd")
     rest = wait_prompt_after("/pwd", 6.0)
-    exact_output(rest, "/\n", "packed pwd")
+    exact_output(rest, "/home\n", "packed pwd")
 
-    run_line(sock, "/ls")
-    rest = wait_prompt_after("/ls", 6.0)
+    run_line(sock, "/ls /")
+    rest = wait_prompt_after("/ls /", 6.0)
     if rest is None:
-        raise SystemExit("/ls was not reprinted")
-    exact_output(rest, "home/\nusr/\netc/\nMANUAL.TXT\nREADME.TXT\nmotd.txt\n", "packed ls")
+        raise SystemExit("/ls / was not reprinted")
+    exact_output(rest, "home/\nusr/\netc/\nMANUAL.TXT\nREADME.TXT\nmotd.txt\n", "packed ls /")
 
     run_line(sock, "/ls /usr/bin")
     rest = wait_prompt_after("/ls /usr/bin", 8.0)
@@ -191,7 +192,7 @@ try:
     expect_bin = (
         "args\nbadarch\nbadhdr\nbasename\ncat\nchello\ncmp\nconprobe\ncopy\ndirname\necho\nedit\n"
         "false\nfault\nfilecopy\nfmtdemo\nformattest\ngbtop\ngrep\ngsh\nhead\nhello\ninput\njobloop\nls\nnest\n"
-        "orphan\novfill\npg\nproc_peer\nproc_root\nprocdemo\npwd\nreadline\nreboot\nsched\nscreen\nsdargs\n"
+        "orphan\novfill\npg\npgwrap.txt\nproc_peer\nproc_root\nprocdemo\npwd\nreadline\nreboot\nsched\nscreen\nsdargs\n"
         "sdcmp\nsdcp\nsddata\nsdfmt\nsdhello\nsdstream\nsduniq\nsdwc\nsh\nshutdown\nsm83gbx\nsort\nspawn\nstore\n"
         "streamdemo\nstrings\nsum\ntail\ntermdemo\ntoobig\ntrue\nuniq\nwc\n"
     )

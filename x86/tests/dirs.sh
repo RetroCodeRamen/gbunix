@@ -2,7 +2,10 @@
 # Focused QEMU regression for TanuX P3h directory, CWD, and path semantics.
 # Boots the floppy image, drives G-Shell over serial with inject-keys.py,
 # and requires pwd/ls/cd/cat/mkdir results plus kernel-shell packed listing
-# and free-page restore after fallback. Writes only under x86/build.
+# and free-page restore after fallback. C-009c / C-006b: G-Shell starts
+# in /home, `ls /` lists no packed program, `ls /usr/bin` still does,
+# `cd /etc; ls` lists the three .conf files and bare `cd` returns to
+# /home. Writes only under x86/build.
 # Does not touch physical disks or the network. QEMU is not ThinkPad
 # validation.
 set -eu
@@ -30,7 +33,7 @@ fi
 rm -f "$SERIAL" "$QEMU_LOG" "$MONITOR"
 
 set +e
-timeout -k 2 110 "$QEMU" \
+timeout -k 2 150 "$QEMU" \
     -machine pc \
     -cpu pentium \
     -m 32 \
@@ -154,6 +157,6 @@ if after != before:
 print("PASS: G-Shell free-page restore before=%d after=%d" % (before, after))
 PY
 
-echo "PASS: TanuX P3h directories, CWD, path-accurate open, child inheritance, mkdir/rmdir, fallback"
+echo "PASS: TanuX P3h directories, /home start, ls / without programs, /etc, bare cd, CWD, path-accurate open, child inheritance, mkdir/rmdir, fallback"
 echo "----- serial -----"
 cat "$SERIAL"

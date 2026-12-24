@@ -112,6 +112,18 @@ synthesized directories, and overlay directories. A missing path, a
 file used as a directory, and a path longer than 37 characters fail
 and leave CWD unchanged.
 
+Starting CWD (C-009c, no new call): the kernel sets G-Shell's CWD to
+`/home` when it launches the session shell at boot or from kernel-shell
+`gsh`, as on the Game Boy. The kernel shell, PID 1 and kernel-shell
+`run` children keep `/`; a spawned child copies its parent's CWD.
+`console_list` (18) and `dir_next` (38) of `/` return only `home/`,
+`usr/`, `etc/`, the factory files `MANUAL.TXT`, `README.TXT` and
+`motd.txt`, and overlay children of `/`. Packed programs and fixtures
+are listed only under `/usr/bin` (C-006b), matching GBC
+`console_list` over GBUFS. Earlier PC builds also printed every
+packed program from `console_list("/")`; that retained-test
+behaviour is gone.
+
 `create` follows GBC `gb_raw_create`: open an existing overlay file,
 copy up a packed file, or create a missing file. `openwrite` follows
 GBC `sys_create_mode`: it copies up, optionally truncates, and creates

@@ -876,6 +876,7 @@ $(BUILD)/ramdisk.img: $(ROOT)/tools/mkramdisk.py $(ROOT)/tools/packgbx.py \
 		$(ROOT)/rootfs/README.TXT $(ROOT)/rootfs/motd.txt \
 		$(ROOT)/rootfs/MANUAL.TXT $(ROOT)/rootfs/input.conf \
 		$(ROOT)/rootfs/screen.conf $(ROOT)/rootfs/store.conf \
+		$(ROOT)/tests/fixtures/pgwrap.txt \
 		$(BUILD)/rootfs/hello $(BUILD)/rootfs/fault \
 		$(BUILD)/rootfs/chello $(BUILD)/rootfs/echo $(BUILD)/rootfs/cat \
 		$(BUILD)/rootfs/spawn $(BUILD)/rootfs/nest $(BUILD)/rootfs/orphan \
@@ -896,6 +897,8 @@ $(BUILD)/ramdisk.img: $(ROOT)/tools/mkramdisk.py $(ROOT)/tools/packgbx.py \
 	cp $(ROOT)/rootfs/README.TXT $(ROOT)/rootfs/motd.txt \
 		$(ROOT)/rootfs/MANUAL.TXT $(ROOT)/rootfs/input.conf \
 		$(ROOT)/rootfs/screen.conf $(ROOT)/rootfs/store.conf $(BUILD)/rootfs/
+	# Test-only pager wrap text; ns places non-factory names at /usr/bin.
+	cp $(ROOT)/tests/fixtures/pgwrap.txt $(BUILD)/rootfs/pgwrap.txt
 	python3 $(ROOT)/tools/packgbx.py --fixture badhdr --out $(BUILD)/rootfs/badhdr
 	python3 $(ROOT)/tools/packgbx.py --fixture sm83gbx --out $(BUILD)/rootfs/sm83gbx
 	python3 $(ROOT)/tools/packgbx.py --fixture badarch --out $(BUILD)/rootfs/badarch

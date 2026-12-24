@@ -424,8 +424,8 @@ and runs it as PID 2 after diagnostics.
 
 - Console session, readline, reset, pwd, and list are public `int 0x80`
   calls. The prompt is `/usr/bin> `.
-- Default G-Shell CWD is `/`. `ls` lists that directory; `cat motd.txt`
-  uses path-accurate open/read/close.
+- G-Shell starts in `/home` (C-009c; P3f started at `/`). `ls` lists
+  the live directory; `cat /motd.txt` uses path-accurate open/read/close.
 - Bare commands search `/usr/local/bin` then `/usr/bin`. Resolve misses
   the empty local directory and launches `/usr/bin/NAME`.
 - Write operations print `fs: read-only filesystem` and fail.
@@ -500,13 +500,15 @@ synthesizes a bounded read-only namespace over the packed files and
 stores a CWD in each process-table slot.
 
 - `/` contains `home`, `usr`, `etc`, `README.TXT`, `MANUAL.TXT` and
-  `motd.txt`. `/usr/bin` holds packed programs. `/home` and
+  `motd.txt`, and no programs. `/usr/bin` holds packed programs,
+  reject fixtures and the pager test text `pgwrap.txt`. `/home` and
   `/usr/local/bin` are empty. `/etc` holds packed `input.conf`,
   `screen.conf` and `store.conf`. The kernel reads `input.conf` for
   the keyboard set, `screen.conf` for canvas-mode scale, and
   `store.conf` for floppy mode.
-- Default G-Shell CWD stays `/`. Kernel-shell `ls`/`cat` stay a flat
-  packed-file view.
+- G-Shell starts in `/home`, as on the Game Boy (C-009c). The kernel
+  shell and its `run` children keep `/`. Kernel-shell `ls`/`cat` stay
+  a flat packed-file view.
 - `chdir`, `pwd`, `ls`, `open`, and resolve use the live CWD. A child
   inherits the parent CWD at spawn.
 - CWD storage is at most 38 bytes per slot and 152 static BSS bytes.

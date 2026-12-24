@@ -413,8 +413,6 @@ static int list_packed(ns_list_fn fn, void *ctx, int factory_only,
         }
         if (overlay_ready()) {
             char canon[NS_PATH_MAX];
-            char bin[NS_PATH_MAX];
-            int root_program = 0;
 
             if (etc_only || factory_only ||
                 (!programs_only && is_root_factory(name))) {
@@ -424,33 +422,17 @@ static int list_packed(ns_list_fn fn, void *ctx, int factory_only,
                 if (child_canon(canon, fac_parent, name) != 0)
                     continue;
             } else {
-                const char *prog_parent = parent ? parent : "/usr/bin";
-
-                /* G-Shell ls / still prints packed program names. Those
-                 * names live at /usr/bin/NAME, so whiteout and copy-up
-                 * must be checked there, not at /NAME. */
-                if (parent == 0 || names_eq(parent, "/")) {
-                    root_program = 1;
-                    if (overlay_factory_current("/usr/bin", bin,
-                                                sizeof bin) != 0)
-                        continue;
-                    prog_parent = bin;
-                }
-                if (child_canon(canon, prog_parent, name) != 0)
+                /* Packed programs live only at /usr/bin/NAME (C-006b). */
+                if (child_canon(canon, parent ? parent : "/usr/bin",
+                                name) != 0)
                     continue;
             }
             if (overlay_hidden(canon))
                 continue;
-            if (overlay_has_file(canon)) {
-                /* Factory files at / are reprinted from overlay children.
-                 * Packed programs at / are not, so keep the name and use
-                 * the overlay size. Packed /etc files follow the factory
-                 * rule and are reprinted from overlay children. */
-                if (!root_program)
-                    continue;
-                if (overlay_file_size(canon, &size) != 0)
-                    continue;
-            }
+            /* A copied-up file is reprinted from the overlay children
+             * with its overlay size. */
+            if (overlay_has_file(canon))
+                continue;
         }
         if (fn)
             fn(name, size, 0, ctx);
@@ -483,10 +465,9 @@ int ns_list(const char *canon, ns_list_fn fn, void *ctx)
                 fn(usr_name, 0, 1, ctx);
             }
         }
-        /* Factory files live at /. Packed programs are also printed here
-         * so retained G-Shell ls at the default CWD still lists chello.
-         * Path-accurate open/resolve still require /usr/bin/NAME. */
-        list_packed(fn, ctx, 0, 0, 0, "/");
+        /* Only the factory text files live at /. Packed programs are
+         * listed under /usr/bin, as on the Game Boy (C-006b). */
+        list_packed(fn, ctx, 1, 0, 0, "/");
         if (overlay_ready())
             overlay_list_children("/", fn, ctx);
         return 0;

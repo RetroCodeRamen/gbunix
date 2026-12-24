@@ -97,7 +97,10 @@ C-039, C-043, guide §2). The owner has not scheduled Compact tiling
 
 | Topic | Game Boy | PC | Reason |
 |---|---|---|---|
-| Starting directory | `/home` | `/` | Retained P3f/P3h transcripts start at `/` |
+| Starting directory | `/home` | `/home` for G-Shell (C-009c, 2026-12-24). Kernel fallback shell and its `run` children start at `/` | No divergence for G-Shell. The kernel shell has no Game Boy counterpart (OQ-8, settled); it keeps `/` so its flat packed view and `run NAME` stay unchanged |
+| Root listing | `/` lists folders and root files; programs only in `/usr/bin` | Same (C-006b, 2026-12-24). Earlier PC builds also listed every packed program at `/` | No divergence. The old PC listing was a retained-test aid and made `/` look like `/usr/bin` (owner bug report, 0.7.4.1) |
+| Explicit `/NAME` launch | `/echo` is not a file, so it does not launch | `/echo`, `/ls`, `/pwd` … still launch `/usr/bin/NAME` | Retained PC test alias in `ns_spawn`; not listed and not openable at `/`. To retire in a later step together with the retained tests that type it |
+| Pager wrap fixture | No pager | Test-only `/usr/bin/pgwrap.txt` packed from `x86/tests/fixtures/pgwrap.txt` | Keeps pager test text out of the user manual (owner, 2026-12-24). Packed beside the reject fixtures because TRD1 has no test-only area; `pg /usr/bin/pgwrap.txt` is harmless to users |
 | Prompt | Title bar `G-Shell  /usr/bin` | `/usr/bin> ` | Owner PC prompt, 2026-12-22 |
 | Packed name length | 11 | TRD1 packed names may be 15; overlay create and rename stay at 11 | TRD1 dirent slots are 15 bytes. Overlay names follow GBC 11 so `dir_next` can copy the name, or the name plus `/`, into the 13-byte GBC entry buffer |
 | Writable store | GBUFS on battery SRAM | RAM overlay, lost on reboot | PC persistence is a later Owner step |
@@ -111,8 +114,8 @@ C-039, C-043, guide §2). The owner has not scheduled Compact tiling
 | Fault status | Session abandon | 255 | PC ring-3 recovery |
 | Forced `proc_kill_gen` | 143 | 143 | Matches GBC M4a |
 | SIGKILL default | 137 | 137 | Matches C-015b |
-| Manual reader | On-device manual | `pg MANUAL.TXT` or `pg /MANUAL.TXT` | PC-only pager; `more` and `less` stay reserved |
-| Motd pager hint | Game Boy greeting is edition-specific | `/motd.txt` includes `Type pg MANUAL.TXT for the manual.` | PC ships an 80-column packed manual; the Game Boy LCD is 20 columns |
+| Manual reader | On-device manual | `pg /MANUAL.TXT` (`pg MANUAL.TXT` only after `cd /`) | PC-only pager; `more` and `less` stay reserved |
+| Motd pager hint | Game Boy greeting is edition-specific | `/motd.txt` includes `Type pg /MANUAL.TXT for the manual.` | PC ships an 80-column packed manual; the Game Boy LCD is 20 columns. The hint uses the absolute path because G-Shell starts in `/home` |
 | Pager | No catalog pager | PC-only `/usr/bin/pg` from `x86/user/pg.c` | C-007b / C-032j: catalog-free name; VGA 80×25; GBC has no pager yet |
 | Jobs probe | GBC `topworker` / G-Shell `kill` | PC-only `/usr/bin/jobloop` from `x86/user/jobloop.c` | `topworker` is not packed yet. Packed `gsh.c` now has `kill`. `jobloop` remains the looping diagnostic that prints `jobloop: live`, then `jobloop: tick`. The one-argument SIGKILL helper still fills the 4-slot jobs table |
 | Copied `gsh.c` parentheses | SDCC accepts `while(c=*s++)` in `parse_pid` | Shared app objects add `-Wno-error=parentheses`; the warning stays visible | Shared sources must stay unchanged. PC GCC treats that assignment as `-Wparentheses` under `-Werror`. Kernel, `x86/sdk`, and PC-only helpers still fail on it |

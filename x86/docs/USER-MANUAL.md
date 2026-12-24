@@ -3,7 +3,7 @@
 **Edition: PC · pre-1.0 · experimental**
 
 This is the user manual for a person at the machine. The on-disk copy is
-`/MANUAL.TXT`. Read it with `pg MANUAL.TXT`. On this image G-Shell
+`/MANUAL.TXT`. Read it with `pg /MANUAL.TXT`. On this image G-Shell
 `cat` still stops after 608 bytes and then prints `Output limit`. The
 PC already has the console-size call that the Game Boy whole-file
 `cat` uses; the limit goes away when that shared G-Shell is built
@@ -38,17 +38,19 @@ unvalidated.
 
 G-Shell prints `G-Shell ready.` then `help / exit`. The prompt is
 `/usr/bin> `. That prompt is the PC stand-in for the Game Boy title
-bar. It does not change when you `cd`.
+bar. It does not change when you `cd`, so type `pwd` to see where
+you are.
 
-After the prompt, `pwd` prints `/`. The Game Boy edition starts in
-`/home`. This PC still starts in `/` so retained directory checks keep
-listing `motd.txt`. Type `cd /home` to move to user files. `cd` with
-no argument also goes to `/home`.
+G-Shell starts in `/home`, your user files, as on the Game Boy. After
+the prompt, `pwd` prints `/home` and `ls` lists nothing until you save
+a file there. `cd /` moves to the root, `cd /usr/bin` to the programs
+and `cd /etc` to the configuration files. `cd` with no argument goes
+back to `/home`.
 
 If G-Shell cannot start, the kernel shell appears with the prompt
 `tanux> `. Type `gsh` there to launch `/usr/bin/gsh`.
 
-The boot greeting motd includes `Type pg MANUAL.TXT for the manual.`
+The boot greeting motd includes `Type pg /MANUAL.TXT for the manual.`
 Type that command, then read the first page and press `q` to return.
 
 ## 2. Keyboard
@@ -109,14 +111,15 @@ ls
 ls /usr/bin
 echo Hello PC
 chello
-pg MANUAL.TXT
+pg /MANUAL.TXT
 status
 ```
 
+`pwd` prints `/home` and `ls` prints nothing on a fresh boot.
 G-Shell built-ins run in the shell. Other bare names search
-`/usr/local/bin`, then `/usr/bin`. An explicit path such as
-`/usr/bin/chello` also works. `status` prints the previous command's
-numeric result. `0` means success.
+`/usr/local/bin`, then `/usr/bin`, from any directory. An explicit
+path such as `/usr/bin/chello` also works. `status` prints the
+previous command's numeric result. `0` means success.
 
 ## 4. Files and directories
 
@@ -125,10 +128,10 @@ Names are case-sensitive. Overlay create and rename names are at most
 
 | Path | Purpose on this PC |
 |---|---|
-| `/` | Factory files `MANUAL.TXT`, `README.TXT`, `motd.txt`, plus `home/`, `usr/` and `etc/` |
-| `/home` | User files; empty after boot |
+| `/` | Only `home/`, `usr/`, `etc/` and the factory files `MANUAL.TXT`, `README.TXT`, `motd.txt` (plus files you save there). No programs |
+| `/home` | User files; the starting directory; empty after boot |
 | `/etc` | System configuration. This image packs `input.conf`, `screen.conf` and `store.conf` |
-| `/usr/bin` | Factory programs and reject fixtures |
+| `/usr/bin` | Factory programs, reject fixtures and the pager test text `pgwrap.txt`. `ls /usr/bin` lists them |
 | `/usr/local/bin` | Preferred PATH directory; empty after boot |
 | `/usr`, `/usr/local` | Parent directories of the program folders |
 
@@ -171,16 +174,19 @@ top of it:
 The overlay holds at most 128 entries and 1 MiB of file data. The
 packed image holds at most 80 names and 320 KiB.
 
-G-Shell `ls` at `/` also prints packed program names, so the default
-listing still shows `chello`. Packed `/ls` of `/` prints only
-`home/`, `usr/`, `etc/`, and the three factory text files. Packed
-`/ls /etc` prints `input.conf`, then `screen.conf`, then `store.conf`.
-`ls` prints `/` after a directory name.
+G-Shell `ls /` and packed `/ls /` print only `home/`, `usr/`, `etc/`,
+the three factory text files and any files you saved at `/`. Programs
+are listed only by `ls /usr/bin`, as on the Game Boy. `ls /etc` and
+packed `/ls /etc` print `input.conf`, then `screen.conf`, then
+`store.conf`. `ls` prints `/` after a directory name.
 
 Kernel-shell `ls` and `cat` stay a flat packed-file view. They do
 not see overlay files.
 
-A spawned child inherits its parent's current directory.
+A spawned child inherits its parent's current directory. A relative
+name opens from the current directory, so from `/home` type
+`cat /motd.txt`, not `cat motd.txt`. Program names are found through
+PATH from any directory.
 
 ## 5. Editing, copying, scripts and the pager
 
@@ -233,8 +239,8 @@ Ctrl+D at that prompt prints `EOF`. Overlay writes live
 in RAM until reboot.
 
 `pg FILE...` pages one or more text files. `pg` with no arguments
-reads stdin. From the starting directory `/`, `pg MANUAL.TXT` opens
-the packed manual. Each screen shows 24 rows, then
+reads stdin. `pg /MANUAL.TXT` opens the packed manual from any
+directory. Each screen shows 24 rows, then
 `-- More -- (NN%) Space page, Enter line, b back, q quit`.
 `b` appears when the file is seekable. Long lines wrap at 80
 columns. Space shows the next page, Enter advances one line, and
@@ -247,9 +253,11 @@ prints `Out of memory`. `b` remembers 32 steps. Ctrl+C is ignored
 while `pg` waits for a key. `pg` clears the VGA text screen,
 including scrollback. `ls | pg` arrives later, when pipes exist.
 
-The on-disk manual is 80-column plain text with no tables. One
-packed wrap-check line is longer than 80 columns so the pager must
-split it.
+The on-disk manual is 80-column plain text with no tables. The
+pager's long-line wrap check uses a separate test-only file,
+`/usr/bin/pgwrap.txt` (source `x86/tests/fixtures/pgwrap.txt`), so
+the manual holds no test text. `pg /usr/bin/pgwrap.txt` shows one
+line longer than 80 columns split across two rows.
 
 ## 6. Jobs and GBTop
 
@@ -290,7 +298,8 @@ Kernel-shell commands: `help`, `echo`, `clear`, `mem`, `uptime`,
 `version` prints the release (`TanuX 0.7.4.2+dev`) and the PC
 milestone (`PC P4c2i experimental`). `run NAME` loads a packed ramdisk
 name. Kernel-shell `ls` lists packed names and sizes. The kernel
-shell starts at `/` and accepts a line of at most 72 bytes.
+shell and its `run` programs start at `/` (G-Shell starts at
+`/home`) and accept a line of at most 72 bytes.
 
 ## 8. Reboot and shutdown
 
@@ -319,7 +328,7 @@ what this image actually does.
 | Command | PC status |
 |---|---|
 | `help` | Works. Prints the Game Boy help text |
-| `pwd` | Works. Prints the live directory |
+| `pwd` | Works. Prints the live directory; `/home` right after `G-Shell ready.` |
 | `cd [PATH]` | Works. No PATH means `/home` |
 | `ls [PATH]` | Works. Defaults to `.` |
 | `mkdir PATH` | Works on the RAM overlay |
@@ -347,7 +356,7 @@ One example each. Diagnostic names are marked.
 | Name | Example | What happens |
 |---|---|---|
 | `gsh` | `gsh` from the kernel shell | Starts G-Shell |
-| `pg` | `pg MANUAL.TXT` | Pages the manual; `q` returns |
+| `pg` | `pg /MANUAL.TXT` | Pages the manual; `q` returns |
 | `input` | `input` | Prints `set keyboard` and `map buttons` |
 | `screen` | `screen` | Prints `text 80x25`, `canvas 160x144`, `cells 20x18`, and `scale` 2 or 3 |
 | `store` | `store` | Prints `mode fast` or `mode live` from `/etc/store.conf` |
@@ -408,6 +417,7 @@ One example each. Diagnostic names are marked.
 | `sm83gbx` | `sm83gbx` | SM83 image. Loader prints `loader: SM83 GBX rejected` |
 | `badarch` | `badarch` | Reject fixture |
 | `toobig` | `toobig` | Reject fixture |
+| `pgwrap.txt` | `pg /usr/bin/pgwrap.txt` | Pager test text, not a program. Shows one line longer than 80 columns wrapped onto two rows |
 
 Desk, Files, Paint, the editor-from-Desk path, `guidemo` and
 `topworker` are not packed on this image.

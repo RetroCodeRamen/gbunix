@@ -97,6 +97,14 @@ User code uses the documented P3b gate. See [ABI-X86.md](ABI-X86.md).
 | `sleep_ticks` | `sleep`; 0 or `-1` after 1–255 PIT ticks. A lone sleeper resumes after it wakes |
 | `stream_bind` / `stream_output_fd` | `stream_bind` / `stream_out`; non-zero writer returns `-1`. File output is child fd 1 and borrowed fd 3, sharing one overlay offset |
 
+Starting directory and root listing (C-009c, C-006b; no new call or
+SDK change): G-Shell starts with CWD `/home`, so a relative name in a
+G-Shell child (`gb_raw_open("motd.txt")`) resolves under `/home` as on
+the Game Boy. `gb_console_list("/")` and `dir_next` at `/` list only
+the folders, the three factory text files and overlay files at `/`;
+packed programs appear only in `gb_console_list("/usr/bin")`. Kernel
+`run` children still start at `/`.
+
 GBC C calls collapse failure to `-1`. This SDK does the same at the
 `gb_*` and unistd boundary. The kernel still returns specific negative
 codes internally.
@@ -386,13 +394,15 @@ Up/Down prompt history, `clear` keeping history, Ctrl+C leaving the
 session, and Ctrl+D closing G-Shell.
 `make -C x86 test` also includes `x86/tests/pager.sh`, which pages
 packed `/MANUAL.TXT` with Space, Enter, `b` and `q`, checks wrap at
-column 80, pages two packed files, returns on a short file and on
-`Unable to open`, and pages typed keyboard stdin. It asserts the
-visible page from a VGA text dump. Pipes are not available yet, so
-that test does not use `ls | pg`.
+column 80 on the test-only fixture `/usr/bin/pgwrap.txt`
+(`x86/tests/fixtures/pgwrap.txt`), pages two packed files, returns on
+a short file and on `Unable to open`, and pages typed keyboard stdin.
+It asserts the visible page from a VGA text dump. Pipes are not
+available yet, so that test does not use `ls | pg`.
 `make -C x86 test` also includes `x86/tests/manual.sh`, which runs
-`pg MANUAL.TXT`, requires the first VGA page to start with
-`TanuX PC manual (pre-1.0)`, and requires `q` to return to G-Shell.
+`pg /MANUAL.TXT`, requires the first VGA page to start with
+`TanuX PC manual (pre-1.0)` and to carry no pager test text, and
+requires `q` to return to G-Shell.
 This jobs slice adds `proc_signal` as PC `int 0x80` call 52. Next
 free PC number is 53. `send`, `recv`, `recv_wait`, and `peer_status`
 are declared so unchanged `procdemo.c`, `proc_root.c`, and

@@ -104,8 +104,11 @@ replaces non-printable bytes other than tab and newline with `.`.
 Shipped files:
 
 - `x86/rootfs/README.TXT`
-- `x86/rootfs/motd.txt` (includes `Type pg MANUAL.TXT for the manual.`)
-- `x86/rootfs/MANUAL.TXT` (80-column packed PC user manual)
+- `x86/rootfs/motd.txt` (includes `Type pg /MANUAL.TXT for the manual.`)
+- `x86/rootfs/MANUAL.TXT` (80-column packed PC user manual; no test text)
+- `x86/tests/fixtures/pgwrap.txt`, packed as `pgwrap.txt` and seen at
+  `/usr/bin/pgwrap.txt`: test-only pager wrap fixture (one line longer
+  than 80 columns)
 
 ## Checks
 

@@ -337,7 +337,7 @@ try:
     expect_strings = (
         "Welcome to TanuX PC.\n"
         "Overlay writes stay in RAM and vanish on reboot.\n"
-        "Type pg MANUAL.TXT for the manual.\n"
+        "Type pg /MANUAL.TXT for the manual.\n"
     )
     if rest is None or rest.replace("\r", "") != expect_strings:
         raise SystemExit("strings /motd.txt output %r != %r" % (rest, expect_strings))
@@ -410,7 +410,7 @@ try:
     expect_motd = (
         "Welcome to TanuX PC.\n"
         "Overlay writes stay in RAM and vanish on reboot.\n"
-        "Type pg MANUAL.TXT for the manual.\n"
+        "Type pg /MANUAL.TXT for the manual.\n"
     )
     if rest is None or expect_motd not in rest.replace("\r", ""):
         raise SystemExit("sdcp copy missed motd bytes: %r" % rest)

@@ -243,7 +243,8 @@ try:
 
     require_ok("copy /motd.txt /zz", 8.0, needles=("Copied.",))
     require_ok("cat /README.TXT > /MANUAL.TXT", 8.0, banned=("sh: command failed",))
-    rest = require_ok("/ls", 6.0)
+    # C-009c: G-Shell starts in /home, so name / explicitly.
+    rest = require_ok("/ls /", 6.0)
     exact_output(
         rest,
         "home/\nusr/\netc/\nMANUAL.TXT\nREADME.TXT\nmotd.txt\nzz\n",
@@ -257,15 +258,19 @@ try:
     require_ok("restore /MANUAL.TXT", 4.0, banned=("failed",))
     require_ok("rm /usr/bin/cat", 4.0, banned=("rm failed",))
     require_ok("copy /motd.txt /usr/bin/cat", 8.0, needles=("Copied.",))
+    # C-006b: programs are listed under /usr/bin only, never at /.
     rest = require_ok("ls /", 4.0)
+    if rest is not None and any(line.startswith("cat ") for line in rest.splitlines()):
+        raise SystemExit("G-Shell ls / listed program cat: %r" % rest)
+    rest = require_ok("ls /usr/bin", 8.0)
     if rest is None or ("cat %d\n" % motd_size) not in rest:
-        raise SystemExit("G-Shell ls / missed overlay size of copied-up cat: %r" % rest)
+        raise SystemExit("G-Shell ls /usr/bin missed overlay size of copied-up cat: %r" % rest)
     rest = require_ok("/ls /usr/bin", 8.0)
     exact_output(
         rest,
         "args\nbadarch\nbadhdr\nbasename\ncat\nchello\ncmp\nconprobe\ncopy\ndirname\necho\nedit\n"
         "false\nfault\nfilecopy\nfmtdemo\nformattest\ngbtop\ngrep\ngsh\nhead\nhello\ninput\njobloop\nls\nnest\n"
-        "orphan\novfill\npg\nproc_peer\nproc_root\nprocdemo\npwd\nreadline\nreboot\nsched\nscreen\nsdargs\n"
+        "orphan\novfill\npg\npgwrap.txt\nproc_peer\nproc_root\nprocdemo\npwd\nreadline\nreboot\nsched\nscreen\nsdargs\n"
         "sdcmp\nsdcp\nsddata\nsdfmt\nsdhello\nsdstream\nsduniq\nsdwc\nsh\nshutdown\nsm83gbx\nsort\nspawn\nstore\n"
         "streamdemo\nstrings\nsum\ntail\ntermdemo\ntoobig\ntrue\nuniq\nwc\n",
         "packed ls /usr/bin after program copy-up",
@@ -294,11 +299,11 @@ try:
     require_ok("chello", 6.0, needles=("Hello from C!",))
 
     require_ok("rm /usr/bin/echo", 4.0, banned=("rm failed",))
-    rest = require_ok("ls /", 4.0)
+    rest = require_ok("ls /usr/bin", 8.0)
     if rest is not None:
         for line in rest.splitlines():
             if line.startswith("echo "):
-                raise SystemExit("G-Shell ls / still listed whiteout echo: %r" % rest)
+                raise SystemExit("G-Shell ls /usr/bin still listed whiteout echo: %r" % rest)
     rest = require_ok("/echo gone", 4.0, needles=("Command not found",))
     if "gone" in rest:
         raise SystemExit("whiteout /usr/bin/echo still launched: %r" % rest)

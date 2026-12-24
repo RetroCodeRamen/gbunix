@@ -2,21 +2,23 @@ TanuX PC manual (pre-1.0)
 Edition PC. Pre-1.0 experimental.
 QEMU success is not ThinkPad validation.
 The ThinkPad 380ED boot path is unvalidated here.
-This file is /MANUAL.TXT. Read it with pg MANUAL.TXT.
+This file is /MANUAL.TXT. Read it with pg /MANUAL.TXT.
 On this image G-Shell cat still stops after 608 bytes.
-This packed wrap line is longer than eighty columns so the pager must split it across two VGA rows without dropping the tail WRAP-TAIL.
 
 1. Booting
 Boot the 1474560-byte floppy image.
 Splash: navy TanuX logo, copper leaf, PRESS ANY KEY.
 Press a key. VGA text returns. Diagnostics print.
 Then G-Shell prints G-Shell ready. and help / exit.
-The prompt is /usr/bin> . pwd prints /.
-cd /home moves to user files. cd with no path also
-goes to /home. If G-Shell cannot start, the kernel
-shell prompt is tanux> . Type gsh there.
+The prompt is /usr/bin>. G-Shell starts in /home,
+your user files, so pwd prints /home. cd / moves to
+the root and cd /usr/bin to the programs. cd with no
+path goes back to /home. If G-Shell cannot start,
+the kernel shell prompt is tanux> . Type gsh there.
+In every folder the prompt label stays /usr/bin>.
+Type pwd to see where you are.
 The motd includes:
-Type pg MANUAL.TXT for the manual.
+Type pg /MANUAL.TXT for the manual.
 The console is ink text on a cream field. The first
 boot line is navy. The SCROLL marker is a dark pill.
 
@@ -65,9 +67,11 @@ ls
 ls /usr/bin
 echo Hello PC
 chello
-pg MANUAL.TXT
+pg /MANUAL.TXT
 status
 Bare names search /usr/local/bin then /usr/bin.
+pwd prints /home here. ls lists nothing until you
+save a file in /home.
 
 4. Files and folders
 /
@@ -78,7 +82,9 @@ Bare names search /usr/local/bin then /usr/bin.
   System configuration. Packs input.conf,
   screen.conf and store.conf.
 /usr/bin
-  Factory programs and reject fixtures.
+  Factory programs, reject fixtures and the pager
+  test file pgwrap.txt. Programs are listed only
+  here, not at /.
 /usr/local/bin
   Preferred PATH folder. Empty after boot.
 /bin and /rom stay Game Boy-only.
@@ -121,13 +127,17 @@ Overlay names are at most 11 characters.
 Packed names may be 15 characters.
 Overlay limit: 128 entries and 1 MiB.
 Packed image limit: 80 names and 320 KiB.
-G-Shell ls at / also prints packed program names.
-Packed /ls of / prints only the folders and the
-three factory text files. Packed /ls /etc prints
+ls / and packed /ls / print only the folders and
+the three factory text files. ls /usr/bin lists
+the programs. ls /etc and packed /ls /etc print
 input.conf, screen.conf, then store.conf.
 ls prints / after a directory name.
+G-Shell starts in /home. cd with no path goes to
+/home. The kernel shell and its run programs use /.
 Kernel-shell ls and cat stay a flat packed view.
 A child inherits the parent directory.
+A relative name opens from the current directory.
+From /home use cat /motd.txt, not cat motd.txt.
 
 5. Editing, copy, scripts, pager
 edit FILE
@@ -238,7 +248,7 @@ RAM overlay writes vanish at reboot.
 
 9. G-Shell built-ins
 help      works; prints the Game Boy help text
-pwd       works
+pwd       works; G-Shell starts in /home
 cd        works; no path means /home
 ls        works
 mkdir     works on the RAM overlay
@@ -263,7 +273,7 @@ COMMAND & prints N started; the child can run
 
 10. Programs in /usr/bin
 gsh          gsh from the kernel shell
-pg           pg MANUAL.TXT
+pg           pg /MANUAL.TXT
 input        input
              prints set keyboard and map buttons
 screen       screen
@@ -364,6 +374,9 @@ badhdr       Cannot launch
 sm83gbx      loader: SM83 GBX rejected
 badarch      reject fixture
 toobig       reject fixture
+pgwrap.txt   pager test text, not a program;
+             pg /usr/bin/pgwrap.txt wraps one
+             long line at 80 columns
 Desk, Files, Paint, guidemo and topworker are
 not packed on this image.
 
@@ -389,4 +402,4 @@ Floppy write-back is not on this image.
 SM83 Game Boy programs do not run.
 VGA text 80x25, not the upscaled canvas.
 G-Shell lines are 37 characters.
-Keep this factory file readable with pg MANUAL.TXT.
+Keep this factory file readable with pg /MANUAL.TXT.

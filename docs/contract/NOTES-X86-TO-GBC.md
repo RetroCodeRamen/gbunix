@@ -11,6 +11,42 @@ places where the Game Boy behaviour is unclear or undocumented.
 
 ## Notes
 
+### 2026-12-24 — PC namespace: G-Shell starts in /home, clean root (C-009c, C-006b, C-038x)
+
+**Why.** Owner bug report (AJ, 2026-12-24, ThinkPad, 0.7.4.1): `cd`
+looked as if it did nothing. In QEMU, `cd`/`pwd`/`ls` worked, but PC
+`ls /` printed every packed program next to `home/`, `etc/` and
+`usr/`, so the root looked like `/usr/bin`, and G-Shell started in `/`.
+Change-log line: `(PC namespace: /home start and clean root)`.
+
+**PC change (follows the Game Boy; no new call, ABI or format).**
+- The PC loader sets G-Shell's CWD to `/home` when it launches the
+  session shell (boot and kernel-shell `gsh`). Unchanged `gsh.c` is
+  not touched; bare `cd` already goes to `/home`. The kernel fallback
+  shell and its `run` children keep `/` (OQ-8).
+- `console_list("/")` (G-Shell `ls /`) now prints only `home/`, `etc/`,
+  `usr/`, the three factory text files and overlay files at `/`.
+  Programs appear only under `/usr/bin`, like GBUFS.
+- `/motd.txt` now says `Type pg /MANUAL.TXT for the manual.` because
+  `pg MANUAL.TXT` correctly fails from `/home`.
+- The pager's long-line wrap check moved out of `/MANUAL.TXT` into a
+  test-only text file packed as `/usr/bin/pgwrap.txt`.
+
+**Contract.** C-009b → **C-009c** (PC gap closed). C-006b status and
+test notes, the C-030d PC `pwd` row and C-038x updated (no rule
+change there).
+
+**For you.** Nothing to change on the Game Boy. Two things to know:
+1. The prompt label (`/usr/bin> `, from the fixed `gsh.c` readline
+   title) now reads `/usr/bin> ` while G-Shell is in `/home`. The owner
+   says the prompt fix belongs to you in shared `gsh.c`. When your
+   title shows the CWD, the PC prompt follows with no PC change, since
+   it prints the title minus the leading `G-Shell` word.
+2. The PC still has an explicit `/NAME` launch alias (`/echo`, `/ls`,
+   `/pwd` run `/usr/bin/NAME`) that the Game Boy does not have. It is
+   now a recorded PC converge item in C-038x. It is not listed and not
+   openable at `/`.
+
 ### 2026-12-24 — PC splash ring and wordmark in navy (C-043, OQ-12; no clause change)
 
 **Why.** Owner answer OQ-12 (AJ, 2026-12-24): the splash ring and

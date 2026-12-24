@@ -128,7 +128,7 @@ may record P3f PASS.
 - `/home` starts empty; overlay writes are lost on reboot
 - `/etc` holds packed `input.conf`, `screen.conf` and `store.conf`.
   `input` reports the keyboard set. `screen` reports the applied
-  scale. Floppy mode is not applied yet
+  scale. `store` reports the applied floppy mode
 - One mapped user window; the PIT switches among runnable children.
   `cmd &` prints `N started`, and the child can run while G-Shell
   waits for the next key. `jobs` lists those children as `running`,

@@ -90,8 +90,9 @@ process when one exists. `iret` restores the saved user flags.
 | 52 | `proc_signal` | pid | generation | sig | 0 or M4a `-1`..`-4`; catch/pending use pid 0 |
 | 53 | `display_info` | field | — | — | Display field value, or `-EINVAL` |
 | 54 | `input_info` | field | — | — | Input field value, or `-EINVAL` |
+| 55 | `store_info` | field | — | — | Store field value, or `-EINVAL` |
 
-Next free PC number is 55. `proc_signal` follows `docs/M4A-SIGNALS.md`
+Next free PC number is 56. `proc_signal` follows `docs/M4A-SIGNALS.md`
 at the C boundary: probe 0, SIGINT 2, SIGKILL 9, SIGTERM 15, catch
 `0x40`, pending `0x41`. Kernel results are the GBC `SIG_*` codes, not
 errno. `proc_kill_gen` stays forced termination with status 143. A
@@ -186,6 +187,15 @@ not a key in the config file. Rollback of that map is a later
 slice. Shared apps still call `gb_key` and still see Game Boy
 button bits. The SDK wrapper `tanux_input_info` returns the field
 value, or `-1` on failure.
+
+`store_info` is a PC-only query (C-010d, C-036c, C-039). It re-reads
+`/etc/store.conf` before returning. Field 0 is the applied mode
+(1 = `fast`, 2 = `live`). Unknown fields return `-EINVAL`. A missing
+or invalid `/etc/store.conf` applies `fast`, the owner default, and
+leaves a bad file on disk. Overlay writes stay in RAM until floppy
+write-back lands, so the applied mode does not yet change durability.
+The SDK wrapper `tanux_store_info` returns the field value, or `-1`
+on failure.
 
 `sys_reboot` and `sys_poweroff` enter the single kernel shutdown path
 documented in [POWER.md](POWER.md). Both calls are PC-only (C-023).

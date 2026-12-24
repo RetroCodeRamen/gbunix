@@ -222,7 +222,8 @@ Source: `docs/USER-MANUAL.md` §4. Status: GBC current. PC current for
 (`x86/docs/NS.md`). Packed programs live at `/usr/bin/NAME`.
 Packed `/etc/input.conf`, `/etc/screen.conf` and `/etc/store.conf`
 live under `/etc`. The PC reads `/etc/input.conf` for the keyboard
-set and `/etc/screen.conf` for canvas-mode scale.
+set, `/etc/screen.conf` for canvas-mode scale, and
+`/etc/store.conf` for floppy mode.
 `/usr/share/man` exists on neither edition (OQ-4). `/boot`, `/lib`,
 `/proc` and `/dev` are PC targets with C-019b and C-020. Test: `ls` of each
 shared row succeeds on both editions. PC: `make -C x86 etc-test`.
@@ -306,7 +307,7 @@ and updates those tests. The kernel fallback shell may keep `/` and is
 recorded as a divergence (OQ-8, settled). Test: `pwd` right after
 `G-Shell ready.` prints `/home` (C-030d).
 
-#### C-010c Configuration files
+#### C-010d Configuration files
 - Location: `/etc/NAME.conf`, where `NAME.conf` has at most 11 characters
   (GBUFS name field, `docs/GBUFS.md`). So `NAME` has at most 6.
 - Format: printable ASCII, one `key=value` per line, LF or CRLF line ends.
@@ -320,8 +321,8 @@ recorded as a divergence (OQ-8, settled). Test: `pwd` right after
   bytes). Invalid content falls back once to verified native recovery.
 - PC-only settings live in `/etc` too. Their names are agreed in notes
   before first use. Agreed so far (GBC r3, PC r4):
-  - `/etc/store.conf`: `mode=fast` or `mode=live` (C-036b). Default when
-    missing or invalid: OQ-11.
+  - `/etc/store.conf`: `mode=fast` or `mode=live` (C-036c). Default when
+    missing or invalid: `fast`, the owner OQ-11 default.
   - `/etc/screen.conf`: `scale=2` or `scale=3` (C-021). Default when
     missing or invalid: `scale=3`, the owner default.
 - PC input config (C-039), provisional until the Game Boy edition
@@ -336,12 +337,14 @@ Status: GBC current for `init.conf`. The multi-key rule is agreed by both
 builders, pending the owner (OQ-9). PC current for the `/etc` directory,
 the packed factory files `/etc/input.conf` (`set=keyboard`),
 `/etc/screen.conf` (`scale=3`) and `/etc/store.conf` (`mode=fast`),
-reading `/etc/input.conf`, and reading `/etc/screen.conf`.
+reading `/etc/input.conf`, reading `/etc/screen.conf`, and reading
+`/etc/store.conf`.
 A missing or invalid `input.conf` keeps the keyboard set and leaves
 a bad file on disk. A missing or invalid `screen.conf` applies
-scale 3 and leaves a bad file on disk. PC gap: `/etc/store.conf`
-is not read yet, `/etc/init.conf` is absent (missing means
-defaults), and overlay edits live in RAM until reboot. Test: a
+scale 3 and leaves a bad file on disk. A missing or invalid
+`store.conf` applies `fast` and leaves a bad file on disk. PC gap:
+`/etc/init.conf` is absent (missing means defaults), and overlay
+edits live in RAM until reboot. Test: a
 config with one bad line changes no setting and stays on disk. PC:
 G-Shell `cat /etc/input.conf` prints `set=keyboard`, G-Shell `cat
 /etc/screen.conf` prints `scale=3` and G-Shell `cat /etc/store.conf`
@@ -355,6 +358,11 @@ requires `screen` to print `scale 3` while `cat` still shows
 to print `set keyboard`, writes `set=pad`, requires `input` to
 print `set keyboard` while `cat` still shows `set=pad`, then hides
 and restores the factory file.
+`make -C x86 store-test` writes `mode=live`, requires `store` to
+print `mode live`, writes `mode=fast`, requires `store` to print
+`mode fast`, writes `mode=slow`, requires `store` to print
+`mode fast` while `cat` still shows `mode=slow`, then hides and
+restores the factory file.
 
 ### Shell and console
 
@@ -775,11 +783,11 @@ Floppy write-back does not exist yet. GBUFS semantics carry over to
 the PC: the factory layer, a writable overlay, `restore` and recovery.
 The GBUFS on-disk layout
 does not (`docs/PLATFORM-PARITY.md` rule 4). The stages are C-035 (RAM
-layer), C-036b (floppy) and C-037 (FAT32). Until floppy write-back lands,
+layer), C-036c (floppy) and C-037 (FAT32). Until floppy write-back lands,
 a PC reboot loses RAM files; that is the owner roadmap, and C-028 still
 applies.
 **Source:** `ref/OWNER-SESSION-OUTLINE.md` C-011. **Status:** GBC
-current; PC gap (no writable layer). **Test:** C-035, C-036b and C-037.
+current; PC gap (no writable layer). **Test:** C-035, C-036c and C-037.
 
 #### C-035 PC writable RAM layer
 The next PC storage step is a writable RAM overlay on the factory ramdisk.
@@ -796,15 +804,16 @@ Desk can save `/home/notes.txt` or `/home/paint.gfx`. Test: the C-030d
 editor rows save `/home/notes.txt`; after `restore` of a shadowed factory
 file, the factory bytes are back.
 
-#### C-036b PC floppy persistence
+#### C-036c PC floppy persistence
 After Desk works on the PC, floppy write-back has two modes (C-020):
 - **Fast:** writes update the RAM overlay immediately. A clean `reboot` or
   `shutdown` (C-026) writes the overlay to the floppy before power-off.
   An unclean stop may lose writes since the last save.
 - **Live:** a successful write is on the floppy before the call returns
   success, so an unclean stop keeps completed writes.
-- The mode is the `mode` key in `/etc/store.conf` (C-010b): `mode=fast`
-  or `mode=live`. A missing or invalid file means the default (OQ-11).
+- The mode is the `mode` key in `/etc/store.conf` (C-010d): `mode=fast`
+  or `mode=live`. A missing or invalid file means `fast`, the owner
+  OQ-11 default.
 - Applications do not branch on the mode. They use C-019 file calls.
 - The GBC has no equivalent switch: SRAM writes persist as they happen
   (C-026). Fast mode is a PC divergence and is recorded.
@@ -813,10 +822,15 @@ After Desk works on the PC, floppy write-back has two modes (C-020):
   fast mode that message means "saved to RAM until a clean shutdown". The
   PC manual must say so (C-029).
 
-Source: C-020, C-026, C-010b, `c_sdk/sdcc/desk.c:170`. Status: PC target.
-The default mode is OQ-11. Test: in each mode, save Notes, cut QEMU power
-without `shutdown`, boot: live keeps the file; fast keeps the last
-clean-shutdown copy.
+Source: C-020, C-026, C-010d, `c_sdk/sdcc/desk.c:170`. Status: PC
+current for reading `/etc/store.conf` and keeping `fast` or `live`.
+PC target for floppy write-back, the dirty flag, the unclean-boot
+warning, and `sync`. Default when missing or invalid: `fast`.
+Test: `make -C x86 store-test` requires factory `store` to print
+`mode fast`, `mode=live` to print `mode live`, malformed fallback,
+missing-file default, and restore. Later write-back test: in each
+mode, save Notes, cut QEMU power without `shutdown`, boot: live
+keeps the file; fast keeps the last clean-shutdown copy.
 
 #### C-037 PC FAT32 install folder
 Later PC storage may use FAT32 with an install folder at `C:\TanuX`
@@ -1006,7 +1020,7 @@ the GBC build fails any GBX5 app whose linked code + data + BSS exceeds
   these go through one kernel shutdown path with persistence hooks (C-020).
 - PC `reboot` and `shutdown` take no GBC `yes` confirmation word. That
   divergence is recorded in `x86/docs/PLATFORM-DIFFERENCES.md`.
-- Fast-mode floppy save runs on that same shutdown path (C-036b). Live mode
+- Fast-mode floppy save runs on that same shutdown path (C-036c). Live mode
   does not wait for shutdown to make a completed write durable. The hook
   list is documented in `x86/docs/POWER.md`. Until floppy write-back lands,
   the list is empty and the kernel still prints
@@ -1333,7 +1347,7 @@ the gaps are listed above.
 
 ### Divergence register
 
-#### C-038v Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
+#### C-038w Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
 Each PC entry must converge or be recorded with its reason (C-001). Remove
 an entry when it converges or is recorded.
 
@@ -1364,7 +1378,7 @@ Record (PC-only by design):
   (`x86/docs/BOOT.md`). G-Shell stays at 37 (C-008d).
 - Packed names may be 15 characters; shared names stay at 11 (C-007b).
 - `/bin` and `/rom` are GBC-only (C-006b).
-- Fast floppy mode (C-036b) and the `C:\TanuX` mapping (C-037), when built.
+- Fast floppy mode (C-036c) and the `C:\TanuX` mapping (C-037), when built.
 - PC `reboot` / `shutdown` take no GBC `yes` confirmation word (C-026b).
 - PC power-off uses APM, then QEMU PM1a / isa-debug-exit only when
   the test-only QEMU methods flag is set, then the safe-to-turn-off
@@ -1425,20 +1439,24 @@ Record (PC-only by design):
   PC prompt Esc does not delete.
 - PC `/etc` stays, like `/home`. GBC `/etc` is an ordinary factory
   directory. Packed PC factory configs would not follow a rename
-  without factory-directory bindings (C-006b, C-010b, C-039).
+  without factory-directory bindings (C-006b, C-010d, C-039).
 - The PC boot floppy packs `/etc/input.conf` (`set=keyboard`),
   `/etc/screen.conf` (`scale=3`) and `/etc/store.conf`
   (`mode=fast`). GBC blank storage gets no config file. The PC
-  factory image is the floppy. The PC now reads `input.conf` and
-  `screen.conf`. `store.conf` is still unread (C-010c, C-039).
-  `/etc/input.conf` stays provisional until the Game Boy edition
-  agrees the name.
+  factory image is the floppy. The PC now reads `input.conf`,
+  `screen.conf` and `store.conf`. Missing `store.conf` means
+  `fast` (C-010d, C-036c, C-039). Floppy write-back is still
+  later. `/etc/input.conf` stays provisional until the Game Boy
+  edition agrees the name.
 - PC-only `/usr/bin/screen` and `display_info` (53) report native
   80×25, canvas-mode sizes, and the applied scale. The Game Boy
   catalog has no `screen` program (C-007b, C-021, C-039).
 - PC-only `/usr/bin/input` and `input_info` (54) report the
   keyboard set and the temporary button map. The Game Boy catalog
   has no `input` program (C-007b, C-012, C-039).
+- PC-only `/usr/bin/store` and `store_info` (55) report the
+  applied floppy mode. The Game Boy catalog has no `store`
+  program (C-007b, C-036c, C-039).
 - PC keys still map onto Game Boy buttons. C-039 will roll that
   map back after shared apps can handle a missing Game Boy button
   (C-002, C-012, C-039).
@@ -1477,15 +1495,18 @@ Recorded by the owner session for AJ; both editions carry this text verbatim.
 - Roadmap: the owner's 1.0 Alpha to 2.0 Beta plan (tiers 0/1/2, epics A to F, idle PC desktop plus two apps under 16 MB) guides design choices now; its epics are not scheduled until the owner requests them. The main OS fits on one boot floppy; extra programs may ship on a second floppy.
 Source: owner decisions, 2026-12-23. Status: decision; no code change required by this clause alone.
 PC builder note (2026-12-23): this PC slice keeps `/etc`, reads
-`/etc/screen.conf`, and now reads `/etc/input.conf`. The PC input
-set is the keyboard. Packed `input` reports `set keyboard` and
-`map buttons`. Keys still map onto Game Boy buttons so unchanged
-shared apps run. Rollback of that map stays a later slice.
-`/etc/store.conf` is still unread. The upscaled Game Boy canvas
-is still absent. `input-test` requires the factory keyboard set,
-a valid rewrite, malformed fallback, missing-file default, and
-restore.
-Test: `make -C x86 input-test`.
+`/etc/screen.conf`, `/etc/input.conf`, and now reads
+`/etc/store.conf`. The PC input set is the keyboard. Packed
+`input` reports `set keyboard` and `map buttons`. Packed `store`
+reports `mode fast` or `mode live`. A missing or invalid
+`store.conf` uses `fast`. Keys still map onto Game Boy buttons
+so unchanged shared apps run. Rollback of that map stays a later
+slice. Floppy write-back is still later, so both modes keep
+overlay writes in RAM until reboot. The upscaled Game Boy canvas
+is still absent. `store-test` requires the factory `fast` mode,
+live apply, fast rewrite, malformed fallback, missing-file
+default, and restore.
+Test: `make -C x86 store-test`.
 
 ## Open questions for the owner
 
@@ -2012,3 +2033,11 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   C-006b, C-012 Status, and C-039 builder notes. Amended C-010b
   to **C-010c** and C-038u to **C-038v**. Owner clause wording
   unchanged. Change-log line: `(PC input set and input.conf)`.
+- 2026-12-23 (PC store.conf floppy mode): the kernel reads
+  `/etc/store.conf` and keeps `mode=fast` or `mode=live`. A
+  missing or invalid file uses `fast`. Packed PC-only `store`
+  reports the applied mode. ABI v0 `store_info` is call 55.
+  Floppy write-back is still later. Updated C-006b and C-039
+  builder notes. Amended C-010c to **C-010d**, C-036b to
+  **C-036c**, and C-038v to **C-038w**. Owner clause wording
+  unchanged. Change-log line: `(PC store.conf floppy mode)`.

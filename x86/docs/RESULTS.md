@@ -1,5 +1,22 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b/CLI checkpoint results
 
+## PC store.conf floppy mode
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. The kernel reads `/etc/store.conf` and keeps
+`mode=fast` or `mode=live`. A missing or invalid file uses `fast`,
+the owner default, and leaves a bad file on disk. Packed PC-only
+`store` prints `mode fast` or `mode live`. ABI v0 `store_info` is
+call 55. Overlay writes stay in RAM until floppy write-back lands,
+so the applied mode does not yet change durability. Focused check:
+`make -C x86 store-test`. Retained `/ls /usr/bin` listings now
+include `store`. Scrollback expects 60 `/usr/bin` names; live first
+row is `sdargs`. Keys still map onto Game Boy buttons. The
+graphics canvas is still absent. Do not record PASS, sizes, or
+SHA-256 until the coordinator runs an independent `make -C x86
+clean` and `make -C x86 test`. This step did not run tests. QEMU
+is not ThinkPad validation.
+
 ## PC input set and input.conf
 
 Status: **PENDING coordinator qualification** — source implemented in

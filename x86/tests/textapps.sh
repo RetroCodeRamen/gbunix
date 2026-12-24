@@ -192,7 +192,7 @@ try:
         "args\nbadarch\nbadhdr\nbasename\ncat\nchello\ncmp\ncopy\ndirname\necho\nedit\n"
         "false\nfault\nfilecopy\nfmtdemo\nformattest\ngbtop\ngrep\ngsh\nhead\nhello\ninput\njobloop\nls\nnest\n"
         "orphan\novfill\npg\nproc_peer\nproc_root\nprocdemo\npwd\nreadline\nreboot\nsched\nscreen\nsdargs\n"
-        "sdcmp\nsdcp\nsddata\nsdfmt\nsdhello\nsdstream\nsduniq\nsdwc\nsh\nshutdown\nsm83gbx\nsort\nspawn\n"
+        "sdcmp\nsdcp\nsddata\nsdfmt\nsdhello\nsdstream\nsduniq\nsdwc\nsh\nshutdown\nsm83gbx\nsort\nspawn\nstore\n"
         "streamdemo\nstrings\nsum\ntail\ntermdemo\ntoobig\ntrue\nuniq\nwc\n"
     )
     exact_output(rest, expect_bin, "packed ls /usr/bin")

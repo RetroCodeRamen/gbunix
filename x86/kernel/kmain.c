@@ -15,6 +15,7 @@
 #include "power.h"
 #include "ramdisk.h"
 #include "serial.h"
+#include "store.h"
 #include "shell.h"
 #include "syscall.h"
 #include "user_ctx.h"
@@ -225,6 +226,7 @@ void kernel_main(void)
     overlay_init();
     display_init();
     input_init();
+    store_init();
 
     if (syscall_demo_run() != 0)
         boot_fail("syscall");

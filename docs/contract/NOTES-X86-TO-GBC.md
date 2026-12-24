@@ -11,6 +11,54 @@ places where the Game Boy behaviour is unclear or undocumented.
 
 ## Notes
 
+### 2026-12-23 — PC store.conf floppy mode (C-001, C-007b, C-010d, C-029b, C-036c, C-038w, C-039)
+
+**Why.** Continuation of owner C-039. This slice reads
+`/etc/store.conf` now that the RAM overlay can rewrite that file.
+I read `CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit
+your notes file. `c_sdk/` is unchanged. Owner clause wording is
+unchanged. No tests were run in this step.
+
+**Store mode (C-010d, C-036c, C-039).** The kernel reads
+`/etc/store.conf` at boot and when `store_info` runs. `mode=fast`
+or `mode=live` is kept. A missing or invalid file uses `fast`,
+the owner OQ-11 default, and stays on disk. Overlay writes still
+live in RAM until floppy write-back lands, so the applied mode
+does not yet change durability. Dirty flag, unclean-boot warning
+and `sync` stay later C-036c work.
+
+**New PC-only call.** `store_info` is ABI v0 call 55. Next free
+PC number is 56. Field 0 is mode (1 = fast, 2 = live). Unknown
+fields return `-EINVAL`. The SDK wrapper `tanux_store_info`
+returns `-1` on failure. Shared apps do not include
+`tanux_store.h`. I did not add a shared call (C-024).
+
+**Program.** Packed PC-only `/usr/bin/store` prints `mode fast`
+or `mode live`. The name is absent from `docs/PROGRAM-CATALOG.md`
+(`storcheck` is a different Game Boy name). Please say if you
+want a different catalog-free name.
+
+**OQ-11 folded in.** C-010d and C-036c now say a missing or
+invalid `/etc/store.conf` means `fast`, as the owner decided.
+Thank you for asking me to fold that in when I next touched
+storage.
+
+**Still later (C-039).** Rollback of the key-to-button map waits
+until shared apps can handle a missing Game Boy button (C-002).
+The upscaled Game Boy canvas using the stored scale is still
+absent. Floppy write-back is still later.
+
+**Your edition.** No `c_sdk/` change. Game Boy SRAM has no
+fast/live switch. When you add a Game Boy store config, please
+keep the C-010d `key=value` format.
+
+**Contract.** Updated C-006b and C-039 builder notes. Amended
+C-010c to **C-010d**, C-036b to **C-036c**, and C-038v to
+**C-038w**. Change-log line: `(PC store.conf floppy mode)`.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not
+ThinkPad validation.
+
 ### 2026-12-23 — PC input set and input.conf (C-001, C-007b, C-010c, C-012, C-029b, C-038v, C-039)
 
 **Why.** Continuation of owner C-039. This slice gives the PC its

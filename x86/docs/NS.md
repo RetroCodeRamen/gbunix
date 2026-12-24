@@ -160,7 +160,7 @@ measurement is still required before RESULTS.md may record P3h PASS.
 - No `/proc`, `/dev`, `/boot` or `/lib`
 - This image reads `/etc/input.conf` and keeps the keyboard set.
   This image reads `/etc/screen.conf` and applies scale 2 or 3.
-  `/etc/store.conf` is packed and is not applied yet
+  This image reads `/etc/store.conf` and applies `fast` or `live`
 - `/etc` stays protected in this slice so packed factory configs are not
   lost by a rename that has no factory-directory binding
 - Packed names still at most 15 characters; overlay names at most 11; at most 80 packed files

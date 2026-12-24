@@ -494,7 +494,8 @@ stores a CWD in each process-table slot.
   `motd.txt`. `/usr/bin` holds packed programs. `/home` and
   `/usr/local/bin` are empty. `/etc` holds packed `input.conf`,
   `screen.conf` and `store.conf`. The kernel reads `input.conf` for
-  the keyboard set and `screen.conf` for canvas-mode scale.
+  the keyboard set, `screen.conf` for canvas-mode scale, and
+  `store.conf` for floppy mode.
 - Default G-Shell CWD stays `/`. Kernel-shell `ls`/`cat` stay a flat
   packed-file view.
 - `chdir`, `pwd`, `ls`, `open`, and resolve use the live CWD. A child

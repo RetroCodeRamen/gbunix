@@ -39,7 +39,8 @@ KERNEL_HDRS := $(ROOT)/kernel/io.h $(ROOT)/kernel/serial.h $(ROOT)/kernel/vga.h 
                $(ROOT)/kernel/ns.h $(ROOT)/kernel/shell.h \
                $(ROOT)/kernel/term.h $(ROOT)/kernel/overlay.h \
                $(ROOT)/kernel/power.h $(ROOT)/kernel/sched.h \
-               $(ROOT)/kernel/display.h $(ROOT)/kernel/input.h
+               $(ROOT)/kernel/display.h $(ROOT)/kernel/input.h \
+               $(ROOT)/kernel/store.h
 
 KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/user_probe_asm.o \
                $(BUILD)/kmain.o $(BUILD)/vga.o $(BUILD)/serial.o $(BUILD)/kstring.o \
@@ -50,7 +51,7 @@ KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/user_probe_asm.o \
                $(BUILD)/ns.o $(BUILD)/shell.o $(BUILD)/term.o \
                $(BUILD)/overlay.o $(BUILD)/power.o $(BUILD)/power_rm.o \
                $(BUILD)/sched.o $(BUILD)/sched_switch.o $(BUILD)/display.o \
-               $(BUILD)/input.o
+               $(BUILD)/input.o $(BUILD)/store.o
 
 STAGE2_SECTORS := 8
 KERNEL_SECTORS := 160
@@ -91,6 +92,7 @@ SDK_LIB_OBJS := $(BUILD)/sdk_crt0.o $(BUILD)/sdk_syscall.o $(BUILD)/sdk_gbunix.o
                 $(BUILD)/sdk_string.o $(BUILD)/sdk_stdio.o $(BUILD)/sdk_unistd.o \
                 $(BUILD)/sdk_process.o $(BUILD)/sdk_memory.o $(BUILD)/sdk_gbui.o \
                 $(BUILD)/sdk_power.o $(BUILD)/sdk_display.o $(BUILD)/sdk_input.o \
+                $(BUILD)/sdk_store.o \
                 $(BUILD)/sdk_stdlib.o \
                 $(BUILD)/sdk_ctype.o
 
@@ -144,7 +146,7 @@ CSDK_PROCDEMO := $(CSDK)/sdcc/procdemo.c
 CSDK_PROCROOT := $(CSDK)/sdcc/proc_root.c
 CSDK_PROCPEER := $(CSDK)/sdcc/proc_peer.c
 
-.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test clean
+.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test clean
 
 all: image
 
@@ -311,6 +313,9 @@ $(BUILD)/sdk_display.o: $(ROOT)/sdk/lib/display.c $(SDK_INC)/tanux_display.h $(S
 $(BUILD)/sdk_input.o: $(ROOT)/sdk/lib/input.c $(SDK_INC)/tanux_input.h $(SDK_INC)/tanux_sys.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
+$(BUILD)/sdk_store.o: $(ROOT)/sdk/lib/store.c $(SDK_INC)/tanux_store.h $(SDK_INC)/tanux_sys.h | $(BUILD)
+	$(CC) $(SDK_CFLAGS) -c $< -o $@
+
 # Copy unchanged app sources so quoted includes resolve against x86/sdk/include
 # shims instead of the SM83 headers sitting beside the original .c files.
 $(BUILD)/apps/chello.c: $(CSDK_CHELLO) | $(BUILD)
@@ -470,6 +475,9 @@ $(BUILD)/screen.o: $(ROOT)/user/screen.c $(SDK_INC)/tanux_display.h $(SDK_INC)/s
 $(BUILD)/inputprog.o: $(ROOT)/user/input.c $(SDK_INC)/tanux_input.h $(SDK_INC)/stdio.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
+$(BUILD)/storeprog.o: $(ROOT)/user/store.c $(SDK_INC)/tanux_store.h $(SDK_INC)/stdio.h | $(BUILD)
+	$(CC) $(SDK_CFLAGS) -c $< -o $@
+
 $(BUILD)/shutdown.o: $(ROOT)/user/shutdown.c $(SDK_INC)/tanux_power.h $(SDK_INC)/stdio.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
@@ -547,6 +555,9 @@ $(BUILD)/screen.elf: $(SDK_LIB_OBJS) $(BUILD)/screen.o $(ROOT)/user/user.ld
 
 $(BUILD)/input.elf: $(SDK_LIB_OBJS) $(BUILD)/inputprog.o $(ROOT)/user/user.ld
 	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/inputprog.o
+
+$(BUILD)/store.elf: $(SDK_LIB_OBJS) $(BUILD)/storeprog.o $(ROOT)/user/user.ld
+	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/storeprog.o
 
 $(BUILD)/shutdown.elf: $(SDK_LIB_OBJS) $(BUILD)/shutdown.o $(ROOT)/user/user.ld
 	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/shutdown.o
@@ -633,6 +644,9 @@ $(BUILD)/screen.bin: $(BUILD)/screen.elf
 	$(OBJCOPY) -O binary $< $@
 
 $(BUILD)/input.bin: $(BUILD)/input.elf
+	$(OBJCOPY) -O binary $< $@
+
+$(BUILD)/store.bin: $(BUILD)/store.elf
 	$(OBJCOPY) -O binary $< $@
 
 $(BUILD)/shutdown.bin: $(BUILD)/shutdown.elf
@@ -785,6 +799,10 @@ $(BUILD)/rootfs/input: $(ROOT)/tools/packgbx.py $(BUILD)/input.elf $(BUILD)/inpu
 	mkdir -p $(BUILD)/rootfs
 	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/input.elf --bin $(BUILD)/input.bin --out $@
 
+$(BUILD)/rootfs/store: $(ROOT)/tools/packgbx.py $(BUILD)/store.elf $(BUILD)/store.bin | $(BUILD)
+	mkdir -p $(BUILD)/rootfs
+	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/store.elf --bin $(BUILD)/store.bin --out $@
+
 $(BUILD)/rootfs/shutdown: $(ROOT)/tools/packgbx.py $(BUILD)/shutdown.elf $(BUILD)/shutdown.bin | $(BUILD)
 	mkdir -p $(BUILD)/rootfs
 	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/shutdown.elf --bin $(BUILD)/shutdown.bin --out $@
@@ -843,7 +861,7 @@ $(BUILD)/ramdisk.img: $(ROOT)/tools/mkramdisk.py $(ROOT)/tools/packgbx.py \
 		$(BUILD)/rootfs/sh $(BUILD)/rootfs/ovfill \
 		$(BUILD)/rootfs/reboot $(BUILD)/rootfs/shutdown \
 		$(BUILD)/rootfs/pg $(BUILD)/rootfs/sched $(BUILD)/rootfs/screen \
-		$(BUILD)/rootfs/input \
+		$(BUILD)/rootfs/input $(BUILD)/rootfs/store \
 		$(BUILD)/rootfs/procdemo $(BUILD)/rootfs/proc_root \
 		$(BUILD)/rootfs/proc_peer $(BUILD)/rootfs/jobloop \
 		$(CSDK_CLI_ROOTFS) | $(BUILD)
@@ -962,7 +980,10 @@ display-test: image
 input-test: image
 	sh $(ROOT)/tests/input.sh
 
-test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test
+store-test: image
+	sh $(ROOT)/tests/store.sh
+
+test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test
 
 clean:
 	rm -rf $(BUILD)

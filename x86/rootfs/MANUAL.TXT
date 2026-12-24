@@ -84,7 +84,8 @@ Bare names search /usr/local/bin then /usr/bin.
 /etc/input.conf is set=keyboard.
 /etc/screen.conf is scale=3.
 /etc/store.conf is mode=fast.
-The kernel reads input.conf and screen.conf.
+The kernel reads input.conf, screen.conf and
+store.conf.
 A missing or invalid input.conf keeps the
 keyboard set and leaves a bad file on disk.
 Type input to print set keyboard and map buttons.
@@ -95,7 +96,13 @@ Type screen to print text 80x25, canvas
 160x144, cells 20x18, and the applied scale.
 The live console stays VGA text 80x25.
 Changing scale does not change the picture yet.
-store.conf is packed and is not applied yet.
+mode=fast or mode=live is kept as floppy mode.
+A missing or invalid store.conf uses fast and
+leaves a bad file on disk. Type store to print
+mode fast or mode live. In fast mode a save is
+in RAM until a clean shutdown or sync. This
+image does not write the floppy yet, so both
+modes keep overlay writes in RAM until reboot.
 A missing /etc/init.conf is normal.
 Overlay edits of /etc vanish at reboot.
 /etc stays, like /home.
@@ -258,6 +265,8 @@ input        input
              prints set keyboard and map buttons
 screen       screen
              prints text, canvas, cells, scale
+store        store
+             prints mode fast or mode live
 reboot       reboot
 shutdown     shutdown
 chello       chello
@@ -368,7 +377,8 @@ Desk, graphics canvas and mouse are absent.
 Keys still map onto Game Boy buttons.
 /etc/screen.conf is read. screen shows scale.
 Scale does not change the VGA picture yet.
-/etc/store.conf is packed; mode is not applied.
+/etc/store.conf is read. store shows the mode.
+Floppy write-back is not on this image.
 SM83 Game Boy programs do not run.
 VGA text 80x25, not the upscaled canvas.
 G-Shell lines are 37 characters.

@@ -42,7 +42,7 @@ int power_hook_add(power_hook_fn fn);
 
 At most four hooks. A later floppy fast-mode step registers one hook
 that writes the RAM overlay back to the boot floppy **before** reset
-or power-off (contract C-036b). Live mode does not wait for this hook
+or power-off (contract C-036c). Live mode does not wait for this hook
 to make a completed write durable. Until that step lands, the hook
 list is empty and the serial line `power: shutdown hooks done` still
 appears, so tests can see that the list ran.

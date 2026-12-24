@@ -258,6 +258,10 @@ PC-only input wrappers live in `tanux_input.h`:
 and `map buttons`. Shared `c_sdk/` sources do not include that
 header.
 
+PC-only store wrappers live in `tanux_store.h`:
+`tanux_store_info`. Packed `/usr/bin/store` prints `mode fast` or
+`mode live`. Shared `c_sdk/` sources do not include that header.
+
 ## P4b writable overlay applications
 
 | Ramdisk name | Source | Notes |
@@ -272,6 +276,7 @@ header.
 | `pg` | `x86/user/pg.c` | PC-only pager; `pg FILE...` or stdin; Space/Enter/`b`/`q` |
 | `screen` | `x86/user/screen.c` | PC-only display report; native 80×25, canvas-mode sizes, and `/etc/screen.conf` scale |
 | `input` | `x86/user/input.c` | PC-only input report; keyboard set from `/etc/input.conf`, and the temporary button map |
+| `store` | `x86/user/store.c` | PC-only store report; floppy mode from `/etc/store.conf` |
 | `grep` | `c_sdk/ports/grep.c` | Literal search; stdin if no FILE |
 | `head` | `c_sdk/ports/head.c` | First N lines; needs `atoi` |
 | `tail` | `c_sdk/ports/tail.c` | Last N lines; FILE required; uses `seek` |
@@ -434,8 +439,8 @@ User links add `--gc-sections` so unused SDK functions stay
 out of programs that do not call them. The 320 KiB ramdisk
 window ends where VGA scrollback starts at `0x00090000`.
 `malloc` is not provided yet. PC-only `display_info` is
-`int 0x80` call 53. PC-only `input_info` is call 54. Next free
-PC number is 55.
+`int 0x80` call 53. PC-only `input_info` is call 54. PC-only
+`store_info` is call 55. Next free PC number is 56.
 History counts use the G-Shell reprint line `\n> command\n`, so the
 readline echo cannot fake a recall.
 

@@ -1,5 +1,20 @@
 # Regression tests
 
+## Current way to run tests (TanuX 0.7.4.x)
+
+Use the tiered runner described in [TESTING](../docs/TESTING.md):
+
+```sh
+python3 -m tools.test_profiles                       # quick: reference, ABI gate, state, compact (~3 s, no SDCC)
+python3 -m tools.test_profiles gbui --sdcc PATH        # one focused area (see --list)
+python3 -m tools.test_profiles full --sdcc PATH --prepare   # full suite, release gates
+make -C x86 test                                       # the PC edition, headless in QEMU
+```
+
+`python3 -m tools.test_profiles --list` shows every profile and its modules. The sections below record how individual tests were added; the version in a heading is the release that introduced that test, not the current version.
+
+## Test notes by release
+
 Run python3 -m tests.test_compact against the tracked 0.6.5.8.2.6 ROM and the current build. It exercises all 64 stable directory IDs, actual old-kernel cover activation and current boot, malformed records and console output equivalence. tests.test_services also forces timer interrupts during message output and eviction.
 
 Run from the repository root with Python 3:

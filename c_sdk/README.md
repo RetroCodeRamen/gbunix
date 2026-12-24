@@ -1,4 +1,6 @@
-# GB/UNIX native developer SDK — 0.7.2.5
+# TanuX native developer SDK
+
+This guide is current for TanuX 0.7.4.x (formerly GB/UNIX; the C header is still called `gbunix.h`). The same application sources also build for the PC edition through its SDK shim: see [SDK on the PC](../x86/docs/SDK-X86.md) and the [contract](../docs/contract/CONTRACT.md) for what is shared. Sections below marked with an older version record when a feature arrived.
 
 Use [gbui.h](sdcc/gbui.h) for standard full-screen application windows, bounded menu items, small modal dialogs, text entry and the [GBUI SDK guide](../docs/GBUI.md); [guidemo.c](sdcc/guidemo.c) is an independently compiled example. The lower-level [ui.h](sdcc/ui.h) retains reusable labels, buttons, pointer session and a 38-byte absolute-path picker. Use [input.h](sdcc/input.h) and [mouse.h](sdcc/mouse.h) for shared foreground input; see the [input contract](../docs/INPUT.md).
 
@@ -23,7 +25,7 @@ Compile an independent native application with SDCC:
 ```c
 #include <stdio.h>
 int main(void) {
-    puts("Hello, GB/UNIX!");
+    puts("Hello, TanuX!");
     return 0;
 }
 ```
@@ -32,7 +34,7 @@ Save as hello.c and run:
 
 ```sh
 python c_sdk/sdcc_build.py hello.c hello.gbx --sdcc /path/to/sdcc
-python -m tools.save_tool import dist/gbunix-0.7.2.5-demo.sav hello.gbx myhello new.sav --local-bin
+python -m tools.save_tool import dist/gbunix-0.7.4.1-demo.sav hello.gbx myhello new.sav --local-bin
 python -m tools.save_tool check new.sav
 ```
 

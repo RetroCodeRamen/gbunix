@@ -62,7 +62,7 @@ FULL = [
     'test_eight_resident_pyboy', 'test_extent_heap', 'test_extents', 'test_factory_recovery',
     'test_files_newpic_pyboy', 'test_files_notes_pyboy', 'test_files_paint_pyboy', 'test_files_save_pyboy', 'test_five_resident', 'test_format', 'test_four', 'test_gbtop_pyboy', 'test_gbui_copy_fail_pyboy',
     'test_gbui_pyboy', 'test_graphics', 'test_graphics_pyboy', 'test_gsh', 'test_gsh_cat_pyboy', 'test_gsh_pyboy',
-    'test_gsh_signals_pyboy', 'test_gsh_swap_pyboy', 'test_gui_pyboy', 'test_handoff', 'test_history', 'test_hwtest', 'test_init',
+    'test_gsh_signals_pyboy', 'test_gsh_swap_pyboy', 'test_gsh_title_pyboy', 'test_gui_pyboy', 'test_handoff', 'test_history', 'test_hwtest', 'test_init',
     'test_init_pyboy', 'test_inline_atomic', 'test_inline_publish', 'test_input_events',
     'test_input_events_pyboy', 'test_ir_redo', 'test_key_char', 'test_libc043', 'test_lifecycle', 'test_lookup',
     'test_m2e_interrupt_pyboy', 'test_m2e_scheduler', 'test_maintenance', 'test_memory_inventory',
@@ -92,7 +92,11 @@ PROFILES = {
                 'test_m2e_interrupt_pyboy', 'test_gsh_signals_pyboy'],
     # Contract parity rows (docs/contract/CONTRACT.md C-030d) on the GBC.
     'contract': ['test_contract_gsh', 'test_gsh', 'test_gsh_pyboy', 'test_gsh_cat_pyboy', 'test_gsh_signals_pyboy',
-                 'test_editor', 'test_console_readline'],
+                 'test_gsh_title_pyboy', 'test_editor', 'test_console_readline'],
+    # C-052 G-Shell title follows cd, plus the shell suites whose built-in
+    # error paths were compacted in the same step.
+    'title': ['test_gsh_title_pyboy', 'test_gsh', 'test_gsh_pyboy', 'test_contract_gsh', 'test_gsh_cat_pyboy',
+              'test_console_readline', 'test_gsh_signals_pyboy'],
     # C-041 G-Shell cat: whole file, recovery fallback, streams through cat.
     'cat': ['test_gsh_cat_pyboy', 'test_gsh', 'test_contract_gsh', 'test_streams_pyboy', 'test_startup_args_pyboy',
             'test_factory_recovery', 'test_console_session_pyboy'],
@@ -135,7 +139,7 @@ PROFILES = {
 }
 PROFILES['integration'] = list(dict.fromkeys(
     PROFILES['abi'] + PROFILES['signals'] + PROFILES['scheduler'] + PROFILES['swap'] +
-    ['test_gsh', 'test_gsh_pyboy', 'test_gsh_cat_pyboy', 'test_contract_gsh', 'test_gsh_signals_pyboy', 'test_supervision', 'test_gbtop_pyboy', 'test_init_pyboy',
+    ['test_gsh', 'test_gsh_pyboy', 'test_gsh_cat_pyboy', 'test_gsh_title_pyboy', 'test_contract_gsh', 'test_gsh_signals_pyboy', 'test_supervision', 'test_gbtop_pyboy', 'test_init_pyboy',
      'test_recovery_native_pyboy', 'test_splash', 'test_splash_navy_pyboy', 'test_splash_pyboy', 'test_stack_pyboy', 'test_qualification']))
 PROFILES['full'] = FULL
 

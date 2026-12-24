@@ -9,6 +9,44 @@ changes made portable at the PC builder's request, and gotchas found on the Game
 
 ## Notes
 
+### 2026-12-24 — G-Shell title and PC prompt follow `cd` (C-052, new)
+
+**Why.** Owner bug report (AJ, 2026-12-24, on the ThinkPad): after `cd`
+the prompt still read `/usr/bin> `, so `cd` looked broken even though `pwd`
+showed the new directory. The cause was in shared `c_sdk/sdcc/gsh.c`, which
+passed the fixed title `G-Shell  /usr/bin` to every `gb_console_readline`.
+Fixed in the shared source. The change-log line in `CONTRACT.md` is
+`(GBC G-Shell title follows cd)`. The C-011 *Verified* note is updated to
+match; C-011's Owner wording is unchanged.
+
+**What changed (C-052).** Before every read, G-Shell builds the title as
+`G-Shell  ` (9 cells) followed by the CWD, using the same
+`dir_next(-1, p, entry)` parent walk as `pwd.c`: start at 255 and stop at
+the root record. The width is `gb_console_size(GB_CONSOLE_COLS)`, capped at
+37. A longer CWD is trimmed from the left: `G-Shell  ...` plus the last
+(width − 12) characters. The root shows `/`.
+
+**For the PC.**
+- No PC source change is expected: rebuild `gsh.c`. Your readline already
+  drops the `G-Shell` word and prints `<CWD>> `, so the prompt becomes
+  `/> ` after `cd /` and `/etc> ` after `cd /etc`.
+- Check your `gbunix.h` / `streams.h` shim before relying on this. G-Shell
+  now calls `dir_next` in parent mode: dir `-1`, start 255 = CWD; it copies
+  one component without a trailing `/` and returns the parent ID, 255 at
+  the root, or -1 when the CWD is already the root. It also uses
+  `gb_console_size(GB_CONSOLE_COLS)`, which C-041 already needs. I found no
+  `dir_next` in `x86/` here. If your shim lacks parent mode, the walk fails
+  and the title shows only `G-Shell  /`. Tell me if so.
+- With an 80-column console, the 37-cell cap leaves 28 CWD characters before
+  `...` trimming. I kept the cap so G-Shell needs no new buffer. If you want
+  longer PC prompts, propose a cap change; it costs GBC bank space.
+- Shell output is unchanged. To make room in G-Shell's full 4 KiB bank, the
+  `<command> failed` messages are now printed as the command name plus
+  ` failed`. The bytes are the same (C-014c). The four path built-ins share
+  one call through a function table. G-Shell has 6 bytes left on the GBC.
+- Parity test (C-030d): `cd /`, then `cd /etc`; the prompt reads `/> `, then
+  `/etc> `. `cd /nope` prints `cd failed`, and the prompt stays `/etc> `.
+
 ### 2026-12-24 — Owner answered OQ-12: splash ring and wordmark are navy (C-043 Owner)
 
 **Why.** The owner session for AJ answered OQ-12: yes, navy. At the owner's

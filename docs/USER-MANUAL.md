@@ -36,7 +36,7 @@ A normal boot then starts G-Shell in `/home`. If you see recovery instead, see s
 
 ## 2. The screen and buttons
 
-The 160 × 144 LCD shows 20 columns × 18 text rows. G-Shell shows a title bar (`G-Shell  /usr/bin`), output, the input line and an on-screen keyboard with three pages: lowercase, uppercase, and symbols with digits. An input line holds at most 37 characters, including spaces. At 37 characters a further character key is ignored: it is not inserted and not shown.
+The 160 × 144 LCD shows 20 columns × 18 text rows. G-Shell shows a title bar with the current directory (`G-Shell  /home`; it follows `cd`), output, the input line and an on-screen keyboard with three pages: lowercase, uppercase, and symbols with digits. An input line holds at most 37 characters, including spaces. At 37 characters a further character key is ignored: it is not inserted and not shown.
 
 | Buttons | G-Shell line editor | ROM monitor |
 |---|---|---|
@@ -132,6 +132,8 @@ rmdir work
 ```
 
 G-Shell `cat FILE` shows the whole file, however long, and replaces non-printable bytes (except line feeds) with dots. It runs `/usr/bin/cat -v FILE`. Long output scrolls past; the console keeps the last 32 rows, so use B+Up to scroll back, or `head`/`tail` for one part of a bigger file. Plain `cat` (no FILE) shows typed lines until B+Start. For exact bytes, use `/usr/bin/cat FILE` or `cat` inside a pipe or redirect. If `/usr/bin/cat` has been removed, G-Shell falls back to a small built-in that shows only as much as the console keeps (20 × 32 = 640 bytes) and then prints `Output limit`; `restore /usr/bin/cat` brings back the full program. `rename` renames within the same directory.
+
+**Where you are.** The G-Shell title bar always shows the current directory, so after `cd /etc` it reads `G-Shell  /etc`. The title has 20 cells, leaving 11 for the directory. A longer directory is trimmed from the left: `...` followed by its last 8 characters, so `/home/abcdefgh` shows as `G-Shell  ...abcdefgh`. `pwd` always prints the whole path. On the PC the prompt shows the same directory, as `/etc> `.
 
 **Factory view.** Unchanged files are read straight from ROM and use no SRAM. `ls /rom` or `cd /rom/usr/bin` shows the original factory files; `cat /rom/boot/version` always shows the ROM build's version. `/rom` is read-only and has no live `/proc` or device contents. Every ordinary file elsewhere is editable whether its bytes come from ROM or SRAM: for example `edit /boot/version` or `echo updated > /boot/version`. `rm PATH` deletes a file, including hiding a factory file. `restore PATH` brings back the original factory file at that path. `restore` does not reset children of a directory. A renamed factory file is copied to its new name; restoring the original does not delete the copy. Renaming a directory keeps its children. `/home` and the live virtual nodes cannot be removed. Stop background jobs before such namespace changes. Ordinary byte writes and appends are not yet guaranteed atomic across power loss; the editor, Paint and File tools save atomically (section 5).
 
@@ -409,7 +411,7 @@ Notation: PATH and FILE are arguments; `[ ]` marks an optional part (do not type
 |---|---|---|
 | `help` | List the built-ins and the search path | — |
 | `pwd` | Print the current directory | — |
-| `cd [PATH]` | Change directory; no argument goes to `/home` | `cd failed` |
+| `cd [PATH]` | Change directory; no argument goes to `/home`. The title bar (PC: the prompt) then shows the new directory, trimmed from the left with `...` past 11 characters (section 4) | `cd failed` |
 | `ls [PATH]` | List a directory; default `.` (folders end in `/`) | `ls failed` |
 | `mkdir PATH` | Create a directory | `mkdir failed` |
 | `rmdir PATH` | Remove an empty directory | `rmdir failed` |

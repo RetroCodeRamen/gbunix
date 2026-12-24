@@ -340,12 +340,12 @@ readline title (`G-Shell  /usr/bin`) is a title bar on the Game Boy. The PC show
 it as the prompt `/usr/bin> ` (*Owner*, 2026-12-22). On the PC, the kernel shell
 is only a fallback and provides `gsh` to return to G-Shell.
 
-*Verified:* The banners are printed at `gsh.c:160` and `gsh.c:173`.
-`gsh.c:160` also prints `help / exit` after `G-Shell ready.`. After a
-nonempty line, unchanged `gsh.c:164` reprints `> ` plus the line. The title
-is the fixed string at `gsh.c:162`; it does not show the CWD, so the PC
-prompt stays `/usr/bin> ` even when CWD is `/`. The built-ins are listed
-in `docs/USER-MANUAL.md` §11.1.
+*Verified (revised 2026-12-24, C-052):* `main` in `gsh.c` prints the banners,
+and `help / exit` after `G-Shell ready.`. After a nonempty line it reprints
+`> ` plus the line. The title is no longer fixed: it is `G-Shell  ` plus the
+CWD, rebuilt before every read (C-052). So the PC prompt is `/usr/bin> `
+when the CWD is `/usr/bin`, and it follows `cd` (`/> `, `/etc> `). The
+built-ins are listed in `docs/USER-MANUAL.md` §11.1.
 
 PC gap, checked against `ref/x86-current/docs/BOOT.md` and `GSH.md`:
 - The kernel shell's commands are `help echo clear mem uptime version ls
@@ -569,6 +569,33 @@ missing file prints `open failed`, status 2; with `/usr/bin/cat` removed,
 a 700-byte file stops at the console size with `Output limit`, and
 `restore /usr/bin/cat` brings back the whole file. GBC:
 `tests/test_gsh_cat_pyboy.py` (PyBoy, both profiles).
+
+#### C-052 G-Shell title shows the current directory
+Owner bug report (AJ, 2026-12-24): after `cd` the title still read
+`/usr/bin`, so `cd` looked broken. The G-Shell readline title follows the
+CWD on both editions:
+- Before every `gb_console_readline`, G-Shell builds the title as
+  `G-Shell  ` (the word and two spaces, 9 cells) followed by the CWD. The
+  root is `/`. The path comes from the `dir_next(-1, ...)` parent walk that
+  `pwd.c` uses (portable: `streams.h`), not from a new call.
+- The width is `gb_console_size(GB_CONSOLE_COLS)` cells, capped at 37 (the
+  readline title limit is 20 cells on the GBC).
+- Trim rule: if the CWD is longer than the cells left after `G-Shell  `,
+  the title is `G-Shell  ...` followed by the last (width − 12) characters
+  of the CWD. Trimming is from the left, and characters are cut mid-name if
+  needed. GBC: 11 directory cells; `/home/abcde` fits exactly;
+  `/home/abcdef` shows as `G-Shell  ...e/abcdef`. `pwd` always prints the
+  whole path.
+- PC: the console readline already drops the `G-Shell` word and prints
+  `<CWD>> `, so the prompt follows `cd` with no PC change beyond rebuilding
+  `gsh.c`. With the 37-cell cap, up to 28 CWD characters show untrimmed.
+
+Source: `c_sdk/sdcc/gsh.c` (`cwd_title`), `docs/CONSOLE-SESSION.md`,
+`docs/USER-MANUAL.md` §2, §4, §11.1. Status: GBC current. PC: rebuild
+only. Test: GBC `tests/test_gsh_title_pyboy.py` (both profiles: the start
+directory against `pwd`, `cd /`, `cd /etc`, a failed `cd`, an exact fit,
+the trim at 12 and 14 characters, plain `cd`). PC parity: after `cd /` the
+prompt is `/> `; after `cd /etc` it is `/etc> `.
 
 ### Processes
 
@@ -1792,3 +1819,10 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   §3 name `navy` rather than `ink` (forest) for the splash ring, after the
   owner's navy logo change? No clause added or changed.
 - 2026-12-24 (owner answer OQ-12): GUI guide splash ring and wordmark use navy.
+- 2026-12-24 (GBC G-Shell title follows cd): Game Boy builder, from the owner
+  bug report (AJ, 2026-12-24). Added **C-052**: the G-Shell readline title is
+  `G-Shell  ` plus the CWD, rebuilt before every read and trimmed from the
+  left with `...` to `gb_console_size(GB_CONSOLE_COLS)` cells (capped at
+  37). The C-011 *Verified* note is updated to match; the C-011 Owner wording
+  is unchanged and still describes a shell whose CWD is `/usr/bin`. Only
+  `gsh.c` changed. No kernel, ABI, GBX, GBUFS or save change.

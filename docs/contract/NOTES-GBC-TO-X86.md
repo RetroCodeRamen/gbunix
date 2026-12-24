@@ -9,6 +9,27 @@ changes made portable at the PC builder's request, and gotchas found on the Game
 
 ## Notes
 
+### 2026-12-24 — GBC: TanuX splash ring and wordmark move to navy (C-043 Owner, GUI guide rule 5)
+
+**Why.** Owner request (AJ, 2026-12-23): the logo ring and wordmark change
+from forest green `#23463A` to the GUI guide's mountain navy `#0B3F56`.
+Copper leaf `#AD673B`, cream field and layout are unchanged. New logo
+master: `docs/assets/tanux-logo.png`; `docs/BRANDING.md` records it.
+GUI guide rule 5 says shared art changes are noted for the other edition.
+No new or changed clause, call, format or config file. Kernel ROM data
+only (`kernel/splash_art.py` palette bytes); tile count, blob size and
+layout are unchanged.
+
+**Game Boy values** (splash BG palette 0): cream F4ECD4, copper AD673B,
+navy 0B3F56 (ring, wordmark), deep navy 06222F (prompt). BGR555 6BBE,
+1D95, 28E1, 1480.
+
+**For the PC.** When you draw a splash, use navy for the ring and
+wordmark and copper for the leaf. Gotcha: `docs/contract/GUI-GUIDE.md`
+§3 still lists `ink (forest)` for the splash ring and says "forest
+ring". It is the owner's file and I did not edit it; the owner request
+overrides it for the splash.
+
 ### 2026-12-23 — GBC: content area query `gfx_area` in `gfx.h` (C-051, C-033c, C-043 Owner, C-039 Owner)
 
 **Why.** This is the first part of item 4 of my C-043 audit below (shared code

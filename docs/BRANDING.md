@@ -14,10 +14,10 @@ The tanuki reference connects TanuX to Retro Code Ramen and its spirit of tinker
 
 | Color | Suggested reference |
 | --- | --- |
-| Forest green | `#23463A` |
+| Navy (ring and wordmark; GUI guide mountain navy) | `#0B3F56` |
 | Copper | `#AD673B` |
 
-These are working palette references, not measured color specifications. The supplied PNG is the current artwork master. A vector master remains future work. The first Game Boy pixel-art adaptation is the generated 160 × 144 boot splash in `kernel/splash_art.py` (cream F4ECD4, copper AD673B, forest 23463A, deep green 12261F).
+These are working palette references, not measured color specifications. The supplied PNG is the current artwork master. A vector master remains future work. Until 2026-12-23 the ring and wordmark were forest green `#23463A`; the owner moved them to navy, keeping copper and cream. The first Game Boy pixel-art adaptation is the generated 160 × 144 boot splash in `kernel/splash_art.py`, now in navy: cream F4ECD4, copper AD673B, navy 0B3F56 (ring and wordmark), deep navy 06222F (prompt); CGB BGR555 6BBE, 1D95, 28E1, 1480.
 
 ## Public identity now, runtime branding at the next qualified release
 

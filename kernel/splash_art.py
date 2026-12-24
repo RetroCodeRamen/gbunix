@@ -17,7 +17,7 @@ import math
 from kernel.font import G
 
 W, H = 160, 144
-CREAM, COPPER, FOREST, DEEP = 0, 1, 2, 3
+CREAM, COPPER, NAVY, DEEP = 0, 1, 2, 3
 
 
 def rgb(r, g, b):
@@ -25,11 +25,16 @@ def rgb(r, g, b):
     return (r >> 3) | (g >> 3) << 5 | (b >> 3) << 10
 
 
-# Brand references (docs/BRANDING.md): forest green #23463A, copper #AD673B.
+# Brand references (docs/BRANDING.md, owner change 2026-12-23): ring and
+# wordmark use the GUI guide's mountain navy #0B3F56, the copper leaf #AD673B
+# and the cream field are unchanged. CGB colours are 15-bit; the quantised
+# BGR555 values (and their rendered 24-bit equivalents) are:
+#   cream  F4ECD4 -> 6BBE (F7EFD6)   copper AD673B -> 1D95 (AD6339)
+#   navy   0B3F56 -> 28E1 (083952)   deep   06222F -> 1480 (002129)
 PALETTE = (rgb(0xF4, 0xEC, 0xD4),  # cream paper
            rgb(0xAD, 0x67, 0x3B),  # copper leaf
-           rgb(0x23, 0x46, 0x3A),  # forest green ring and wordmark
-           rgb(0x12, 0x26, 0x1F))  # deep green prompt text
+           rgb(0x0B, 0x3F, 0x56),  # mountain navy ring and wordmark
+           rgb(0x06, 0x22, 0x2F))  # deep navy prompt text
 # Shell palette 0 from kernel/color.py; build_splash asserts it matches.
 SHELL_PALETTE0 = (0x77ff, 0x4ed5, 0x2529, 0x0c83)
 PROMPT = 'PRESS A TO START'
@@ -55,9 +60,9 @@ def _emblem(img):
             ang = math.degrees(math.atan2(-dy, dx)) % 360
             colour = None
             if 20.6 <= r < 23.6:
-                colour = FOREST
+                colour = NAVY
             elif 17.2 <= r < 18.4 and not (28 <= ang <= 64 or 206 <= ang <= 246):
-                colour = FOREST
+                colour = NAVY
             u = (px - bx) * ax + (py - by) * ay
             v = (px - bx) * nx + (py - by) * ny
             if -6.5 <= u < 0 and abs(v) <= 1.0:
@@ -107,7 +112,7 @@ def _wordmark(img):
     left = (W - width) // 2
     for x0, shape in letters:
         for x, y in shape:
-            img[WORD_Y + y][left + x0 + x + (23 - y) // 3] = FOREST
+            img[WORD_Y + y][left + x0 + x + (23 - y) // 3] = NAVY
 
 
 def _prompt(img):

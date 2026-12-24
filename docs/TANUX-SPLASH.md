@@ -8,7 +8,7 @@ The screenshot above is an actual 160 × 144 LCD frame from PyBoy (128 KiB profi
 
 ## What the user sees
 
-After Nintendo hardware startup and the kernel's safe initialization, a cream screen shows the copper leaf inside a forest-green double ring, the forward-leaning TanuX wordmark and PRESS A TO START. It waits with no timeout and no animation. Pressing and releasing A continues to the normal boot (G-Shell, or whatever init selects). A held at power-on does not count: release it, then press it again. The press is consumed by the splash and never reaches the shell.
+After Nintendo hardware startup and the kernel's safe initialization, a cream screen shows the copper leaf inside a navy double ring, the forward-leaning navy TanuX wordmark and PRESS A TO START in a darker navy. (Until 2026-12-23 the ring and wordmark were forest green; the owner moved them to the GUI guide's mountain navy to match the new logo master.) It waits with no timeout and no animation. Pressing and releasing A continues to the normal boot (G-Shell, or whatever init selects). A held at power-on does not count: release it, then press it again. The press is consumed by the splash and never reaches the shell.
 
 ## Where it runs
 
@@ -39,7 +39,7 @@ Blank saves initialize the filesystem first and then show the splash. Configured
 | Tile data | VRAM bank 0, 9000h upward (signed indices). The 8000h–8FFFh font and the graphics area (VBK 1 8000h, map 9C00h) are not touched. |
 | Map | 9800h, 18 rows × 32. Columns 20–31 are tile 0 (blank). Attributes stay 0: BG palette 0, VRAM bank 0. |
 | LCDC | 81h during the splash (LCD, BG on; signed tile data). This value occurs nowhere else; tests use it to detect the splash. |
-| Palette | BG palette 0 only: cream F4ECD4, copper AD673B, forest 23463A, deep green 12261F (BGR555 6BBE, 1D95, 1D04, 0C82). Shell palette 0 is restored afterwards; the build asserts it matches `kernel/color.py`. |
+| Palette | BG palette 0 only: cream F4ECD4, copper AD673B, navy 0B3F56 (ring and wordmark), deep navy 06222F (prompt). The CGB stores 15-bit colour, so these quantise to BGR555 6BBE, 1D95, 28E1, 1480, which render as F7EFD6, AD6339, 083952, 002129. Before 2026-12-23 colours 2 and 3 were forest 23463A and deep green 12261F (1D04, 0C82). Shell palette 0 is restored afterwards; the build asserts it matches `kernel/color.py`. |
 | Joypad | Existing fixed `joy` routine; A is bit 4, B bit 5 of its result. |
 | WRAM / HRAM | None. No new fixed WRAM, no new state bytes. |
 | Interrupts, scheduler, services | Untouched. No IRQ, timer, scheduler or bank-15 service change; no new service thunk. |

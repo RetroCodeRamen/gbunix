@@ -50,7 +50,7 @@ typedef void (*ns_list_fn)(const char *name, uint32_t size, int is_dir,
 /* List a canonical directory. Returns 0 or a SYS_* error. */
 int ns_list(const char *canon, ns_list_fn fn, void *ctx);
 
-/* GBC-style resolve: directory IDs 1–5 and 255, file IDs 32+index. */
+/* GBC-style resolve: directory IDs 1–6 and 255, file IDs 32+index. */
 int ns_resolve_id(const char *cwd, const char *path);
 
 /*

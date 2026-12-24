@@ -107,7 +107,9 @@ handle back to `gb_raw_read` and `gb_raw_close`, so the PC numbering
 works for that program.
 
 `gb_raw_resolve` now returns the GBC directory or file ID. Directories
-such as `/` and `/usr/bin` succeed. `gb_raw_resolve("/dev/zero")`
+such as `/`, `/usr/bin` and `/etc` succeed. Packed
+`/etc/screen.conf` and `/etc/store.conf` resolve as files.
+`gb_raw_resolve("/dev/zero")`
 returns `-1` because that name is not on the ramdisk. `cat` therefore
 does not treat a missing `/dev/zero` as a reason to skip a real file.
 

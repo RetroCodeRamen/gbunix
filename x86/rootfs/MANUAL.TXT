@@ -63,15 +63,24 @@ Bare names search /usr/local/bin then /usr/bin.
 
 4. Files and folders
 /
-  MANUAL.TXT README.TXT motd.txt home/ usr/
+  MANUAL.TXT README.TXT motd.txt home/ usr/ etc/
 /home
   User files. Empty after boot.
+/etc
+  System configuration. Packs screen.conf
+  and store.conf.
 /usr/bin
   Factory programs and reject fixtures.
 /usr/local/bin
   Preferred PATH folder. Empty after boot.
 /bin and /rom stay Game Boy-only.
-/etc /boot /lib /proc /dev are not on this image.
+/boot /lib /proc /dev are not on this image.
+/etc/screen.conf is scale=3.
+/etc/store.conf is mode=fast.
+This image does not apply those settings yet.
+A missing /etc/init.conf is normal.
+Overlay edits of /etc vanish at reboot.
+/etc stays, like /home.
 
 The packed image is read-only. Overlay writes live
 in RAM and vanish on reboot.
@@ -80,14 +89,15 @@ A writable open copies those bytes into RAM.
 rm of a packed file hides it until restore.
 rename OLD NEW stays in the same directory.
 mkdir and rmdir work on empty directories.
-/ and /home stay.
+/ /home and /etc stay.
 Overlay names are at most 11 characters.
 Packed names may be 15 characters.
 Overlay limit: 128 entries and 1 MiB.
 Packed image limit: 80 names and 320 KiB.
 G-Shell ls at / also prints packed program names.
 Packed /ls of / prints only the folders and the
-three factory text files.
+three factory text files. Packed /ls /etc prints
+screen.conf then store.conf.
 ls prints / after a directory name.
 Kernel-shell ls and cat stay a flat packed view.
 A child inherits the parent directory.
@@ -331,7 +341,8 @@ The PIT switches among runnable programs.
 Floating-point state is not saved on a switch.
 Table-full spawn prints Cannot launch.
 Ctrl+C does not yet deliver SIGINT.
-Desk, graphics canvas, mouse and /etc are absent.
+Desk, graphics canvas and mouse are absent.
+/etc is present. Scale and store mode are not applied yet.
 SM83 Game Boy programs do not run.
 VGA text, not the upscaled canvas.
 G-Shell lines are 37 characters.

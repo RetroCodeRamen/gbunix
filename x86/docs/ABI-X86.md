@@ -410,8 +410,9 @@ is EOF. The PC SDK wrapper `gb_getchar_raw` is `term_getchar` with
 `block=1` and does not echo. Packed `pg` uses that wrapper for
 Space, Enter, `b` and `q`. No new `int 0x80` number was added.
 
-`resolve` returns 255 for `/`, 1–5 for the synthesized directories,
-and `32+index` for a packed file that has not been copied up.
+`resolve` returns 255 for `/`, 1–6 for the synthesized directories
+(`/home` 1, `/usr` 2, `/usr/bin` 3, `/usr/local` 4, `/usr/local/bin` 5,
+`/etc` 6), and `32+index` for a packed file that has not been copied up.
 `dir_next` copies a visible name
 into 13 bytes, appends `/` for a directory, and follows GBC start
 and parent rules: start at 0, then pass the last ID plus one. A

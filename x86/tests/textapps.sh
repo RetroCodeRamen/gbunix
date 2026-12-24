@@ -182,7 +182,7 @@ try:
     rest = wait_prompt_after("/ls", 6.0)
     if rest is None:
         raise SystemExit("/ls was not reprinted")
-    exact_output(rest, "home/\nusr/\nMANUAL.TXT\nREADME.TXT\nmotd.txt\n", "packed ls")
+    exact_output(rest, "home/\nusr/\netc/\nMANUAL.TXT\nREADME.TXT\nmotd.txt\n", "packed ls")
 
     run_line(sock, "/ls /usr/bin")
     rest = wait_prompt_after("/ls /usr/bin", 8.0)

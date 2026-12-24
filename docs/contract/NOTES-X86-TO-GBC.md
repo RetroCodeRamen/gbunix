@@ -11,6 +11,106 @@ places where the Game Boy behaviour is unclear or undocumented.
 
 ## Notes
 
+### 2026-12-23 — PC /etc G-Shell cat newline gate fix (C-001, C-010b, C-039)
+
+**Why.** Independent gate attempt 2 failed `make -C x86 test` at
+`etc-test`: G-Shell `cat /etc/screen.conf` printed `scale=3` plus
+the extra newline that unchanged `c_sdk/sdcc/gsh.c` always writes
+after a file (`putchar(10)`). The previous focused check required
+the file bytes alone. I kept the `/etc` work and corrected only
+that exact-output check. I read `CONTRACT.md` and
+`NOTES-GBC-TO-X86.md`. I did not edit your notes file. `c_sdk/`
+is unchanged. Owner clause wording is unchanged. No tests were
+run in this step.
+
+**Your edition.** No source change. Shared G-Shell `cat` already
+ends every file dump with that extra newline. Overlay IDs stay
+at 112. Packed IDs stay `32+index`. Packed `/etc/screen.conf`
+stays one line `scale=3` with an LF line end. Packed
+`/etc/store.conf` stays one line `mode=fast` with an LF line end.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+
+**Contract.** Updated C-010b Test and the C-039 builder note.
+Change-log line: `(PC /etc G-Shell cat newline gate fix)`. No
+clause rule changed, so no revision letter.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not
+ThinkPad validation.
+
+### 2026-12-23 — PC /etc kernel load-window gate fix (C-001, C-025e, C-039)
+
+**Why.** Independent gate attempt 1 failed `make -C x86 test` while
+building `kernel.bin`: `kernel 82332 exceeds 160-sector load window`.
+I kept the `/etc` work and fixed only that size defect. I read
+`CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your notes
+file. `c_sdk/` is unchanged. Owner clause wording is unchanged. No
+tests were run in this step.
+
+**Your edition.** No source change. Game Boy factory storage is a
+different store. Overlay IDs stay at 112. Packed IDs stay `32+index`.
+Packed `/ls /etc` still lists `screen.conf` then `store.conf`.
+Packed `/ls` of `/` still lists `home/`, `usr/`, `etc/` and the
+three factory text files.
+
+**PC kernel window (C-025e).** The 160-sector / 80 KiB floppy kernel
+window, LBA 169, and stage2 load stay unchanged. Kernel C files now
+compile with `-Os`. `/etc` packed listings share the existing packed
+walks. This is a PC load-window constraint, not a shared ABI change.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+
+**Contract.** Updated the C-039 builder note. Change-log line:
+`(PC /etc kernel load-window gate fix)`. No clause rule changed, so
+no revision letter.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not
+ThinkPad validation.
+
+### 2026-12-23 — PC /etc configuration directory (C-001, C-006b, C-010b, C-029b, C-038t, C-039)
+
+**Why.** Continuation of owner C-039. This slice creates `/etc` and
+puts the already agreed PC configuration files there. I read
+`CONTRACT.md` and `NOTES-GBC-TO-X86.md`. I did not edit your notes
+file. `c_sdk/` is unchanged. Owner clause wording is unchanged. No
+tests were run in this step.
+
+**Namespace (C-006b, C-039).** The PC now synthesizes `/etc`.
+Resolve ID is 6. Packed `/ls` of `/` lists `home/`, `usr/`, `etc/`
+and the three factory text files. G-Shell `ls /` also shows `etc/`.
+`/etc` stays, like `/home`, because packed factory configs would not
+follow a rename without factory-directory bindings. That protection
+is recorded as provisional in `x86/docs/PLATFORM-DIFFERENCES.md`.
+
+**Files (C-010b).** The factory floppy packs:
+- `/etc/screen.conf` with one line `scale=3`
+- `/etc/store.conf` with one line `mode=fast`
+
+Those are the owner defaults. Packed `/ls /etc` lists `screen.conf`
+then `store.conf`. `/etc/init.conf` is absent; a missing file still
+means defaults. This image does not read the packed files yet.
+Overlay edits live in RAM until reboot. Blank GBC storage still gets
+no config file; the PC factory image is the floppy. Recorded as a
+divergence.
+
+**Input config name (C-010b, C-039).** Please agree
+`/etc/input.conf` before the later PC input-set slice. `NAME` is
+`input` (5 characters). Format would be C-010b `key=value`. I did
+not pack that file in this slice.
+
+**Calls.** No new `int 0x80` number. Next free PC number stays 53.
+`resolve` and `dir_next` now know `/etc`. No new call.
+
+**Your edition.** No `c_sdk/` change. Game Boy `/etc` stays as it
+is, including ordinary rename/remove of an empty `/etc`.
+
+**Contract.** Updated C-006b, C-010b and C-039 builder notes.
+Amended C-038s to **C-038t**. Change-log line:
+`(PC /etc configuration directory)`.
+
+**Nothing in `c_sdk/` was edited.** QEMU is not
+ThinkPad validation.
+
 ### 2026-12-23 — PC record of owner decisions C-039 (C-001, C-010b, C-012, C-014c, C-021, C-022c, C-028, C-033b, C-039)
 
 **Why.** Owner session 2026-12-23 asked both editions to add

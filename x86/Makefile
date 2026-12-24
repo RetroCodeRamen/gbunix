@@ -25,7 +25,7 @@ endif
 
 CFLAGS   := $(CC_TARGET) -march=i386 -std=gnu11 -ffreestanding -fno-pie -fno-pic \
             -fno-stack-protector -fno-asynchronous-unwind-tables -fno-unwind-tables \
-            -fno-builtin -fno-common -Wall -Wextra -Werror -O2 -I$(ROOT)/kernel
+            -fno-builtin -fno-common -Wall -Wextra -Werror -Os -I$(ROOT)/kernel
 ASFLAGS  := --32
 LDFLAGS  := -m elf_i386 -nostdlib --build-id=none -z noexecstack
 
@@ -140,7 +140,7 @@ CSDK_PROCDEMO := $(CSDK)/sdcc/procdemo.c
 CSDK_PROCROOT := $(CSDK)/sdcc/proc_root.c
 CSDK_PROCPEER := $(CSDK)/sdcc/proc_peer.c
 
-.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test clean
+.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test clean
 
 all: image
 
@@ -208,33 +208,35 @@ $(BUILD)/shell.o: $(ROOT)/kernel/shell.c $(KERNEL_HDRS) $(VERSION_FILE) $(MILEST
 	@test -n "$(TANUX_VERSION)" && test -n "$(TANUX_MILESTONE)" || { echo "VERSION or x86/MILESTONE empty"; exit 1; }
 	$(CC) $(CFLAGS) -DTANUX_VERSION='"$(TANUX_VERSION)"' -DTANUX_MILESTONE='"$(TANUX_MILESTONE)"' -c $< -o $@
 
-# Keep the P2f demo object compact; the kernel load window is now 160 sectors.
+# Kernel C files compile with -Os so kernel.bin stays inside the
+# 160-sector load window. These rules remain so a later CFLAGS change
+# cannot silently grow those objects back to -O2.
 $(BUILD)/user_ctx.o: $(ROOT)/kernel/user_ctx.c $(KERNEL_HDRS) | $(BUILD)
-	$(CC) $(filter-out -O2,$(CFLAGS)) -Os -c $< -o $@
+	$(CC) $(filter-out -O2 -Os,$(CFLAGS)) -Os -c $< -o $@
 
 $(BUILD)/syscall.o: $(ROOT)/kernel/syscall.c $(KERNEL_HDRS) | $(BUILD)
-	$(CC) $(filter-out -O2,$(CFLAGS)) -Os -c $< -o $@
+	$(CC) $(filter-out -O2 -Os,$(CFLAGS)) -Os -c $< -o $@
 
 $(BUILD)/loader.o: $(ROOT)/kernel/loader.c $(KERNEL_HDRS) | $(BUILD)
-	$(CC) $(filter-out -O2,$(CFLAGS)) -Os -c $< -o $@
+	$(CC) $(filter-out -O2 -Os,$(CFLAGS)) -Os -c $< -o $@
 
 $(BUILD)/gshsvc.o: $(ROOT)/kernel/gshsvc.c $(KERNEL_HDRS) | $(BUILD)
-	$(CC) $(filter-out -O2,$(CFLAGS)) -Os -c $< -o $@
+	$(CC) $(filter-out -O2 -Os,$(CFLAGS)) -Os -c $< -o $@
 
 $(BUILD)/ns.o: $(ROOT)/kernel/ns.c $(KERNEL_HDRS) | $(BUILD)
-	$(CC) $(filter-out -O2,$(CFLAGS)) -Os -c $< -o $@
+	$(CC) $(filter-out -O2 -Os,$(CFLAGS)) -Os -c $< -o $@
 
 $(BUILD)/term.o: $(ROOT)/kernel/term.c $(KERNEL_HDRS) | $(BUILD)
-	$(CC) $(filter-out -O2,$(CFLAGS)) -Os -c $< -o $@
+	$(CC) $(filter-out -O2 -Os,$(CFLAGS)) -Os -c $< -o $@
 
 $(BUILD)/overlay.o: $(ROOT)/kernel/overlay.c $(KERNEL_HDRS) | $(BUILD)
-	$(CC) $(filter-out -O2,$(CFLAGS)) -Os -c $< -o $@
+	$(CC) $(filter-out -O2 -Os,$(CFLAGS)) -Os -c $< -o $@
 
 $(BUILD)/power.o: $(ROOT)/kernel/power.c $(KERNEL_HDRS) | $(BUILD)
-	$(CC) $(filter-out -O2,$(CFLAGS)) -Os -c $< -o $@
+	$(CC) $(filter-out -O2 -Os,$(CFLAGS)) -Os -c $< -o $@
 
 $(BUILD)/sched.o: $(ROOT)/kernel/sched.c $(KERNEL_HDRS) | $(BUILD)
-	$(CC) $(filter-out -O2,$(CFLAGS)) -Os -c $< -o $@
+	$(CC) $(filter-out -O2 -Os,$(CFLAGS)) -Os -c $< -o $@
 
 $(BUILD)/power_rm.o: $(ROOT)/kernel/power_rm.S | $(BUILD)
 	$(AS) $(ASFLAGS) -o $@ $<
@@ -792,7 +794,8 @@ $(foreach cli,$(CSDK_CLI),$(eval $(call CSDK_CLI_RULES,$(cli))))
 
 $(BUILD)/ramdisk.img: $(ROOT)/tools/mkramdisk.py $(ROOT)/tools/packgbx.py \
 		$(ROOT)/rootfs/README.TXT $(ROOT)/rootfs/motd.txt \
-		$(ROOT)/rootfs/MANUAL.TXT \
+		$(ROOT)/rootfs/MANUAL.TXT $(ROOT)/rootfs/screen.conf \
+		$(ROOT)/rootfs/store.conf \
 		$(BUILD)/rootfs/hello $(BUILD)/rootfs/fault \
 		$(BUILD)/rootfs/chello $(BUILD)/rootfs/echo $(BUILD)/rootfs/cat \
 		$(BUILD)/rootfs/spawn $(BUILD)/rootfs/nest $(BUILD)/rootfs/orphan \
@@ -809,7 +812,8 @@ $(BUILD)/ramdisk.img: $(ROOT)/tools/mkramdisk.py $(ROOT)/tools/packgbx.py \
 		$(CSDK_CLI_ROOTFS) | $(BUILD)
 	mkdir -p $(BUILD)/rootfs
 	cp $(ROOT)/rootfs/README.TXT $(ROOT)/rootfs/motd.txt \
-		$(ROOT)/rootfs/MANUAL.TXT $(BUILD)/rootfs/
+		$(ROOT)/rootfs/MANUAL.TXT $(ROOT)/rootfs/screen.conf \
+		$(ROOT)/rootfs/store.conf $(BUILD)/rootfs/
 	python3 $(ROOT)/tools/packgbx.py --fixture badhdr --out $(BUILD)/rootfs/badhdr
 	python3 $(ROOT)/tools/packgbx.py --fixture sm83gbx --out $(BUILD)/rootfs/sm83gbx
 	python3 $(ROOT)/tools/packgbx.py --fixture badarch --out $(BUILD)/rootfs/badarch
@@ -912,7 +916,10 @@ keys-test: image
 cli-test: image
 	sh $(ROOT)/tests/cli.sh
 
-test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test
+etc-test: image
+	sh $(ROOT)/tests/etc.sh
+
+test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test
 
 clean:
 	rm -rf $(BUILD)

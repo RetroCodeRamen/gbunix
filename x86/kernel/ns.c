@@ -32,10 +32,20 @@ static unsigned slen(const char *s)
     return n;
 }
 
-static int is_factory(const char *name)
+static int is_root_factory(const char *name)
 {
     return names_eq(name, "README.TXT") || names_eq(name, "motd.txt") ||
            names_eq(name, "MANUAL.TXT");
+}
+
+static int is_etc_conf(const char *name)
+{
+    return names_eq(name, "screen.conf") || names_eq(name, "store.conf");
+}
+
+static int is_factory(const char *name)
+{
+    return is_root_factory(name) || is_etc_conf(name);
 }
 
 static int packed_lookup(const char *name, uint32_t *index_out,
@@ -183,8 +193,9 @@ int ns_ramdisk_kind(const char *canon)
     if (canon == 0 || canon[0] != '/')
         return NS_MISSING;
     if (names_eq(canon, "/") || names_eq(canon, "/home") ||
-        names_eq(canon, "/usr") || names_eq(canon, "/usr/bin") ||
-        names_eq(canon, "/usr/local") || names_eq(canon, "/usr/local/bin"))
+        names_eq(canon, "/etc") || names_eq(canon, "/usr") ||
+        names_eq(canon, "/usr/bin") || names_eq(canon, "/usr/local") ||
+        names_eq(canon, "/usr/local/bin"))
         return NS_DIR;
     if (canon[1] == 0)
         return NS_DIR;
@@ -195,9 +206,15 @@ int ns_ramdisk_kind(const char *canon)
         return NS_MISSING;
     (void)index;
     (void)size;
-    if (is_factory(base)) {
+    if (is_root_factory(base)) {
         if (names_eq(canon, "/README.TXT") || names_eq(canon, "/motd.txt") ||
             names_eq(canon, "/MANUAL.TXT"))
+            return NS_FILE;
+        return NS_MISSING;
+    }
+    if (is_etc_conf(base)) {
+        if (names_eq(canon, "/etc/screen.conf") ||
+            names_eq(canon, "/etc/store.conf"))
             return NS_FILE;
         return NS_MISSING;
     }
@@ -370,7 +387,7 @@ static int child_canon(char *out, const char *parent, const char *name)
 }
 
 static int list_packed(ns_list_fn fn, void *ctx, int factory_only,
-                       int programs_only, const char *parent)
+                       int programs_only, int etc_only, const char *parent)
 {
     uint32_t i;
     uint32_t n;
@@ -381,17 +398,28 @@ static int list_packed(ns_list_fn fn, void *ctx, int factory_only,
     for (i = 0; i < n; i++) {
         if (ramdisk_stat(i, name, sizeof name, &size) != 0)
             continue;
-        if (factory_only && !is_factory(name))
-            continue;
-        if (programs_only && is_factory(name))
-            continue;
+        if (etc_only) {
+            if (!is_etc_conf(name))
+                continue;
+        } else {
+            if (factory_only && !is_root_factory(name))
+                continue;
+            if (programs_only && is_factory(name))
+                continue;
+            if (!factory_only && !programs_only && is_etc_conf(name))
+                continue;
+        }
         if (overlay_ready()) {
             char canon[NS_PATH_MAX];
             char bin[NS_PATH_MAX];
             int root_program = 0;
 
-            if (factory_only || (!programs_only && is_factory(name))) {
-                if (child_canon(canon, "/", name) != 0)
+            if (etc_only || factory_only ||
+                (!programs_only && is_root_factory(name))) {
+                const char *fac_parent = etc_only ?
+                    (parent ? parent : "/etc") : "/";
+
+                if (child_canon(canon, fac_parent, name) != 0)
                     continue;
             } else {
                 const char *prog_parent = parent ? parent : "/usr/bin";
@@ -414,7 +442,8 @@ static int list_packed(ns_list_fn fn, void *ctx, int factory_only,
             if (overlay_has_file(canon)) {
                 /* Factory files at / are reprinted from overlay children.
                  * Packed programs at / are not, so keep the name and use
-                 * the overlay size. */
+                 * the overlay size. Packed /etc files follow the factory
+                 * rule and are reprinted from overlay children. */
                 if (!root_program)
                     continue;
                 if (overlay_file_size(canon, &size) != 0)
@@ -444,6 +473,7 @@ int ns_list(const char *canon, ns_list_fn fn, void *ctx)
 
         if (fn) {
             fn("home", 0, 1, ctx);
+            fn("etc", 0, 1, ctx);
             if (!overlay_ready() || overlay_factory_visible("/usr")) {
                 if (overlay_ready() &&
                     overlay_factory_current("/usr", usr, sizeof usr) == 0)
@@ -454,7 +484,7 @@ int ns_list(const char *canon, ns_list_fn fn, void *ctx)
         /* Factory files live at /. Packed programs are also printed here
          * so retained G-Shell ls at the default CWD still lists chello.
          * Path-accurate open/resolve still require /usr/bin/NAME. */
-        list_packed(fn, ctx, 0, 0, "/");
+        list_packed(fn, ctx, 0, 0, 0, "/");
         if (overlay_ready())
             overlay_list_children("/", fn, ctx);
         return 0;
@@ -498,7 +528,13 @@ int ns_list(const char *canon, ns_list_fn fn, void *ctx)
             return 0;
         }
         if (factory_view && names_eq(view, "/usr/bin")) {
-            list_packed(fn, ctx, 0, 1, canon);
+            list_packed(fn, ctx, 0, 1, 0, canon);
+            if (overlay_ready())
+                overlay_list_children(canon, fn, ctx);
+            return 0;
+        }
+        if (factory_view && names_eq(view, "/etc")) {
+            list_packed(fn, ctx, 0, 0, 1, canon);
             if (overlay_ready())
                 overlay_list_children(canon, fn, ctx);
             return 0;
@@ -521,7 +557,7 @@ int ns_list(const char *canon, ns_list_fn fn, void *ctx)
             return 0;
         }
     }
-    /* /home, /usr/local/bin start empty. */
+    /* /home and /usr/local/bin start empty. /etc is handled above. */
     if (overlay_ready())
         overlay_list_children(canon, fn, ctx);
     return 0;
@@ -532,6 +568,7 @@ int ns_list(const char *canon, ns_list_fn fn, void *ctx)
 #define NS_ID_USR_BIN    3
 #define NS_ID_USR_LOCAL  4
 #define NS_ID_LOCAL_BIN  5
+#define NS_ID_ETC        6
 #define NS_ID_ROOT       255
 #define NS_ID_FILE0      32
 
@@ -548,6 +585,8 @@ static int dir_id_of_packed(const char *canon)
         return NS_ID_ROOT;
     if (names_eq(canon, "/home"))
         return NS_ID_HOME;
+    if (names_eq(canon, "/etc"))
+        return NS_ID_ETC;
     if (names_eq(canon, "/usr"))
         return NS_ID_USR;
     if (names_eq(canon, "/usr/bin"))
@@ -577,6 +616,8 @@ static const char *packed_canon_of_dir(int id)
         return "/";
     if (id == NS_ID_HOME)
         return "/home";
+    if (id == NS_ID_ETC)
+        return "/etc";
     if (id == NS_ID_USR)
         return "/usr";
     if (id == NS_ID_USR_BIN)
@@ -698,7 +739,8 @@ int ns_dir_next(const char *cwd, int dir, int start, char *entry)
                     factory_view = 0;
             }
             if (factory_view &&
-                (names_eq(view, "/home") || names_eq(view, "/usr")))
+                (names_eq(view, "/home") || names_eq(view, "/etc") ||
+                 names_eq(view, "/usr")))
                 return NS_ID_ROOT;
             if (factory_view &&
                 (names_eq(view, "/usr/bin") || names_eq(view, "/usr/local")))
@@ -767,6 +809,11 @@ int ns_dir_next(const char *cwd, int dir, int start, char *entry)
                 return NS_ID_USR;
             }
         }
+        if (start <= NS_ID_ETC) {
+            if (copy_entry(entry, "etc", 1) != 0)
+                return -2;
+            return NS_ID_ETC;
+        }
         {
             uint32_t i;
             uint32_t n = ramdisk_file_count();
@@ -776,7 +823,7 @@ int ns_dir_next(const char *cwd, int dir, int start, char *entry)
             for (i = 0; i < n; i++) {
                 if (ramdisk_stat(i, fname, sizeof fname, &size) != 0)
                     continue;
-                if (!is_factory(fname))
+                if (!is_root_factory(fname))
                     continue;
                 packed_id = NS_ID_FILE0 + i;
                 if ((int)packed_id >= start) {
@@ -899,7 +946,7 @@ int ns_dir_next(const char *cwd, int dir, int start, char *entry)
         return -1;
     }
 
-    if (dir == NS_ID_USR_BIN) {
+    if (dir == NS_ID_USR_BIN || dir == NS_ID_ETC) {
         uint32_t i;
         uint32_t n = ramdisk_file_count();
         char fname[16];
@@ -911,7 +958,10 @@ int ns_dir_next(const char *cwd, int dir, int start, char *entry)
         for (i = 0; i < n; i++) {
             if (ramdisk_stat(i, fname, sizeof fname, &size) != 0)
                 continue;
-            if (is_factory(fname))
+            if (dir == NS_ID_ETC) {
+                if (!is_etc_conf(fname))
+                    continue;
+            } else if (is_factory(fname))
                 continue;
             packed_id = NS_ID_FILE0 + i;
             if ((int)packed_id >= start) {

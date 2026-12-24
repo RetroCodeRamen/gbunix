@@ -32,7 +32,9 @@ and [overlay lifecycle](../../docs/OVERLAY-LIFECYCLE.md):
   source slot onto the new name.
 - `rmdir` requires an empty directory. Any held identity whose CWD is
   that directory, or a descendant of it, refuses removal. `/` and the
-  `/home` anchor stay protected, matching GBC. Empty factory directories
+  `/home` anchor stay protected, matching GBC. PC `/etc` also stays in
+  this slice: packed factory configs would not follow a rename without
+  factory-directory bindings. Empty factory directories
   `/usr`, `/usr/bin`, `/usr/local`, and `/usr/local/bin` may be removed
   and restored. A same-parent directory rename keeps child paths and
   rewrites every held CWD that sits in that directory or below it.

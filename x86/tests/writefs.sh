@@ -246,7 +246,7 @@ try:
     rest = require_ok("/ls", 6.0)
     exact_output(
         rest,
-        "home/\nusr/\nMANUAL.TXT\nREADME.TXT\nmotd.txt\nzz\n",
+        "home/\nusr/\netc/\nMANUAL.TXT\nREADME.TXT\nmotd.txt\nzz\n",
         "packed ls after factory copy-up",
     )
     rest = require_ok("ls /", 4.0)

@@ -490,8 +490,10 @@ and process path semantics without a new filesystem format. This slice
 synthesizes a bounded read-only namespace over the packed files and
 stores a CWD in each process-table slot.
 
-- `/` contains `home`, `usr`, `README.TXT`, and `motd.txt`. `/usr/bin`
-  holds packed programs. `/home` and `/usr/local/bin` are empty.
+- `/` contains `home`, `usr`, `etc`, `README.TXT`, `MANUAL.TXT` and
+  `motd.txt`. `/usr/bin` holds packed programs. `/home` and
+  `/usr/local/bin` are empty. `/etc` holds packed `screen.conf` and
+  `store.conf`.
 - Default G-Shell CWD stays `/`. Kernel-shell `ls`/`cat` stay a flat
   packed-file view.
 - `chdir`, `pwd`, `ls`, `open`, and resolve use the live CWD. A child

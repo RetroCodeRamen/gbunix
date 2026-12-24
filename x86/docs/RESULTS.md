@@ -1,5 +1,53 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b/CLI checkpoint results
 
+## PC /etc G-Shell cat newline gate fix
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. Independent gate attempt 2 failed `make -C x86 test`
+at `etc-test`: `cat /etc/screen.conf output 'scale=3\n\n' !=
+'scale=3\n'`. The packed files and G-Shell are unchanged. Unchanged
+`c_sdk/sdcc/gsh.c` prints the file bytes and then one more newline.
+`x86/tests/etc.sh` now requires that exact G-Shell output for
+`scale=3` and `mode=fast`. Focused check remains `make -C x86
+etc-test`. Do not record PASS, sizes, or SHA-256 until the
+coordinator runs an independent `make -C x86 clean` and `make -C
+x86 test`. This step did not run tests. QEMU is not ThinkPad
+validation.
+
+## PC /etc kernel load-window gate fix
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. Independent gate attempt 1 failed `make -C x86 test`
+while building `kernel.bin`: `kernel 82332 exceeds 160-sector load
+window` (80 KiB is 81,920 bytes). The previous `/etc` slice is kept.
+`x86/kernel/ns.c` now shares one packed-file listing walk and one
+`dir_next` packed-file walk for `/usr/bin` and `/etc`. Kernel C files
+compile with `-Os` so `kernel.bin` can stay inside the existing
+160-sector window. LBA 169, stage2, and the 80 KiB window are
+unchanged. Focused check remains `make -C x86 etc-test`. Do not
+record PASS, sizes, or SHA-256 until the coordinator runs an
+independent `make -C x86 clean` and `make -C x86 test`. This step
+did not run tests. QEMU is not ThinkPad validation.
+
+## PC /etc configuration directory
+
+Status: **PENDING coordinator qualification** — source implemented in
+this worktree. The PC namespace now synthesizes `/etc` (resolve ID 6).
+The factory floppy packs `/etc/screen.conf` (`scale=3`) and
+`/etc/store.conf` (`mode=fast`). Focused check: `make -C x86 etc-test`
+requires packed `/ls` of `/` to list `home/`, `usr/`, `etc/` and the
+three factory text files; packed `/ls /etc` to list `screen.conf` then
+`store.conf`; `cat /etc/screen.conf` to print `scale=3`;
+`cat /etc/store.conf` to print `mode=fast`; missing `/etc/init.conf`
+and `/screen.conf` to print `open failed`; and `rmdir /etc` to print
+`rmdir failed`. Retained exact packed `/ls` checks in `textapps.sh`
+and `writefs.sh` now include `etc/`. This image does not yet apply
+scale or floppy mode, and it does not yet ship a PC input config.
+`/etc` stays, like `/home`. Do not record PASS, sizes, or SHA-256
+until the coordinator runs an independent `make -C x86 clean` and
+`make -C x86 test`. This step did not run tests. QEMU is not
+ThinkPad validation.
+
 ## PC CLI FILE stdio listing-order review fix
 
 Status: **PENDING coordinator qualification** — source implemented in

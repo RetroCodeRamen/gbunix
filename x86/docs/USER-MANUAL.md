@@ -106,15 +106,22 @@ Names are case-sensitive. Overlay create and rename names are at most
 
 | Path | Purpose on this PC |
 |---|---|
-| `/` | Factory files `MANUAL.TXT`, `README.TXT`, `motd.txt`, plus `home/` and `usr/` |
+| `/` | Factory files `MANUAL.TXT`, `README.TXT`, `motd.txt`, plus `home/`, `usr/` and `etc/` |
 | `/home` | User files; empty after boot |
+| `/etc` | System configuration. This image packs `screen.conf` and `store.conf` |
 | `/usr/bin` | Factory programs and reject fixtures |
 | `/usr/local/bin` | Preferred PATH directory; empty after boot |
 | `/usr`, `/usr/local` | Parent directories of the program folders |
 
-`/bin`, `/rom`, `/etc`, `/boot`, `/lib`, `/proc` and `/dev` are not
-on this PC image. `/bin` and `/rom` stay Game Boy-only. The others
-wait for later PC storage work.
+`/bin` and `/rom` stay Game Boy-only and are not on this PC image.
+`/boot`, `/lib`, `/proc` and `/dev` wait for later PC storage work.
+
+`/etc/screen.conf` holds one line, `scale=3`. `/etc/store.conf` holds
+one line, `mode=fast`. Those are the owner defaults. This image does
+not yet apply the scale or the floppy mode: the graphics canvas and
+floppy write-back are later steps. A missing `/etc/init.conf` is
+normal; this image does not read that file yet. Overlay edits of
+`/etc` live in RAM until reboot. `/etc` stays, like `/home`.
 
 The packed boot image is read-only. A writable RAM overlay sits on
 top of it:
@@ -125,7 +132,7 @@ top of it:
 - `restore PATH` removes that hide or the copied-up shadow
 - `rename OLD NEW` stays in the same directory
 - `mkdir` / `rmdir` create and remove empty directories
-- `/` and `/home` stay
+- `/`, `/home` and `/etc` stay
 - overlay writes live in RAM until reboot
 
 The overlay holds at most 128 entries and 1 MiB of file data. The
@@ -133,7 +140,8 @@ packed image holds at most 80 names and 320 KiB.
 
 G-Shell `ls` at `/` also prints packed program names, so the default
 listing still shows `chello`. Packed `/ls` of `/` prints only
-`home/`, `usr/`, and the three factory text files. `ls` prints `/`
+`home/`, `usr/`, `etc/`, and the three factory text files. Packed
+`/ls /etc` prints `screen.conf` then `store.conf`. `ls` prints `/`
 after a directory name.
 
 Kernel-shell `ls` and `cat` stay a flat packed-file view. They do
@@ -379,7 +387,8 @@ Desk, Files, Paint, the editor-from-Desk path, `guidemo` and
 - Table-full spawn prints `Cannot launch`
 - Ctrl+C does not yet deliver SIGINT
 - `pg` ignores Ctrl+C while it waits for a key
-- Desk, graphics canvas, mouse, `/etc` and persistent storage are not on this image
+- Desk, graphics canvas, mouse and persistent storage are not on this image
+- `/etc/screen.conf` and `/etc/store.conf` are present; this image does not apply them yet
 - SM83 Game Boy programs do not run
 - VGA text, not the upscaled 160×144 canvas
 - G-Shell command lines are 37 characters; kernel-shell lines are 72 bytes

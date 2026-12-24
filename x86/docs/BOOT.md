@@ -27,7 +27,9 @@ coordinator qualification.
 The image file is a 1.44 MiB raw floppy (`512 * 2880` bytes) built only
 under `x86/build/`. The path remains `x86/build/gbunix.img`. Stage1 stays
 exactly 512 bytes. Stage2 is capped at 8 sectors (4 KiB). The kernel load
-window is 160 sectors (80 KiB). The splash stage is capped at 8 sectors.
+window is 160 sectors (80 KiB). Kernel C files compile with `-Os`
+so `kernel.bin` stays inside that window. The splash stage is capped
+at 8 sectors.
 The splash payload is capped at 24 KiB and placed at LBA 828 so the
 kernel window and ramdisk LBAs stay unchanged. The ramdisk is at most
 320 KiB, so even a maximum ramdisk ends at LBA 808 and does not overlap

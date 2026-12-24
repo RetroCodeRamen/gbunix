@@ -216,13 +216,14 @@ path on both editions.
 rows are shared. The PC publishes `/boot/version` with the PC version string
 (C-027) once a writable or generated view exists.
 
-Source: `docs/USER-MANUAL.md` §4. Status: GBC current. PC gap: it currently
-synthesizes only `/`, `/home`, `/usr`, `/usr/bin`, `/usr/local` and
-`/usr/local/bin`, plus `/README.TXT` and `/motd.txt`
+Source: `docs/USER-MANUAL.md` §4. Status: GBC current. PC current for
+`/`, `/home`, `/etc`, `/usr`, `/usr/bin`, `/usr/local` and
+`/usr/local/bin`, plus `/README.TXT`, `/motd.txt` and `/MANUAL.TXT`
 (`x86/docs/NS.md`). Packed programs live at `/usr/bin/NAME`.
-`/usr/share/man` exists on neither edition (OQ-4). `/etc`, `/boot`, `/lib`,
+Packed `/etc/screen.conf` and `/etc/store.conf` live under `/etc`.
+`/usr/share/man` exists on neither edition (OQ-4). `/boot`, `/lib`,
 `/proc` and `/dev` are PC targets with C-019b and C-020. Test: `ls` of each
-shared row succeeds on both editions.
+shared row succeeds on both editions. PC: `make -C x86 etc-test`.
 
 #### C-007b Naming new programs and files
 - Names are lowercase ASCII with no spaces or slashes, and case-sensitive.
@@ -326,9 +327,16 @@ recorded as a divergence (OQ-8, settled). Test: `pwd` right after
 
 Source: `docs/INIT.md`, `docs/USER-MANUAL.md` §9, `docs/GBUFS.md`, C-021.
 Status: GBC current for `init.conf`. The multi-key rule is agreed by both
-builders, pending the owner (OQ-9). PC target: there is no `/etc` and no
-writable store. Test: a config with one bad line changes no setting and
-stays on disk.
+builders, pending the owner (OQ-9). PC current for the `/etc` directory
+and the packed factory files `/etc/screen.conf` (`scale=3`) and
+`/etc/store.conf` (`mode=fast`). PC gap: nothing on this image reads
+those files yet, `/etc/init.conf` is absent (missing means defaults),
+and overlay edits live in RAM until reboot. Test: a config with one bad
+line changes no setting and stays on disk. PC: G-Shell `cat
+/etc/screen.conf` prints `scale=3` and G-Shell `cat /etc/store.conf`
+prints `mode=fast`. Unchanged G-Shell `cat` then adds one more newline
+after the file (`c_sdk/sdcc/gsh.c`). `make -C x86 etc-test` requires
+those exact G-Shell outputs.
 
 ### Shell and console
 
@@ -1295,7 +1303,7 @@ the gaps are listed above.
 
 ### Divergence register
 
-#### C-038s Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
+#### C-038t Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
 Each PC entry must converge or be recorded with its reason (C-001). Remove
 an entry when it converges or is recorded.
 
@@ -1385,6 +1393,13 @@ Record (PC-only by design):
   a picked character and Start to submit. PC text prompts submit on
   Enter, matching ordinary PC confirm. Game Boy readline B deletes;
   PC prompt Esc does not delete.
+- PC `/etc` stays, like `/home`. GBC `/etc` is an ordinary factory
+  directory. Packed PC factory configs would not follow a rename
+  without factory-directory bindings (C-006b, C-010b, C-039).
+- The PC boot floppy packs `/etc/screen.conf` (`scale=3`) and
+  `/etc/store.conf` (`mode=fast`). GBC blank storage gets no config
+  file. The PC factory image is the floppy. This slice does not apply
+  those files yet (C-010b, C-039).
 
 Not a divergence: `proc_info` answering for any held PID is GBC behaviour
 (C-017e).
@@ -1419,6 +1434,14 @@ Recorded by the owner session for AJ; both editions carry this text verbatim.
 - Compatibility: until 1.0 there is no backward compatibility (this contract, formats and saves may change completely). Compatibility between editions (one ABI philosophy, formats and UX grammar) is required now. Backward compatibility starts at 1.0.
 - Roadmap: the owner's 1.0 Alpha to 2.0 Beta plan (tiers 0/1/2, epics A to F, idle PC desktop plus two apps under 16 MB) guides design choices now; its epics are not scheduled until the owner requests them. The main OS fits on one boot floppy; extra programs may ship on a second floppy.
 Source: owner decisions, 2026-12-23. Status: decision; no code change required by this clause alone.
+PC builder note (2026-12-23): this PC slice creates `/etc` and packs
+`/etc/screen.conf` and `/etc/store.conf`. Display scale, PC input set,
+input config, and rollback of the key-to-button map stay later slices.
+Kernel C files compile with `-Os`, and `/etc` packed listings share
+the `/usr/bin` walks, so `kernel.bin` stays in the 160-sector window.
+`etc-test` requires G-Shell `cat` of those files to include the extra
+newline that unchanged `gsh.c` always prints after a file.
+Test: `make -C x86 etc-test`.
 
 ## Open questions for the owner
 
@@ -1911,3 +1934,22 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   listings to match the image. Change-log line:
   `(PC CLI FILE stdio listing-order review fix)`.
 - 2026-12-23 (owner decisions C-039): display resolution per platform, per-platform input configuration, config in /etc, backward compatibility from 1.0, 2.0 roadmap recorded.
+- 2026-12-23 (PC /etc configuration directory): synthesized `/etc`
+  and packed factory `/etc/screen.conf` (`scale=3`) and
+  `/etc/store.conf` (`mode=fast`). Updated C-006b, C-010b and
+  C-039 builder notes. Amended C-038s to **C-038t**. Owner clause
+  wording unchanged. Change-log line: `(PC /etc configuration directory)`.
+- 2026-12-23 (PC /etc kernel load-window gate fix): kept `/etc` and
+  the packed factory configs. Shared the packed-file listing and
+  `dir_next` walks for `/usr/bin` and `/etc`, and compiled kernel C
+  files with `-Os`, so `kernel.bin` stays in the 160-sector window.
+  Updated the C-039 builder note. Owner clause wording unchanged.
+  No clause rule changed, so no revision letter. Change-log line:
+  `(PC /etc kernel load-window gate fix)`.
+- 2026-12-23 (PC /etc G-Shell cat newline gate fix): kept `/etc` and
+  the packed factory configs. Updated `x86/tests/etc.sh` so G-Shell
+  `cat` of `scale=3` and `mode=fast` expects the extra newline that
+  unchanged `gsh.c` always prints after a file. Updated C-010b Test
+  and the C-039 builder note. Owner clause wording unchanged. No
+  clause rule changed, so no revision letter. Change-log line:
+  `(PC /etc G-Shell cat newline gate fix)`.

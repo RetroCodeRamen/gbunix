@@ -22,6 +22,7 @@ from tempfile import TemporaryDirectory
 from pyboy import PyBoy
 from tools.capture_screenshots import tiles,type_command,wait,shell_has
 from tools.save_tool import import_local_bin,inspect
+from tools.version import VERSION
 from kernel.state import CURRENT_PID,TERMINAL_PID,INIT_READY
 from c_sdk.sdcc_build import build
 from tests.test import sym
@@ -70,7 +71,7 @@ LS80=ls80()
 for suffix in ('','-32k'):
     with TemporaryDirectory() as td:
         f=Path(td)/'ls.gbc'
-        f.write_bytes((ROOT/'dist'/('gbunix-0.7.4'+suffix+'.gbc')).read_bytes())
+        f.write_bytes((ROOT/'dist'/('gbunix-'+VERSION+suffix+'.gbc')).read_bytes())
         ram=Path(str(f)+'.ram')
         def start():
             g=PyBoy(str(f),window='null',cgb=True,sound_emulated=False)

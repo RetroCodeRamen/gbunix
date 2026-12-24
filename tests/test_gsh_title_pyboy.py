@@ -13,6 +13,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from pyboy import PyBoy
 from tools.capture_screenshots import tiles,type_command,wait,shell_has
+from tools.version import VERSION
 from kernel.state import CURRENT_PID,TERMINAL_PID,INIT_READY
 from tests.test import sym
 
@@ -32,7 +33,7 @@ def cells(text):
 for suffix in ('','-32k'):
     with TemporaryDirectory() as td:
         f=Path(td)/'title.gbc'
-        f.write_bytes(Path('dist/gbunix-0.7.4'+suffix+'.gbc').read_bytes())
+        f.write_bytes(Path('dist/gbunix-'+VERSION+suffix+'.gbc').read_bytes())
         g=PyBoy(str(f),window='null',cgb=True,sound_emulated=False)
         g.set_emulation_speed(0)
         wait(g,lambda:shell_has(g,'G-Shell ready.') and g.memory[INIT_READY],'G-Shell')

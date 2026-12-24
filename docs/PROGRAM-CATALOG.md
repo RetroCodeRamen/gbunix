@@ -20,15 +20,15 @@ All 66 GBX files are provided at /usr/bin through GBUFS; writable shadows take p
 | diagpeer | Internal IPC diagnostic peer | 118 | 1 | Compact |
 | diagsram | Internal mapper diagnostic | 452 | 1 | Compact |
 | dirname | Path directory component | 1,303 | 1 | Normal |
-| desk | Panel desktop and shared input mouse; Apps > Notes runs notes | 4,421 | 1 | Group leader |
-| files | Native graphical file browser and picker; confirms changed Notes, Edit and Paint saves (Saved status line) | 4,354 | 1 | Group leader |
-| fileview | Native bounded file preview and action dialog (Files helper); text files offer Notes and Edit | 2,674 | 1 | Compact |
-| fileops | Native GBUI file-management helper; New picture creates a blank GBP1 icon | 4,228 | 1 | Compact |
-| filecopy | Staged non-overwriting graphical copy | 3,014 | 1 | Compact |
-| guidemo | Independent GBUI window/menu/modal/text example | 2,376 | 1 | Compact |
+| desk | Panel desktop and shared input mouse; Apps > Notes runs notes | 4,420 | 1 | Group leader |
+| files | Native graphical file browser and picker; confirms changed Notes, Edit and Paint saves (Saved status line) | 4,353 | 1 | Group leader |
+| fileview | Native bounded file preview and action dialog (Files helper); text files offer Notes and Edit | 2,673 | 1 | Compact |
+| fileops | Native GBUI file-management helper; New picture creates a blank GBP1 icon | 4,227 | 1 | Compact |
+| filecopy | Staged non-overwriting graphical copy | 3,013 | 1 | Compact |
+| guidemo | Independent GBUI window/menu/modal/text example | 2,375 | 1 | Compact |
 | edit | Text editor | 4,033 | 1 | Compact |
-| notes | Graphical text editor (GBUI window, text area, character picker) | 4,648 | 1 | Compact |
-| notesmenu | Internal Notes helper: File menu and Discard changes? dialog | 2,006 | 1 | Compact |
+| notes | Graphical text editor (GBUI window, text area, character picker) | 4,647 | 1 | Compact |
+| notesmenu | Internal Notes helper: File menu and Discard changes? dialog | 2,005 | 1 | Compact |
 | false | Return failure | 602 | 1 | Normal |
 | fardemo | Far-call demonstration | 211 | 3 | Segmented |
 | filedemo | Native file example | 101 | 1 | Normal |

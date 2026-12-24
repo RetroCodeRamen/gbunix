@@ -8,6 +8,19 @@ typedef struct { gfx_u8 tile, attr; } gfx_cell;
 #define GFX_FLIP_Y 64
 #define GFX_TEXT 0
 #define GFX_CANVAS 1
+/* C-051 content area query: unsigned int gfx_area(what). The area Desk
+ * gives this app, in pixels (W, H) and 8x8 cells (COLS, ROWS); origin is
+ * cell (0,0). Shared GUI code takes sizes, clamps and centres from it
+ * instead of writing 160/144/20/18. On the GBC (Game Boy mode, C-043) the
+ * area is always the whole 160x144 canvas, so this is a constant
+ * expression that costs no bytes; a PC shim may make it a function that
+ * returns its tile or window size. Fixed layouts (Desk's panels, GBUI's
+ * C-022d rows) still assume 20x18 cells for now. */
+#define GFX_AREA_W 0
+#define GFX_AREA_H 1
+#define GFX_AREA_COLS 2
+#define GFX_AREA_ROWS 3
+#define gfx_area(what) ((what)==GFX_AREA_W?160u:(what)==GFX_AREA_H?144u:(what)==GFX_AREA_COLS?20u:18u)
 /* C-043 palette tokens (docs/contract/GUI-GUIDE.md section 3). Apps pass
  * these, never raw palette numbers, as ui_label/ui_text/ui_fill palettes,
  * as gfx_cell attributes (GFX_TILE|token for graphics tiles) and as

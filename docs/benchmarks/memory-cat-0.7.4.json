@@ -11,9 +11,9 @@
   "all_match_committed": true,
   "all_match_rom_manifest": true,
   "rom_manifest_entries": 66,
-  "disk_bytes_gbx": 138974,
+  "disk_bytes_gbx": 138966,
   "current_reservation_bytes_if_each_launched_once": 130864,
-  "loaded_high_water_bytes_sum_single_bank": 128057,
+  "loaded_high_water_bytes_sum_single_bank": 128049,
   "by_family": {
    "asm-app_sdk": 6,
    "asm-banked": 1,
@@ -744,12 +744,12 @@
   "desk": {
    "family": "sdcc-leader",
    "category": "desktop-editing",
-   "gbx_file_bytes": 4421,
+   "gbx_file_bytes": 4420,
    "header": {
-    "payload_bytes": 3975,
+    "payload_bytes": 3974,
     "extra_banks": 0,
     "flag": 3,
-    "mem_len": 4042,
+    "mem_len": 4041,
     "relocatable": true,
     "relocation_count": 207,
     "spawnable_child": false,
@@ -758,7 +758,7 @@
    },
    "current_banks": 1,
    "current_runtime_reservation_bytes": 4048,
-   "sha256": "83686db7b5302bb21937cbc9cfb3ceeb19ffff637c5423fbcfbfad3382ec1d36",
+   "sha256": "0bebdcaa458062cf2fa59a8a0a63c04bfa4a8c720d0b3771e4dfda9bf604cb6e",
    "matches_committed": true,
    "matches_rom_manifest": true,
    "stack": {
@@ -768,24 +768,24 @@
    "footprint": {
     "bridge_reserved_bytes": 0,
     "bridge_used_bytes": 0,
-    "code_bytes": 3976,
+    "code_bytes": 3975,
     "initialized_data_bytes": 0,
     "initializer_shadow_bytes": 0,
     "uninitialized_data_bytes": 66,
     "alignment_gap_bytes": 0,
-    "linked_high_water_bytes": 4042,
-    "loaded_high_water_bytes": 4042,
-    "disk_payload_bytes": 3975,
+    "linked_high_water_bytes": 4041,
+    "loaded_high_water_bytes": 4041,
+    "disk_payload_bytes": 3974,
     "zero_tail_not_on_disk_bytes": 67,
-    "arena_tail_free_bytes": 54
+    "arena_tail_free_bytes": 55
    },
    "areas": {
     "_CODE": [
      "0xd000",
-     3976
+     3975
     ],
     "_DATA": [
-     "0xdf88",
+     "0xdf87",
      66
     ]
    },
@@ -1434,12 +1434,12 @@
   "filecopy": {
    "family": "sdcc",
    "category": "desktop-editing",
-   "gbx_file_bytes": 3014,
+   "gbx_file_bytes": 3013,
    "header": {
-    "payload_bytes": 2674,
+    "payload_bytes": 2673,
     "extra_banks": 0,
     "flag": 1,
-    "mem_len": 3050,
+    "mem_len": 3049,
     "relocatable": true,
     "relocation_count": 159,
     "spawnable_child": true,
@@ -1448,7 +1448,7 @@
    },
    "current_banks": 1,
    "current_runtime_reservation_bytes": 3056,
-   "sha256": "2e3413367798e61df670ac49d9bc730254193bd1dcf5cf872567e30bd3447031",
+   "sha256": "aaa377d69c03f6558e8a7b74498707c22b44cef82b9170d623b581388668a3e9",
    "matches_committed": true,
    "matches_rom_manifest": true,
    "stack": {
@@ -1458,24 +1458,24 @@
    "footprint": {
     "bridge_reserved_bytes": 0,
     "bridge_used_bytes": 0,
-    "code_bytes": 2674,
+    "code_bytes": 2673,
     "initialized_data_bytes": 0,
     "initializer_shadow_bytes": 0,
     "uninitialized_data_bytes": 376,
     "alignment_gap_bytes": 0,
-    "linked_high_water_bytes": 3050,
-    "loaded_high_water_bytes": 3050,
-    "disk_payload_bytes": 2674,
+    "linked_high_water_bytes": 3049,
+    "loaded_high_water_bytes": 3049,
+    "disk_payload_bytes": 2673,
     "zero_tail_not_on_disk_bytes": 376,
-    "arena_tail_free_bytes": 1046
+    "arena_tail_free_bytes": 1047
    },
    "areas": {
     "_CODE": [
      "0xd000",
-     2674
+     2673
     ],
     "_DATA": [
-     "0xda72",
+     "0xda71",
      376
     ]
    },
@@ -1566,12 +1566,12 @@
   "fileops": {
    "family": "sdcc",
    "category": "desktop-editing",
-   "gbx_file_bytes": 4228,
+   "gbx_file_bytes": 4227,
    "header": {
-    "payload_bytes": 3742,
+    "payload_bytes": 3741,
     "extra_banks": 0,
     "flag": 1,
-    "mem_len": 3742,
+    "mem_len": 3741,
     "relocatable": true,
     "relocation_count": 225,
     "spawnable_child": true,
@@ -1580,7 +1580,7 @@
    },
    "current_banks": 1,
    "current_runtime_reservation_bytes": 3744,
-   "sha256": "e18829557dd2917f5c12d606319b36b207cefaa382d197f5400b2a4a7e47a125",
+   "sha256": "d9249de59a2be614db5fc43ce6a8844a59cad0efd9c13f89be1679ed81526084",
    "matches_committed": true,
    "matches_rom_manifest": true,
    "stack": {
@@ -1590,32 +1590,32 @@
    "footprint": {
     "bridge_reserved_bytes": 0,
     "bridge_used_bytes": 0,
-    "code_bytes": 3464,
+    "code_bytes": 3463,
     "initialized_data_bytes": 42,
     "initializer_shadow_bytes": 42,
     "uninitialized_data_bytes": 236,
     "alignment_gap_bytes": 0,
-    "linked_high_water_bytes": 3784,
-    "loaded_high_water_bytes": 3742,
-    "disk_payload_bytes": 3742,
+    "linked_high_water_bytes": 3783,
+    "loaded_high_water_bytes": 3741,
+    "disk_payload_bytes": 3741,
     "zero_tail_not_on_disk_bytes": 0,
-    "arena_tail_free_bytes": 354
+    "arena_tail_free_bytes": 355
    },
    "areas": {
     "_CODE": [
      "0xd000",
-     3464
+     3463
     ],
     "_DATA": [
-     "0xdd88",
+     "0xdd87",
      236
     ],
     "_INITIALIZED": [
-     "0xde74",
+     "0xde73",
      42
     ],
     "_INITIALIZER": [
-     "0xde9e",
+     "0xde9d",
      42
     ]
    },
@@ -1655,12 +1655,12 @@
   "files": {
    "family": "sdcc-leader",
    "category": "desktop-editing",
-   "gbx_file_bytes": 4354,
+   "gbx_file_bytes": 4353,
    "header": {
-    "payload_bytes": 3702,
+    "payload_bytes": 3701,
     "extra_banks": 0,
     "flag": 3,
-    "mem_len": 4070,
+    "mem_len": 4069,
     "relocatable": true,
     "relocation_count": 306,
     "spawnable_child": false,
@@ -1669,7 +1669,7 @@
    },
    "current_banks": 1,
    "current_runtime_reservation_bytes": 4080,
-   "sha256": "2b2a142e9e40dbff2541f07359e17bad58b50b2a525586a85938c89cd7749ae1",
+   "sha256": "d230f9ec337cfd16809495d9e7c521562728af04a6fb4fb0fe3fbaec134b48e9",
    "matches_committed": true,
    "matches_rom_manifest": true,
    "stack": {
@@ -1679,24 +1679,24 @@
    "footprint": {
     "bridge_reserved_bytes": 0,
     "bridge_used_bytes": 0,
-    "code_bytes": 3702,
+    "code_bytes": 3701,
     "initialized_data_bytes": 0,
     "initializer_shadow_bytes": 0,
     "uninitialized_data_bytes": 368,
     "alignment_gap_bytes": 0,
-    "linked_high_water_bytes": 4070,
-    "loaded_high_water_bytes": 4070,
-    "disk_payload_bytes": 3702,
+    "linked_high_water_bytes": 4069,
+    "loaded_high_water_bytes": 4069,
+    "disk_payload_bytes": 3701,
     "zero_tail_not_on_disk_bytes": 368,
-    "arena_tail_free_bytes": 26
+    "arena_tail_free_bytes": 27
    },
    "areas": {
     "_CODE": [
      "0xd000",
-     3702
+     3701
     ],
     "_DATA": [
-     "0xde76",
+     "0xde75",
      368
     ]
    },
@@ -1735,12 +1735,12 @@
   "fileview": {
    "family": "sdcc",
    "category": "desktop-editing",
-   "gbx_file_bytes": 2674,
+   "gbx_file_bytes": 2673,
    "header": {
-    "payload_bytes": 2400,
+    "payload_bytes": 2399,
     "extra_banks": 0,
     "flag": 1,
-    "mem_len": 2713,
+    "mem_len": 2712,
     "relocatable": true,
     "relocation_count": 124,
     "spawnable_child": true,
@@ -1749,7 +1749,7 @@
    },
    "current_banks": 1,
    "current_runtime_reservation_bytes": 2720,
-   "sha256": "0b40ebae9f496e572ecf8d1ace4c488893864172ed0b5a650f1af5787650ec7b",
+   "sha256": "295ad0a4a80d3fd4e2b1c496b4a1c0858b13542abfd7356dd4febdd64548e10b",
    "matches_committed": true,
    "matches_rom_manifest": true,
    "stack": {
@@ -1759,24 +1759,24 @@
    "footprint": {
     "bridge_reserved_bytes": 0,
     "bridge_used_bytes": 0,
-    "code_bytes": 2400,
+    "code_bytes": 2399,
     "initialized_data_bytes": 0,
     "initializer_shadow_bytes": 0,
     "uninitialized_data_bytes": 313,
     "alignment_gap_bytes": 0,
-    "linked_high_water_bytes": 2713,
-    "loaded_high_water_bytes": 2713,
-    "disk_payload_bytes": 2400,
+    "linked_high_water_bytes": 2712,
+    "loaded_high_water_bytes": 2712,
+    "disk_payload_bytes": 2399,
     "zero_tail_not_on_disk_bytes": 313,
-    "arena_tail_free_bytes": 1383
+    "arena_tail_free_bytes": 1384
    },
    "areas": {
     "_CODE": [
      "0xd000",
-     2400
+     2399
     ],
     "_DATA": [
-     "0xd960",
+     "0xd95f",
      313
     ]
    },
@@ -2093,12 +2093,12 @@
   "guidemo": {
    "family": "sdcc",
    "category": "desktop-editing",
-   "gbx_file_bytes": 2376,
+   "gbx_file_bytes": 2375,
    "header": {
-    "payload_bytes": 2146,
+    "payload_bytes": 2145,
     "extra_banks": 0,
     "flag": 1,
-    "mem_len": 2150,
+    "mem_len": 2149,
     "relocatable": true,
     "relocation_count": 105,
     "spawnable_child": true,
@@ -2107,7 +2107,7 @@
    },
    "current_banks": 1,
    "current_runtime_reservation_bytes": 2160,
-   "sha256": "605f571f86da3afb418c7d7807e086835634ec14ab601e6309249474562433f4",
+   "sha256": "6885a466c0a9f3a863d04e7160e4a0a3d191e4b851ad0aa982ffa19c150e6e74",
    "matches_committed": true,
    "matches_rom_manifest": true,
    "stack": {
@@ -2117,32 +2117,32 @@
    "footprint": {
     "bridge_reserved_bytes": 0,
     "bridge_used_bytes": 0,
-    "code_bytes": 2044,
+    "code_bytes": 2043,
     "initialized_data_bytes": 12,
     "initializer_shadow_bytes": 12,
     "uninitialized_data_bytes": 94,
     "alignment_gap_bytes": 0,
-    "linked_high_water_bytes": 2162,
-    "loaded_high_water_bytes": 2150,
-    "disk_payload_bytes": 2146,
+    "linked_high_water_bytes": 2161,
+    "loaded_high_water_bytes": 2149,
+    "disk_payload_bytes": 2145,
     "zero_tail_not_on_disk_bytes": 4,
-    "arena_tail_free_bytes": 1946
+    "arena_tail_free_bytes": 1947
    },
    "areas": {
     "_CODE": [
      "0xd000",
-     2044
+     2043
     ],
     "_DATA": [
-     "0xd7fc",
+     "0xd7fb",
      94
     ],
     "_INITIALIZED": [
-     "0xd85a",
+     "0xd859",
      12
     ],
     "_INITIALIZER": [
-     "0xd866",
+     "0xd865",
      12
     ]
    },
@@ -2508,12 +2508,12 @@
   "notes": {
    "family": "sdcc",
    "category": "desktop-editing",
-   "gbx_file_bytes": 4648,
+   "gbx_file_bytes": 4647,
    "header": {
-    "payload_bytes": 4046,
+    "payload_bytes": 4045,
     "extra_banks": 0,
     "flag": 1,
-    "mem_len": 4046,
+    "mem_len": 4045,
     "relocatable": true,
     "relocation_count": 283,
     "spawnable_child": true,
@@ -2522,7 +2522,7 @@
    },
    "current_banks": 1,
    "current_runtime_reservation_bytes": 4048,
-   "sha256": "2339b866f04a190c3dbb3d1edb3efcf0f3f49445fb155618e4966d2b684dd2ae",
+   "sha256": "44bc039d6f1d3d085d29116fd05fbdcd5c2eae33857ac8dcf2e711bd0640871b",
    "matches_committed": true,
    "matches_rom_manifest": true,
    "stack": {
@@ -2532,32 +2532,32 @@
    "footprint": {
     "bridge_reserved_bytes": 0,
     "bridge_used_bytes": 0,
-    "code_bytes": 3441,
+    "code_bytes": 3440,
     "initialized_data_bytes": 2,
     "initializer_shadow_bytes": 2,
     "uninitialized_data_bytes": 603,
     "alignment_gap_bytes": 0,
-    "linked_high_water_bytes": 4048,
-    "loaded_high_water_bytes": 4046,
-    "disk_payload_bytes": 4046,
+    "linked_high_water_bytes": 4047,
+    "loaded_high_water_bytes": 4045,
+    "disk_payload_bytes": 4045,
     "zero_tail_not_on_disk_bytes": 0,
-    "arena_tail_free_bytes": 50
+    "arena_tail_free_bytes": 51
    },
    "areas": {
     "_CODE": [
      "0xd000",
-     3441
+     3440
     ],
     "_DATA": [
-     "0xdd71",
+     "0xdd70",
      603
     ],
     "_INITIALIZED": [
-     "0xdfcc",
+     "0xdfcb",
      2
     ],
     "_INITIALIZER": [
-     "0xdfce",
+     "0xdfcd",
      2
     ]
    },
@@ -2596,12 +2596,12 @@
   "notesmenu": {
    "family": "sdcc",
    "category": "desktop-editing",
-   "gbx_file_bytes": 2006,
+   "gbx_file_bytes": 2005,
    "header": {
-    "payload_bytes": 1808,
+    "payload_bytes": 1807,
     "extra_banks": 0,
     "flag": 1,
-    "mem_len": 1902,
+    "mem_len": 1901,
     "relocatable": true,
     "relocation_count": 89,
     "spawnable_child": true,
@@ -2610,7 +2610,7 @@
    },
    "current_banks": 1,
    "current_runtime_reservation_bytes": 1904,
-   "sha256": "3b1401ba7660b578a93eca25524730ebe07f36944b546fcbec282f8040e272fe",
+   "sha256": "ae975bf6c7d00c4bf403b70a081a061cb4f17d6397a992e566fe4806cbe627fd",
    "matches_committed": true,
    "matches_rom_manifest": true,
    "stack": {
@@ -2620,24 +2620,24 @@
    "footprint": {
     "bridge_reserved_bytes": 0,
     "bridge_used_bytes": 0,
-    "code_bytes": 1808,
+    "code_bytes": 1807,
     "initialized_data_bytes": 0,
     "initializer_shadow_bytes": 0,
     "uninitialized_data_bytes": 94,
     "alignment_gap_bytes": 0,
-    "linked_high_water_bytes": 1902,
-    "loaded_high_water_bytes": 1902,
-    "disk_payload_bytes": 1808,
+    "linked_high_water_bytes": 1901,
+    "loaded_high_water_bytes": 1901,
+    "disk_payload_bytes": 1807,
     "zero_tail_not_on_disk_bytes": 94,
-    "arena_tail_free_bytes": 2194
+    "arena_tail_free_bytes": 2195
    },
    "areas": {
     "_CODE": [
      "0xd000",
-     1808
+     1807
     ],
     "_DATA": [
-     "0xd710",
+     "0xd70f",
      94
     ]
    },
@@ -4750,7 +4750,7 @@
      "achievable_smallest_first": 5,
      "upper_bound_by_bytes": 5
     },
-    "sum_need_bytes": 18598,
+    "sum_need_bytes": 18594,
     "pool_bytes": 20480,
     "current_model_fits": false,
     "current_model_banks_needed": 5
@@ -4836,7 +4836,7 @@
      "achievable_smallest_first": 6,
      "upper_bound_by_bytes": 6
     },
-    "sum_need_bytes": 26876,
+    "sum_need_bytes": 26872,
     "pool_bytes": 20480,
     "current_model_fits": false,
     "current_model_banks_needed": 8
@@ -5321,7 +5321,7 @@
     "copies_with_gsh": 4
    },
    "desk": {
-    "need_bytes": 4042,
+    "need_bytes": 4041,
     "heap_known": true,
     "copies_with_gsh": 4
    },
@@ -5366,7 +5366,7 @@
     "copies_with_gsh": 28
    },
    "filecopy": {
-    "need_bytes": 3050,
+    "need_bytes": 3049,
     "heap_known": true,
     "copies_with_gsh": 4
    },
@@ -5376,17 +5376,17 @@
     "copies_with_gsh": 204
    },
    "fileops": {
-    "need_bytes": 3742,
+    "need_bytes": 3741,
     "heap_known": true,
     "copies_with_gsh": 4
    },
    "files": {
-    "need_bytes": 4070,
+    "need_bytes": 4069,
     "heap_known": true,
     "copies_with_gsh": 4
    },
    "fileview": {
-    "need_bytes": 2713,
+    "need_bytes": 2712,
     "heap_known": true,
     "copies_with_gsh": 4
    },
@@ -5411,7 +5411,7 @@
     "copies_with_gsh": 4
    },
    "guidemo": {
-    "need_bytes": 2150,
+    "need_bytes": 2149,
     "heap_known": true,
     "copies_with_gsh": 4
    },
@@ -5441,12 +5441,12 @@
     "copies_with_gsh": 68
    },
    "notes": {
-    "need_bytes": 4046,
+    "need_bytes": 4045,
     "heap_known": true,
     "copies_with_gsh": 4
    },
    "notesmenu": {
-    "need_bytes": 1902,
+    "need_bytes": 1901,
     "heap_known": true,
     "copies_with_gsh": 8
    },
@@ -5694,7 +5694,7 @@
     "full_bank_pages": 9
    },
    "desk": {
-    "resident_bytes": 4042,
+    "resident_bytes": 4041,
     "pages_504": 9,
     "raw_sram_bytes": 4608,
     "full_bank_pages": 9
@@ -5748,7 +5748,7 @@
     "full_bank_pages": 9
    },
    "filecopy": {
-    "resident_bytes": 3050,
+    "resident_bytes": 3049,
     "pages_504": 7,
     "raw_sram_bytes": 3584,
     "full_bank_pages": 9
@@ -5760,19 +5760,19 @@
     "full_bank_pages": 9
    },
    "fileops": {
-    "resident_bytes": 3742,
+    "resident_bytes": 3741,
     "pages_504": 8,
     "raw_sram_bytes": 4096,
     "full_bank_pages": 9
    },
    "files": {
-    "resident_bytes": 4070,
+    "resident_bytes": 4069,
     "pages_504": 9,
     "raw_sram_bytes": 4608,
     "full_bank_pages": 9
    },
    "fileview": {
-    "resident_bytes": 2713,
+    "resident_bytes": 2712,
     "pages_504": 6,
     "raw_sram_bytes": 3072,
     "full_bank_pages": 9
@@ -5802,7 +5802,7 @@
     "full_bank_pages": 9
    },
    "guidemo": {
-    "resident_bytes": 2150,
+    "resident_bytes": 2149,
     "pages_504": 5,
     "raw_sram_bytes": 2560,
     "full_bank_pages": 9
@@ -5838,13 +5838,13 @@
     "full_bank_pages": 9
    },
    "notes": {
-    "resident_bytes": 4046,
+    "resident_bytes": 4045,
     "pages_504": 9,
     "raw_sram_bytes": 4608,
     "full_bank_pages": 9
    },
    "notesmenu": {
-    "resident_bytes": 1902,
+    "resident_bytes": 1901,
     "pages_504": 4,
     "raw_sram_bytes": 2048,
     "full_bank_pages": 9

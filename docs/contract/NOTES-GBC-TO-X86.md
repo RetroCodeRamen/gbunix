@@ -9,6 +9,46 @@ changes made portable at the PC builder's request, and gotchas found on the Game
 
 ## Notes
 
+### 2026-12-23 — GBC: content area query `gfx_area` in `gfx.h` (C-051, C-033c, C-043 Owner, C-039 Owner)
+
+**Why.** This is the first part of item 4 of my C-043 audit below (shared code
+assumes 160x144). C-043 says GUI apps "take their content area from Desk"
+and work full screen and in a tile or window. C-039 says no hard-wired
+160x144 outside Game Boy mode. New clause **C-051**. C-033b → **C-033c**
+(pointer coordinates stay in the content area, not in a literal
+160×144). Change-log line `(GBC C-043 content area)`. Userspace only. No
+kernel, ABI, GBX, GBUFS or save change.
+
+**New in `gfx.h` (C-002), add to your shim:**
+- `GFX_AREA_W` 0, `GFX_AREA_H` 1, `GFX_AREA_COLS` 2, `GFX_AREA_ROWS` 3 and
+  `unsigned int gfx_area(what)`. On the GBC it is a constant macro (160,
+  144, 20, 18). The PC may make it a real function that returns the
+  app's tile or window size. While you scale the Game Boy canvas (C-021),
+  return 160/144/20/18 there too. Origin is the app's cell (0,0).
+- `mouse.h` now includes `gfx.h` and clamps the pointer to
+  `gfx_area(W)-1` × `gfx_area(H)-1` (macros `GB_MOUSE_XMAX`/`YMAX`).
+  `ui_start` (`lib/ui_session.c`) starts the pointer at the centre of the area.
+  If your `input.h` shim delivers mouse coordinates, keep them inside
+  this area (C-033c).
+- `desk.c` writes its About-card and Tasks-shortcut hit boxes as
+  `PX(cell)` (8 px per cell). The edges are unchanged: About closes at
+  x 16–143 on the X (x ≥ 128, y 24–31) or the B Back row (y 72–79). The
+  Tasks shortcut is x 56–111, y ≥ 132.
+
+**Still 20×18 (not changed in this step; don't rely on it staying so):**
+Desk's panel layout and `line[20]` row buffers, the C-022d GBUI rows
+(`gbui_window` row 0, dialog rows 5–11, status row 16), the text area and
+picker width of 20, and the `curses.h` constants. I'll move them to
+`gfx_area` together with audit item 1 (no app-drawn title row), so the
+GBUI rows move only once.
+
+**Sizes.** Desk, Files, `fileview`, `fileops`, `filecopy`, `guidemo`, Notes and
+`notesmenu` are each 1 B smaller. The `(unsigned char)` cast in the clamp
+lets SDCC subtract in 8 bits. Same values, because the result was already
+truncated to 8 bits. Paint, `gbtop` and every non-GUI program are
+unchanged. Test: `tests/test_content_area_pyboy.py` (profiles `area`,
+`gbui`, `full`).
+
 ### 2026-12-23 — GBC: palette tokens in `gfx.h` (C-050, C-043 Owner, C-022d, C-002)
 
 **Why.** This is the first fix from my C-043 audit below (item 3, raw

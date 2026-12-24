@@ -56,7 +56,7 @@ SDCC = {
 FULL = [
     'test_043', 'test_abi_gate', 'test_abi_gate_native', 'test_abi_gate_pyboy', 'test_background',
     'test_banked', 'test_bankhooks', 'test_blocking', 'test_blockredo', 'test_blockredo_pyboy', 'test_c',
-    'test_cbank', 'test_chains', 'test_compact', 'test_console_readline', 'test_console_service',
+    'test_cbank', 'test_chains', 'test_compact', 'test_console_readline', 'test_content_area_pyboy', 'test_console_service',
     'test_console_session', 'test_console_session_pyboy', 'test_contract_gsh', 'test_coverredo', 'test_coverredo_pyboy',
     'test_covers', 'test_dense', 'test_desk_controls_pyboy', 'test_desk_edit_pyboy', 'test_desk_notes_pyboy', 'test_desk_paint_pyboy', 'test_durability', 'test_editor', 'test_editor_pyboy',
     'test_eight_resident_pyboy', 'test_extent_heap', 'test_extents', 'test_factory_recovery',
@@ -109,7 +109,11 @@ PROFILES = {
              'test_desk_edit_pyboy', 'test_desk_notes_pyboy', 'test_files_save_pyboy',
              'test_desk_controls_pyboy', 'test_desk_paint_pyboy', 'test_files_paint_pyboy',
              'test_files_newpic_pyboy', 'test_notes_pyboy', 'test_files_notes_pyboy', 'test_key_char',
-             'test_palette_tokens_pyboy'],
+             'test_palette_tokens_pyboy', 'test_content_area_pyboy'],
+    # C-051 content area query (C-043 item 4): gfx_area, the pointer clamp
+    # and centre, Desk hit-box edges, plus the pointer-driven GUI suites.
+    'area': ['test_content_area_pyboy', 'test_graphics_pyboy', 'test_desk_controls_pyboy', 'test_gbui_pyboy',
+             'test_gui_pyboy', 'test_input_events_pyboy', 'test_palette_tokens_pyboy'],
     # C-043 palette tokens: token roles and Desk attributes, plus the GUI
     # round trips whose screens now draw through the tokens.
     'tokens': ['test_palette_tokens_pyboy', 'test_desk_controls_pyboy', 'test_desk_paint_pyboy',

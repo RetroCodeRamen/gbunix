@@ -124,6 +124,10 @@ static int mouse(void){
     return result;
 }
 
+/* Pixel edge of cell c (8x8 cells, C-051). Hit boxes are written in cells
+ * so they follow the drawn layout; Desk's layout itself is still the
+ * Game Boy mode 20x18 grid. */
+#define PX(c) ((c)*8)
 /* About Desk, rows 3-9 at columns 2-17, then the X on the title row. */
 static const char *const card[]={about_desk,""," GB/UNIX 0.7.4"," Native desktop"," A Click B Back","","        B Back"};
 static const u8 shade[]={PILL,PLAIN,PLAIN,PLAIN,PLAIN,PLAIN,CHIP};
@@ -135,7 +139,8 @@ static void about(void){
     for(;;){
         k=mouse();
         if(k<0||k&GB_POINTER_SECONDARY)return;
-        if((k&GB_POINTER_PRIMARY)&&x>=16&&x<144&&((x>=128&&y>=24&&y<32)||(y>=72&&y<80)))return;
+        /* Close: the X (columns 16-17, row 3) or the B Back row 9. */
+        if((k&GB_POINTER_PRIMARY)&&x>=PX(2)&&x<PX(18)&&((x>=PX(16)&&y>=PX(3)&&y<PX(4))||(y>=PX(9)&&y<PX(10))))return;
     }
 }
 
@@ -166,7 +171,9 @@ int main(void){
                 else{
                     h=hit();
                     if(h==255){
-                        if(!menu && y>=132 && x>=56 && x<112){action=2;break;}
+                        /* Tasks shortcut: lower panel columns 7-13, with
+                         * half a row of slack above row 17. */
+                        if(!menu && y>=PX(17)-4 && x>=PX(7) && x<PX(14)){action=2;break;}
                         if(!menu)continue;
                     }else{
                         action=menu?(menu-1)*3+h:h;

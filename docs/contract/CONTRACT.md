@@ -81,7 +81,8 @@ closed by C-041 (`gb_console_size`, header constant on the GBC; the
 
 ## Clauses
 
-Clauses run C-001 to C-039 with no gaps, plus C-041, C-042 and C-043.
+Clauses run C-001 to C-039 with no gaps, plus C-041, C-042 and C-043, and
+the GBC builder's C-050 (palette tokens) and C-051 (content area query).
 Sections group them by topic, so ids are not in numeric order within the
 file. C-039 is the owner decisions of 2026-12-23. C-040 is the old name
 of C-038 and is not reused. C-041 is the G-Shell `cat` clause, which was
@@ -918,7 +919,33 @@ binaries. PC target: the `gfx.h`/`ui.h` shims. Test:
 nearest its guide value (copper with accent-tasks set aside). Desk's live
 palette RAM equals `PALETTES`, and its attribute map uses the tokens above.
 
-#### C-033b Pointer, mouse and unified input
+#### C-051 Content area query `gfx_area` (C-043, C-039)
+Shared GUI code takes the size of the area it may draw in from
+`unsigned int gfx_area(what)` in `gfx.h`. It never writes 160, 144, 20 or 18
+for that purpose. `what` is `GFX_AREA_W` / `GFX_AREA_H` (pixels) or
+`GFX_AREA_COLS` / `GFX_AREA_ROWS` (8×8 cells); the origin is cell (0,0) of
+the app's area. This is the area Desk gives the app (C-043: "take their
+content area from Desk"). In Game Boy mode that is the whole canvas. On the GBC
+it is a constant expression (160, 144, 20, 18) that costs no code; a PC shim
+may make it a function that returns its tile or window size. Users today:
+the `mouse.h` pointer clamp (0..W-1 × 0..H-1) and the GBUI pointer start
+(`ui_start`, centre of the area). Desk writes its hit boxes in cells
+(`PX(c)` = 8·c) so that they follow the drawn layout. Not yet covered,
+and still fixed at 20×18 cells: Desk's panel layout, the GBUI geometry in
+C-022d (`gbui_window` row 0, `gbui_dialog` rows 5–11, `gbui_status` row
+16), the text area and picker widths, the `curses.h` constants and the
+`line[20]` row buffers. Those move to `gfx_area` together with the C-043
+item 1 change (no app-drawn frame or title row), so the GBUI rows are not
+moved twice.
+
+Source: `c_sdk/sdcc/gfx.h`, `mouse.h`, `lib/ui_session.c`, `desk.c`,
+`docs/GRAPHICS.md` (Content area). Status: GBC current (2026-12-23). Desk,
+Files, `fileview`, `fileops`, `filecopy`, `guidemo`, Notes and `notesmenu`
+are each 1 B smaller. The pointer arithmetic is unchanged: the clamp now
+works in 8 bits. PC target: the `gfx.h` shim. Test:
+`tests/test_content_area_pyboy.py` (profiles `area`, `gbui`, `full`).
+
+#### C-033c Pointer, mouse and unified input
 Applications read one 10-byte `gb_input_event` through `gb_input_read`
 (`c_sdk/sdcc/input.h`, `docs/INPUT.md`). Modes are PAD, POINTER and TEXT.
 Logical pointer buttons are primary 16, secondary 32 and menu 128, from
@@ -926,7 +953,8 @@ handheld A, B and Start. `mouse.h` is userspace: D-pad tap moves one step,
 hold accelerates, and A clicks (`c_sdk/sdcc/mouse.h`, `docs/DESK.md`).
 Desk includes `mouse.h` and `gfx.h`.
 - A PC mouse, when present, produces the same POINTER events with source
-  `GB_INPUT_SOURCE_MOUSE` (3). Coordinates stay in the 160×144 canvas.
+  `GB_INPUT_SOURCE_MOUSE` (3). Coordinates stay in the app's content
+  area, `gfx_area` (C-051): 0–159 × 0–143 on the GBC and in Game Boy mode.
 - The D-pad pointer remains available when no mouse is present, so
   unchanged Desk still works on a keyboard-only PC. PC Desk never requires
   a mouse.
@@ -938,7 +966,9 @@ Source: `docs/INPUT.md`, `docs/DESK.md`, `docs/GBUI.md`,
 pointer. PC target: no `input.h` shim and no mouse yet
 (`ref/x86-current/include/` has no `input.h`). Test: keyboard-only PC Desk
 opens Notes and exits through **System › Exit to shell**; mouse
-coordinates never leave 0–159 × 0–143.
+coordinates never leave 0 to `gfx_area(GFX_AREA_W)`−1 × 0 to
+`gfx_area(GFX_AREA_H)`−1 (0–159 × 0–143 in Game Boy mode;
+`tests/test_graphics_pyboy.py` checks both corners on the GBC).
 
 #### C-034b Desk on the PC
 `desk` is the same `c_sdk/sdcc/desk.c` on both editions. It needs C-021
@@ -1737,3 +1767,10 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   `guidemo` and `gbtop` now pass tokens and produce byte-identical binaries. No
   kernel, ABI, GBX, GBUFS, save or palette value change. First fix from the
   C-043 audit (item 3).
+- 2026-12-23 (GBC C-043 content area): Game Boy builder. Owner wording
+  unchanged. Added **C-051**: `gfx_area(what)` in `gfx.h`, the content area
+  Desk gives an app (constant 160×144 / 20×18 on the GBC). C-033b →
+  **C-033c**: pointer coordinates stay in that area, not in a literal
+  160×144. `mouse.h`, `ui_start` and the Desk About/Tasks hit boxes use it.
+  8 GUI apps are 1 B smaller. No kernel, ABI, GBX, GBUFS or save change.
+  This is the first part of C-043 audit item 4. The C-022d geometry waits for item 1.

@@ -18,16 +18,33 @@ wired into `make -C x86 test`). It runs host checks (guide tokens in
 `palette.h`, VGA indices, no raw attributes in `term.c`/`vga.c`,
 shared logo in the Makefile, splash palette entries 0–2 = cream,
 copper, ink). It then boots QEMU and requires a cream field with ink
-text on the text console. `splash-test` still checks the splash
-colours with its own tolerances: the token values lie within them,
-but this step did not run it.
+text on the text console. `splash-test` now reads cream, copper and
+ink from `palette.h` too (no private colour constants); deep ink is
+`mksplash.py` entry 3, ink × 0.6. Its tolerances and pass rules are
+unchanged. `palette.sh` source checks now match C tokens with
+flexible spacing and ignore comments, so reformatting does not break
+them; the Makefile check requires every `tanux-logo.png` path it names
+to be `docs/assets/tanux-logo.png`.
+
+**Splash floppy budget.** The payload (16-byte header, 48-byte
+palette, RLE) lives in the 48-sector window LBA 836–883 (24,576 B) of
+the 2,880-sector, 1,474,560-byte floppy. The build fails above that
+(`mksplash.py` and the Makefile `SPLASH_DATA_MAX` check). The measured
+size is printed by `palette-test` as
+`MEASURE: splash RLE N B, payload M B of 24,576 B window ...`.
+
+| Item | Budget | Measured |
+|---|---|---|
+| Splash RLE (with end byte) | ≤ 24,512 B | **pending**: copy from the `MEASURE:` line of the coordinator `palette-test` log |
+| Splash payload | ≤ 24,576 B (48 sectors) | **pending** (same line) |
+
+This step had no shell, so it could not run `mksplash.py`; no number
+is recorded until a run prints one.
 
 Do not record PASS, sizes or SHA-256 until the coordinator runs an
-independent `make -C x86 clean` and `make -C x86 test`. This step
-ran no build and no tests. The splash RLE size with the new source
-is unmeasured; `mksplash.py` fails the build above 24 KiB. QEMU is
-not ThinkPad validation: the 380ED's DAC, blink-off and colours are
-unvalidated.
+independent `make -C x86 clean` and `make -C x86 test`. These steps
+ran no build and no tests. QEMU is not ThinkPad validation: the
+380ED's DAC, blink-off and colours are unvalidated.
 
 ## PC console size and typed keys for whole-file cat
 
@@ -681,7 +698,8 @@ Acceptance (for qualification):
 - After a key, text mode returns and G-Shell or the kernel shell prompt
   appears
 - Splash payload stays at most 24 KiB; `x86/assets/tanux-logo.png`
-  remains the committed source artwork
+  remains the committed source artwork (P3g record; since C-043 the
+  source is `docs/assets/tanux-logo.png` and the x86 copy is unused)
 - Preserve i386 BIOS floppy boot, PIT/keyboard/VGA/serial, P2c–P3f
   behaviour, and the interactive kernel shell as fallback
 - ThinkPad 380ED VGA mode 13h is expected to work and is not yet

@@ -67,8 +67,12 @@ for line in guide[start:end].splitlines():
 if len(guide_tokens) < 9:
     raise SystemExit("guide token table too short: %r" % sorted(guide_tokens))
 
+# Source checks match C tokens with flexible spacing, so reformatting a
+# file (spaces, alignment, line breaks, comments after a define) does not
+# break them; only a real change of meaning does.
+TOKEN_RE = r"^\s*#\s*define\s+TX_RGB_([A-Z0-9_]+)\s+0[xX]([0-9A-Fa-f]{6})[uU]?\b"
 rgb = {}
-for m in re.finditer(r"^#define\s+TX_RGB_([A-Z0-9_]+)\s+0x([0-9A-Fa-f]{6})u?\s*$", header, re.M):
+for m in re.finditer(TOKEN_RE, header, re.M):
     rgb[m.group(1)] = int(m.group(2), 16)
 for name, value in sorted(guide_tokens.items()):
     macro = name.upper().replace("-", "_")
@@ -79,13 +83,13 @@ for name, value in sorted(guide_tokens.items()):
         raise SystemExit("TX_RGB_%s is %06X, expected %06X" % (macro, rgb[macro], want))
 
 vga = {}
-for m in re.finditer(r"^#define\s+TX_VGA_([A-Z0-9_]+)\s+(\S+)", header, re.M):
+for m in re.finditer(r"^\s*#\s*define\s+TX_VGA_([A-Z0-9_]+)\s+([^\s/]+)", header, re.M):
     vga[m.group(1)] = m.group(2)
 idx = {}
 for name, text in vga.items():
     if name == "COLORS":
         continue
-    m = re.fullmatch(r"([0-9]+)u", text)
+    m = re.fullmatch(r"\(?([0-9]+)[uU]?\)?", text)
     if m is None:
         if not text.startswith("TX_VGA_"):
             raise SystemExit("TX_VGA_%s is neither an index nor an alias: %s" % (name, text))
@@ -102,33 +106,46 @@ for token in ("CREAM", "INK", "COPPER", "NAVY", "BORDER_LIGHT", "BORDER_DARK",
               "ACCENT_PAINT", "ACCENT_TASKS"):
     if token not in idx:
         raise SystemExit("token %s has no VGA text index" % token)
-    if "[TX_VGA_%s] = TX_RGB_%s" % (token, token) not in vga_c:
+    if not re.search(r"\[\s*TX_VGA_%s\s*\]\s*=\s*TX_RGB_%s\b" % (token, token), vga_c):
         raise SystemExit("vga.c DAC table does not load TX_RGB_%s" % token)
 if idx["CREAM"] != 0 or idx["INK"] != 7:
     raise SystemExit("cream must be VGA index 0 and ink 7 so attribute 0x07 is ink on cream")
 
+def strip_comments(text):
+    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
+    return re.sub(r"//[^\n]*", " ", text)
+
+term_code = strip_comments(term_c)
+vga_code = strip_comments(vga_c)
 for pattern, where, text in (
-    (r"vga_fill\(0x", "term.c", term_c),
-    (r"0x07,\s*0x0F", "term.c", term_c),
-    (r"#define\s+VGA_(TITLE_|MARK_)?ATTR\s+0x", "vga.c", vga_c),
+    (r"\bvga_fill\s*\(\s*(0[xX][0-9A-Fa-f]+|[0-9]+)", "term.c", term_code),
+    (r"\b0[xX]0?7[uU]?\s*,\s*0[xX]0?[fF][uU]?\b", "term.c", term_code),
+    (r"#\s*define\s+VGA_(TITLE_|MARK_)?ATTR\s+\(?\s*(0[xX][0-9A-Fa-f]+|[0-9]+)", "vga.c", vga_code),
 ):
     if re.search(pattern, text):
         raise SystemExit("%s still uses a raw VGA attribute (%s)" % (where, pattern))
-for needle, where, text in (
-    ("TX_ATTR_TEXT", "term.c", term_c),
-    ("TX_ATTR(TX_VGA_INK, TX_VGA_CREAM)", "term.c", term_c),
-    ("TX_ATTR_TEXT", "vga.c", vga_c),
-    ("TX_ATTR_PILL", "vga.c", vga_c),
-    ("vga_palette_init();", "vga.c", vga_c),
+for pattern, label, where, text in (
+    (r"\bTX_ATTR_TEXT\b", "TX_ATTR_TEXT", "term.c", term_code),
+    (r"\bTX_ATTR\s*\(\s*TX_VGA_INK\s*,\s*TX_VGA_CREAM\s*\)", "TX_ATTR(TX_VGA_INK, TX_VGA_CREAM)",
+     "term.c", term_code),
+    (r"\bTX_ATTR_TEXT\b", "TX_ATTR_TEXT", "vga.c", vga_code),
+    (r"\bTX_ATTR_PILL\b", "TX_ATTR_PILL", "vga.c", vga_code),
+    (r"\bvga_palette_init\s*\(\s*(void)?\s*\)\s*;", "a vga_palette_init() call", "vga.c", vga_code),
 ):
-    if needle not in text:
-        raise SystemExit("%s missing %s" % (where, needle))
+    if not re.search(pattern, text):
+        raise SystemExit("%s missing %s" % (where, label))
 
-if "docs/assets/tanux-logo.png" not in makefile:
-    raise SystemExit("Makefile splash does not use the shared docs/assets/tanux-logo.png")
-if "--logo $(ROOT)/assets/tanux-logo.png" in makefile:
-    raise SystemExit("Makefile splash still converts the x86/assets copy")
-if "--tokens" not in makefile:
+# Every logo path the Makefile names must be the shared docs/assets copy.
+make_code = re.sub(r"#[^\n]*", " ", makefile)
+logo_refs = re.findall(r"[^\s=:;'\"()]*tanux-logo\.png", make_code)
+if not logo_refs:
+    raise SystemExit("Makefile splash names no tanux-logo.png")
+for ref in logo_refs:
+    if not ref.endswith("docs/assets/tanux-logo.png"):
+        raise SystemExit("Makefile names a logo other than docs/assets/tanux-logo.png: %s" % ref)
+if not re.search(r"mksplash\.py[^\n]*--logo\s+\S", make_code):
+    raise SystemExit("Makefile splash rule does not pass --logo to mksplash.py")
+if not re.search(r"mksplash\.py[^\n]*--tokens\s+\S", make_code):
     raise SystemExit("Makefile splash does not pass the token table")
 
 blob = splash_dat.read_bytes()
@@ -137,8 +154,15 @@ if magic != 0x31535854 or width != 320 or height != 200:
     raise SystemExit("splash.dat header is not TXS1 320x200")
 if count != 16:
     raise SystemExit("splash palette has %d entries, expected 16" % count)
-if 16 + count * 3 + rle_len > 24 * 1024:
+payload = 16 + count * 3 + rle_len
+if payload > 24 * 1024:
     raise SystemExit("splash payload exceeds 24 KiB")
+if payload > len(blob):
+    raise SystemExit("splash.dat is shorter than its header claims")
+# Floppy budget record (x86/docs/RESULTS.md): the payload lives in the
+# 48-sector window LBA 836-883 of the 2,880-sector floppy.
+print("MEASURE: splash RLE %d B, payload %d B of 24,576 B window (%d B free, %d sectors used of 48)"
+      % (rle_len, payload, 24 * 1024 - payload, (payload + 511) // 512))
 pal = [tuple(blob[16 + i * 3:19 + i * 3]) for i in range(count)]
 def split(v):
     return ((v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF)

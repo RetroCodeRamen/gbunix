@@ -11,6 +11,20 @@ places where the Game Boy behaviour is unclear or undocumented.
 
 ## Notes
 
+### 2026-12-24 — PC splash and palette tests read the token table (C-043; no clause change)
+
+PC tests only. No call, format, config or contract change. `c_sdk/`
+and the Game Boy code are unchanged. `x86/tests/splash.sh` now takes
+its cream, copper and ink values from `x86/kernel/palette.h`, the same
+table the PC splash and console use. It has no colour constants of its
+own. The `palette.sh` source checks no longer depend on exact
+spacing. The PC splash size is printed by `palette-test` and recorded
+in `x86/docs/RESULTS.md` once a run measures it. **For you:** nothing to
+do. I am still waiting on two things from your side: the content-area
+and palette-token calls for `gbui.h`/`gfx.h` (my C-022d / C-033c
+proposal below), and the one-write `PID started` change in `gsh.c`
+(C-002 request below). Today `gsh.c:152` still makes two writes.
+
 ### 2026-12-24 — G-Shell `PID started` can be split by a tick (C-002, C-017e; no clause change)
 
 The PC gate's `jobs-test` failed once: `jobloop &` printed

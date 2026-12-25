@@ -12,11 +12,12 @@
 #include <unistd.h>
 #include <string.h>
 typedef gfx_u8 u8;
-#define MAX 200
+#define MAX GB_TEXT_MAX
 #define T gbui_text_area
 #define K gbui_keys
-/* title is rebuilt by every draw(), so Save as reads its name into it. */
-static char buf[MAX+1],original[MAX],path[38],title[38],ask[3];
+/* title is rebuilt by every draw(), so Save as reads its name into it.
+ * path receives the raw launch argument, so it holds GB_START_MAX. */
+static char buf[MAX+1],original[MAX],path[GB_START_MAX+1],title[GB_PATH_MAX+1],ask[3];
 static unsigned int original_len=GB_ABSENT;
 static const char *status;
 /* Set by any insert or delete, cleared by a save or a revert. */
@@ -49,7 +50,7 @@ static u8 menu(char mode){
     if(k<0){status=" Launch failed";return 0;}
     k=waitpid(k);
     if(k==2){
-        k=gbui_prompt("Save as",title,37);
+        k=gbui_prompt("Save as",title,GB_PATH_MAX);
         gb_clear();gb_refresh();
         if(k)return 0;
         k=gb_replace_if(title,buf,T.len,0,GB_ABSENT);

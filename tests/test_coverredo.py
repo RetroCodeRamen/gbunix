@@ -1,5 +1,5 @@
 """AD staged-cover publication and AE discard: every completed SRAM store."""
-from tools.version import VERSION as _TV, BANNER as _TB
+from tools.version import VERSION as _TV, BANNER as _TB, BOOT_VERSION as _BV
 from tests.test import CPU
 from tests.test_replace import Trace,recover
 from tests.test_slice import abi
@@ -75,10 +75,10 @@ def main():
     b=PATH.encode()+bytes(1);c.m[0xc900:0xc900+len(b)]=b
     c.push(0xc900);c.push(0xff80);c.pc=0x311d;c.until(0xff80);c.sp+=2
     assert c.pair(1)==0
-    assert c.command('cat '+PATH)==_TB
+    assert c.command('cat '+PATH)==_BV
     assert c.command('patch stage '+PATH+' new')=='Patch staged.'
-    assert c.command('cat '+PATH)==_TB
+    assert c.command('cat '+PATH)==_BV
     assert c.command('patch discard '+PATH)=='Stage discarded.'
-    assert c.command('cat '+PATH)==_TB
+    assert c.command('cat '+PATH)==_BV
     print('PASS exhausted stage preserves previous cover; new stage activates')
 if __name__=='__main__':main()

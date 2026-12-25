@@ -606,18 +606,22 @@ secondary 32 and menu 128, from A, B and Start.
 It is left only through **System › Exit to shell**. Notes opens
 `/usr/bin/notes /home/notes.txt`. See `docs/DESK.md`.
 
-#### C-056b Names of the shared limits (C-044)
+#### C-056c Names of the shared limits (C-044)
 - `GB_PATH_MAX` (`gbunix.h`) is the longest absolute path, without the NUL;
   buffers are `GB_PATH_MAX+1`. GBC: `GB_START_MAX`, 37. `UI_PATH_MAX` is its
   older name.
 - `GBUI_PREVIEW_MAX` (`gbui.h`) is the number of bytes the Files preview shows.
   GBC: 160. It stays a plain number, because it goes into the label.
+- `gbunix.h` also names `GB_LINE_MAX`, `GB_NAME_MAX`, `GB_ARG_MAX`,
+  `GB_TEXT_MAX`, `GB_TEXT_LINE_MAX`, `SORT_BYTES_MAX`, `SORT_LINES_MAX`,
+  `LS_MAX` and `PG_STDIN_MAX`; `ui.h` names `UI_PICKER_PAGES`.
 - An edition may choose other values: `GB_START_MAX` at least `GB_PATH_MAX`,
-  `GB_PATH_MAX` at most 254, `GBUI_PREVIEW_MAX` 69 to 255.
+  `GB_PATH_MAX` at most 254, `GBUI_PREVIEW_MAX` 69 to 255. The rules for the
+  other names are in SHARED-LIMITS.md.
 - Source the other edition already packs uses a new name only after that
   edition's header defines it.
-- [SHARED-LIMITS.md](SHARED-LIMITS.md) lists every limit and the proposed
-  names. A new user-visible limit is added there in the same step.
+- [SHARED-LIMITS.md](SHARED-LIMITS.md) lists every limit, its name and its
+  Game Boy value. A new user-visible limit is added there in the same step.
 
 ### System calls and budgets
 
@@ -751,6 +755,8 @@ Recorded by the owner session for AJ; both editions carry this text verbatim. (C
 Shared applications do not assume Game Boy sizes. Line length, path length and list or text buffer limits that a user can notice come from the platform: a query call or a constant that each edition's SDK header defines, never a literal 37, 38 or 160 in shared source. The Game Boy keeps its current values. The PC may use larger ones. Screen size already works this way (C-021, gb_console_size). An edition may keep a small fixed buffer where memory requires it, if the limit is named in the SDK header and documented.
 
 Builder note: names are in C-056, the audit in [SHARED-LIMITS.md](SHARED-LIMITS.md).
+The Game Boy headers define every name, and the shared files the PC does not
+pack use them. The files the PC packs follow once its headers have the names.
 
 ## Gaps and divergences
 
@@ -773,9 +779,9 @@ in the owner session's queue.
 | GBC | Host-C `c_sdk/include/fcntl.h` has other `O_CREAT` values, so `cfile`, `cblock` and `capture` cannot run on the PC | C-019 | Queued: GBC contract gaps |
 | GBC | Shared ports need small portable fixes (`true`, `false`, `strings`, `head`, `tail`, `wc`, `cmp`, `gsh`) so the PC can drop its compiler exceptions | C-002 | Queued: GBC contract gaps |
 | GBC | Shared `reboot` always requires `yes` | C-055 | Queued: GBC contract gaps |
-| GBC | `GB/UNIX` in the welcome line, the editor title and the About Desk card | C-027 | Queued: GBC contract gaps |
+| GBC | `GB/UNIX` in the welcome line and the editor title | C-027 | Queued: GBC contract gaps |
 | GBC | `gbui_window` draws a title row in Game Boy mode, which the GUI guide excludes | C-022, C-043 | Queued: GUI guide steps |
-| GBC | Literal limits remain in shared source | C-044 | Queued: C-044 continuation |
+| GBC | Literal limits remain in the shared sources the PC packs: `filecopy`, `gsh`, `sh`, `gbtop`, `edit`, `sort`, `ls`, `pwd`, `grep`, `uniq` | C-044 | Queued: C-044 continuation, after the PC headers define the C-056 names |
 | GBC | `memory.h` is a shared header with handheld calls; `gbtop` uses it | C-023 | Later, needs measuring |
 
 ### Accepted differences
@@ -818,8 +824,13 @@ Newest first. Entries up to 2026-12-24 are in the archive.
   four PC rows closed (C-004b and C-016c, C-011b, C-006b and C-027g, C-042b).
 - 2026-12-25 (P4d1): PC builder. Gap table only, no clause change: PC
   `gfx_area` matches C-051, and the PC has the C-021 graphics canvas.
+- 2026-12-25 (GBC names for the shared limits): C-056b → C-056c. The Game Boy
+  headers define every name; the shared files the PC does not pack use them.
 - 2026-12-25 (clean-up): owner session, approved by AJ. History moved to
   `archive/`; status moved into one gap table; id ranges written down (rule 2).
   Changed rules: C-055c and C-026e (PC `reboot` needs no `yes`, owner), C-011b
   (prompt follows `cd`), C-008e (37 is the Game Boy value), C-019c (one set of
   `open` flags). Other clauses were shortened without changing the rule.
+- 2026-12-24 (release 0.7.4.2, carried over from main at integration): Game Boy
+  `/boot/version` has its second line and the About Desk card reads `TanuX`.
+  Gap table only, no clause change.

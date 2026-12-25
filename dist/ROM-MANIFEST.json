@@ -3,8 +3,8 @@
   "index_offset": 32768,
   "index_bytes": 1388,
   "rom_bytes": 262144,
-  "payload_bytes": 141482,
-  "padding_bytes": 67338,
+  "payload_bytes": 141474,
+  "padding_bytes": 67346,
   "service_bank": 15,
   "service_offset": 245760,
   "service_capacity": 16384,
@@ -459,110 +459,110 @@
       "offset": 137322,
       "bank": 8,
       "bank_offset": 6250,
-      "bytes": 4420,
-      "sha256": "0bebdcaa458062cf2fa59a8a0a63c04bfa4a8c720d0b3771e4dfda9bf604cb6e"
+      "bytes": 4412,
+      "sha256": "407f2e7061270134cbbdc7ccac02e50b1966582af063652f86b330e600f106d2"
     },
     {
       "name": "paint",
-      "offset": 141742,
+      "offset": 141734,
       "bank": 8,
-      "bank_offset": 10670,
+      "bank_offset": 10662,
       "bytes": 2866,
       "sha256": "7d8b29d91ffa1fc80fb0860eb813f2616c5f636d273890cda304efe36373229c"
     },
     {
       "name": "recovery",
-      "offset": 144608,
+      "offset": 144600,
       "bank": 8,
-      "bank_offset": 13536,
+      "bank_offset": 13528,
       "bytes": 3420,
       "sha256": "b1871d589177c5709a1a205c868a67f5860b4064705506ebfd660d802f43cea4"
     },
     {
       "name": "install",
-      "offset": 148028,
+      "offset": 148020,
       "bank": 9,
-      "bank_offset": 572,
+      "bank_offset": 564,
       "bytes": 2621,
       "sha256": "249ecf2435495ce58d1ab759ed4a6f8f97e3bb1e47d4f0c6189b9aff097a4eb8"
     },
     {
       "name": "files",
-      "offset": 150649,
+      "offset": 150641,
       "bank": 9,
-      "bank_offset": 3193,
+      "bank_offset": 3185,
       "bytes": 4353,
       "sha256": "d230f9ec337cfd16809495d9e7c521562728af04a6fb4fb0fe3fbaec134b48e9"
     },
     {
       "name": "fileview",
-      "offset": 155002,
+      "offset": 154994,
       "bank": 9,
-      "bank_offset": 7546,
+      "bank_offset": 7538,
       "bytes": 2673,
       "sha256": "295ad0a4a80d3fd4e2b1c496b4a1c0858b13542abfd7356dd4febdd64548e10b"
     },
     {
       "name": "fileops",
-      "offset": 157675,
+      "offset": 157667,
       "bank": 9,
-      "bank_offset": 10219,
+      "bank_offset": 10211,
       "bytes": 4227,
       "sha256": "d9249de59a2be614db5fc43ce6a8844a59cad0efd9c13f89be1679ed81526084"
     },
     {
       "name": "filecopy",
-      "offset": 161902,
+      "offset": 161894,
       "bank": 9,
-      "bank_offset": 14446,
+      "bank_offset": 14438,
       "bytes": 3013,
       "sha256": "aaa377d69c03f6558e8a7b74498707c22b44cef82b9170d623b581388668a3e9"
     },
     {
       "name": "guidemo",
-      "offset": 164915,
+      "offset": 164907,
       "bank": 10,
-      "bank_offset": 1075,
+      "bank_offset": 1067,
       "bytes": 2375,
       "sha256": "6885a466c0a9f3a863d04e7160e4a0a3d191e4b851ad0aa982ffa19c150e6e74"
     },
     {
       "name": "notes",
-      "offset": 167290,
+      "offset": 167282,
       "bank": 10,
-      "bank_offset": 3450,
+      "bank_offset": 3442,
       "bytes": 4647,
       "sha256": "44bc039d6f1d3d085d29116fd05fbdcd5c2eae33857ac8dcf2e711bd0640871b"
     },
     {
       "name": "notesmenu",
-      "offset": 171937,
+      "offset": 171929,
       "bank": 10,
-      "bank_offset": 8097,
+      "bank_offset": 8089,
       "bytes": 2005,
       "sha256": "ae975bf6c7d00c4bf403b70a081a061cb4f17d6397a992e566fe4806cbe627fd"
     },
     {
       "name": "pg",
-      "offset": 173942,
+      "offset": 173934,
       "bank": 10,
-      "bank_offset": 10102,
+      "bank_offset": 10094,
       "bytes": 1293,
       "sha256": "30ba42fc39a9dfef7dfa64005b47bc85cab652808f43a44e5b15df78caf94fd2"
     },
     {
       "name": "reboot",
-      "offset": 175235,
+      "offset": 175227,
       "bank": 10,
-      "bank_offset": 11395,
+      "bank_offset": 11387,
       "bytes": 208,
       "sha256": "27511afb462934352e38c5e2778a0220e3c40c16f3770a4734b2dfde987406c1"
     },
     {
       "name": "shutdown",
-      "offset": 175443,
+      "offset": 175435,
       "bank": 10,
-      "bank_offset": 11603,
+      "bank_offset": 11595,
       "bytes": 195,
       "sha256": "ef469da3d1e843a35c9727b99ec4f1df1728b681eea3b32ead3d206ea81f0d66"
     }

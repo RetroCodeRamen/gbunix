@@ -4,8 +4,8 @@
 #include <string.h>
 #define ROWS 9
 typedef gfx_u8 u8;
-static char folder[38],names[ROWS][13],dest[38];
-static u8 starts[28],page,count,selected,manage;
+static char folder[UI_PATH_MAX+1],names[ROWS][GB_NAME_MAX+2],dest[UI_PATH_MAX+1];
+static u8 starts[UI_PICKER_PAGES],page,count,selected,manage;
 static int next;
 /* Row-16 status line, shown once by the next listing. Every path that
  * sets it redraws (clearing it) before returning, so it is 0 on entry
@@ -43,7 +43,7 @@ static void listing(void){
     for(n=0;n<ROWS;n++)list_row(n);
     if(!count)ui_label(4,0,20,id<0||idx==-2?" Unavailable":" (empty)",UI_NORMAL);
     ui_button(13,0,7," < Prev",page!=0);
-    ui_button(13,13,7," Next >",next>=0 && page<27);
+    ui_button(13,13,7," Next >",next>=0 && page<UI_PICKER_PAGES-1);
     ui_button(15,0,10,open_label,0);
     ui_label(16,0,20,gbui_status?gbui_status:"",UI_NORMAL);
     gbui_status=0;
@@ -99,7 +99,7 @@ int gbui_pick_core(const char *start,char *out,u8 tools){
         }else if(ui_y==13){
             if(ui_x<7){if(!page)continue;page--;}
             else if(ui_x<13)page=0;
-            else {if(next<0||page==27)continue;starts[++page]=next;}
+            else {if(next<0||page==UI_PICKER_PAGES-1)continue;starts[++page]=next;}
         }else if(action||(ui_hit(15,0,10,1)&&selected<count)){
             if(selected<count)kind=join();
             else {strcpy(dest,folder);kind=1;}

@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from tools.save_tool import MAP, REC, addr, capacity, import_file, inspect
-from tools.version import BANNER, VERSION
+from tools.version import BOOT_VERSION, VERSION
 
 DIST = Path(__file__).resolve().parents[1] / 'dist'
 ROUNDS = 8
@@ -35,7 +35,7 @@ def fixtures(kib):
         return ('\n'.join(commands) + '\n').encode('ascii')
 
     return {'qraw': RAW, 'qrows': ROWS, 'qexpect': SORTED, 'qfirst': b'pear\n',
-            'qdone': LOG, 'qversion': BANNER.encode(),
+            'qdone': LOG, 'qversion': BOOT_VERSION.encode(),
             'qa': script(lines), 'check': script(check)}
 
 

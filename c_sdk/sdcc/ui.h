@@ -25,5 +25,7 @@ int ui_notice(const char *title,const char *message);
  * unchanged. Returns to text map; caller redraws its own UI.
  * UI_PATH_MAX is the older name of GB_PATH_MAX (C-056). */
 #define UI_PATH_MAX GB_PATH_MAX
+/* C-056: most pages (9 rows each) the picker opens; at most 255. */
+#define UI_PICKER_PAGES 28
 int ui_pick(const char *start,char *out);
 #endif

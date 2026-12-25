@@ -2,7 +2,7 @@
 """Small instruction-level harness for this ROM, not a complete Game Boy emulator.
 Models CPU flags, stack, WRAM, cartridge SRAM enable and basic LCD/joypad registers.
 """
-from tools.version import VERSION as _TV, BANNER as _TB
+from tools.version import VERSION as _TV, BANNER as _TB, BOOT_VERSION as _BV
 from pathlib import Path
 P=Path(__file__).resolve().parent.parent
 rom=(P/'dist'/('gbunix-'+_TV+'.gbc')).read_bytes()
@@ -225,7 +225,7 @@ def check():
  assert abi(3,fd=0)==(0,0);assert abi(3,fd=1)==(0,0);assert abi(3,fd=2)==(0,0);assert a.command('cat file')=='new';assert a.command('cat nope')=='File not found.'
  # ROM VFS and writable mount integration, through shell and actual ABI.
  v=CPU().boot()
- checks=[('cat /boot/version',_TB),('cat /bin/ls','builtin ls'),('cat /lib/abi','CALL $3000'),('ls /bin','help\nls\ncat'),('cd /bin','/bin'),('pwd','/bin'),('cd ..','/'),('mkdir /bin/new','Saved.'),('touch /boot/new','Saved.'),('write /rom/boot/version x','Read-only ROM.'),('append /rom/bin/ls x','Read-only ROM.'),('rm /rom/bin/ls','Read-only ROM.'),('rmdir /lib','Directory not empty.'),('rename /rom/boot/version x','Invalid path/name.'),('write /etc/config yes','Saved.'),('cat /etc/config','yes'),('write /usr/bin/demo echo OK','Saved.'),('run /usr/bin/demo','OK'),('mkdir /usr/test','Saved.'),('cd /usr/test','/usr/test'),('rename /usr/test work','Renamed.'),('pwd','/usr/work'),('cd /home','/home'),('touch a','Saved.'),('rename a b','Renamed.'),('rename b .','Invalid path/name.'),('cat a','File not found.'),('cat /boot/version',_TB),('mount','Root: merged')]
+ checks=[('cat /boot/version',_BV),('cat /bin/ls','builtin ls'),('cat /lib/abi','CALL $3000'),('ls /bin','help\nls\ncat'),('cd /bin','/bin'),('pwd','/bin'),('cd ..','/'),('mkdir /bin/new','Saved.'),('touch /boot/new','Saved.'),('write /rom/boot/version x','Read-only ROM.'),('append /rom/bin/ls x','Read-only ROM.'),('rm /rom/bin/ls','Read-only ROM.'),('rmdir /lib','Directory not empty.'),('rename /rom/boot/version x','Invalid path/name.'),('write /etc/config yes','Saved.'),('cat /etc/config','yes'),('write /usr/bin/demo echo OK','Saved.'),('run /usr/bin/demo','OK'),('mkdir /usr/test','Saved.'),('cd /usr/test','/usr/test'),('rename /usr/test work','Renamed.'),('pwd','/usr/work'),('cd /home','/home'),('touch a','Saved.'),('rename a b','Renamed.'),('rename b .','Invalid path/name.'),('cat a','File not found.'),('cat /boot/version',_BV),('mount','Root: merged')]
  for cmd,expected in checks:
   got=v.command(cmd);assert expected in got,(cmd,expected,got)
  assert CPU(v.sram).boot().command('cat /etc/config')=='yes'
@@ -234,7 +234,7 @@ def check():
  v.command('ls /'); output=bytes(v.m[0xc400:0xc680]);assert all(x in output for x in (b'home/',b'bin/',b'boot/',b'lib/',b'etc/',b'usr/',b'dev/',b'proc/'))
  v.command('ls /bin'); output=bytes(v.m[0xc400:0xc680]);assert b'rename' in output and b'help3' in output
  # ABI read-only semantics and 255-byte boundary. Reuse ABI helper with new CPU.
- a=CPU().boot();assert abi(0,path='/boot/version')==(0,0);version=_TB.encode();assert abi(1,fd=0,count=255)==(len(version),0);assert a.m[buf:buf+len(version)]==version;assert abi(1,fd=0,count=1)==(0,0)
+ a=CPU().boot();assert abi(0,path='/boot/version')==(0,0);version=_BV.encode();assert abi(1,fd=0,count=255)==(len(version),0);assert a.m[buf:buf+len(version)]==version;assert abi(1,fd=0,count=1)==(0,0)
  assert abi(2,fd=0,count=1,payload=b'X')==(255,1);assert abi(5,fd=0)==(255,1);assert abi(4,fd=0)==(0,0);assert abi(3,fd=0)==(0,0);assert abi(9,path='/rom/boot/version')==(255,1);assert abi(9,path='/rom/bin/new')==(255,1);assert abi(10,path='/rom/lib/new')==(255,1)
  assert abi(9,path='big')==(0,0);payload=bytes(65+i%26 for i in range(255));assert abi(2,fd=0,count=255,payload=payload)==(255,0);assert abi(2,fd=0,count=1,payload=b'Z')==(1,0);assert abi(3,fd=0)==(0,0)
  assert abi(0,path='big')==(0,0);assert abi(1,fd=0,count=255)==(255,0);assert bytes(a.m[buf:buf+255])==payload;assert abi(1,fd=0,count=1)==(1,0);assert abi(1,fd=0,count=1)==(0,0);assert abi(3,fd=0)==(0,0)

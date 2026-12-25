@@ -2,7 +2,7 @@
  * With no FILE it reads standard input to its end first (a pipe, a < file,
  * or typed lines up to end of input), then pages it. Input longer than
  * PG_STDIN_MAX prints "Out of memory" and exits 1 without opening the
- * screen. An edition may set its own limit with -DPG_STDIN_MAX=n.
+ * screen. The limit is in gbunix.h; -DPG_STDIN_MAX=n also sets it.
  * Full screen through the gbunix.h terminal subset (gb_clear, gb_cell,
  * gb_refresh, gb_key). Text fills rows 0 to ROWS-2; the last row is the
  * status in reverse video: "--More--" while text follows, "(END)" at the
@@ -23,9 +23,6 @@
 #include <unistd.h>
 #include "gbunix.h"
 #include "shell_args.h"
-#ifndef PG_STDIN_MAX
-#define PG_STDIN_MAX 2048
-#endif
 #define CHUNK 64
 /* Standard input, or the read buffer (first CHUNK bytes) for a FILE. */
 static unsigned char data[PG_STDIN_MAX];

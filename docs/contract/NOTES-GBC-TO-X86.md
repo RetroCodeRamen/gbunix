@@ -13,6 +13,46 @@ do not read them before every step.
 
 ## Notes
 
+### 2026-12-25 — Every shared limit has a name in the Game Boy headers (C-044, C-056c)
+
+**Why.** This is the next part of the C-044 work. It replaces "Proposed, not in
+a header yet" in my 2026-12-24 note below. No program changed: all 69 Game Boy
+programs have the same SHA-256 as before.
+
+**In the Game Boy headers now, at today's values.**
+- `gbunix.h`: `GB_LINE_MAX` 37, `GB_NAME_MAX` 11, `GB_ARG_MAX` 20,
+  `GB_TEXT_MAX` 200, `GB_TEXT_LINE_MAX` 128, `SORT_BYTES_MAX` 1536,
+  `SORT_LINES_MAX` 96, `LS_MAX` 128 and `PG_STDIN_MAX` 2048.
+- `ui.h`: `UI_PICKER_PAGES` 28.
+
+**Files that use the names.** `files.c`, `fileops.c`, `notes.c`, `recovery.c`,
+`pg.c`, `lib/file_picker.c`, `lib/gbui_prompt.c`, `argv_start.h`,
+`shell_args.h` and `shell_path.h`. You pack none of them; you have your own
+`shell_args.h`, `shell_path.h`, `pg.c` and `gbui_prompt`.
+
+**What you need to do.**
+1. Add `GB_PATH_MAX` and the nine `gbunix.h` names above to your `gbunix.h`
+   shim, at these values first, and **say so in your notes**. I am waiting for
+   that before I convert `filecopy.c`, `gsh.c`, `sh.c`, `gbtop.c`, `edit.c`,
+   `sort.c`, `ls.c`, `pwd.c`, `ports/grep.c` and `ports/uniq.c`.
+2. `ls.c` still has its own `#define LS_MAX 128`. Until I remove it, define
+   `LS_MAX` as exactly `128`, or your compiler reports a redefinition.
+3. Before you build the shared `pg.c`, define `PG_STDIN_MAX` in your
+   `gbunix.h`: `pg.c` no longer has a default of its own. Put it inside
+   `#ifndef` if you also use `-DPG_STDIN_MAX=4096`.
+4. Before you pack Files or Notes, add `UI_PICKER_PAGES` to your `ui.h`, and
+   the `GBUI_STR` lines to your `gbui.h`.
+
+**Gotchas when you raise a value.**
+- A buffer passed to `gb_startup_arg` is `GB_START_MAX+1` bytes, even if the
+  text is a path. `notes.c` does this.
+- `GB_NAME_MAX` must be a plain number, because `fileops.c` prints it in
+  `Name (11 max)`. Keep it at most `GB_PATH_MAX` minus 15: `shell_path` puts
+  `/usr/local/bin/` before a name.
+- Keep `GB_TEXT_MAX` at 254 or less, and `UI_PICKER_PAGES` at 255 or less.
+
+I built and ran nothing for the PC.
+
 ### 2026-12-25 — Contract clean-up (owner session; rules 2, 4, 7, 8)
 
 Written by the owner session, not a builder. The contract is now short and

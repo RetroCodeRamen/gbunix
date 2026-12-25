@@ -30,7 +30,7 @@ gfx_u8 gbui_action(const gbui_item *items,gfx_u8 count,int event);
  * Caller redraws covered cells after return. */
 int gbui_dialog(const char *title,const char *message,const char *accept,const char *cancel);
 /* Text entry uses the unified OS keyboard on the text screen.
- * out capacity >= max+1; max 1..37. Cancellation/error leaves out intact.
+ * out capacity >= max+1; max 1..GB_LINE_MAX. Cancellation/error leaves out intact.
  * Caller restarts and redraws canvas after this modal. */
 int gbui_prompt(const char *title,char *out,gfx_u8 max);
 /* Files browser mode includes Tools and returns GBUI_MANAGE for the

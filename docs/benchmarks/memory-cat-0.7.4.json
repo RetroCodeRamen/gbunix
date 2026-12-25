@@ -11,9 +11,9 @@
   "all_match_committed": true,
   "all_match_rom_manifest": true,
   "rom_manifest_entries": 69,
-  "disk_bytes_gbx": 141482,
+  "disk_bytes_gbx": 141474,
   "current_reservation_bytes_if_each_launched_once": 135648,
-  "loaded_high_water_bytes_sum_single_bank": 132803,
+  "loaded_high_water_bytes_sum_single_bank": 132795,
   "by_family": {
    "asm-app_sdk": 6,
    "asm-banked": 1,
@@ -744,12 +744,12 @@
   "desk": {
    "family": "sdcc-leader",
    "category": "desktop-editing",
-   "gbx_file_bytes": 4420,
+   "gbx_file_bytes": 4412,
    "header": {
-    "payload_bytes": 3974,
+    "payload_bytes": 3966,
     "extra_banks": 0,
     "flag": 3,
-    "mem_len": 4041,
+    "mem_len": 4033,
     "relocatable": true,
     "relocation_count": 207,
     "spawnable_child": false,
@@ -758,7 +758,7 @@
    },
    "current_banks": 1,
    "current_runtime_reservation_bytes": 4048,
-   "sha256": "0bebdcaa458062cf2fa59a8a0a63c04bfa4a8c720d0b3771e4dfda9bf604cb6e",
+   "sha256": "407f2e7061270134cbbdc7ccac02e50b1966582af063652f86b330e600f106d2",
    "matches_committed": true,
    "matches_rom_manifest": true,
    "stack": {
@@ -768,24 +768,24 @@
    "footprint": {
     "bridge_reserved_bytes": 0,
     "bridge_used_bytes": 0,
-    "code_bytes": 3975,
+    "code_bytes": 3967,
     "initialized_data_bytes": 0,
     "initializer_shadow_bytes": 0,
     "uninitialized_data_bytes": 66,
     "alignment_gap_bytes": 0,
-    "linked_high_water_bytes": 4041,
-    "loaded_high_water_bytes": 4041,
-    "disk_payload_bytes": 3974,
+    "linked_high_water_bytes": 4033,
+    "loaded_high_water_bytes": 4033,
+    "disk_payload_bytes": 3966,
     "zero_tail_not_on_disk_bytes": 67,
-    "arena_tail_free_bytes": 55
+    "arena_tail_free_bytes": 63
    },
    "areas": {
     "_CODE": [
      "0xd000",
-     3975
+     3967
     ],
     "_DATA": [
-     "0xdf87",
+     "0xdf7f",
      66
     ]
    },
@@ -4962,7 +4962,7 @@
      "achievable_smallest_first": 5,
      "upper_bound_by_bytes": 5
     },
-    "sum_need_bytes": 18563,
+    "sum_need_bytes": 18555,
     "pool_bytes": 20480,
     "current_model_fits": false,
     "current_model_banks_needed": 5
@@ -5048,7 +5048,7 @@
      "achievable_smallest_first": 6,
      "upper_bound_by_bytes": 6
     },
-    "sum_need_bytes": 26841,
+    "sum_need_bytes": 26833,
     "pool_bytes": 20480,
     "current_model_fits": false,
     "current_model_banks_needed": 8
@@ -5533,7 +5533,7 @@
     "copies_with_gsh": 4
    },
    "desk": {
-    "need_bytes": 4041,
+    "need_bytes": 4033,
     "heap_known": true,
     "copies_with_gsh": 4
    },
@@ -5921,7 +5921,7 @@
     "full_bank_pages": 9
    },
    "desk": {
-    "resident_bytes": 4041,
+    "resident_bytes": 4033,
     "pages_504": 9,
     "raw_sram_bytes": 4608,
     "full_bank_pages": 9

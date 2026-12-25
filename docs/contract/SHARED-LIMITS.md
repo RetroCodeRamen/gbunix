@@ -25,7 +25,7 @@ too.
 | `GB_NAME_MAX` | `gbunix.h` | 11 | in use | Longest file name; a name buffer is +1, a directory entry buffer +2 (`/` and NUL) |
 | `GB_ARG_MAX` | `gbunix.h` | 20 | in use | Most `argv` entries, program name included |
 | `GB_TEXT_MAX` | `gbunix.h` | 200 | in use | Largest file `edit` and Notes open |
-| `GB_TEXT_LINE_MAX` | `gbunix.h`, and `c_sdk/include/unistd.h` for host-C programs | 128 | in use | Longest line in `grep`, `uniq` and `sort` |
+| `GB_TEXT_LINE_MAX` | `gblimits.h`, included by `gbunix.h` and, for host-C programs, by `c_sdk/include/unistd.h` | 128 | in use | Longest line in `grep`, `uniq` and `sort` |
 | `SORT_BYTES_MAX`, `SORT_LINES_MAX` | `gbunix.h` | 1536, 96 | in use | Most text `sort` holds |
 | `LS_MAX` | `gbunix.h` | 128 | in use | Most names `ls` puts in columns |
 | `GB_COPY_MAX` | `gbunix.h` | 65520 | defined, not used yet: the PC header needs it first | Most bytes `filecopy` copies |
@@ -51,8 +51,9 @@ Rules an edition must keep when it chooses other values:
   `edit` and Notes save with one `gb_replace_if`.
 - `SORT_LINES_MAX` is at most 255, because `sort` counts lines in 8 bits.
   `GB_TEXT_LINE_MAX` is below `SORT_BYTES_MAX`.
-- The host-C folder `c_sdk/include/` has no `gbunix.h`. Its `unistd.h` repeats
-  `GB_TEXT_LINE_MAX`; change both Game Boy headers together.
+- On the Game Boy, `GB_TEXT_LINE_MAX` is defined only in
+  `c_sdk/sdcc/gblimits.h`. Change it there; host-C and SDCC programs both get
+  it. The PC header keeps its own value (C-044).
 
 ## Limits the user can notice
 
@@ -123,8 +124,9 @@ The Game Boy kernel itself writes at most 37 characters for `readline` and
 - **Read and copy chunks** (`cat.c`, `copy.c`, `filecopy.c`, `head`, `tail`,
   `wc`, `cmp`, `strings`, `install.c`): a chunk size changes speed, not results.
 - **Screen size:** the content area and console size are queries
-  (`gfx_area` C-051, `gb_console_size` C-021). GBUI programs still place
-  widgets on 20 × 18 cells; that is a layout matter.
+  (`gfx_area` C-051, `gb_console_size` C-021). GBUI itself follows
+  `gfx_area`; some GBUI programs still place their own rows for 20 × 18 cells
+  (C-051 lists them). That is a layout matter.
 - **`guidemo.c:3`, `:25`** (`value[12]`, "11 max"): a demo's own field.
 - **`recovery.c:9`, `:14`** (225-byte buffers, 560-byte `cat`): recovery is
   Game Boy only. The 225 is `GB_REPLACE_MAX+1`.

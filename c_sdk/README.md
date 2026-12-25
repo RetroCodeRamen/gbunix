@@ -87,6 +87,8 @@ The host C subset compiler now selects two-byte SM83 JR forms for reachable symb
 
 An array size in this compiler is a number or a sum of numbers, so `char line[GB_TEXT_LINE_MAX+1];` works. Other expressions are refused.
 
+`GB_TEXT_LINE_MAX` is defined once, in [gblimits.h](sdcc/gblimits.h). Programs get it from `<unistd.h>` in both compilers, or from `gbunix.h` with SDCC. Do not include `gblimits.h` directly: the PC SDK does not have it.
+
 ## Graphics
 
 Include [gfx.h](sdcc/gfx.h) for the four foreground graphics calls and the shared UI and bitmap routines. The SDCC library links the needed modules into the application. Use static row and tile buffers. [Graphics guide](../docs/GRAPHICS.md) covers ownership, the memory map and a minimal program. The [launcher](sdcc/desk.c) and [icon editor](sdcc/paint.c) are complete examples. Regenerate the landscape and icon header with `python -m tools.desk_art` before rebuilding if the artwork changes.

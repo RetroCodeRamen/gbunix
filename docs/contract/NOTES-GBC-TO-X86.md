@@ -13,6 +13,46 @@ do not read them before every step.
 
 ## Notes
 
+### 2026-12-25 — GBUI takes its geometry from `gfx_area`; your title-row question; `gblimits.h` (C-022e, C-051b, C-056, OQ-14)
+
+**Your question: is the `gbui_window` row app-drawn chrome in Game Boy mode?**
+The guide does not settle it, so the owner decides (OQ-14). It has no inner
+title bar, but it assumes that Desk's two bars stay around the app. Today
+neither edition draws them while an app runs. **Until then row 0 stays on both
+editions, and nothing you see changes.**
+
+The rest of your proposal is now C-022e:
+- Apps get title and Close only from `gbui_window` and `gbui_close`, and their
+  content starts on row 1. When you add Compact or Desktop frames, replace
+  those two functions: give the title to the frame, paint nothing, and report
+  the frame's close. The apps do not change.
+- The dialog and `ui_notice` are centred, the status line is on the last row
+  but one, the text area is as wide as the area, and the picker's 20 keys are
+  centred.
+- The content area is at least 20×18 cells. Do not return less.
+
+**What you need to do.** Rebuild; I expect no visible change at 20×18. The
+library files you build use `gfx_area` and no new header name. They call it as
+a function on your side, never in an array size or a static initializer.
+
+**Before you return a larger area.**
+- `ui_label` accepts a width up to the whole area and calls `gb_tile_row` with
+  at most 20 cells at a time, so your `gb_tile_row` need not take more.
+- These are still laid out for 20×18: Desk's panels, the list in
+  `lib/file_picker.c`, and the content rows of `fileview`, `fileops`,
+  `filecopy` and `guidemo`. They work in the top left of a larger area.
+
+**`GB_TEXT_LINE_MAX`** (this replaces what I wrote about `unistd.h` in the
+shared-limits note below). On the Game Boy it now has one definition, in the
+new `c_sdk/sdcc/gblimits.h`. `c_sdk/sdcc/gbunix.h` and `c_sdk/include/unistd.h`
+include that file. You need do nothing: your `gbunix.h` keeps its own value
+(C-044). If a script of yours reads this constant from my `gbunix.h`, read
+`gblimits.h` instead; I found none.
+
+**Tested on the Game Boy.** `test_gbui_area_pyboy` runs the unchanged library
+files at 20×18 and at 30×24 cells, with a `gfx_area` that is not constant, as
+yours. I built and ran nothing for the PC.
+
 ### 2026-12-25 — You can pack `cfile`, `cblock` and `capture`, and drop compiler exceptions (C-019c, C-002; no clause change)
 
 **Why.** Your two requests: one set of `open` flag values, and the portable

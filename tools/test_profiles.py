@@ -42,7 +42,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # Modules whose first argument is the SDCC compiler path.
 SDCC = {
     'test_043', 'test_abi_gate_native', 'test_abi_gate_pyboy', 'test_background', 'test_blocking',
-    'test_console_readline', 'test_extent_heap', 'test_five_resident', 'test_four', 'test_gbui_pyboy',
+    'test_console_readline', 'test_extent_heap', 'test_five_resident', 'test_four', 'test_gbui_area_pyboy', 'test_gbui_pyboy',
     'test_graphics_pyboy', 'test_gsh', 'test_gsh_signals_pyboy', 'test_gsh_swap_pyboy', 'test_gui_pyboy', 'test_handoff', 'test_init',
     'test_inline_publish', 'test_input_events_pyboy', 'test_key_char', 'test_lifecycle', 'test_ls_columns_pyboy', 'test_m2e_scheduler',
     'test_memory_inventory', 'test_pg_pyboy', 'test_pg_stdin_pyboy', 'test_preemption', 'test_proc_ps_max', 'test_processes', 'test_reboot_confirm_pyboy', 'test_relocation',
@@ -60,7 +60,7 @@ FULL = [
     'test_console_session', 'test_console_session_pyboy', 'test_contract_gsh', 'test_coverredo', 'test_coverredo_pyboy',
     'test_covers', 'test_dense', 'test_desk_controls_pyboy', 'test_desk_edit_pyboy', 'test_desk_notes_pyboy', 'test_desk_paint_pyboy', 'test_durability', 'test_editor', 'test_editor_pyboy',
     'test_eight_resident_pyboy', 'test_extent_heap', 'test_extents', 'test_factory_recovery',
-    'test_files_newpic_pyboy', 'test_files_notes_pyboy', 'test_files_paint_pyboy', 'test_files_save_pyboy', 'test_five_resident', 'test_format', 'test_four', 'test_gbtop_pyboy', 'test_gbui_copy_fail_pyboy',
+    'test_files_newpic_pyboy', 'test_files_notes_pyboy', 'test_files_paint_pyboy', 'test_files_save_pyboy', 'test_five_resident', 'test_format', 'test_four', 'test_gbtop_pyboy', 'test_gbui_area_pyboy', 'test_gbui_copy_fail_pyboy',
     'test_gbui_pyboy', 'test_graphics', 'test_graphics_pyboy', 'test_gsh', 'test_gsh_cat_pyboy', 'test_gsh_pyboy',
     'test_gsh_signals_pyboy', 'test_gsh_started_pyboy', 'test_gsh_swap_pyboy', 'test_gsh_title_pyboy', 'test_gui_pyboy', 'test_handoff', 'test_history', 'test_hwtest', 'test_init',
     'test_init_pyboy', 'test_inline_atomic', 'test_inline_publish', 'test_input_events',
@@ -135,10 +135,11 @@ PROFILES = {
              'test_desk_edit_pyboy', 'test_desk_notes_pyboy', 'test_files_save_pyboy',
              'test_desk_controls_pyboy', 'test_desk_paint_pyboy', 'test_files_paint_pyboy',
              'test_files_newpic_pyboy', 'test_notes_pyboy', 'test_files_notes_pyboy', 'test_key_char',
-             'test_palette_tokens_pyboy', 'test_content_area_pyboy'],
+             'test_palette_tokens_pyboy', 'test_content_area_pyboy', 'test_gbui_area_pyboy'],
     # C-051 content area query (C-043 item 4): gfx_area, the pointer clamp
-    # and centre, Desk hit-box edges, plus the pointer-driven GUI suites.
-    'area': ['test_content_area_pyboy', 'test_graphics_pyboy', 'test_desk_controls_pyboy', 'test_gbui_pyboy',
+    # and centre, Desk hit-box edges, GBUI geometry at two area sizes, plus
+    # the pointer-driven GUI suites.
+    'area': ['test_content_area_pyboy', 'test_gbui_area_pyboy', 'test_graphics_pyboy', 'test_desk_controls_pyboy', 'test_gbui_pyboy',
              'test_gui_pyboy', 'test_input_events_pyboy', 'test_palette_tokens_pyboy'],
     # C-043 palette tokens: token roles and Desk attributes, plus the GUI
     # round trips whose screens now draw through the tokens.

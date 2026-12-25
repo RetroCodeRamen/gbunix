@@ -128,9 +128,8 @@ int gb_getchar(void);
 /* Largest file edit and Notes open, at most 219: edit has 220 text cells,
  * one of them for the cursor. */
 #define GB_TEXT_MAX 200
-/* Longest line in grep, uniq and sort. c_sdk/include/unistd.h repeats it
- * for the host-C programs. */
-#define GB_TEXT_LINE_MAX 128
+/* GB_TEXT_LINE_MAX, longest line in grep, uniq and sort. */
+#include "gblimits.h"
 /* Most text bytes and lines sort holds. */
 #define SORT_BYTES_MAX 1536
 #define SORT_LINES_MAX 96

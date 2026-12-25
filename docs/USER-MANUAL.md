@@ -531,7 +531,7 @@ These show the SDK; most just print a few lines. Multi-bank and prelinked demos 
 | `cbank`, `fardemo` | Segmented (GBX6) multi-bank programs and far calls |
 | `procdemo` | Process IPC (needs the ROM monitor) |
 
-GUI programs choose colours with the `GFX_PAL_*` palette tokens in `c_sdk/sdcc/gfx.h`, never raw palette numbers ([Graphics](GRAPHICS.md#palette-tokens-c-043), C-043). They take the size of their drawing area from `gfx_area(GFX_AREA_W/H/COLS/ROWS)`, not from the numbers 160, 144, 20 or 18. On the Game Boy that is always the whole 160 × 144 screen (20 × 18 cells) ([Graphics](GRAPHICS.md#content-area-c-051), C-051). Nothing on screen changes. The Desk pointer still stops at the screen edges, and the About and Tasks click areas are the same as before.
+GUI programs choose colours with the `GFX_PAL_*` palette tokens in `c_sdk/sdcc/gfx.h`, never raw palette numbers ([Graphics](GRAPHICS.md#palette-tokens-c-043), C-043). They take the size of their drawing area from `gfx_area(GFX_AREA_W/H/COLS/ROWS)`, not from the numbers 160, 144, 20 or 18. On the Game Boy that is always the whole 160 × 144 screen (20 × 18 cells) ([Graphics](GRAPHICS.md#content-area-c-051), C-051). Nothing on screen changes. The Desk pointer still stops at the screen edges, and the About and Tasks click areas are the same as before. The GBUI title row, dialogs, status line, text area and character picker, and the rows of Notes, follow the same size (C-022); they also look and work as before.
 
 The [factory program catalog](PROGRAM-CATALOG.md) lists all 69 programs with sizes; [utility provenance](../c_sdk/PORTS.md) lists differences from FUZIX.
 

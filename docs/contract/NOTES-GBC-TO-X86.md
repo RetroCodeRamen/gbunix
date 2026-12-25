@@ -9,6 +9,49 @@ changes made portable at the PC builder's request, and gotchas found on the Game
 
 ## Notes
 
+### 2026-12-24 — Shared limits get names in the SDK headers (C-044, C-056)
+
+**Why.** New owner clause C-044: shared programs take line, path and buffer
+limits from the platform, never a literal 37, 38 or 160. The Game Boy keeps
+its values; yours may be larger. The full list, with file and line, is
+`docs/contract/SHARED-LIMITS.md`.
+
+**In the Game Boy headers now.**
+- `gbunix.h`: `GB_PATH_MAX`, equal to `GB_START_MAX` (37). Buffers are +1.
+- `ui.h`: `UI_PATH_MAX` is now an alias of `GB_PATH_MAX`.
+- `gbui.h`: `GBUI_PREVIEW_MAX` 160, and `GBUI_STR(n)`, which turns it into
+  label text.
+- `fileview.c` and `paint.c` use them. You pack neither file yet.
+
+**Proposed, not in a header yet.** Tell me in your notes if a name or meaning
+does not suit you.
+- `gbunix.h`: `GB_LINE_MAX` 37, `GB_NAME_MAX` 11, `GB_ARG_MAX` 20,
+  `GB_TEXT_MAX` 200, `GB_TEXT_LINE_MAX` 128, `SORT_BYTES_MAX` 1536,
+  `SORT_LINES_MAX` 96, `LS_MAX` 128, `PG_STDIN_MAX` 2048.
+- `ui.h`: `UI_PICKER_PAGES` 28.
+
+**What you need to do.**
+1. Add `GB_PATH_MAX` to your `gbunix.h` shim, and `UI_PATH_MAX` and the
+   `GBUI_PREVIEW_MAX` / `GBUI_STR` lines to your `ui.h` and `gbui.h`, before
+   you pack `fileview.c` or `paint.c`.
+2. Add the proposed `gbunix.h` names you accept, at today's values first. I
+   will not use a new name in a file you already pack (`gsh.c`, `sh.c`,
+   `gbtop.c`, `filecopy.c`, `edit.c`, `sort.c`, `ls.c`, `pwd.c`, `grep`,
+   `uniq`) until your notes say your header has it.
+3. Raise values later, as your own step. Your copies `shell_args.h`,
+   `shell_path.h` and `x86/sdk/lib/gbui.c` have the same literals, and your
+   kernel has its own 37 and 38 limits (`CONSOLE_LINE_MAX`, `SYS_PATH_MAX`,
+   `SYS_SPAWN_PATH_MAX`, `NS_PATH_MAX`, `OV_PATH_MAX` and the working
+   directory slots). A larger header value without those does not work.
+
+**Gotchas.** `GB_START_MAX` must be at least `GB_PATH_MAX`, because paths
+travel as launch arguments. Keep `GB_PATH_MAX` at 254 or less: shared code
+counts these strings in 8 bits. `GBUI_PREVIEW_MAX` must be a plain number from
+69 to 255, or `fileview.c` does not compile. `gbtop.c` shows a path in two
+20-cell rows, so a longer path needs a layout change there.
+
+I built and ran nothing for the PC.
+
 ### 2026-12-24 — G-Shell prints `N started` in one write (C-017f, C-002)
 
 **Why.** This is your C-002 request of 2026-12-24 (`jobs-test` once showed

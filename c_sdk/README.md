@@ -42,7 +42,7 @@ Back up existing SRAM and close the emulator before installing a save. Boot with
 
 ## Executable profiles and resource rules
 
-GBX5 images, system-call ABI 6 (development; header byte 14 = 6, stamped by the SDK packers): ordinary native flag 0, compact SDCC flag 1, prelinked pair flag 2, cooperative group leader flag 3. SDCC uses --sdcccall 0 and a compact relocatable image in a bank-local extent in D000–DFFF, with no general heap. Keep large buffers static, and reserve headroom in the 256-byte active stack for kernel calls and interrupts. For leaders use process_sdk.pack_leader; see ABI and tests for examples. No MMU or isolation from kernel memory.
+GBX5 images, system-call ABI 6 (development; header byte 14 = 6, stamped by the SDK packers): ordinary native flag 0, compact SDCC flag 1, prelinked pair flag 2, cooperative group leader flag 3. SDCC uses --sdcccall 0 and a compact relocatable image in a bank-local extent in D000–DFFF, with no general heap. Keep large buffers static, and reserve headroom in the 256-byte active stack for kernel calls and interrupts. Size path buffers `GB_PATH_MAX+1` and take other user-visible limits from the SDK header, never a literal 37, 38 or 160: see [shared limits](../docs/contract/SHARED-LIMITS.md) (contract C-044, C-056). For leaders use process_sdk.pack_leader; see ABI and tests for examples. No MMU or isolation from kernel memory.
 
 Use memory.h with mem_info(MEM_STACK_PEAK) for estimated global depth in bytes and mem_info(MEM_STACK_HEADROOM) for the current margin after guard and IRQ allowance. Budget for all nested calls and additional pushes. See [stack contract and measurement](../docs/STACK-SAFETY.md).
 

@@ -80,10 +80,10 @@ closed by C-041 (`gb_console_size`, header constant on the GBC; the
 
 ## Clauses
 
-Clauses run C-001 to C-039 with no gaps, plus C-041, C-042 and C-043, and
+Clauses run C-001 to C-039 with no gaps, plus C-041 to C-044, and
 the GBC builder's C-050 (palette tokens), C-051 (content area query),
-C-052 (G-Shell title), C-053 (`ls` columns), C-054 (the pager `pg`) and
-C-055 (`reboot`, `shutdown` and `gb_power`).
+C-052 (G-Shell title), C-053 (`ls` columns), C-054 (the pager `pg`),
+C-055 (`reboot`, `shutdown` and `gb_power`) and C-056 (limit names).
 Sections group them by topic, so ids are not in numeric order within the
 file. C-039 is the owner decisions of 2026-12-23. C-040 is the old name
 of C-038 and is not reused. C-041 is the G-Shell `cat` clause, which was
@@ -1947,6 +1947,38 @@ Recorded by the owner session for AJ; both editions carry this text verbatim. (C
 - Compact tiling, Desktop windows, workspaces and the ALT-F1 Safe recovery overlay are directions; they are not scheduled until the owner requests them.
 Source: owner design mockups and direction, 2026-12-23. Status: decision; no code change required by this clause alone.
 
+#### C-044 Shared limits come from the platform (*Owner*)
+Shared applications do not assume Game Boy sizes. Line length, path length and list or text buffer limits that a user can notice come from the platform: a query call or a constant that each edition's SDK header defines, never a literal 37, 38 or 160 in shared source. The Game Boy keeps its current values. The PC may use larger ones. Screen size already works this way (C-021, gb_console_size). An edition may keep a small fixed buffer where memory requires it, if the limit is named in the SDK header and documented.
+
+Source: owner AJ, approved 2026-12-24.
+GBC builder note (2026-12-24): the constant names are in C-056 and the audit
+is `docs/contract/SHARED-LIMITS.md`. Status: GBC partial. `fileview.c` and
+`paint.c` follow this clause; the other files in the audit still have
+literals. PC: not started.
+
+#### C-056 Names of the shared limits
+- `GB_PATH_MAX` (`gbunix.h`) is the longest absolute path a shared program
+  accepts. It does not count the NUL, so a buffer is `GB_PATH_MAX+1`. The
+  Game Boy value is `GB_START_MAX`, 37. `UI_PATH_MAX` (`ui.h`) is its older
+  name and stays equal to it.
+- `GBUI_PREVIEW_MAX` (`gbui.h`) is the number of bytes the Files preview
+  reads and shows. The Game Boy value is 160. It is a plain number, because
+  `GBUI_STR` puts it into the label.
+- An edition may choose other values. `GB_START_MAX` is at least
+  `GB_PATH_MAX`, `GB_PATH_MAX` is at most 254, and `GBUI_PREVIEW_MAX` is 69
+  to 255.
+- A shared source that the other edition already packs uses a new name only
+  after that edition's header defines it.
+- `docs/contract/SHARED-LIMITS.md` lists every limit, the names proposed for
+  the rest, and the rules between them. A new user-visible limit is added
+  there in the same step.
+
+Source: C-044; `c_sdk/sdcc/gbunix.h`, `ui.h`, `gbui.h`. Status: GBC current
+for these names; the other names in the document are proposals. PC: to adopt.
+Test: the factory programs keep their SHA-256 in `dist/ROM-MANIFEST.json`
+(`tools.memory_inventory`); `fileview.c` checks the preview range when it
+compiles.
+
 ## Open questions for the owner
 
 Six of the seven questions were decided by the owner on 2026-12-22 (marked RESOLVED). OQ-6 is still open. Seven questions needed an owner decision. Six have one agreed builder
@@ -2635,3 +2667,9 @@ the owner parity plan: the pager is the shared `pg`, C-054).
   and its line feed in one `gb_puts` call. Printed text is unchanged. Live
   citations now say C-017f; older lines keep their letters. Only `gsh.c`
   changed. No kernel, ABI, GBX, GBUFS or save-layout change.
+- 2026-12-24 (shared limits come from the platform): Game Boy builder. Added
+  owner clause **C-044** verbatim (owner AJ, approved 2026-12-24) and builder
+  clause **C-056**: `GB_PATH_MAX`, `UI_PATH_MAX` as its alias, and
+  `GBUI_PREVIEW_MAX`. New `docs/contract/SHARED-LIMITS.md` lists the fixed
+  limits in `c_sdk/sdcc`. `fileview.c` and `paint.c` use the names as the
+  example. No limit, behaviour, kernel, ABI, GBX, GBUFS or save-layout change.

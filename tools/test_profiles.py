@@ -45,7 +45,7 @@ SDCC = {
     'test_console_readline', 'test_extent_heap', 'test_five_resident', 'test_four', 'test_gbui_pyboy',
     'test_graphics_pyboy', 'test_gsh', 'test_gsh_signals_pyboy', 'test_gsh_swap_pyboy', 'test_gui_pyboy', 'test_handoff', 'test_init',
     'test_inline_publish', 'test_input_events_pyboy', 'test_key_char', 'test_lifecycle', 'test_ls_columns_pyboy', 'test_m2e_scheduler',
-    'test_memory_inventory', 'test_pg_pyboy', 'test_preemption', 'test_proc_ps_max', 'test_processes', 'test_relocation',
+    'test_memory_inventory', 'test_pg_pyboy', 'test_pg_stdin_pyboy', 'test_preemption', 'test_proc_ps_max', 'test_processes', 'test_relocation',
     'test_resources', 'test_rombank', 'test_scheduler', 'test_sdcc_bridge', 'test_sdcc_fs',
     'test_sdcc_hlcheck', 'test_sdcc_real', 'test_sdcc_runtime', 'test_segmented_runtime',
     'test_signals_native', 'test_spawn', 'test_startup_args', 'test_streams', 'test_supervision',
@@ -62,12 +62,12 @@ FULL = [
     'test_eight_resident_pyboy', 'test_extent_heap', 'test_extents', 'test_factory_recovery',
     'test_files_newpic_pyboy', 'test_files_notes_pyboy', 'test_files_paint_pyboy', 'test_files_save_pyboy', 'test_five_resident', 'test_format', 'test_four', 'test_gbtop_pyboy', 'test_gbui_copy_fail_pyboy',
     'test_gbui_pyboy', 'test_graphics', 'test_graphics_pyboy', 'test_gsh', 'test_gsh_cat_pyboy', 'test_gsh_pyboy',
-    'test_gsh_signals_pyboy', 'test_gsh_swap_pyboy', 'test_gsh_title_pyboy', 'test_gui_pyboy', 'test_handoff', 'test_history', 'test_hwtest', 'test_init',
+    'test_gsh_signals_pyboy', 'test_gsh_started_pyboy', 'test_gsh_swap_pyboy', 'test_gsh_title_pyboy', 'test_gui_pyboy', 'test_handoff', 'test_history', 'test_hwtest', 'test_init',
     'test_init_pyboy', 'test_inline_atomic', 'test_inline_publish', 'test_input_events',
     'test_input_events_pyboy', 'test_ir_redo', 'test_key_char', 'test_libc043', 'test_lifecycle', 'test_lookup', 'test_ls_columns_pyboy',
     'test_m2e_interrupt_pyboy', 'test_m2e_scheduler', 'test_maintenance', 'test_memory_inventory',
     'test_native', 'test_nine_resident_pyboy', 'test_notes_pyboy', 'test_overlay_foundation', 'test_overlay_lifecycle',
-    'test_overlay_lifecycle_pyboy', 'test_overlay_pyboy', 'test_paint_storage', 'test_palette_tokens_pyboy', 'test_pg_pyboy', 'test_pinned_contexts',
+    'test_overlay_lifecycle_pyboy', 'test_overlay_pyboy', 'test_paint_storage', 'test_palette_tokens_pyboy', 'test_pg_pyboy', 'test_pg_stdin_pyboy', 'test_pinned_contexts',
     'test_power_pyboy', 'test_preemption', 'test_preemption_pyboy', 'test_proc_ps_max', 'test_processes', 'test_pyboy',
     'test_qualification', 'test_recovery_native', 'test_recovery_native_pyboy', 'test_relax',
     'test_relocation', 'test_replace', 'test_replace_pyboy', 'test_resources', 'test_rombank',
@@ -97,6 +97,10 @@ PROFILES = {
     # error paths were compacted in the same step.
     'title': ['test_gsh_title_pyboy', 'test_gsh', 'test_gsh_pyboy', 'test_contract_gsh', 'test_gsh_cat_pyboy',
               'test_console_readline', 'test_gsh_signals_pyboy'],
+    # C-017f "N started" in one console write, and the number printer that
+    # jobs, status and the exit reports now share.
+    'jobs': ['test_gsh_started_pyboy', 'test_gsh', 'test_gsh_pyboy', 'test_contract_gsh', 'test_gsh_signals_pyboy',
+             'test_gsh_swap_pyboy', 'test_streams_pyboy', 'test_power_pyboy'],
     # C-041 G-Shell cat: whole file, recovery fallback, streams through cat.
     'cat': ['test_gsh_cat_pyboy', 'test_gsh', 'test_contract_gsh', 'test_streams_pyboy', 'test_startup_args_pyboy',
             'test_factory_recovery', 'test_console_session_pyboy'],
@@ -107,8 +111,9 @@ PROFILES = {
            'test_memory_inventory'],
     # C-054 shared pager pg (the 67th factory program): paging keys, screen
     # model, a second console size, plus the catalog-count and factory-ID
-    # suites that a new factory program touches.
-    'pg': ['test_pg_pyboy', 'verify_reference', 'test_compact', 'test_durability', 'test_overlay_lifecycle',
+    # suites that a new factory program touches. C-054b: stdin, pipes,
+    # several files and typed keys (test_pg_stdin_pyboy), and the streams.
+    'pg': ['test_pg_pyboy', 'test_pg_stdin_pyboy', 'test_streams_pyboy', 'verify_reference', 'test_compact', 'test_durability', 'test_overlay_lifecycle',
            'test_memory_inventory', 'test_gsh', 'test_gsh_cat_pyboy', 'test_ls_columns_pyboy', 'test_editor_pyboy'],
     # C-055 shared reboot and shutdown (the 68th and 69th factory programs):
     # confirmation, supervised restart, the safe message and hold, plus the
@@ -155,7 +160,7 @@ PROFILES = {
 }
 PROFILES['integration'] = list(dict.fromkeys(
     PROFILES['abi'] + PROFILES['signals'] + PROFILES['scheduler'] + PROFILES['swap'] +
-    ['test_gsh', 'test_gsh_pyboy', 'test_gsh_cat_pyboy', 'test_gsh_title_pyboy', 'test_ls_columns_pyboy', 'test_pg_pyboy', 'test_power_pyboy', 'test_contract_gsh', 'test_gsh_signals_pyboy', 'test_supervision', 'test_gbtop_pyboy', 'test_init_pyboy',
+    ['test_gsh', 'test_gsh_pyboy', 'test_gsh_cat_pyboy', 'test_gsh_started_pyboy', 'test_gsh_title_pyboy', 'test_ls_columns_pyboy', 'test_pg_pyboy', 'test_pg_stdin_pyboy', 'test_power_pyboy', 'test_contract_gsh', 'test_gsh_signals_pyboy', 'test_supervision', 'test_gbtop_pyboy', 'test_init_pyboy',
      'test_recovery_native_pyboy', 'test_splash', 'test_splash_navy_pyboy', 'test_splash_pyboy', 'test_stack_pyboy', 'test_qualification']))
 PROFILES['full'] = FULL
 

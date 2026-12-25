@@ -22,6 +22,7 @@ import json
 import shutil
 from pyboy import PyBoy
 from tools.capture_screenshots import splash_visible, tiles
+from tools.version import VERSION
 from kernel.splash_art import (PALETTE, IMAGE, TILE_BYTES, MAP_BYTES, CREAM, COPPER, NAVY, DEEP,
                                EMBLEM_X, EMBLEM_Y, EMBLEM, WORD_Y, PROMPT_ROW)
 
@@ -86,7 +87,7 @@ def bg_palette0(g):
 
 with TemporaryDirectory() as td:
     for profile in ('', '-32k'):
-        src = ROOT / 'dist' / ('gbunix-0.7.4' + profile + '.gbc')
+        src = ROOT / 'dist' / ('gbunix-' + VERSION + profile + '.gbc')
         assert src.read_bytes()[pal_off:pal_off + 8] == want, profile
         f = Path(td) / ('cart' + profile + '.gbc')
         shutil.copyfile(src, f)

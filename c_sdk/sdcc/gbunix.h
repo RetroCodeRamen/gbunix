@@ -59,13 +59,14 @@ int gb_getchar(void);
 #define INIT_RECOVER 3
 #define INIT_REQUESTED_RECOVERY 9
 #define INIT_RESTART_LIMIT 10
-/* C-055 machine power, for the shared reboot.c and shutdown.c (C-026c).
+/* C-055 machine power, for the shared reboot.c and shutdown.c (C-026d).
  * int gb_power(unsigned int what), what = GB_POWER_REBOOT or GB_POWER_OFF:
  * write everything the system still holds in RAM to storage, then reset or
  * power off the machine. Success does not return. It returns 0 when storage
  * is written but the machine cannot reset or power off by itself (the caller
  * then restarts through init, or says it is safe to switch off), and -1 when
- * storage could not be written. The Game Boy writes battery SRAM as each
+ * storage could not be written or the caller is not allowed (C-055b; the
+ * PC's EPERM case). The Game Boy writes battery SRAM as each
  * write happens and has no software reset or power-off, so this is the
  * constant 0: no system call, and SDCC drops the dead branch. The PC shim
  * runs its kernel shutdown path (C-020, C-036b). */

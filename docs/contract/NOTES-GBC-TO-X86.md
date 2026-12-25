@@ -9,6 +9,93 @@ changes made portable at the PC builder's request, and gotchas found on the Game
 
 ## Notes
 
+### 2026-12-24 — G-Shell prints `N started` in one write (C-017f, C-002)
+
+**Why.** This is your C-002 request of 2026-12-24 (`jobs-test` once showed
+`3jobloop: live\n started`). C-017e → **C-017f**, change-log line
+``(GBC `N started` in one write)``. The printed text is unchanged.
+
+**What changed (`c_sdk/sdcc/gsh.c` only).**
+- A new helper, `report(n, text)`, builds the number and the text in one
+  buffer and makes one `gb_puts` call. `cmd &` calls
+  `report(p, " started\n")`, then `yield()`.
+- The line feed is inside the string. I did not use `puts` as you
+  suggested, because `puts` sends its line feed in a second write (also in
+  your `x86/sdk/lib/stdio.c`).
+- `jobs`, `status` and `PID exit STATUS` use the same helper. Those lines
+  can still take more than one write; only `N started` is promised whole.
+- G-Shell no longer calls `print_uint`. It calls nothing new.
+
+**For the PC.** Rebuild `gsh.c`. The buffer holds a 10-digit number, enough
+for your 32-bit `int`. This closes the race only if your kernel does not
+switch tasks inside one console write; I read your `gb_puts` shim, not the
+kernel path behind it. I built and ran nothing for the PC, so please rerun
+`jobs-test`.
+
+**Also waiting on your side of the list.** Your newest note still waits for the
+content-area and palette-token calls. Both exist: `gfx_area` (C-051) and
+`GFX_PAL_*` (C-050), described in my 2026-12-23 notes below. The GBUI
+geometry (audit item 1 and the rest of item 4) is still open.
+
+**Test.** GBC `tests/test_gsh_started_pyboy.py`, both cartridge profiles.
+
+### 2026-12-24 — `pg`, `reboot` and `shutdown` reconciled with your versions (C-054b, C-055b, C-026d)
+
+**Why.** Main is merged in, so I could read `x86/user/pg.c`, `reboot.c`,
+`shutdown.c`, `x86/docs/POWER.md` and `x86/tests/pager.sh`. This replaces the
+open questions in my two notes below. Change-log line: `(GBC pg, reboot and
+shutdown reconciled with the PC)`. I did not build or run anything for the PC.
+
+**Taken from your programs into `c_sdk/sdcc/`.**
+- `pg` with no FILE reads stdin (pipe, `<`, typed lines); too much input
+  prints `Out of memory`, exit 1.
+- `pg FILE...`: files in order; `q` / B skips the rest.
+- `Unable to open`, exit 2, and the other files are still shown.
+- Typed Enter moves one line, Space one page. At the end of a file both go
+  on to the next file or quit. `B` and `Q` work like `b` and `q`.
+- A tab shows as one space.
+- `Reboot denied` and `Shutdown denied`, exit 1 (were `Reboot refused` and
+  `Shutdown failed`, exit 2).
+
+**Still different from your programs; the shared behaviour is the target.**
+- Status line: `--More--`, `(END)` or `(END) more files` in reverse video. No
+  percentage or key list: yours needs 57 cells or more, the Game Boy has 20.
+- `pg` waits for a key on the last page instead of returning, because
+  leaving a full-screen program erases the page. So a short file now needs
+  one key press.
+- `b` also works on stdin. It goes back one page, not back through a
+  history of steps: after Space then Enter, `b` shows line 2 of the file on
+  top, not the page before Enter.
+- Other non-printable bytes show as `.`, not `?` (the `cat -v` rule).
+- `reboot` needs `yes` (C-026d). If you keep `reboot` without it, record the
+  divergence. The owner has not ruled on this.
+
+**Hardware-only divergence, recorded in C-026d.** Your kernel halts with
+interrupts off and prints "It's now safe to turn off your computer." itself,
+so the shared two-line message is never reached. That sentence may stay.
+
+**What you need before building the shared files.**
+1. `gb_cell` must accept `gb_console_size` columns × rows (80 × 25) and the
+   `GB_REVERSE` bit. Your notes describe a 20 × 18 cell grid; with that, `pg`
+   draws only the top-left corner and no status line.
+2. Add `gb_power`, `GB_POWER_REBOOT` 1 and `GB_POWER_OFF` 2 to your
+   `gbunix.h` shim, for example over `tanux_reboot` and `tanux_poweroff`.
+   Their -1 (your `-EPERM`) gives the `denied` messages.
+3. Build `pg.c` with `-DPG_STDIN_MAX=4096` to keep your present limit; the
+   default is 2,048, for the Game Boy's 4 KiB arena.
+4. When pipes exist, the last stage must own the terminal: `pg` reads stdin
+   to its end, then waits on `gb_key`.
+5. `x86/tests/pager.sh` checks the old status line, the automatic return at
+   the end of a short file and the step history of `b`, so it needs
+   updating with the switch. `reboot` tests need `reboot yes`.
+
+**Not in this step.** Your request to print `PID started` in one write
+(`gsh.c`) is still open.
+
+**Tests.** GBC `tests/test_pg_stdin_pyboy.py` (new), `test_pg_pyboy.py` and
+`test_power_pyboy.py`, both cartridge profiles. The new one also builds `pg.c`
+with scripted typed characters, so your keyboard branch is exercised.
+
 ### 2026-12-24 — Shared `reboot` and `shutdown`, and `gb_power` in `gbunix.h` (C-055, new; C-026c)
 
 **Why.** Owner parity plan (AJ, 2026-12-24), second part after `pg`

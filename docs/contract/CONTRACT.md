@@ -645,7 +645,7 @@ history. Both are volatile across reboot.
   `more` and `less` stay free, decided together with `man` (OQ-4).
 - PC current, until it builds the shared program: the PC ships its own
   `x86/user/pg.c` as `/usr/bin/pg`, with the behaviour in the next bullet.
-  Where it differs from C-054, C-054 is the target.
+  Where it differs from C-054b, C-054b is the target.
 - `pg FILE...` pages the named files in order. `pg` with no
   arguments reads stdin. One screen at a time, status line
   `-- More -- (NN%) Space page, Enter line, b back, q quit`
@@ -792,72 +792,88 @@ model at width 20, and the same `ls.c` built with width 80 matches it at
 `Command not found`, and `restore` brings the columns back. PC parity: in
 an 80-column console, `ls /usr/bin` matches the same model at 80.
 
-#### C-054 The pager `pg`
+#### C-054b The pager `pg`
 Owner parity plan (AJ, 2026-12-24): the Game Boy and PC editions carry the
-same user commands. The PC already has a pager, `pg`. The shared version
-is `c_sdk/sdcc/pg.c`, and both editions build that file unchanged (C-002):
-- `pg FILE` takes one FILE and runs full screen through the `gbunix.h`
-  terminal subset (`gb_clear`, `gb_cell`, `gb_refresh`, `gb_key`), not
-  console output, so it can page back and replace its status line.
+same user commands. The shared version is `c_sdk/sdcc/pg.c`, reconciled in
+C-054b with the PC's `x86/user/pg.c`. Both editions build the shared file
+unchanged (C-002):
+- `pg [FILE ...]` pages each FILE in order, full screen through the
+  `gbunix.h` terminal subset (`gb_clear`, `gb_cell`, `gb_refresh`,
+  `gb_key`), not console output, so it can page back and replace its
+  status line.
+- With no FILE it reads stdin with `gb_getchar` to its end (a pipe, `<`, or
+  typed lines), then opens the screen. At most `PG_STDIN_MAX` bytes (2,048;
+  an edition may set another value with `-DPG_STDIN_MAX=n`); more prints
+  `Out of memory` and exits 1. The last stage of a pipeline must own the
+  terminal (`spawn_stage(..., 1)`), because `pg` still reads `gb_key`.
 - Size: text rows = `gb_console_size(GB_CONSOLE_ROWS) - 1` and width =
   `gb_console_size(GB_CONSOLE_COLS)` (GBC 17 × 20). The last row is the
   status in reverse video (`GB_REVERSE`): `--More--` while text follows,
-  `(END)` on the last page. A screen line ends at a line feed or after the
-  width; a line exactly the width takes one row. Bytes other than line feed
+  `(END)` on the last page, `(END) more files` when another FILE follows. A
+  screen line ends at a line feed or after the width; a line exactly the
+  width takes one row. A tab shows as one space; other bytes than line feed
   outside 32–126 show as `.` (the `cat -v` rule, C-041).
-- Buttons: A or Right next page (at `(END)` it quits), Down next line, Up
-  previous line, Left previous page (each stops at the top), B quits.
-  Keyboard (C-042b, read right after `gb_key`): Space or Enter next page,
-  `b` previous page, `q` or Backspace quits; other typed characters are
-  ignored. With the C-012 PC mapping, Esc (B) also quits, and the arrows
-  are the D-pad.
-- Exit 0 after quitting. Before the screen opens: no FILE prints `pg FILE`,
-  and a missing file or `/dev/zero` prints `open failed`; both exit 2.
-  A process ended by a signal follows C-015c.
-- No file buffer: each redraw reads the file again from its start, so
-  paging back works on any length. No stdin or pipe input yet.
+- Buttons: A or Right next page (at the end: next FILE, or quit), Down next
+  line, Up previous line, Left previous page (each stops at the top), B
+  quits without opening later FILEs. Keyboard (C-042b, read right after
+  `gb_key`): Space next page, Enter next line (at the end both act as A),
+  `b` previous page, `q` or Backspace quits, `B` and `Q` alike; other typed
+  characters are ignored. With the C-012 PC mapping, Esc (B) also quits,
+  and the arrows are the D-pad.
+- Exit 0 after quitting. A missing file or `/dev/zero` prints
+  `Unable to open`; the other FILEs are still shown and the exit status is
+  2. Without the terminal it exits 2. A process ended by a signal follows
+  C-015c.
+- No file buffer: each redraw reads a FILE again from its start, so paging
+  back works on any length.
 - Portable C (C-002, C-005): no multiply helper, no int width assumed.
   Calls: `shell_args`, `gb_raw_resolve`, `gb_raw_open`, `gb_raw_read`,
-  `gb_raw_close`, `gb_puts`, `gb_console_size`, `gb_key_char` and the
-  terminal subset above.
+  `gb_raw_close`, `gb_getchar`, `gb_puts`, `gb_console_size`,
+  `gb_key_char` and the terminal subset above.
+- Kept from C-054, not from the PC program: the status line (the PC's
+  `-- More -- (NN%)` with its key list needs 57 cells or more), paging back
+  through stdin, and waiting for a key at the last page (leaving a
+  full-screen program erases its page).
 
-Source: `c_sdk/sdcc/pg.c`, `docs/CONSOLE-SESSION.md` (The pager `pg`),
-`docs/USER-MANUAL.md` §4, §11.3, `docs/PROGRAM-CATALOG.md`. The PC
-`x86/user/pg.c` and its PC manual entry were not in the GBC worktree for
-this step, so the PC's existing options, keys and messages could not be
-compared; the PC builder lists any difference in its notes (see
-NOTES-GBC-TO-X86.md). Status: GBC current (67th factory program, appended
+Source: `c_sdk/sdcc/pg.c`, `x86/user/pg.c`, `docs/CONSOLE-SESSION.md` (The
+pager `pg`), `docs/USER-MANUAL.md` §4, §11.3, `docs/PROGRAM-CATALOG.md`.
+Status: GBC current (67th factory program, appended
 after `notesmenu`; overlay flag spill byte BDD9). PC: build `pg.c` from
 `c_sdk/` in place of `x86/user/pg.c`; its `gb_cell` grid must cover
 `gb_console_size` columns × rows. Test: GBC `tests/test_pg_pyboy.py` (both
 profiles): every page matches a screen model (wrap at 20, a 20-character
 line, a dot, an empty line, no final line feed); Down, Up, A, Right and Left,
 stopping at the top and at `(END)`; A at `(END)` and B quit with status 0;
-an empty file shows `(END)`; `open failed` and `pg FILE` give status 2;
+an empty file shows `(END)`; `Unable to open` gives status 2;
 the same `pg.c` built for 12 × 10 wraps at 12 and puts the status on row 9.
+`tests/test_pg_stdin_pyboy.py` (both profiles): `cat doc | pg`, `pg < doc`,
+typed lines ended by B+Start, 2,048 bytes shown and 2,049 refused with
+status 1, `pg one two`, a missing file before and after a good one, and a
+build with scripted typed characters (Space, Enter, `b`, an ignored one, `Q`).
 PC parity: in an 80 × 25 console, the first page of a long file shows 24
 text rows and `--More--` on row 25.
 
-#### C-055 `reboot`, `shutdown` and `gb_power`
+#### C-055b `reboot`, `shutdown` and `gb_power`
 Owner parity plan (AJ, 2026-12-24), second part after C-054. The shared
 programs are `c_sdk/sdcc/reboot.c` and `c_sdk/sdcc/shutdown.c`; both
-editions build them unchanged (C-002). Power rules are in C-026c.
+editions build them unchanged (C-002). Power rules are in C-026d. C-055b
+takes the PC programs' refusal messages and exit status 1.
 - `gbunix.h` declares `int gb_power(unsigned int what)` with
   `GB_POWER_REBOOT` (1) and `GB_POWER_OFF` (2). It writes everything the
   system still holds in RAM to storage and then resets or powers off the
   machine. Success does not return. It returns 0 when storage is written
   but the machine cannot reset or power off by itself, and -1 when storage
-  could not be written. GBC: the constant expression `(0)`, no system call
+  could not be written or the caller is not allowed. GBC: the constant expression `(0)`, no system call
   (battery SRAM is written as each write completes; there is no software
   reset or power-off). PC: the kernel shutdown path with its persistence
   hook (C-020, C-036b).
 - `reboot` requires the argument `yes`; otherwise it prints
-  `Type reboot yes` and exits 2 (the C-026c confirmation rule). With `yes`:
+  `Type reboot yes` and exits 2 (the C-026d confirmation rule). With `yes`:
   `gb_power(GB_POWER_REBOOT)`; if that returns 0, `gb_init_switch(INIT_RESTART, 0)`
   (the supervised session restart, as G-Shell `restart`). If either refuses,
-  `Reboot refused`, exit 2.
+  `Reboot denied`, exit 1.
 - `shutdown` takes no argument: `gb_power(GB_POWER_OFF)`; -1 prints
-  `Shutdown failed`, exit 2. On 0 it clears the screen, draws
+  `Shutdown denied`, exit 1. On 0 it clears the screen, draws
   `It's now safe to` and `turn off.` with `gb_cell` at column 0 on rows
   `gb_console_size(GB_CONSOLE_ROWS)/2 - 1` and `/2`, refreshes, and waits on
   `gb_key` ignoring every press. If `gb_key` fails (no terminal) it writes
@@ -869,20 +885,18 @@ editions build them unchanged (C-002). Power rules are in C-026c.
 
 Source: `c_sdk/sdcc/reboot.c`, `c_sdk/sdcc/shutdown.c`,
 `c_sdk/sdcc/gbunix.h`, `docs/INIT.md` (`reboot` and `shutdown`),
-`docs/USER-MANUAL.md` §7, §11.4, `docs/PROGRAM-CATALOG.md`. The PC
-`x86/user/reboot.c`, `shutdown.c` and PC docs were not in the GBC worktree,
-so their messages could not be compared; the PC builder lists any
-difference in its notes. Status: GBC current (68th and 69th factory
+`docs/USER-MANUAL.md` §7, §11.4, `docs/PROGRAM-CATALOG.md`,
+`x86/user/reboot.c`, `x86/user/shutdown.c`, `x86/docs/POWER.md`. Status: GBC current (68th and 69th factory
 programs, after `pg`; overlay flags BDDA and BDDB; no factory ID is left,
 see `docs/GBUI.md`). PC: implement `gb_power` in the shim and build both
 files from `c_sdk/`. Test: GBC `tests/test_power_pyboy.py` (both profiles):
 `reboot` and `reboot no` give `Type reboot yes` and status 2; `reboot yes`
-from `sh FILE` gives `Reboot refused` and a background job survives; typed
+from `sh FILE` gives `Reboot denied`, status 1, and a background job survives; typed
 at the prompt it ends the job and G-Shell starts fresh with only PID 1;
 `shutdown` shows exactly the two lines on rows 8–9 of a blank screen and
 holds against every button; a file written before it is read back after
 power-off. PC parity: `shutdown` runs the persistence hook once, then
-powers off or shows the same two lines (C-026c).
+powers off or shows a safe-to-turn-off message (C-026d).
 
 ### Processes
 
@@ -946,7 +960,7 @@ Source: `c_sdk/sdcc/gsh.c`, `c_sdk/sdcc/desk.c:163–171`,
 `Process table full` (C-004b). Test: the C-030d unknown-command row, plus
 the C-004b table-full test.
 
-#### C-017e Process model
+#### C-017f Process model
 - Each process has a PID, a generation, a parent and a state. PID 1 is the
   session root. PIDs are logical identities, not slot indexes.
 - An exited child stays a zombie, holding its identity and exit status,
@@ -977,8 +991,11 @@ the C-004b table-full test.
   scheduled. The M2d timer dispatches a NEW or READY peer without any
   `wait` (`docs/ABI.md`, Preemption). G-Shell `cmd &` calls `spawn`,
   prints `N started`, yields and returns to the prompt
-  (`c_sdk/sdcc/gsh.c:149–152`). Readline yields while it polls keys
-  (`kernel/stdin.py:12`), so the job runs while the shell waits for input.
+  (`c_sdk/sdcc/gsh.c`, `execute`). Because the job may already run, number,
+  text and line feed go out in one `gb_puts` call (`report`), so on a console
+  that takes a `gb_puts` whole no job output lands inside the line.
+  Readline yields while it polls keys (`kernel/stdin.py:12`), so the job
+  runs while the shell waits for input.
 - G-Shell `cmd &` takes no arguments (`BG args unsupported`) and refuses
   pipes and redirects (`Foreground only`) (`gsh.c:92`, `:150`;
   `docs/USER-MANUAL.md` §11.1). The PC keeps these limits while it runs
@@ -999,7 +1016,9 @@ holds 4 identities. Packed `gsh.c` has `jobs`, `wait`, `kill`, and
 `status` 137, then two background jobs plus a foreground `jobloop`
 killer so one leaked identity cannot launch, and a final `jobs`
 block that matches the pre-job baseline.
-Test: `make -C x86 jobs-test`. `topworker` is still not packed.
+Test: GBC `tests/test_gsh_started_pyboy.py` (both profiles: one console
+write per `N started`, one-digit and two-digit PIDs).
+PC `make -C x86 jobs-test`. `topworker` is still not packed.
 A reused PID with a new generation is not collected by a stale
 `waitpid`.
 
@@ -1035,7 +1054,7 @@ for `kill PID` then wait status 137.
 
 #### C-031c Concurrent execution
 Shared apps may spawn a child and continue, or wait for input, while that
-child runs (C-017e). `gbtop_worker` is an infinite `send` / `sleep_ticks`
+child runs (C-017f). `gbtop_worker` is an infinite `send` / `sleep_ticks`
 loop (`c_sdk/sdcc/gbtop_worker.c`) and is packed on the GBC as
 `topworker`. GBTop never starts it (`docs/PROGRAM-CATALOG.md`). The PC
 packs it under the same name, `topworker` (C-007b).
@@ -1051,7 +1070,7 @@ Source: `docs/ABI.md`, `docs/M2D-PREEMPTION.md`, `docs/USER-MANUAL.md` §7,
 `x86/docs/PROCESS.md`, `x86/docs/SDK-X86.md`.
 Status: GBC current. PC current for PIT round-robin, `yield`, `sleep`,
 and blocking input that yields. PC still maps one image at a time.
-`topworker` is not packed yet. Test: the C-017e `topworker &` test,
+`topworker` is not packed yet. Test: the C-017f `topworker &` test,
 and `make -C x86 sched-test`.
 
 ### Files and storage
@@ -1390,7 +1409,7 @@ both ABI documents and a test on each edition that has it.
 - A PC request for an app source change (C-002) states the change. The GBC
   builder measures its byte cost before accepting it. The PC's larger
   limits are never a reason to grow shared code.
-- Process capacity is reported at runtime (C-017e). The PC's 4 slots are a
+- Process capacity is reported at runtime (C-017f). The PC's 4 slots are a
   PC limit, not a shared constant.
 
 Source: `docs/GBUI.md`, `docs/DESKTOP-ROUNDTRIP.md`, `docs/MEMORY.md`,
@@ -1403,7 +1422,7 @@ the GBC build fails any GBX5 app whose linked code + data + BSS exceeds
 
 ### Power, versions, documentation, tests
 
-#### C-026c Power
+#### C-026d Power
 - GBC: there is no software power-off, and writes persist to battery SRAM
   as they happen. Restart commands: `restart` in an init-launched G-Shell,
   which reloads the configured shell; `reboot yes`, the shared program
@@ -1412,9 +1431,11 @@ the GBC build fails any GBX5 app whose linked code + data + BSS exceeds
   or chord. `shutdown` (C-055) shows `It's now safe to` / `turn off.` and
   holds the terminal until power-off.
 - PC target: the same shared `reboot` and `shutdown` (C-055), through
-  `gb_power`. `shutdown` powers off, or shows the shared two-line message
-  `It's now safe to` / `turn off.` (this replaces the earlier wording "It's
-  now safe to turn off your computer."). Ctrl+Alt+Del reboots. All of
+  `gb_power`. `shutdown` powers off. When it cannot, the PC kernel's own
+  halt message "It's now safe to turn off your computer." may stay: it is a
+  recorded hardware divergence, because the kernel halts with interrupts
+  off and never returns to the program. If the PC's `gb_power` returns 0
+  instead, the shared program shows its two lines. Ctrl+Alt+Del reboots. All of
   these go through one kernel shutdown path with persistence hooks (C-020).
 - The PC `reboot` takes the GBC `yes` confirmation, because it is the same
   program, so the names and behaviour stay aligned. A PC that wants
@@ -1785,7 +1806,7 @@ Converge (PC action):
   `formattest` once a later slice can drop the PC-only name.
 - Each G-Shell command still shows twice on the PC (C-011).
 - Table-full spawn returns `-1` (C-004b, C-016c).
-- Children start with console descriptors 0–2 (C-017e).
+- Children start with console descriptors 0–2 (C-017f).
 - No writable store, `seek`, or `gb_replace_if` (C-019b, C-035).
 - The kernel prints `fs: read-only filesystem` (C-014c). Remove when C-035
   lands, or record until then.
@@ -1846,12 +1867,12 @@ Record (PC-only by design):
 - PC FILE stdio keeps five slots for fds 3–7. SDCC `stream.c`
   keeps four slots for fds 3–6. FILE layout is not an ABI.
 - G-Shell `kill 1` prints `No such job`. PID 1 is the kernel session
-  and is not a held user identity (C-017e, C-018).
+  and is not a held user identity (C-017f, C-018).
 - Sibling job kill currently skips the GBC terminal-owner check.
-  The PC does not track terminal ownership yet (C-017e, C-018).
+  The PC does not track terminal ownership yet (C-017f, C-018).
 - Any direct child of kernel PID 1 is treated as session root for
   kill authority, including G-Shell and a program started with
-  kernel-shell `run` (C-017e, C-018).
+  kernel-shell `run` (C-017f, C-018).
 - A failed detach or cleanup during `proc_signal` termination
   returns `SIG_DENIED`. GBC has no matching internal-failure result.
 - PC input is keyboard first (C-012, 2026-12-23). Enter is A, Esc is
@@ -1896,7 +1917,7 @@ Record (PC-only by design):
   Boy program tests cartridge hardware (C-007b, C-100).
 
 Not a divergence: `proc_info` answering for any held PID is GBC behaviour
-(C-017e).
+(C-017f).
 
 GBC-side items (the GBC builder fixes them):
 - `docs/PLATFORM-PARITY.md` is older than PC P3i (C-001, OQ-7). It is not
@@ -2649,6 +2670,15 @@ the owner parity plan: the pager is the shared `pg`, C-054).
   updated; the C-038x converge entry is removed because it converged.
   No rule changed, so no new clause id and no revision letter. No new
   call, ABI number or format. Owner clause wording unchanged.
+- 2026-12-24 (GBC `pg`, `reboot` and `shutdown` reconciled with the PC):
+  Game Boy builder, after reading `x86/user/pg.c`, `reboot.c` and
+  `shutdown.c`. C-054 → **C-054b**: `pg` reads stdin (pipe, `<`, typed),
+  takes several FILEs, prints `Unable to open`, shows a tab as a space, and
+  a typed Enter moves one line. C-055 → **C-055b**: `Reboot denied` and
+  `Shutdown denied`, exit 1; `gb_power` -1 also means "not allowed".
+  C-026c → **C-026d**: the PC kernel's own halt sentence is a recorded
+  divergence. No kernel, ABI, GBX, GBUFS or save-layout change, and no new
+  factory program.
 - 2026-12-24 (PC self-test `hwtest`): PC builder, owner request (AJ,
   2026-12-23). Added **C-100**: the PC packs its own `hwtest`, writes
   `/home/hwtest.log`, and every later PC step adds its check. C-038x
@@ -2662,3 +2692,8 @@ the owner parity plan: the pager is the shared `pg`, C-054).
   PC note under C-039 updated. No rule changed, so no new clause id and
   no revision letter. No new kernel call or format. Owner clause wording
   unchanged.
+- 2026-12-24 (GBC `N started` in one write): Game Boy builder, at the PC
+  builder's C-002 request. C-017e → **C-017f**: G-Shell prints `N started`
+  and its line feed in one `gb_puts` call. Printed text is unchanged. Live
+  citations now say C-017f; older lines keep their letters. Only `gsh.c`
+  changed. No kernel, ABI, GBX, GBUFS or save-layout change.

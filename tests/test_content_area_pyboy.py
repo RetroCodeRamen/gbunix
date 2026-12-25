@@ -23,6 +23,7 @@ from tests.test import CPU, P
 from kernel.state import TERMINAL_PID, STACK_FAULT
 from tools.capture_screenshots import wait, tiles, tap, type_command, shell_has
 from tools.save_tool import inspect
+from tools.version import VERSION
 
 SDK = P / 'c_sdk' / 'sdcc'
 DESK = b'\x02Apps Places System'
@@ -147,7 +148,7 @@ with TemporaryDirectory() as td:
     for suffix in ('', '-32k'):
         label = suffix or '128k'
         rom = td / ('area%s.gbc' % suffix)
-        rom.write_bytes((P / ('dist/gbunix-0.7.4%s.gbc' % suffix)).read_bytes())
+        rom.write_bytes((P / ('dist/gbunix-%s%s.gbc' % (VERSION, suffix))).read_bytes())
         data = bytearray(blank[:32768] if suffix else blank)
         if suffix:
             data[6] = 49

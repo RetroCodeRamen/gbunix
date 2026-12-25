@@ -10,8 +10,9 @@ Under both cartridge profiles, `pg doc` from the G-Shell prompt:
   does nothing, A at `(END)` quits with status 0 and returns to G-Shell;
 * B quits from the middle of the file, status 0;
 * an empty file shows a blank page and `(END)`;
-* `pg nope` prints `open failed`, `pg` alone prints `pg FILE`, both
-  status 2, and the screen never opens.
+* `pg nope` prints `Unable to open` (the PC message, C-054b), status 2, and
+  the screen never opens. `pg` alone reads standard input:
+  tests/test_pg_stdin_pyboy.py.
 The same pg.c built with gb_console_size = 12 columns x 10 rows (a
 stand-in for another console size, as the PC builds it) wraps at 12 and
 puts the status on row 9, so pg follows the console size query.
@@ -22,6 +23,7 @@ from tempfile import TemporaryDirectory
 from pyboy import PyBoy
 from tools.capture_screenshots import tiles,type_command,wait,shell_has
 from tools.save_tool import import_file,import_local_bin
+from tools.version import VERSION
 from kernel.state import CURRENT_PID,TERMINAL_PID,INIT_READY
 from c_sdk.sdcc_build import build
 from tests.test import sym
@@ -81,7 +83,7 @@ PG12=pg_small()
 for suffix in ('','-32k'):
     with TemporaryDirectory() as td:
         f=Path(td)/'pg.gbc'
-        f.write_bytes((ROOT/'dist'/('gbunix-0.7.4'+suffix+'.gbc')).read_bytes())
+        f.write_bytes((ROOT/'dist'/('gbunix-'+VERSION+suffix+'.gbc')).read_bytes())
         ram=Path(str(f)+'.ram')
         def start():
             g=PyBoy(str(f),window='null',cgb=True,sound_emulated=False)
@@ -159,10 +161,7 @@ for suffix in ('','-32k'):
             status(b'0')
             # Refused before the screen opens.
             command('pg nope')
-            assert after('pg nope')==[b'open failed'],screen_rows(g)
-            status(b'2')
-            command('pg')
-            assert after('pg')==[b'pg FILE'],screen_rows(g)
+            assert after('pg nope')==[b'Unable to open'],screen_rows(g)
             status(b'2')
             # Another console size: 12 columns, status on row 9.
             opened('pg12 doc',expect(SMALL,0,rows=10))
@@ -171,5 +170,5 @@ for suffix in ('','-32k'):
             status(b'0')
         finally:g.stop(save=False)
         print('PASS: C-054 pg pages a file (wrap at 20, exact-width line, dot, empty line, no final line feed),'
-              ' Down/Up/A/Right/Left, (END), A and B quit status 0, empty file, open failed and pg FILE status 2,'
+              ' Down/Up/A/Right/Left, (END), A and B quit status 0, empty file, Unable to open status 2,'
               ' 12x10 console build follows gb_console_size',suffix or '128K',flush=True)

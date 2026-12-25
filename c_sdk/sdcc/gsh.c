@@ -22,6 +22,26 @@ static int parse_pid(const char *s){
     while(c=*s++){c-='0';if(c>9||v>3276)return -1;v=(v<<3)+(v<<1)+c;}
     return v;
 }
+/* Prepend s at tp, right to left; 0 when the text would pass lim. */
+static char *tp,*lim;
+static unsigned char put(const char *s){
+    const char *e=s+strlen(s);
+    while(e!=s){if(tp==lim)return 0;*--tp=*--e;}
+    return 1;
+}
+/* C-017f: a job is runnable as soon as spawn returns, so a timer tick
+   between two writes could put its output inside "N started". Number, text
+   and line feed go out in one gb_puts (puts would add the line feed in a
+   second write). num holds 10 digits (a 32-bit int) and the longest suffix,
+   " started\n". Every number G-Shell prints comes through here, so the
+   library print_uint is not linked. */
+static char num[20];
+static void report(unsigned int n,const char *s){
+    unsigned int q;
+    *(tp=num+sizeof num-1)=0;lim=num;put(s);
+    do{q=0;while(n>9){n-=10;++q;}*--tp='0'+n;n=q;}while(n);
+    gb_puts(tp);
+}
 static int launch_error(int p){
     return error(p==SPAWN_NOMEM?"Out of memory":p==SPAWN_NODESC?"Process table full":p==SPAWN_FRAGMENTED?"Memory fragmented":"Cannot launch");
 }
@@ -56,9 +76,9 @@ static int kill_cmd(void){
 static void jobs(void){
     int i,st;
     for(i=next_job(0);i>0;i=next_job(i)){
-        print_uint(i);st=proc_info(i,PROC_STATE);
-        print(st==PROC_STATE_SUSPENDED?" swapped":st?" running":" done ");
-        if(!st)print_uint(proc_info(i,PROC_EXIT));
+        st=proc_info(i,PROC_STATE);
+        report(i,st==PROC_STATE_SUSPENDED?" swapped":st?" running":" done ");
+        if(!st)report(proc_info(i,PROC_EXIT),"");
         else if(proc_info(i,PROC_SIGNALS)&(SIGF_INT|SIGF_TERM))print(" pending");
         putchar(10);
     }
@@ -124,7 +144,7 @@ static int execute(char *cmd){
     case B_RESTART:
         gb_init_switch(*arg?INIT_REPLACE:INIT_RESTART,arg);
         return error("Restart denied");
-    case B_STATUS:print_uint(status);putchar(10);return status;
+    case B_STATUS:report(status,"\n");return status;
     case B_CD:if(chdir(*arg?arg:"/home"))goto failed;return 0;
     case B_PWD:gb_console_pwd();putchar(10);return 0;
     case B_RENAME:
@@ -158,12 +178,12 @@ external:
     if(!shell_path(cmd,path))goto notfound;
     /* Report completed jobs and release their slots before launching. */
     for(i=next_job(0);i>0;i=next_job(i))if(!proc_info(i,PROC_STATE)){
-        rc=waitpid(i);print_uint(i);print(" exit ");print_uint(rc);putchar(10);
+        rc=waitpid(i);report(i," exit ");report(rc,"\n");
     }
     if(bg){
         if(*arg)return error("BG args unsupported");
         p=spawn(path);if(p<0){if(gb_raw_resolve(path)<0)goto notfound;return launch_error(p);}
-        print_uint(p);puts(" started");yield();return 0;
+        report(p," started\n");yield();return 0;
     }
     p=spawn_fg(path,arg);if(p<0){if(p==SPAWN_NOTFOUND)goto notfound;return launch_error(p);}
     restore_colors=1;
@@ -180,15 +200,9 @@ notfound:
    left: "G-Shell  ..." then the last (width - 12) characters. The path comes
    from the same dir_next parent walk as pwd.c, built right to left in path
    (free until execute runs) with line (free until readline) as the 13-byte
-   entry. A failed walk shows the part read so far. One prepend helper on
-   statics (tp, lim) keeps this inside G-Shell's 4 KiB bank. */
+   entry. A failed walk shows the part read so far. The prepend helper put,
+   on statics (tp, lim), keeps this inside G-Shell's 4 KiB bank. */
 #define TITLE_W (gb_console_size(GB_CONSOLE_COLS)>37?37:gb_console_size(GB_CONSOLE_COLS))
-static char *tp,*lim;
-static unsigned char put(const char *s){
-    const char *e=s+strlen(s);
-    while(e!=s){if(tp==lim)return 0;*--tp=*--e;}
-    return 1;
-}
 static const char *cwd_title(void){
     int p=255;
     *(tp=path+TITLE_W)=0;lim=path+9;

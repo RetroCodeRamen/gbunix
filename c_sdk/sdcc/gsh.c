@@ -19,7 +19,7 @@ static int next_job(int p){
 }
 static int parse_pid(const char *s){
     unsigned int v=0;unsigned char c;if(!*s)return -1;
-    while(c=*s++){c-='0';if(c>9||v>3276)return -1;v=(v<<3)+(v<<1)+c;}
+    while((c=*s++)){c-='0';if(c>9||v>3276)return -1;v=(v<<3)+(v<<1)+c;}
     return v;
 }
 /* Prepend s at tp, right to left; 0 when the text would pass lim. */

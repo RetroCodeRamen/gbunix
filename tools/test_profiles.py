@@ -66,7 +66,7 @@ FULL = [
     'test_init_pyboy', 'test_inline_atomic', 'test_inline_publish', 'test_input_events',
     'test_input_events_pyboy', 'test_ir_redo', 'test_key_char', 'test_libc043', 'test_lifecycle', 'test_lookup', 'test_ls_columns_pyboy',
     'test_m2e_interrupt_pyboy', 'test_m2e_scheduler', 'test_maintenance', 'test_memory_inventory',
-    'test_native', 'test_nine_resident_pyboy', 'test_notes_pyboy', 'test_overlay_foundation', 'test_overlay_lifecycle',
+    'test_native', 'test_nine_resident_pyboy', 'test_notes_pyboy', 'test_open_flags_pyboy', 'test_overlay_foundation', 'test_overlay_lifecycle',
     'test_overlay_lifecycle_pyboy', 'test_overlay_pyboy', 'test_paint_storage', 'test_palette_tokens_pyboy', 'test_pg_pyboy', 'test_pg_stdin_pyboy', 'test_pinned_contexts',
     'test_power_pyboy', 'test_preemption', 'test_preemption_pyboy', 'test_proc_ps_max', 'test_processes', 'test_pyboy',
     'test_qualification', 'test_reboot_confirm_pyboy', 'test_recovery_native', 'test_recovery_native_pyboy', 'test_relax',
@@ -154,6 +154,10 @@ PROFILES = {
     'keyboard': ['test_key_char', 'test_notes_pyboy', 'test_files_notes_pyboy', 'test_desk_notes_pyboy',
                  'test_editor', 'test_editor_pyboy', 'test_desk_edit_pyboy', 'test_gbui_pyboy',
                  'test_input_events', 'test_input_events_pyboy', 'test_console_readline'],
+    # C-019c host-C open flags and the C-002 portable fixes in ports/: every
+    # suite that runs a program linked with c_sdk/runtime.c or an SDCC twin.
+    'hostc': ['test_open_flags_pyboy', 'verify_reference', 'test_c', 'test_stdio', 'test_043', 'test_cbank',
+              'test_format', 'test_libc043', 'test_compact', 'test_sdcc_fs', 'test_relocation'],
     'install': ['test_overlay_foundation', 'test_overlay_pyboy', 'test_overlay_lifecycle', 'test_memory_inventory',
                 'test_factory_recovery'],
     'sdk': ['test_sdcc_bridge', 'test_sdcc_runtime', 'test_sdcc_real', 'test_sdcc_hlcheck', 'test_relocation',

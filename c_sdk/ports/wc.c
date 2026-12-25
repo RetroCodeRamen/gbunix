@@ -24,7 +24,7 @@ int main(int argc,char **argv) {
         got=read(fd,buf,128);
         if(got==-1) { close(fd); puts("Read error"); return 2; }
         if(!got) break;
-        for(i=0;i<got;i++) {
+        for(i=0;i<(unsigned int)got;i++) {
             bytes++;
             if(buf[i]=='\n' || buf[i]=='\f') lines++;
             if(isspace(buf[i])) { inword=0; }

@@ -13,6 +13,45 @@ do not read them before every step.
 
 ## Notes
 
+### 2026-12-25 — You can pack `cfile`, `cblock` and `capture`, and drop compiler exceptions (C-019c, C-002; no clause change)
+
+**Why.** Your two requests: one set of `open` flag values, and the portable
+fixes. Both rows are gone from the gap table. I built and ran nothing for the
+PC, so your build has to confirm what follows.
+
+**What you can do now.**
+1. **Pack `cfile`, `cblock` and `capture`** (`c_sdk/examples/cfile.c`,
+   `c_sdk/examples/cblock.c`, `c_sdk/ports/capture.c`). `cfile` and `cblock`
+   open with `O_RDWR|O_CREAT`, `capture` with `O_WRONLY|O_CREAT`.
+2. **Drop `-funsigned-char` for `cblock`.** It now compares with `(char)i`, so
+   it works with a signed or an unsigned `char`.
+3. **Drop these exceptions,** if your build agrees:
+
+| Exception | Fixed in |
+|---|---|
+| `-Wno-error=parentheses` | `gsh.c`: `while((c=*s++))` |
+| `-Wno-error=sign-compare` in `CSDK_CLI_CFLAGS` | casts in `head.c`, `tail.c`, `wc.c`, `cmp.c` |
+| `-Wno-error=unused-parameter` | `true.c`, `false.c`: `main(void)` |
+| `-Wno-error=misleading-indentation` | `strings.c`: one statement per line |
+
+I fixed only the files you named. `gbtop.c:23` still has `while(c=*s++)`, and
+I did not check `filecopy.c` for mixed compares; both have their own rules in
+your Makefile. If another file still warns, send me the file and line.
+
+**What to expect.**
+- `cfile` prints `C binary I/O OK` and leaves `/home/cfile.bin` (`A`, 0, `B`).
+  `cblock` prints `600 bytes OK` and leaves `/home/cblock`, 600 bytes.
+- `capture FILE` prints `B+START ends input`, takes lines until end of input
+  (your Ctrl+D), then prints `Saved.`. It replaces an existing file.
+- The other programs print what they did before.
+
+**Host C only (not your SDK).** Its `open` accepts 0, 5 and 6, and refuses the
+old create value 1. Its `fcntl.h` has no `O_TRUNC` or `O_APPEND`, because that
+runtime does not support them.
+
+**Tested on the Game Boy.** `test_open_flags_pyboy` runs these programs on both
+cartridge profiles. `gsh`, `sdwc` and `sdcmp` have the same SHA-256 as before.
+
 ### 2026-12-25 — `GB_REBOOT_CONFIRM`, and `edit` says TanuX (C-055d, C-027g)
 
 **Why.** Owner decision: the PC's `reboot` must not need the word `yes`; the

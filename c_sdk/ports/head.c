@@ -11,8 +11,8 @@ int main(int argc,char **argv) {
     while(lines<n) {
         got=read(fd,buf,128); if(got==-1) { close(fd); return 2; } if(!got) break;
         i=0;
-        while(i<got && lines<n) { if(buf[i]=='\n') lines++; i++; }
-        if(write(1,buf,i)!=i) { close(fd); return 2; }
+        while(i<(unsigned int)got && lines<n) { if(buf[i]=='\n') lines++; i++; }
+        if(write(1,buf,i)!=(int)i) { close(fd); return 2; }
     }
     close(fd); return 0;
 }

@@ -9,12 +9,12 @@ All 69 GBX files are provided at /usr/bin through GBUFS; writable shadows take p
 | bankdemo | Banked workspace demo | 121 | 1 | Normal |
 | basename | Path basename | 1,674 | 1 | Normal |
 | bigdemo | Large banked image demonstration | 644 | 1 | Normal |
-| capture | Console-to-file capture | 2,921 | 1 | Normal |
-| cbank | Multi-bank C demonstration | 2,527 | 3 | Segmented |
-| cblock | Block I/O demonstration | 2,921 | 1 | Normal |
-| cfile | File I/O demonstration | 2,662 | 1 | Normal |
+| capture | Console-to-file capture | 2,974 | 1 | Normal |
+| cbank | Multi-bank C demonstration | 2,569 | 3 | Segmented |
+| cblock | Block I/O demonstration | 2,965 | 1 | Normal |
+| cfile | File I/O demonstration | 2,715 | 1 | Normal |
 | chello | Hello world, host C subset | 785 | 1 | Normal |
-| cmp | Binary comparison | 3,705 | 1 | Normal |
+| cmp | Binary comparison | 3,747 | 1 | Normal |
 | diagdisk | Internal diagnostic orchestration | 1,863 | 1 | Compact |
 | diagfs | Internal filesystem diagnostic | 374 | 1 | Compact |
 | diagpeer | Internal IPC diagnostic peer | 118 | 1 | Compact |
@@ -29,14 +29,14 @@ All 69 GBX files are provided at /usr/bin through GBUFS; writable shadows take p
 | edit | Text editor | 4,031 | 1 | Compact |
 | notes | Graphical text editor (GBUI window, text area, character picker) | 4,647 | 1 | Compact |
 | notesmenu | Internal Notes helper: File menu and Discard changes? dialog | 2,005 | 1 | Compact |
-| false | Return failure | 602 | 1 | Normal |
+| false | Return failure | 43 | 1 | Normal |
 | fardemo | Far-call demonstration | 211 | 3 | Segmented |
 | filedemo | Native file example | 101 | 1 | Normal |
 | fmtdemo | Formatting example | 3,613 | 1 | Normal |
 | gbtop | Task manager and launcher | 4,571 | 1 | Group leader |
-| grep | Literal text search | 2,961 | 1 | Normal |
+| grep | Literal text search | 3,003 | 1 | Normal |
 | gsh | Independent G-Shell with user-first PATH; `cat` runs `/usr/bin/cat -v` (whole file); title shows the CWD; `ls` runs `/usr/bin/ls` (no built-in) | 4,628 | 1 | Group leader |
-| head | First N lines | 3,593 | 1 | Normal |
+| head | First N lines | 3,635 | 1 | Normal |
 | hello | Native hello world | 41 | 1 | Normal |
 | hwtest | Integrated hardware self-test | 4,312 | 1 | Group leader |
 | procdemo | Relocatable runtime IPC demonstration | 408 | 1 | Group leader |
@@ -51,15 +51,15 @@ All 69 GBX files are provided at /usr/bin through GBUFS; writable shadows take p
 | sduniq | SDCC adjacent-line utility | 2,425 | 1 | Compact |
 | sdwc | SDCC word count | 2,202 | 1 | Compact |
 | storcheck | Storage trace | 3,969 | 1 | Group leader |
-| streamdemo | C streams example | 4,020 | 1 | Normal |
-| strings | Printable text runs | 2,665 | 1 | Normal |
+| streamdemo | C streams example | 4,062 | 1 | Normal |
+| strings | Printable text runs | 2,707 | 1 | Normal |
 | sum | Rotating checksum | 3,090 | 1 | Compact |
-| tail | Last N lines | 4,186 | 1 | Normal |
+| tail | Last N lines | 4,228 | 1 | Normal |
 | termdemo | Full-screen terminal example | 921 | 1 | Compact |
 | topworker | Explicitly launched cooperative diagnostic workload (never started by GBTop) | 1,318 | 1 | Compact |
 | tracepool | Internal full-pool diagnostic helper | 1,956 | 1 | Compact |
-| true | Return success | 599 | 1 | Normal |
-| uniq | Adjacent-line utility | 4,388 | 1 | Normal |
+| true | Return success | 41 | 1 | Normal |
+| uniq | Adjacent-line utility | 4,430 | 1 | Normal |
 | cat | Binary stream copy; `-v` shows non-printable bytes as dots | 658 | 1 | Compact |
 | echo | Write arguments and newline | 117 | 1 | Compact |
 | paint | Four-tone icon editor | 2,866 | 1 | Compact |
@@ -70,6 +70,6 @@ All 69 GBX files are provided at /usr/bin through GBUFS; writable shadows take p
 | ls | Directory listing in columns at the console width; `-l` or a file redirect: one name per line | 1,023 | 1 | Compact |
 | sh | G-Shell script and pipeline runner, shared PATH | 3,104 | 1 | Group leader |
 | sort | Bytewise text line sort | 852 | 1 | Compact |
-| wc | Line, word and byte count | 3,392 | 1 | Normal |
+| wc | Line, word and byte count | 3,434 | 1 | Normal |
 | install | Validate and atomically publish a staged component | 2,621 | 1 | Compact |
 | recovery | Native factory repair, bounded file editing, diagnostics, reboot and full reset | 3,420 | 1 | Compact |

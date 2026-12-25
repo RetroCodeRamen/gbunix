@@ -6,7 +6,7 @@ int main(void) {
     int fd;
     char *buf=malloc(16);
     if (!buf) return 2;
-    fd=open("/home/cfile.bin",O_CREAT);
+    fd=open("/home/cfile.bin",O_RDWR|O_CREAT);
     if(fd==-1) return 2;
     if(truncate(fd)==-1) return 2;
     buf[0]='A'; buf[1]=0; buf[2]='B';

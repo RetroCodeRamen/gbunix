@@ -11,9 +11,9 @@
   "all_match_committed": true,
   "all_match_rom_manifest": true,
   "rom_manifest_entries": 69,
-  "disk_bytes_gbx": 141472,
-  "current_reservation_bytes_if_each_launched_once": 135648,
-  "loaded_high_water_bytes_sum_single_bank": 132793,
+  "disk_bytes_gbx": 140883,
+  "current_reservation_bytes_if_each_launched_once": 135184,
+  "loaded_high_water_bytes_sum_single_bank": 132266,
   "by_family": {
    "asm-app_sdk": 6,
    "asm-banked": 1,
@@ -307,21 +307,21 @@
   "capture": {
    "family": "cc-subset",
    "category": "text-file-stream",
-   "gbx_file_bytes": 2921,
+   "gbx_file_bytes": 2974,
    "header": {
-    "payload_bytes": 2591,
+    "payload_bytes": 2642,
     "extra_banks": 0,
     "flag": 0,
-    "mem_len": 2604,
+    "mem_len": 2655,
     "relocatable": true,
-    "relocation_count": 157,
+    "relocation_count": 158,
     "spawnable_child": true,
     "spawnable_foreground": true,
     "flag_name": "native (bump heap to bank end)"
    },
    "current_banks": 1,
-   "current_runtime_reservation_bytes": 2608,
-   "sha256": "7db1fba16bf25df7491dfcfc4ca6116c81a74a769e2142c879e9e5a4efda023b",
+   "current_runtime_reservation_bytes": 2656,
+   "sha256": "5535ce848d2f50221a24bde2d3f7a64c0733e203a06d7dcdbface2384239d34f",
    "matches_committed": true,
    "matches_rom_manifest": true,
    "stack": {
@@ -329,29 +329,29 @@
     "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
    },
    "footprint": {
-    "code_bytes": 2387,
+    "code_bytes": 2438,
     "initialized_data_bytes": 47,
     "zero_data_on_disk_bytes": 170,
-    "linked_high_water_bytes": 2604,
-    "loaded_high_water_bytes": 2604,
-    "disk_payload_bytes": 2591,
+    "linked_high_water_bytes": 2655,
+    "loaded_high_water_bytes": 2655,
+    "disk_payload_bytes": 2642,
     "zero_tail_not_on_disk_bytes": 13,
-    "arena_tail_free_bytes": 1492
+    "arena_tail_free_bytes": 1441
    },
    "segments": [
     {
-     "code_bytes": 2387,
+     "code_bytes": 2438,
      "initialized_data_bytes": 47,
      "zero_data_on_disk_bytes": 170,
-     "image_bytes": 2604,
-     "relocations": 157,
+     "image_bytes": 2655,
+     "relocations": 158,
      "kalloc_sites": 0,
      "far_call_sites": 0
     }
    ],
    "relocations": {
-    "emitter_symbolic_fixups": 157,
-    "linker_relocatable_total": 157,
+    "emitter_symbolic_fixups": 158,
+    "linker_relocatable_total": 158,
     "method": "host C-subset fixup table after branch relaxation"
    },
    "heap": {
@@ -436,9 +436,9 @@
   "cbank": {
    "family": "cc-banked",
    "category": "alloc-code-ipc",
-   "gbx_file_bytes": 2527,
+   "gbx_file_bytes": 2569,
    "header": {
-    "payload_bytes": 2207,
+    "payload_bytes": 2247,
     "extra_banks": 2,
     "flag": 0,
     "mem_len": 825,
@@ -446,16 +446,16 @@
     "segment_memory_bytes": [
      825,
      199,
-     1192
+     1232
     ],
-    "relocation_count": 129,
+    "relocation_count": 130,
     "spawnable_child": true,
     "spawnable_foreground": true,
     "flag_name": "native (bump heap to bank end)"
    },
    "current_banks": 3,
-   "current_runtime_reservation_bytes": 2240,
-   "sha256": "3f16e55917ff05473baa1f8191278cbe4fac847a7eccc507f8c665ef19bc8ed1",
+   "current_runtime_reservation_bytes": 2272,
+   "sha256": "18dab71f9e5903850d543af056cab7c17985819d0d844dacadce71b44cdf8238",
    "matches_committed": true,
    "matches_rom_manifest": true,
    "stack": {
@@ -463,12 +463,12 @@
     "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
    },
    "footprint": {
-    "code_bytes": 2007,
+    "code_bytes": 2047,
     "initialized_data_bytes": 78,
     "zero_data_on_disk_bytes": 131,
     "linked_high_water_bytes": 825,
     "loaded_high_water_bytes": 825,
-    "disk_payload_bytes": 2207,
+    "disk_payload_bytes": 2247,
     "zero_tail_not_on_disk_bytes": 0,
     "arena_tail_free_bytes": 3271
    },
@@ -492,18 +492,18 @@
      "far_call_sites": 1
     },
     {
-     "code_bytes": 1135,
+     "code_bytes": 1175,
      "initialized_data_bytes": 28,
      "zero_data_on_disk_bytes": 29,
-     "image_bytes": 1192,
-     "relocations": 68,
+     "image_bytes": 1232,
+     "relocations": 69,
      "kalloc_sites": 0,
      "far_call_sites": 0
     }
    ],
    "relocations": {
-    "emitter_symbolic_fixups": 129,
-    "linker_relocatable_total": 129,
+    "emitter_symbolic_fixups": 130,
+    "linker_relocatable_total": 130,
     "method": "host C-subset fixup table after branch relaxation"
    },
    "heap": {
@@ -516,21 +516,21 @@
   "cblock": {
    "family": "cc-subset",
    "category": "io-runtime",
-   "gbx_file_bytes": 2921,
+   "gbx_file_bytes": 2965,
    "header": {
-    "payload_bytes": 2667,
+    "payload_bytes": 2709,
     "extra_banks": 0,
     "flag": 0,
-    "mem_len": 2680,
+    "mem_len": 2722,
     "relocatable": true,
-    "relocation_count": 119,
+    "relocation_count": 120,
     "spawnable_child": true,
     "spawnable_foreground": true,
     "flag_name": "native (bump heap to bank end)"
    },
    "current_banks": 1,
-   "current_runtime_reservation_bytes": 2688,
-   "sha256": "bd1e8a21d75ad1ae860612743810211a2ad602b25c5a48064410255fe4db7e9b",
+   "current_runtime_reservation_bytes": 2736,
+   "sha256": "c911297a8c5f8a71b6066710259742de947045edbd3cbd977c0de8359b971835",
    "matches_committed": true,
    "matches_rom_manifest": true,
    "stack": {
@@ -538,29 +538,29 @@
     "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
    },
    "footprint": {
-    "code_bytes": 2012,
+    "code_bytes": 2054,
     "initialized_data_bytes": 26,
     "zero_data_on_disk_bytes": 642,
-    "linked_high_water_bytes": 2680,
-    "loaded_high_water_bytes": 2680,
-    "disk_payload_bytes": 2667,
+    "linked_high_water_bytes": 2722,
+    "loaded_high_water_bytes": 2722,
+    "disk_payload_bytes": 2709,
     "zero_tail_not_on_disk_bytes": 13,
-    "arena_tail_free_bytes": 1416
+    "arena_tail_free_bytes": 1374
    },
    "segments": [
     {
-     "code_bytes": 2012,
+     "code_bytes": 2054,
      "initialized_data_bytes": 26,
      "zero_data_on_disk_bytes": 642,
-     "image_bytes": 2680,
-     "relocations": 119,
+     "image_bytes": 2722,
+     "relocations": 120,
      "kalloc_sites": 0,
      "far_call_sites": 0
     }
    ],
    "relocations": {
-    "emitter_symbolic_fixups": 119,
-    "linker_relocatable_total": 119,
+    "emitter_symbolic_fixups": 120,
+    "linker_relocatable_total": 120,
     "method": "host C-subset fixup table after branch relaxation"
    },
    "heap": {
@@ -573,21 +573,21 @@
   "cfile": {
    "family": "cc-subset",
    "category": "io-runtime",
-   "gbx_file_bytes": 2662,
+   "gbx_file_bytes": 2715,
    "header": {
-    "payload_bytes": 2386,
+    "payload_bytes": 2437,
     "extra_banks": 0,
     "flag": 0,
-    "mem_len": 2399,
+    "mem_len": 2450,
     "relocatable": true,
-    "relocation_count": 130,
+    "relocation_count": 131,
     "spawnable_child": true,
     "spawnable_foreground": true,
     "flag_name": "native (bump heap to bank end)"
    },
    "current_banks": 1,
-   "current_runtime_reservation_bytes": 2400,
-   "sha256": "c3848d9dfb9b8ab39b5f5c338c217c0ff5b25378855e41764b4615cad78af2ae",
+   "current_runtime_reservation_bytes": 2464,
+   "sha256": "46dc847e248217ff7a604200a6d3204d0405c99b970bffd15573914b25d249a0",
    "matches_committed": true,
    "matches_rom_manifest": true,
    "stack": {
@@ -595,29 +595,29 @@
     "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
    },
    "footprint": {
-    "code_bytes": 2321,
+    "code_bytes": 2372,
     "initialized_data_bytes": 32,
     "zero_data_on_disk_bytes": 46,
-    "linked_high_water_bytes": 2399,
-    "loaded_high_water_bytes": 2399,
-    "disk_payload_bytes": 2386,
+    "linked_high_water_bytes": 2450,
+    "loaded_high_water_bytes": 2450,
+    "disk_payload_bytes": 2437,
     "zero_tail_not_on_disk_bytes": 13,
-    "arena_tail_free_bytes": 1697
+    "arena_tail_free_bytes": 1646
    },
    "segments": [
     {
-     "code_bytes": 2321,
+     "code_bytes": 2372,
      "initialized_data_bytes": 32,
      "zero_data_on_disk_bytes": 46,
-     "image_bytes": 2399,
-     "relocations": 130,
+     "image_bytes": 2450,
+     "relocations": 131,
      "kalloc_sites": 1,
      "far_call_sites": 0
     }
    ],
    "relocations": {
-    "emitter_symbolic_fixups": 130,
-    "linker_relocatable_total": 130,
+    "emitter_symbolic_fixups": 131,
+    "linker_relocatable_total": 131,
     "method": "host C-subset fixup table after branch relaxation"
    },
    "heap": {
@@ -687,21 +687,21 @@
   "cmp": {
    "family": "cc-subset",
    "category": "text-file-stream",
-   "gbx_file_bytes": 3705,
+   "gbx_file_bytes": 3747,
    "header": {
-    "payload_bytes": 3265,
+    "payload_bytes": 3305,
     "extra_banks": 0,
     "flag": 0,
-    "mem_len": 3278,
+    "mem_len": 3318,
     "relocatable": true,
-    "relocation_count": 212,
+    "relocation_count": 213,
     "spawnable_child": true,
     "spawnable_foreground": true,
     "flag_name": "native (bump heap to bank end)"
    },
    "current_banks": 1,
-   "current_runtime_reservation_bytes": 3280,
-   "sha256": "fe52e8d7d5b55c696401cff95734ebf7dc7373396e69c165fcf1ece9cb207ffd",
+   "current_runtime_reservation_bytes": 3328,
+   "sha256": "3f3e74e036d1bb8e4b93beb35680c758ddcbf015c74f41191e20b9764292e44f",
    "matches_committed": true,
    "matches_rom_manifest": true,
    "stack": {
@@ -709,29 +709,29 @@
     "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
    },
    "footprint": {
-    "code_bytes": 2766,
+    "code_bytes": 2806,
     "initialized_data_bytes": 120,
     "zero_data_on_disk_bytes": 392,
-    "linked_high_water_bytes": 3278,
-    "loaded_high_water_bytes": 3278,
-    "disk_payload_bytes": 3265,
+    "linked_high_water_bytes": 3318,
+    "loaded_high_water_bytes": 3318,
+    "disk_payload_bytes": 3305,
     "zero_tail_not_on_disk_bytes": 13,
-    "arena_tail_free_bytes": 818
+    "arena_tail_free_bytes": 778
    },
    "segments": [
     {
-     "code_bytes": 2766,
+     "code_bytes": 2806,
      "initialized_data_bytes": 120,
      "zero_data_on_disk_bytes": 392,
-     "image_bytes": 3278,
-     "relocations": 212,
+     "image_bytes": 3318,
+     "relocations": 213,
      "kalloc_sites": 0,
      "far_call_sites": 0
     }
    ],
    "relocations": {
-    "emitter_symbolic_fixups": 212,
-    "linker_relocatable_total": 212,
+    "emitter_symbolic_fixups": 213,
+    "linker_relocatable_total": 213,
     "method": "host C-subset fixup table after branch relaxation"
    },
    "heap": {
@@ -1313,21 +1313,21 @@
   "false": {
    "family": "cc-subset",
    "category": "small-startup",
-   "gbx_file_bytes": 602,
+   "gbx_file_bytes": 43,
    "header": {
-    "payload_bytes": 518,
+    "payload_bytes": 23,
     "extra_banks": 0,
     "flag": 0,
-    "mem_len": 521,
+    "mem_len": 25,
     "relocatable": true,
-    "relocation_count": 34,
+    "relocation_count": 2,
     "spawnable_child": true,
     "spawnable_foreground": true,
     "flag_name": "native (bump heap to bank end)"
    },
    "current_banks": 1,
-   "current_runtime_reservation_bytes": 528,
-   "sha256": "e2d573bbbc0bdae952757bc3605e0c2fd705cf62075e1163e87d8d179430cf79",
+   "current_runtime_reservation_bytes": 32,
+   "sha256": "accab3bb9bf5dfe617c6181430eac9ecd40d009aebf142be0d77bd119da577c5",
    "matches_committed": true,
    "matches_rom_manifest": true,
    "stack": {
@@ -1335,29 +1335,29 @@
     "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
    },
    "footprint": {
-    "code_bytes": 423,
-    "initialized_data_bytes": 6,
-    "zero_data_on_disk_bytes": 92,
-    "linked_high_water_bytes": 521,
-    "loaded_high_water_bytes": 521,
-    "disk_payload_bytes": 518,
-    "zero_tail_not_on_disk_bytes": 3,
-    "arena_tail_free_bytes": 3575
+    "code_bytes": 23,
+    "initialized_data_bytes": 0,
+    "zero_data_on_disk_bytes": 2,
+    "linked_high_water_bytes": 25,
+    "loaded_high_water_bytes": 25,
+    "disk_payload_bytes": 23,
+    "zero_tail_not_on_disk_bytes": 2,
+    "arena_tail_free_bytes": 4071
    },
    "segments": [
     {
-     "code_bytes": 423,
-     "initialized_data_bytes": 6,
-     "zero_data_on_disk_bytes": 92,
-     "image_bytes": 521,
-     "relocations": 34,
+     "code_bytes": 23,
+     "initialized_data_bytes": 0,
+     "zero_data_on_disk_bytes": 2,
+     "image_bytes": 25,
+     "relocations": 2,
      "kalloc_sites": 0,
      "far_call_sites": 0
     }
    ],
    "relocations": {
-    "emitter_symbolic_fixups": 34,
-    "linker_relocatable_total": 34,
+    "emitter_symbolic_fixups": 2,
+    "linker_relocatable_total": 2,
     "method": "host C-subset fixup table after branch relaxation"
    },
    "heap": {
@@ -1950,21 +1950,21 @@
   "grep": {
    "family": "cc-subset",
    "category": "text-file-stream",
-   "gbx_file_bytes": 2961,
+   "gbx_file_bytes": 3003,
    "header": {
-    "payload_bytes": 2623,
+    "payload_bytes": 2663,
     "extra_banks": 0,
     "flag": 0,
-    "mem_len": 2634,
+    "mem_len": 2674,
     "relocatable": true,
-    "relocation_count": 161,
+    "relocation_count": 162,
     "spawnable_child": true,
     "spawnable_foreground": true,
     "flag_name": "native (bump heap to bank end)"
    },
    "current_banks": 1,
-   "current_runtime_reservation_bytes": 2640,
-   "sha256": "1bdf5b3cdf769a29929b9f541138ba2882b2922058b43e540734dd9ae2272336",
+   "current_runtime_reservation_bytes": 2688,
+   "sha256": "40718a2e966349bca1346c9d0250c2d1287241ea475cb3fdb92acfe03b0c4f06",
    "matches_committed": true,
    "matches_rom_manifest": true,
    "stack": {
@@ -1972,29 +1972,29 @@
     "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
    },
    "footprint": {
-    "code_bytes": 2338,
+    "code_bytes": 2378,
     "initialized_data_bytes": 38,
     "zero_data_on_disk_bytes": 258,
-    "linked_high_water_bytes": 2634,
-    "loaded_high_water_bytes": 2634,
-    "disk_payload_bytes": 2623,
+    "linked_high_water_bytes": 2674,
+    "loaded_high_water_bytes": 2674,
+    "disk_payload_bytes": 2663,
     "zero_tail_not_on_disk_bytes": 11,
-    "arena_tail_free_bytes": 1462
+    "arena_tail_free_bytes": 1422
    },
    "segments": [
     {
-     "code_bytes": 2338,
+     "code_bytes": 2378,
      "initialized_data_bytes": 38,
      "zero_data_on_disk_bytes": 258,
-     "image_bytes": 2634,
-     "relocations": 161,
+     "image_bytes": 2674,
+     "relocations": 162,
      "kalloc_sites": 0,
      "far_call_sites": 0
     }
    ],
    "relocations": {
-    "emitter_symbolic_fixups": 161,
-    "linker_relocatable_total": 161,
+    "emitter_symbolic_fixups": 162,
+    "linker_relocatable_total": 162,
     "method": "host C-subset fixup table after branch relaxation"
    },
    "heap": {
@@ -2179,21 +2179,21 @@
   "head": {
    "family": "cc-subset",
    "category": "text-file-stream",
-   "gbx_file_bytes": 3593,
+   "gbx_file_bytes": 3635,
    "header": {
-    "payload_bytes": 3185,
+    "payload_bytes": 3225,
     "extra_banks": 0,
     "flag": 0,
-    "mem_len": 3200,
+    "mem_len": 3240,
     "relocatable": true,
-    "relocation_count": 196,
+    "relocation_count": 197,
     "spawnable_child": true,
     "spawnable_foreground": true,
     "flag_name": "native (bump heap to bank end)"
    },
    "current_banks": 1,
-   "current_runtime_reservation_bytes": 3200,
-   "sha256": "5f6d2b4464f595f8dfe04b33c3dbf9193e49c5edd237f824e1c789609d8bf7f2",
+   "current_runtime_reservation_bytes": 3248,
+   "sha256": "248782caeff3edc993325c984d04c20f6ef4e0e9a50b46874d501e351c11ff6f",
    "matches_committed": true,
    "matches_rom_manifest": true,
    "stack": {
@@ -2201,29 +2201,29 @@
     "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
    },
    "footprint": {
-    "code_bytes": 2895,
+    "code_bytes": 2935,
     "initialized_data_bytes": 37,
     "zero_data_on_disk_bytes": 268,
-    "linked_high_water_bytes": 3200,
-    "loaded_high_water_bytes": 3200,
-    "disk_payload_bytes": 3185,
+    "linked_high_water_bytes": 3240,
+    "loaded_high_water_bytes": 3240,
+    "disk_payload_bytes": 3225,
     "zero_tail_not_on_disk_bytes": 15,
-    "arena_tail_free_bytes": 896
+    "arena_tail_free_bytes": 856
    },
    "segments": [
     {
-     "code_bytes": 2895,
+     "code_bytes": 2935,
      "initialized_data_bytes": 37,
      "zero_data_on_disk_bytes": 268,
-     "image_bytes": 3200,
-     "relocations": 196,
+     "image_bytes": 3240,
+     "relocations": 197,
      "kalloc_sites": 0,
      "far_call_sites": 0
     }
    ],
    "relocations": {
-    "emitter_symbolic_fixups": 196,
-    "linker_relocatable_total": 196,
+    "emitter_symbolic_fixups": 197,
+    "linker_relocatable_total": 197,
     "method": "host C-subset fixup table after branch relaxation"
    },
    "heap": {
@@ -4166,21 +4166,21 @@
   "streamdemo": {
    "family": "cc-subset",
    "category": "io-runtime",
-   "gbx_file_bytes": 4020,
+   "gbx_file_bytes": 4062,
    "header": {
-    "payload_bytes": 3586,
+    "payload_bytes": 3626,
     "extra_banks": 0,
     "flag": 0,
-    "mem_len": 3613,
+    "mem_len": 3653,
     "relocatable": true,
-    "relocation_count": 209,
+    "relocation_count": 210,
     "spawnable_child": true,
     "spawnable_foreground": true,
     "flag_name": "native (bump heap to bank end)"
    },
    "current_banks": 1,
-   "current_runtime_reservation_bytes": 3616,
-   "sha256": "cf7ac38e0e226aaf7181cdf77a3b3d690393f0e3c3ab8863ffcd513b5e96de3e",
+   "current_runtime_reservation_bytes": 3664,
+   "sha256": "925d8fd48810b3839de8bf00605d3880d56769afa965540bf5b35a50b64f27f2",
    "matches_committed": true,
    "matches_rom_manifest": true,
    "stack": {
@@ -4188,29 +4188,29 @@
     "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
    },
    "footprint": {
-    "code_bytes": 3464,
+    "code_bytes": 3504,
     "initialized_data_bytes": 60,
     "zero_data_on_disk_bytes": 89,
-    "linked_high_water_bytes": 3613,
-    "loaded_high_water_bytes": 3613,
-    "disk_payload_bytes": 3586,
+    "linked_high_water_bytes": 3653,
+    "loaded_high_water_bytes": 3653,
+    "disk_payload_bytes": 3626,
     "zero_tail_not_on_disk_bytes": 27,
-    "arena_tail_free_bytes": 483
+    "arena_tail_free_bytes": 443
    },
    "segments": [
     {
-     "code_bytes": 3464,
+     "code_bytes": 3504,
      "initialized_data_bytes": 60,
      "zero_data_on_disk_bytes": 89,
-     "image_bytes": 3613,
-     "relocations": 209,
+     "image_bytes": 3653,
+     "relocations": 210,
      "kalloc_sites": 0,
      "far_call_sites": 0
     }
    ],
    "relocations": {
-    "emitter_symbolic_fixups": 209,
-    "linker_relocatable_total": 209,
+    "emitter_symbolic_fixups": 210,
+    "linker_relocatable_total": 210,
     "method": "host C-subset fixup table after branch relaxation"
    },
    "heap": {
@@ -4223,21 +4223,21 @@
   "strings": {
    "family": "cc-subset",
    "category": "text-file-stream",
-   "gbx_file_bytes": 2665,
+   "gbx_file_bytes": 2707,
    "header": {
-    "payload_bytes": 2361,
+    "payload_bytes": 2401,
     "extra_banks": 0,
     "flag": 0,
-    "mem_len": 2368,
+    "mem_len": 2408,
     "relocatable": true,
-    "relocation_count": 144,
+    "relocation_count": 145,
     "spawnable_child": true,
     "spawnable_foreground": true,
     "flag_name": "native (bump heap to bank end)"
    },
    "current_banks": 1,
-   "current_runtime_reservation_bytes": 2368,
-   "sha256": "c39a6dc86b3a2e9ddcb9c097e8813edfafa0e58e4ede975cb7bec39d8b534de1",
+   "current_runtime_reservation_bytes": 2416,
+   "sha256": "4836b2ef5b102d4d8061826c445a5f561162f2e85a841d0a8697da13bcfb9cbc",
    "matches_committed": true,
    "matches_rom_manifest": true,
    "stack": {
@@ -4245,29 +4245,29 @@
     "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
    },
    "footprint": {
-    "code_bytes": 2090,
+    "code_bytes": 2130,
     "initialized_data_bytes": 21,
     "zero_data_on_disk_bytes": 257,
-    "linked_high_water_bytes": 2368,
-    "loaded_high_water_bytes": 2368,
-    "disk_payload_bytes": 2361,
+    "linked_high_water_bytes": 2408,
+    "loaded_high_water_bytes": 2408,
+    "disk_payload_bytes": 2401,
     "zero_tail_not_on_disk_bytes": 7,
-    "arena_tail_free_bytes": 1728
+    "arena_tail_free_bytes": 1688
    },
    "segments": [
     {
-     "code_bytes": 2090,
+     "code_bytes": 2130,
      "initialized_data_bytes": 21,
      "zero_data_on_disk_bytes": 257,
-     "image_bytes": 2368,
-     "relocations": 144,
+     "image_bytes": 2408,
+     "relocations": 145,
      "kalloc_sites": 0,
      "far_call_sites": 0
     }
    ],
    "relocations": {
-    "emitter_symbolic_fixups": 144,
-    "linker_relocatable_total": 144,
+    "emitter_symbolic_fixups": 145,
+    "linker_relocatable_total": 145,
     "method": "host C-subset fixup table after branch relaxation"
    },
    "heap": {
@@ -4362,21 +4362,21 @@
   "tail": {
    "family": "cc-subset",
    "category": "text-file-stream",
-   "gbx_file_bytes": 4186,
+   "gbx_file_bytes": 4228,
    "header": {
-    "payload_bytes": 3704,
+    "payload_bytes": 3744,
     "extra_banks": 0,
     "flag": 0,
-    "mem_len": 3719,
+    "mem_len": 3759,
     "relocatable": true,
-    "relocation_count": 233,
+    "relocation_count": 234,
     "spawnable_child": true,
     "spawnable_foreground": true,
     "flag_name": "native (bump heap to bank end)"
    },
    "current_banks": 1,
-   "current_runtime_reservation_bytes": 3728,
-   "sha256": "48b7bb47890d32fb8499ab8185a55bd80fafa401f09ba68e8322adc879ca4861",
+   "current_runtime_reservation_bytes": 3760,
+   "sha256": "1b626c6ed7782f345c5946a6414f0cbcd0537c30514342c5537f35ff4ce09384",
    "matches_committed": true,
    "matches_rom_manifest": true,
    "stack": {
@@ -4384,29 +4384,29 @@
     "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
    },
    "footprint": {
-    "code_bytes": 3424,
+    "code_bytes": 3464,
     "initialized_data_bytes": 20,
     "zero_data_on_disk_bytes": 275,
-    "linked_high_water_bytes": 3719,
-    "loaded_high_water_bytes": 3719,
-    "disk_payload_bytes": 3704,
+    "linked_high_water_bytes": 3759,
+    "loaded_high_water_bytes": 3759,
+    "disk_payload_bytes": 3744,
     "zero_tail_not_on_disk_bytes": 15,
-    "arena_tail_free_bytes": 377
+    "arena_tail_free_bytes": 337
    },
    "segments": [
     {
-     "code_bytes": 3424,
+     "code_bytes": 3464,
      "initialized_data_bytes": 20,
      "zero_data_on_disk_bytes": 275,
-     "image_bytes": 3719,
-     "relocations": 233,
+     "image_bytes": 3759,
+     "relocations": 234,
      "kalloc_sites": 0,
      "far_call_sites": 0
     }
    ],
    "relocations": {
-    "emitter_symbolic_fixups": 233,
-    "linker_relocatable_total": 233,
+    "emitter_symbolic_fixups": 234,
+    "linker_relocatable_total": 234,
     "method": "host C-subset fixup table after branch relaxation"
    },
    "heap": {
@@ -4636,21 +4636,21 @@
   "true": {
    "family": "cc-subset",
    "category": "small-startup",
-   "gbx_file_bytes": 599,
+   "gbx_file_bytes": 41,
    "header": {
-    "payload_bytes": 515,
+    "payload_bytes": 21,
     "extra_banks": 0,
     "flag": 0,
-    "mem_len": 518,
+    "mem_len": 23,
     "relocatable": true,
-    "relocation_count": 34,
+    "relocation_count": 2,
     "spawnable_child": true,
     "spawnable_foreground": true,
     "flag_name": "native (bump heap to bank end)"
    },
    "current_banks": 1,
-   "current_runtime_reservation_bytes": 528,
-   "sha256": "665d1b9ad7585fa1a0ff35f471da7b25596a196fd4d16e5e832bf838a384009a",
+   "current_runtime_reservation_bytes": 32,
+   "sha256": "a6ca3bf84cab61a399399d267066cbed0cc28a0d8e0b439103405af4f544f067",
    "matches_committed": true,
    "matches_rom_manifest": true,
    "stack": {
@@ -4658,29 +4658,29 @@
     "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
    },
    "footprint": {
-    "code_bytes": 421,
-    "initialized_data_bytes": 5,
-    "zero_data_on_disk_bytes": 92,
-    "linked_high_water_bytes": 518,
-    "loaded_high_water_bytes": 518,
-    "disk_payload_bytes": 515,
-    "zero_tail_not_on_disk_bytes": 3,
-    "arena_tail_free_bytes": 3578
+    "code_bytes": 21,
+    "initialized_data_bytes": 0,
+    "zero_data_on_disk_bytes": 2,
+    "linked_high_water_bytes": 23,
+    "loaded_high_water_bytes": 23,
+    "disk_payload_bytes": 21,
+    "zero_tail_not_on_disk_bytes": 2,
+    "arena_tail_free_bytes": 4073
    },
    "segments": [
     {
-     "code_bytes": 421,
-     "initialized_data_bytes": 5,
-     "zero_data_on_disk_bytes": 92,
-     "image_bytes": 518,
-     "relocations": 34,
+     "code_bytes": 21,
+     "initialized_data_bytes": 0,
+     "zero_data_on_disk_bytes": 2,
+     "image_bytes": 23,
+     "relocations": 2,
      "kalloc_sites": 0,
      "far_call_sites": 0
     }
    ],
    "relocations": {
-    "emitter_symbolic_fixups": 34,
-    "linker_relocatable_total": 34,
+    "emitter_symbolic_fixups": 2,
+    "linker_relocatable_total": 2,
     "method": "host C-subset fixup table after branch relaxation"
    },
    "heap": {
@@ -4693,21 +4693,21 @@
   "uniq": {
    "family": "cc-subset",
    "category": "text-file-stream",
-   "gbx_file_bytes": 4388,
+   "gbx_file_bytes": 4430,
    "header": {
-    "payload_bytes": 3874,
+    "payload_bytes": 3914,
     "extra_banks": 0,
     "flag": 0,
-    "mem_len": 3892,
+    "mem_len": 3932,
     "relocatable": true,
-    "relocation_count": 249,
+    "relocation_count": 250,
     "spawnable_child": true,
     "spawnable_foreground": true,
     "flag_name": "native (bump heap to bank end)"
    },
    "current_banks": 1,
-   "current_runtime_reservation_bytes": 3904,
-   "sha256": "960ffc3cd3ca8e6ea671c2ce073df16736eff1f1a1a01841f834c7e1910265d6",
+   "current_runtime_reservation_bytes": 3936,
+   "sha256": "ca804ba5779e23ded5697766e049afbea4e5fb3370b6f9676340befc32c111df",
    "matches_committed": true,
    "matches_rom_manifest": true,
    "stack": {
@@ -4715,29 +4715,29 @@
     "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
    },
    "footprint": {
-    "code_bytes": 3463,
+    "code_bytes": 3503,
     "initialized_data_bytes": 14,
     "zero_data_on_disk_bytes": 415,
-    "linked_high_water_bytes": 3892,
-    "loaded_high_water_bytes": 3892,
-    "disk_payload_bytes": 3874,
+    "linked_high_water_bytes": 3932,
+    "loaded_high_water_bytes": 3932,
+    "disk_payload_bytes": 3914,
     "zero_tail_not_on_disk_bytes": 18,
-    "arena_tail_free_bytes": 204
+    "arena_tail_free_bytes": 164
    },
    "segments": [
     {
-     "code_bytes": 3463,
+     "code_bytes": 3503,
      "initialized_data_bytes": 14,
      "zero_data_on_disk_bytes": 415,
-     "image_bytes": 3892,
-     "relocations": 249,
+     "image_bytes": 3932,
+     "relocations": 250,
      "kalloc_sites": 0,
      "far_call_sites": 0
     }
    ],
    "relocations": {
-    "emitter_symbolic_fixups": 249,
-    "linker_relocatable_total": 249,
+    "emitter_symbolic_fixups": 250,
+    "linker_relocatable_total": 250,
     "method": "host C-subset fixup table after branch relaxation"
    },
    "heap": {
@@ -4750,21 +4750,21 @@
   "wc": {
    "family": "cc-subset",
    "category": "text-file-stream",
-   "gbx_file_bytes": 3392,
+   "gbx_file_bytes": 3434,
    "header": {
-    "payload_bytes": 3002,
+    "payload_bytes": 3042,
     "extra_banks": 0,
     "flag": 0,
-    "mem_len": 3015,
+    "mem_len": 3055,
     "relocatable": true,
-    "relocation_count": 187,
+    "relocation_count": 188,
     "spawnable_child": true,
     "spawnable_foreground": true,
     "flag_name": "native (bump heap to bank end)"
    },
    "current_banks": 1,
-   "current_runtime_reservation_bytes": 3024,
-   "sha256": "e9f258f62e31029de48311ae4691f6bd7239e6c396f05f25514d82ebf654a656",
+   "current_runtime_reservation_bytes": 3056,
+   "sha256": "76e63f6e3b7b4729e9320085cd2046c4ecb0725a56597e51eff6df069fa46ce8",
    "matches_committed": true,
    "matches_rom_manifest": true,
    "stack": {
@@ -4772,29 +4772,29 @@
     "reason": "dynamic depth not derivable from link output; shared 256-byte active stack (246 ordinary budget) at CF00; see tools/stack_audit for per-function frames"
    },
    "footprint": {
-    "code_bytes": 2710,
+    "code_bytes": 2750,
     "initialized_data_bytes": 39,
     "zero_data_on_disk_bytes": 266,
-    "linked_high_water_bytes": 3015,
-    "loaded_high_water_bytes": 3015,
-    "disk_payload_bytes": 3002,
+    "linked_high_water_bytes": 3055,
+    "loaded_high_water_bytes": 3055,
+    "disk_payload_bytes": 3042,
     "zero_tail_not_on_disk_bytes": 13,
-    "arena_tail_free_bytes": 1081
+    "arena_tail_free_bytes": 1041
    },
    "segments": [
     {
-     "code_bytes": 2710,
+     "code_bytes": 2750,
      "initialized_data_bytes": 39,
      "zero_data_on_disk_bytes": 266,
-     "image_bytes": 3015,
-     "relocations": 187,
+     "image_bytes": 3055,
+     "relocations": 188,
      "kalloc_sites": 0,
      "far_call_sites": 0
     }
    ],
    "relocations": {
-    "emitter_symbolic_fixups": 187,
-    "linker_relocatable_total": 187,
+    "emitter_symbolic_fixups": 188,
+    "linker_relocatable_total": 188,
     "method": "host C-subset fixup table after branch relaxation"
    },
    "heap": {
@@ -5069,8 +5069,8 @@
      "failed": [
       "gbtop"
      ],
-     "resident_bytes": 16192,
-     "free_bytes": 4288,
+     "resident_bytes": 16240,
+     "free_bytes": 4240,
      "largest_hole": 1808,
      "probes": 25
     },
@@ -5079,8 +5079,8 @@
      "failed": [
       "gbtop"
      ],
-     "resident_bytes": 16192,
-     "free_bytes": 4288,
+     "resident_bytes": 16240,
+     "free_bytes": 4240,
      "largest_hole": 1808,
      "probes": 40
     },
@@ -5128,7 +5128,7 @@
      "achievable_smallest_first": 6,
      "upper_bound_by_bytes": 8
     },
-    "sum_need_bytes": 20241,
+    "sum_need_bytes": 20281,
     "pool_bytes": 20480,
     "current_model_fits": false,
     "current_model_banks_needed": 8
@@ -5162,8 +5162,8 @@
       "strings",
       "sum"
      ],
-     "resident_bytes": 18352,
-     "free_bytes": 2128,
+     "resident_bytes": 18400,
+     "free_bytes": 2080,
      "largest_hole": 1808,
      "probes": 59
     },
@@ -5177,8 +5177,8 @@
       "strings",
       "sum"
      ],
-     "resident_bytes": 18352,
-     "free_bytes": 2128,
+     "resident_bytes": 18400,
+     "free_bytes": 2080,
      "largest_hole": 1808,
      "probes": 80
     },
@@ -5246,7 +5246,7 @@
      "achievable_smallest_first": 9,
      "upper_bound_by_bytes": 11
     },
-    "sum_need_bytes": 38459,
+    "sum_need_bytes": 38659,
     "pool_bytes": 20480,
     "current_model_fits": false,
     "current_model_banks_needed": 16
@@ -5385,56 +5385,56 @@
     "g16_first": {
      "admitted": 16,
      "failed": [],
-     "resident_bytes": 9568,
-     "free_bytes": 10912,
+     "resident_bytes": 6592,
+     "free_bytes": 13888,
      "largest_hole": 4096,
-     "probes": 33
+     "probes": 20
     },
     "g16_best": {
      "admitted": 16,
      "failed": [],
-     "resident_bytes": 9568,
-     "free_bytes": 10912,
+     "resident_bytes": 6592,
+     "free_bytes": 13888,
      "largest_hole": 4096,
-     "probes": 80
+     "probes": 72
     },
     "g64_first": {
      "admitted": 16,
      "failed": [],
-     "resident_bytes": 10176,
-     "free_bytes": 10304,
+     "resident_bytes": 7104,
+     "free_bytes": 13376,
      "largest_hole": 4096,
-     "probes": 31
+     "probes": 17
     },
     "g64_best": {
      "admitted": 16,
      "failed": [],
-     "resident_bytes": 10176,
-     "free_bytes": 10304,
+     "resident_bytes": 7104,
+     "free_bytes": 13376,
      "largest_hole": 4096,
-     "probes": 75
+     "probes": 67
     },
     "g256_first": {
      "admitted": 16,
      "failed": [],
-     "resident_bytes": 12544,
-     "free_bytes": 7936,
+     "resident_bytes": 9472,
+     "free_bytes": 11008,
      "largest_hole": 4096,
-     "probes": 18
+     "probes": 16
     },
     "g256_best": {
      "admitted": 16,
      "failed": [],
-     "resident_bytes": 12544,
-     "free_bytes": 7936,
+     "resident_bytes": 9472,
+     "free_bytes": 11008,
      "largest_hole": 4096,
-     "probes": 59
+     "probes": 62
     },
     "g16_offline_count_bounds": {
      "achievable_smallest_first": 16,
      "upper_bound_by_bytes": 16
     },
-    "sum_need_bytes": 9496,
+    "sum_need_bytes": 6523,
     "pool_bytes": 20480,
     "current_model_fits": false,
     "current_model_banks_needed": 16
@@ -5503,7 +5503,7 @@
     "copies_with_gsh": 24
    },
    "capture": {
-    "need_bytes": 2604,
+    "need_bytes": 2655,
     "heap_known": true,
     "copies_with_gsh": 4
    },
@@ -5513,12 +5513,12 @@
     "copies_with_gsh": 20
    },
    "cblock": {
-    "need_bytes": 2680,
+    "need_bytes": 2722,
     "heap_known": true,
     "copies_with_gsh": 4
    },
    "cfile": {
-    "need_bytes": 2399,
+    "need_bytes": 2450,
     "heap_known": false,
     "copies_with_gsh": 4
    },
@@ -5528,7 +5528,7 @@
     "copies_with_gsh": 20
    },
    "cmp": {
-    "need_bytes": 3278,
+    "need_bytes": 3318,
     "heap_known": true,
     "copies_with_gsh": 4
    },
@@ -5573,9 +5573,9 @@
     "copies_with_gsh": 4
    },
    "false": {
-    "need_bytes": 521,
+    "need_bytes": 25,
     "heap_known": true,
-    "copies_with_gsh": 28
+    "copies_with_gsh": 515
    },
    "filecopy": {
     "need_bytes": 3049,
@@ -5613,7 +5613,7 @@
     "copies_with_gsh": 4
    },
    "grep": {
-    "need_bytes": 2634,
+    "need_bytes": 2674,
     "heap_known": true,
     "copies_with_gsh": 4
    },
@@ -5628,7 +5628,7 @@
     "copies_with_gsh": 4
    },
    "head": {
-    "need_bytes": 3200,
+    "need_bytes": 3240,
     "heap_known": true,
     "copies_with_gsh": 4
    },
@@ -5763,12 +5763,12 @@
     "copies_with_gsh": 4
    },
    "streamdemo": {
-    "need_bytes": 3613,
+    "need_bytes": 3653,
     "heap_known": true,
     "copies_with_gsh": 4
    },
    "strings": {
-    "need_bytes": 2368,
+    "need_bytes": 2408,
     "heap_known": true,
     "copies_with_gsh": 4
    },
@@ -5778,7 +5778,7 @@
     "copies_with_gsh": 4
    },
    "tail": {
-    "need_bytes": 3719,
+    "need_bytes": 3759,
     "heap_known": true,
     "copies_with_gsh": 4
    },
@@ -5798,17 +5798,17 @@
     "copies_with_gsh": 8
    },
    "true": {
-    "need_bytes": 518,
+    "need_bytes": 23,
     "heap_known": true,
-    "copies_with_gsh": 28
+    "copies_with_gsh": 515
    },
    "uniq": {
-    "need_bytes": 3892,
+    "need_bytes": 3932,
     "heap_known": true,
     "copies_with_gsh": 4
    },
    "wc": {
-    "need_bytes": 3015,
+    "need_bytes": 3055,
     "heap_known": true,
     "copies_with_gsh": 4
    }
@@ -5817,38 +5817,38 @@
    "g16_first": {
     "ops": 4000,
     "seed": 74,
-    "admission_failures": 592,
-    "failures_despite_enough_total_free": 447,
-    "peak_live_including_gsh": 18,
-    "mean_live_including_gsh": 6.88,
-    "probes": 9206
+    "admission_failures": 599,
+    "failures_despite_enough_total_free": 458,
+    "peak_live_including_gsh": 17,
+    "mean_live_including_gsh": 6.76,
+    "probes": 9415
    },
    "g16_best": {
     "ops": 4000,
     "seed": 74,
-    "admission_failures": 587,
-    "failures_despite_enough_total_free": 375,
+    "admission_failures": 606,
+    "failures_despite_enough_total_free": 405,
     "peak_live_including_gsh": 17,
-    "mean_live_including_gsh": 6.85,
-    "probes": 13726
+    "mean_live_including_gsh": 6.96,
+    "probes": 13994
    },
    "g64_first": {
     "ops": 4000,
     "seed": 74,
-    "admission_failures": 569,
-    "failures_despite_enough_total_free": 398,
-    "peak_live_including_gsh": 19,
-    "mean_live_including_gsh": 6.56,
-    "probes": 8459
+    "admission_failures": 600,
+    "failures_despite_enough_total_free": 449,
+    "peak_live_including_gsh": 17,
+    "mean_live_including_gsh": 6.67,
+    "probes": 7933
    },
    "g64_best": {
     "ops": 4000,
     "seed": 74,
-    "admission_failures": 573,
-    "failures_despite_enough_total_free": 376,
-    "peak_live_including_gsh": 17,
-    "mean_live_including_gsh": 6.52,
-    "probes": 12291
+    "admission_failures": 592,
+    "failures_despite_enough_total_free": 377,
+    "peak_live_including_gsh": 16,
+    "mean_live_including_gsh": 6.86,
+    "probes": 12036
    }
   }
  },
@@ -5885,7 +5885,7 @@
     "full_bank_pages": 9
    },
    "capture": {
-    "resident_bytes": 2604,
+    "resident_bytes": 2655,
     "pages_504": 6,
     "raw_sram_bytes": 3072,
     "full_bank_pages": 9
@@ -5897,13 +5897,13 @@
     "full_bank_pages": 9
    },
    "cblock": {
-    "resident_bytes": 2680,
+    "resident_bytes": 2722,
     "pages_504": 6,
     "raw_sram_bytes": 3072,
     "full_bank_pages": 9
    },
    "cfile": {
-    "resident_bytes": 2399,
+    "resident_bytes": 2450,
     "pages_504": 5,
     "raw_sram_bytes": 2560,
     "full_bank_pages": 9
@@ -5915,7 +5915,7 @@
     "full_bank_pages": 9
    },
    "cmp": {
-    "resident_bytes": 3278,
+    "resident_bytes": 3318,
     "pages_504": 7,
     "raw_sram_bytes": 3584,
     "full_bank_pages": 9
@@ -5969,9 +5969,9 @@
     "full_bank_pages": 9
    },
    "false": {
-    "resident_bytes": 521,
-    "pages_504": 2,
-    "raw_sram_bytes": 1024,
+    "resident_bytes": 25,
+    "pages_504": 1,
+    "raw_sram_bytes": 512,
     "full_bank_pages": 9
    },
    "filecopy": {
@@ -6017,7 +6017,7 @@
     "full_bank_pages": 9
    },
    "grep": {
-    "resident_bytes": 2634,
+    "resident_bytes": 2674,
     "pages_504": 6,
     "raw_sram_bytes": 3072,
     "full_bank_pages": 9
@@ -6035,7 +6035,7 @@
     "full_bank_pages": 9
    },
    "head": {
-    "resident_bytes": 3200,
+    "resident_bytes": 3240,
     "pages_504": 7,
     "raw_sram_bytes": 3584,
     "full_bank_pages": 9
@@ -6197,13 +6197,13 @@
     "full_bank_pages": 9
    },
    "streamdemo": {
-    "resident_bytes": 3613,
+    "resident_bytes": 3653,
     "pages_504": 8,
     "raw_sram_bytes": 4096,
     "full_bank_pages": 9
    },
    "strings": {
-    "resident_bytes": 2368,
+    "resident_bytes": 2408,
     "pages_504": 5,
     "raw_sram_bytes": 2560,
     "full_bank_pages": 9
@@ -6215,7 +6215,7 @@
     "full_bank_pages": 9
    },
    "tail": {
-    "resident_bytes": 3719,
+    "resident_bytes": 3759,
     "pages_504": 8,
     "raw_sram_bytes": 4096,
     "full_bank_pages": 9
@@ -6239,21 +6239,21 @@
     "full_bank_pages": 9
    },
    "true": {
-    "resident_bytes": 518,
-    "pages_504": 2,
-    "raw_sram_bytes": 1024,
+    "resident_bytes": 23,
+    "pages_504": 1,
+    "raw_sram_bytes": 512,
     "full_bank_pages": 9
    },
    "uniq": {
-    "resident_bytes": 3892,
+    "resident_bytes": 3932,
     "pages_504": 8,
     "raw_sram_bytes": 4096,
     "full_bank_pages": 9
    },
    "wc": {
-    "resident_bytes": 3015,
-    "pages_504": 6,
-    "raw_sram_bytes": 3072,
+    "resident_bytes": 3055,
+    "pages_504": 7,
+    "raw_sram_bytes": 3584,
     "full_bank_pages": 9
    }
   },

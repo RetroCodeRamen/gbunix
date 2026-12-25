@@ -779,8 +779,6 @@ in the owner session's queue.
 | PC | Packs shared sources as `args` and `formattest`, and its loader example as `hello` | C-007 | Queued: P4g |
 | PC | Children start with console descriptors 0–2, not empty ones | C-017 | Later; shared apps must not depend on it |
 | PC | `topworker` is not packed | C-031 | Queued: P4g |
-| GBC | Host-C `c_sdk/include/fcntl.h` has other `O_CREAT` values, so `cfile`, `cblock` and `capture` cannot run on the PC | C-019 | Queued: GBC contract gaps |
-| GBC | Shared ports need small portable fixes (`true`, `false`, `strings`, `head`, `tail`, `wc`, `cmp`, `gsh`) so the PC can drop its compiler exceptions | C-002 | Queued: GBC contract gaps |
 | GBC | `gbui_window` draws a title row in Game Boy mode, which the GUI guide excludes | C-022, C-043 | Queued: GUI guide steps |
 | PC | `gbunix.h` has no `GB_COPY_MAX` | C-044, C-056 | Queued: P4g |
 | GBC | `filecopy` still has the literal 65,520-byte copy limit; `pwd` has a literal 256-byte buffer (low priority) | C-044 | `filecopy`: after the PC header defines `GB_COPY_MAX` |
@@ -814,6 +812,9 @@ OQ-8 G-Shell starts in `/home`; OQ-9 config format; OQ-10 pager names; OQ-11
 
 Newest first. Entries up to 2026-12-24 are in the archive.
 
+- 2026-12-25 (GBC open flags and portable ports): two GBC gap rows closed, no
+  clause change. Host-C `open` uses the C-019 values, and the shared ports have
+  the C-002 fixes the PC builder asked for.
 - 2026-12-25 (GBC reboot constant and names): C-055c → C-055d. The constant is
   `GB_REBOOT_CONFIRM`. Two GBC gap rows closed: the shared `reboot` rule, and
   `TanuX` in the welcome line and the editor title (C-027, no clause change).

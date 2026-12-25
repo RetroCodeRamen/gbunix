@@ -46,7 +46,7 @@ GBX5 images, system-call ABI 6 (development; header byte 14 = 6, stamped by the 
 
 Use memory.h with mem_info(MEM_STACK_PEAK) for estimated global depth in bytes and mem_info(MEM_STACK_HEADROOM) for the current margin after guard and IRQ allowance. Budget for all nested calls and additional pushes. See [stack contract and measurement](../docs/STACK-SAFETY.md).
 
-The experimental Python C compiler is separate from SDCC. It uses pycparser and emits native SM83 instructions; its integer model is 16-bit modular arithmetic with unsigned relational comparisons, static locals, restricted syntax and no recursion. Use equality to -1 for errors. Its open(path,0/1) means open existing/create or open, not POSIX flags. See SDK-HISTORY.md for exact subset limitations and examples; prefer SDCC for new ordinary C applications.
+The experimental Python C compiler is separate from SDCC. It uses pycparser and emits native SM83 instructions; its integer model is 16-bit modular arithmetic with unsigned relational comparisons, static locals, restricted syntax and no recursion. Use equality to -1 for errors. Its open uses the SDCC flag values (contract C-019) but takes only O_RDONLY (0), O_WRONLY|O_CREAT (5) and O_RDWR|O_CREAT (6); anything else, including the old create value 1, returns -1. Call truncate to replace a file; access modes are not enforced. See SDK-HISTORY.md for exact subset limitations and examples; prefer SDCC for new ordinary C applications.
 
 ## Files and devices
 

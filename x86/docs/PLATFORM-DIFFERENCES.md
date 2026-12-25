@@ -46,13 +46,17 @@ shared-logo items (below).
   black (`0x07, 0x0F, 0x0A, …`), which matched neither edition.
 - **Splash:** `x86/tools/mksplash.py` renders the one shared logo,
   `docs/assets/tanux-logo.png`, and builds its 16-entry palette from
-  the cream, copper and ink tokens plus blends. The shared logo draws
-  ring and wordmark in navy on a light field. The PC splash renders
-  those strokes in **ink**, because the guide's splash is a "forest
-  ring". The leaf is copper. This is a per-platform rendition (guide
-  rule 5), not a second source. `x86/assets/tanux-logo.png` (forest on
-  black) is no longer read by the build. Removing it needs a file
-  deletion, which this step could not make.
+  the cream, copper and navy tokens plus blends. The shared logo draws
+  ring and wordmark in navy on a light field, and since owner answer
+  OQ-12 (2026-12-24) the PC splash renders those strokes and the
+  `PRESS ANY KEY` prompt in the **navy** token too (earlier PC builds
+  used ink, from the guide's old "forest ring"). The leaf is copper.
+  This is a per-platform rendition (guide rule 5), not a second
+  source. No divergence from the Game Boy: its `kernel/splash_art.py`
+  moves its forest ring and deep-green prompt to navy shades in its own
+  step. `x86/assets/tanux-logo.png` is an owner-placed copy of the same
+  navy logo (2026-12-24); the build and `palette-test` use only
+  `docs/assets/tanux-logo.png`.
 
 ### Plan: Compact mode and the scaled Game Boy stopgap (provisional)
 
@@ -93,8 +97,12 @@ C-039, C-043, guide §2). The owner has not scheduled Compact tiling
 
 | Topic | Game Boy | PC | Reason |
 |---|---|---|---|
-| Starting directory | `/home` | `/` | Retained P3f/P3h transcripts start at `/` |
-| Prompt | Title bar `G-Shell  /usr/bin` | `/usr/bin> ` | Owner PC prompt, 2026-12-22 |
+| Starting directory | `/home` | `/home` for G-Shell (C-009c, 2026-12-24). Kernel fallback shell and its `run` children start at `/` | No divergence for G-Shell. The kernel shell has no Game Boy counterpart (OQ-8, settled); it keeps `/` so its flat packed view and `run NAME` stay unchanged |
+| Root listing | `/` lists folders and root files; programs only in `/usr/bin` | Same (C-006b, 2026-12-24). Earlier PC builds also listed every packed program at `/` | No divergence. The old PC listing was a retained-test aid and made `/` look like `/usr/bin` (owner bug report, 0.7.4.1) |
+| Explicit `/NAME` launch | `/echo` is not a file: `Command not found` | Same (C-006b, 2026-12-24). Earlier PC builds ran `/usr/bin/NAME` | No divergence. The old alias in `ns_spawn` served retained tests, which now type `/usr/bin/NAME` or the bare name |
+| Pager wrap fixture | No pager | Test-only `/usr/bin/pgwrap.txt` packed from `x86/tests/fixtures/pgwrap.txt` | Keeps pager test text out of the user manual (owner, 2026-12-24). Packed beside the reject fixtures because TRD1 has no test-only area; `pg /usr/bin/pgwrap.txt` is harmless to users |
+| Prompt | Title bar `G-Shell  ` and the current directory, 20 cells | The current directory inline, `/home> `, from a title of up to 37 cells | Owner PC prompt, 2026-12-22; the directory follows C-052 (2026-12-24). Same shared `gsh.c`; the wider console shows more of the path |
+| `ls` width | Columns at 20 cells | Columns at 80 | Same shared `ls.c` (C-053); `gb_console_size` differs (C-041) |
 | Packed name length | 11 | TRD1 packed names may be 15; overlay create and rename stay at 11 | TRD1 dirent slots are 15 bytes. Overlay names follow GBC 11 so `dir_next` can copy the name, or the name plus `/`, into the 13-byte GBC entry buffer |
 | Writable store | GBUFS on battery SRAM | RAM overlay, lost on reboot | PC persistence is a later Owner step |
 | Overlay capacity | 112 records, ~118 KiB blocks | 128 entries, 1 MiB | Owner P4b bound for this slice |
@@ -107,8 +115,8 @@ C-039, C-043, guide §2). The owner has not scheduled Compact tiling
 | Fault status | Session abandon | 255 | PC ring-3 recovery |
 | Forced `proc_kill_gen` | 143 | 143 | Matches GBC M4a |
 | SIGKILL default | 137 | 137 | Matches C-015b |
-| Manual reader | On-device manual | `pg MANUAL.TXT` or `pg /MANUAL.TXT` | PC-only pager; `more` and `less` stay reserved |
-| Motd pager hint | Game Boy greeting is edition-specific | `/motd.txt` includes `Type pg MANUAL.TXT for the manual.` | PC ships an 80-column packed manual; the Game Boy LCD is 20 columns |
+| Manual reader | On-device manual | `pg /MANUAL.TXT` (`pg MANUAL.TXT` only after `cd /`) | PC-only pager; `more` and `less` stay reserved |
+| Motd pager hint | Game Boy greeting is edition-specific | `/motd.txt` includes `Type pg /MANUAL.TXT for the manual.` and `hwtest tests this PC.` | PC ships an 80-column packed manual; the Game Boy LCD is 20 columns. The hint uses the absolute path because G-Shell starts in `/home` |
 | Pager | No catalog pager | PC-only `/usr/bin/pg` from `x86/user/pg.c` | C-007b / C-032j: catalog-free name; VGA 80×25; GBC has no pager yet |
 | Jobs probe | GBC `topworker` / G-Shell `kill` | PC-only `/usr/bin/jobloop` from `x86/user/jobloop.c` | `topworker` is not packed yet. Packed `gsh.c` now has `kill`. `jobloop` remains the looping diagnostic that prints `jobloop: live`, then `jobloop: tick`. The one-argument SIGKILL helper still fills the 4-slot jobs table |
 | Copied `gsh.c` parentheses | SDCC accepts `while(c=*s++)` in `parse_pid` | Shared app objects add `-Wno-error=parentheses`; the warning stays visible | Shared sources must stay unchanged. PC GCC treats that assignment as `-Wparentheses` under `-Werror`. Kernel, `x86/sdk`, and PC-only helpers still fail on it |
@@ -137,10 +145,30 @@ C-039, C-043, guide §2). The owner has not scheduled Compact tiling
 | Copied `c_sdk` app warnings | SDCC accepts mixed `int`/`unsigned` compares such as `filecopy.c` `n>65520u-total` and `head.c` `i<got`, unused `main` parameters in `true.c` / `false.c`, and the one-line `if` plus following statements in `strings.c:19` | `filecopy.o` and every `CSDK_CLI` object add `-Wno-error=sign-compare`; `CSDK_CLI` objects also add `-Wno-error=unused-parameter` and `-Wno-error=misleading-indentation`. The warnings stay visible. Copied apps keep `-Wno-error=parentheses` | Shared sources must stay unchanged; PC GCC treats those compares as `-Wsign-compare`, unused `argc`/`argv` as `-Wunused-parameter`, and `strings.c` `if(n==4) putchar(10); close(fd);` as `-Wmisleading-indentation`. Kernel, `x86/sdk`, and PC-only helpers still fail on them |
 | Console size values | `gb_console_size` reports the Game Boy console (20 columns) | `gb_console_size` reports the live VGA text console: 80 columns, 25 rows, 400 kept lines (ABI v0 `console_size`, 56) | Same prototype and field numbers (C-041). The values differ because PC console text is VGA 80×25 with a 400-line scrollback (C-032k), not the 20×18 LCD. The 20×18 canvas-mode grid is never reported |
 | Console probe | No `conprobe` program | PC-only `/usr/bin/conprobe` prints `gb_console_size` and the `gb_key_char` codes | QEMU check for the shared calls (C-041, C-042). `conprobe` is absent from `docs/PROGRAM-CATALOG.md` (C-007b) |
+| Self-test `hwtest` | `c_sdk/sdcc/hwtest.c`: ROM and SRAM banks, WRAM, GBUFS, LCD palettes, joypad | Same name and summary style, own source `x86/user/hwtest.c`: files, processes, signals, timer, text programs, `/etc`, keyboard, scrollback. Skips with `s` (Game Boy START) and also writes `/home/hwtest.log` | The Game Boy checks need cartridge hardware. A keyboard test cannot use a tested key as its skip key (C-100) |
+| Self-test start condition | Refuses while persistent jobs run: `Run bgstop first.` | Refuses while any other job is held: `Stop other jobs first` | The PC has four process slots and no `bgstop`; the checks need every free slot |
 | Open files during namespace change | A8 namespace calls require closed descriptors | Unlink, rename, or restore of an open file keeps that descriptor on the retired slot until the last close | PC descriptors hold a slot index; orphaning the slot prevents a reused entry from aliasing another file |
 
 ## Provisional
 
+- **C-050 palette tokens and C-051 `gfx_area` (2026-12-24).** The
+  Game Boy chain's declarations are not in this worktree; the PC
+  `x86/sdk/include/gfx.h` shim adds them so shared `gbtop.c` from the
+  integration branch compiles. `GFX_PAL_NAVY` = 1, `GFX_PAL_MOUNTAIN`
+  = 2 and `GFX_PAL_COPPER` = 5 are the Game Boy row-palette slots
+  `gbtop.c` already passes to `gb_rowcolor`, drawn by `term.c` from the
+  `x86/kernel/palette.h` token table (navy, row teal, row red).
+  `unsigned int gfx_area(unsigned int what)` with `GFX_AREA_X/Y/W/H`
+  (0–3) is the content-area query from the PC C-022d / C-033c
+  proposal, shaped like `gb_console_size`; the PC has only Game Boy
+  canvas mode, so it returns 0, 0, 20, 18 cells. At integration, copy
+  the Game Boy names, values and signature over these; slot 5 may move
+  from row red to the `copper` token if the Game Boy retunes it.
+  Still open: the merged `c_sdk/sdcc/gfx.h` defines
+  `GFX_AREA_W/H/COLS/ROWS` = 0–3 (160, 144, 20, 18), so field numbers
+  0–3 and the meaning of `W`/`H` (pixels, not cells) differ from this
+  shim. The shim and `x86/tests/gfxshim.c` must adopt the shared names
+  before a shared program that uses `gfx_area` is packed.
 - Overlay IDs start at 112, after packed IDs `32+index` through the
   80-name ramdisk cap. `dir_next` keeps packed IDs `32+index`
   after copy-up so the GBC last-ID-plus-one walk stays valid.
@@ -179,8 +207,9 @@ C-039, C-043, guide §2). The owner has not scheduled Compact tiling
   held with Up/Down act as B+Up/Down without first erasing a
   character. If another key arrives while Backspace is still held,
   the delayed delete is queued first. A release after auto-repeat
-  does not delete an extra character. Button apps still see B on the
-  Backspace press. Esc at that same prompt is B: it does not submit
+  does not delete an extra character. Full-screen programs see B on the
+  Backspace press, and its typed byte comes with that press, so one
+  Backspace is one `gb_key()` result (C-042b). Esc at that same prompt is B: it does not submit
   and it does not delete. Owner C-012 makes Backspace the text-entry
   delete key, so PC readline does not copy Game Boy B-as-delete.
 - Holding Esc or Backspace (B) and then tapping Ctrl gives B+Start.
@@ -193,16 +222,12 @@ C-039, C-043, guide §2). The owner has not scheduled Compact tiling
   Game Boy result for an unknown field is not in this worktree's
   Game Boy docs yet; 0 is the natural "no such size" value for an
   unsigned call. Provisional until the Game Boy notes confirm it.
-- `gb_key_char` on the PC returns printable ASCII and Tab as typed,
-  Enter as 13 and Backspace as 8, and skips other control bytes
-  (the Ctrl+D byte, which is B+Start on `gb_key`). Tab as 9 and the
-  skipped control bytes are provisional until the Game Boy notes
-  for C-042 say which characters a dock keyboard reports.
-- This worktree's shared `c_sdk/sdcc/gsh.c` predates the Game Boy
-  C-041 whole-file `cat`, so PC G-Shell `cat` still stops after 608
-  bytes and prints `Output limit` until that source is integrated.
-  `make -C x86 console-test` checks whichever behaviour the compiled
-  `gsh.c` has.
+- `gb_key_char` and `gb_key` on the PC follow C-042b (no longer
+  provisional, 2026-12-24): printable ASCII, Enter 13 and Backspace 8
+  only, Tab types nothing, and each typed key ends one `gb_key()` wait.
+  One known gap: Ctrl or Alt held with a letter that has no chord of
+  its own (Ctrl+S) still types the letter; C-042b says chords type
+  nothing.
 - Shift scroll keys pressed while a program is printing are dropped.
   New output already returns to the live bottom, so a queued delta
   would otherwise apply late at the next prompt.
@@ -215,8 +240,8 @@ codes, and `poll_key` rising-edge masks follow the Game Boy sources. An invalid 
 `-1`. A partial overlay write advances the descriptor by the committed
 prefix. User `spawn` follows the effective overlay path: unlink hides
 the program, and a replacement file is what runs after an i386 header
-check. G-Shell `ls` prints `/` after a directory name, matching GBC
-`console_list`. Writable `open` uses `gb_raw_openwrite`, and `O_APPEND`
+check. G-Shell `ls` prints `/` after a directory name, from the shared
+`ls.c`. Writable `open` uses `gb_raw_openwrite`, and `O_APPEND`
 re-seeks before every write. Empty factory directories except `/` and
 `/home` may be renamed or removed; directory rename rewrites live CWDs.
 Factory-directory restore rebinds the original path only when that

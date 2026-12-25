@@ -104,8 +104,13 @@ replaces non-printable bytes other than tab and newline with `.`.
 Shipped files:
 
 - `x86/rootfs/README.TXT`
-- `x86/rootfs/motd.txt` (includes `Type pg MANUAL.TXT for the manual.`)
-- `x86/rootfs/MANUAL.TXT` (80-column packed PC user manual)
+- `x86/rootfs/motd.txt` (includes `Type pg /MANUAL.TXT for the manual.`
+  and `hwtest tests this PC.`; exactly 128 bytes, which is all the boot
+  syscall demo prints, so a longer motd is cut off at boot)
+- `x86/rootfs/MANUAL.TXT` (80-column packed PC user manual; no test text)
+- `x86/tests/fixtures/pgwrap.txt`, packed as `pgwrap.txt` and seen at
+  `/usr/bin/pgwrap.txt`: test-only pager wrap fixture (one line longer
+  than 80 columns)
 
 ## Checks
 
@@ -169,6 +174,8 @@ may record P3a PASS.
   The TRD1 cap stays 80 names and 320 KiB
 - Console slice packs PC-only `conprobe` from `x86/user/conprobe.c`
   (67 packed names). The TRD1 cap stays 80 names and 320 KiB
+- Self-test slice packs `hwtest` from `x86/user/hwtest.c` (69 packed
+  names). The TRD1 cap stays 80 names and 320 KiB
 - Conventional load occupies `0x00040000` and assumes the kernel image,
   BSS, and stack stay below that address. The 400-line VGA scrollback
   ring lives at `0x00090000`, after the maximum ramdisk extent

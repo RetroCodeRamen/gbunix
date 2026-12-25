@@ -17,7 +17,7 @@ unchanged mixed `int`/`unsigned` compares stay visible warnings,
 warning. SDK `exit` and `_exit` are `noreturn`, so unchanged
 `false.c` can end `main` in `exit(1)` with no `return`. Adding a
 later portable command-line program to the Makefile is a list
-change plus its source path. Retained exact `/ls /usr/bin` checks and the
+change plus its source path. Retained exact `ls -l /usr/bin` checks and the
 scrollback name-row expectations still need the new packed names in
 the same step.
 
@@ -81,11 +81,11 @@ hardware that this PC image does not have.
 | `diagpeer` | Internal IPC diagnostic peer |
 | `diagsram` | Internal mapper/SRAM diagnostic |
 | `tracepool` | Internal full-pool diagnostic helper |
-| `hwtest` | Integrated Game Boy hardware self-test |
+| `hwtest` | Integrated Game Boy hardware self-test. The PC packs its own `hwtest` from `x86/user/hwtest.c` (C-100) |
 | `storcheck` | Storage trace on Game Boy SRAM/SD |
 
 `allocdemo` is a native bump-allocator demo, not a portable C source in
-this tree. PC `x86/user/hwtest` does not exist yet.
+this tree.
 
 ## Not packed in this slice
 

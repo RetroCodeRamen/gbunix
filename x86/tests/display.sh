@@ -61,7 +61,7 @@ python3 - "$MONITOR" "$SERIAL" <<'PY'
 import socket, sys, time
 
 monitor, serial = sys.argv[1:3]
-GSH_PROMPT = "/usr/bin> "
+GSH_PROMPT = "/home> "
 SCREEN_3 = "text 80x25\ncanvas 160x144\ncells 20x18\nscale 3\n"
 SCREEN_2 = "text 80x25\ncanvas 160x144\ncells 20x18\nscale 2\n"
 
@@ -257,7 +257,7 @@ need() {
 
 need "gsh: boot PID 2"
 need "G-Shell ready."
-need "/usr/bin> "
+need "/home> "
 need "text 80x25"
 need "canvas 160x144"
 need "cells 20x18"

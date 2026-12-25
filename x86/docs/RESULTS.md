@@ -1,5 +1,78 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b/CLI checkpoint results
 
+## PC self-test `hwtest` (C-100)
+
+Status: **PENDING coordinator qualification**. On 2026-12-24 the
+builder ran `make -C x86 test` in this worktree, on an existing build
+directory (no `clean` first): exit 0, every target. QEMU is not
+ThinkPad validation, and `hwtest` has not run on the ThinkPad.
+
+`/usr/bin/hwtest` is built from `x86/user/hwtest.c` and uses existing
+calls only. `make -C x86 hwtest-test` runs it three times in QEMU:
+
+- every key answered correctly: 27 `PASS`, 0 `FAIL`, 1 `SKIP`, status 0,
+  the summary on one VGA screen, and `/home/hwtest.log` equal to the
+  printed report;
+- wrong keys and `n`: `TESTS FAILED`, status 1. A running background job
+  is refused first;
+- every guided check skipped, then `r`, which resets the machine.
+
+The one `SKIP` is Ctrl+C: this kernel does not deliver SIGINT to
+programs yet. The power-off choice `o` is not exercised by this test;
+`power-test` covers the `shutdown` program.
+
+The new packed name changed the exact `/usr/bin` lists in `textapps.sh`
+and `writefs.sh` and the row positions in `scrollback.sh`; the new motd
+line changed the motd text in `cli.sh`.
+
+## PC `/NAME` launch alias retired (C-006b)
+
+Status: **PENDING coordinator qualification**. QEMU is not ThinkPad
+validation.
+
+`ns_spawn` no longer maps `/NAME` to `/usr/bin/NAME`, so `/echo x`
+prints `Command not found` with status 2, as on the Game Boy. Tests that
+typed `/echo`, `/cat`, `/ls`, `/pwd`, `/sort`, `/args`, `/sdhello`,
+`/formattest`, `/termdemo` or `/gbtop` now type `/usr/bin/NAME` or the
+bare name; `args` therefore prints argv[0] `/usr/bin/args`. Older
+entries below still name the commands as they were typed then. Focused
+check: `make -C x86 dirs-test` requires the exact `/echo x` output, then
+`status` 2, then `/usr/bin/echo x` printing `x`.
+
+## PC on the merged G-Shell, ls and cat (C-041, C-042b, C-052, C-053)
+
+Status: **PENDING coordinator qualification**. On 2026-12-24 the
+builder ran `make -C x86 clean` and then `make -C x86 test` in this
+worktree: exit 0, every target. QEMU is not ThinkPad validation.
+
+The tests now expect the current directory in the prompt, `ls` in
+columns, and a whole-file `cat`. `x86/tests/gsh_expect.py` holds the
+prompt pattern (an absolute path and `> ` at the start of a line) and
+the exact column layout. PC defects found and fixed on the way:
+
+- `console_readline` cut prompt titles at 20 characters; now 37.
+- `gb_key()` did not end on a typed letter, so the shared editor missed
+  typed text and the Ctrl save. It now follows C-042b. Backspace in a
+  full-screen program is one result, and `gb_key_char` no longer
+  returns Tab.
+
+Known gap: Ctrl or Alt held with a letter that has no chord (Ctrl+S)
+still types the letter. C-042b says chords type nothing.
+
+## PC splash ring and wordmark in navy (OQ-12, C-043)
+
+Status: **PENDING coordinator qualification**. Owner answer OQ-12
+(2026-12-24): the splash ring and wordmark are navy. `mksplash.py`
+now draws the logo's dark strokes and `PRESS ANY KEY` with the navy
+token (`TX_RGB_NAVY` `0B3F56`) instead of ink; the derived shades
+(deep navy, cream–navy blends, copper–navy, navy tint) replace the ink
+blends so the antialiasing keeps its steps. Cream, copper, layout,
+header format and the 24 KiB window are unchanged; the floppy stays
+1,474,560 bytes. `splash-test` now counts navy and deep navy (navy ×
+0.6) pixels, and `palette-test` requires splash palette entry 2 =
+navy; both are intended owner changes, tolerances and pass rules
+unchanged. Not yet run in this step; QEMU is not ThinkPad validation.
+
 ## PC palette tokens and shared splash logo (C-043)
 
 Status: **PENDING coordinator qualification**. The source is in this
@@ -35,8 +108,8 @@ size is printed by `palette-test` as
 
 | Item | Budget | Measured |
 |---|---|---|
-| Splash RLE (with end byte) | ≤ 24,512 B | **pending**: copy from the `MEASURE:` line of the coordinator `palette-test` log |
-| Splash payload | ≤ 24,576 B (48 sectors) | **pending** (same line) |
+| Splash RLE (with end byte) | ≤ 24,512 B | 4,167 B (coordinator gate log, step 38: `MEASURE: splash RLE 4167 B, payload 4231 B of 24,576 B window (20345 B free, 9 sectors used of 48)`); `splash-test` and `palette-test` PASS |
+| Splash payload | ≤ 24,576 B (48 sectors) | 4,231 B, 9 of 48 sectors (20,345 B free) |
 
 This step had no shell, so it could not run `mksplash.py`; no number
 is recorded until a run prints one.
@@ -697,9 +770,9 @@ Acceptance (for qualification):
 - Serial prints `TanuX splash: waiting for key` then `TanuX splash: continue`
 - After a key, text mode returns and G-Shell or the kernel shell prompt
   appears
-- Splash payload stays at most 24 KiB; `x86/assets/tanux-logo.png`
-  remains the committed source artwork (P3g record; since C-043 the
-  source is `docs/assets/tanux-logo.png` and the x86 copy is unused)
+- Splash payload stays at most 24 KiB; the source
+  artwork is `docs/assets/tanux-logo.png` (C-043; the P3g-era
+  `x86/assets/tanux-logo.png` was removed on 2026-12-24)
 - Preserve i386 BIOS floppy boot, PIT/keyboard/VGA/serial, P2c–P3f
   behaviour, and the interactive kernel shell as fallback
 - ThinkPad 380ED VGA mode 13h is expected to work and is not yet

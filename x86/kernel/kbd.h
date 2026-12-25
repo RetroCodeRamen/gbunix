@@ -18,6 +18,8 @@ unsigned kbd_drops(void);
 
 int kbd_pad_held(void);
 int kbd_pad_pressed(void);
+int kbd_key_next(int *bits, int *typed);
+void kbd_key_mode(int on);
 void kbd_drain(void);
 int kbd_cad_take(void);
 int kbd_sigint_take(void);

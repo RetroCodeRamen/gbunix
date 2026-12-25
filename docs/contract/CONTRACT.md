@@ -83,7 +83,8 @@ closed by C-041 (`gb_console_size`, header constant on the GBC; the
 Clauses run C-001 to C-039 with no gaps, plus C-041, C-042 and C-043, and
 the GBC builder's C-050 (palette tokens), C-051 (content area query),
 C-052 (G-Shell title), C-053 (`ls` columns), C-054 (the pager `pg`) and
-C-055 (`reboot`, `shutdown` and `gb_power`).
+C-055 (`reboot`, `shutdown` and `gb_power`), and the PC builder's C-100
+(PC `hwtest`).
 Sections group them by topic, so ids are not in numeric order within the
 file. C-039 is the owner decisions of 2026-12-23. C-040 is the old name
 of C-038 and is not reused. C-041 is the G-Shell `cat` clause, which was
@@ -229,14 +230,21 @@ rows are shared. The PC publishes `/boot/version` with the PC version string
 Source: `docs/USER-MANUAL.md` §4. Status: GBC current. PC current for
 `/`, `/home`, `/etc`, `/usr`, `/usr/bin`, `/usr/local` and
 `/usr/local/bin`, plus `/README.TXT`, `/motd.txt` and `/MANUAL.TXT`
-(`x86/docs/NS.md`). Packed programs live at `/usr/bin/NAME`.
-Packed `/etc/input.conf`, `/etc/screen.conf` and `/etc/store.conf`
+(`x86/docs/NS.md`). Packed programs live at `/usr/bin/NAME` and, since
+2026-12-24, are listed only there: PC `ls /` no longer prints them
+(owner bug report on 0.7.4.1). The PC-only launch alias that ran
+`/usr/bin/NAME` for `/NAME` was retired the same day: `/echo` names no
+file and prints `Command not found`, as on the Game Boy. Packed `/etc/input.conf`, `/etc/screen.conf` and `/etc/store.conf`
 live under `/etc`. The PC reads `/etc/input.conf` for the keyboard
 set, `/etc/screen.conf` for canvas-mode scale, and
 `/etc/store.conf` for floppy mode.
 `/usr/share/man` exists on neither edition (OQ-4). `/boot`, `/lib`,
 `/proc` and `/dev` are PC targets with C-019b and C-020. Test: `ls` of each
-shared row succeeds on both editions. PC: `make -C x86 etc-test`.
+shared row succeeds on both editions. PC: `make -C x86 etc-test`;
+`make -C x86 dirs-test` also requires `ls /` to list no program name,
+`ls /usr/bin` to list them, `cd /etc; ls` to list exactly the three
+`.conf` files, and `/echo x` to print exactly `Command not found`
+(status 2).
 
 #### C-007b Naming new programs and files
 - Names are lowercase ASCII with no spaces or slashes, and case-sensitive.
@@ -306,16 +314,20 @@ Limitations); that matches only if a dropped key is never echoed. Test:
 type 40 characters and check that the screen and the submitted line both
 hold the first 37 (C-030d).
 
-#### C-009b Starting directory
+#### C-009c Starting directory
 The session shell starts in `/home`. `cd` with no argument goes to `/home`
 (`c_sdk/sdcc/gsh.c:107`). A spawned child inherits its parent's CWD.
-Source: `docs/USER-MANUAL.md` §1, §11; `docs/ABI.md` (process model).
-Status: GBC current. PC gap: G-Shell starts at `/`
-(`x86/docs/NS.md`) so retained P3f/P3h transcripts still list
-`motd.txt` and `chello` from the default `ls`. The PC converges to `/home`
-and updates those tests. The kernel fallback shell may keep `/` and is
-recorded as a divergence (OQ-8, settled). Test: `pwd` right after
-`G-Shell ready.` prints `/home` (C-030d).
+On the PC the kernel sets that CWD when it launches G-Shell (boot and
+kernel-shell `gsh`); `gsh.c` itself never changes directory at start.
+The kernel fallback shell and its `run` children keep `/` (OQ-8,
+settled; recorded in `x86/docs/PLATFORM-DIFFERENCES.md`).
+Source: `docs/USER-MANUAL.md` §1, §11; `docs/ABI.md` (process model);
+`x86/kernel/loader.c` (`loader_start_gsh`), `x86/docs/NS.md`.
+Status: GBC current. PC current (2026-12-24, C-009b gap closed): G-Shell
+starts in `/home`, and retained P3f/P3h/P4 tests now name `/`
+explicitly where they meant the root. Test: `pwd` right after
+`G-Shell ready.` prints `/home`, and bare `cd` then `pwd` prints `/home`
+(C-030d). PC: `make -C x86 dirs-test`.
 
 #### C-010d Configuration files
 - Location: `/etc/NAME.conf`, where `NAME.conf` has at most 11 characters
@@ -1697,7 +1709,7 @@ run):
 | Scenario | PC test today | Visible result today |
 |---|---|---|
 | Shell start | `gsh-test` | `G-Shell ready.` then `help / exit` |
-| `pwd` at start | `dirs-test` | `/` (C-009 gap) |
+| `pwd` at start | `dirs-test` | `/home` (C-009c); bare `cd` then `pwd` is `/home` |
 | Unknown command, then `status` | `gsh-test` (first half only) | `Command not found`; `status` not mapped |
 | `cd /nope` | `dirs-test` | CWD unchanged; confirm `cd failed` in the next PC test step |
 | `sdargs alpha beta` | `cli-test` | exact `3`, then `/usr/bin/sdargs`, `alpha`, `beta`. Packed `args` still ships the same source |
@@ -1707,10 +1719,10 @@ run):
 | Editor statuses | none | editor is not packed |
 | 40 typed characters | none | drops past 37; echo not documented |
 | CLI script `echo` `>` then `grep`/`head`/`tail`/`wc` | `cli-test` | script creates `/home/t`; exact `sh /home/go` output is `alpha one`, `alpha one`, `beta two`, `2 4 19` |
-| CLI `uniq` / `cmp` / `sum` / `strings` / `basename` / `dirname` / `true` / `false` | `cli-test` | `uniq /home/u` is `aa` then `bb`; `uniq -c /home/u` is `2 aa` then `1 bb`; `uniq -c` status line is `2`; identical `cmp` prints `Files are identical`; differing `cmp /home/t /home/u` prints `Differ at byte 1` and status line is `1`; `strings /motd.txt` reprints the three packed motd lines; `basename /motd.txt` is `motd.txt`; `dirname /home/t` is `/home`; `true` status 0; `false` status 1 |
+| CLI `uniq` / `cmp` / `sum` / `strings` / `basename` / `dirname` / `true` / `false` | `cli-test` | `uniq /home/u` is `aa` then `bb`; `uniq -c /home/u` is `2 aa` then `1 bb`; `uniq -c` status line is `2`; identical `cmp` prints `Files are identical`; differing `cmp /home/t /home/u` prints `Differ at byte 1` and status line is `1`; `strings /motd.txt` reprints the four packed motd lines; `basename /motd.txt` is `motd.txt`; `dirname /home/t` is `/home`; `true` status 0; `false` status 1 |
 | CLI `sdwc` / `sduniq` / `sdcmp` | `cli-test` | `sdwc /home/t` is `2 4 19`; `sduniq /home/u` is `aa` then `bb`; `sduniq -c /home/u` is `2 aa` then `1 bb`; identical `sdcmp` prints `Files are identical`; differing `sdcmp /home/t /home/u` prints `Differ at byte 1` and status line is `1` |
 | CLI `sdcp` / `sdfmt` / `sddata` | `cli-test` | `sdcp` usage is `sdcp SRC DST` and status `2`; `sdcp /motd.txt /home/cp` prints `Copied.` and status `0`; a second copy prints `Destination exists` and status `2`; `sdcp /home/cp /home/cp` prints `Same path` and status `2`; `sdfmt` prints `C -32768 65535 BEEF % !` and status `0`; `sddata` prints `Z` and status `0` |
-| CLI `fmtdemo` / `sdstream` / `streamdemo` / `readline` | `cli-test` | `fmtdemo` prints `Value:-3276` then `65535 beef BEEF % !` and status `0`; `sdstream` prints `SDCC stream OK` and status `0` after `cd /home`; `streamdemo` prints `FILE I/O OK` and status `0`; `readline` prints `Enter text:` then `You typed: hello` after a typed line; Ctrl+D prints `EOF` and status `0`. Retained `/ls /usr/bin` lists `readline` before `reboot` |
+| CLI `fmtdemo` / `sdstream` / `streamdemo` / `readline` | `cli-test` | `fmtdemo` prints `Value:-3276` then `65535 beef BEEF % !` and status `0`; `sdstream` prints `SDCC stream OK` and status `0` after `cd /home`; `streamdemo` prints `FILE I/O OK` and status `0`; `readline` prints `Enter text:` then `You typed: hello` after a typed line; Ctrl+D prints `EOF` and status `0`. Retained `/usr/bin/ls -l /usr/bin` lists `readline` before `reboot` |
 
 GBC mapping (from reading the test sources, not a measured run):
 
@@ -1751,6 +1763,28 @@ Source: `docs/TESTING.md`, `tests/test_gsh.py`, `tests/test_gsh_pyboy.py`,
 both current for their own suites. Parity table mapped on both editions;
 the gaps are listed above.
 
+#### C-100 PC self-test `hwtest`
+- The PC packs `/usr/bin/hwtest`, so the owner can test each build on the
+  real machine. It has the name and the `PASS` / `FAIL` / `SKIP` summary of
+  the Game Boy `hwtest`, but its own source, `x86/user/hwtest.c`. This is a
+  recorded exception to C-007b: the Game Boy program tests mapper banks,
+  SRAM and the LCD, which a PC does not have.
+- Automatic checks run first, then guided key checks with an on-screen
+  prompt each. In guided checks `s` skips and `n` marks a failure.
+- The summary fits one console screen. Its last line is
+  `ALL TESTS PASSED`, `DONE; SOME SKIPPED` or `TESTS FAILED`, as on the Game
+  Boy. Exit status is 1 after any failure and 0 otherwise.
+- The full report goes to `/home/hwtest.log`.
+- Reboot and power off are offered last and are not counted as checks.
+- Every PC step that adds or changes a user-visible feature adds or updates
+  its `hwtest` check in the same step (owner rule, 2026-12-23). A `SKIP`
+  that a step makes testable becomes a real check in that step.
+
+Source: owner request (AJ, 2026-12-23), `c_sdk/sdcc/hwtest.c`,
+`x86/user/hwtest.c`. Status: PC current; Ctrl+C is a `SKIP` until the PC
+delivers SIGINT (C-018). The GBC keeps its own `hwtest`.
+Test: `make -C x86 hwtest-test`.
+
 ### Divergence register
 
 #### C-038x Known divergences (was C-040d; to move into `x86/docs/PLATFORM-DIFFERENCES.md`)
@@ -1758,7 +1792,6 @@ Each PC entry must converge or be recorded with its reason (C-001). Remove
 an entry when it converges or is recorded.
 
 Converge (PC action):
-- Default CWD is `/` (C-009b). Converge to `/home`.
 - Name collisions on `args`, `hello` and `formattest` (C-007b).
   `sdargs` is packed from `c_sdk/sdcc/args.c`. Packed `args` still
   ships that same source. `sdfmt` is packed from
@@ -1779,7 +1812,7 @@ Converge (PC action):
 
 Record (PC-only by design):
 - 255 for a recovered ring-3 fault (C-015c, OQ-5).
-- Kernel fallback shell starts at `/` (C-009b) and has a 72-byte line
+- Kernel fallback shell starts at `/` (C-009c) and has a 72-byte line
   buffer; overflow prints `shell: line too long`
   (`x86/docs/BOOT.md`). G-Shell stays at 37 (C-008d).
 - Packed names may be 15 characters; shared names stay at 11 (C-007b).
@@ -1877,6 +1910,8 @@ Record (PC-only by design):
 - PC-only `/usr/bin/conprobe` prints `gb_console_size` and the
   `gb_key_char` codes. The Game Boy catalog has no `conprobe`
   (C-007b, C-041).
+- PC `hwtest` has the Game Boy name but its own source, because the Game
+  Boy program tests cartridge hardware (C-007b, C-100).
 
 Not a divergence: `proc_info` answering for any held PID is GBC behaviour
 (C-017e).
@@ -2559,6 +2594,17 @@ the owner parity plan: the pager is the shared `pg`, C-054).
   letter. Owner clause wording unchanged. Revisions to C-022c and
   C-033b for content areas are proposed in `NOTES-X86-TO-GBC.md`, not
   made. Change-log line: `(PC palette tokens and shared splash logo)`.
+- 2026-12-24 (PC namespace: /home start and clean root): owner bug
+  report on 0.7.4.1 (`cd` looked inert; `ls /` looked like
+  `/usr/bin`). The PC kernel now starts G-Shell in `/home` and lists
+  packed programs only under `/usr/bin`, matching the Game Boy.
+  Amended C-009b to **C-009c** (PC gap closed; kernel sets the start
+  CWD; the kernel fallback shell keeps `/`). Updated C-006b status and
+  test notes, the C-030d PC `pwd` row, and the C-038x converge and
+  record lists (no rule change there, so no letter). The PC pager wrap
+  check moved out of the manual into test-only `/usr/bin/pgwrap.txt`.
+  No new call, ABI or format. Owner clause wording unchanged.
+  Change-log line: `(PC namespace: /home start and clean root)`.
 - 2026-12-24 (GBC splash ring token): Game Boy builder. Owner wording and
   `GUI-GUIDE.md` unchanged. Added open question **OQ-12**: should GUI guide
   §3 name `navy` rather than `ink` (forest) for the splash ring, after the
@@ -2616,6 +2662,12 @@ the owner parity plan: the pager is the shared `pg`, C-054).
   Owner clause wording unchanged. The PC note under C-039 saying the PC
   worktree's `gsh.c` still has the 608-byte `cat` is out of date on main:
   main now builds the GBC chain's whole-file `cat` for the PC.
+- 2026-12-24 (PC `/NAME` launch alias retired): PC builder. `/echo` no
+  longer runs `/usr/bin/echo` on the PC; a path with a slash names
+  exactly that file, as on the Game Boy. C-006b status and test notes
+  updated; the C-038x converge entry is removed because it converged.
+  No rule changed, so no new clause id and no revision letter. No new
+  call, ABI number or format. Owner clause wording unchanged.
 - 2026-12-24 (GBC `pg`, `reboot` and `shutdown` reconciled with the PC):
   Game Boy builder, after reading `x86/user/pg.c`, `reboot.c` and
   `shutdown.c`. C-054 → **C-054b**: `pg` reads stdin (pipe, `<`, typed),
@@ -2625,3 +2677,9 @@ the owner parity plan: the pager is the shared `pg`, C-054).
   C-026c → **C-026d**: the PC kernel's own halt sentence is a recorded
   divergence. No kernel, ABI, GBX, GBUFS or save-layout change, and no new
   factory program.
+- 2026-12-24 (PC self-test `hwtest`): PC builder, owner request (AJ,
+  2026-12-23). Added **C-100**: the PC packs its own `hwtest`, writes
+  `/home/hwtest.log`, and every later PC step adds its check. C-038x
+  records the same-name exception to C-007b. The motd has a fourth line,
+  `hwtest tests this PC.` No new call, ABI number or format. Owner clause
+  wording unchanged.

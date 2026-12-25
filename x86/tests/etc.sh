@@ -54,11 +54,13 @@ cleanup() {
 trap cleanup EXIT
 
 set +e
-python3 - "$MONITOR" "$SERIAL" <<'PY'
+PYTHONPATH="$ROOT/tests" PYTHONDONTWRITEBYTECODE=1 python3 - "$MONITOR" "$SERIAL" <<'PY'
 import socket, sys, time
+from gsh_expect import ls_names
 
 monitor, serial = sys.argv[1:3]
-GSH_PROMPT = "/usr/bin> "
+# C-052: the current directory. Set again before cd /etc.
+GSH_PROMPT = "/home> "
 
 def serial_text():
     try:
@@ -106,6 +108,8 @@ def type_text(sock, text):
             sendkey(sock, "slash")
         elif ch == ".":
             sendkey(sock, "dot")
+        elif ch == "-":
+            sendkey(sock, "minus")
         elif "a" <= ch <= "z":
             sendkey(sock, ch)
         elif "A" <= ch <= "Z":
@@ -184,23 +188,29 @@ if not wait_for(GSH_PROMPT, 6.0):
 
 sock = connect_monitor(4.0)
 try:
-    rest = require_ok("/ls", 6.0)
+    rest = require_ok("/usr/bin/ls -l /", 6.0)
     exact_output(rest, "home/\nusr/\netc/\nMANUAL.TXT\nREADME.TXT\nmotd.txt\n",
-                 "packed ls /")
+                 "packed ls -l /")
     rest = require_ok("ls /", 6.0)
-    if rest is None or "etc/" not in rest:
+    names = ls_names(rest, "G-Shell ls /")
+    if "etc/" not in names:
         raise SystemExit("G-Shell ls / missed etc/: %r" % rest)
-    if rest is not None and ("input.conf " in rest or "screen.conf " in rest or
-                             "store.conf " in rest):
+    # C-006b: packed programs are listed under /usr/bin only.
+    for entry in names:
+        if entry not in (
+                "home/", "usr/", "etc/", "MANUAL.TXT", "README.TXT", "motd.txt"):
+            raise SystemExit("G-Shell ls / listed a non-root name: %r" % rest)
+    if "input.conf" in names or "screen.conf" in names or "store.conf" in names:
         raise SystemExit("G-Shell ls / listed an /etc file: %r" % rest)
+    GSH_PROMPT = "/etc> "
     require_ok("cd /etc", 4.0, banned=("cd failed",))
     rest = require_ok("pwd", 4.0)
     if rest is None or "/etc" not in rest.splitlines():
         raise SystemExit("pwd after cd /etc missed /etc: %r" % rest)
-    rest = require_ok("/ls /etc", 6.0)
-    exact_output(rest, "input.conf\nscreen.conf\nstore.conf\n", "packed ls /etc")
-    # Unchanged G-Shell `cat` prints the file bytes, then one more
-    # newline (`gsh.c` `putchar(10)`). Packed configs already end in LF.
+    rest = require_ok("/usr/bin/ls -l /etc", 6.0)
+    exact_output(rest, "input.conf\nscreen.conf\nstore.conf\n", "packed ls -l /etc")
+    # G-Shell `cat` prints the file bytes, then one more newline
+    # (`cat -v`). Packed configs already end in LF.
     rest = require_ok("cat /etc/input.conf", 6.0)
     exact_output(rest, "set=keyboard\n\n", "cat /etc/input.conf")
     rest = require_ok("cat /etc/screen.conf", 6.0)
@@ -257,7 +267,8 @@ need() {
 
 need "gsh: boot PID 2"
 need "G-Shell ready."
-need "/usr/bin> "
+need "/home> "
+need "/etc> "
 need "G-Shell closed."
 need "gsh: fallback to kernel shell"
 need "$PC_VERSION_LINE"

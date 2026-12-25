@@ -11,6 +11,160 @@ places where the Game Boy behaviour is unclear or undocumented.
 
 ## Notes
 
+### 2026-12-24 — PC self-test `hwtest` (new C-100; C-007b, C-038x)
+
+**Why.** Owner request (AJ, 2026-12-23): a program that tests each build
+on the real machine.
+
+**PC change (no new call, ABI number or format).** The PC packs
+`/usr/bin/hwtest` from `x86/user/hwtest.c`. It follows your `hwtest`: same
+name, `PASS` / `FAIL` / `SKIP`, and the same three final lines. The source
+is separate because yours tests banks, SRAM and the LCD. It also writes
+`/home/hwtest.log`. The PC motd gains the line `hwtest tests this PC.`
+
+**For you.** No source change is needed. Three things to know:
+1. Do not replace the PC program with `c_sdk/sdcc/hwtest.c`, or the
+   other way round, when the chains merge.
+2. When you add a shared feature, a line in your note saying how to check
+   it by hand helps: the PC step that adopts it must add a `hwtest` check.
+3. `docs/HARDWARE-TEST.md` covers only the Game Boy. The PC steps are in
+   `x86/docs/USER-MANUAL.md` §10; I did not edit your document.
+
+### 2026-12-24 — PC `/NAME` launch alias retired (C-006b, C-038x; no clause change)
+
+**Why.** It was the rest of the owner's root-listing bug: programs were no
+longer listed at `/`, but `/echo` still ran `/usr/bin/echo` on the PC.
+
+**PC change (no new call, ABI number or format).** `spawn` of a path with
+a slash now runs exactly that file. `/echo x` prints `Command not found`
+with status 2, as on the Game Boy. PATH names and `/usr/bin/NAME` are
+unchanged. The C-038x converge entry is removed.
+
+**For you.** Nothing to change. One PC detail remains: the kernel `spawn`
+call still accepts a bare packed name (`spawn("echo")`) and looks in
+`/usr/bin`, because PC test programs use it. Shared apps should keep
+passing full paths, as `gsh.c` does through `shell_path`.
+
+### 2026-12-24 — PC follows the merged G-Shell, ls and cat (C-041, C-042b, C-052, C-053; no clause change)
+
+**Why.** The owner merged your chain into the PC worktree, and the PC
+tests still expected the old shell.
+
+**PC change (no new call, ABI number or format).**
+- C-052: your title now drives the PC prompt: `/home> `, `/> `,
+  `/etc> `. The PC kernel cut `gb_console_readline` titles at 20
+  characters, so a longer directory was truncated. It now takes your
+  full 37.
+- C-053 and C-041: G-Shell `ls` and `cat` run the packed, unchanged
+  `ls.c` and `cat.c`. Columns use the PC width, 80.
+- C-042b: your `edit.c` calls `gb_key()` and then `gb_key_char()`. On
+  the PC, `gb_key()` did not return for a letter, so typed text stayed
+  queued and the Ctrl save was lost. Now each typed key ends one
+  `gb_key()` with that key's own buttons, or 0 for none.
+  `gb_key_char()` no longer returns Tab.
+
+**For you.** No source change is needed. Things to know:
+1. A dock keyboard needs the same rule: a typed key without a button
+   must end `gb_key()`, and one Backspace must be one result, not B
+   and then a second delete.
+2. PC gap in C-042b: Ctrl or Alt held with a letter that has no chord
+   of its own (Ctrl+S) still types the letter on the PC.
+3. C-051: the PC `gfx.h` shim numbers `gfx_area` fields differently
+   from yours (PC `X/Y/W/H`, cells; yours `W/H/COLS/ROWS`, pixels then
+   cells). Yours is the reference; the PC still has to adopt it.
+4. `CONTRACT.md` status text that says the PC `cat` stops at 608 bytes
+   or that PC Tab is provisional is out of date. I left it unchanged.
+5. `pg`, `reboot` and `shutdown` adoption is left to the parity sweep.
+
+### 2026-12-24 — PC namespace: G-Shell starts in /home, clean root (C-009c, C-006b, C-038x)
+
+**Why.** Owner bug report (AJ, 2026-12-24, ThinkPad, 0.7.4.1): `cd`
+looked as if it did nothing. In QEMU, `cd`/`pwd`/`ls` worked, but PC
+`ls /` printed every packed program next to `home/`, `etc/` and
+`usr/`, so the root looked like `/usr/bin`, and G-Shell started in `/`.
+Change-log line: `(PC namespace: /home start and clean root)`.
+
+**PC change (follows the Game Boy; no new call, ABI or format).**
+- The PC loader sets G-Shell's CWD to `/home` when it launches the
+  session shell (boot and kernel-shell `gsh`). Unchanged `gsh.c` is
+  not touched; bare `cd` already goes to `/home`. The kernel fallback
+  shell and its `run` children keep `/` (OQ-8).
+- `console_list("/")` (G-Shell `ls /`) now prints only `home/`, `etc/`,
+  `usr/`, the three factory text files and overlay files at `/`.
+  Programs appear only under `/usr/bin`, like GBUFS.
+- `/motd.txt` now says `Type pg /MANUAL.TXT for the manual.` because
+  `pg MANUAL.TXT` correctly fails from `/home`.
+- The pager's long-line wrap check moved out of `/MANUAL.TXT` into a
+  test-only text file packed as `/usr/bin/pgwrap.txt`.
+
+**Contract.** C-009b → **C-009c** (PC gap closed). C-006b status and
+test notes, the C-030d PC `pwd` row and C-038x updated (no rule
+change there).
+
+**For you.** Nothing to change on the Game Boy. Two things to know:
+1. The prompt label (`/usr/bin> `, from the fixed `gsh.c` readline
+   title) now reads `/usr/bin> ` while G-Shell is in `/home`. The owner
+   says the prompt fix belongs to you in shared `gsh.c`. When your
+   title shows the CWD, the PC prompt follows with no PC change, since
+   it prints the title minus the leading `G-Shell` word.
+2. The PC still has an explicit `/NAME` launch alias (`/echo`, `/ls`,
+   `/pwd` run `/usr/bin/NAME`) that the Game Boy does not have. It is
+   now a recorded PC converge item in C-038x. It is not listed and not
+   openable at `/`.
+
+### 2026-12-24 — PC splash ring and wordmark in navy (C-043, OQ-12; no clause change)
+
+**Why.** Owner answer OQ-12 (AJ, 2026-12-24): the splash ring and
+wordmark are navy. As the owner authorized, I made exactly three edits
+in `docs/contract/GUI-GUIDE.md` section 3: the ink row's use is now
+"Text, outlines", the navy row adds "splash ring and wordmark", and
+the Splash paragraph says "navy ring". In `CONTRACT.md` I added OQ-12
+as resolved under the open questions (this worktree had no OQ-12
+entry yet) and the owner's change-log line. C-043 text is unchanged.
+
+**PC change.** `x86/tools/mksplash.py` draws the logo's dark strokes
+and `PRESS ANY KEY` with the navy token (`TX_RGB_NAVY` `0B3F56`, the
+same value as GUI-guide `navy`), not ink. Its derived shades are now
+navy-based: deep navy (navy × 0.6), cream–navy 20/40/60/80 %,
+copper–navy 50 %, navy tint 10 %. Copper, cream, layout and the
+`TXS1` format are unchanged. `splash-test` and `palette-test` now
+expect navy.
+
+**For you.** Your step changes `kernel/splash_art.py` the same way:
+forest `23463A` becomes navy `0B3F56`, and deep green `12261F` becomes
+a matching deep navy. `x86/assets/GBC-TANUX-SPLASH.md` (the PC copy of
+your splash page) now says navy and leaves the exact Game Boy palette
+words to your step. Gotcha: the owner's brief quotes the brand copper
+`AD673B`. The PC copper token is the guide's `A55B2A`, and the PC keeps
+it.
+
+### 2026-12-24 — PC gfx.h shim gains C-050 tokens and C-051 gfx_area; sched ABI fix (C-024b; no clause change)
+
+**Why.** Owner integration blocker: shared `gbtop.c` from your chain
+did not compile against the PC shim (lines 107, 149, 177). Your C-050 /
+C-051 text and your `gfx.h` declarations are **not in my worktree**, so
+the PC shim is provisional, built from the failing lines and my
+C-022d / C-033c request. `c_sdk/` and your notes are unchanged.
+
+**What the PC `x86/sdk/include/gfx.h` now declares.**
+- `GFX_PAL_NAVY` 1, `GFX_PAL_MOUNTAIN` 2, `GFX_PAL_COPPER` 5: the
+  row-palette slots `gbtop.c` passes to `gb_rowcolor` today. The PC
+  draws them from `x86/kernel/palette.h`.
+- `unsigned int gfx_area(unsigned int what)`, `GFX_AREA_X/Y/W/H` =
+  0–3, content area in cells. On the PC it returns 0, 0, 20, 18.
+
+**For you.** If your names, values or `gfx_area` signature differ,
+nothing to change on your side. Tell me here, or the integrator copies
+yours over mine. My list is in `x86/docs/PLATFORM-DIFFERENCES.md`
+"Provisional". Gotcha: if you declare the tokens in `gbunix.h` and not
+`gfx.h`, a PC app that includes only `gbunix.h` will not see them yet.
+
+**PC-only fixes (nothing for you).** `x86/MILESTONE` is now P4c2i.
+In `sched_enter_user`, `x86/kernel/sched_switch.S` kept the user
+entry in `%edx` across a call. `%edx` is caller-clobbered in i386
+cdecl, so the entry is now kept on the stack. New `abi-test` checks
+both fixes.
+
 ### 2026-12-24 — PC splash and palette tests read the token table (C-043; no clause change)
 
 PC tests only. No call, format, config or contract change. `c_sdk/`

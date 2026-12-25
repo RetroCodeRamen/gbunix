@@ -1,7 +1,8 @@
 #!/bin/sh
 # Focused QEMU regression for the PC-only pg pager. Boots G-Shell, pages
 # packed /MANUAL.TXT with Space, Enter, b and q, then checks wrap at
-# column 80, multi-file q, end of a short file, Unable to open, and
+# column 80 on the test-only fixture /usr/bin/pgwrap.txt
+# (x86/tests/fixtures/pgwrap.txt), multi-file q, end of a short file, Unable to open, and
 # keyboard stdin. Asserts the visible page from a VGA text dump. Pipes
 # are not available yet, so this test uses packed files and typed stdin
 # only. Writes only under x86/build. Does not touch physical disks or
@@ -21,6 +22,7 @@ VGA_BACK="$BUILD/pager-back-vga.bin"
 VGA_MULTI="$BUILD/pager-multi-vga.bin"
 VGA_NEXT="$BUILD/pager-next-vga.bin"
 VGA_STDIN="$BUILD/pager-stdin-vga.bin"
+VGA_WRAP="$BUILD/pager-wrap-vga.bin"
 QEMU=${QEMU:-qemu-system-i386}
 
 if [ ! -f "$IMG" ]; then
@@ -34,10 +36,10 @@ if ! command -v "$QEMU" >/dev/null 2>&1; then
 fi
 
 rm -f "$SERIAL" "$QEMU_LOG" "$MONITOR" "$VGA_FIRST" "$VGA_SPACE" \
-    "$VGA_ENTER" "$VGA_BACK" "$VGA_MULTI" "$VGA_NEXT" "$VGA_STDIN"
+    "$VGA_ENTER" "$VGA_BACK" "$VGA_MULTI" "$VGA_NEXT" "$VGA_STDIN" "$VGA_WRAP"
 
 set +e
-timeout -k 2 180 "$QEMU" \
+timeout -k 2 200 "$QEMU" \
     -machine pc \
     -cpu pentium \
     -m 32 \
@@ -64,15 +66,19 @@ trap cleanup EXIT
 
 set +e
 python3 - "$MONITOR" "$SERIAL" "$VGA_FIRST" "$VGA_SPACE" "$VGA_ENTER" \
-    "$VGA_BACK" "$VGA_MULTI" "$VGA_NEXT" "$VGA_STDIN" <<'PY'
+    "$VGA_BACK" "$VGA_MULTI" "$VGA_NEXT" "$VGA_STDIN" "$VGA_WRAP" <<'PY'
 import os, socket, sys, time
 
 (monitor, serial, vga_first, vga_space, vga_enter, vga_back,
- vga_multi, vga_next, vga_stdin) = sys.argv[1:10]
-GSH_PROMPT = "/usr/bin> "
+ vga_multi, vga_next, vga_stdin, vga_wrap) = sys.argv[1:11]
+GSH_PROMPT = "/home> "
 MORE = "-- More -- ("
 README_FIRST = "TanuX PC P3a read-only ramdisk."
 MANUAL_FIRST = "TanuX PC manual (pre-1.0)"
+# Test-only fixture x86/tests/fixtures/pgwrap.txt, packed at
+# /usr/bin/pgwrap.txt so the user manual carries no test text.
+WRAP_FILE = "/usr/bin/pgwrap.txt"
+WRAP_FIRST = "pg wrap fixture (test only, not a manual page)"
 WRAP_HEAD = "This packed wrap line is longer than eighty columns so the pager must split it a"
 
 def serial_text():
@@ -229,7 +235,8 @@ try:
         lambda rows, full: rows[0] == MANUAL_FIRST and MORE in rows[24],
         8.0, "first page")
     require_page(first_rows, MANUAL_FIRST, "first page")
-    require_wrap(first_rows, first_full, "first page")
+    if "WRAP-TAIL" in "\n".join(first_rows):
+        raise SystemExit("manual first page still carries pager test text")
 
     sendkey(sock, "spc")
     spaced_rows, _ = wait_dump(
@@ -264,6 +271,19 @@ try:
     sendkey(sock, "q")
     if not wait_prompt_increase(before, 8.0):
         raise SystemExit("q did not return to the G-Shell prompt")
+
+    # Wrap at column 80 on the test-only fixture's first page.
+    before = prompt_count()
+    run_line(sock, "pg " + WRAP_FILE)
+    wrap_rows, wrap_full = wait_dump(
+        sock, vga_wrap,
+        lambda rows, full: rows[0] == WRAP_FIRST and MORE in rows[24],
+        8.0, "wrap fixture page")
+    require_page(wrap_rows, WRAP_FIRST, "wrap fixture page")
+    require_wrap(wrap_rows, wrap_full, "wrap fixture page")
+    sendkey(sock, "q")
+    if not wait_prompt_increase(before, 8.0):
+        raise SystemExit("q on the wrap fixture did not return to the G-Shell prompt")
 
     before = prompt_count()
     run_line(sock, "pg /README.TXT")

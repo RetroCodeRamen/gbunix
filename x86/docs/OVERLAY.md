@@ -62,8 +62,8 @@ when no overlay entry exists, so listings and `open` keep the ramdisk
 path until copy-up.
 
 User `spawn` follows that same effective path. A whiteout of
-`/usr/bin/NAME` hides the program, including the retained basename
-and `/NAME` fallback. An overlay file at the resolved path is the
+`/usr/bin/NAME` hides the program, including the retained bare-name
+fallback. An overlay file at the resolved path is the
 image that runs. The loader checks the i386 GBX header of those
 bytes, matching the Game Boy rule that a replacement file is what
 runs after a header check. Text copied over a program therefore
@@ -119,9 +119,9 @@ the returned int. Overlay names stay at most 11 characters so that
 13-byte buffer can hold the name, or the name plus `/`. Packed TRD1
 names may still be 15 characters; every current packed name fits in 11.
 
-G-Shell `ls /` still prints packed program names for the retained
-transcript. Those names are checked at `/usr/bin/NAME`, so a whiteout
-hides the program and a copy-up prints the overlay size.
+G-Shell `ls` runs `/usr/bin/ls` over `dir_next` (C-053). It prints names
+in columns without sizes. Packed programs appear only under `/usr/bin`,
+and a whiteout hides one. `wc FILE` shows the size of a copied-up file.
 
 Kernel-shell `ls` and `cat` stay a flat packed-file view of the
 immutable image. They do not show overlay files or whiteouts.
@@ -138,8 +138,8 @@ Unchanged sources, compiled with `x86/sdk` shims:
 | `sh` | `c_sdk/sdcc/sh.c` |
 | `ovfill` | `x86/user/ovfill.c` (PC test helper) |
 
-`c_sdk/` is not edited. Enter maps to GBC A so `edit` can insert.
-Esc maps to GBC B and deletes. A lone Ctrl tap is Start and saves.
+`c_sdk/` is not edited. `edit` inserts typed characters, and Enter
+inserts a newline (C-042b). Esc maps to GBC B and deletes. A lone Ctrl tap is Start and saves.
 Ctrl+D is B+Start and cancels.
 
 ## Checks
@@ -150,8 +150,8 @@ read-back, rename, delete, mkdir/rmdir, ramdisk whiteout and restore,
 ENOSPC at the entry bound and at the data bound, `copy`, `filecopy`,
 an `sh` script that writes a file, and `edit` of an existing copy of
 `/motd.txt`. After copying up a packed factory file and a packed
-`/usr/bin` program, packed `/ls` and `/ls /usr/bin` must still print
-the exact name lists, including a later overlay-only root file.
+`/usr/bin` program, packed `ls -l /` and `ls -l /usr/bin` must still
+print the exact name lists, including a later overlay-only root file.
 `ovfill` must create exactly 128 overlay entries before
 the next create fails, and `ovfill bytes` must write exactly 1 MiB
 before the next write fails. After a packed program is replaced or

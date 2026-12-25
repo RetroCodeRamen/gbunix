@@ -9,7 +9,9 @@
  */
 
 #define CONSOLE_LINE_MAX 37u
-#define CONSOLE_TITLE_MAX 20u
+/* C-052: G-Shell builds a title of at most 37 cells ("G-Shell  " plus up
+ * to 28 characters of the current directory). */
+#define CONSOLE_TITLE_MAX 37u
 
 int gsh_console_session(uint32_t enable);
 int gsh_console_reset(void);

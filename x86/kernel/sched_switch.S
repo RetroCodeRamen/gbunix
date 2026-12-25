@@ -23,11 +23,15 @@ sched_switch:
     popl    %ebp
     ret
 
-/* First dispatch of a loaded process: iret to its entry with IF set. */
+/* First dispatch of a loaded process: iret to its entry with IF set.
+ * %eax, %ecx and %edx are caller-clobbered in i386 cdecl, so the entry
+ * is kept on the stack across call user_sched_esp, never in a register
+ * (x86/tests/abi.sh checks this). */
 sched_enter_user:
     call    user_sched_entry
-    movl    %eax, %edx
+    pushl   %eax
     call    user_sched_esp
+    popl    %edx
     pushl   $0x23
     pushl   %eax
     pushfl

@@ -1,7 +1,8 @@
 #!/bin/sh
 # Focused QEMU regression for TanuX P3f G-Shell on the PC build.
-# Boots the floppy image, waits for the G-Shell prompt, lists the
-# ramdisk, cats motd.txt, runs echo and chello as child programs,
+# Boots the floppy image, waits for the G-Shell prompt, lists the empty
+# /home start directory, then cd / and lists the root (no packed
+# programs, C-006b), cats motd.txt, runs echo and chello as child programs,
 # checks an unknown command, checks overlay rm/restore of motd.txt, and requires
 # exit to return to the kernel shell. Command results are matched
 # only in serial text after each command. Writes only under
@@ -32,7 +33,7 @@ fi
 rm -f "$SERIAL" "$QEMU_LOG" "$MONITOR"
 
 set +e
-timeout -k 2 85 "$QEMU" \
+timeout -k 2 100 "$QEMU" \
     -machine pc \
     -cpu pentium \
     -m 32 \
@@ -84,7 +85,8 @@ need() {
 
 need "gsh: boot PID 2"
 need "G-Shell ready."
-need "/usr/bin> "
+need "/home> "
+need "/> "
 need "G-Shell closed."
 need "gsh: exit status 0"
 need "gsh: fallback to kernel shell"
@@ -113,7 +115,7 @@ if grep -F -q "exc: fatal" "$SERIAL"; then
     exit 1
 fi
 
-if grep -F -q "G-Shell  /usr/bin>" "$SERIAL"; then
+if grep -F -q "G-Shell  /" "$SERIAL"; then
     echo "G-Shell prompt still contains the old title-bar label" >&2
     cat "$SERIAL" >&2
     exit 1

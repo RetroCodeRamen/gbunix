@@ -3,11 +3,9 @@
 **Edition: PC · pre-1.0 · experimental**
 
 This is the user manual for a person at the machine. The on-disk copy is
-`/MANUAL.TXT`. Read it with `pg MANUAL.TXT`. On this image G-Shell
-`cat` still stops after 608 bytes and then prints `Output limit`. The
-PC already has the console-size call that the Game Boy whole-file
-`cat` uses; the limit goes away when that shared G-Shell is built
-into a PC image.
+`/MANUAL.TXT`. Read it with `pg /MANUAL.TXT`. G-Shell `cat` prints a
+whole file, so a long one runs off the screen; use `pg`, or scroll
+back.
 
 QEMU success is not ThinkPad validation. The target machine is an IBM
 ThinkPad 380ED; this image has been built for QEMU i386 with 32 MiB of
@@ -24,8 +22,8 @@ overlay writes in RAM until reboot.
 ## 1. Getting started
 
 Boot the 1,474,560-byte floppy image. The real-mode splash shows the
-TanuX artwork on cream: ink ring and wordmark, copper leaf, and
-`PRESS ANY KEY`. Press a key. The splash restores VGA text. The kernel
+TanuX artwork on cream: navy ring and wordmark, copper leaf, and
+`PRESS ANY KEY` in navy. Press a key. The splash restores VGA text. The kernel
 then prints boot diagnostics, including `/motd.txt`, and starts
 G-Shell.
 
@@ -36,20 +34,25 @@ as on the Game Boy, with cream or ink text (palette 0 is ink on
 cream, 1 cream on navy). Colours on the ThinkPad screen are
 unvalidated.
 
-G-Shell prints `G-Shell ready.` then `help / exit`. The prompt is
-`/usr/bin> `. That prompt is the PC stand-in for the Game Boy title
-bar. It does not change when you `cd`.
+G-Shell prints `G-Shell ready.` then `help / exit`. The prompt shows
+the directory you are in: `/home> ` at the start, `/> ` after `cd /`,
+`/etc> ` after `cd /etc`. It is the PC stand-in for the Game Boy title
+bar. A directory longer than 28 characters shows as `...` and its last
+25 characters; `pwd` prints it whole.
 
-After the prompt, `pwd` prints `/`. The Game Boy edition starts in
-`/home`. This PC still starts in `/` so retained directory checks keep
-listing `motd.txt`. Type `cd /home` to move to user files. `cd` with
-no argument also goes to `/home`.
+G-Shell starts in `/home`, your user files, as on the Game Boy. After
+the prompt, `pwd` prints `/home` and `ls` prints `(empty)` until you
+save a file there. `cd /` moves to the root, `cd /usr/bin` to the programs
+and `cd /etc` to the configuration files. `cd` with no argument goes
+back to `/home`.
 
 If G-Shell cannot start, the kernel shell appears with the prompt
 `tanux> `. Type `gsh` there to launch `/usr/bin/gsh`.
 
-The boot greeting motd includes `Type pg MANUAL.TXT for the manual.`
+The boot greeting motd includes `Type pg /MANUAL.TXT for the manual.`
 Type that command, then read the first page and press `q` to return.
+Its last line, `hwtest tests this PC.`, names the self-test
+(section 10).
 
 ## 2. Keyboard
 
@@ -64,13 +67,13 @@ run. That mapping is temporary. On this PC:
 | Key | Meaning |
 |---|---|
 | Arrows | D-pad |
-| Enter | A: select or confirm, as on any PC. At a text prompt Enter still submits the line |
+| Enter | A: select or confirm, as on any PC. At a text prompt Enter submits the line. In the editor it types a newline |
 | Esc | B: cancel or back. In the editor Esc deletes. At a text prompt Esc does not submit the line and does not delete; use Backspace to delete |
-| Backspace | Deletes in text entry. Otherwise also acts as B. At a text prompt, Backspace deletes when you release it, or on the first auto-repeat, so Backspace held with an arrow can scroll without erasing. In the editor and other button apps, Backspace still acts as B on press |
+| Backspace | Deletes in text entry. Otherwise also acts as B. At a text prompt, Backspace deletes when you release it, or on the first auto-repeat, so Backspace held with an arrow can scroll without erasing. In the editor and other full-screen programs, Backspace acts on press |
 | Ctrl | Start, only when pressed and released alone. A lone Ctrl tap opens a menu where an app has one. In the editor that saves. Holding Esc or Backspace and then tapping Ctrl is B+Start and cancels the editor |
 | Alt | Select, only when pressed and released alone |
 | Space | Types a space |
-| Tab | Ordinary Tab key |
+| Tab | Ordinary Tab key. In the editor it types nothing |
 | Ctrl+D | B+Start: cancel editor, end text entry, leave G-Shell |
 | Ctrl+C | SIGINT only. This kernel does not yet deliver SIGINT, so Ctrl+C currently leaves the session running |
 | Up / Down at the G-Shell prompt | Command history |
@@ -109,14 +112,17 @@ ls
 ls /usr/bin
 echo Hello PC
 chello
-pg MANUAL.TXT
+pg /MANUAL.TXT
 status
 ```
 
+`pwd` prints `/home` and `ls` prints `(empty)` on a fresh boot.
 G-Shell built-ins run in the shell. Other bare names search
-`/usr/local/bin`, then `/usr/bin`. An explicit path such as
-`/usr/bin/chello` also works. `status` prints the previous command's
-numeric result. `0` means success.
+`/usr/local/bin`, then `/usr/bin`, from any directory. An explicit
+path such as `/usr/bin/chello` also works. A path names exactly that
+file, so `/chello` prints `Command not found`: programs live in
+`/usr/bin`, not at `/`. `status` prints the previous command's numeric
+result. `0` means success.
 
 ## 4. Files and directories
 
@@ -125,10 +131,10 @@ Names are case-sensitive. Overlay create and rename names are at most
 
 | Path | Purpose on this PC |
 |---|---|
-| `/` | Factory files `MANUAL.TXT`, `README.TXT`, `motd.txt`, plus `home/`, `usr/` and `etc/` |
-| `/home` | User files; empty after boot |
+| `/` | Only `home/`, `usr/`, `etc/` and the factory files `MANUAL.TXT`, `README.TXT`, `motd.txt` (plus files you save there). No programs |
+| `/home` | User files; the starting directory; empty after boot |
 | `/etc` | System configuration. This image packs `input.conf`, `screen.conf` and `store.conf` |
-| `/usr/bin` | Factory programs and reject fixtures |
+| `/usr/bin` | Factory programs, reject fixtures and the pager test text `pgwrap.txt`. `ls /usr/bin` lists them |
 | `/usr/local/bin` | Preferred PATH directory; empty after boot |
 | `/usr`, `/usr/local` | Parent directories of the program folders |
 
@@ -171,25 +177,35 @@ top of it:
 The overlay holds at most 128 entries and 1 MiB of file data. The
 packed image holds at most 80 names and 320 KiB.
 
-G-Shell `ls` at `/` also prints packed program names, so the default
-listing still shows `chello`. Packed `/ls` of `/` prints only
-`home/`, `usr/`, `etc/`, and the three factory text files. Packed
-`/ls /etc` prints `input.conf`, then `screen.conf`, then `store.conf`.
-`ls` prints `/` after a directory name.
+`ls /` prints only `home/`, `usr/`, `etc/`, the three factory text
+files and any files you saved at `/`. Programs are listed only by
+`ls /usr/bin`, as on the Game Boy. `ls /etc` prints `input.conf`, then
+`screen.conf`, then `store.conf`.
+
+`ls` prints names in columns, down and then across, with `/` after a
+directory name and no sizes. `ls -l` prints one name per line, and so
+does `ls` redirected to a file (`ls / > /home/list`). An empty
+directory prints `(empty)`, and a bad path prints `ls failed`. `wc FILE`
+shows a file's size in bytes.
 
 Kernel-shell `ls` and `cat` stay a flat packed-file view. They do
 not see overlay files.
 
-A spawned child inherits its parent's current directory.
+A spawned child inherits its parent's current directory. A relative
+name opens from the current directory, so from `/home` type
+`cat /motd.txt`, not `cat motd.txt`. Program names are found through
+PATH from any directory.
 
 ## 5. Editing, copying, scripts and the pager
 
 `edit FILE` is the unchanged Game Boy editor. It holds at most 200
-bytes of printable text. Enter is A and inserts. A lone Ctrl tap is
-Start and saves (`Saved.`). Esc or Backspace is B and deletes. A
-lone Alt tap is Select and inserts a newline. Ctrl+D is B+Start,
-prints `Cancelled.` and exits 0. Space types a space only in text
-entry; in the editor Space is not A. Saves go to the RAM overlay.
+bytes of printable text. Type to insert text at the cursor. Enter
+inserts a newline, and so does a lone Alt tap (Select). Backspace or
+Esc deletes the character before the cursor. Left and Right move the
+cursor. A lone Ctrl tap is Start and saves (`Saved.`). Ctrl+D is
+B+Start, prints `Cancelled.` and exits 0. Up and Down change the Game
+Boy `Insert:` character, which you do not need with a keyboard. Saves
+go to the RAM overlay.
 
 `copy SRC DST` copies to a new destination and prints `Copied.` It
 refuses an existing destination.
@@ -233,8 +249,8 @@ Ctrl+D at that prompt prints `EOF`. Overlay writes live
 in RAM until reboot.
 
 `pg FILE...` pages one or more text files. `pg` with no arguments
-reads stdin. From the starting directory `/`, `pg MANUAL.TXT` opens
-the packed manual. Each screen shows 24 rows, then
+reads stdin. `pg /MANUAL.TXT` opens the packed manual from any
+directory. Each screen shows 24 rows, then
 `-- More -- (NN%) Space page, Enter line, b back, q quit`.
 `b` appears when the file is seekable. Long lines wrap at 80
 columns. Space shows the next page, Enter advances one line, and
@@ -247,9 +263,11 @@ prints `Out of memory`. `b` remembers 32 steps. Ctrl+C is ignored
 while `pg` waits for a key. `pg` clears the VGA text screen,
 including scrollback. `ls | pg` arrives later, when pipes exist.
 
-The on-disk manual is 80-column plain text with no tables. One
-packed wrap-check line is longer than 80 columns so the pager must
-split it.
+The on-disk manual is 80-column plain text with no tables. The
+pager's long-line wrap check uses a separate test-only file,
+`/usr/bin/pgwrap.txt` (source `x86/tests/fixtures/pgwrap.txt`), so
+the manual holds no test text. `pg /usr/bin/pgwrap.txt` shows one
+line longer than 80 columns split across two rows.
 
 ## 6. Jobs and GBTop
 
@@ -287,9 +305,11 @@ falls back to the kernel shell. The kernel then prints
 
 Kernel-shell commands: `help`, `echo`, `clear`, `mem`, `uptime`,
 `version`, `ls`, `cat`, `run`, `gsh`, `reboot`, `shutdown`.
-`version` prints `TanuX PC P3h`. `run NAME` loads a packed ramdisk
+`version` prints the release (`TanuX 0.7.4.2+dev`) and the PC
+milestone (`PC P4c2i experimental`). `run NAME` loads a packed ramdisk
 name. Kernel-shell `ls` lists packed names and sizes. The kernel
-shell starts at `/` and accepts a line of at most 72 bytes.
+shell and its `run` programs start at `/` (G-Shell starts at
+`/home`) and accept a line of at most 72 bytes.
 
 ## 8. Reboot and shutdown
 
@@ -318,11 +338,11 @@ what this image actually does.
 | Command | PC status |
 |---|---|
 | `help` | Works. Prints the Game Boy help text |
-| `pwd` | Works. Prints the live directory |
+| `pwd` | Works. Prints the live directory; `/home` right after `G-Shell ready.` |
 | `cd [PATH]` | Works. No PATH means `/home` |
-| `ls [PATH]` | Works. Defaults to `.` |
+| `ls [-l] [PATH]` | Runs `/usr/bin/ls`. Defaults to `.`. Names in columns; `-l` prints one per line |
 | `mkdir PATH` | Works on the RAM overlay |
-| `cat FILE` | Works. This image still stops at 608 bytes and prints `Output limit`; the Game Boy whole-file `cat` arrives with the next shared G-Shell |
+| `cat FILE` | Runs `/usr/bin/cat`. Prints the whole file, with `.` for unprintable bytes, then a newline. A missing file prints `open failed` (status 2) |
 | `echo TEXT` | Works |
 | `clear` | Works. Keeps history |
 | `status` | Works |
@@ -346,17 +366,18 @@ One example each. Diagnostic names are marked.
 | Name | Example | What happens |
 |---|---|---|
 | `gsh` | `gsh` from the kernel shell | Starts G-Shell |
-| `pg` | `pg MANUAL.TXT` | Pages the manual; `q` returns |
+| `pg` | `pg /MANUAL.TXT` | Pages the manual; `q` returns |
 | `input` | `input` | Prints `set keyboard` and `map buttons` |
 | `screen` | `screen` | Prints `text 80x25`, `canvas 160x144`, `cells 20x18`, and `scale` 2 or 3 |
 | `store` | `store` | Prints `mode fast` or `mode live` from `/etc/store.conf` |
+| `hwtest` | `hwtest` | Tests this PC and writes `/home/hwtest.log`; see section 10 |
 | `conprobe` | `conprobe` | Diagnostic. Prints `cols 80`, `rows 25`, `kept 400`, `bad 0`, then `keys`; then prints `key N` for each typed key (Enter is `key 13`, Backspace `key 8`) and returns after Enter |
 | `reboot` | `reboot` | Restarts |
 | `shutdown` | `shutdown` | Powers off or shows the safe halt |
 | `chello` | `chello` | Prints `Hello from C!` |
-| `echo` | `echo hello` | G-Shell `echo` is a built-in. `/echo hello` runs the packed program and prints `hello` |
+| `echo` | `echo hello` | G-Shell `echo` is a built-in. `/usr/bin/echo hello` runs the packed program and prints `hello` |
 | `cat` | `cat /motd.txt` | Prints the motd |
-| `ls` | `ls /usr/bin` | Lists that directory |
+| `ls` | `ls /usr/bin` | Lists that directory in columns. `ls -l /usr/bin` prints one name per line |
 | `pwd` | `pwd` | Prints the live directory |
 | `sort` | `sort /motd.txt` | Prints the motd lines in order |
 | `grep` | `grep TanuX /motd.txt` | Prints motd lines that contain `TanuX`. Exit 0 found, 1 none, 2 error |
@@ -387,7 +408,7 @@ One example each. Diagnostic names are marked.
 | `formattest` | `formattest` | Prints `C -32768 65535 BEEF % !` |
 | `termdemo` | `termdemo` | Tile menu. Enter chooses; Esc prints `Menu closed.` |
 | `gbtop` | `gbtop` | Task list. Esc prints `Monitor closed.` |
-| `edit` | `edit /home/note.txt` | Opens the editor |
+| `edit` | `edit /home/note.txt` | Opens the editor. Type text; a lone Ctrl tap saves, Ctrl+D cancels |
 | `copy` | `copy /motd.txt /home/a` | Prints `Copied.` |
 | `filecopy` | `filecopy /motd.txt` | Asks for a destination path |
 | `sh` | `sh /home/s` | Runs a script you saved in RAM |
@@ -407,11 +428,46 @@ One example each. Diagnostic names are marked.
 | `sm83gbx` | `sm83gbx` | SM83 image. Loader prints `loader: SM83 GBX rejected` |
 | `badarch` | `badarch` | Reject fixture |
 | `toobig` | `toobig` | Reject fixture |
+| `pgwrap.txt` | `pg /usr/bin/pgwrap.txt` | Pager test text, not a program. Shows one line longer than 80 columns wrapped onto two rows |
 
 Desk, Files, Paint, the editor-from-Desk path, `guidemo` and
 `topworker` are not packed on this image.
 
-## 10. Limits
+## 10. Self-test: `hwtest`
+
+`hwtest` checks what this build supports on the machine in front of
+you. Each check prints `PASS`, `FAIL` or `SKIP`. End background jobs
+first (`jobs`, then `kill PID`); otherwise it prints
+`Stop other jobs first` and exits 1.
+
+It clears the screen, then runs these checks by itself: `Pager pg`,
+`Console size`, `Memory`, `Ramdisk` (reads every packed program
+twice), `Files`, `Restore`, `Directories`, `Child CWD`,
+`Spawn and wait`, `Timer sleep`, `Background job`, `Signals`,
+`FD limits`, `Text utilities` and `Config files`. `Config files` only
+reads your `/etc` files. `Restore` changes and restores
+`/usr/bin/pgwrap.txt`, so your own edit of that file is lost.
+
+Then it asks for keys: Enter, Esc, Backspace, Space, a lone Ctrl tap, a
+lone Alt tap, the four arrows, Ctrl+D, Ctrl+C and Shift+PageUp. Do what
+each line asks. After three wrong keys the check fails. Type `s` to
+skip a check or `n` to mark it failed. For Shift+PageUp, press Enter if
+`SCROLL` and earlier lines appeared, or `n` if not. Ctrl+C shows `SKIP`
+on this build, because the signal is not delivered to programs yet; it
+fails if Ctrl+C types something or acts as a button.
+
+The summary fits one screen and ends with `ALL TESTS PASSED`,
+`DONE; SOME SKIPPED` or `TESTS FAILED`. A failed automatic check names
+the step that failed; include that number when you report it. Read the
+full report with `pg /home/hwtest.log`.
+
+Last, `r` reboots, `o` powers off and Enter returns to the shell.
+Reboot and power off are not counted as checks: watch what the machine
+does. The report is in RAM and is lost at reboot, so read it first.
+`status` then prints `0`, or `1` if a check failed. `hwtest` works in
+`/home/hwt.d` and removes that directory.
+
+## 11. Limits
 
 - Pre-1.0 experimental PC image
 - QEMU is not ThinkPad validation; 32 MiB QEMU RAM is the current goal

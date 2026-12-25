@@ -112,6 +112,18 @@ synthesized directories, and overlay directories. A missing path, a
 file used as a directory, and a path longer than 37 characters fail
 and leave CWD unchanged.
 
+Starting CWD (C-009c, no new call): the kernel sets G-Shell's CWD to
+`/home` when it launches the session shell at boot or from kernel-shell
+`gsh`, as on the Game Boy. The kernel shell, PID 1 and kernel-shell
+`run` children keep `/`; a spawned child copies its parent's CWD.
+`console_list` (18) and `dir_next` (38) of `/` return only `home/`,
+`usr/`, `etc/`, the factory files `MANUAL.TXT`, `README.TXT` and
+`motd.txt`, and overlay children of `/`. Packed programs and fixtures
+are listed only under `/usr/bin` (C-006b), matching GBC
+`console_list` over GBUFS. Earlier PC builds also printed every
+packed program from `console_list("/")`; that retained-test
+behaviour is gone.
+
 `create` follows GBC `gb_raw_create`: open an existing overlay file,
 copy up a packed file, or create a missing file. `openwrite` follows
 GBC `sys_create_mode`: it copies up, optionally truncates, and creates
@@ -214,11 +226,21 @@ reports its own 20-column console.
 
 `gb_key_char` (Game Boy contract C-042) adds no call. The SDK reads
 one byte from `term_getchar` (33) without blocking and returns it as
-a typed character: printable ASCII, Tab 9, Enter `GB_KEY_ENTER` (13,
-the queue holds LF) and Backspace `GB_KEY_BACKSPACE` (8). Other
-control bytes, such as the Ctrl+D byte, are skipped. An empty queue
-returns `GB_KEY_NONE` (-1). Button bits from the same key presses
-still reach `gb_key` (C-012).
+a typed character: printable ASCII, Enter `GB_KEY_ENTER` (13, the
+queue holds LF) and Backspace `GB_KEY_BACKSPACE` (8). An empty queue,
+Tab and the Ctrl+D byte return `GB_KEY_NONE` (-1); other control bytes
+are skipped.
+
+`term_key` (30, `gb_key`) also ends its wait on a typed key (C-042b).
+Each queued byte is reported once, in typing order, with the button
+bits of its own press: Enter gives A, Ctrl+D gives B+Start, and a
+letter, Space or an auto-repeat gives 0, which means no button. The
+program then calls `gb_key_char`. Buttons that type nothing (Esc,
+arrows, a lone Ctrl or Alt tap) are reported in order between them.
+While a program owns the tile screen, Backspace queues its byte on
+press together with B, so one press is one result; at a text prompt it
+still waits for release. `term_poll` (31) still returns only button
+edges, and a press it returned is not reported again by `term_key`.
 
 `sys_reboot` and `sys_poweroff` enter the single kernel shutdown path
 documented in [POWER.md](POWER.md). Both calls are PC-only (C-023).
@@ -227,6 +249,11 @@ returns to the caller. Failure is `-EPERM` when the caller is not
 G-Shell and is not a descendant of the live G-Shell PID. The SDK
 wrappers `tanux_reboot` and `tanux_poweroff` translate that failure
 to `-1` (C-004b).
+
+`console_readline` prints up to 37 characters of `title` as the prompt
+(20 before 2026-12-24, which cut a C-052 directory after 11
+characters). G-Shell's title is `G-Shell  ` plus the current directory;
+the kernel drops the `G-Shell` word, so the prompt is `/home> `.
 
 `console_readline` follows GBC cancel semantics: Ctrl+D (B+Start)
 returns a negative result and leaves the destination unchanged.
@@ -461,8 +488,8 @@ Keyboard mapping, matching GBC buttons:
 | Shift+Up / Shift+Down | PC scrollback one line; no button bit |
 | Esc or Alt held with arrows | the matching GBC chord bits in one `gb_key` result |
 
-`term_key` blocks until a mapped press and returns the held button
-mask, matching the GBC raw joypad sample so a held Esc or Alt plus an
+`term_key` blocks until a mapped press or a typed key and returns the
+held button mask (0 for a typed key with no button, C-042b), matching the GBC raw joypad sample so a held Esc or Alt plus an
 arrow is one chord. A lone Ctrl or Alt tap reports Start or Select on
 release. `term_poll` returns only the rising-edge mask
 when a new press arrived, and 0 when none, matching GBC `poll_key`
@@ -488,9 +515,10 @@ in that 13-byte buffer are at most 12 characters, or 11 plus `/`.
 
 See [SDK-X86.md](SDK-X86.md).
 
-`spawn` copies the path, resolves `/usr/bin/NAME`, an explicit
-`/NAME`, a packed basename, a CWD-relative name, or an overlay
-program path, and returns a child PID. The effective overlay file
+`spawn` copies the path, resolves `/usr/bin/NAME`, a bare packed name,
+a CWD-relative name, or an overlay program path, and returns a child
+PID. A path with a slash names exactly that file, so `/echo` returns
+`-ENOENT` (SDK `-2`) unless a file exists there. The effective overlay file
 is the image that runs, after an i386 GBX header check. A whiteout
 hides the program. The child inherits the parent CWD and is runnable
 at once. `spawn_stage` leaves the child staged until `stream_bind`.

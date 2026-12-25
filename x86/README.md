@@ -112,7 +112,7 @@ Acceptance:
 - P3g: real-mode TanuX boot splash before kernel diagnostics and
   G-Shell; VGA mode 13h, palette from the C-043 tokens in
   `x86/kernel/palette.h`, the shared `docs/assets/tanux-logo.png`
-  (2026-12-24; formerly `x86/assets/tanux-logo.png`), `PRESS ANY KEY`,
+  (2026-12-24; the old `x86/assets/tanux-logo.png` was removed), `PRESS ANY KEY`,
   INT 16h or COM1 continue, restore text mode 03h. Focused QEMU
   `splash.sh`; token console and splash palette: `palette.sh`.
   `version` may report `TanuX PC P3g`. ThinkPad 380ED mode 13h is
@@ -122,7 +122,8 @@ Acceptance:
   per-process CWD, path-accurate `open`/`resolve`, and child CWD
   inheritance. Focused QEMU `dirs.sh`. `version` may report
   `TanuX PC P3h`. Pending coordinator qualification.
-- P3i: G-Shell prompt `/usr/bin> `, Game Boy console API on VGA,
+- P3i: G-Shell prompt `/usr/bin> ` (now the current directory, such as
+  `/home> `, C-052), Game Boy console API on VGA,
   process snapshot, and packed text/tile apps from unchanged
   `c_sdk/sdcc` sources. Focused QEMU `textapps.sh`. `gbtop_worker`
   is deferred to P4c. Pending coordinator qualification.

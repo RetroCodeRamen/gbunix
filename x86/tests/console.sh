@@ -6,10 +6,11 @@
 #     KEPT 400 and 0 for an unknown field;
 #   - gb_key_char to return 97, 90, 8 (Backspace) and 13 (Enter) for
 #     typed a, Z, Backspace, Enter, with no extra codes;
-#   - G-Shell cat of a 16-line file over 608 bytes: when the compiled
-#     x86/build/apps/gsh.c calls gb_console_size (Game Boy C-041
-#     source), the whole file with no `Output limit`; with the older
-#     shared source, the 608-byte cut and `Output limit`.
+#   - G-Shell cat of a 16-line file over 608 bytes (the old cat limit)
+#     to print the whole file, one closing newline and no `Output
+#     limit` (C-041), with the compiled x86/build/apps/gsh.c calling
+#     gb_console_size;
+#   - cat of a missing file to print `open failed` and give status 2.
 # Writes only under x86/build. Does not touch physical disks or the
 # network. QEMU is not ThinkPad validation.
 set -eu
@@ -40,14 +41,10 @@ if ! command -v "$QEMU" >/dev/null 2>&1; then
     exit 1
 fi
 
-if grep -F -q "gb_console_size" "$GSH_SRC"; then
-    WHOLE_CAT=1
-    echo "console-test: G-Shell source calls gb_console_size; expecting whole-file cat"
-else
-    WHOLE_CAT=0
-    echo "console-test: G-Shell source predates C-041 cat; expecting the 608-byte cut"
+if ! grep -F -q "gb_console_size" "$GSH_SRC"; then
+    echo "G-Shell source does not call gb_console_size (C-041): $GSH_SRC" >&2
+    exit 1
 fi
-export WHOLE_CAT
 
 rm -f "$SERIAL" "$QEMU_LOG" "$MONITOR"
 
@@ -79,11 +76,12 @@ trap cleanup EXIT
 
 set +e
 python3 - "$MONITOR" "$SERIAL" "$MANUAL" <<'PY'
-import os, socket, sys, time
+import os, re, socket, sys, time
 
 monitor, serial, manual = sys.argv[1:4]
-GSH_PROMPT = "/usr/bin> "
-WHOLE_CAT = os.environ["WHOLE_CAT"] == "1"
+GSH_PROMPT = "/home> "
+# Only at the start of a line: MANUAL.TXT also names this prompt in a sentence.
+PROMPT_AT = re.compile("(?m)^" + re.escape(GSH_PROMPT))
 PROBE = "cols 80\nrows 25\nkept 400\nbad 0\nkeys\n"
 KEYS = "key 97\nkey 90\nkey 8\nkey 13\n"
 
@@ -93,7 +91,6 @@ big_lines = manual_lines[:16]
 big_text = "\n".join(big_lines) + "\n"
 if len(big_text) <= 608:
     raise SystemExit("head -16 of MANUAL.TXT is only %d bytes; need > 608" % len(big_text))
-big_last = big_lines[-1]
 
 def serial_text():
     try:
@@ -166,10 +163,10 @@ def output_after(cmd):
         return None
     rest = blob[found + len(marker):]
     ends = []
-    prompt_at = rest.find(GSH_PROMPT)
+    prompt = PROMPT_AT.search(rest)
     closed_at = rest.find("G-Shell closed.")
-    if prompt_at >= 0:
-        ends.append(prompt_at)
+    if prompt:
+        ends.append(prompt.start())
     if closed_at >= 0:
         ends.append(closed_at)
     if ends:
@@ -182,7 +179,7 @@ def wait_prompt_after(cmd, timeout):
         blob = serial_text()
         marker = "> " + cmd + "\n"
         found = blob.rfind(marker)
-        if found >= 0 and GSH_PROMPT in blob[found + len(marker):]:
+        if found >= 0 and PROMPT_AT.search(blob[found + len(marker):]):
             return output_after(cmd)
         time.sleep(0.05)
     raise SystemExit("G-Shell prompt missing after %r" % cmd)
@@ -244,18 +241,16 @@ try:
     require_ok("head -16 /MANUAL.TXT > /home/big", 8.0,
                banned=("sh: command failed", "Cannot launch"))
     rest = require_ok("cat /home/big", 8.0, banned=("open failed", "read failed"))
-    if WHOLE_CAT:
-        if "Output limit" in rest:
-            raise SystemExit("C-041 G-Shell cat still printed Output limit: %r" % rest[-200:])
-        if not rest.startswith(big_text):
-            raise SystemExit("C-041 G-Shell cat did not print the whole file: %r" % rest[-200:])
-    else:
-        if "Output limit" not in rest:
-            raise SystemExit("pre-C-041 G-Shell cat did not print Output limit: %r" % rest[-200:])
-        if not rest.startswith(big_text[:608]):
-            raise SystemExit("pre-C-041 G-Shell cat did not print the first 608 bytes")
-        if big_last in rest:
-            raise SystemExit("pre-C-041 G-Shell cat printed past 608 bytes")
+    if "Output limit" in rest:
+        raise SystemExit("C-041 G-Shell cat still printed Output limit: %r" % rest[-200:])
+    if rest != big_text + "\n":
+        raise SystemExit("C-041 G-Shell cat did not print the whole file: %r" % rest[-200:])
+    rest = require_ok("cat /nope", 6.0)
+    if rest != "open failed\n":
+        raise SystemExit("cat /nope output %r != 'open failed\\n'" % rest)
+    rest = require_ok("status", 4.0)
+    if rest != "2\n":
+        raise SystemExit("cat /nope status %r != '2\\n'" % rest)
     run_line(sock, "exit")
     if not wait_for("G-Shell closed.", 6.0):
         raise SystemExit("G-Shell closed. missing after exit")
@@ -292,7 +287,7 @@ need() {
 }
 
 need "G-Shell ready."
-need "/usr/bin> "
+need "/home> "
 need "cols 80"
 need "rows 25"
 need "kept 400"

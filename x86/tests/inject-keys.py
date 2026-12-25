@@ -9,6 +9,9 @@ import os
 import sys
 import time
 
+sys.dont_write_bytecode = True
+from gsh_expect import find_prompt, ls_names, prompt_dirs, shown_dir
+
 # C-027f P4: kernel `version` line 2 comes from x86/MILESTONE.
 PC_VERSION_LINE = "PC " + open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "MILESTONE")).read().strip() + " experimental"
 
@@ -103,8 +106,25 @@ def require(serial, needle, timeout, label):
         raise SystemExit("missing after %s: %r" % (label, needle))
 
 
-GSH_PROMPT = "/usr/bin> "
-GSH_PROMPT_OLD = "G-Shell  /usr/bin>"
+# C-052: the prompt is the current directory. G-Shell starts in /home.
+START_PROMPT = "\n/home> "
+GSH_PROMPT_OLD = "G-Shell  /"
+
+# C-006b: a fresh G-Shell `ls /` shows only these names. Packed programs
+# appear only under /usr/bin.
+ROOT_NAMES = ("home/", "usr/", "etc/", "MANUAL.TXT", "README.TXT", "motd.txt")
+
+
+def require_root_listing(blob, label, extra=()):
+    """ls / must list the root names and no packed program."""
+    names = ls_names(blob, label)
+    allowed = set(ROOT_NAMES) | set(extra)
+    stray = [name for name in names if name not in allowed]
+    if stray:
+        raise SystemExit("%s listed non-root names %r: %r" % (label, stray, blob))
+    for name in ("home/", "usr/", "etc/", "MANUAL.TXT", "README.TXT"):
+        if name not in names:
+            raise SystemExit("%s missed %r: %r" % (label, name, blob))
 
 
 def serial_len(path):
@@ -138,7 +158,7 @@ def output_after_reprint(serial, cmd, until_prompt=False):
     rest = blob[found + len(marker):]
     if until_prompt:
         ends = []
-        prompt_at = rest.find(GSH_PROMPT)
+        prompt_at = find_prompt(rest)
         closed_at = rest.find("G-Shell closed.")
         if prompt_at >= 0:
             ends.append(prompt_at)
@@ -159,8 +179,22 @@ def require_after_reprint(serial, cmd, needle, timeout, label, until_prompt=True
     raise SystemExit("missing after %s: %r" % (label, needle))
 
 
+def require_prompt_after(serial, cmd, cwd, timeout, label):
+    """The next prompt after CMD's reprint must show directory CWD."""
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        rest = output_after_reprint(serial, cmd)
+        dirs = prompt_dirs(rest) if rest is not None else []
+        if dirs:
+            if dirs[0] != shown_dir(cwd):
+                raise SystemExit("%s: prompt shows %r, not %r" % (label, dirs[0], shown_dir(cwd)))
+            return
+        time.sleep(0.05)
+    raise SystemExit("missing after %s: prompt for %r" % (label, cwd))
+
+
 def find_reprint_line(blob, cmd, start=0):
-    """Find G-Shell's `> cmd` reprint. `/usr/bin> cmd` also ends with that text."""
+    """Find G-Shell's `> cmd` reprint. `/home> cmd` also ends with that text."""
     marker = "> " + cmd + "\n"
     pos = start
     while True:
@@ -183,7 +217,7 @@ def command_slices(session, cmd):
             break
         rest = session[found + len(marker):]
         ends = []
-        prompt_at = rest.find(GSH_PROMPT)
+        prompt_at = find_prompt(rest)
         closed_at = rest.find("G-Shell closed.")
         if prompt_at >= 0:
             ends.append(prompt_at)
@@ -199,7 +233,7 @@ def verify_gsh_serial(serial_path, motd_path):
     """Prove G-Shell command results from post-command serial text only.
 
     The boot syscall demo already writes motd.txt, and readline echoes
-    typed commands, so a whole-log search can pass when cat or /echo fail.
+    typed commands, so a whole-log search can pass when cat or echo fail.
     """
     blob = serial_text(serial_path)
     ready = blob.find("G-Shell ready.")
@@ -210,10 +244,16 @@ def verify_gsh_serial(serial_path, motd_path):
     motd_lines = [line for line in motd.splitlines() if line]
 
     ls_slices = command_slices(session, "ls")
-    if not ls_slices:
-        raise SystemExit("gsh did not reprint ls")
-    if "motd.txt " not in ls_slices[0] or "chello " not in ls_slices[0]:
-        raise SystemExit("ls output after the command missed ramdisk names")
+    if len(ls_slices) < 4:
+        raise SystemExit("gsh did not reprint ls at /home, /, after rm and after restore")
+    # C-009c: G-Shell starts in /home, which is empty at boot.
+    if ls_names(ls_slices[0]):
+        raise SystemExit("ls at the /home start directory was not empty: %r" % ls_slices[0])
+    if "cd failed" in "".join(command_slices(session, "cd /")):
+        raise SystemExit("cd / failed")
+    require_root_listing(ls_slices[1], "ls at /")
+    if "motd.txt" not in ls_names(ls_slices[1]):
+        raise SystemExit("ls at / missed motd.txt")
 
     cat_slices = command_slices(session, "cat motd.txt")
     if not cat_slices:
@@ -224,14 +264,14 @@ def verify_gsh_serial(serial_path, motd_path):
     if "open failed" in cat_slices[0]:
         raise SystemExit("cat motd.txt reported open failed")
 
-    echo_slices = command_slices(session, "/echo child-echo")
+    echo_slices = command_slices(session, "/usr/bin/echo child-echo")
     if not echo_slices:
-        raise SystemExit("gsh did not reprint /echo child-echo")
+        raise SystemExit("gsh did not reprint /usr/bin/echo child-echo")
     echo_lines = echo_slices[0].splitlines()
     if "child-echo" not in echo_lines:
-        raise SystemExit("/echo child-echo did not print child-echo as its own line")
+        raise SystemExit("/usr/bin/echo child-echo did not print child-echo as its own line")
     if "Command not found" in echo_slices[0]:
-        raise SystemExit("/echo child-echo was not found")
+        raise SystemExit("/usr/bin/echo child-echo was not found")
 
     chello_slices = command_slices(session, "chello")
     if not chello_slices:
@@ -251,32 +291,31 @@ def verify_gsh_serial(serial_path, motd_path):
     if "rm failed" in rm_slices[0]:
         raise SystemExit("rm motd.txt still failed after the writable overlay")
 
-    if len(ls_slices) < 2:
-        raise SystemExit("second ls after rm was not reprinted")
-    if "motd.txt " in ls_slices[1]:
+    if "motd.txt" in ls_names(ls_slices[2]):
         raise SystemExit("motd.txt still listed after overlay whiteout")
-    if "chello " not in ls_slices[1] or "README.TXT " not in ls_slices[1]:
+    if "README.TXT" not in ls_names(ls_slices[2]):
         raise SystemExit("ls after rm lost remaining ramdisk names")
+    require_root_listing(ls_slices[2], "ls / after rm")
 
     restore_slices = command_slices(session, "restore motd.txt")
     if not restore_slices:
         raise SystemExit("gsh did not reprint restore motd.txt")
     if "restore failed" in restore_slices[0] or "failed" in restore_slices[0]:
         raise SystemExit("restore motd.txt reported failure")
-    if len(ls_slices) < 3:
-        raise SystemExit("ls after restore was not reprinted")
-    if "motd.txt " not in ls_slices[2]:
+    if "motd.txt" not in ls_names(ls_slices[3]):
         raise SystemExit("motd.txt missing after restore")
 
-    if GSH_PROMPT not in session:
-        raise SystemExit("G-Shell prompt /usr/bin>  missing")
+    # One prompt at the start and after ls in /home, then / from cd / on.
+    dirs = prompt_dirs(session)
+    if dirs[:2] != ["/home", "/home"] or len(dirs) < 4 or set(dirs[3:]) != {"/"}:
+        raise SystemExit("G-Shell prompts do not follow the directory: %r" % dirs)
     if GSH_PROMPT_OLD in blob:
         raise SystemExit("G-Shell prompt still contains the old title-bar label")
     if "G-Shell closed." not in session:
         raise SystemExit("G-Shell closed. missing after exit")
     if "gsh: fallback to kernel shell" not in blob[blob.find("G-Shell closed."):]:
         raise SystemExit("kernel shell fallback missing after G-Shell exit")
-    print("PASS: post-command G-Shell ls, cat, child echo/chello, unknown, rm, exit")
+    print("PASS: post-command G-Shell /home start, ls / without programs, cat, child echo/chello, unknown, rm, exit")
 
 
 def leave_boot_gsh(monitor, serial):
@@ -286,7 +325,7 @@ def leave_boot_gsh(monitor, serial):
         if wait_for(serial, "shell: ready", 2.0):
             return
         raise SystemExit("kernel did not reach G-Shell or fallback shell")
-    if not wait_for(serial, GSH_PROMPT, 6.0):
+    if not wait_for(serial, START_PROMPT, 6.0):
         raise SystemExit("G-Shell prompt missing")
     sock = connect_monitor(monitor, 4.0)
     try:
@@ -297,15 +336,13 @@ def leave_boot_gsh(monitor, serial):
     require(serial, "shell: ready", 6.0, "ksh-after-gsh")
 
 
-def run_gsh_command(sock, serial, cmd, needles, timeout, label):
+def run_gsh_command(sock, serial, cmd, needles, timeout, label, cwd="/"):
     offset = serial_len(serial)
     run_line(sock, cmd)
     require_after(serial, offset, "> " + cmd + "\n", timeout, label + "-echo")
     for needle in needles:
         require_after_reprint(serial, cmd, needle, timeout, label)
-    require_after_reprint(
-        serial, cmd, GSH_PROMPT, timeout, label + "-prompt", until_prompt=False
-    )
+    require_prompt_after(serial, cmd, cwd, timeout, label + "-prompt")
     return offset
 
 
@@ -317,53 +354,51 @@ def run_gsh_session(monitor, serial, motd_path):
         raise SystemExit("kernel did not start G-Shell as PID 2")
     if not wait_for(serial, "G-Shell ready.", 8.0):
         raise SystemExit("G-Shell ready banner missing")
-    if not wait_for(serial, GSH_PROMPT, 6.0):
+    if not wait_for(serial, START_PROMPT, 6.0):
         raise SystemExit("G-Shell prompt missing")
     if GSH_PROMPT_OLD in serial_text(serial):
         raise SystemExit("G-Shell prompt still contains the old title-bar label")
     sock = connect_monitor(monitor, 4.0)
     try:
-        run_gsh_command(sock, serial, "ls", ("motd.txt ", "chello "), 4.0, "gsh-ls")
+        # C-009c: G-Shell starts in the empty /home.
+        run_gsh_command(sock, serial, "ls", (), 4.0, "gsh-ls-home", cwd="/home")
+        home_ls = output_after_reprint(serial, "ls", until_prompt=True)
+        if home_ls is None or ls_names(home_ls):
+            raise SystemExit("ls at the /home start directory was not empty: %r" % home_ls)
+        run_gsh_command(sock, serial, "cd /", (), 4.0, "gsh-cd-root")
+        run_gsh_command(sock, serial, "ls", ("motd.txt", "README.TXT"), 4.0, "gsh-ls")
+        require_root_listing(output_after_reprint(serial, "ls", until_prompt=True), "gsh ls at /")
         cat_needles = tuple(motd_lines) if motd_lines else ("Welcome to TanuX PC.",)
         run_gsh_command(sock, serial, "cat motd.txt", cat_needles, 4.0, "gsh-cat")
         # Packed echo is a child. The gsh builtin echo would not spawn it.
         # Match the program output as its own line so typed/echoed input
         # cannot satisfy the check.
         echo_offset = serial_len(serial)
-        run_line(sock, "/echo child-echo")
-        require_after(serial, echo_offset, "> /echo child-echo\n", 6.0, "gsh-echo-reprint")
+        run_line(sock, "/usr/bin/echo child-echo")
+        require_after(serial, echo_offset, "> /usr/bin/echo child-echo\n", 6.0, "gsh-echo-reprint")
         deadline = time.time() + 6.0
         while time.time() < deadline:
-            rest = output_after_reprint(serial, "/echo child-echo", until_prompt=True)
+            rest = output_after_reprint(serial, "/usr/bin/echo child-echo", until_prompt=True)
             if rest is not None and "child-echo" in rest.splitlines():
                 break
             time.sleep(0.05)
         else:
             raise SystemExit("missing after gsh-echo-child: own-line child-echo")
-        require_after_reprint(
-            serial, "/echo child-echo", GSH_PROMPT, 6.0, "gsh-echo-prompt",
-            until_prompt=False
-        )
+        require_prompt_after(serial, "/usr/bin/echo child-echo", "/", 6.0, "gsh-echo-prompt")
         run_gsh_command(sock, serial, "chello", ("Hello from C!",), 6.0, "gsh-chello-child")
         run_gsh_command(sock, serial, "nosuchcmd", ("Command not found",), 4.0, "gsh-unknown")
         run_gsh_command(sock, serial, "rm motd.txt", (), 4.0, "gsh-rm")
         ls_after = serial_len(serial)
         run_line(sock, "ls")
         require_after(serial, ls_after, "> ls\n", 4.0, "gsh-ls-after-rm-echo")
-        deadline = time.time() + 4.0
-        while time.time() < deadline:
-            rest = output_after_reprint(serial, "ls", until_prompt=True)
-            if rest is not None and GSH_PROMPT in serial_text(serial)[serial_text(serial).rfind("> ls\n"):]:
-                if "motd.txt " in rest:
-                    raise SystemExit("motd.txt still listed after overlay whiteout")
-                if "chello " not in rest:
-                    raise SystemExit("ls after rm lost remaining ramdisk names")
-                break
-            time.sleep(0.05)
-        else:
-            raise SystemExit("ls after rm did not return to the prompt")
+        require_prompt_after(serial, "ls", "/", 4.0, "gsh-ls-after-rm")
+        rest = ls_names(output_after_reprint(serial, "ls", until_prompt=True), "ls after rm")
+        if "motd.txt" in rest:
+            raise SystemExit("motd.txt still listed after overlay whiteout")
+        if "README.TXT" not in rest:
+            raise SystemExit("ls after rm lost remaining ramdisk names")
         run_gsh_command(sock, serial, "restore motd.txt", (), 4.0, "gsh-restore")
-        run_gsh_command(sock, serial, "ls", ("motd.txt ",), 4.0, "gsh-ls-after-restore")
+        run_gsh_command(sock, serial, "ls", ("motd.txt",), 4.0, "gsh-ls-after-restore")
         exit_offset = serial_len(serial)
         run_line(sock, "exit")
         require_after(serial, exit_offset, "G-Shell closed.", 6.0, "gsh-closed")
@@ -383,14 +418,19 @@ def slice_has_line(blob, line):
     return line in blob.splitlines()
 
 
-def run_dirs_command(sock, serial, cmd, timeout, label):
+def run_dirs_command(sock, serial, cmd, timeout, label, cwd=None):
+    """Run CMD. The next prompt must show CWD (default: unchanged)."""
     offset = serial_len(serial)
+    if cwd is None:
+        cwd = run_dirs_command.cwd
     run_line(sock, cmd)
-    require_after(serial, offset, "> " + cmd + "\n", timeout, label + "-echo")
-    require_after_reprint(
-        serial, cmd, GSH_PROMPT, timeout, label + "-prompt", until_prompt=False
-    )
+    require_after(serial, offset, "\n> " + cmd + "\n", timeout, label + "-echo")
+    require_prompt_after(serial, cmd, cwd, timeout, label + "-prompt")
+    run_dirs_command.cwd = cwd
     return output_after_reprint(serial, cmd, until_prompt=True)
+
+
+run_dirs_command.cwd = "/home"
 
 
 def run_dirs_session(monitor, serial, motd_path):
@@ -401,28 +441,63 @@ def run_dirs_session(monitor, serial, motd_path):
         raise SystemExit("kernel did not start G-Shell as PID 2")
     if not wait_for(serial, "G-Shell ready.", 8.0):
         raise SystemExit("G-Shell ready banner missing")
-    if not wait_for(serial, GSH_PROMPT, 6.0):
+    if not wait_for(serial, START_PROMPT, 6.0):
         raise SystemExit("G-Shell prompt missing")
     if GSH_PROMPT_OLD in serial_text(serial):
         raise SystemExit("G-Shell prompt still contains the old title-bar label")
     sock = connect_monitor(monitor, 4.0)
     try:
-        pwd0 = run_dirs_command(sock, serial, "pwd", 4.0, "dirs-pwd-root")
-        if pwd0 is None or not slice_has_line(pwd0, "/"):
-            raise SystemExit("pwd at boot did not print /")
-        ls0 = run_dirs_command(sock, serial, "ls", 4.0, "dirs-ls-root")
-        if ls0 is None or "motd.txt " not in ls0 or "chello " not in ls0:
-            raise SystemExit("default ls missed motd.txt or chello")
-        run_dirs_command(sock, serial, "cd /home", 4.0, "dirs-cd-home")
+        # C-009c: G-Shell starts in /home, which is empty at boot.
+        pwd0 = run_dirs_command(sock, serial, "pwd", 4.0, "dirs-pwd-start")
+        if pwd0 is None or not slice_has_line(pwd0, "/home"):
+            raise SystemExit("pwd at boot did not print /home: %r" % pwd0)
+        ls0 = run_dirs_command(sock, serial, "ls", 4.0, "dirs-ls-start")
+        if ls0 is None or ls_names(ls0):
+            raise SystemExit("default ls in /home was not empty: %r" % ls0)
+        # C-006b: / shows directories and root files, never programs.
+        cd_root = run_dirs_command(sock, serial, "cd /", 4.0, "dirs-cd-root", cwd="/")
+        if cd_root is None or "cd failed" in cd_root:
+            raise SystemExit("cd / failed")
+        ls_root = run_dirs_command(sock, serial, "ls", 4.0, "dirs-ls-root")
+        require_root_listing(ls_root, "ls at /")
+        if "motd.txt" not in ls_names(ls_root):
+            raise SystemExit("ls at / missed motd.txt: %r" % ls_root)
+        ls_slash = run_dirs_command(sock, serial, "ls /", 4.0, "dirs-ls-slash")
+        require_root_listing(ls_slash, "ls /")
+        ls_usr_bin = run_dirs_command(sock, serial, "ls /usr/bin", 8.0, "dirs-ls-usr-bin-abs")
+        usr_bin_names = ls_names(ls_usr_bin, "ls /usr/bin")
+        if not {"chello", "gsh", "cat"} <= set(usr_bin_names):
+            raise SystemExit("ls /usr/bin missed packed programs: %r" % ls_usr_bin)
+        if "motd.txt" in usr_bin_names:
+            raise SystemExit("ls /usr/bin listed factory motd.txt")
+        cd_etc = run_dirs_command(sock, serial, "cd /etc", 4.0, "dirs-cd-etc", cwd="/etc")
+        if cd_etc is None or "cd failed" in cd_etc:
+            raise SystemExit("cd /etc failed")
+        pwd_etc = run_dirs_command(sock, serial, "pwd", 4.0, "dirs-pwd-etc")
+        if pwd_etc is None or not slice_has_line(pwd_etc, "/etc"):
+            raise SystemExit("pwd after cd /etc did not print /etc: %r" % pwd_etc)
+        ls_etc = run_dirs_command(sock, serial, "ls", 4.0, "dirs-ls-etc")
+        if ls_etc is None or sorted(ls_names(ls_etc)) != ["input.conf", "screen.conf", "store.conf"]:
+            raise SystemExit("ls in /etc did not list exactly the three .conf files: %r" % ls_etc)
+        # Bare cd goes to /home (gsh.c B_CD).
+        cd_bare = run_dirs_command(sock, serial, "cd", 4.0, "dirs-cd-bare", cwd="/home")
+        if cd_bare is None or "cd failed" in cd_bare:
+            raise SystemExit("cd with no argument failed")
         pwd_home = run_dirs_command(sock, serial, "pwd", 4.0, "dirs-pwd-home")
         if pwd_home is None or not slice_has_line(pwd_home, "/home"):
-            raise SystemExit("pwd after cd /home did not print /home")
+            raise SystemExit("pwd after bare cd did not print /home: %r" % pwd_home)
+        # C-006b: programs live only in /usr/bin, so /echo names no file.
+        for cmd, want in (("/echo x", "Command not found"), ("status", "2"),
+                          ("/usr/bin/echo x", "x")):
+            out = run_dirs_command(sock, serial, cmd, 6.0, "dirs-alias " + cmd)
+            if out is None or out.splitlines() != [want]:
+                raise SystemExit("%s did not print exactly %r: %r" % (cmd, want, out))
         ls_home = run_dirs_command(sock, serial, "ls /home", 4.0, "dirs-ls-home")
         if ls_home is None:
             raise SystemExit("ls /home was not reprinted")
         if "ls failed" in ls_home:
             raise SystemExit("ls /home failed")
-        if "motd.txt " in ls_home or "chello " in ls_home or "README.TXT " in ls_home:
+        if ls_names(ls_home, "ls /home"):
             raise SystemExit("ls /home was not empty")
         cat_home = run_dirs_command(sock, serial, "cat motd.txt", 4.0, "dirs-cat-home")
         if cat_home is None or "open failed" not in cat_home:
@@ -435,26 +510,27 @@ def run_dirs_session(monitor, serial, motd_path):
                 raise SystemExit("cat /motd.txt missed %r" % line)
         if "open failed" in cat_abs:
             raise SystemExit("cat /motd.txt reported open failed")
-        child_rel = run_dirs_command(sock, serial, "/cat motd.txt", 6.0, "dirs-child-rel")
+        child_rel = run_dirs_command(sock, serial, "/usr/bin/cat motd.txt", 6.0, "dirs-child-rel")
         if child_rel is None:
-            raise SystemExit("/cat motd.txt was not reprinted")
+            raise SystemExit("/usr/bin/cat motd.txt was not reprinted")
         for line in motd_lines:
             if line in child_rel:
                 raise SystemExit("child cat motd.txt from /home still printed the motd")
-        child_abs = run_dirs_command(sock, serial, "/cat /motd.txt", 6.0, "dirs-child-abs")
+        child_abs = run_dirs_command(sock, serial, "/usr/bin/cat /motd.txt", 6.0, "dirs-child-abs")
         if child_abs is None:
-            raise SystemExit("/cat /motd.txt was not reprinted")
+            raise SystemExit("/usr/bin/cat /motd.txt was not reprinted")
         for line in motd_lines:
             if line not in child_abs:
                 raise SystemExit("child cat /motd.txt missed %r" % line)
-        run_dirs_command(sock, serial, "cd /usr/bin", 4.0, "dirs-cd-usr-bin")
+        run_dirs_command(sock, serial, "cd /usr/bin", 4.0, "dirs-cd-usr-bin", cwd="/usr/bin")
         pwd_bin = run_dirs_command(sock, serial, "pwd", 4.0, "dirs-pwd-usr-bin")
         if pwd_bin is None or not slice_has_line(pwd_bin, "/usr/bin"):
             raise SystemExit("pwd after cd /usr/bin did not print /usr/bin")
         ls_bin = run_dirs_command(sock, serial, "ls", 4.0, "dirs-ls-usr-bin")
-        if ls_bin is None or "chello " not in ls_bin or "gsh " not in ls_bin:
+        bin_names = ls_names(ls_bin, "ls in /usr/bin")
+        if "chello" not in bin_names or "gsh" not in bin_names:
             raise SystemExit("ls in /usr/bin missed chello or gsh")
-        if "motd.txt " in ls_bin:
+        if "motd.txt" in bin_names:
             raise SystemExit("ls in /usr/bin listed factory motd.txt")
         chello = run_dirs_command(sock, serial, "chello", 6.0, "dirs-chello")
         if chello is None or "Hello from C!" not in chello:
@@ -469,11 +545,26 @@ def run_dirs_session(monitor, serial, motd_path):
         if mk is None or "mkdir failed" in mk or "fs: read-only filesystem" in mk:
             raise SystemExit("mkdir x failed on the writable overlay")
         ls_x = run_dirs_command(sock, serial, "ls", 4.0, "dirs-ls-mkdir")
-        if ls_x is None or "x/" not in ls_x:
+        if "x/" not in ls_names(ls_x, "ls after mkdir x"):
             raise SystemExit("ls after mkdir x missed x/")
         rd = run_dirs_command(sock, serial, "rmdir x", 4.0, "dirs-rmdir")
         if rd is None or "rmdir failed" in rd:
             raise SystemExit("rmdir x failed")
+        # C-052: 28 path characters fit the 37-cell title. A longer path
+        # shows "..." and its last 25 characters.
+        run_dirs_command(sock, serial, "cd /usr/local/bin", 4.0, "dirs-prompt-14",
+                         cwd="/usr/local/bin")
+        run_dirs_command(sock, serial, "cd", 4.0, "dirs-prompt-home", cwd="/home")
+        outer = "/home/abcdefghijk"
+        for tail in ("lmnopqrstu", "lmnopqrstuv"):
+            deep = outer + "/" + tail
+            for step, cwd in (("mkdir " + outer, "/home"), ("mkdir " + deep, "/home"),
+                              ("cd " + deep, deep), ("cd /home", "/home"),
+                              ("rmdir " + deep, "/home"), ("rmdir " + outer, "/home")):
+                out = run_dirs_command(sock, serial, step, 4.0,
+                                       "dirs-prompt-%d %s" % (len(deep), step), cwd=cwd)
+                if out:
+                    raise SystemExit("%s failed: %r" % (step, out))
         exit_offset = serial_len(serial)
         run_line(sock, "exit")
         require_after(serial, exit_offset, "G-Shell closed.", 6.0, "dirs-closed")
@@ -507,26 +598,43 @@ def verify_dirs_serial(serial_path, motd_path):
             raise SystemExit("gsh did not reprint %s" % cmd)
         return slices[-1]
 
-    if not slice_has_line(command_slices(session, "pwd")[0], "/"):
-        raise SystemExit("first pwd missed /")
+    pwd_slices = command_slices(session, "pwd")
+    if len(pwd_slices) < 3:
+        raise SystemExit("expected pwd at start, in /etc and after bare cd")
+    if not slice_has_line(pwd_slices[0], "/home"):
+        raise SystemExit("first pwd missed the /home start directory")
+    if not slice_has_line(pwd_slices[1], "/etc"):
+        raise SystemExit("pwd after cd /etc missed /etc")
+    if not slice_has_line(pwd_slices[2], "/home"):
+        raise SystemExit("pwd after bare cd missed /home")
     ls_slices = command_slices(session, "ls")
-    if len(ls_slices) < 2:
-        raise SystemExit("expected default ls and /usr/bin ls")
-    if "motd.txt " not in ls_slices[0] or "chello " not in ls_slices[0]:
-        raise SystemExit("default ls missed motd.txt or chello")
-    if "chello " not in ls_slices[1] or "gsh " not in ls_slices[1]:
+    if len(ls_slices) < 4:
+        raise SystemExit("expected ls in /home, /, /etc and /usr/bin")
+    if ls_names(ls_slices[0]):
+        raise SystemExit("default ls in /home was not empty")
+    require_root_listing(ls_slices[1], "ls at /")
+    if sorted(ls_names(ls_slices[2])) != ["input.conf", "screen.conf", "store.conf"]:
+        raise SystemExit("ls in /etc did not list exactly the three .conf files")
+    if not {"chello", "gsh"} <= set(ls_names(ls_slices[3], "ls in /usr/bin")):
         raise SystemExit("/usr/bin ls missed chello or gsh")
+    require_root_listing(last_slice("ls /"), "ls /")
+    if "chello" not in ls_names(last_slice("ls /usr/bin"), "ls /usr/bin"):
+        raise SystemExit("ls /usr/bin missed chello")
+    if "cd failed" in last_slice("cd"):
+        raise SystemExit("bare cd failed")
+    if last_slice("/echo x").splitlines() != ["Command not found"]:
+        raise SystemExit("/echo x did not print exactly Command not found")
     if "open failed" not in last_slice("cat motd.txt"):
         raise SystemExit("cat motd.txt from /home missed open failed")
     cat_abs = last_slice("cat /motd.txt")
     for line in motd_lines:
         if line not in cat_abs:
             raise SystemExit("cat /motd.txt missed %r" % line)
-    child_rel = last_slice("/cat motd.txt")
+    child_rel = last_slice("/usr/bin/cat motd.txt")
     for line in motd_lines:
         if line in child_rel:
             raise SystemExit("child cat motd.txt inherited the wrong CWD")
-    child_abs = last_slice("/cat /motd.txt")
+    child_abs = last_slice("/usr/bin/cat /motd.txt")
     for line in motd_lines:
         if line not in child_abs:
             raise SystemExit("child cat /motd.txt missed %r" % line)
@@ -536,12 +644,16 @@ def verify_dirs_serial(serial_path, motd_path):
         raise SystemExit("cd /nope missed cd failed")
     if "mkdir failed" in last_slice("mkdir x") or "fs: read-only filesystem" in last_slice("mkdir x"):
         raise SystemExit("mkdir x failed on the writable overlay")
-    if "x/" not in last_slice("ls"):
+    if "x/" not in ls_names(last_slice("ls"), "ls after mkdir x"):
         raise SystemExit("ls after mkdir x missed x/")
     if "rmdir failed" in last_slice("rmdir x"):
         raise SystemExit("rmdir x failed")
-    if GSH_PROMPT not in session:
-        raise SystemExit("G-Shell prompt /usr/bin>  missing")
+    dirs = set(prompt_dirs(session))
+    for want in ("/home", "/", "/etc", "/usr/bin", "/usr/local/bin",
+                 "/home/abcdefghijk/lmnopqrstu",
+                 "...e/abcdefghijk/lmnopqrstuv"):
+        if want not in dirs:
+            raise SystemExit("G-Shell prompt %r missing" % (want + "> "))
     if GSH_PROMPT_OLD in blob:
         raise SystemExit("G-Shell prompt still contains the old title-bar label")
     if "G-Shell closed." not in session:
@@ -552,7 +664,7 @@ def verify_dirs_serial(serial_path, motd_path):
     after = blob[fallback:]
     if "motd.txt " not in after or "chello " not in after:
         raise SystemExit("kernel ls after fallback missed packed names")
-    print("PASS: post-command directory and CWD serial checks")
+    print("PASS: post-command directory and CWD serial checks (/home start, ls / without programs, /etc, bare cd)")
 
 
 def main():

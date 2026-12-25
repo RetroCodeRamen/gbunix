@@ -2,7 +2,7 @@
 # Focused QEMU regression for TanuX PC console scrollback and G-Shell
 # history. Boots G-Shell, fills the 25-line VGA screen, walks Shift+PageUp
 # until the boot greeting is visible, dumps VGA text after a 12-row
-# Shift+PageUp, requires the earlier /ls /usr/bin name ls plus
+# Shift+PageUp, requires the earlier /usr/bin/ls -l /usr/bin name orphan plus
 # the SCROLL marker, then Shift+PageDown and a typed key return to the
 # live bottom. Backspace must erase a typed character. Up and Alt+Up
 # recall a command. Esc+Up, Backspace+Up and Shift+Up each look back
@@ -68,7 +68,7 @@ python3 - "$MONITOR" "$SERIAL" "$VGA_LIVE" "$VGA_BACK" "$VGA_HOME" "$VGA_TOP" <<
 import os, socket, sys, time
 
 monitor, serial, vga_live, vga_back, vga_home, vga_top = sys.argv[1:7]
-GSH_PROMPT = "/usr/bin> "
+GSH_PROMPT = "/home> "
 SBHIST_REPRINT = "\n> echo sbhist\n"
 
 def serial_text():
@@ -117,6 +117,8 @@ def type_text(sock, text):
             sendkey(sock, "slash")
         elif ch == ".":
             sendkey(sock, "dot")
+        elif ch == "-":
+            sendkey(sock, "minus")
         elif "a" <= ch <= "z":
             sendkey(sock, ch)
         elif "A" <= ch <= "Z":
@@ -160,19 +162,20 @@ def wait_prompt_after(marker, timeout):
     return False
 
 def require_half_screen_back(rows, live, label):
-    # Packed /ls /usr/bin prints 61 one-per-line names. G-Shell also
-    # reprints `> /ls /usr/bin` under the typed command. After that
-    # listing the live screen starts at sdargs (name 38). Shift+PageUp
-    # moves 12 rows, so the look-back starts at name 26 (nest) and
-    # still shows later names such as pwd. The boot greeting
-    # is still required by the walk-back above, not by this dump.
+    # Packed /usr/bin/ls -l /usr/bin prints 63 one-per-line names (pgwrap.txt,
+    # the pager test fixture, sits after pg). G-Shell also reprints
+    # `> /usr/bin/ls -l /usr/bin` under the typed command. After that listing the
+    # live screen starts at sdargs (name 40). Shift+PageUp moves 12
+    # rows, so the look-back starts at name 28 (orphan) and still shows
+    # later names such as pwd. The boot greeting is still required by
+    # the walk-back above, not by this dump.
     text = "\n".join(rows)
     if "SCROLL" not in text:
         raise SystemExit("%s dump missed SCROLL marker: %r" % (label, rows[-1:]))
     if rows == live:
         raise SystemExit("%s did not change the VGA text dump" % label)
-    if rows[0] != "nest":
-        raise SystemExit("%s did not reveal the earlier ls name nest: %r" % (label, rows[0]))
+    if rows[0] != "orphan":
+        raise SystemExit("%s did not reveal the earlier ls name orphan: %r" % (label, rows[0]))
     if "pwd" not in rows:
         raise SystemExit("%s dump missed earlier ls names: %r" % (label, rows[:6]))
     if rows[0] == live[0]:
@@ -184,9 +187,9 @@ def without_scroll(row):
     return row
 
 def require_one_line_back(rows, live, label):
-    # /ls /usr/bin prints 61 one-per-line names. After that listing the
-    # live screen holds names 38-61 plus the prompt, so a one-line look-back
-    # reveals name 37 (screen) and never a startup line. SCROLL overlays the
+    # /usr/bin/ls -l /usr/bin prints 63 one-per-line names. After that listing the
+    # live screen holds names 40-63 plus the prompt, so a one-line look-back
+    # reveals name 39 (screen) and never a startup line. SCROLL overlays the
     # last look-back row; dump_vga rstrip()s, so strip that marker before
     # comparing the shifted live row.
     text = "\n".join(rows)
@@ -217,9 +220,9 @@ if not wait_for(GSH_PROMPT, 6.0):
 
 sock = connect_monitor(4.0)
 try:
-    run_line(sock, "/ls /usr/bin")
-    if not wait_prompt_after("> /ls /usr/bin\n", 8.0):
-        raise SystemExit("G-Shell prompt missing after /ls /usr/bin")
+    run_line(sock, "/usr/bin/ls -l /usr/bin")
+    if not wait_prompt_after("> /usr/bin/ls -l /usr/bin\n", 8.0):
+        raise SystemExit("G-Shell prompt missing after /usr/bin/ls -l /usr/bin")
     time.sleep(0.2)
 
     live_rows = dump_vga(sock, vga_live)
@@ -228,10 +231,10 @@ try:
         raise SystemExit("SCROLL marker visible on the live bottom")
     if "G-Shell ready." in live_text:
         raise SystemExit("screen was not filled; G-Shell ready. still on live VGA")
-    if not live_rows[24].startswith("/usr/bin>"):
+    if not live_rows[24].startswith("/home>"):
         raise SystemExit("live prompt is not on the last VGA row: %r" % live_rows[24])
     if live_rows[0] != "sdargs":
-        raise SystemExit("live screen after 61 ls names did not start at sdargs: %r" % live_rows[0])
+        raise SystemExit("live screen after 63 ls names did not start at sdargs: %r" % live_rows[0])
 
     # A 32-line buffer would already have dropped the boot greeting.
     # Walk back until that greeting reappears, which needs well over
@@ -298,7 +301,7 @@ try:
         raise SystemExit("typed key did not return to the live bottom")
     if home_rows[:24] != live_rows[:24]:
         raise SystemExit("live VGA rows were not restored after a key: %r" % home_rows[:3])
-    if not home_rows[24].startswith("/usr/bin>") or not home_rows[24].endswith("a"):
+    if not home_rows[24].startswith("/home>") or not home_rows[24].endswith("a"):
         raise SystemExit("typed a is missing from the restored prompt: %r" % home_rows[24])
 
     sendkey(sock, "backspace")
@@ -375,8 +378,8 @@ try:
     if not wait_prompt_after(SBHIST_REPRINT, 6.0):
         raise SystemExit("G-Shell prompt missing after Alt+Up recall")
 
-    run_line(sock, "/gbtop")
-    if not wait_for("> /gbtop\n", 6.0):
+    run_line(sock, "gbtop")
+    if not wait_for("\n> gbtop\n", 6.0):
         raise SystemExit("gbtop was not reprinted")
     time.sleep(0.8)
     dump_vga(sock, vga_top)
@@ -431,7 +434,7 @@ need() {
 
 need "gsh: boot PID 2"
 need "G-Shell ready."
-need "/usr/bin> "
+need "/home> "
 need "sbhist"
 need "Monitor closed."
 need "G-Shell closed."

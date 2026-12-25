@@ -2,7 +2,15 @@
 # Focused QEMU regression for TanuX P3h directory, CWD, and path semantics.
 # Boots the floppy image, drives G-Shell over serial with inject-keys.py,
 # and requires pwd/ls/cd/cat/mkdir results plus kernel-shell packed listing
-# and free-page restore after fallback. Writes only under x86/build.
+# and free-page restore after fallback. C-009c / C-006b: G-Shell starts
+# in /home, `ls /` lists no packed program, `ls /usr/bin` still does,
+# `cd /etc; ls` lists the three .conf files and bare `cd` returns to
+# /home. `/echo x` prints `Command not found` (status 2) while
+# `/usr/bin/echo x` runs: /NAME is no launch alias (C-006b).
+# C-052: every prompt must show the directory the test is in,
+# also one longer than the old 20-character title limit, and a path over
+# 28 characters as "..." plus its last 25. C-053: ls output must
+# match the column layout. Writes only under x86/build.
 # Does not touch physical disks or the network. QEMU is not ThinkPad
 # validation.
 set -eu
@@ -30,7 +38,7 @@ fi
 rm -f "$SERIAL" "$QEMU_LOG" "$MONITOR"
 
 set +e
-timeout -k 2 110 "$QEMU" \
+timeout -k 2 150 "$QEMU" \
     -machine pc \
     -cpu pentium \
     -m 32 \
@@ -83,6 +91,8 @@ need() {
 need "gsh: boot PID 2"
 need "gsh: free_before "
 need "G-Shell ready."
+need "/home> "
+need "/etc> "
 need "/usr/bin> "
 need "G-Shell closed."
 need "gsh: exit status 0"
@@ -110,7 +120,7 @@ if grep -F -q "exc: fatal" "$SERIAL"; then
     exit 1
 fi
 
-if grep -F -q "G-Shell  /usr/bin>" "$SERIAL"; then
+if grep -F -q "G-Shell  /" "$SERIAL"; then
     echo "G-Shell prompt still contains the old title-bar label" >&2
     cat "$SERIAL" >&2
     exit 1
@@ -154,6 +164,6 @@ if after != before:
 print("PASS: G-Shell free-page restore before=%d after=%d" % (before, after))
 PY
 
-echo "PASS: TanuX P3h directories, CWD, path-accurate open, child inheritance, mkdir/rmdir, fallback"
+echo "PASS: TanuX P3h directories, /home start, ls / without programs, /etc, bare cd, CWD, path-accurate open, child inheritance, mkdir/rmdir, fallback"
 echo "----- serial -----"
 cat "$SERIAL"

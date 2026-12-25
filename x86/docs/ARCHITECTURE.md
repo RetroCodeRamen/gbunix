@@ -423,9 +423,10 @@ builds unchanged `c_sdk/sdcc/gsh.c` with `x86/sdk` shims, packs `gsh`,
 and runs it as PID 2 after diagnostics.
 
 - Console session, readline, reset, pwd, and list are public `int 0x80`
-  calls. The prompt is `/usr/bin> `.
-- Default G-Shell CWD is `/`. `ls` lists that directory; `cat motd.txt`
-  uses path-accurate open/read/close.
+  calls. The prompt is the current directory, such as `/home> `
+  (C-052; P3f always showed `/usr/bin> `).
+- G-Shell starts in `/home` (C-009c; P3f started at `/`). `ls` runs
+  `/usr/bin/ls` on the live directory (C-053); `cat /motd.txt` uses path-accurate open/read/close.
 - Bare commands search `/usr/local/bin` then `/usr/bin`. Resolve misses
   the empty local directory and launches `/usr/bin/NAME`.
 - Write operations print `fs: read-only filesystem` and fail.
@@ -474,9 +475,10 @@ console, or the Game Boy splash.
 - Stage2 loads the splash from LBA 828 and the packed artwork from
   LBA 836 before E820, kernel load, or protected mode.
 - The splash uses BIOS INT 10h mode 13h, a palette built from the
-  cream, copper and ink tokens in `x86/kernel/palette.h`, and the one
-  shared logo `docs/assets/tanux-logo.png` (ring and wordmark drawn in
-  ink) with `PRESS ANY KEY`.
+  cream, copper and navy tokens in `x86/kernel/palette.h`, and the one
+  shared logo `docs/assets/tanux-logo.png` (ring, wordmark and
+  `PRESS ANY KEY` drawn in navy, owner answer OQ-12 2026-12-24; earlier
+  builds drew them in the ink/forest token).
 - After the splash, `vga_init` loads the same token table into the VGA
   text DAC (identity attribute palette, blink off). The console is ink
   on cream, and Game Boy row palettes use token text colours
@@ -499,13 +501,15 @@ synthesizes a bounded read-only namespace over the packed files and
 stores a CWD in each process-table slot.
 
 - `/` contains `home`, `usr`, `etc`, `README.TXT`, `MANUAL.TXT` and
-  `motd.txt`. `/usr/bin` holds packed programs. `/home` and
+  `motd.txt`, and no programs. `/usr/bin` holds packed programs,
+  reject fixtures and the pager test text `pgwrap.txt`. `/home` and
   `/usr/local/bin` are empty. `/etc` holds packed `input.conf`,
   `screen.conf` and `store.conf`. The kernel reads `input.conf` for
   the keyboard set, `screen.conf` for canvas-mode scale, and
   `store.conf` for floppy mode.
-- Default G-Shell CWD stays `/`. Kernel-shell `ls`/`cat` stay a flat
-  packed-file view.
+- G-Shell starts in `/home`, as on the Game Boy (C-009c). The kernel
+  shell and its `run` children keep `/`. Kernel-shell `ls`/`cat` stay
+  a flat packed-file view.
 - `chdir`, `pwd`, `ls`, `open`, and resolve use the live CWD. A child
   inherits the parent CWD at spawn.
 - CWD storage is at most 38 bytes per slot and 152 static BSS bytes.
@@ -516,7 +520,8 @@ stores a CWD in each process-table slot.
 Owner direction on 2026-12-22 asks the PC build to run the same TanuX
 application sources. This slice maps the GBC 20×18 terminal onto VGA
 text, adds process name/snapshot queries, and packs unchanged SDK
-apps. The G-Shell prompt is `/usr/bin> `. `gbtop_worker` is deferred
+apps. The G-Shell prompt was `/usr/bin> ` in P3i and is now the current
+directory (C-052). `gbtop_worker` is deferred
 to P4c because it needs concurrent execution. See
 [ABI-X86.md](ABI-X86.md) and [SDK-X86.md](SDK-X86.md).
 

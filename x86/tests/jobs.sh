@@ -61,7 +61,7 @@ python3 - "$MONITOR" "$SERIAL" <<'PY'
 import re, socket, sys, time
 
 monitor, serial = sys.argv[1], sys.argv[2]
-GSH_PROMPT = "/usr/bin> "
+GSH_PROMPT = "/home> "
 
 def text():
     try:
@@ -194,7 +194,7 @@ JOBS_REPRINT = re.compile(r"(?m)^> jobs\n")
 JOBS_LINE = re.compile(r"(?m)^\d+ (?:swapped(?: pending)?|running(?: pending)?|done \d+)$")
 
 def jobs_reprints(blob):
-    # Serial shows "/usr/bin> jobs\n> jobs\n": the typed echo, then the
+    # Serial shows "/home> jobs\n> jobs\n": the typed echo, then the
     # G-Shell reprint. Only the line-start reprint delimits the output;
     # matching the echo would capture the reprint line as job output.
     return [m.end() for m in JOBS_REPRINT.finditer(blob)]

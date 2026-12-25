@@ -1,6 +1,7 @@
 #!/bin/sh
 # Focused QEMU check for the owner 2026-12-23 PC key mapping (C-012).
-# Enter activates as A, Esc deletes in the unchanged editor and does not
+# Typed characters, Space, Enter (newline) and Backspace edit text in the
+# shared editor (C-042b), Esc deletes there as B and does not
 # submit a typed G-Shell line, a lone Ctrl tap is Start, a lone Alt tap
 # is Select, Space types a space, Ctrl+C leaves the session running
 # because SIGINT is not delivered yet, and Ctrl+D still ends input.
@@ -59,7 +60,7 @@ python3 - "$MONITOR" "$SERIAL" "$ROOT/rootfs/motd.txt" <<'PY'
 import socket, sys, time
 
 monitor, serial, motd_path = sys.argv[1:4]
-GSH_PROMPT = "/usr/bin> "
+GSH_PROMPT = "/home> "
 motd = open(motd_path, "r", encoding="utf-8", newline="").read()
 
 def serial_text():
@@ -211,9 +212,9 @@ try:
     if not wait_for("> edit /home/k\n", 6.0):
         raise SystemExit("edit was not reprinted")
     time.sleep(0.5)
-    sendkey(sock, "ret")
+    sendkey(sock, "a")
     time.sleep(0.2)
-    sendkey(sock, "ret")
+    sendkey(sock, "a")
     time.sleep(0.2)
     sendkey(sock, "esc")
     time.sleep(0.2)
@@ -224,29 +225,45 @@ try:
     rest = require_ok("cat /home/k", 6.0)
     want_one = "a" + motd
     if rest is None or rest.startswith("aa") or not rest.startswith(want_one):
-        raise SystemExit("Esc did not delete the second Enter insert: %r" % rest)
+        raise SystemExit("Esc did not delete the second typed a: %r" % rest)
 
     run_line(sock, "edit /home/k")
     if not wait_for("> edit /home/k\n", 6.0):
         raise SystemExit("second edit was not reprinted")
     time.sleep(0.5)
-    sendkey(sock, "ret")
+    sendkey(sock, "a")
     time.sleep(0.2)
     sendkey(sock, "alt")
     time.sleep(0.2)
     sendkey(sock, "ctrl")
-    if not wait_for("Saved.", 6.0):
-        raise SystemExit("editor did not save after Enter and Alt")
-    wait_prompt_after("edit /home/k", 6.0)
+    if "Saved." not in (wait_prompt_after("edit /home/k", 6.0) or ""):
+        raise SystemExit("editor did not save after a typed a and Alt")
     rest = require_ok("cat /home/k", 6.0)
     want = "a\na" + motd
     if rest is None or not rest.startswith(want):
         raise SystemExit("Alt tap did not insert a newline: %r" % rest)
 
+    # C-042b: Enter types a newline and does not also press A, Space
+    # types a space, and Backspace deletes one character.
+    run_line(sock, "edit /home/k")
+    time.sleep(0.5)
+    for key in ("ret", "b", "spc", "c", "backspace"):
+        sendkey(sock, key)
+        time.sleep(0.2)
+    sendkey(sock, "ctrl")
+    if "Saved." not in (wait_prompt_after("edit /home/k", 6.0) or ""):
+        raise SystemExit("editor did not save after Enter, b, Space, c, Backspace")
+    rest = require_ok("cat /home/k", 6.0)
+    want = "\nb " + want
+    if rest is None or not rest.startswith(want):
+        raise SystemExit("typed Enter, Space or Backspace went wrong: %r" % rest)
+
     run_line(sock, "edit /home/k")
     if not wait_for("> edit /home/k\n", 6.0):
         raise SystemExit("cancel edit was not reprinted")
     time.sleep(0.5)
+    sendkey(sock, "z")
+    time.sleep(0.2)
     sendkey(sock, "ctrl-d")
     if not wait_for("Cancelled.", 6.0):
         raise SystemExit("Ctrl+D in the editor did not print Cancelled.")
@@ -255,8 +272,8 @@ try:
     if rest is None or not rest.startswith(want):
         raise SystemExit("Ctrl+D cancel changed the editor file: %r" % rest)
 
-    run_line(sock, "/gbtop")
-    if not wait_for("> /gbtop\n", 6.0):
+    run_line(sock, "gbtop")
+    if not wait_for("\n> gbtop\n", 6.0):
         raise SystemExit("gbtop was not reprinted")
     time.sleep(0.8)
     sendkey(sock, "ctrl")

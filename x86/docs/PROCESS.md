@@ -71,8 +71,9 @@ two-page contexts still enter through `user_probe_enter`.
 | 9 | `wait` | pid | — | child status |
 
 `spawn` copies a path of at most 37 characters, resolves `/usr/bin/NAME`,
-an explicit packed `/NAME`, a packed basename, a CWD-relative name, or
-an overlay program path, validates the effective i386 GBX image, and maps
+a bare packed name, a CWD-relative name, or an overlay program path (a
+path with a slash names exactly that file, so `/echo` is `-ENOENT`),
+validates the effective i386 GBX image, and maps
 it at the fixed user base `0x08000000` with a 16 KiB **user** stack at
 `0x08010000`. `argv` is a user `char **` terminated by NULL, at most 8
 strings of at most 37 characters. A NULL `argv` starts the child with

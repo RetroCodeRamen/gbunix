@@ -66,6 +66,7 @@ static void enter_tile(void)
     display_reload();
     /* Drop the Enter that launched the app so it is not a GBC A. */
     kbd_drain();
+    kbd_key_mode(1);
     pad_holdoff = (uint8_t)kbd_pad_held();
     vga_scroll_lock(1);
     vga_fill(TX_ATTR_TEXT);
@@ -87,6 +88,7 @@ void term_leave(void)
         return;
     tile_on = 0;
     pad_holdoff = 0;
+    kbd_key_mode(0);
     kbd_drain();
     vga_scroll_lock(0);
     vga_clear();
@@ -192,10 +194,13 @@ int term_poll(void)
     return pressed;
 }
 
+/* C-042b: a typed key also ends the wait, with its button bits or 0.
+ * The program then reads the character with gb_key_char(). */
 int term_key(void)
 {
     int bits;
     int pressed;
+    int typed;
 
     if (term_need_ident() != 0)
         return -SYS_EPERM;
@@ -204,15 +209,16 @@ int term_key(void)
         power_poll();
         (void)kbd_sigint_take();
         term_take_scroll();
-        pressed = pad_fresh(kbd_pad_pressed());
-        if (pressed) {
-            if (!tile_on)
-                vga_scroll_live();
-            bits = pad_fresh(kbd_pad_held()) | pressed;
-            return bits;
-        }
-        if (kbd_pad_held()) {
-            sched_cooperate();
+        /* Notice the release of a key held since enter_tile now, not at
+         * its next press, or that press would be held off as well. */
+        (void)pad_fresh(0);
+        if (kbd_key_next(&bits, &typed)) {
+            pressed = pad_fresh(bits);
+            if (pressed || typed) {
+                if (!tile_on)
+                    vga_scroll_live();
+                return pressed ? (pad_fresh(kbd_pad_held()) | pressed) : 0;
+            }
             continue;
         }
         sched_cooperate();

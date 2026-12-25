@@ -1,0 +1,335 @@
+#!/bin/sh
+# Focused QEMU regression for the PC self-test /usr/bin/hwtest. Boots the
+# floppy image and runs hwtest from G-Shell three times:
+#   1. answers every key prompt with that key, checks the Shift+PageUp
+#      look-back in a VGA text dump, requires every check to PASS except
+#      Ctrl+C (SKIP: this kernel does not deliver SIGINT yet), requires
+#      the whole summary on one screen, returns to the shell with status
+#      0, and compares /home/hwtest.log with what was printed;
+#   2. with a background job running, requires the refusal and status 1; then
+#      presses wrong keys and n, and requires FAIL and status 1, so the
+#      test can fail;
+#   3. skips every guided check and picks reboot.
+# Writes only under x86/build. Does not touch physical disks or the
+# network. QEMU is not ThinkPad validation.
+set -eu
+
+ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+BUILD="$ROOT/build"
+IMG="$BUILD/gbunix.img"
+SERIAL="$BUILD/hwtest-serial.log"
+QEMU_LOG="$BUILD/hwtest-qemu.log"
+MONITOR="$BUILD/hwtest.mon"
+VGA="$BUILD/hwtest-vga.bin"
+QEMU=${QEMU:-qemu-system-i386}
+
+if [ ! -f "$IMG" ]; then
+    echo "missing image: $IMG" >&2
+    exit 1
+fi
+
+if ! command -v "$QEMU" >/dev/null 2>&1; then
+    echo "missing emulator: $QEMU" >&2
+    exit 1
+fi
+
+rm -f "$SERIAL" "$QEMU_LOG" "$MONITOR" "$VGA"
+
+set +e
+timeout -k 2 300 "$QEMU" \
+    -machine pc \
+    -cpu pentium \
+    -m 32 \
+    -drive file="$IMG",format=raw,if=floppy \
+    -boot a \
+    -display none \
+    -serial file:"$SERIAL" \
+    -monitor unix:"$MONITOR",server,nowait \
+    -no-reboot \
+    >"$QEMU_LOG" 2>&1 &
+qpid=$!
+set -e
+
+cleanup() {
+    if [ -n "${qpid:-}" ] && kill -0 "$qpid" 2>/dev/null; then
+        kill "$qpid" 2>/dev/null || true
+        wait "$qpid" 2>/dev/null || true
+    fi
+    rm -f "$MONITOR"
+}
+trap cleanup EXIT
+
+set +e
+python3 - "$MONITOR" "$SERIAL" "$VGA" <<'PY'
+import os, socket, sys, time
+
+monitor, serial, vga = sys.argv[1:4]
+PROMPT = "/home> "
+AUTO = ["Pager pg", "Console size", "Memory", "Ramdisk", "Files", "Restore",
+        "Directories", "Child CWD", "Spawn and wait", "Timer sleep",
+        "Background job", "Signals", "FD limits", "Text utilities",
+        "Config files"]
+KEYS = [("Key Enter", "Press Enter", "ret"),
+        ("Key Esc", "Press Esc", "esc"),
+        ("Key Backspace", "Press Backspace", "backspace"),
+        ("Key Space", "Press Space", "spc"),
+        ("Key Ctrl tap", "Tap Ctrl alone", "ctrl"),
+        ("Key Alt tap", "Tap Alt alone", "alt"),
+        ("Key Up", "Press Up", "up"),
+        ("Key Down", "Press Down", "down"),
+        ("Key Left", "Press Left", "left"),
+        ("Key Right", "Press Right", "right"),
+        ("Key Ctrl+D", "Hold Ctrl and press D", "ctrl-d")]
+CTRL_C = "Hold Ctrl and press C, then press Enter"
+SCROLL = "Then press Enter if it did, n if it did not"
+POWER = "r = reboot, o = power off, Enter = back to the shell"
+
+def serial_text():
+    try:
+        with open(serial, "r", encoding="utf-8", errors="replace") as fh:
+            return fh.read().replace("\r", "")
+    except FileNotFoundError:
+        return ""
+
+def wait_from(start, needle, timeout):
+    """Wait for NEEDLE after offset START; return the offset past it."""
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        at = serial_text().find(needle, start)
+        if at >= 0:
+            return at + len(needle)
+        time.sleep(0.05)
+    raise SystemExit("missing %r after:\n%s" % (needle, serial_text()[start:][-1500:]))
+
+def connect_monitor(timeout):
+    deadline = time.time() + timeout
+    last_err = None
+    while time.time() < deadline:
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        try:
+            sock.connect(monitor)
+            sock.settimeout(2.0)
+            try:
+                sock.recv(4096)
+            except socket.timeout:
+                pass
+            return sock
+        except OSError as err:
+            last_err = err
+            sock.close()
+            time.sleep(0.05)
+    raise SystemExit("monitor socket not ready: %s" % last_err)
+
+def sendkey(key):
+    sock.sendall(("sendkey %s 30\n" % key).encode("ascii"))
+    time.sleep(0.08)
+
+NAMED = {" ": "spc", "/": "slash", ".": "dot", "-": "minus", "&": "shift-7"}
+
+def start_line(text):
+    """Type a G-Shell line; return the offset of its output."""
+    start = len(serial_text())
+    for ch in text:
+        sendkey(NAMED.get(ch, ch))
+    sendkey("ret")
+    return wait_from(start, "> " + text + "\n", 6.0)
+
+def run_line(text, timeout=8.0):
+    start = start_line(text)
+    end = wait_from(start, "\n" + PROMPT, timeout) - len(PROMPT)
+    return serial_text()[start:end]
+
+def dump_vga():
+    if os.path.exists(vga):
+        os.unlink(vga)
+    sock.sendall(('pmemsave 0xb8000 4000 "%s"\n' % vga).encode("ascii"))
+    deadline = time.time() + 3.0
+    while not (os.path.exists(vga) and os.path.getsize(vga) == 4000):
+        if time.time() > deadline:
+            raise SystemExit("no VGA text dump")
+        time.sleep(0.05)
+    with open(vga, "rb") as fh:
+        chars = fh.read()[::2]
+    return ["".join(chr(c) for c in chars[r * 80:r * 80 + 80]).rstrip()
+            for r in range(25)]
+
+def expected_summary(status):
+    names = list(status)
+    rows = (len(names) + 1) // 2
+    out = ["TanuX PC HW TEST SUMMARY"]
+    for i in range(rows):
+        row = "%-16s%s" % (names[i], status[names[i]])
+        if i + rows < len(names):
+            right = names[i + rows]
+            row += "     %-16s%s" % (right, status[right])
+        out.append(row)
+    n = {v: list(status.values()).count(v) for v in ("PASS", "FAIL", "SKIP")}
+    out.append("PASS %d  FAIL %d  SKIP %d" % (n["PASS"], n["FAIL"], n["SKIP"]))
+    out.append("TESTS FAILED" if n["FAIL"]
+               else "DONE; SOME SKIPPED" if n["SKIP"] else "ALL TESTS PASSED")
+    return out
+
+def finish(start, status):
+    """Check the summary, on the serial log and on one VGA screen."""
+    end = wait_from(start, POWER + "\n", 8.0)
+    lines = expected_summary(status)
+    body = serial_text()[start:end]
+    if "\n".join(lines) + "\n" not in body:
+        raise SystemExit("summary mismatch, want:\n%s\ngot:\n%s"
+                         % ("\n".join(lines), body[-1800:]))
+    time.sleep(0.2)
+    screen = dump_vga()
+    if lines[0] not in screen or lines[-1] not in screen:
+        raise SystemExit("summary does not fit one screen: %r" % screen)
+    return body
+
+wait_from(0, "TanuX splash: waiting for key", 8.0)
+sock = connect_monitor(4.0)
+try:
+    sendkey("spc")
+    at = wait_from(0, "G-Shell ready.", 22.0)
+    wait_from(at, PROMPT, 6.0)
+
+    # 1. Everything, answered correctly.
+    at = start_line("hwtest")
+    at = wait_from(at, "TanuX PC HW TEST\n", 30.0)
+    report_at = at - len("TanuX PC HW TEST\n")
+    status = {}
+    for name in AUTO:
+        at = wait_from(at, "PASS  %s\n" % name, 40.0)
+        status[name] = "PASS"
+    for name, prompt, key in KEYS:
+        at = wait_from(at, "\n" + prompt + "\n", 8.0)
+        sendkey(key)
+        at = wait_from(at, "PASS  " + name, 5.0)
+        status[name] = "PASS"
+    at = wait_from(at, CTRL_C + "\n", 5.0)
+    sendkey("ctrl-c")
+    sendkey("ret")
+    at = wait_from(at, "SKIP  Key Ctrl+C (no signal on this build)\n", 5.0)
+    status["Key Ctrl+C"] = "SKIP"
+    at = wait_from(at, SCROLL + "\n", 5.0)
+    time.sleep(0.2)
+    live = dump_vga()
+    if "SCROLL" in live[24] or not any(r == "scroll line 30" for r in live):
+        raise SystemExit("unexpected screen before Shift+PageUp: %r" % live)
+    sendkey("shift-pgup")
+    time.sleep(0.3)
+    back = dump_vga()
+    if not back[24].endswith("SCROLL") or back[12:24] != live[:12]:
+        raise SystemExit("Shift+PageUp did not look back 12 rows: %r" % back)
+    sendkey("ret")
+    at = wait_from(at, "PASS  Shift+PageUp\n", 5.0)
+    status["Shift+PageUp"] = "PASS"
+    finish(at, status)
+    printed = serial_text()[report_at:]
+    report = printed[:printed.index("Report: pg /home/hwtest.log\n")]
+    sendkey("ret")
+    wait_from(at, "\n" + PROMPT, 6.0)
+    if run_line("status") != "0\n":
+        raise SystemExit("hwtest did not exit 0")
+    # The work directory is gone; only the report is left.
+    if run_line("ls -l") != "hwtest.log\n":
+        raise SystemExit("hwtest left files in /home")
+    # The report has everything printed except the numbered scroll lines.
+    want = "".join(line + "\n" for line in report.split("\n")[:-1]
+                   if not line.startswith("scroll line "))
+    got = run_line("cat /home/hwtest.log")
+    if got != want + "\n":
+        raise SystemExit("report %r != %r" % (got, want + "\n"))
+
+    # 2. Refusal while a job runs, then failures must be reported.
+    # jobloop prints tick lines at any time, so these waits look for the
+    # wanted line and then the prompt instead of comparing exact output.
+    at = start_line("jobloop &")
+    at = wait_from(at, " started\n", 6.0)
+    pid = serial_text()[:at].rsplit(" started", 1)[0].split()[-1]
+    wait_from(at, PROMPT, 6.0)
+    at = start_line("hwtest")
+    at = wait_from(at, "Stop other jobs first\n", 6.0)
+    wait_from(at, PROMPT, 6.0)
+    at = start_line("status")
+    at = wait_from(at, "1\n", 6.0)
+    wait_from(at, PROMPT, 6.0)
+    wait_from(start_line("kill " + pid), PROMPT, 6.0)
+    wait_from(start_line("wait " + pid), PROMPT, 6.0)
+
+    at = start_line("hwtest")
+    at = wait_from(at, "\nPress Enter\n", 90.0)
+    for _ in range(3):
+        sendkey("x")
+    at = wait_from(at, "FAIL  Key Enter\n", 5.0)
+    status["Key Enter"] = "FAIL"
+    for name, prompt, _ in KEYS[1:]:
+        at = wait_from(at, prompt + "\n", 5.0)
+        sendkey("n")
+        at = wait_from(at, "FAIL  " + name, 5.0)
+        status[name] = "FAIL"
+    at = wait_from(at, CTRL_C + "\n", 5.0)
+    sendkey("c")
+    at = wait_from(at, "FAIL  Key Ctrl+C\n", 5.0)
+    status["Key Ctrl+C"] = "FAIL"
+    at = wait_from(at, SCROLL + "\n", 5.0)
+    sendkey("n")
+    at = wait_from(at, "FAIL  Shift+PageUp\n", 5.0)
+    status["Shift+PageUp"] = "FAIL"
+    finish(at, status)
+    sendkey("ret")
+    wait_from(at, "\n" + PROMPT, 6.0)
+    if run_line("status") != "1\n":
+        raise SystemExit("hwtest with failures did not exit 1")
+
+    # 3. Skip the guided checks and reboot. -no-reboot ends QEMU.
+    at = start_line("hwtest")
+    at = wait_from(at, "s skips a check, n marks it failed\n", 90.0)
+    for name, prompt, _ in KEYS:
+        at = wait_from(at, prompt + "\n", 5.0)
+        sendkey("s")
+        at = wait_from(at, "SKIP  " + name + " (skipped)\n", 5.0)
+        status[name] = "SKIP"
+    at = wait_from(at, CTRL_C + "\n", 5.0)
+    sendkey("s")
+    at = wait_from(at, "SKIP  Key Ctrl+C (skipped)\n", 5.0)
+    status["Key Ctrl+C"] = "SKIP"
+    at = wait_from(at, SCROLL + "\n", 5.0)
+    sendkey("s")
+    at = wait_from(at, "SKIP  Shift+PageUp (skipped)\n", 5.0)
+    status["Shift+PageUp"] = "SKIP"
+    finish(at, status)
+    sendkey("r")
+    wait_from(at, "power: shutdown hooks done", 8.0)
+finally:
+    sock.close()
+print("PASS: hwtest guided run, report, failure run, reboot choice")
+PY
+inject_status=$?
+set -e
+
+if [ "$inject_status" -ne 0 ]; then
+    echo "hwtest session failed" >&2
+    cat "$SERIAL" >&2 || true
+    cat "$QEMU_LOG" >&2 || true
+    exit 1
+fi
+
+# The reboot choice must reset the machine, which ends QEMU here.
+n=0
+while kill -0 "$qpid" 2>/dev/null; do
+    n=$((n + 1))
+    if [ "$n" -gt 50 ]; then
+        echo "QEMU still running after the reboot choice" >&2
+        exit 1
+    fi
+    sleep 0.2
+done
+qpid=""
+
+for bad in "SMOKE:FAIL" "exc: fatal"; do
+    if grep -F -q "$bad" "$SERIAL"; then
+        echo "serial log contains: $bad" >&2
+        cat "$SERIAL" >&2
+        exit 1
+    fi
+done
+
+echo "PASS: TanuX PC hwtest self-test"

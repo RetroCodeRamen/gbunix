@@ -6,7 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 
-static char line[38], buf[33], old[225], data[225];
+static char line[GB_LINE_MAX+1], buf[33], old[225], data[225];
 static const char factory[]="shell=factory";
 
 static void read_file(const char *path){

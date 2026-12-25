@@ -611,4 +611,10 @@ returns a null `FILE *`. `fgets` keeps the terminating newline.
 `stdin` reads the line-buffered keyboard path. No new
 `int 0x80` number was added. Redirected
 fd 1 is the overlay file installed by `stream_bind`. Next free
-PC number stays 53. See [SDK-X86.md](SDK-X86.md).
+PC number is 57. See [SDK-X86.md](SDK-X86.md).
+
+SDK `malloc` has the results of the Game Boy `sys_alloc` (3033,
+`docs/ABI.md`) for an ordinary child: zeroed 16-byte steps, `NULL` for
+0 bytes or when the rest is too small, no `free`. On the PC it is not
+an `int 0x80` call: the heap is 4,080 bytes of the program's own BSS,
+so the loader clears it and exit reclaims it.

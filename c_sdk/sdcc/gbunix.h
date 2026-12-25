@@ -39,7 +39,7 @@ int gb_getchar(void);
 #define gb_console_pwd ((int (*)(void))0x30e1u)
 #define gb_console_list ((int (*)(const char *))0x30e4u)
 #define gb_console_reset ((int (*)(void))0x30e7u)
-/* buf must hold 38 bytes; title max 20 cells; -1 on EOF/error. */
+/* buf must hold GB_LINE_MAX+1 bytes; title max 20 cells; -1 on EOF/error. */
 #define gb_console_readline ((int (*)(char *,const char *,unsigned int))0x30eau)
 /* C-021 console size query: unsigned int gb_console_size(unsigned int what).
  * COLS = text columns, ROWS = screen text rows, KEPT = output rows the
@@ -108,4 +108,31 @@ int gb_getchar(void);
 #define GB_START_NAME 0
 #define GB_START_ARGS 1
 #define GB_START_MAX 37
+/* C-044, C-056: longest absolute path a shared program accepts; a buffer is
+ * GB_PATH_MAX+1. Paths travel as launch arguments, so it equals GB_START_MAX.
+ * Shared source uses the name, never 37 or 38. An edition may raise it, to
+ * at most 254 (8-bit string lengths); see docs/contract/SHARED-LIMITS.md. */
+#define GB_PATH_MAX GB_START_MAX
+/* The other C-056 limits. Same rule: shared source uses the names, an
+ * edition chooses the values. Rules between them are in SHARED-LIMITS.md. */
+/* Longest readline or script line; a buffer is GB_LINE_MAX+1. */
+#define GB_LINE_MAX 37
+/* Longest file name, a plain number (it goes into a label). A name buffer
+ * is GB_NAME_MAX+1, a dir_next entry GB_NAME_MAX+2 ('/' and NUL). */
+#define GB_NAME_MAX 11
+/* Most argv entries, program name included; the array is +1 for the NULL. */
+#define GB_ARG_MAX 20
+/* Largest file edit and Notes open, at most 254. */
+#define GB_TEXT_MAX 200
+/* Longest line in grep, uniq and sort. */
+#define GB_TEXT_LINE_MAX 128
+/* Most text bytes and lines sort holds. */
+#define SORT_BYTES_MAX 1536
+#define SORT_LINES_MAX 96
+/* Most names ls puts in columns. */
+#define LS_MAX 128
+/* Most piped or typed bytes pg holds; -DPG_STDIN_MAX=n also sets it. */
+#ifndef PG_STDIN_MAX
+#define PG_STDIN_MAX 2048
+#endif
 #endif

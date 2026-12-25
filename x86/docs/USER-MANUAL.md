@@ -441,12 +441,13 @@ first (`jobs`, then `kill PID`); otherwise it prints
 `Stop other jobs first` and exits 1.
 
 It clears the screen, then runs these checks by itself: `Pager pg`,
-`Console size`, `Memory`, `Ramdisk` (reads every packed program
-twice), `Files`, `Restore`, `Directories`, `Child CWD`,
-`Spawn and wait`, `Timer sleep`, `Background job`, `Signals`,
-`FD limits`, `Text utilities` and `Config files`. `Config files` only
-reads your `/etc` files. `Restore` changes and restores
-`/usr/bin/pgwrap.txt`, so your own edit of that file is lost.
+`Console size`, `Memory` (including `malloc`, the memory call for
+programs), `Ramdisk` (reads every packed program twice), `Files`,
+`Restore`, `Directories`, `Child CWD`, `Spawn and wait`,
+`Timer sleep`, `Background job`, `Signals`, `FD limits`,
+`Text utilities` and `Config files`. `Config files` only reads your
+`/etc` files. `Restore` changes and restores `/usr/bin/pgwrap.txt`, so
+your own edit of that file is lost.
 
 Then it asks for keys: Enter, Esc, Backspace, Space, a lone Ctrl tap, a
 lone Alt tap, the four arrows, Ctrl+D, Ctrl+C and Shift+PageUp. Do what

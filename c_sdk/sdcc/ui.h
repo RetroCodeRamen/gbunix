@@ -20,9 +20,12 @@ int ui_poll(void);
 gfx_u8 ui_hit(gfx_u8 row,gfx_u8 col,gfx_u8 width,gfx_u8 height);
 void ui_end(void);
 int ui_notice(const char *title,const char *message);
-/* Start absolute directory <=37 bytes, out holds 38. 0 selected existing
- * file, 1 cancel, -1 error. On cancel/error out unchanged.
- * Returns to text map; caller redraws its own UI. */
-#define UI_PATH_MAX 37
+/* Start absolute directory <=UI_PATH_MAX bytes, out holds UI_PATH_MAX+1.
+ * 0 selected existing file, 1 cancel, -1 error. On cancel/error out
+ * unchanged. Returns to text map; caller redraws its own UI.
+ * UI_PATH_MAX is the older name of GB_PATH_MAX (C-056). */
+#define UI_PATH_MAX GB_PATH_MAX
+/* C-056: most pages (9 rows each) the picker opens; at most 255. */
+#define UI_PICKER_PAGES 28
 int ui_pick(const char *start,char *out);
 #endif

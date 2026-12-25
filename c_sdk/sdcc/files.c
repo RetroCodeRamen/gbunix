@@ -5,7 +5,7 @@
 #include "shell_args.h"
 #include <unistd.h>
 typedef gfx_u8 u8;
-static char chosen[38];
+static char chosen[GB_PATH_MAX+1];
 /* fileview actions 10..14: Edit, Run, Copy, Paint, Notes (path, argument). */
 static const char *const paths[]={"/usr/bin/edit",chosen,"/usr/bin/filecopy","/usr/bin/paint","/usr/bin/notes"};
 static const char *const args[]={chosen,"",chosen,chosen,chosen};

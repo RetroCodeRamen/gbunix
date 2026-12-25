@@ -9,6 +9,12 @@
 #define GBUI_CANCEL 1
 #define GBUI_ERROR (-1)
 #define GBUI_MANAGE 2
+/* C-044, C-056: bytes of a file the Files preview reads and shows. An
+ * edition may choose 69..255 (fileview.c checks it at compile time). Keep it
+ * a plain number: GBUI_STR puts it into the "Preview: 160 max" label. */
+#define GBUI_PREVIEW_MAX 160
+#define GBUI_STR_(n) #n
+#define GBUI_STR(n) GBUI_STR_(n)
 /* Standard row-0 title and Close hotspot. ui_start/end hold display
  * ownership; window draws chrome only, never starts another session. */
 int gbui_window(const char *title);
@@ -24,7 +30,7 @@ gfx_u8 gbui_action(const gbui_item *items,gfx_u8 count,int event);
  * Caller redraws covered cells after return. */
 int gbui_dialog(const char *title,const char *message,const char *accept,const char *cancel);
 /* Text entry uses the unified OS keyboard on the text screen.
- * out capacity >= max+1; max 1..37. Cancellation/error leaves out intact.
+ * out capacity >= max+1; max 1..GB_LINE_MAX. Cancellation/error leaves out intact.
  * Caller restarts and redraws canvas after this modal. */
 int gbui_prompt(const char *title,char *out,gfx_u8 max);
 /* Files browser mode includes Tools and returns GBUI_MANAGE for the

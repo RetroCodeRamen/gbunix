@@ -35,7 +35,7 @@ kernel-shell `run`.
 | `x86/sdk/lib/string.c` | `strlen`, `strcpy`, `strcmp`, `memcpy`, `memset`, `memcmp`, `memmove` |
 | `x86/sdk/lib/stdio.c` | `putchar`, `getchar`, `print`, `puts`, `printf`, FILE `fopen`/`fread`/`fwrite`/`fgetc`/`fputc`/`fgets`/`fputs`/`fclose`/`feof`/`ferror`/`clearerr`/`fflush`, `stdin` |
 | `x86/sdk/lib/unistd.c` | `open`, `close`, `read`, `write`, `_exit` |
-| `x86/sdk/lib/stdlib.c` | `atoi`, `exit` |
+| `x86/sdk/lib/stdlib.c` | `atoi`, `malloc`, `exit` |
 | `x86/sdk/lib/ctype.c` | `isspace`, `isdigit`, `isalpha` |
 | `x86/sdk/lib/process.c` | `getpid`, `spawn`, `spawn_fg`, `waitpid`, `proc_signal` |
 | `x86/sdk/include/process.h` | G-Shell process names |
@@ -493,9 +493,31 @@ FILE slots. Host-C `FILE` is an opaque token; unchanged
 User links add `--gc-sections` so unused SDK functions stay
 out of programs that do not call them. The 320 KiB ramdisk
 window ends where VGA scrollback starts at `0x00090000`.
-`malloc` is not provided yet. PC-only `display_info` is
-`int 0x80` call 53. PC-only `input_info` is call 54. PC-only
-`store_info` is call 55. Next free PC number is 56.
+PC-only `display_info` is `int 0x80` call 53. PC-only `input_info`
+is call 54. PC-only `store_info` is call 55. Next free PC number
+is 57 (56 is `console_size`).
+
+`void *malloc(unsigned int n)` in `stdlib.h` follows the Game Boy
+call (`c_sdk/runtime.c` `malloc`, `kalloc`, `docs/ABI.md` raw
+allocation 3033):
+
+- memory is zeroed and handed out in 16-byte steps, each block
+  straight after the last one;
+- 0 bytes, or more than is left, returns `NULL` and takes nothing;
+- there is no `free`: all of it returns when the program exits.
+
+The PC heap is 4,080 bytes, the most one Game Boy call can add (255
+steps), so a request of 4,096 bytes or more fails on both editions.
+It is BSS in `x86/sdk/lib/stdlib.c`, not a system call. It counts
+towards the 64 KiB image limit, and only programs that call `malloc`
+carry it. The `Memory` check of `hwtest` tests these rules.
+
+`char` is signed in PC GCC and unsigned on the Game Boy. A shared
+source that depends on it needs `-funsigned-char` for its object; the
+Makefile sets this for `cblock.o`. `make -C x86 abi-test` compiles and
+links unchanged `cfile.c` and `cblock.c`, which are not packed yet
+([PARITY-NOTES.md](PARITY-NOTES.md)).
+
 History counts use the G-Shell reprint line `\n> command\n`, so the
 readline echo cannot fake a recall.
 
@@ -508,7 +530,8 @@ readline echo cannot fake a recall.
   and live CWD. Overlay files live in RAM and vanish on reboot
 - Overlay bounds are 128 entries and 1 MiB of file data
 - `printf` supports `%`, `%c`, `%s`, `%d`, `%u`, `%x`, and `%X`
-- No `malloc`, no full hosted libc, no pipes, no full GBUI canvas
+- `malloc` has a 4,080-byte heap and no `free`
+- No full hosted libc, no pipes, no full GBUI canvas
 - FILE stdio is the SDCC stream subset, not a hosted libc
 - Argument text reconstructed for `shell_args` is capped at 37 bytes
 - Public text stdin remains the kernel line-buffered keyboard path

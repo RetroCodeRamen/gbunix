@@ -395,9 +395,9 @@ hwtest checks what this build supports. Each check
 prints PASS, FAIL or SKIP. End background jobs first,
 or it prints Stop other jobs first.
 It clears the screen, then checks by itself: pager,
-console size, memory, packed files, saving, restore,
-folders, programs, timer, jobs, signals, open files,
-text programs and the /etc settings.
+console size, memory and malloc, packed files, saving,
+restore, folders, programs, timer, jobs, signals,
+open files, text programs and the /etc settings.
 Then it asks for keys: Enter, Esc, Backspace, Space,
 Ctrl, Alt, arrows, Ctrl+D, Ctrl+C and Shift+PageUp.
 Do what each line asks. A wrong key can be tried

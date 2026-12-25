@@ -93,6 +93,7 @@ MOUSE = "Move the pointer into the box with the mouse, click left" # see mouse.s
 WINDOW = "nothing. Then click Yes in the dialog" # see gbui.sh
 DESK = "Press Enter to start Desk. Open each menu, then leave with System,\nExit to shell" # see desk.sh
 DESK_GOOD = "Press Enter if Desk looked right, n if not"
+PAINT = "Press Enter to start Paint. In Paint press Enter to draw a dot, tap\nCtrl, then press Enter to save" # see desk.sh
 POWER = "r = reboot, o = power off, Enter = back to the shell"
 
 def serial_text():
@@ -222,9 +223,20 @@ def use_desk(at):
     sendkey("ret")
     return wait_from(at, "PASS  Desk\n", 5.0)
 
+def use_paint(at):
+    """Start Paint, draw a dot, open the menu, save."""
+    at = wait_from(at, PAINT + "\n", 5.0)
+    sendkey("ret")
+    time.sleep(1.5)
+    for key in ("ret", "ctrl", "ret"):
+        sendkey(key)
+        time.sleep(0.4)
+    return wait_from(at, "PASS  Paint\n", 5.0)
+
 def refuse_pointers(at, key, word, note):
     for name, prompt in (("Arrow pointer", ARROWS), ("Mouse", MOUSE),
-                         ("GBUI window", WINDOW), ("Desk", DESK)):
+                         ("GBUI window", WINDOW), ("Desk", DESK),
+                         ("Paint", PAINT)):
         at = wait_from(at, prompt + "\n", 5.0)
         time.sleep(1.0)
         sendkey(key)
@@ -324,6 +336,8 @@ try:
     status["GBUI window"] = "PASS"
     at = use_desk(at)
     status["Desk"] = "PASS"
+    at = use_paint(at)
+    status["Paint"] = "PASS"
     finish(at, status)
     printed = serial_text()[report_at:]
     report = printed[:printed.index("Report: pg /home/hwtest.log\n")]

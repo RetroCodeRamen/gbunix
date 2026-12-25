@@ -11,10 +11,9 @@
 #    x86/tests/gfxshim.c with -Werror and links it with the SDK library).
 #    hwtest checks the values gfx_area returns. The constants of input.h
 #    (C-033), ui.h and gbui.h (C-022) must equal c_sdk/sdcc in the same way.
-# 3. Unchanged c_sdk cfile.c, cblock.c and paint.c must compile and link
-#    against the PC SDK. They are not run and not packed: the first two
-#    need a c_sdk change first (docs/PARITY-NOTES.md), paint is a later
-#    step.
+# 3. Unchanged c_sdk cfile.c and cblock.c must compile and link against
+#    the PC SDK. They are not run and not packed: they need a c_sdk change
+#    first (docs/PARITY-NOTES.md).
 # 4. Limits (C-044, C-056): the PC SDK constants must agree with the
 #    kernel's own limits, and keep the rules of
 #    docs/contract/SHARED-LIMITS.md and x86/docs/PLATFORM-DIFFERENCES.md,
@@ -26,7 +25,7 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 BUILD="$ROOT/build"
 
-for name in gfxshim cfile cblock paint; do
+for name in gfxshim cfile cblock; do
     if [ ! -f "$BUILD/$name.elf" ]; then
         echo "missing build output: $BUILD/$name.elf" >&2
         exit 1

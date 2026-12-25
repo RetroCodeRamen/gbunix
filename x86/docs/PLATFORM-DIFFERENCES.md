@@ -135,9 +135,11 @@ a canvas cell, whatever the scale. Differences:
 The PC builds `c_sdk/sdcc/desk.c` and `desk_art.h` unchanged (C-034), so the
 picture, menus and click targets are those of the Game Boy. Differences:
 
-- **Missing programs.** Paint, Notes and Files are not packed yet. Desk shows
+- **Missing programs.** Notes and Files are not packed yet. Desk shows
   its shared `Launch failed` for them and stays open. Temporary, until those
   programs come.
+- **Paint** (`paint.c`, unchanged) has no difference of its own. A saved
+  picture is in RAM and lost at reboot, like every file here.
 - **After Desk.** Exit to shell returns to the 80×25 text screen with the
   earlier text still there, unless a program started from Desk cleared it.
 - **Mouse and keys** are as in "Mouse and pointer" above. Desk never needs a

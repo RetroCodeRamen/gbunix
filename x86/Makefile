@@ -140,17 +140,16 @@ CSDK_CLI_SRC_readline := $(CSDK)/examples/readline.c
 CSDK_CLI_SRC_sdstream := $(CSDK)/sdcc/streamtest.c
 CSDK_CLI_SRC_streamdemo := $(CSDK)/examples/streamdemo.c
 # Graphics programs. The generic rules serve them too.
-CSDK_CLI += guidemo desk
+CSDK_CLI += guidemo desk paint
 CSDK_CLI_SRC_guidemo := $(CSDK)/sdcc/guidemo.c
 CSDK_CLI_SRC_desk := $(CSDK)/sdcc/desk.c
+CSDK_CLI_SRC_paint := $(CSDK)/sdcc/paint.c
 CSDK_CLI_ROOTFS := $(addprefix $(BUILD)/rootfs/,$(CSDK_CLI))
 
 # Sources that build unchanged but would fail at run time until their
 # c_sdk open flags change (docs/PARITY-NOTES.md). abi-test compiles and
 # links them; they are not packed. To pack one, move it to CSDK_CLI.
-# paint shows that a shared graphics program builds; a later step packs it.
-CSDK_WAIT := cfile cblock paint
-CSDK_CLI_SRC_paint := $(CSDK)/sdcc/paint.c
+CSDK_WAIT := cfile cblock
 CSDK_CLI_SRC_cfile := $(CSDK)/examples/cfile.c
 CSDK_CLI_SRC_cblock := $(CSDK)/examples/cblock.c
 CSDK_WAIT_ELFS := $(patsubst %,$(BUILD)/%.elf,$(CSDK_WAIT))
@@ -958,6 +957,7 @@ endef
 $(foreach cli,$(CSDK_CLI) $(CSDK_WAIT),$(eval $(call CSDK_CLI_RULES,$(cli))))
 
 $(BUILD)/guidemo.o: $(GBUI_HDRS)
+$(BUILD)/paint.o: $(SDK_INC)/gfx.h $(SDK_INC)/gbunix.h $(SDK_INC)/shell_args.h
 $(BUILD)/desk.o: CSDK_CLI_CFLAGS += -I$(SHARED_INC)
 $(BUILD)/desk.o: $(SDK_INC)/gfx.h $(SDK_INC)/input.h $(SDK_INC)/gbunix.h \
 	$(SDK_INC)/process.h $(SHARED_INC)/mouse.h $(SHARED_INC)/desk_art.h

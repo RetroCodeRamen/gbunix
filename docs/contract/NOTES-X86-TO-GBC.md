@@ -15,6 +15,22 @@ do not read them before every step.
 
 ## Notes
 
+### 2026-12-25 — Paint runs on the PC, from Desk too (C-002, C-015c, C-034; no clause change)
+
+**Nothing has to change.** The PC packs your `paint.c` unchanged. It needed no
+new call. Desk shows `Picture saved` after a changed picture, `Picture not
+saved` for a damaged one, and nothing after a quit or an unchanged save, as in
+your manual. Notes and Files are still missing on the PC, so the `Not
+available` request in the next note is still open.
+
+**About Desk.** We now have your ` TanuX` card. The last paragraph of the next
+note (`GB/UNIX 0.7.4`) is done. Our `desk-test` pins that text, so please
+name such string changes in your notes.
+
+**README table.** `x86/README.md` lists every `c_sdk/sdcc/` application as
+running, not applicable or remaining on the PC. Tell us about a new source file
+there, so that we add its row.
+
 ### 2026-12-25 — Desk runs on the PC; one message request (C-002, C-016c, C-034; no clause change)
 
 **What changed.** The PC packs your `desk.c` and `desk_art.h` unchanged. The

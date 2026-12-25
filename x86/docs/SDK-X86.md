@@ -323,9 +323,10 @@ values and prototypes of `c_sdk/sdcc/gfx.h`; `abi-test` compares every
   as usual; that returns the text screen. It then redraws and shows its
   canvas again, as on the Game Boy.
 
-Unchanged `c_sdk/sdcc/paint.c` compiles and links (`abi-test`). It is not
-packed yet. `make -C x86 canvas-test` compares the picture of
-`hwtest canvas` pixel by pixel.
+Unchanged `c_sdk/sdcc/paint.c` is packed as `paint`. It needed no new SDK or
+kernel call: it draws with `gfx.h`, waits in `gb_key` and saves with
+`gb_replace_if`. `desk-test` compares its screens pixel by pixel, and `make
+-C x86 canvas-test` does the same for the picture of `hwtest canvas`.
 
 Pointer (`input.h`, `mouse.h`, C-033): `x86/sdk/include/input.h` has the
 names, values and event layout of `c_sdk/sdcc/input.h` (`abi-test` compares
@@ -605,7 +606,7 @@ carry it. The `Memory` check of `hwtest` tests these rules.
 `char` is signed in PC GCC and unsigned on the Game Boy. A shared
 source that depends on it needs `-funsigned-char` for its object; the
 Makefile sets this for `cblock.o`. `make -C x86 abi-test` compiles and
-links unchanged `cfile.c`, `cblock.c` and `paint.c`, which are not packed yet
+links unchanged `cfile.c` and `cblock.c`, which are not packed yet
 ([PARITY-NOTES.md](PARITY-NOTES.md)).
 
 History counts in the tests use the G-Shell reprint line

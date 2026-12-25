@@ -1199,6 +1199,37 @@ static void guide_desk(void)
            ch == 's' ? "skipped" : 0);
 }
 
+/* The real Paint. The user draws and saves; the saved file decides. */
+static void guide_paint(void)
+{
+    static const char name[] = "Paint";
+    static const char picture[] = "/home/hwpaint.gfx";
+    const char *note = 0;
+    int size;
+    int rc;
+
+    drain();
+    say("Press Enter to start Paint. In Paint press Enter to draw a dot, tap\n"
+        "Ctrl, then press Enter to save\n");
+    do
+        read_key();
+    while (ch != GB_KEY_ENTER && ch != 'n' && ch != 's');
+    if (ch != GB_KEY_ENTER) {
+        result(name, ch == 'n' ? FAIL : SKIP, 0, ch == 's' ? "skipped" : 0);
+        return;
+    }
+    (void)gb_unlink(picture);
+    rc = run("/usr/bin/paint", picture);
+    size = get_file(picture);
+    (void)gb_unlink(picture);
+    text[4] = 0;
+    if (rc)
+        note = rc < 0 ? "not started" : "wrong status";
+    else if (size != 68 || strcmp(text, "GBP1") != 0)
+        note = "no picture saved";
+    result(name, note ? FAIL : PASS, 0, note);
+}
+
 /* ---- summary, report and power ---- */
 
 static void cell(unsigned i)
@@ -1312,6 +1343,10 @@ int main(int argc, char **argv)
         guide_desk();
         return failed ? 1 : 0;
     }
+    if (argc > 1 && strcmp(argv[1], "paint") == 0) { /* only Paint */
+        guide_paint();
+        return failed ? 1 : 0;
+    }
     /* The checks need every free process slot (Game Boy: "Run bgstop
      * first."). G-Shell and hwtest hold two. */
     if (proc_info(0, PROC_SYS_LIVE) > 2) {
@@ -1358,6 +1393,7 @@ int main(int argc, char **argv)
     guide_pointers();
     guide_gbui();
     guide_desk();
+    guide_paint();
 
     summary();
     if (write_log()) {

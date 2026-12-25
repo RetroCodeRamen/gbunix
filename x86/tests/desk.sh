@@ -5,9 +5,13 @@
 # picture built here from desk_art.h, kernel/font.py and palette.h:
 #   1. mouse: the desktop, each menu by its first and last pixel, the lit
 #      item, right button (closes a menu, does nothing on the desktop),
-#      About Desk, a program that is not packed (Paint: Launch failed),
-#      Tasks (gbtop) and back, System > Exit to shell;
-#   2. keys: Ctrl opens Apps, Esc closes it, arrows and Enter leave through
+#      About Desk, a program that is not packed (Notes: Launch failed),
+#      Tasks (gbtop) and back; Paint (unchanged paint.c, its whole picture
+#      compared too): Apps > Paint, draw, save (Picture saved), open again
+#      with the saved picture, save unchanged and quit without saving (no
+#      message); System > Exit to shell;
+#   2. keys: Enter opens Paint on a damaged picture (Picture not saved),
+#      Ctrl opens Apps, Esc closes it, arrows and Enter leave through
 #      System > Exit to shell.
 # After each exit the screendump must be the 720x400 text screen with the
 # G-Shell prompt, and desk must have ended with status 0.
@@ -110,7 +114,7 @@ def hit(menu, at):
         return (y - 16) // 16 if left <= x < left + 120 and 16 <= y < 64 else None
     return (y - 16) // 32 if 8 <= x < 48 and 16 <= y < 112 else None
 
-def desk(menu, lit, note=None):
+def desk(menu, lit, note=None, tone=COPPER):
     cells = [0] * 20 + ART["view"] + [1] * 20
     accent = (PAINT, MOUNTAIN, COPPER)
     grid = [[(32, CREAM)] * 20]
@@ -133,12 +137,42 @@ def desk(menu, lit, note=None):
     bar(grid, 17, 7, 13, " Tasks", CREAM)
     bar(grid, 17, 16, 1, "2", CREAM) # G-Shell and Desk
     if note:
-        bar(grid, 17, 0, 17, note, COPPER)
+        bar(grid, 17, 0, 17, note, tone)
     return grid
+
+FOOT = "A Ink B Rub ST Menu"
+CHOICE = "A Save B Quit ST Art"
+
+def paint(art, at, ink, foot, tone=NAVY):
+    """Paint's screen and its tiles; ART maps (x, y) to a tone, 3 elsewhere."""
+    tiles = []
+    for i in range(8): # four tones, then the same with the cursor's outline
+        for j in range(16):
+            mask = 0 if i < 4 else 255 if j < 2 or j >= 14 else 129
+            tiles.append((255 if i >> (j & 1) & 1 else 0) ^ mask)
+    for top, left in ((0, 0), (0, 8), (8, 0), (8, 8)): # the real-size icon
+        for y in range(8):
+            row = [art.get((left + x, top + y), 3) for x in range(8)]
+            for plane in (0, 1):
+                tiles.append(sum((c >> plane & 1) << 7 - x for x, c in enumerate(row)))
+    grid = [[(32, MOUNTAIN)] * 20 for _ in range(18)]
+    bar(grid, 0, 0, 20, " PAINT     16 x 16", NAVY)
+    for y in range(16):
+        for x in range(16):
+            grid[1 + y][x] = (art.get((x, y), 3) + 4 * ((x, y) == at), TILE | NAVY)
+    for n in range(4):
+        grid[2 + n // 2][17 + n % 2] = (8 + n, TILE | NAVY)
+    for row, text in ((5, "INK"), (13, "SEL"), (14, "tone")):
+        bar(grid, row, 16, 4, text, MOUNTAIN)
+    for i in range(3):
+        bar(grid, 6 + 2 * i, 16, 1, ">" if ink == i else "", MOUNTAIN)
+        grid[6 + 2 * i][17] = grid[6 + 2 * i][18] = (i, TILE | NAVY)
+    bar(grid, 17, 0, 20, foot, tone)
+    return grid, tiles
 
 def about(grid):
     for n, (text, pal) in enumerate((
-            ("About Desk", NAVY), ("", CREAM), (" GB/UNIX 0.7.4", CREAM),
+            ("About Desk", NAVY), ("", CREAM), (" TanuX", CREAM),
             (" Native desktop", CREAM), (" A Click B Back", CREAM), ("", CREAM),
             ("        B Back", MOUNTAIN))):
         bar(grid, 3 + n, 2, 16, text, pal)
@@ -149,12 +183,12 @@ def pixel(data, tile, x, y):
     at = tile * 16 + y * 2
     return (data[at] >> (7 - x) & 1) | (data[at + 1] >> (7 - x) & 1) << 1
 
-def render(grid, pointer=None):
+def render(grid, pointer=None, tiles=ART["patterns"]):
     out = [[None] * 160 for _ in range(144)]
     for row in range(18):
         for col in range(20):
             tile, attr = grid[row][col]
-            data = ART["patterns"] if attr & TILE else FONT
+            data = tiles if attr & TILE else FONT
             colors = PALETTE[attr & 7]
             for y in range(8):
                 for x in range(8):
@@ -213,7 +247,7 @@ def sendkey(key, hold=30):
 def start_line(text):
     start = len(serial_text())
     for ch in text:
-        sendkey({" ": "spc"}.get(ch, ch))
+        sendkey({" ": "spc", "/": "slash", ".": "dot", ">": "shift-dot"}.get(ch, ch))
     sendkey("ret")
     return wait_from(start, "> " + text + "\n", 6.0)
 
@@ -275,9 +309,9 @@ def differences(got, want): # the VGA DAC keeps 6 bits per channel
             if got[y][x] is None or
             any(abs(a - b) > 4 for a, b in zip(got[y][x], want[y][x]))]
 
-def expect(name, grid, pointer):
+def expect(name, grid, pointer, tiles=ART["patterns"]):
     """Wait until the whole canvas shows GRID with the pointer at POINTER."""
-    want = render(grid, pointer)
+    want = render(grid, pointer, tiles)
     deadline = time.time() + 6.0
     while True:
         got = canvas(name)
@@ -315,9 +349,46 @@ def click(x, y, button=1): # 1 left, 2 right
     command("mouse_button 0")
     time.sleep(0.15)
 
-def show(name, menu, note=None):
+def show(name, menu, note=None, tone=COPPER):
     """Desk with MENU open and the item under the pointer lit."""
-    expect(name, desk(menu, hit(menu, where), note), where)
+    expect(name, desk(menu, hit(menu, where), note, tone), where)
+
+def show_paint(name, *state):
+    grid, tiles = paint(*state)
+    expect(name, grid, None, tiles)
+
+def use_paint():
+    """Every way out of Paint, and what Desk says after it."""
+    click(8, 8)
+    click(24, 24) # Apps > Paint
+    show_paint("paint-new", {}, (7, 7), 0, FOOT)
+    sendkey("ret")
+    sendkey("right")
+    show_paint("paint-dot", {(7, 7): 0}, (8, 7), 0, FOOT)
+    sendkey("ctrl")
+    show_paint("paint-menu", {(7, 7): 0}, (8, 7), 0, CHOICE, PAINT)
+    sendkey("ret")
+    show("paint-saved", 0, "Picture saved", NAVY)
+
+    click(24, 40) # the icon: the saved picture is there again
+    show_paint("paint-again", {(7, 7): 0}, (7, 7), 0, FOOT)
+    sendkey("ctrl")
+    show_paint("paint-again-menu", {(7, 7): 0}, (7, 7), 0, CHOICE, PAINT)
+    sendkey("ret")
+    show("paint-unchanged", 0)
+
+    click(24, 40)
+    show_paint("paint-third", {(7, 7): 0}, (7, 7), 0, FOOT)
+    sendkey("esc") # rubs the dot out
+    sendkey("alt")
+    sendkey("down")
+    sendkey("ret")
+    show_paint("paint-ink", {(7, 8): 1}, (7, 8), 1, FOOT)
+    sendkey("ctrl")
+    show_paint("paint-ink-menu", {(7, 8): 1}, (7, 8), 1, CHOICE, PAINT)
+    sendkey("esc")
+    show("paint-quit", 0)
+    print("PASS: Apps > Paint draws, saves (Picture saved), opens again, quits")
 
 def begin():
     global where
@@ -371,13 +442,14 @@ def with_mouse():
         show("about-closed-" + name, 0)
     print("PASS: About Desk opens and closes")
 
-    click(24, 40)
-    show("paint-missing", 0, "Launch failed")
+    click(24, 72)
+    show("notes-missing", 0, "Launch failed")
     click(24, 104)
     wait_text("GBTOP")
     sendkey("esc")
     show("tasks-back", 0)
-    print("PASS: Paint is not packed, Tasks runs and returns")
+    print("PASS: Notes is not packed, Tasks runs and returns")
+    use_paint()
 
     click(110, 8)
     move(159, 63)
@@ -425,7 +497,13 @@ def steer(menu, axis, low, high, less, more):
     raise SystemExit("the arrow keys did not reach %d to %d" % (low, high))
 
 def with_keys():
+    run_line("echo x > /home/paint.gfx") # not a picture: Paint must refuse it
     at = begin()
+    sendkey("ret")
+    show("paint-refused", 0, "Picture not saved")
+    if "Cannot open art\n" not in serial_text()[at:]:
+        raise SystemExit("Paint did not say why it refused the picture")
+    print("PASS: a damaged picture gives Picture not saved")
     sendkey("ctrl")
     show("ctrl-apps", APPS)
     sendkey("esc")

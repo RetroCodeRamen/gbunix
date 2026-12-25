@@ -115,7 +115,7 @@ The live console stays VGA text 80x25.
 A graphics program switches to a 640x480 picture
 with a cream border: 480x432 at scale 3, 320x288
 at scale 2. The text returns when it ends. A new
-scale counts from the next start. desk, guidemo,
+scale counts from the next start. desk, paint, guidemo,
 filecopy and hwtest draw graphics on this image.
 Graphics programs can have a pointer. Move it with a
 PS/2 mouse or TrackPoint, or with the arrow keys: tap
@@ -135,11 +135,25 @@ The icons are the Apps items again. The bottom bar has
 a Tasks shortcut and the number of live programs. Ctrl
 opens Apps. Esc or the right button closes a menu.
 To leave Desk, click System, then Exit to shell.
-Paint, Notes and the Places are not on this image yet:
-Desk shows Launch failed and goes on working. Tasks and
+Notes and the Places are not on this image yet: Desk
+shows Launch failed and goes on working. Tasks and
 Task Manager open gbtop; Esc there returns to Desk.
-About Desk still shows the Game Boy text GB/UNIX 0.7.4;
-cat /boot/version prints the real release.
+cat /boot/version prints the release.
+Paint opens /home/paint.gfx. Back in Desk, the bottom
+bar says Picture saved if the picture changed, or
+Picture not saved if Paint could not open the file. It
+says nothing if you quit or saved the same picture.
+paint edits that picture from G-Shell, paint /FILE
+another one: 16 x 16 points in four tones. Keys:
+  Arrows  move          Enter  draw
+  Esc or Backspace      erase
+  Alt alone             next of three inks, marked >
+  Ctrl alone            menu: Enter saves and leaves,
+                        Esc leaves without saving
+Paint does not use the mouse. If saving fails, Save
+failed! appears and the drawing stays. A file that is
+not a picture is not changed: Cannot open art, status
+2. Pictures are in RAM and are lost at reboot.
 guidemo shows the standard window: Edit asks for a
 name, About opens a dialog, Print is disabled, Close
 returns. Click with the pointer. While a dialog is
@@ -343,9 +357,13 @@ hwtest       hwtest
              hwtest mouse tests only the pointer
              hwtest gbui tests only the window
              hwtest desk tests only Desk
+             hwtest paint tests only Paint
 desk         desk
              the desktop; leave with System,
              Exit to shell
+paint        paint [/FILE]
+             picture editor; /home/paint.gfx
+             status 2 if it refused the file
 guidemo      guidemo
              example window, menu, dialog, prompt;
              Close or Esc returns
@@ -448,8 +466,8 @@ toobig       reject fixture
 pgwrap.txt   pager test text, not a program;
              pg /usr/bin/pgwrap.txt wraps one
              long line at 80 columns
-files, paint, notes and topworker are not packed on
-this image.
+files, notes and topworker are not packed on this
+image.
 
 11. Self-test: hwtest
 hwtest checks what this build supports. Each check
@@ -487,10 +505,14 @@ Off must do nothing. Click Good if it looks right,
 then Yes in the dialog. Bad, Close and No mark it
 failed. s and n work in the window.
 hwtest gbui does only this.
-Last, Desk: press Enter to start it, open each menu,
+Then Desk: press Enter to start it, open each menu,
 leave with System, Exit to shell, then press Enter if
 it looked right, n if not. s skips it.
 hwtest desk does only this.
+Last, Paint: press Enter to start it, Enter to draw a
+dot, tap Ctrl, then Enter to save. It passes when a
+picture was saved. It uses its own file and removes it.
+s skips it, n fails it. hwtest paint does only this.
 The summary fits one screen and ends with
 ALL TESTS PASSED, DONE; SOME SKIPPED or TESTS FAILED.
 FAIL lines name the step that failed.
@@ -511,7 +533,7 @@ One mapped user program at a time.
 The PIT switches among runnable programs.
 Floating-point state is not saved on a switch.
 Ctrl+C does not yet deliver SIGINT.
-Desk is here, but Paint, Notes and Files are not.
+Desk and Paint are here, but Notes and Files are not.
 Only desk, guidemo, filecopy and hwtest use the mouse.
 Graphics and mouse on the ThinkPad are untested.
 /etc/input.conf is read. input shows keyboard.

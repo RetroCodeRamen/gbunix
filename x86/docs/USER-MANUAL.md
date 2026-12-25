@@ -159,8 +159,8 @@ console stays VGA text 80×25. A graphics program switches the screen to
 a 640×480 picture with a cream border: the Game Boy's 160×144 picture
 drawn 480×432 at scale 3 or 320×288 at scale 2. The text screen returns
 when the program ends. A new scale counts from the next time a program
-shows its picture. On this image `desk`, `guidemo`, `filecopy` and
-`hwtest` draw graphics.
+shows its picture. On this image `desk`, `paint`, `guidemo`, `filecopy`
+and `hwtest` draw graphics.
 
 Graphics programs can have a pointer. Move it with a PS/2 mouse or
 TrackPoint, or with the arrow keys: tap for one step, hold to go faster.
@@ -184,11 +184,31 @@ the number of live programs. Ctrl opens Apps. Esc or the right button closes
 a menu or About Desk, and does nothing on the bare desktop. **To leave Desk,
 click System, then Exit to shell.** G-Shell is then back on the text screen.
 
-Paint, Notes and the three Places are not on this image yet. Desk shows
+Notes and the three Places are not on this image yet. Desk shows
 `Launch failed` in the bottom bar when you choose one, and goes on working.
 Tasks and Task Manager open `gbtop` on the text screen; Esc there returns to
-Desk. About Desk still shows the Game Boy text `GB/UNIX 0.7.4`; `cat
-/boot/version` prints the real release.
+Desk. `cat /boot/version` prints the release.
+
+Paint opens `/home/paint.gfx`. When you come back, the bottom bar says
+`Picture saved` if the picture changed, or `Picture not saved` if Paint could
+not open the file. It says nothing if you quit or saved the same picture.
+
+`paint` edits that picture from G-Shell too, and `paint /absolute/file`
+another one. A picture has 16 × 16 points in four tones (68 bytes). Paint
+uses the keys, not the mouse:
+
+| Key | Action |
+|---|---|
+| Arrows | Move the cursor |
+| Enter | Draw with the current ink |
+| Esc or Backspace | Erase (background tone) |
+| Alt alone | Next of the three inks; `>` marks it |
+| Ctrl alone | Menu: then Enter saves and leaves, Esc leaves without saving, another button goes on drawing |
+
+The small picture at the top right is the real size. If saving fails,
+`Save failed!` appears and your drawing stays on the screen. A file that is
+not a Paint picture is left as it is: Paint prints `Cannot open art` and ends
+with status 2. Pictures are in RAM and are lost at reboot.
 
 `guidemo` is a small example of the standard window: an Edit menu that
 asks for a name, an About dialog, a disabled Print item, and Close. Click
@@ -425,7 +445,9 @@ One example each. Diagnostic names are marked.
 | `hwtest` | `hwtest mouse` | Tests only the pointer, first with the arrow keys, then with the mouse |
 | `hwtest` | `hwtest gbui` | Tests only the window, menu and dialog |
 | `hwtest` | `hwtest desk` | Tests only Desk |
+| `hwtest` | `hwtest paint` | Tests only Paint |
 | `desk` | `desk` | The desktop; leave it with System, Exit to shell |
+| `paint` | `paint [/FILE]` | 16 × 16 picture editor; default `/home/paint.gfx`. Exit 0 after save or quit, 2 if it refused the file |
 | `guidemo` | `guidemo` | Example of the standard GBUI window, menu, dialog and prompt; Close or Esc returns |
 | `conprobe` | `conprobe` | Diagnostic. Prints `cols 80`, `rows 25`, `kept 400`, `bad 400` (an unknown size field), `text ....rrr..rr h\|xy` (a fixed text-entry check), then `keys`; then prints `key N` for each typed key (Enter is `key 13`, Backspace `key 8`) and returns after Enter |
 | `reboot` | `reboot` | Restarts |
@@ -486,8 +508,8 @@ One example each. Diagnostic names are marked.
 | `toobig` | `toobig` | Reject fixture |
 | `pgwrap.txt` | `pg /usr/bin/pgwrap.txt` | Pager test text, not a program. Shows one line longer than 80 columns wrapped onto two rows |
 
-Files (`files`), Paint (`paint`), Notes (`notes`) and `topworker` are not
-packed on this image.
+Files (`files`), Notes (`notes`) and `topworker` are not packed on this
+image.
 
 ## 10. Self-test: `hwtest`
 
@@ -539,11 +561,16 @@ writes no report.
 failed. In the window you can also type `s` or `n`. `hwtest gbui` runs only
 this check and writes no report.
 
-The last check, `Desk`, starts Desk when you press Enter. Open each menu,
+The next check, `Desk`, starts Desk when you press Enter. Open each menu,
 then leave with System, Exit to shell. Back on the text screen, press Enter
 if Desk looked right or `n` if not. `s` or `n` instead of the first Enter
 skips or fails the check. `hwtest desk` runs only this check and writes no
 report.
+
+The last check, `Paint`, starts Paint when you press Enter (`s` skips, `n`
+fails). Press Enter to draw a dot, tap Ctrl, then press Enter to save. It
+passes when Paint saved a picture. It uses its own file and removes it, so
+your `/home/paint.gfx` is safe. `hwtest paint` runs only this check.
 
 The summary fits one screen and ends with `ALL TESTS PASSED`,
 `DONE; SOME SKIPPED` or `TESTS FAILED`. A failed automatic check names
@@ -568,7 +595,7 @@ does. The report is in RAM and is lost at reboot, so read it first.
 - Floating-point state is not saved when the PIT switches programs
 - Ctrl+C does not yet deliver SIGINT
 - `pg` ignores Ctrl+C while it waits for a key
-- Desk is here, but Paint, Notes and Files are not, so most of its items show `Launch failed`
+- Desk and Paint are here, but Notes and Files are not: Notes and the three Places show `Launch failed`
 - Only `desk`, `guidemo`, `filecopy` and `hwtest` use the mouse
 - The graphics picture and the mouse have been tested in QEMU only, not on the ThinkPad
 - `/etc/input.conf` is read; `input` shows the keyboard set. Keys still map onto Game Boy buttons

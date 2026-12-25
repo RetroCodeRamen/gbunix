@@ -6,7 +6,7 @@ Formerly GB/UNIX. Historic documentation and releases keep their original identi
 
 Start here: [User manual (Game Boy)](USER-MANUAL.md), [PC manual](../x86/docs/USER-MANUAL.md), [roadmap](ROADMAP.md), [development state](DEVELOPMENT_STATE.md), [known issues](KNOWN-ISSUES.md), [developer SDK](../c_sdk/README.md), [tests](../tests/README.md) and [testing tiers](TESTING.md).
 
-Both editions: the [contract](contract/CONTRACT.md) (shared names, messages, formats and behaviour), the [GUI guide](contract/GUI-GUIDE.md), the [platform parity table](PLATFORM-PARITY.md) and the [portable PC and Dock plan](PORTABILITY-PC-DOCK.md).
+Both editions: the [contract](contract/CONTRACT.md) (shared names, messages, formats and behaviour), the [GUI guide](contract/GUI-GUIDE.md), the [shared limits](contract/SHARED-LIMITS.md) (path, line and buffer sizes and their constants), the [platform parity table](PLATFORM-PARITY.md) and the [portable PC and Dock plan](PORTABILITY-PC-DOCK.md).
 
 PC edition ([x86/](../x86/README.md)): [architecture](../x86/docs/ARCHITECTURE.md), [boot](../x86/docs/BOOT.md), [system calls](../x86/docs/ABI-X86.md), [SDK shim](../x86/docs/SDK-X86.md), [G-Shell on the PC](../x86/docs/GSH.md), [platform differences](../x86/docs/PLATFORM-DIFFERENCES.md) and [results](../x86/docs/RESULTS.md).
 

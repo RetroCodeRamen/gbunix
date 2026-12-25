@@ -4,7 +4,7 @@
 #include "shell_args.h"
 #include <unistd.h>
 #include <string.h>
-static char path[38]="/home/paint.gfx";
+static char path[GB_PATH_MAX+1]="/home/paint.gfx";
 #define SIZE 68
 #define BITMAP (file+4)
 static gfx_u8 file[SIZE],original[SIZE+1],tile[16],x=7,y=7,ink;
@@ -82,7 +82,7 @@ static void draw(void){
 int main(void){
     int key;
     const char *arg=shell_args();
-    if(*arg){if(*arg!='/'||strlen(arg)>37)return 2;strcpy(path,arg);}
+    if(*arg){if(*arg!='/'||strlen(arg)>GB_PATH_MAX)return 2;strcpy(path,arg);}
     if(load()){
         gb_puts("Cannot open art\n");return 2;
     }

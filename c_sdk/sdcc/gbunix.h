@@ -108,4 +108,9 @@ int gb_getchar(void);
 #define GB_START_NAME 0
 #define GB_START_ARGS 1
 #define GB_START_MAX 37
+/* C-044, C-056: longest absolute path a shared program accepts; a buffer is
+ * GB_PATH_MAX+1. Paths travel as launch arguments, so it equals GB_START_MAX.
+ * Shared source uses the name, never 37 or 38. An edition may raise it, to
+ * at most 254 (8-bit string lengths); see docs/contract/SHARED-LIMITS.md. */
+#define GB_PATH_MAX GB_START_MAX
 #endif

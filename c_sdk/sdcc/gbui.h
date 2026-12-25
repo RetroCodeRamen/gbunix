@@ -9,6 +9,12 @@
 #define GBUI_CANCEL 1
 #define GBUI_ERROR (-1)
 #define GBUI_MANAGE 2
+/* C-044, C-056: bytes of a file the Files preview reads and shows. An
+ * edition may choose 69..255 (fileview.c checks it at compile time). Keep it
+ * a plain number: GBUI_STR puts it into the "Preview: 160 max" label. */
+#define GBUI_PREVIEW_MAX 160
+#define GBUI_STR_(n) #n
+#define GBUI_STR(n) GBUI_STR_(n)
 /* Standard row-0 title and Close hotspot. ui_start/end hold display
  * ownership; window draws chrome only, never starts another session. */
 int gbui_window(const char *title);

@@ -91,6 +91,8 @@ CANVAS = "Press Enter if it is good, n if not" # canvas.sh checks the picture
 ARROWS = "Move the pointer into the box with the arrow keys, press Enter"
 MOUSE = "Move the pointer into the box with the mouse, click left" # see mouse.sh
 WINDOW = "nothing. Then click Yes in the dialog" # see gbui.sh
+DESK = "Press Enter to start Desk. Open each menu, then leave with System,\nExit to shell" # see desk.sh
+DESK_GOOD = "Press Enter if Desk looked right, n if not"
 POWER = "r = reboot, o = power off, Enter = back to the shell"
 
 def serial_text():
@@ -202,9 +204,27 @@ def use_window(at):
         time.sleep(0.4)
     return wait_from(at, "PASS  GBUI window\n", 5.0)
 
+def use_desk(at):
+    """From Desk's first pointer place (32, 34) to System (116, 8), then
+    down to Exit to shell (116, 56)."""
+    at = wait_from(at, DESK + "\n", 5.0)
+    sendkey("ret")
+    time.sleep(1.5)
+    for dx, dy in ((84, -26), (0, 48)):
+        for _ in range(3): # three counts per canvas pixel
+            sock.sendall(b"mouse_move %d %d\n" % (dx, dy))
+            time.sleep(0.1)
+        sock.sendall(b"mouse_button 1\n")
+        time.sleep(0.1)
+        sock.sendall(b"mouse_button 0\n")
+        time.sleep(0.4)
+    at = wait_from(at, DESK_GOOD + "\n", 5.0)
+    sendkey("ret")
+    return wait_from(at, "PASS  Desk\n", 5.0)
+
 def refuse_pointers(at, key, word, note):
     for name, prompt in (("Arrow pointer", ARROWS), ("Mouse", MOUSE),
-                         ("GBUI window", WINDOW)):
+                         ("GBUI window", WINDOW), ("Desk", DESK)):
         at = wait_from(at, prompt + "\n", 5.0)
         time.sleep(1.0)
         sendkey(key)
@@ -302,6 +322,8 @@ try:
     status["Arrow pointer"] = status["Mouse"] = "PASS"
     at = use_window(at)
     status["GBUI window"] = "PASS"
+    at = use_desk(at)
+    status["Desk"] = "PASS"
     finish(at, status)
     printed = serial_text()[report_at:]
     report = printed[:printed.index("Report: pg /home/hwtest.log\n")]

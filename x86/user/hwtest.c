@@ -1171,6 +1171,34 @@ static void guide_gbui(void)
                ch == 's' ? "skipped" : 0);
 }
 
+/* The real Desk, started and left by the user. */
+static void guide_desk(void)
+{
+    static const char name[] = "Desk";
+    int pid;
+
+    drain();
+    say("Press Enter to start Desk. Open each menu, then leave with System,\n"
+        "Exit to shell\n");
+    do
+        read_key();
+    while (ch != GB_KEY_ENTER && ch != 'n' && ch != 's');
+    if (ch == GB_KEY_ENTER) {
+        pid = spawn_fg("/usr/bin/desk", "");
+        if (pid < 0 || waitpid(pid) != 0) {
+            result(name, FAIL, 0, pid < 0 ? "not started" : "wrong status");
+            return;
+        }
+        drain();
+        say("Press Enter if Desk looked right, n if not\n");
+        do
+            read_key();
+        while (ch != GB_KEY_ENTER && ch != 'n' && ch != 's');
+    }
+    result(name, ch == GB_KEY_ENTER ? PASS : ch == 'n' ? FAIL : SKIP, 0,
+           ch == 's' ? "skipped" : 0);
+}
+
 /* ---- summary, report and power ---- */
 
 static void cell(unsigned i)
@@ -1280,6 +1308,10 @@ int main(int argc, char **argv)
         guide_gbui();
         return failed ? 1 : 0;
     }
+    if (argc > 1 && strcmp(argv[1], "desk") == 0) { /* only Desk */
+        guide_desk();
+        return failed ? 1 : 0;
+    }
     /* The checks need every free process slot (Game Boy: "Run bgstop
      * first."). G-Shell and hwtest hold two. */
     if (proc_info(0, PROC_SYS_LIVE) > 2) {
@@ -1325,6 +1357,7 @@ int main(int argc, char **argv)
     guide_canvas();
     guide_pointers();
     guide_gbui();
+    guide_desk();
 
     summary();
     if (write_log()) {

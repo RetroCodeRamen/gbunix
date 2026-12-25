@@ -762,7 +762,7 @@ in the owner session's queue.
 | Edition | Gap | Clause | Plan |
 |---|---|---|---|
 | PC | Ctrl+C is read but does not reach the foreground job | C-013, C-018 | Queued: kill, signals and jobs |
-| PC | `gb_input_read` has PAD and POINTER but no TEXT mode; no `gb_pointer` or `gb_keyboard_show`; the GBUI file picker is missing; Desk, Files, Paint and Notes are not packed | C-021, C-022, C-033, C-034 | Queued: P4e1, P4e2 |
+| PC | `gb_input_read` has PAD and POINTER but no TEXT mode; no `gb_pointer` or `gb_keyboard_show`; the GBUI file picker is missing; Files, Paint and Notes are not packed, so Desk shows `Launch failed` for them | C-021, C-022, C-033, C-034 | Queued: P4e2 and the app steps |
 | PC | Floppy saving, `sync`, dirty flag and boot warning | C-036 | Queued: P4f3 (live mode and `sync` in 0.8) |
 | PC | Ships its own `pg`, `reboot` and `shutdown`; `gb_power` missing | C-054, C-055 | Queued: P4g |
 | PC | Has the C-056 names, but still at Game Boy limits; takes 8 `argv` entries, the Game Boy 20 | C-044 | Queued: P4g |
@@ -806,6 +806,8 @@ OQ-8 G-Shell starts in `/home`; OQ-9 config format; OQ-10 pager names; OQ-11
 
 Newest first. Entries up to 2026-12-24 are in the archive.
 
+- 2026-12-25 (PC Desk): PC builder. Gap table only, no clause change: the PC
+  packs the shared `desk`; Files, Paint and Notes are still missing.
 - 2026-12-25 (PC GBUI): PC builder. Gap table only, no clause change: the PC
   builds the shared C-022 toolkit, except the file picker, and packs `guidemo`.
 - 2026-12-25 (PC shared limits): PC builder. Gap table only, no clause change:

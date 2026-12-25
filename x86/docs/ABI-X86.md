@@ -316,7 +316,7 @@ the kernel drops the `G-Shell` word, so the prompt is `/home> `.
 If the caller shows the canvas or owns the tile screen, the call first
 returns to the plain text console: the tile screen is cleared, the cursor
 shows, and keys typed before are dropped. The caller draws again
-afterwards, as `gbtop` and `gbui_prompt` do. GBUI adds no call.
+afterwards, as `gbtop` and `gbui_prompt` do. GBUI and Desk add no call.
 
 G-Shell prints `> LINE` after each nonempty line it reads. When a
 nonempty line is submitted at a `G-Shell` title, `console_readline`

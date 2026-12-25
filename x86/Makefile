@@ -139,9 +139,10 @@ CSDK_CLI_SRC_fmtdemo := $(CSDK)/examples/fmtdemo.c
 CSDK_CLI_SRC_readline := $(CSDK)/examples/readline.c
 CSDK_CLI_SRC_sdstream := $(CSDK)/sdcc/streamtest.c
 CSDK_CLI_SRC_streamdemo := $(CSDK)/examples/streamdemo.c
-# A GBUI window program. The generic rules serve it too.
-CSDK_CLI += guidemo
+# Graphics programs. The generic rules serve them too.
+CSDK_CLI += guidemo desk
 CSDK_CLI_SRC_guidemo := $(CSDK)/sdcc/guidemo.c
+CSDK_CLI_SRC_desk := $(CSDK)/sdcc/desk.c
 CSDK_CLI_ROOTFS := $(addprefix $(BUILD)/rootfs/,$(CSDK_CLI))
 
 # Sources that build unchanged but would fail at run time until their
@@ -178,7 +179,7 @@ CSDK_PROCDEMO := $(CSDK)/sdcc/procdemo.c
 CSDK_PROCROOT := $(CSDK)/sdcc/proc_root.c
 CSDK_PROCPEER := $(CSDK)/sdcc/proc_peer.c
 
-.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test canvas-test mouse-test gbui-test abi-test hwtest-test clean
+.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test canvas-test mouse-test gbui-test desk-test abi-test hwtest-test clean
 
 all: image
 
@@ -362,11 +363,11 @@ $(BUILD)/sdk_gfx_ui.o $(BUILD)/sdk_gfx_bitmap.o: $(BUILD)/sdk_gfx_%.o: $(BUILD)/
 $(BUILD)/sdk_event.o: $(ROOT)/sdk/lib/event.c $(SDK_INC)/input.h $(SDK_INC)/gbunix.h $(SDK_INC)/tanux_sys.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
-# The unchanged shared pointer helper (C-002, C-033). It is copied alone, so
-# that its own includes find the PC input.h and gfx.h.
+# The unchanged shared pointer helper (C-002, C-033) and Desk's pictures. They
+# are copied alone, so that mouse.h finds the PC input.h and gfx.h.
 SHARED_INC := $(BUILD)/shared
 
-$(SHARED_INC)/mouse.h: $(CSDK)/sdcc/mouse.h | $(BUILD)
+$(SHARED_INC)/mouse.h $(SHARED_INC)/desk_art.h: $(SHARED_INC)/%: $(CSDK)/sdcc/% | $(BUILD)
 	mkdir -p $(SHARED_INC)
 	cp $< $@
 
@@ -957,6 +958,9 @@ endef
 $(foreach cli,$(CSDK_CLI) $(CSDK_WAIT),$(eval $(call CSDK_CLI_RULES,$(cli))))
 
 $(BUILD)/guidemo.o: $(GBUI_HDRS)
+$(BUILD)/desk.o: CSDK_CLI_CFLAGS += -I$(SHARED_INC)
+$(BUILD)/desk.o: $(SDK_INC)/gfx.h $(SDK_INC)/input.h $(SDK_INC)/gbunix.h \
+	$(SDK_INC)/process.h $(SHARED_INC)/mouse.h $(SHARED_INC)/desk_art.h
 
 $(BUILD)/ramdisk.img: $(ROOT)/tools/mkramdisk.py $(ROOT)/tools/packgbx.py \
 		$(ROOT)/rootfs/README.TXT $(ROOT)/rootfs/motd.txt \
@@ -1116,13 +1120,16 @@ mouse-test: image
 gbui-test: image
 	sh $(ROOT)/tests/gbui.sh
 
+desk-test: image
+	sh $(ROOT)/tests/desk.sh
+
 abi-test: check-toolchain $(BUILD)/gfxshim.elf $(CSDK_WAIT_ELFS)
 	sh $(ROOT)/tests/abi.sh
 
 hwtest-test: image
 	sh $(ROOT)/tests/hwtest.sh
 
-test: gbui-test mouse-test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test canvas-test abi-test hwtest-test
+test: desk-test gbui-test mouse-test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test canvas-test abi-test hwtest-test
 
 clean:
 	rm -rf $(BUILD)

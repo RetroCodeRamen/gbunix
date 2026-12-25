@@ -75,7 +75,8 @@ palettes follow `docs/GRAPHICS.md`. Differences from the Game Boy:
   This is why no VESA 256-colour mode is needed.
 - **Two text screens.** `gb_clear`, `gb_cell` and `gb_refresh` still draw
   on VGA text, not in graphics. `gb_refresh` hides the canvas, as on the
-  Game Boy. Provisional: they may move to the canvas when Desk arrives.
+  Game Boy. Desk works this way: `gbtop` opens on the text screen and the
+  canvas returns with Desk. Provisional.
 - **Console text.** Text printed while the canvas shows is kept and is on
   the text screen afterwards.
 - **One owner.** While a program shows the canvas, graphics calls from
@@ -128,6 +129,19 @@ a canvas cell, whatever the scale. Differences:
   version in which Enter confirmed.
 - **File picker.** `ui_pick`, `gbui_browse` and `gbui_status` are not on the
   PC yet; they come with Files.
+
+### Desk (2026-12-25)
+
+The PC builds `c_sdk/sdcc/desk.c` and `desk_art.h` unchanged (C-034), so the
+picture, menus and click targets are those of the Game Boy. Differences:
+
+- **Missing programs.** Paint, Notes and Files are not packed yet. Desk shows
+  its shared `Launch failed` for them and stays open. Temporary, until those
+  programs come.
+- **After Desk.** Exit to shell returns to the 80×25 text screen with the
+  earlier text still there, unless a program started from Desk cleared it.
+- **Mouse and keys** are as in "Mouse and pointer" above. Desk never needs a
+  mouse.
 
 ### Plan: Compact mode (provisional)
 

@@ -159,8 +159,8 @@ console stays VGA text 80×25. A graphics program switches the screen to
 a 640×480 picture with a cream border: the Game Boy's 160×144 picture
 drawn 480×432 at scale 3 or 320×288 at scale 2. The text screen returns
 when the program ends. A new scale counts from the next time a program
-shows its picture. On this image `guidemo`, `filecopy` and `hwtest` draw
-graphics.
+shows its picture. On this image `desk`, `guidemo`, `filecopy` and
+`hwtest` draw graphics.
 
 Graphics programs can have a pointer. Move it with a PS/2 mouse or
 TrackPoint, or with the arrow keys: tap for one step, hold to go faster.
@@ -169,6 +169,26 @@ the middle button or a lone Ctrl tap opens a menu. The text screen has no
 pointer. At start the kernel prints `mouse: PS/2 on IRQ12` or
 `mouse: none found`. Plug the mouse in before you switch the PC on. Try
 the pointer with `hwtest mouse`.
+
+Type `desk` to start Desk, the desktop. Point at something and click it.
+The top bar has three menus:
+
+| Menu | Items |
+|---|---|
+| Apps | Paint, Notes, Tasks |
+| Places | Home, Programs, Processes |
+| System | Task Manager, About Desk, Exit to shell |
+
+The icons are the Apps items again. The bottom bar has a Tasks shortcut and
+the number of live programs. Ctrl opens Apps. Esc or the right button closes
+a menu or About Desk, and does nothing on the bare desktop. **To leave Desk,
+click System, then Exit to shell.** G-Shell is then back on the text screen.
+
+Paint, Notes and the three Places are not on this image yet. Desk shows
+`Launch failed` in the bottom bar when you choose one, and goes on working.
+Tasks and Task Manager open `gbtop` on the text screen; Esc there returns to
+Desk. About Desk still shows the Game Boy text `GB/UNIX 0.7.4`; `cat
+/boot/version` prints the real release.
 
 `guidemo` is a small example of the standard window: an Edit menu that
 asks for a name, an About dialog, a disabled Print item, and Close. Click
@@ -358,8 +378,7 @@ unless a later persistence step writes them back.
 
 ## 9. Command reference
 
-Man pages wait until Desk runs on the PC. This list is the command
-reference.
+There are no man pages yet. This list is the command reference.
 
 ### G-Shell built-ins
 
@@ -405,6 +424,8 @@ One example each. Diagnostic names are marked.
 | `hwtest` | `hwtest canvas` | Tests only the graphics picture; press Enter if it is good, `n` if not |
 | `hwtest` | `hwtest mouse` | Tests only the pointer, first with the arrow keys, then with the mouse |
 | `hwtest` | `hwtest gbui` | Tests only the window, menu and dialog |
+| `hwtest` | `hwtest desk` | Tests only Desk |
+| `desk` | `desk` | The desktop; leave it with System, Exit to shell |
 | `guidemo` | `guidemo` | Example of the standard GBUI window, menu, dialog and prompt; Close or Esc returns |
 | `conprobe` | `conprobe` | Diagnostic. Prints `cols 80`, `rows 25`, `kept 400`, `bad 400` (an unknown size field), `text ....rrr..rr h\|xy` (a fixed text-entry check), then `keys`; then prints `key N` for each typed key (Enter is `key 13`, Backspace `key 8`) and returns after Enter |
 | `reboot` | `reboot` | Restarts |
@@ -465,7 +486,7 @@ One example each. Diagnostic names are marked.
 | `toobig` | `toobig` | Reject fixture |
 | `pgwrap.txt` | `pg /usr/bin/pgwrap.txt` | Pager test text, not a program. Shows one line longer than 80 columns wrapped onto two rows |
 
-Desk, Files, Paint, the editor-from-Desk path and `topworker` are not
+Files (`files`), Paint (`paint`), Notes (`notes`) and `topworker` are not
 packed on this image.
 
 ## 10. Self-test: `hwtest`
@@ -512,11 +533,17 @@ anywhere else is listed on the text screen with its place, buttons and
 source (1 keys, 3 mouse). `hwtest mouse` runs only these two checks and
 writes no report.
 
-The last check, `GBUI window`, shows a window with three buttons. Click
+`GBUI window` shows a window with three buttons. Click
 `Off`: nothing may happen. Click `Good` if the window looks right, then
 `Yes` in the dialog that opens. `Bad`, `Close` and `No` mark the check
 failed. In the window you can also type `s` or `n`. `hwtest gbui` runs only
 this check and writes no report.
+
+The last check, `Desk`, starts Desk when you press Enter. Open each menu,
+then leave with System, Exit to shell. Back on the text screen, press Enter
+if Desk looked right or `n` if not. `s` or `n` instead of the first Enter
+skips or fails the check. `hwtest desk` runs only this check and writes no
+report.
 
 The summary fits one screen and ends with `ALL TESTS PASSED`,
 `DONE; SOME SKIPPED` or `TESTS FAILED`. A failed automatic check names
@@ -541,7 +568,8 @@ does. The report is in RAM and is lost at reboot, so read it first.
 - Floating-point state is not saved when the PIT switches programs
 - Ctrl+C does not yet deliver SIGINT
 - `pg` ignores Ctrl+C while it waits for a key
-- Desk and persistent storage are not on this image. Only `guidemo`, `filecopy` and `hwtest` use the mouse
+- Desk is here, but Paint, Notes and Files are not, so most of its items show `Launch failed`
+- Only `desk`, `guidemo`, `filecopy` and `hwtest` use the mouse
 - The graphics picture and the mouse have been tested in QEMU only, not on the ThinkPad
 - `/etc/input.conf` is read; `input` shows the keyboard set. Keys still map onto Game Boy buttons
 - `/etc/screen.conf` is read; `screen` shows the applied scale. Scale changes graphics only, not text

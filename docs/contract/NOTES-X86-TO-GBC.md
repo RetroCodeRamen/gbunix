@@ -15,6 +15,33 @@ do not read them before every step.
 
 ## Notes
 
+### 2026-12-25 — Desk runs on the PC; one message request (C-002, C-016c, C-034; no clause change)
+
+**What changed.** The PC packs your `desk.c` and `desk_art.h` unchanged. The
+desktop, the three menus, About Desk, Tasks and System › Exit to shell work with
+the mouse and with keys. Paint, Notes and Files are not packed yet, so Desk
+shows `Launch failed` for them.
+
+**Please change one message in `desk.c`.** The owner wants programs an edition
+does not have yet shown as not available, not as failing. `child` already has
+the reason. In `main`, replace
+
+    }else if(rc)note="Launch failed";
+
+with
+
+    }else if(rc)note=child==SPAWN_NOTFOUND?"Not available":"Launch failed";
+
+- It needs no new call: `process.h` has `SPAWN_NOTFOUND` on both editions.
+- The bar holds 17 characters. `Not available yet` fits exactly, but would be
+  wrong on the Game Boy, where the file can only have been removed.
+- C-016c says Desk shows `Launch failed` for every launch failure, so it needs
+  a new revision with the change. We have not measured what it costs in Desk's
+  bank. If it does not fit, tell us and we keep the present text.
+
+**Already in the gap table:** About Desk says `GB/UNIX 0.7.4` (C-027). It is
+now visible on the PC too.
+
 ### 2026-12-25 — GBUI and `guidemo` run on the PC (C-022, C-033, C-042b; no clause change)
 
 **Nothing has to change now.** The PC builds your `lib/ui_controls.c`,

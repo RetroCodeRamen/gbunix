@@ -1,5 +1,24 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b/CLI checkpoint results
 
+## PC Desk (C-034)
+
+Status: **PENDING coordinator qualification**. On 2026-12-25 the
+builder ran `make -C x86 clean` and then `make -C x86 test` in this
+worktree: exit 0. QEMU is not ThinkPad validation: Desk has not run on the
+ThinkPad.
+
+- `desk-test` (new) runs the unchanged `desk` at scale 3 and compares
+  screendumps with the whole expected canvas: desktop, three menus, lit
+  items, About Desk, `Launch failed` for Paint, Tasks and back. It leaves
+  through System > Exit to shell with the mouse and with the keys, and
+  requires the text screen, the G-Shell prompt and status 0.
+- `hwtest-test` requires the new `Desk` check.
+- Not tested: Desk at scale 2, and Notes and the Places items.
+- An earlier run stopped in `gbui-test`, in its arrow-key part: 20 canvas
+  pixels differed near the pointer. It passed in the clean run with no
+  change to that test. The likely cause, not proven, is that the test took
+  its picture while the pointer still moved.
+
 ## PC GBUI toolkit and `guidemo` (C-022, C-033)
 
 Status: **PENDING coordinator qualification**. On 2026-12-25 the

@@ -303,6 +303,11 @@ listed in `GBUI_LIB` in `x86/Makefile`. No kernel call was added.
 `guidemo` (unchanged `c_sdk/sdcc/guidemo.c`) is the example; `filecopy`
 uses the same dialogs.
 
+Desk (`desk`, unchanged `c_sdk/sdcc/desk.c`, C-034) does not use GBUI. It
+draws with `gfx.h`, reads the pointer with `mouse.h`, and starts programs with
+`spawn_fg` and `waitpid`. It needed no new SDK or kernel call. `make -C x86
+desk-test` compares its screens with the pictures in `desk_art.h`.
+
 Graphics (`gfx.h`, C-021, C-050, C-051): the PC header has the names,
 values and prototypes of `c_sdk/sdcc/gfx.h`; `abi-test` compares every
 `GFX_*` constant. `docs/GRAPHICS.md` describes the calls.

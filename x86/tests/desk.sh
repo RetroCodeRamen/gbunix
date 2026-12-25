@@ -1,0 +1,471 @@
+#!/bin/sh
+# Focused QEMU check of Desk (docs/DESK.md, C-034) with the unchanged
+# c_sdk/sdcc/desk.c. Boots the floppy, runs desk from G-Shell, and compares
+# screendumps of the whole 160x144 canvas, pointer included, with the
+# picture built here from desk_art.h, kernel/font.py and palette.h:
+#   1. mouse: the desktop, each menu by its first and last pixel, the lit
+#      item, right button (closes a menu, does nothing on the desktop),
+#      About Desk, a program that is not packed (Paint: Launch failed),
+#      Tasks (gbtop) and back, System > Exit to shell;
+#   2. keys: Ctrl opens Apps, Esc closes it, arrows and Enter leave through
+#      System > Exit to shell.
+# After each exit the screendump must be the 720x400 text screen with the
+# G-Shell prompt, and desk must have ended with status 0.
+# Writes only under x86/build. Does not touch physical disks or the
+# network. QEMU is not ThinkPad validation.
+set -eu
+
+ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+REPO=$(CDPATH= cd -- "$ROOT/.." && pwd)
+BUILD="$ROOT/build"
+IMG="$BUILD/gbunix.img"
+SERIAL="$BUILD/desk-serial.log"
+QEMU_LOG="$BUILD/desk-qemu.log"
+MONITOR="$BUILD/desk.mon"
+DUMP="$BUILD/desk"
+QEMU=${QEMU:-qemu-system-i386}
+
+if [ ! -f "$IMG" ]; then
+    echo "missing image: $IMG" >&2
+    exit 1
+fi
+if ! command -v "$QEMU" >/dev/null 2>&1; then
+    echo "missing emulator: $QEMU" >&2
+    exit 1
+fi
+
+rm -f "$SERIAL" "$QEMU_LOG" "$MONITOR" "$DUMP"-*.ppm "$DUMP-text.bin"
+
+timeout -k 2 280 "$QEMU" \
+    -machine pc \
+    -cpu pentium \
+    -m 32 \
+    -drive file="$IMG",format=raw,if=floppy \
+    -boot a \
+    -display none \
+    -serial file:"$SERIAL" \
+    -monitor unix:"$MONITOR",server,nowait \
+    -no-reboot \
+    >"$QEMU_LOG" 2>&1 &
+qpid=$!
+
+cleanup() {
+    kill "$qpid" 2>/dev/null || true
+    wait "$qpid" 2>/dev/null || true
+    rm -f "$MONITOR"
+}
+trap cleanup EXIT
+
+set +e
+python3 - "$MONITOR" "$SERIAL" "$DUMP" "$REPO" <<'PY'
+import os, re, socket, sys, time
+
+monitor, serial, dump, repo = sys.argv[1:5]
+PROMPT = "/home> "
+SCALE = 3
+START = (32, 34) # Desk's first pointer place, on the Paint icon
+CREAM, NAVY, MOUNTAIN, PAINT, COPPER = 0, 1, 2, 4, 5
+TILE = 8
+
+# ---- expected pictures ----
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.join(repo, "kernel"))
+from font import tiles
+FONT = tiles()
+
+def source(*path):
+    with open(os.path.join(repo, *path), encoding="utf-8") as fh:
+        return fh.read()
+
+ART = {name: [int(v) for v in re.findall(r"\d+", body)] for name, body in
+       re.findall(r"char (\w+)\[\]=\{([\d,\s]+)\}", source("c_sdk", "sdcc", "desk_art.h"))}
+
+RGB = {n: tuple(int(v[i:i + 2], 16) for i in (0, 2, 4)) for n, v in
+       re.findall(r"^#define (?:TX|CV)_RGB_(\w+)\s+0x(\w{6})u",
+                  source("x86", "kernel", "palette.h"), re.M)}
+PALETTE = {pal: [RGB[n] for n in names.split()] for pal, names in (
+    (CREAM, "CREAM BORDER_LIGHT BORDER_DARK INK"),
+    (NAVY, "NAVY SLATE GRAY CREAM"),
+    (MOUNTAIN, "ROW_TEAL LAKE MIST CREAM"),
+    (PAINT, "ROW_AMBER GOLD PEACH INK"),
+    (COPPER, "ROW_RED CLAY ROSE CREAM"))}
+POINTER = {1: RGB["INK"], 2: RGB["CREAM"], 3: RGB["ROW_AMBER"]}
+
+ICONS = ("Paint", "Notes", "Tasks")
+ITEMS = {1: ICONS, 2: ("Home", "Programs", "Processes"),
+         3: ("Task Manager", "About Desk", "Exit to shell")}
+LEFT = {1: 0, 2: 4, 3: 5}
+APPS, PLACES, SYSTEM = 1, 2, 3
+
+def bar(grid, row, col, width, text, pal):
+    for i, ch in enumerate(text[:width].ljust(width)):
+        grid[row][col + i] = (ord(ch), pal)
+
+def hit(menu, at):
+    """The item under the pointer, or None."""
+    x, y = at
+    if menu:
+        left = LEFT[menu] * 8
+        return (y - 16) // 16 if left <= x < left + 120 and 16 <= y < 64 else None
+    return (y - 16) // 32 if 8 <= x < 48 and 16 <= y < 112 else None
+
+def desk(menu, lit, note=None):
+    cells = [0] * 20 + ART["view"] + [1] * 20
+    accent = (PAINT, MOUNTAIN, COPPER)
+    grid = [[(32, CREAM)] * 20]
+    for row in range(16):
+        grid.append([(t, TILE | (CREAM if t < 2 else MOUNTAIN if t < 60
+                                 else accent[(t - 60) // 4]))
+                     for t in cells[row * 20:row * 20 + 20]])
+    grid.append([(32, CREAM)] * 20)
+    for n, (col, text) in enumerate(((0, " Apps"), (6, "Places"), (13, "System"))):
+        bar(grid, 0, col, 7, text, NAVY if menu == n + 1 else CREAM)
+    grid[0][0] = (2, TILE | CREAM) # leaf
+    for n, text in enumerate(ICONS):
+        bar(grid, 5 + 4 * n, 1, 5, text, NAVY if not menu and lit == n else MOUNTAIN)
+    if menu:
+        for n, text in enumerate(ITEMS[menu]):
+            pal = NAVY if lit == n else CREAM
+            bar(grid, 2 + 2 * n, LEFT[menu], 15, text, pal)
+            bar(grid, 3 + 2 * n, LEFT[menu], 15, "", pal)
+    bar(grid, 17, 0, 7, " Desk", NAVY)
+    bar(grid, 17, 7, 13, " Tasks", CREAM)
+    bar(grid, 17, 16, 1, "2", CREAM) # G-Shell and Desk
+    if note:
+        bar(grid, 17, 0, 17, note, COPPER)
+    return grid
+
+def about(grid):
+    for n, (text, pal) in enumerate((
+            ("About Desk", NAVY), ("", CREAM), (" GB/UNIX 0.7.4", CREAM),
+            (" Native desktop", CREAM), (" A Click B Back", CREAM), ("", CREAM),
+            ("        B Back", MOUNTAIN))):
+        bar(grid, 3 + n, 2, 16, text, pal)
+    bar(grid, 3, 16, 2, " X", COPPER)
+    return grid
+
+def pixel(data, tile, x, y):
+    at = tile * 16 + y * 2
+    return (data[at] >> (7 - x) & 1) | (data[at + 1] >> (7 - x) & 1) << 1
+
+def render(grid, pointer=None):
+    out = [[None] * 160 for _ in range(144)]
+    for row in range(18):
+        for col in range(20):
+            tile, attr = grid[row][col]
+            data = ART["patterns"] if attr & TILE else FONT
+            colors = PALETTE[attr & 7]
+            for y in range(8):
+                for x in range(8):
+                    out[row * 8 + y][col * 8 + x] = colors[pixel(data, tile, x, y)]
+    if pointer:
+        for y in range(8):
+            for x in range(8):
+                c = pixel(ART["arrow"], 0, x, y)
+                px, py = pointer[0] + x, pointer[1] + y
+                if c and px < 160 and py < 144:
+                    out[py][px] = POINTER[c]
+    return out
+
+# ---- the machine ----
+
+def serial_text():
+    try:
+        with open(serial, encoding="utf-8", errors="replace") as fh:
+            return fh.read().replace("\r", "")
+    except FileNotFoundError:
+        return ""
+
+def wait_from(start, needle, timeout):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        at = serial_text().find(needle, start)
+        if at >= 0:
+            return at + len(needle)
+        time.sleep(0.05)
+    raise SystemExit("missing %r after:\n%s" % (needle, serial_text()[start:][-1500:]))
+
+def connect_monitor(timeout):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        try:
+            s.connect(monitor)
+            return s
+        except OSError:
+            s.close()
+            time.sleep(0.05)
+    raise SystemExit("monitor socket not ready")
+
+def command(text):
+    sock.sendall((text + "\n").encode("ascii"))
+    try: # drop the monitor's echo
+        while sock.recv(65536, socket.MSG_DONTWAIT):
+            pass
+    except BlockingIOError:
+        pass
+
+def sendkey(key, hold=30):
+    command("sendkey %s %d" % (key, hold))
+    time.sleep(hold / 1000.0 + 0.06)
+
+def start_line(text):
+    start = len(serial_text())
+    for ch in text:
+        sendkey({" ": "spc"}.get(ch, ch))
+    sendkey("ret")
+    return wait_from(start, "> " + text + "\n", 6.0)
+
+def run_line(text):
+    start = start_line(text)
+    end = wait_from(start - 1, "\n" + PROMPT, 8.0) - len(PROMPT)
+    return serial_text()[start:end]
+
+def fetch(cmd, path):
+    """Run a monitor command that writes PATH; return the finished file."""
+    if os.path.exists(path):
+        os.unlink(path)
+    command(cmd)
+    last = -1
+    deadline = time.time() + 5.0
+    while time.time() < deadline:
+        time.sleep(0.05)
+        size = os.path.getsize(path) if os.path.exists(path) else 0
+        if size and size == last:
+            with open(path, "rb") as fh:
+                return fh.read()
+        last = size
+    raise SystemExit("no file from: " + cmd)
+
+def screendump(name):
+    path = "%s-%s.ppm" % (dump, name)
+    data = fetch('screendump "%s"' % path, path)
+    head = re.match(rb"P6\s+(\d+)\s+(\d+)\s+255\s", data)
+    if not head:
+        return (0, 0), b""
+    size = int(head.group(1)), int(head.group(2))
+    body = data[head.end():]
+    return (size, body) if len(body) == size[0] * size[1] * 3 else ((0, 0), b"")
+
+def canvas(name):
+    """The screen as 144 rows of 160 colours; None while it is not graphics.
+    Two corners of every scaled pixel must agree, or it is None there."""
+    size, body = screendump(name)
+    if size != (640, 480):
+        return None
+    left, top = (640 - 160 * SCALE) // 2, (480 - 144 * SCALE) // 2
+
+    def at(x, y):
+        i = (y * 640 + x) * 3
+        return tuple(body[i:i + 3])
+
+    out = []
+    for y in range(144):
+        line = []
+        for x in range(160):
+            a = at(left + x * SCALE, top + y * SCALE)
+            b = at(left + x * SCALE + SCALE - 1, top + y * SCALE + SCALE - 1)
+            line.append(a if a == b else None)
+        out.append(line)
+    return out
+
+def differences(got, want): # the VGA DAC keeps 6 bits per channel
+    return [(x, y) for y in range(144) for x in range(160)
+            if got[y][x] is None or
+            any(abs(a - b) > 4 for a, b in zip(got[y][x], want[y][x]))]
+
+def expect(name, grid, pointer):
+    """Wait until the whole canvas shows GRID with the pointer at POINTER."""
+    want = render(grid, pointer)
+    deadline = time.time() + 6.0
+    while True:
+        got = canvas(name)
+        bad = differences(got, want) if got else "no graphics screen"
+        if not bad:
+            return
+        if time.time() > deadline:
+            raise SystemExit("%s: %s; canvas pixels differ, first at %r"
+                             % (name, len(bad) if got else bad, bad[0]))
+        time.sleep(0.1)
+
+def text_screen():
+    cells = fetch('pmemsave 0xb8000 4000 "%s-text.bin"' % dump, dump + "-text.bin")
+    return [cells[r * 160:r * 160 + 160:2].decode("latin-1").rstrip() for r in range(25)]
+
+# ---- pointer: all places are canvas pixels ----
+
+where = START
+
+def move(x, y):
+    global where
+    dx, dy = (x - where[0]) * SCALE, (y - where[1]) * SCALE
+    while dx or dy:
+        sx, sy = max(-60, min(60, dx)), max(-60, min(60, dy))
+        command("mouse_move %d %d" % (sx, sy))
+        dx, dy = dx - sx, dy - sy
+        time.sleep(0.04)
+    where = (x, y)
+    time.sleep(0.15)
+
+def click(x, y, button=1): # 1 left, 2 right
+    move(x, y)
+    command("mouse_button %d" % button)
+    time.sleep(0.1)
+    command("mouse_button 0")
+    time.sleep(0.15)
+
+def show(name, menu, note=None):
+    """Desk with MENU open and the item under the pointer lit."""
+    expect(name, desk(menu, hit(menu, where), note), where)
+
+def begin():
+    global where
+    at = start_line("desk")
+    where = START
+    show("start", 0)
+    return at
+
+def finish(name, at):
+    """Text mode again, at a working G-Shell prompt, status 0."""
+    wait_from(at, PROMPT, 6.0)
+    deadline = time.time() + 4.0
+    while screendump(name)[0] != (720, 400):
+        if time.time() > deadline:
+            raise SystemExit("%s: not the text screen: %r" % (name, screendump(name)[0]))
+        time.sleep(0.1)
+    rows = [r for r in text_screen() if r]
+    if not rows or rows[-1] != PROMPT.rstrip():
+        raise SystemExit("%s: no G-Shell prompt: %r" % (name, rows))
+    if run_line("status") != "0\n":
+        raise SystemExit("desk did not exit 0")
+    if run_line("echo back") != "back\n":
+        raise SystemExit("G-Shell does not work after desk")
+
+def with_mouse():
+    at = begin()
+    # Titles: Apps is 0-47, Places 48-103, System 104-159, rows 0-15.
+    for name, menu, first, last in (("apps", APPS, 0, 47),
+                                    ("places", PLACES, 48, 103),
+                                    ("system", SYSTEM, 104, 159)):
+        click(first, 0)
+        show(name, menu)
+        click(150, 100) # outside every item: closes the menu
+        show(name + "-closed", 0)
+        click(last, 15)
+        show(name + "-last", menu)
+        for item in range(3):
+            move(LEFT[menu] * 8 + 119, 16 + 16 * item) # last column
+            show("%s-item-%d" % (name, item), menu)
+    click(70, 120, 2)
+    show("right-closes", 0)
+    click(70, 120, 2)
+    show("right-on-desktop", 0)
+    print("PASS: mouse: desktop, Apps, Places, System, right button")
+
+    for name, x, y in (("x", 128, 24), ("back", 16, 72)):
+        click(110, 8)
+        click(60, 40)
+        expect("about-" + name, about(desk(SYSTEM, 1)), where)
+        click(x, y)
+        show("about-closed-" + name, 0)
+    print("PASS: About Desk opens and closes")
+
+    click(24, 40)
+    show("paint-missing", 0, "Launch failed")
+    click(24, 104)
+    wait_text("GBTOP")
+    sendkey("esc")
+    show("tasks-back", 0)
+    print("PASS: Paint is not packed, Tasks runs and returns")
+
+    click(110, 8)
+    move(159, 63)
+    show("exit-lit", SYSTEM)
+    click(100, 56)
+    finish("exit", at)
+    print("PASS: System > Exit to shell with the mouse")
+
+def wait_text(word):
+    deadline = time.time() + 6.0
+    while True:
+        rows = text_screen()
+        if any(word in "".join(r.split()) or word in r for r in rows):
+            return
+        if time.time() > deadline:
+            raise SystemExit("no %s on the text screen: %r" % (word, rows))
+        time.sleep(0.1)
+
+def locate(menu):
+    """Where the pointer is on Desk with MENU open; None if not clear."""
+    got = canvas("keys")
+    for lit in (None, 0, 1, 2) if got else ():
+        bad = differences(got, render(desk(menu, lit)))
+        if bad and len(bad) <= 64:
+            # The left column of the arrow is all outline.
+            tip = min(x for x, y in bad), min(y for x, y in bad)
+            if hit(menu, tip) == lit and not differences(got, render(desk(menu, lit), tip)):
+                return tip
+    return None
+
+def steer(menu, axis, low, high, less, more):
+    """Tap arrow keys until the pointer is between LOW and HIGH on AXIS."""
+    global where
+    for _ in range(80):
+        tip = locate(menu)
+        if tip and tip != locate(menu): # still moving
+            continue
+        if tip and low <= tip[axis] <= high:
+            where = tip
+            return
+        if tip:
+            far = max(low - tip[axis], tip[axis] - high)
+            sendkey(less if tip[axis] > high else more, 300 if far > 40 else 60)
+        time.sleep(0.05)
+    raise SystemExit("the arrow keys did not reach %d to %d" % (low, high))
+
+def with_keys():
+    at = begin()
+    sendkey("ctrl")
+    show("ctrl-apps", APPS)
+    sendkey("esc")
+    show("esc-closes", 0)
+    sendkey("esc")
+    show("esc-on-desktop", 0)
+    steer(0, 1, 0, 15, "up", "down")
+    steer(0, 0, 104, 150, "left", "right")
+    sendkey("ret")
+    show("enter-system", SYSTEM)
+    steer(SYSTEM, 1, 48, 63, "up", "down")
+    sendkey("ret")
+    finish("keys-exit", at)
+    print("PASS: Ctrl, Esc, arrows, and Enter on Exit to shell")
+
+wait_from(0, "TanuX splash: waiting for key", 10.0)
+sock = connect_monitor(4.0)
+try:
+    sendkey("spc")
+    at = wait_from(0, "G-Shell ready.", 22.0)
+    wait_from(at, PROMPT, 6.0)
+    with_mouse()
+    with_keys()
+finally:
+    sock.close()
+PY
+status=$?
+set -e
+
+if [ "$status" -ne 0 ]; then
+    echo "Desk session failed" >&2
+    cat "$SERIAL" >&2 || true
+    cat "$QEMU_LOG" >&2 || true
+    exit 1
+fi
+for bad in "SMOKE:FAIL" "exc: fatal"; do
+    if grep -F -q "$bad" "$SERIAL"; then
+        echo "serial log contains: $bad" >&2
+        exit 1
+    fi
+done
+
+echo "PASS: TanuX PC Desk"

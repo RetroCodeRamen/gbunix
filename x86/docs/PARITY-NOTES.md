@@ -108,8 +108,19 @@ Checked again on 2026-12-24: `cfile.c`, `cblock.c`, `capture.c`, host-C
 wait. Once the sources change, move `cfile` and `cblock` from
 `CSDK_WAIT` to `CSDK_CLI` in `x86/Makefile`.
 
-Graphical factory programs (`desk`, `files`, `fileview`, `fileops`,
-`paint`) are not command-line programs. Desk packing is a later owner
-slice. The canvas, the pointer and GBUI exist since 2026-12-25, and
-`guidemo` is packed; Files still needs the shared file picker. Unchanged `paint.c` compiles and links in
-`abi-test` (`CSDK_WAIT`) but is not packed.
+## Graphical programs
+
+| Name | Source | On the PC | In Desk |
+|---|---|---|---|
+| `guidemo` | `c_sdk/sdcc/guidemo.c` | Packed 2026-12-25 | Not in a menu, as on the Game Boy |
+| `desk` | `c_sdk/sdcc/desk.c` | Packed 2026-12-25 | |
+| `gbtop` | `c_sdk/sdcc/gbtop.c` | Packed; text screen | Tasks, Task Manager: work |
+| `paint` | `c_sdk/sdcc/paint.c` | **Pending.** Compiles and links in `abi-test` (`CSDK_WAIT`) | Paint: `Launch failed` |
+| `notes` | `c_sdk/sdcc/notes.c` | **Pending** | Notes: `Launch failed` |
+| `files` | `c_sdk/sdcc/files.c` | **Pending.** Needs the shared file picker | Home, Programs, Processes: `Launch failed` |
+| `fileview`, `fileops` | `c_sdk/sdcc/` | **Pending**, with Files | Started by Files |
+
+Desk names its programs in the shared source, so the menus show pending
+programs too. The message for them is the shared `Launch failed` (C-016c); a
+clearer one needs a `desk.c` change, described in
+`docs/contract/NOTES-X86-TO-GBC.md`.

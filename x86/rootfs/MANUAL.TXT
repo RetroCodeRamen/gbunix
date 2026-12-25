@@ -115,8 +115,8 @@ The live console stays VGA text 80x25.
 A graphics program switches to a 640x480 picture
 with a cream border: 480x432 at scale 3, 320x288
 at scale 2. The text returns when it ends. A new
-scale counts from the next start. guidemo, filecopy
-and hwtest draw graphics on this image.
+scale counts from the next start. desk, guidemo,
+filecopy and hwtest draw graphics on this image.
 Graphics programs can have a pointer. Move it with a
 PS/2 mouse or TrackPoint, or with the arrow keys: tap
 for one step, hold to go faster. The left button or
@@ -126,6 +126,20 @@ screen has no pointer. At start the kernel prints
 mouse: PS/2 on IRQ12, or mouse: none found. Plug the
 mouse in before you switch the PC on.
 Try it with hwtest mouse.
+desk starts Desk, the desktop. Point and click. The
+menus are at the top:
+  Apps    Paint, Notes, Tasks
+  Places  Home, Programs, Processes
+  System  Task Manager, About Desk, Exit to shell
+The icons are the Apps items again. The bottom bar has
+a Tasks shortcut and the number of live programs. Ctrl
+opens Apps. Esc or the right button closes a menu.
+To leave Desk, click System, then Exit to shell.
+Paint, Notes and the Places are not on this image yet:
+Desk shows Launch failed and goes on working. Tasks and
+Task Manager open gbtop; Esc there returns to Desk.
+About Desk still shows the Game Boy text GB/UNIX 0.7.4;
+cat /boot/version prints the real release.
 guidemo shows the standard window: Edit asks for a
 name, About opens a dialog, Print is disabled, Close
 returns. Click with the pointer. While a dialog is
@@ -328,6 +342,10 @@ hwtest       hwtest
              hwtest canvas tests only the graphics
              hwtest mouse tests only the pointer
              hwtest gbui tests only the window
+             hwtest desk tests only Desk
+desk         desk
+             the desktop; leave with System,
+             Exit to shell
 guidemo      guidemo
              example window, menu, dialog, prompt;
              Close or Esc returns
@@ -430,7 +448,7 @@ toobig       reject fixture
 pgwrap.txt   pager test text, not a program;
              pg /usr/bin/pgwrap.txt wraps one
              long line at 80 columns
-Desk, Files, Paint and topworker are not packed on
+files, paint, notes and topworker are not packed on
 this image.
 
 11. Self-test: hwtest
@@ -464,11 +482,15 @@ press Enter; next with the mouse, then click left.
 Press s if there is no mouse. Clicks elsewhere are
 listed on the text screen with their place.
 hwtest mouse does only these two.
-Last, GBUI window shows a window with three buttons.
+GBUI window shows a window with three buttons.
 Off must do nothing. Click Good if it looks right,
 then Yes in the dialog. Bad, Close and No mark it
 failed. s and n work in the window.
 hwtest gbui does only this.
+Last, Desk: press Enter to start it, open each menu,
+leave with System, Exit to shell, then press Enter if
+it looked right, n if not. s skips it.
+hwtest desk does only this.
 The summary fits one screen and ends with
 ALL TESTS PASSED, DONE; SOME SKIPPED or TESTS FAILED.
 FAIL lines name the step that failed.
@@ -489,8 +511,8 @@ One mapped user program at a time.
 The PIT switches among runnable programs.
 Floating-point state is not saved on a switch.
 Ctrl+C does not yet deliver SIGINT.
-Desk is absent. Only guidemo, filecopy and hwtest use
-the mouse.
+Desk is here, but Paint, Notes and Files are not.
+Only desk, guidemo, filecopy and hwtest use the mouse.
 Graphics and mouse on the ThinkPad are untested.
 /etc/input.conf is read. input shows keyboard.
 Keys still map onto Game Boy buttons.

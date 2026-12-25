@@ -6,20 +6,21 @@
 #    it is first run on the old buggy sequence (entry kept in %edx across
 #    call user_sched_esp) and must reject it, so the checker itself is
 #    tested.
-# 2. PC gfx.h shim (C-050 / C-051, provisional): build/gfxshim.elf must
-#    exist (Makefile compiles x86/tests/gfxshim.c with -Werror and links
-#    it against the SDK library), and the GFX_PAL_* tokens must be valid
-#    Game Boy row-palette slots 0-7.
-# 3. Unchanged c_sdk cfile.c and cblock.c must compile and link against
-#    the PC SDK, including malloc. They are not run and not packed:
-#    their open flags need a c_sdk change first (docs/PARITY-NOTES.md).
+# 2. PC gfx.h (C-050, C-051): every GFX_* constant must equal the shared
+#    c_sdk/sdcc/gfx.h, and build/gfxshim.elf must exist (Makefile compiles
+#    x86/tests/gfxshim.c with -Werror and links it with the SDK library).
+#    hwtest checks the values gfx_area returns.
+# 3. Unchanged c_sdk cfile.c, cblock.c and paint.c must compile and link
+#    against the PC SDK. They are not run and not packed: the first two
+#    need a c_sdk change first (docs/PARITY-NOTES.md), paint is a later
+#    step.
 # Writes nothing. Does not touch physical disks or the network.
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 BUILD="$ROOT/build"
 
-for name in gfxshim cfile cblock; do
+for name in gfxshim cfile cblock paint; do
     if [ ! -f "$BUILD/$name.elf" ]; then
         echo "missing build output: $BUILD/$name.elf" >&2
         exit 1
@@ -117,17 +118,23 @@ if err:
     raise SystemExit("cdecl: " + err)
 print("abi: sched_enter_user keeps no caller-clobbered register across a call")
 
-gfx = (root / "sdk" / "include" / "gfx.h").read_text(encoding="ascii")
-want = ("GFX_PAL_MOUNTAIN", "GFX_PAL_NAVY", "GFX_PAL_COPPER")
-for name in want:
-    m = re.search(r"^\s*#\s*define\s+%s\s+(\d+)\b" % name, gfx, re.M)
-    if not m:
-        raise SystemExit("gfx.h lacks %s" % name)
-    if int(m.group(1)) > 7:
-        raise SystemExit("%s=%s is not a row palette 0-7" % (name, m.group(1)))
-if not re.search(r"\bgfx_area\s*\(", gfx):
-    raise SystemExit("gfx.h lacks gfx_area")
-print("abi: gfx.h has %s and gfx_area; gfxshim.elf linked" % ", ".join(want))
+def constants(path):
+    text = path.read_text(encoding="utf-8")
+    found = dict(re.findall(r"^#define\s+(GFX_[A-Z_]+)\s+(\w+)", text, re.M))
+    found.pop("GFX_H", None)
+    def value(name):
+        return int(found[name]) if found[name].isdigit() else value(found[name])
+    return {name: value(name) for name in found}
+
+
+shared = constants(root.parent / "c_sdk" / "sdcc" / "gfx.h")
+pc = constants(root / "sdk" / "include" / "gfx.h")
+if not {"GFX_AREA_W", "GFX_AREA_ROWS", "GFX_PAL_NAVY", "GFX_TILE"} <= set(shared):
+    raise SystemExit("cannot read the shared gfx.h: %r" % sorted(shared))
+if pc != shared:
+    raise SystemExit("PC gfx.h differs from c_sdk/sdcc/gfx.h: %r"
+                     % sorted(set(pc.items()) ^ set(shared.items())))
+print("abi: %d gfx.h constants equal the shared header; gfxshim.elf linked" % len(pc))
 PY
 
 echo "abi-test passed"

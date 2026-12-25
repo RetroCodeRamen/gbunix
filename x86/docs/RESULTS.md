@@ -1,5 +1,32 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b/CLI checkpoint results
 
+## PC graphics canvas, `gfx_area` fixed (P4d1; C-021, C-050, C-051)
+
+Status: **PENDING coordinator qualification**. On 2026-12-25 the
+builder ran `make -C x86 test` in this worktree, on an existing build
+directory (no `clean` directly before it): exit 0, every target. QEMU is
+not ThinkPad validation: the canvas has not run on the ThinkPad, and
+its drawing speed there is not measured.
+
+- `canvas-test` (new) compares QEMU screendumps of `hwtest canvas` with
+  the whole expected picture, at scale 3 and at scale 2 from
+  `/etc/screen.conf`: 640×480, centred, cream border, every Game Boy
+  pixel one uniform block. After the 3× picture the text screen is
+  identical to the one before, and earlier text is still there. The
+  picture uses the five token palettes; the approximated palettes 3, 6
+  and 7 are not in it.
+- `abi-test` compares all 16 `GFX_*` constants with the shared
+  `c_sdk/sdcc/gfx.h` and links unchanged `paint.c`, which is not packed
+  or run.
+- `hwtest-test` requires the new `Graphics calls` and `Canvas` checks,
+  including a killed program that was showing the canvas.
+
+The first full run failed in `canvas-test`: the test's own helper did not
+accept a command that prints nothing. The helper was fixed; the kernel
+was not changed for it. An earlier build put `kernel.bin` at 82,952 B,
+over its 81,920 B window. The kernel is now compiled with 4-byte stack
+alignment (`-mpreferred-stack-boundary=2`): 80,136 B, 1,784 B free.
+
 ## PC SDK `malloc` (C-002)
 
 Status: **PENDING coordinator qualification**. On 2026-12-24 the

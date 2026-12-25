@@ -46,6 +46,9 @@ await coordinator qualification.
 - VGA text console at `0xB8000`, 80×25, with clear, backspace, and a
   400-line scrollback ring (375 saved lines plus the live 25;
   64,000 bytes of cell storage at conventional `0x00090000`)
+- Graphics canvas: Game Boy tiles and palettes (`canvas.c`) drawn 2× or
+  3× on 640×480 through a driver (`vga12.c`, [DRIVERS.md](DRIVERS.md)).
+  Text written meanwhile collects in a RAM copy of the text screen
 - COM1 16550A diagnostics at `0x3F8`, 115200 8N1
 - 256-entry protected-mode IDT and CPU exception stubs; one DPL=3 probe gate
   (armed only for the diagnostic) and a public DPL=3 `int 0x80` syscall gate
@@ -91,7 +94,7 @@ kernel linker script uses separate R-E and RW load segments.
 | `0x00090000`–`0x0009F9FF` | VGA scrollback cells, 64,000 bytes; not PMM-owned |
 | after BSS | 16 KiB C kernel stack; P3e also keeps a 4 KiB boot TSS trap stack and one 4 KiB BSS trap stack per process slot |
 | `0x0009F000` | Temporary protected-mode stack used only by the boot trampoline; later inside the scrollback window |
-| `0x000A0000` | VGA mode 13h framebuffer during the splash only |
+| `0x000A0000`–`0x000AFFFF` | VGA graphics window: mode 13h during the splash, mode 12h while the graphics canvas shows |
 | `0x000B8000` | VGA text buffer |
 | `0x3F8`–`0x3FF` | COM1 |
 | I/O `0x20`/`0x21`, `0xA0`/`0xA1` | 8259 PIC |
@@ -115,7 +118,7 @@ Identity-mapped, present, writable, supervisor by default (`U/S=0`):
 
 1. Boot memory-map page at `BOOT_MMAP_ADDR` (`0x5000`)
 2. Kernel image through stack (`_kernel_start` .. `_kernel_end`, page-rounded)
-3. VGA text page at `0xB8000`
+3. VGA text page at `0xB8000` and graphics window at `0xA0000` (64 KiB)
 4. Conventional ramdisk window at `0x00040000` (not PMM-owned)
 5. VGA scrollback window at `0x00090000` (64,000 bytes, not PMM-owned)
 6. Every PMM-managed page in the 1 MiB–64 MiB window (allocator access)

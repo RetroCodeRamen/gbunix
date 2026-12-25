@@ -37,6 +37,7 @@ kernel-shell `run`.
 | `x86/sdk/lib/unistd.c` | `open`, `close`, `read`, `write`, `_exit` |
 | `x86/sdk/lib/stdlib.c` | `atoi`, `malloc`, `exit` |
 | `x86/sdk/lib/ctype.c` | `isspace`, `isdigit`, `isalpha` |
+| `x86/sdk/lib/gfx.c` | `gb_tiles`, `gb_tile_row`, `gb_gfx_show`, `gfx_area` |
 | `x86/sdk/lib/process.c` | `getpid`, `spawn`, `spawn_fg`, `waitpid`, `proc_signal` |
 | `x86/sdk/include/process.h` | G-Shell process names |
 | `x86/sdk/include/shell_path.h` | G-Shell PATH search shim |
@@ -222,6 +223,7 @@ SDK mappings that mirror GBC C semantics:
 | `gb_raw_resolve` | `resolve` | directory/file ID or `-1` |
 | `dir_next` | `dir_next` | ID, `-1`, or `-2` |
 | `proc_namechar` / `proc_snap` | name and 32-byte snapshot | GBC-style |
+| `gb_tiles` / `gb_tile_row` / `gb_gfx_show` | `gfx_tiles` 57 / `gfx_row` 58 / `gfx_show` 59 | 0 or `-1` |
 | `sleep_ticks` | `sleep` | 0 or `-1` |
 | `proc_signal` | `proc_signal` | 0 or M4a `-1`..`-4`; catch/pending use pid 0 |
 | `send` / `recv` / `recv_wait` / `peer_status` | not built yet | `-1` |
@@ -276,19 +278,37 @@ redraw. The PC builds the unchanged `c_sdk/sdcc/lib/gbui_type.c`. The
 shim also has the `gbui_text` type, `gbui_text_insert` and
 `gbui_text_backspace`, written in `x86/sdk/lib/gbui.c` to match
 `gbui_text.c`. `gbui_text_draw`, `gbui_text_key` and the character
-picker are not on the PC yet because `gbui_text.c` needs `gb_tile_row`.
+picker are not on the PC yet; they come with the rest of GBUI.
 No kernel call was added.
 
-Palette tokens (owner C-043, `docs/contract/GUI-GUIDE.md` §3): the
-Game Boy SDK has no palette-token or content-area call yet
-(`c_sdk/sdcc/gfx.h`, `gbui.h`), so the PC `gfx.h` and `gbui.h` shims
-add none. No new SDK call or ABI number in this step. `gb_rowcolor`
-palettes 0–7 keep their Game Boy meaning (text colour on a row
-background, `kernel/color.py`). The kernel renders them from the PC
-token table `x86/kernel/palette.h`: 0 ink on cream, 1 cream on navy,
-then teal, green, amber, red, gray and sky backgrounds (ABI-X86.md,
-P3i). When the Game Boy builder adds a token or content-area API,
-the PC shims mirror its names and values (C-024b).
+Graphics (`gfx.h`, C-021, C-050, C-051): the PC header has the names,
+values and prototypes of `c_sdk/sdcc/gfx.h`; `abi-test` compares every
+`GFX_*` constant. `docs/GRAPHICS.md` describes the calls.
+
+- `gb_tiles`, `gb_tile_row` and `gb_gfx_show` are functions in
+  `x86/sdk/lib/gfx.c`.
+- `gfx_load`, `ui_fill`, `ui_text`, `ui_icon`, `gfx_get` and `gfx_pixel`
+  are the unchanged `c_sdk/sdcc/lib/gfx_ui.c` and `gfx_bitmap.c`.
+- `gfx_area(what)` returns 160, 144, 20 and 18 for `GFX_AREA_W`, `H`,
+  `COLS` and `ROWS`, and 18 for anything else, as the shared macro does.
+- `gb_pointer` is not there: the PC has no pointer yet.
+- A program that shows the canvas and starts another one calls `waitpid`
+  as usual; that returns the text screen. It then redraws and shows its
+  canvas again, as on the Game Boy.
+
+Unchanged `c_sdk/sdcc/paint.c` compiles and links (`abi-test`). It is not
+packed yet. `hwtest` is the only packed program that draws on the canvas;
+`make -C x86 canvas-test` compares its picture pixel by pixel.
+
+Palette tokens (owner C-043, `docs/contract/GUI-GUIDE.md` §3) are the
+`GFX_PAL_*` names. On the canvas a token selects a four-colour palette
+from `CV_PALETTES` in `x86/kernel/palette.h`. `gb_rowcolor` palettes 0–7
+keep their Game Boy meaning (text colour on a row background,
+`kernel/color.py`) and use the same file: 0 ink on cream, 1 cream on
+navy, then teal, green, amber, red, gray and sky backgrounds
+(ABI-X86.md, P3i).
+
+`gbunix.h` defines `GB_PATH_MAX` (C-056), 37 as on the Game Boy.
 
 PC-only power wrappers live in `tanux_power.h`: `tanux_reboot` and
 `tanux_poweroff`. Packed `/usr/bin/reboot` and `/usr/bin/shutdown`
@@ -495,7 +515,7 @@ out of programs that do not call them. The 320 KiB ramdisk
 window ends where VGA scrollback starts at `0x00090000`.
 PC-only `display_info` is `int 0x80` call 53. PC-only `input_info`
 is call 54. PC-only `store_info` is call 55. Next free PC number
-is 57 (56 is `console_size`).
+is 60 (56 is `console_size`, 57–59 the graphics canvas).
 
 `void *malloc(unsigned int n)` in `stdlib.h` follows the Game Boy
 call (`c_sdk/runtime.c` `malloc`, `kalloc`, `docs/ABI.md` raw
@@ -515,7 +535,7 @@ carry it. The `Memory` check of `hwtest` tests these rules.
 `char` is signed in PC GCC and unsigned on the Game Boy. A shared
 source that depends on it needs `-funsigned-char` for its object; the
 Makefile sets this for `cblock.o`. `make -C x86 abi-test` compiles and
-links unchanged `cfile.c` and `cblock.c`, which are not packed yet
+links unchanged `cfile.c`, `cblock.c` and `paint.c`, which are not packed yet
 ([PARITY-NOTES.md](PARITY-NOTES.md)).
 
 History counts use the G-Shell reprint line `\n> command\n`, so the
@@ -531,7 +551,7 @@ readline echo cannot fake a recall.
 - Overlay bounds are 128 entries and 1 MiB of file data
 - `printf` supports `%`, `%c`, `%s`, `%d`, `%u`, `%x`, and `%X`
 - `malloc` has a 4,080-byte heap and no `free`
-- No full hosted libc, no pipes, no full GBUI canvas
+- No full hosted libc, no pipes, no full GBUI
 - FILE stdio is the SDCC stream subset, not a hosted libc
 - Argument text reconstructed for `shell_args` is capped at 37 bytes
 - Public text stdin remains the kernel line-buffered keyboard path

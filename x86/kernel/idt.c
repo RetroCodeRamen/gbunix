@@ -1,3 +1,4 @@
+#include "canvas.h"
 #include "cpu.h"
 #include "idt.h"
 #include "io.h"
@@ -77,6 +78,7 @@ static void panic_halt(const char *why)
     serial_puts("exc: fatal ");
     serial_puts(why);
     serial_puts("\n");
+    canvas_hide();
     vga_puts("exc: fatal ");
     vga_puts(why);
     vga_puts("\n");

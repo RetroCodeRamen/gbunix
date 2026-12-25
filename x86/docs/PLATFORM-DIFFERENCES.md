@@ -11,8 +11,9 @@ and the owner mockups in [docs/contract/gui/](../../docs/contract/gui/)
 are the graphical contract on every platform (owner C-043). The PC's
 640×480 4:3 display is a Compact-mode display. Until the PC has
 Compact mode, it may show the Game Boy mode scaled (the 3× canvas,
-C-021) as a stopgap. Today it has neither: Game Boy canvas mode still
-maps 20×18 cells onto VGA text (see Display below). Known conflicts
+C-021) as a stopgap. That canvas exists for programs that draw graphics
+(see Graphics canvas below); 20×18 text programs still use VGA text (see
+Display). Known conflicts
 with the guide are listed in
 [NOTES-X86-TO-GBC.md](../../docs/contract/NOTES-X86-TO-GBC.md)
 (2026-12-23, PC adopts owner C-043); 2026-12-24 fixed the colour and
@@ -58,25 +59,41 @@ shared-logo items (below).
   navy logo (2026-12-24); the build and `palette-test` use only
   `docs/assets/tanux-logo.png`.
 
-### Plan: Compact mode and the scaled Game Boy stopgap (provisional)
+### Graphics canvas (2026-12-25)
 
-Not built; recorded so the next display steps have one target (C-021,
-C-039, C-043, guide §2). The owner has not scheduled Compact tiling
-(guide rule 6), so the first slice is the stopgap.
+`gb_gfx_show(1)` switches to VGA mode 12h (640×480, 16 colours) and draws
+the 160×144 canvas at the `/etc/screen.conf` scale, centred on cream: 3×
+= 480×432 at (80, 24), 2× = 320×288 at (160, 96). Tiles, font, flips and
+palettes follow `docs/GRAPHICS.md`. Differences from the Game Boy:
 
-1. **Stopgap first: scaled Game Boy mode.** VGA mode 12h (640×480, 16
-   colours, planar) is a standard VGA mode, so the ThinkPad 380ED should
-   have it (unvalidated). Its 16 colours fit the token table, so `palette.h` carries
-   over: DAC entries 0–15 = `TX_VGA_*`. The 160×144 canvas is drawn at
-   the `/etc/screen.conf` scale, centred: 3× = 480×432 at (80, 24), 2×
-   = 320×288 at (160, 96). The border is cream. Cells are 8×8 Game
-   Boy tiles from the shared font, so `gb_cell`, `gb_tiles` and
-   `gb_tile_row` (C-022c reverse-video glyphs 128–255, tile 252) have
-   one renderer. Console text stays on VGA text mode 03h. The kernel
-   switches to 12h when a canvas app first draws (today's `enter_tile`)
-   and back to 03h in `term_leave`. A protected-mode switch reprograms
-   the VGA registers directly (no BIOS call). Font and DAC are then
-   reloaded.
+- **Colours.** The Game Boy has 8 palettes of 4 colours; mode 12h shows 16
+  colours at once. The five palettes with a token (0, 1, 2, 4, 5) need
+  exactly 16 and are shown as they are, except that tokens replace cream,
+  navy, the two borders, white (cream) and near-black (ink), as in the row
+  palettes above. Palettes 3, 6 and 7 have no token (C-050) and use
+  near colours: 3 (green) shows as a teal ramp, 6 as grays, 7 as blue-green.
+  This is why no VESA 256-colour mode is needed.
+- **Two text screens.** `gb_clear`, `gb_cell` and `gb_refresh` still draw
+  on VGA text, not in graphics. `gb_refresh` hides the canvas, as on the
+  Game Boy. Provisional: they may move to the canvas when Desk arrives.
+- **Console text.** Text printed while the canvas shows is kept and is on
+  the text screen afterwards.
+- **One owner.** While a program shows the canvas, graphics calls from
+  another one return -1. The Game Boy refuses every graphics call from a
+  program that is not in the foreground; the PC does not track that yet,
+  so a background program can load tiles, or show its canvas, while none
+  is shown.
+- **Child programs.** The text screen returns when the program calls
+  `waitpid`, not already when the child starts.
+- **`gb_pointer`** is missing until the PC has a pointer.
+
+### Plan: Compact mode (provisional)
+
+Not built; recorded so the next display steps have one target (C-039,
+C-043, guide §2). The owner has not scheduled Compact tiling (guide
+rule 6).
+
+1. **Done:** the scaled Game Boy stopgap, above.
 2. **Compact mode later (owner request).** Same 640×480 mode 12h
    surface. Desk draws the top panel (leaf, Apps, Places, System;
    Safe, clock), the bottom panel (Desk, active app pill, `N/4`) and
@@ -108,7 +125,7 @@ C-039, C-043, guide §2). The owner has not scheduled Compact tiling
 | Overlay capacity | 112 records, ~118 KiB blocks | 128 entries, 1 MiB | Owner P4b bound for this slice |
 | `/rom` view | Present | Absent | No cartridge ROM; packed TRD1 is the factory image |
 | Console colours | Row palette 0 dark text on cream LCD | Palette tokens: ink on cream; row palettes 0–7 as Game Boy text-on-background with cream / ink text (see Palette tokens on the PC) | Guide rule 3 (C-043); the VGA DAC is programmed from `x86/kernel/palette.h` |
-| Display | 20×18 LCD | Native VGA text 80×25; Game Boy canvas mode still maps 20×18 cells onto that text screen | No graphics canvas yet. Display code keeps native 80×25 and canvas-mode 160×144 / 20×18 in `x86/kernel/display.c`. Scale 2 or 3 is read from `/etc/screen.conf` and does not change the VGA picture until the canvas exists |
+| Display | 20×18 LCD | Native VGA text 80×25; 20×18 text programs use part of that screen; graphics programs get the 160×144 canvas at 2× or 3× on 640×480 | See Graphics canvas above. `x86/kernel/display.h` holds the sizes and `/etc/screen.conf` the scale; the graphics resolution belongs to the driver ([DRIVERS.md](DRIVERS.md)) |
 | Keyboard | Handheld buttons; A appends, B deletes, Start submits | Keyboard first: Enter = A, Esc = B, lone Ctrl = Start, lone Alt = Select, Space and Tab ordinary | Owner decision 2026-12-23 revising C-012 and OQ-2. Game Boy buttons emulate a keyboard on a handheld; the PC uses a real keyboard. Enter still submits a text line because that is PC confirm. At a PC text prompt Esc (B) does not submit and does not delete; Backspace deletes. Game Boy readline B deletes the last character |
 | Reboot / shutdown | `restart` or `reboot yes`; no software power-off | `reboot` and `shutdown` with no confirmation word; ABI v0 `sys_reboot` (50) and `sys_poweroff` (51); APM, then QEMU PM1a / isa-debug-exit only when the test-only QEMU methods flag is set, then the safe-to-turn-off halt | PC hardware can reset and power off; GBC confirmation words stay GBC-only. Calls 50 and 51 are PC-only (C-023, C-024b). QEMU ports are not written on the ThinkPad |
 | Kernel-shell return | Recovery `gsh` | Kernel-shell `gsh` relaunches `/usr/bin/gsh` | Owner hardware note 2026-12-22: after G-Shell exit the fallback shell needs a named return command |
@@ -153,24 +170,6 @@ C-039, C-043, guide §2). The owner has not scheduled Compact tiling
 
 ## Provisional
 
-- **C-050 palette tokens and C-051 `gfx_area` (2026-12-24).** The
-  Game Boy chain's declarations are not in this worktree; the PC
-  `x86/sdk/include/gfx.h` shim adds them so shared `gbtop.c` from the
-  integration branch compiles. `GFX_PAL_NAVY` = 1, `GFX_PAL_MOUNTAIN`
-  = 2 and `GFX_PAL_COPPER` = 5 are the Game Boy row-palette slots
-  `gbtop.c` already passes to `gb_rowcolor`, drawn by `term.c` from the
-  `x86/kernel/palette.h` token table (navy, row teal, row red).
-  `unsigned int gfx_area(unsigned int what)` with `GFX_AREA_X/Y/W/H`
-  (0–3) is the content-area query from the PC C-022d / C-033c
-  proposal, shaped like `gb_console_size`; the PC has only Game Boy
-  canvas mode, so it returns 0, 0, 20, 18 cells. At integration, copy
-  the Game Boy names, values and signature over these; slot 5 may move
-  from row red to the `copper` token if the Game Boy retunes it.
-  Still open: the merged `c_sdk/sdcc/gfx.h` defines
-  `GFX_AREA_W/H/COLS/ROWS` = 0–3 (160, 144, 20, 18), so field numbers
-  0–3 and the meaning of `W`/`H` (pixels, not cells) differ from this
-  shim. The shim and `x86/tests/gfxshim.c` must adopt the shared names
-  before a shared program that uses `gfx_area` is packed.
 - Overlay IDs start at 112, after packed IDs `32+index` through the
   80-name ramdisk cap. `dir_next` keeps packed IDs `32+index`
   after copy-up so the GBC last-ID-plus-one walk stays valid.

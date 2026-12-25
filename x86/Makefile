@@ -17,13 +17,17 @@ LD       ?= ld
 OBJCOPY  ?= objcopy
 READELF  ?= readelf
 
+# The kernel uses no SSE, so 4-byte stack alignment is enough. The default
+# of 16 pads every call and costs kilobytes of the 160-sector window.
 ifeq ($(CC),clang)
 CC_TARGET := -target i386-unknown-none-elf
+CC_STACK  := -mstack-alignment=4
 else
 CC_TARGET := -m32
+CC_STACK  := -mpreferred-stack-boundary=2
 endif
 
-CFLAGS   := $(CC_TARGET) -march=i386 -std=gnu11 -ffreestanding -fno-pie -fno-pic \
+CFLAGS   := $(CC_TARGET) $(CC_STACK) -march=i386 -std=gnu11 -ffreestanding -fno-pie -fno-pic \
             -fno-stack-protector -fno-asynchronous-unwind-tables -fno-unwind-tables \
             -fno-builtin -fno-common -Wall -Wextra -Werror -Os -I$(ROOT)/kernel
 ASFLAGS  := --32
@@ -40,7 +44,8 @@ KERNEL_HDRS := $(ROOT)/kernel/io.h $(ROOT)/kernel/serial.h $(ROOT)/kernel/vga.h 
                $(ROOT)/kernel/term.h $(ROOT)/kernel/overlay.h \
                $(ROOT)/kernel/power.h $(ROOT)/kernel/sched.h \
                $(ROOT)/kernel/display.h $(ROOT)/kernel/input.h \
-               $(ROOT)/kernel/store.h $(ROOT)/kernel/palette.h
+               $(ROOT)/kernel/store.h $(ROOT)/kernel/palette.h \
+               $(ROOT)/kernel/canvas.h $(ROOT)/kernel/gfxdrv.h
 
 KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/user_probe_asm.o \
                $(BUILD)/kmain.o $(BUILD)/vga.o $(BUILD)/serial.o $(BUILD)/kstring.o \
@@ -51,7 +56,8 @@ KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/user_probe_asm.o \
                $(BUILD)/ns.o $(BUILD)/shell.o $(BUILD)/term.o \
                $(BUILD)/overlay.o $(BUILD)/power.o $(BUILD)/power_rm.o \
                $(BUILD)/sched.o $(BUILD)/sched_switch.o $(BUILD)/display.o \
-               $(BUILD)/input.o $(BUILD)/store.o
+               $(BUILD)/input.o $(BUILD)/store.o \
+               $(BUILD)/canvas.o $(BUILD)/vga12.o
 
 STAGE2_SECTORS := 8
 KERNEL_SECTORS := 160
@@ -91,7 +97,8 @@ CSDK_CLI_CFLAGS := $(CSDK_APP_CFLAGS) -Wno-error=sign-compare -Wno-error=unused-
 SDK_LIB_OBJS := $(BUILD)/sdk_crt0.o $(BUILD)/sdk_syscall.o $(BUILD)/sdk_gbunix.o \
                 $(BUILD)/sdk_string.o $(BUILD)/sdk_stdio.o $(BUILD)/sdk_unistd.o \
                 $(BUILD)/sdk_process.o $(BUILD)/sdk_memory.o $(BUILD)/sdk_gbui.o \
-                $(BUILD)/sdk_gbui_type.o \
+                $(BUILD)/sdk_gbui_type.o $(BUILD)/sdk_gfx.o \
+                $(BUILD)/sdk_gfx_ui.o $(BUILD)/sdk_gfx_bitmap.o \
                 $(BUILD)/sdk_power.o $(BUILD)/sdk_display.o $(BUILD)/sdk_input.o \
                 $(BUILD)/sdk_store.o \
                 $(BUILD)/sdk_stdlib.o \
@@ -129,7 +136,9 @@ CSDK_CLI_ROOTFS := $(addprefix $(BUILD)/rootfs/,$(CSDK_CLI))
 # Sources that build unchanged but would fail at run time until their
 # c_sdk open flags change (docs/PARITY-NOTES.md). abi-test compiles and
 # links them; they are not packed. To pack one, move it to CSDK_CLI.
-CSDK_WAIT := cfile cblock
+# paint shows that a shared graphics program builds; a later step packs it.
+CSDK_WAIT := cfile cblock paint
+CSDK_CLI_SRC_paint := $(CSDK)/sdcc/paint.c
 CSDK_CLI_SRC_cfile := $(CSDK)/examples/cfile.c
 CSDK_CLI_SRC_cblock := $(CSDK)/examples/cblock.c
 CSDK_WAIT_ELFS := $(patsubst %,$(BUILD)/%.elf,$(CSDK_WAIT))
@@ -158,7 +167,7 @@ CSDK_PROCDEMO := $(CSDK)/sdcc/procdemo.c
 CSDK_PROCROOT := $(CSDK)/sdcc/proc_root.c
 CSDK_PROCPEER := $(CSDK)/sdcc/proc_peer.c
 
-.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test abi-test hwtest-test clean
+.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test canvas-test abi-test hwtest-test clean
 
 all: image
 
@@ -231,6 +240,15 @@ $(BUILD)/shell.o: $(ROOT)/kernel/shell.c $(KERNEL_HDRS) $(VERSION_FILE) $(MILEST
 	@test -n "$(TANUX_VERSION)" && test -n "$(TANUX_MILESTONE)" || { echo "VERSION or x86/MILESTONE empty"; exit 1; }
 	$(CC) $(CFLAGS) -DTANUX_VERSION='"$(TANUX_VERSION)"' -DTANUX_MILESTONE='"$(TANUX_MILESTONE)"' -c $< -o $@
 
+# The canvas draws text with the Game Boy font, from its one source.
+SHARED_FONT := $(abspath $(ROOT)/../kernel/font.py)
+
+$(BUILD)/font8.h: $(ROOT)/tools/mkfont.py $(SHARED_FONT) | $(BUILD)
+	python3 $(ROOT)/tools/mkfont.py --font $(dir $(SHARED_FONT)) --out $@
+
+$(BUILD)/canvas.o: $(ROOT)/kernel/canvas.c $(KERNEL_HDRS) $(BUILD)/font8.h | $(BUILD)
+	$(CC) $(CFLAGS) -I$(BUILD) -c $< -o $@
+
 # Kernel C files compile with -Os so kernel.bin stays inside the
 # 160-sector load window. These rules remain so a later CFLAGS change
 # cannot silently grow those objects back to -O2.
@@ -294,7 +312,7 @@ $(BUILD)/sdk_crt0.o: $(ROOT)/sdk/crt0.S | $(BUILD)
 $(BUILD)/sdk_syscall.o: $(ROOT)/sdk/lib/syscall.c $(SDK_INC)/tanux_sys.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
-$(BUILD)/sdk_gbunix.o: $(ROOT)/sdk/lib/gbunix.c $(SDK_INC)/gbunix.h $(SDK_INC)/gfx.h $(SDK_INC)/unistd.h $(SDK_INC)/tanux_sys.h | $(BUILD)
+$(BUILD)/sdk_gbunix.o: $(ROOT)/sdk/lib/gbunix.c $(SDK_INC)/gbunix.h $(SDK_INC)/unistd.h $(SDK_INC)/tanux_sys.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
 $(BUILD)/sdk_string.o: $(ROOT)/sdk/lib/string.c $(SDK_INC)/string.h | $(BUILD)
@@ -327,6 +345,18 @@ $(BUILD)/apps/gbui_type.c: $(CSDK)/sdcc/lib/gbui_type.c | $(BUILD)
 	cp $< $@
 
 $(BUILD)/sdk_gbui_type.o: $(BUILD)/apps/gbui_type.c $(SDK_INC)/gbui.h $(SDK_INC)/ui.h $(SDK_INC)/gfx.h $(SDK_INC)/gbunix.h | $(BUILD)
+	$(CC) $(CSDK_APP_CFLAGS) -c $< -o $@
+
+$(BUILD)/sdk_gfx.o: $(ROOT)/sdk/lib/gfx.c $(SDK_INC)/gfx.h $(SDK_INC)/gbunix.h $(SDK_INC)/tanux_sys.h | $(BUILD)
+	$(CC) $(SDK_CFLAGS) -c $< -o $@
+
+# The graphics helpers (gfx_load, ui_fill, ui_text, ui_icon, gfx_get,
+# gfx_pixel) are the unchanged shared library sources (C-002).
+$(BUILD)/apps/gfx_ui.c $(BUILD)/apps/gfx_bitmap.c: $(BUILD)/apps/gfx_%.c: $(CSDK)/sdcc/lib/gfx_%.c | $(BUILD)
+	mkdir -p $(BUILD)/apps
+	cp $< $@
+
+$(BUILD)/sdk_gfx_ui.o $(BUILD)/sdk_gfx_bitmap.o: $(BUILD)/sdk_gfx_%.o: $(BUILD)/apps/gfx_%.c $(SDK_INC)/gfx.h $(SDK_INC)/gbunix.h | $(BUILD)
 	$(CC) $(CSDK_APP_CFLAGS) -c $< -o $@
 
 $(BUILD)/sdk_power.o: $(ROOT)/sdk/lib/power.c $(SDK_INC)/tanux_power.h $(SDK_INC)/tanux_sys.h | $(BUILD)
@@ -524,7 +554,7 @@ $(BUILD)/rootfs/conprobe: $(ROOT)/tools/packgbx.py $(BUILD)/conprobe.elf $(BUILD
 
 # PC self-test (owner request 2026-12-23): checks every user-visible
 # feature of this build on the real machine.
-$(BUILD)/hwtest.o: $(ROOT)/user/hwtest.c $(SDK_INC)/gbunix.h $(SDK_INC)/process.h $(SDK_INC)/stdlib.h $(SDK_INC)/streams.h $(SDK_INC)/string.h $(SDK_INC)/unistd.h $(SDK_INC)/tanux_display.h $(SDK_INC)/tanux_input.h $(SDK_INC)/tanux_power.h $(SDK_INC)/tanux_store.h | $(BUILD)
+$(BUILD)/hwtest.o: $(ROOT)/user/hwtest.c $(SDK_INC)/gbunix.h $(SDK_INC)/gfx.h $(SDK_INC)/process.h $(SDK_INC)/stdlib.h $(SDK_INC)/streams.h $(SDK_INC)/string.h $(SDK_INC)/unistd.h $(SDK_INC)/tanux_display.h $(SDK_INC)/tanux_input.h $(SDK_INC)/tanux_power.h $(SDK_INC)/tanux_store.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
 $(BUILD)/hwtest.elf: $(SDK_LIB_OBJS) $(BUILD)/hwtest.o $(ROOT)/user/user.ld
@@ -754,7 +784,7 @@ $(BUILD)/kernel.elf: $(KERNEL_OBJS) $(ROOT)/kernel/linker.ld
 
 $(BUILD)/kernel.bin: $(BUILD)/kernel.elf
 	$(OBJCOPY) -O binary $< $@
-	@python3 -c "import pathlib; n=pathlib.Path('$@').stat().st_size; assert n<=$(KERNEL_SECTORS)*512, f'kernel {n} exceeds $(KERNEL_SECTORS)-sector load window'"
+	@python3 -c "import pathlib; n=pathlib.Path('$@').stat().st_size; m=$(KERNEL_SECTORS)*512; assert n<=m, f'kernel {n} exceeds $(KERNEL_SECTORS)-sector load window'; print(f'MEASURE: kernel.bin {n} B of {m} B ({m-n} B free)')"
 
 $(BUILD)/rootfs/hello: $(ROOT)/tools/packgbx.py $(BUILD)/hello.elf $(BUILD)/hello.bin | $(BUILD)
 	mkdir -p $(BUILD)/rootfs
@@ -1054,13 +1084,16 @@ console-test: image
 palette-test: image
 	sh $(ROOT)/tests/palette.sh
 
+canvas-test: image
+	sh $(ROOT)/tests/canvas.sh
+
 abi-test: check-toolchain $(BUILD)/gfxshim.elf $(CSDK_WAIT_ELFS)
 	sh $(ROOT)/tests/abi.sh
 
 hwtest-test: image
 	sh $(ROOT)/tests/hwtest.sh
 
-test:smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test abi-test hwtest-test
+test:smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test canvas-test abi-test hwtest-test
 
 clean:
 	rm -rf $(BUILD)

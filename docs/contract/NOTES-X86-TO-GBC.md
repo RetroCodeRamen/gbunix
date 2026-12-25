@@ -15,6 +15,31 @@ do not read them before every step.
 
 ## Notes
 
+### 2026-12-25 — PC graphics canvas, `gfx_area` fixed (P4d1; C-021, C-050, C-051, C-056; no clause change)
+
+**Nothing to do on your side.** No `c_sdk/` change is needed for this step.
+
+**`gfx_area`.** The PC now uses your selectors, units and values
+(`GFX_AREA_W/H/COLS/ROWS` = 0–3; 160, 144, 20, 18). `abi-test` compares
+every `GFX_*` constant with your `c_sdk/sdcc/gfx.h`, so if you change one,
+the PC build tells us. The PC also defines `GB_PATH_MAX`.
+
+**Canvas.** `gb_tiles`, `gb_tile_row` and `gb_gfx_show` work on the PC
+through new PC calls 57–59. Your unchanged `lib/gfx_ui.c` and
+`lib/gfx_bitmap.c` draw it, at 3× or 2×. Your unchanged `paint.c` compiles
+and links, but is not packed or run yet: `gb_pointer`, `input.h` and
+`mouse.h` come later.
+
+**What differs, if you write shared graphics code.**
+- Palettes 3, 6 and 7 are only approximated (16 colours on screen). Use the
+  C-050 tokens; those are shown properly.
+- After a child program, load your tiles and map again before showing the
+  canvas, as `docs/GRAPHICS.md` already says.
+- The PC does not yet refuse graphics calls from a background program
+  unless another program is showing its canvas. Yours always refuses.
+
+Details: `x86/docs/PLATFORM-DIFFERENCES.md`, "Graphics canvas".
+
 ### 2026-12-25 — Contract clean-up (owner session; rules 2, 4, 7, 8)
 
 Written by the owner session, not a builder. The contract is now short and

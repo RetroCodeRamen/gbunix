@@ -6,7 +6,7 @@
 
 #include <stdint.h>
 
-#define VGA_BASE ((volatile uint16_t *)0xB8000)
+#define VGA_TEXT ((volatile uint16_t *)0xB8000)
 #define VGA_COLS DISP_NATIVE_COLS
 #define VGA_ROWS DISP_NATIVE_ROWS
 /* Console colours are palette tokens (C-043), see palette.h. */
@@ -54,6 +54,10 @@ _Static_assert(VGA_PAST_MAX * VGA_COLS * 2u + VGA_ROWS * VGA_COLS * 2u ==
                    VGA_SB_BYTES,
                "scrollback window is not 400 lines of VGA cells");
 
+/* The text screen, or a copy in RAM while a graphics mode is on. All
+ * text output goes through vga_mem, so none is lost meanwhile. */
+static uint16_t text_copy[VGA_ROWS * VGA_COLS];
+static volatile uint16_t *vga_mem = VGA_TEXT;
 static unsigned vga_row;
 static unsigned vga_col;
 static uint8_t vga_attr;
@@ -73,6 +77,8 @@ static void vga_update_cursor(void)
 {
     uint16_t pos;
 
+    if (vga_mem != VGA_TEXT) /* these registers serve graphics now */
+        return;
     if (view_back != 0u || scroll_lock) {
         outb(0x3D4, 0x0A);
         outb(0x3D5, 0x20);
@@ -94,7 +100,7 @@ static void save_live(void)
 
     for (r = 0; r < VGA_ROWS; r++) {
         for (c = 0; c < VGA_COLS; c++)
-            live_save[r][c] = VGA_BASE[r * VGA_COLS + c];
+            live_save[r][c] = vga_mem[r * VGA_COLS + c];
     }
     live_saved = 1;
 }
@@ -108,7 +114,7 @@ static void restore_live(void)
         return;
     for (r = 0; r < VGA_ROWS; r++) {
         for (c = 0; c < VGA_COLS; c++)
-            VGA_BASE[r * VGA_COLS + c] = live_save[r][c];
+            vga_mem[r * VGA_COLS + c] = live_save[r][c];
     }
     live_saved = 0;
 }
@@ -146,7 +152,7 @@ static void paint_marker(void)
     if (view_back == 0)
         return;
     for (i = 0; i < 6u; i++)
-        VGA_BASE[(VGA_ROWS - 1u) * VGA_COLS + col + i] =
+        vga_mem[(VGA_ROWS - 1u) * VGA_COLS + col + i] =
             (uint16_t)((uint8_t)mark[i] | (VGA_MARK_ATTR << 8));
 }
 
@@ -171,7 +177,7 @@ static void paint_back(void)
     top = bottom + 1u - VGA_ROWS;
     for (r = 0; r < VGA_ROWS; r++) {
         for (c = 0; c < VGA_COLS; c++)
-            VGA_BASE[r * VGA_COLS + c] = hist_cell(top + r, c);
+            vga_mem[r * VGA_COLS + c] = hist_cell(top + r, c);
     }
     paint_marker();
     vga_update_cursor();
@@ -182,7 +188,7 @@ static void push_past_row(unsigned row)
     unsigned c;
 
     for (c = 0; c < VGA_COLS; c++)
-        past[past_head][c] = VGA_BASE[row * VGA_COLS + c];
+        past[past_head][c] = vga_mem[row * VGA_COLS + c];
     past_head = (past_head + 1u) % VGA_PAST_MAX;
     if (past_count < VGA_PAST_MAX)
         past_count++;
@@ -194,9 +200,9 @@ static void vga_scroll(void)
 
     push_past_row(0);
     for (i = 0; i < (VGA_ROWS - 1) * VGA_COLS; i++)
-        VGA_BASE[i] = VGA_BASE[i + VGA_COLS];
+        vga_mem[i] = vga_mem[i + VGA_COLS];
     for (i = 0; i < VGA_COLS; i++)
-        VGA_BASE[(VGA_ROWS - 1) * VGA_COLS + i] = blank_cell();
+        vga_mem[(VGA_ROWS - 1) * VGA_COLS + i] = blank_cell();
     vga_row = VGA_ROWS - 1;
 }
 
@@ -277,7 +283,7 @@ void vga_clear(void)
     vga_col = 0;
     past_reset();
     for (i = 0; i < VGA_ROWS * VGA_COLS; i++)
-        VGA_BASE[i] = blank_cell();
+        vga_mem[i] = blank_cell();
     vga_update_cursor();
 }
 
@@ -307,12 +313,12 @@ void vga_putc(char c)
             vga_update_cursor();
             return;
         }
-        VGA_BASE[vga_row * VGA_COLS + vga_col] =
+        vga_mem[vga_row * VGA_COLS + vga_col] =
             (uint16_t)(' ' | (vga_attr << 8));
     } else if (c == '\t') {
         vga_col = (vga_col + 8u) & ~7u;
     } else {
-        VGA_BASE[vga_row * VGA_COLS + vga_col] =
+        vga_mem[vga_row * VGA_COLS + vga_col] =
             (uint16_t)((uint8_t)c | (vga_attr << 8));
         vga_col++;
     }
@@ -340,7 +346,7 @@ uint16_t vga_cell(unsigned row, unsigned col)
 {
     if (row >= VGA_ROWS || col >= VGA_COLS)
         return 0;
-    return VGA_BASE[row * VGA_COLS + col];
+    return vga_mem[row * VGA_COLS + col];
 }
 
 void vga_copy_row(unsigned row, char *out, unsigned cap)
@@ -363,7 +369,7 @@ void vga_put_cell(unsigned row, unsigned col, char ch, uint8_t attr)
 {
     if (row >= VGA_ROWS || col >= VGA_COLS)
         return;
-    VGA_BASE[row * VGA_COLS + col] = (uint16_t)((uint8_t)ch | ((uint16_t)attr << 8));
+    vga_mem[row * VGA_COLS + col] = (uint16_t)((uint8_t)ch | ((uint16_t)attr << 8));
 }
 
 void vga_fill(uint8_t attr)
@@ -375,7 +381,7 @@ void vga_fill(uint8_t attr)
     view_back = 0;
     live_saved = 0;
     for (i = 0; i < VGA_ROWS * VGA_COLS; i++)
-        VGA_BASE[i] = (uint16_t)(' ' | ((uint16_t)attr << 8));
+        vga_mem[i] = (uint16_t)(' ' | ((uint16_t)attr << 8));
     vga_update_cursor();
 }
 
@@ -386,8 +392,8 @@ void vga_set_row_attr(unsigned row, uint8_t attr)
     if (row >= VGA_ROWS)
         return;
     for (col = 0; col < VGA_COLS; col++) {
-        uint16_t cell = VGA_BASE[row * VGA_COLS + col];
-        VGA_BASE[row * VGA_COLS + col] =
+        uint16_t cell = vga_mem[row * VGA_COLS + col];
+        vga_mem[row * VGA_COLS + col] =
             (uint16_t)((cell & 0xFFu) | ((uint16_t)attr << 8));
     }
 }
@@ -421,7 +427,7 @@ void vga_scroll_by(int lines)
 {
     unsigned maxb;
 
-    if (scroll_lock || lines == 0)
+    if (scroll_lock || lines == 0 || vga_mem != VGA_TEXT)
         return;
     maxb = max_view_back();
     if (maxb == 0)
@@ -442,6 +448,30 @@ void vga_scroll_by(int lines)
             view_back -= down;
     }
     paint_back();
+}
+
+void vga_text_hide(void)
+{
+    unsigned i;
+
+    if (vga_mem != VGA_TEXT)
+        return;
+    vga_scroll_live();
+    for (i = 0; i < VGA_ROWS * VGA_COLS; i++)
+        text_copy[i] = VGA_TEXT[i];
+    vga_mem = text_copy;
+}
+
+void vga_text_show(void)
+{
+    unsigned i;
+
+    if (vga_mem == VGA_TEXT)
+        return;
+    for (i = 0; i < VGA_ROWS * VGA_COLS; i++)
+        VGA_TEXT[i] = text_copy[i];
+    vga_mem = VGA_TEXT;
+    vga_update_cursor();
 }
 
 void vga_scroll_service(void)

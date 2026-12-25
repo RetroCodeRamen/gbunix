@@ -24,5 +24,7 @@ int term_poll(void);
 int term_getchar(uint32_t block);
 void term_leave(void);
 int term_active(void);
+/* Full-screen key rules while the graphics canvas shows. */
+void term_canvas_keys(int on);
 
 #endif

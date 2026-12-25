@@ -68,6 +68,9 @@
 #define SYS_INPUT           54u
 #define SYS_STORE           55u
 #define SYS_CONSOLE_SIZE    56u
+#define SYS_GFX_TILES       57u
+#define SYS_GFX_ROW         58u
+#define SYS_GFX_SHOW        59u
 
 #define SYS_EPERM           1
 #define SYS_ENOENT          2

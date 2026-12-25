@@ -92,8 +92,11 @@ process when one exists. `iret` restores the saved user flags.
 | 54 | `input_info` | field | — | — | Input field value, or `-EINVAL` |
 | 55 | `store_info` | field | — | — | Store field value, or `-EINVAL` |
 | 56 | `console_size` | field | — | — | Console field value, or `-EINVAL` |
+| 57 | `gfx_tiles` | first | count | data | 0 after loading 16-byte tiles |
+| 58 | `gfx_row` | y + x·256 + count·65536 | cells | — | 0 after setting canvas cells |
+| 59 | `gfx_show` | page | — | — | 0; page 1 shows the canvas, 0 the text screen |
 
-Next free PC number is 57. `proc_signal` follows `docs/M4A-SIGNALS.md`
+Next free PC number is 60. `proc_signal` follows `docs/M4A-SIGNALS.md`
 at the C boundary: probe 0, SIGINT 2, SIGKILL 9, SIGTERM 15, catch
 `0x40`, pending `0x41`. Kernel results are the GBC `SIG_*` codes, not
 errno. `proc_kill_gen` stays forced termination with status 143. A
@@ -183,9 +186,8 @@ width (160), 3 canvas-mode height (144), 4 applied scale (2 or 3),
 5 canvas-mode cell columns (20), 6 canvas-mode cell rows (18).
 Unknown fields return `-EINVAL`. The 160×144 and 20×18 values are
 canvas-mode geometry. The live console stays the native 80×25 VGA
-text screen. Scale 2 or 3 is stored for canvas mode. This image
-still has no upscaled graphics canvas, so scale does not change
-the VGA picture. A missing or invalid `/etc/screen.conf` applies
+text screen. Scale 2 or 3 applies to the graphics canvas the next time
+a program shows it (`gfx_show`). A missing or invalid `/etc/screen.conf` applies
 scale 3 and leaves a bad file on disk. The SDK wrapper
 `tanux_display_info` returns the field value, or `-1` on failure.
 
@@ -242,6 +244,31 @@ While a program owns the tile screen, Backspace queues its byte on
 press together with B, so one press is one result; at a text prompt it
 still waits for release. `term_poll` (31) still returns only button
 edges, and a press it returned is not reported again by `term_key`.
+
+`gfx_tiles`, `gfx_row` and `gfx_show` back the shared SDK calls
+`gb_tiles`, `gb_tile_row` and `gb_gfx_show` (`docs/GRAPHICS.md`, C-021).
+The canvas is 20×18 cells of 8×8 pixels:
+
+- `gfx_tiles` loads 1–8 tiles; `first` + `count` is at most 256. A tile is
+  the Game Boy format: 8 rows of 2 bytes, low colour bit first, left pixel
+  in bit 7. Cells on the screen that use the tile change at once.
+- `gfx_row` sets 1–20 cells of one row. A cell is two bytes, tile and
+  attribute. Attribute bits: 0–2 palette, 3 graphics tile (clear means the
+  text font, where 128–255 are reverse video), 5 flip X, 6 flip Y. Bits 4
+  and 7 are ignored.
+- `gfx_show` 1 switches the screen to 640×480 graphics and draws the
+  canvas at the `/etc/screen.conf` scale, centred on cream. `gfx_show` 0
+  returns to the text screen, which is as it was plus any text written
+  meanwhile. Each is a no-op when already done.
+- Tiles and cells stay from one program to the next, as in Game Boy video
+  memory, so a program draws everything it shows.
+- The text screen also returns when the program that shows the canvas ends
+  or is killed, calls `wait` or `term_refresh` (`gb_refresh`), at shutdown
+  and on a fatal kernel error.
+- While the canvas shows, keys follow the full-screen rules of
+  `term_key`, and Shift scrolling is ignored.
+- Errors: `-EINVAL` for a range, `-EFAULT` for a bad pointer, `-EPERM`
+  while another program shows the canvas. The SDK returns `-1` for each.
 
 `sys_reboot` and `sys_poweroff` enter the single kernel shutdown path
 documented in [POWER.md](POWER.md). Both calls are PC-only (C-023).
@@ -611,7 +638,7 @@ returns a null `FILE *`. `fgets` keeps the terminating newline.
 `stdin` reads the line-buffered keyboard path. No new
 `int 0x80` number was added. Redirected
 fd 1 is the overlay file installed by `stream_bind`. Next free
-PC number is 57. See [SDK-X86.md](SDK-X86.md).
+PC number is 60. See [SDK-X86.md](SDK-X86.md).
 
 SDK `malloc` has the results of the Game Boy `sys_alloc` (3033,
 `docs/ABI.md`) for an ordinary child: zeroed 16-byte steps, `NULL` for

@@ -147,13 +147,16 @@ holds one line, `scale=3`. `/etc/store.conf` holds one line,
 `/etc/input.conf`, `/etc/screen.conf` and `/etc/store.conf`. A missing
 or invalid `input.conf` keeps the keyboard set and leaves a bad file
 on disk. Type `input` to print the applied set and the temporary
-button map. `scale=2` or `scale=3` is kept for Game Boy canvas mode.
-A missing or invalid `screen.conf` uses scale 3 and leaves a bad file
-on disk so you can repair it. Type `screen` to print the native 80×25
-text size, the canvas-mode sizes, and the applied scale. The live
-console stays VGA text 80×25. The upscaled graphics canvas is not on
-this image, so changing scale does not change the picture yet.
-`mode=fast` or `mode=live` is kept as the floppy mode. A missing or
+button map. `scale=2` or `scale=3` sets how large graphics programs
+draw. A missing or invalid `screen.conf` uses scale 3 and leaves a bad
+file on disk so you can repair it. Type `screen` to print the native
+80×25 text size, the canvas-mode sizes, and the applied scale. The live
+console stays VGA text 80×25. A graphics program switches the screen to
+a 640×480 picture with a cream border: the Game Boy's 160×144 picture
+drawn 480×432 at scale 3 or 320×288 at scale 2. The text screen returns
+when the program ends. A new scale counts from the next time a program
+shows its picture. On this image only `hwtest` draws graphics; try
+`hwtest canvas`. `mode=fast` or `mode=live` is kept as the floppy mode. A missing or
 invalid `store.conf` uses `fast` and leaves a bad file on disk so you
 can repair it. Type `store` to print `mode fast` or `mode live`. In
 `fast` mode a save is in RAM until a clean shutdown or `sync`. This
@@ -371,6 +374,7 @@ One example each. Diagnostic names are marked.
 | `screen` | `screen` | Prints `text 80x25`, `canvas 160x144`, `cells 20x18`, and `scale` 2 or 3 |
 | `store` | `store` | Prints `mode fast` or `mode live` from `/etc/store.conf` |
 | `hwtest` | `hwtest` | Tests this PC and writes `/home/hwtest.log`; see section 10 |
+| `hwtest` | `hwtest canvas` | Tests only the graphics picture; press Enter if it is good, `n` if not |
 | `conprobe` | `conprobe` | Diagnostic. Prints `cols 80`, `rows 25`, `kept 400`, `bad 400` (an unknown size field), `text ....rrr..rr h\|xy` (a fixed text-entry check), then `keys`; then prints `key N` for each typed key (Enter is `key 13`, Backspace `key 8`) and returns after Enter |
 | `reboot` | `reboot` | Restarts |
 | `shutdown` | `shutdown` | Powers off or shows the safe halt |
@@ -445,7 +449,8 @@ It clears the screen, then runs these checks by itself: `Pager pg`,
 programs), `Ramdisk` (reads every packed program twice), `Files`,
 `Restore`, `Directories`, `Child CWD`, `Spawn and wait`,
 `Timer sleep`, `Background job`, `Signals`, `FD limits`,
-`Text utilities` and `Config files`. `Config files` only reads your
+`Text utilities`, `Config files` and `Graphics calls`. The last one shows
+an empty graphics screen for a moment. `Config files` only reads your
 `/etc` files. `Restore` changes and restores `/usr/bin/pgwrap.txt`, so
 your own edit of that file is lost.
 
@@ -456,6 +461,12 @@ skip a check or `n` to mark it failed. For Shift+PageUp, press Enter if
 `SCROLL` and earlier lines appeared, or `n` if not. Ctrl+C shows `SKIP`
 on this build, because the signal is not delivered to programs yet; it
 fails if Ctrl+C types something or acts as a button.
+
+The last check, `Canvas`, shows a picture: a title, five rows of four
+colour blocks, a small pattern, and a frame corner in each corner. Press
+Enter if the edges and colours are clean, `n` if not, or `s` to skip. The
+text screen must then return. `hwtest canvas` runs only this check and
+writes no report.
 
 The summary fits one screen and ends with `ALL TESTS PASSED`,
 `DONE; SOME SKIPPED` or `TESTS FAILED`. A failed automatic check names
@@ -481,10 +492,11 @@ does. The report is in RAM and is lost at reboot, so read it first.
 - Table-full spawn prints `Cannot launch`
 - Ctrl+C does not yet deliver SIGINT
 - `pg` ignores Ctrl+C while it waits for a key
-- Desk, graphics canvas, mouse and persistent storage are not on this image
+- Desk, mouse and persistent storage are not on this image
+- The graphics picture has been tested in QEMU only, not on the ThinkPad
 - `/etc/input.conf` is read; `input` shows the keyboard set. Keys still map onto Game Boy buttons
-- `/etc/screen.conf` is read; `screen` shows the applied scale. The graphics canvas is absent, so scale does not change the VGA picture yet
+- `/etc/screen.conf` is read; `screen` shows the applied scale. Scale changes graphics only, not text
 - `/etc/store.conf` is read; `store` shows the applied mode. Floppy write-back is not on this image, so both modes keep overlay writes in RAM until reboot
 - SM83 Game Boy programs do not run
-- VGA text 80×25, not the upscaled 160×144 canvas
+- The console and full-screen text programs (`gbtop`, `edit`) use VGA text 80×25, not graphics
 - G-Shell command lines are 37 characters; kernel-shell lines are 72 bytes

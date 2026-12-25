@@ -766,11 +766,10 @@ in the owner session's queue.
 | PC | `/boot/version` does not exist | C-006, C-027 | Queued: PC contract gaps |
 | PC | Ctrl or Alt with an unassigned letter types the letter | C-042 | Queued: PC contract gaps |
 | PC | Ctrl+C is read but does not reach the foreground job | C-013, C-018 | Queued: kill, signals and jobs |
-| PC | `gfx_area` uses other selector numbers and units than the shared header | C-051 | Queued: P4d1 |
-| PC | No graphics canvas, `input.h`, `mouse.h` or mouse yet; Desk, Files, Paint, Notes and `guidemo` are not packed | C-021, C-022, C-033, C-034 | Queued: P4d1 to P4e2 |
+| PC | No `input.h`, `mouse.h`, `gb_pointer` or mouse yet; Desk, Files, Paint, Notes and `guidemo` are not packed | C-021, C-022, C-033, C-034 | Queued: P4d2 to P4e2 |
 | PC | Floppy saving, `sync`, dirty flag and boot warning | C-036 | Queued: P4f3 (live mode and `sync` in 0.8) |
 | PC | Ships its own `pg`, `reboot` and `shutdown`; `gb_power` missing | C-054, C-055 | Queued: P4g |
-| PC | Does not define the C-056 names; still at Game Boy limits | C-044 | Queued: P4c2m, P4g |
+| PC | Of the C-056 names, defines only `GB_PATH_MAX`; still at Game Boy limits | C-044 | Queued: P4c2m, P4g |
 | PC | Packs shared sources as `args` and `formattest`, and its loader example as `hello` | C-007 | Queued: P4g |
 | PC | Children start with console descriptors 0–2, not empty ones | C-017 | Later; shared apps must not depend on it |
 | PC | `topworker` is not packed | C-031 | Queued: P4g |
@@ -810,6 +809,8 @@ OQ-8 G-Shell starts in `/home`; OQ-9 config format; OQ-10 pager names; OQ-11
 
 Newest first. Entries up to 2026-12-24 are in the archive.
 
+- 2026-12-25 (P4d1): PC builder. Gap table only, no clause change: PC
+  `gfx_area` matches C-051, and the PC has the C-021 graphics canvas.
 - 2026-12-25 (clean-up): owner session, approved by AJ. History moved to
   `archive/`; status moved into one gap table; id ranges written down (rule 2).
   Changed rules: C-055c and C-026e (PC `reboot` needs no `yes`, owner), C-011b

@@ -63,6 +63,51 @@
 #define TX_VGA_ACCENT_NOTES  TX_VGA_NAVY
 #define TX_VGA_COLORS        16u
 
+/*
+ * Game Boy canvas (canvas.c): the palettes of kernel/color.py in 16
+ * colours. The five palettes with a token (C-050: 0, 1, 2, 4, 5) are
+ * exact, except that tokens replace cream, navy, borders, white (cream)
+ * and near-black (ink). Palettes 3, 6 and 7 have no token; only handheld
+ * diagnostics use them. 3 borrows the ramp of palette 2, and 6 and 7 use
+ * the nearest colours.
+ */
+#define CV_RGB_SLATE 0x4A6363u
+#define CV_RGB_GRAY  0xADADADu
+#define CV_RGB_LAKE  0x00849Cu
+#define CV_RGB_MIST  0x84BDBDu
+#define CV_RGB_GOLD  0xFFBD31u
+#define CV_RGB_PEACH 0xFF9C84u
+#define CV_RGB_CLAY  0xCE6B4Au
+#define CV_RGB_ROSE  0xFF9C9Cu
+
+#define CV_CREAM        0u
+#define CV_BORDER_LIGHT 1u
+#define CV_BORDER_DARK  2u
+#define CV_INK          3u
+#define CV_NAVY         4u
+#define CV_SLATE        5u
+#define CV_GRAY         6u
+#define CV_TEAL         7u
+#define CV_LAKE         8u
+#define CV_MIST         9u
+#define CV_AMBER        10u
+#define CV_GOLD         11u
+#define CV_PEACH        12u
+#define CV_RED          13u
+#define CV_CLAY         14u
+#define CV_ROSE         15u
+
+#define CV_PALETTES { \
+    { CV_CREAM, CV_BORDER_LIGHT, CV_BORDER_DARK, CV_INK },  /* cream */ \
+    { CV_NAVY, CV_SLATE, CV_GRAY, CV_CREAM },               /* navy */ \
+    { CV_TEAL, CV_LAKE, CV_MIST, CV_CREAM },                /* mountain */ \
+    { CV_LAKE, CV_MIST, CV_GRAY, CV_CREAM },                /* no token */ \
+    { CV_AMBER, CV_GOLD, CV_PEACH, CV_INK },                /* accent-paint */ \
+    { CV_RED, CV_CLAY, CV_ROSE, CV_CREAM },                 /* accent-tasks */ \
+    { CV_GRAY, CV_BORDER_LIGHT, CV_SLATE, CV_BORDER_DARK }, /* no token */ \
+    { CV_MIST, CV_LAKE, CV_TEAL, CV_INK },                  /* no token */ \
+}
+
 /* VGA text attribute from two token indices. */
 #define TX_ATTR(fg, bg) ((uint8_t)((((bg) & 0x0Fu) << 4) | ((fg) & 0x0Fu)))
 

@@ -10,6 +10,7 @@
  * Work files live in /home/hwt.d, which is removed at the end. */
 
 #include "gbunix.h"
+#include "gfx.h"
 #include "process.h"
 #include "stdlib.h"
 #include "streams.h"
@@ -650,6 +651,37 @@ static int check_config(void)
     return 1;
 }
 
+/* Content area, argument limits, and the canvas of a killed program: the
+ * screen shows it for a moment, then text must be back. */
+static int check_graphics(void)
+{
+    const gfx_cell *cells = (const gfx_cell *)(const void *)block;
+    int pid;
+    int tries;
+    int shown = 0;
+
+    NEED(gfx_area(GFX_AREA_W) == 160u && gfx_area(GFX_AREA_H) == 144u);
+    NEED(gfx_area(GFX_AREA_COLS) == 20u && gfx_area(GFX_AREA_ROWS) == 18u);
+    memset(block, 0, 256);
+    NEED(gb_tiles(0, 0, block) == -1 && gb_tiles(0, 9, block) == -1);
+    NEED(gb_tiles(255, 2, block) == -1 && gb_tiles(255, 1, block) == 0);
+    NEED(gb_tile_row(18, 0, 1, cells) == -1 && gb_tile_row(0, 19, 2, cells) == -1);
+    NEED(gb_tile_row(0, 0, 0, cells) == -1 && gb_tile_row(0, 0, 21, cells) == -1);
+    NEED(gb_tile_row(17, 0, 20, cells) == 0);
+    NEED(gb_gfx_show(2) == -1);
+    pid = spawn_fg(SELF, "-canvas");
+    NEED(pid > 1);
+    for (tries = 0; tries < 100 && !shown; tries++) {
+        (void)sleep_ticks(2);
+        shown = gb_tiles(255, 1, block) == -1; /* only its owner may draw */
+    }
+    (void)proc_kill(pid);
+    NEED(waitpid(pid) == 143);
+    NEED(shown);
+    NEED(gb_tiles(255, 1, block) == 0);
+    return 1;
+}
+
 /* ---- guided checks ---- */
 
 static int bits, ch;
@@ -776,6 +808,84 @@ static void guide_scroll(void)
            ch == 's' ? "skipped" : 0);
 }
 
+/* The picture that x86/tests/canvas.sh compares pixel by pixel. */
+static int show_picture(void)
+{
+    static const struct {
+        const char *name;
+        gfx_u8 pal;
+    } rows[] = {
+        { "cream   ", GFX_PAL_CREAM },
+        { "navy    ", GFX_PAL_NAVY },
+        { "mountain", GFX_PAL_MOUNTAIN },
+        { "paint   ", GFX_PAL_ACCENT_PAINT },
+        { "tasks   ", GFX_PAL_ACCENT_TASKS },
+    };
+    static const gfx_u8 art_ids[] = { 5, 6, 7, 8 };
+    static gfx_u8 tile[5][16]; /* four solid colours and a corner */
+    static gfx_u8 art[64];
+    gfx_u8 i;
+    gfx_u8 c;
+    int bad = 0;
+
+    for (c = 0; c < 4; c++) {
+        for (i = 0; i < 16; i++)
+            tile[c][i] = (c >> (i & 1)) & 1 ? 255 : 0;
+    }
+    for (i = 0; i < 16; i++)
+        tile[4][i] = i < 2 ? 255 : 128;
+    bad |= gfx_load(0, 5, tile[0]);
+    bad |= ui_fill(0, 0, 20, 18, ' ', GFX_PAL_CREAM);
+    bad |= ui_text(0, 1, " TanuX PC canvas  ", GFX_PAL_NAVY);
+    bad |= ui_fill(0, 0, 1, 1, 4, GFX_TILE | GFX_PAL_NAVY);
+    bad |= ui_fill(0, 19, 1, 1, 4, GFX_TILE | GFX_FLIP_X | GFX_PAL_NAVY);
+    bad |= ui_fill(17, 0, 1, 1, 4, GFX_TILE | GFX_FLIP_Y | GFX_PAL_NAVY);
+    bad |= ui_fill(17, 19, 1, 1, 4,
+                   GFX_TILE | GFX_FLIP_X | GFX_FLIP_Y | GFX_PAL_NAVY);
+    for (i = 0; i < 5; i++) {
+        bad |= ui_text(2 + 2 * i, 1, rows[i].name, rows[i].pal);
+        for (c = 0; c < 4; c++)
+            bad |= ui_fill(2 + 2 * i, 10 + 2 * c, 2, 1, c, GFX_TILE | rows[i].pal);
+    }
+    bad |= ui_fill(12, 6, 1, 1, 'R' | GB_REVERSE, GFX_PAL_CREAM);
+    bad |= ui_text(15, 1, "Enter if good", GFX_PAL_CREAM);
+    bad |= ui_text(16, 1, "n bad   s skip", GFX_PAL_CREAM);
+    /* Loading a tile that is on the screen changes the screen. */
+    memset(art, 0, sizeof art);
+    bad |= gfx_load(5, 4, art);
+    bad |= ui_icon(12, 2, art_ids, GFX_PAL_CREAM);
+    bad |= gb_gfx_show(GFX_CANVAS);
+    for (i = 0; i < 16; i++) {
+        for (c = 0; c < 16; c++)
+            gfx_pixel(art, c, i, ((c >> 2) + (i >> 1)) & 3);
+    }
+    if (gfx_get(art, 4, 2) != 2)
+        bad = -1;
+    bad |= gfx_load(5, 4, art);
+    return bad;
+}
+
+static void guide_canvas(void)
+{
+    static const char name[] = "Canvas";
+
+    drain();
+    say("A picture shows: five rows of clean colour blocks, a frame corner in\n"
+        "each corner. Press Enter if it is good, n if not\n");
+    if (show_picture()) {
+        (void)gb_gfx_show(GFX_TEXT);
+        result(name, FAIL, 0, "call failed");
+        return;
+    }
+    do
+        read_key();
+    while (ch != GB_KEY_ENTER && ch != 'n' && ch != 's');
+    if (gb_gfx_show(GFX_TEXT))
+        ch = 'n';
+    result(name, ch == GB_KEY_ENTER ? PASS : ch == 'n' ? FAIL : SKIP, 0,
+           ch == 's' ? "skipped" : 0);
+}
+
 /* ---- summary, report and power ---- */
 
 static void cell(unsigned i)
@@ -854,6 +964,8 @@ static int child(const char *mode)
         (void)sig_catch(SIGF_TERM);
     if (strcmp(mode, "-file") == 0)
         (void)put_file("bg", "bg");
+    if (strcmp(mode, "-canvas") == 0)
+        (void)gb_gfx_show(GFX_CANVAS);
     for (i = 0; i < 1000; i++) { /* ends by itself if never signalled */
         if (sig_pending() & SIGF_TERM)
             return 7;
@@ -870,6 +982,10 @@ int main(int argc, char **argv)
 
     if (argc > 1 && argv[1][0] == '-')
         return child(argv[1]);
+    if (argc > 1 && strcmp(argv[1], "canvas") == 0) { /* only this check */
+        guide_canvas();
+        return failed ? 1 : 0;
+    }
     /* The checks need every free process slot (Game Boy: "Run bgstop
      * first."). G-Shell and hwtest hold two. */
     if (proc_info(0, PROC_SYS_LIVE) > 2) {
@@ -898,6 +1014,7 @@ int main(int argc, char **argv)
     run_auto("FD limits", check_fds);
     run_auto("Text utilities", check_text);
     run_auto("Config files", check_config);
+    run_auto("Graphics calls", check_graphics);
     cleanup();
 
     say("\nKey checks: do what each line asks.\n"
@@ -906,6 +1023,7 @@ int main(int argc, char **argv)
         guide_key(&keys[i]);
     guide_ctrl_c();
     guide_scroll();
+    guide_canvas();
 
     summary();
     if (write_log()) {

@@ -16,7 +16,7 @@
  *   - boot memory-map page at BOOT_MMAP_ADDR
  *   - real-mode power-off stub page at 0x00006000
  *   - kernel image through stack (_kernel_start .. _kernel_end)
- *   - VGA text page at 0xB8000
+ *   - VGA text page at 0xB8000 and graphics window at 0xA0000 (64 KiB)
  *   - conventional ramdisk load window at 0x40000 (not PMM-owned)
  *   - VGA scrollback window at 0x90000 (64,000 bytes, not PMM-owned)
  *   - every PMM-managed page (allocator access after CR0.PG)

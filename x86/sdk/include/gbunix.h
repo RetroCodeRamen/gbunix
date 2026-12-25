@@ -31,6 +31,9 @@ int gb_startup_arg(unsigned int which, char *buf);
 #define GB_START_NAME 0
 #define GB_START_ARGS 1
 #define GB_START_MAX 37
+/* Longest absolute path a shared program accepts (C-056); buffers are
+ * GB_PATH_MAX+1. */
+#define GB_PATH_MAX GB_START_MAX
 
 int gb_console_pwd(void);
 int gb_console_list(const char *path);

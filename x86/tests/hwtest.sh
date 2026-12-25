@@ -68,7 +68,7 @@ PROMPT = "/home> "
 AUTO = ["Pager pg", "Console size", "Memory", "Ramdisk", "Files", "Restore",
         "Directories", "Child CWD", "Spawn and wait", "Timer sleep",
         "Background job", "Signals", "FD limits", "Text utilities",
-        "Config files"]
+        "Config files", "Graphics calls"]
 KEYS = [("Key Enter", "Press Enter", "ret"),
         ("Key Esc", "Press Esc", "esc"),
         ("Key Backspace", "Press Backspace", "backspace"),
@@ -82,6 +82,7 @@ KEYS = [("Key Enter", "Press Enter", "ret"),
         ("Key Ctrl+D", "Hold Ctrl and press D", "ctrl-d")]
 CTRL_C = "Hold Ctrl and press C, then press Enter"
 SCROLL = "Then press Enter if it did, n if it did not"
+CANVAS = "Press Enter if it is good, n if not" # canvas.sh checks the picture
 POWER = "r = reboot, o = power off, Enter = back to the shell"
 
 def serial_text():
@@ -153,6 +154,13 @@ def dump_vga():
     return ["".join(chr(c) for c in chars[r * 80:r * 80 + 80]).rstrip()
             for r in range(25)]
 
+def answer_canvas(at, key, line):
+    """The prompt comes just before the picture, which drops earlier keys."""
+    at = wait_from(at, CANVAS + "\n", 5.0)
+    time.sleep(1.0)
+    sendkey(key)
+    return wait_from(at, line, 5.0)
+
 def expected_summary(status):
     names = list(status)
     rows = (len(names) + 1) // 2
@@ -221,6 +229,8 @@ try:
     sendkey("ret")
     at = wait_from(at, "PASS  Shift+PageUp\n", 5.0)
     status["Shift+PageUp"] = "PASS"
+    at = answer_canvas(at, "ret", "PASS  Canvas\n")
+    status["Canvas"] = "PASS"
     finish(at, status)
     printed = serial_text()[report_at:]
     report = printed[:printed.index("Report: pg /home/hwtest.log\n")]
@@ -279,6 +289,8 @@ try:
     sendkey("n")
     at = wait_from(at, "FAIL  Shift+PageUp\n", 5.0)
     status["Shift+PageUp"] = "FAIL"
+    at = answer_canvas(at, "n", "FAIL  Canvas\n")
+    status["Canvas"] = "FAIL"
     finish(at, status)
     sendkey("ret")
     wait_from(at, "\n" + PROMPT, 6.0)
@@ -301,6 +313,8 @@ try:
     sendkey("s")
     at = wait_from(at, "SKIP  Shift+PageUp (skipped)\n", 5.0)
     status["Shift+PageUp"] = "SKIP"
+    at = answer_canvas(at, "s", "SKIP  Canvas (skipped)\n")
+    status["Canvas"] = "SKIP"
     finish(at, status)
     sendkey("r")
     wait_from(at, "power: shutdown hooks done", 8.0)

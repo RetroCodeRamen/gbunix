@@ -1,3 +1,4 @@
+#include "canvas.h"
 #include "cpu.h"
 #include "gdt.h"
 #include "idt.h"
@@ -837,6 +838,8 @@ static void ident_mark_terminal(int result)
 {
     if (!ident.held)
         return;
+    /* Every end passes here: exit, fault, kill and a parent's end. */
+    canvas_release(ident.pid);
     if (result == USER_CTX_FAULT || result == USER_CTX_ERR) {
         ident.state = (uint8_t)USER_IDENT_FAULTED;
         ident.exit_status = (int16_t)USER_IDENT_STATUS_FAULT;
@@ -2138,6 +2141,7 @@ static int retire_after_run(int result)
     int rc;
 
     /* Close descriptors before pages free and before zombie publication. */
+    canvas_release(ident.pid); /* first, or term_leave keeps the tile map */
     term_leave();
     fd_close_all();
     rc = free_owned_pages();

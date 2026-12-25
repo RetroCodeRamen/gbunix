@@ -7,7 +7,8 @@
  * Per-platform display state (C-021, C-039). The live PC console is
  * VGA text at DISP_NATIVE_COLS x DISP_NATIVE_ROWS. 160x144 and the
  * 20x18 cell grid belong only to Game Boy canvas mode. Scale 2 or 3
- * comes from /etc/screen.conf.
+ * comes from /etc/screen.conf. The graphics resolution belongs to the
+ * driver (gfxdrv.h).
  */
 
 #define DISP_NATIVE_COLS 80u

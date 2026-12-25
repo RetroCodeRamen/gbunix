@@ -29,4 +29,9 @@ void vga_scroll_service(void);
 void vga_scroll_live(void);
 void vga_scroll_by(int lines);
 
+/* Call hide before a graphics mode is set and show after text mode is
+ * back. In between, text output collects in RAM. */
+void vga_text_hide(void);
+void vga_text_show(void);
+
 #endif

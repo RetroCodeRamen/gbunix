@@ -15,6 +15,11 @@
 #    against the PC SDK. They are not run and not packed: the first two
 #    need a c_sdk change first (docs/PARITY-NOTES.md), paint is a later
 #    step.
+# 4. Limits (C-044, C-056): the PC SDK constants must agree with the
+#    kernel's own limits, and keep the rules of
+#    docs/contract/SHARED-LIMITS.md and x86/docs/PLATFORM-DIFFERENCES.md,
+#    "Shared limits". A larger header value without the kernel change
+#    fails here.
 # Writes nothing. Does not touch physical disks or the network.
 set -eu
 
@@ -146,6 +151,59 @@ if pc != shared:
     raise SystemExit("PC input.h differs from c_sdk/sdcc/input.h: %r"
                      % sorted(set(pc.items()) ^ set(shared.items())))
 print("abi: %d input.h constants equal the shared header" % len(pc))
+
+
+def limits(*paths):
+    """Look up plain-number and alias #defines in these files by name."""
+    found = {}
+    for path in paths:
+        text = (root / path).read_text(encoding="utf-8")
+        found.update(re.findall(r"^#define\s+(\w+)\s+(\w+)", text, re.M))
+
+    def value(name):
+        if name not in found:
+            raise SystemExit("limit %s is not defined in %r" % (name, paths))
+        number = re.fullmatch(r"(\d+)[uU]?", found[name])
+        return int(number.group(1)) if number else value(found[name])
+    return value
+
+
+sdk = limits("sdk/include/gbunix.h", "sdk/include/unistd.h",
+             "sdk/include/ui.h", "sdk/include/gbui.h")
+kernel = limits("kernel/gshsvc.h", "kernel/syscall.h", "kernel/ns.h",
+                "kernel/overlay.h", "kernel/user_ctx.h")
+# SDK name, bytes the kernel adds for the NUL, kernel name
+for name, extra, kname in (
+        ("GB_LINE_MAX", 0, "CONSOLE_LINE_MAX"),
+        ("GB_PATH_MAX", 1, "SYS_PATH_MAX"),
+        ("GB_PATH_MAX", 1, "NS_PATH_MAX"),
+        ("GB_PATH_MAX", 1, "OV_PATH_MAX"),
+        ("GB_PATH_MAX", 1, "USER_CWD_BYTES"),
+        ("GB_START_MAX", 1, "SYS_SPAWN_PATH_MAX"),
+        ("GB_ARG_MAX", 0, "SYS_SPAWN_ARGV_MAX"),
+        ("GB_NAME_MAX", 0, "OV_NAME_MAX"),
+        ("GB_REPLACE_MAX", 0, "OV_REPLACE_MAX")):
+    if sdk(name) + extra != kernel(kname):
+        raise SystemExit("limits: %s is %d but kernel %s is %d"
+                         % (name, sdk(name), kname, kernel(kname)))
+for ok, rule in (
+        (sdk("GB_START_MAX") == sdk("GB_PATH_MAX") == sdk("GB_LINE_MAX"),
+         "GB_START_MAX, GB_PATH_MAX and GB_LINE_MAX must be equal"),
+        (sdk("UI_PATH_MAX") == sdk("GB_PATH_MAX"),
+         "UI_PATH_MAX must be GB_PATH_MAX"),
+        (sdk("GB_PATH_MAX") <= 254, "GB_PATH_MAX must be at most 254"),
+        (69 <= sdk("GBUI_PREVIEW_MAX") <= 255,
+         "GBUI_PREVIEW_MAX must be 69 to 255"),
+        (sdk("GB_TEXT_MAX") <= sdk("GB_REPLACE_MAX"),
+         "GB_TEXT_MAX must not pass GB_REPLACE_MAX"),
+        (sdk("SORT_LINES_MAX") <= 255, "SORT_LINES_MAX must be at most 255"),
+        (sdk("GB_TEXT_LINE_MAX") < sdk("SORT_BYTES_MAX"),
+         "GB_TEXT_LINE_MAX must be below SORT_BYTES_MAX"),
+        (min(sdk("LS_MAX"), sdk("PG_STDIN_MAX"), sdk("UI_PICKER_PAGES")) > 0,
+         "LS_MAX, PG_STDIN_MAX and UI_PICKER_PAGES must be positive")):
+    if not ok:
+        raise SystemExit("limits: " + rule)
+print("abi: SDK limits agree with the kernel and keep the C-056 rules")
 PY
 
 echo "abi-test passed"

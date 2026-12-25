@@ -5,6 +5,14 @@
  * (-Werror); never packed. hwtest checks the returned values. */
 #include "gbunix.h"
 #include "gfx.h"
+#include "gbui.h"
+
+/* C-056: the limits work as buffer sizes and, for the preview, as label
+ * text, the way c_sdk/sdcc/fileview.c uses them. */
+static const char preview[] = "Preview: " GBUI_STR(GBUI_PREVIEW_MAX) " max";
+_Static_assert(sizeof preview == sizeof "Preview: 160 max",
+               "GBUI_PREVIEW_MAX must be a plain three-digit number");
+static char path[UI_PATH_MAX + 1], line[GB_LINE_MAX + 1];
 
 int main(void)
 {
@@ -16,6 +24,8 @@ int main(void)
     gb_rowcolor(0, GFX_PAL_NAVY);
     gb_rowcolor(5, GFX_PAL_MOUNTAIN);
     gb_rowcolor(13, GFX_PAL_COPPER);
+    if (preview[9] == 0 || path[UI_PATH_MAX] != 0 || line[GB_LINE_MAX] != 0)
+        return 2;
     return xmax != 159 || ymax != 143 || x != 80 || y != 72 ||
            gfx_area(GFX_AREA_COLS) != 20u || gfx_area(GFX_AREA_ROWS) != 18u;
 }

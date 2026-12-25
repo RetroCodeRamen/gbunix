@@ -10,7 +10,6 @@
 
 #define PG_COLS      80u
 #define PG_TEXT_ROWS 24u
-#define PG_STDIN_MAX 4096u
 #define PG_HIST      32u
 #define PG_RBUF      64u
 #define PG_DONE      0

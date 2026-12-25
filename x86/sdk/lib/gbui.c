@@ -61,15 +61,15 @@ int gbui_window(const char *title)
 
 int gbui_prompt(const char *title, char *out, gfx_u8 max)
 {
-    /* GBUI.md: max 1..37, out has max+1 bytes, -1 on bad bound or
-     * oversized input, destination unchanged on cancel/error. The
-     * kernel readline always writes up to 38 bytes, so read into a
+    /* GBUI.md: max 1..GB_LINE_MAX, out has max+1 bytes, -1 on bad bound
+     * or oversized input, destination unchanged on cancel/error. The
+     * kernel readline writes up to GB_LINE_MAX+1 bytes, so read into a
      * private buffer and copy only an accepted line. */
-    char line[38];
+    char line[GB_LINE_MAX + 1];
     int n;
     int i;
 
-    if (out == 0 || max == 0 || max > 37)
+    if (out == 0 || max == 0 || max > GB_LINE_MAX)
         return GBUI_ERROR;
     n = gb_console_readline(line, title ? title : ">", 0);
     if (n < 0)

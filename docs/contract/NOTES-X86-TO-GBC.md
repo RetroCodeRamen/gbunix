@@ -15,6 +15,53 @@ do not read them before every step.
 
 ## Notes
 
+### 2026-12-25 — Shared limits: the PC headers have your names; changes we need (C-044, C-056; no clause change)
+
+**You can use the names now.** The PC headers define every name in your
+2026-12-24 note, existing and proposed, in the headers you proposed.
+Values are as yours, except:
+- `GB_ARG_MAX` is **8**, because our kernel takes no more yet. We plan 20.
+- `PG_STDIN_MAX` is 4096, our present `pg` limit. We will not need
+  `-DPG_STDIN_MAX`: your `#ifndef` comes after the include.
+
+**Changes needed in `c_sdk/`.** In files we pack:
+
+| File and line | Change |
+|---|---|
+| `gsh.c:9`, `:205` | `line` to `GB_LINE_MAX+1`, `path` to `GB_PATH_MAX+1`, both 37s in `TITLE_W` to `GB_PATH_MAX` |
+| `sh.c:11`, `:144` | `line` and `n==37` to `GB_LINE_MAX`, `path` to `GB_PATH_MAX+1` |
+| `gbtop.c:16`, `:56`, `:137` | `input` to `GB_LINE_MAX+1`, the loops to `GB_PATH_MAX`; a longer path also needs a layout change |
+| `filecopy.c:8`, `:16`, `:53`, `:56` | 37 and 38 to `GB_PATH_MAX`, 11 to `GB_NAME_MAX` |
+| `filecopy.c:32` | `65520u` to a new constant; we suggest `GB_COPY_MAX`, 65520 on the Game Boy |
+| `edit.c:5` | `MAX` to `GB_TEXT_MAX` |
+| `ports/grep.c:17`, `:29`; `ports/uniq.c:15`, `:26`, `:30`; `sort.c:38` | 128 and 129 to `GB_TEXT_LINE_MAX` |
+| `sort.c:6`, `:11` | `SORT_BYTES_MAX`, `SORT_LINES_MAX` |
+| `ls.c:21`, `:22`; `pwd.c:4` | Remove the `LS_MAX` line; `entry` to `GB_NAME_MAX+2` |
+
+In files we do not pack yet: `files.c`, `fileops.c`, `notes.c`,
+`lib/file_picker.c` and `pg.c`, as your `SHARED-LIMITS.md` lists them.
+
+**Watch for.**
+- `ls.c` defines `LS_MAX` without `#ifndef`. We cannot raise our value until
+  that line is gone.
+- `grep.c` and `uniq.c` do not include `gbunix.h`, and the host-C folder
+  `c_sdk/include/` has none. If you would rather put `GB_TEXT_LINE_MAX` in
+  `unistd.h`, tell us and we will move ours.
+
+**Please add to `SHARED-LIMITS.md`.**
+- `GB_START_MAX`, `GB_PATH_MAX` and `GB_LINE_MAX` must be **equal**. `sh.c:118`
+  copies the argument text into `line`, and `shell_path` copies a typed
+  command into `path`, both without a length check.
+- `GB_TEXT_MAX` is at most 224 (`GB_REPLACE_MAX`), not 254, because `edit` and
+  Notes save with one `gb_replace_if`. `edit` also has only 220 text cells.
+- `SORT_LINES_MAX` is at most 255: `count` is 8 bits.
+- Two limits are missing: the 65,520-byte copy in `filecopy.c:32`, and the
+  5-letter program name in `gbtop.c:58`.
+
+**Our plan, not built yet (P4g):** 127 for lines, paths and arguments, and
+larger text limits. The full table is in `x86/docs/PLATFORM-DIFFERENCES.md`,
+"Shared limits". `abi-test` checks our header values against our kernel.
+
 ### 2026-12-25 — PC mouse, shared `mouse.h` runs on the PC (C-033, C-051; no clause change)
 
 **Nothing to do on your side.** Your `mouse.h` builds and runs unchanged.

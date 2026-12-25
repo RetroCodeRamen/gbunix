@@ -257,6 +257,73 @@ rule 6).
   New output already returns to the live bottom, so a queued delta
   would otherwise apply late at the next prompt.
 
+## Shared limits
+
+Audit for owner clause C-044, 2026-12-25, by reading the sources. The PC
+SDK headers now define the C-056 names at today's values
+([SDK-X86.md](SDK-X86.md)). No limit has been raised yet: the parity sweep
+(P4g) does that. "Proposed" is the PC value for that step, not built or
+tested. Paths without a folder are in `c_sdk/sdcc/`; `ports/grep.c` and
+`ports/uniq.c` are in `c_sdk/`. Line numbers are of this date.
+
+### Paths, lines and arguments
+
+| Limit now | Where | What the user notices | Proposed |
+|---|---|---|---|
+| Command line, 37 | `gsh.c:9`; kernel `gshsvc.h:11` | The 38th key is ignored | `GB_LINE_MAX` 127 |
+| Script line, 37 | `sh.c:11`, `:144` | `sh: bad line`, and the script stops | `GB_LINE_MAX` 127 |
+| Prompts, 37 | `gbtop.c:16`; `x86/sdk/lib/gbui.c` `gbui_prompt` | The 38th key is ignored | `GB_LINE_MAX` 127 |
+| Path, 37 | `gsh.c:9`, `sh.c:11`, `filecopy.c:8`, `:16`, `:53`, `:56`; kernel `syscall.h:97`, `ns.h:11`, `overlay.h:16`, `user_ctx.h:132` | A deeper folder or longer path fails, for example `cd failed`. A copy target loses 7 more characters to `.gbcopy` | `GB_PATH_MAX` 127 |
+| Path, not packed yet, 37 | `files.c:8`, `fileops.c:9`, `:55`, `:65`, `notes.c:19`, `:52`, `lib/file_picker.c:7` | The same in Files and Notes | `GB_PATH_MAX` 127 |
+| Prompt title, 37 | `gsh.c:205`; kernel `gshsvc.h:14` | A directory over 28 characters shows as `...` and its end | `GB_PATH_MAX`, but the prompt must leave room to type |
+| Path in GBTop, 37 | `gbtop.c:56`, `:137` | A longer path is cut | Needs a layout change; it has two 20-cell rows |
+| Argument text, 37 | `x86/sdk/include/shell_args.h`, `x86/sdk/lib/gbunix.c` `gb_startup_arg` | See the first defect below | `GB_START_MAX` 127 |
+| Arguments, 7 and the name | kernel `syscall.h:99`; `x86/sdk/lib/process.c:41`, `:79` | `Cannot launch`. **Lower than the Game Boy**, which takes 19 | `GB_ARG_MAX` 20 |
+| File name, 11 | `shell_path.h:12`, `filecopy.c:16`, `fileops.c:9`, `:83`, `ls.c:22`, `pwd.c:4`; kernel `overlay.h:15` | A longer name is refused | `GB_NAME_MAX` stays 11 (C-007b) |
+| Program name in GBTop, 5 | `gbtop.c:10`, `:58` | `hwtest` shows as `hwtes` | Layout, no constant |
+
+### Text and lists
+
+| Limit now | Where | What the user notices | Proposed |
+|---|---|---|---|
+| Text file, 200 bytes | `edit.c:5`, `notes.c:15` | `File too large`; typing stops at 200 | `GB_TEXT_MAX` stays 200 for now, see below |
+| One safe replace, 224 bytes | `x86/sdk/include/unistd.h`; kernel `overlay.h:23` | Nothing today; it caps the line above | `GB_REPLACE_MAX` stays, until `GB_TEXT_MAX` grows |
+| Files preview, 160 bytes | `fileview.c:9` (already `GBUI_PREVIEW_MAX`) | The preview stops early | `GBUI_PREVIEW_MAX` 220: the 11 rows of 20 cells hold no more |
+| Line, 128 | `ports/grep.c:17`, `:29`, `ports/uniq.c:15`, `:30`, `sort.c:38` | `grep`: `Nontext/long line`; `uniq` and `sort` stop, status 2 | `GB_TEXT_LINE_MAX` 1024 |
+| Sort, 1,536 bytes and 96 lines | `sort.c:6`, `:11` | No output, status 2 | `SORT_BYTES_MAX` 16384, `SORT_LINES_MAX` 255 (the count is 8 bits) |
+| `ls` columns, 128 names | `ls.c:21` | One name per line | `LS_MAX` 256: more than the 80 packed and 128 saved entries together |
+| `pg` input, 4,096 bytes | `x86/user/pg.c`; 2,048 in the shared `pg.c:27` | `Out of memory` | `PG_STDIN_MAX` 32768 |
+| File copy, 65,520 bytes | `filecopy.c:32` | `Copy refused`, although the PC can store 1 MiB | A new name, `GB_COPY_MAX`: 1048576 |
+| File picker, 28 pages | `lib/file_picker.c:8`, `:46`, `:102` | Later files cannot be reached | `UI_PICKER_PAGES` stays 28: 252 names are enough |
+| Typed input line, 71 | kernel `syscall.c:29` | `syscall: line too long`, and the line is lost | 127, and refuse the key instead (C-008e) |
+| History, 32 lines | kernel `gshsvc.c:17` | Older commands are gone | Stays 32 (C-032) |
+
+### Before a value is raised
+
+- **`GB_START_MAX`, `GB_PATH_MAX` and `GB_LINE_MAX` must be equal.** `sh.c`
+  copies its argument text into the line buffer, and `shell_path` copies a
+  typed command into the path buffer, both without a length check. A larger
+  source limit would overflow the buffer.
+- **127 needs kernel work:** all kernel limits in the first table, the size
+  assertion on the working directories in `user_ctx.c:130`, the 72-byte
+  argument buffers in `process.c`, and a check of kernel stack use, because
+  path buffers are locals. `vga_rub` erases one row only, so a command that
+  wraps past column 80 would show twice.
+- **`GB_TEXT_MAX`** cannot pass 224, because `edit` and Notes save with one
+  `gb_replace_if`, nor 219, because `edit` has 220 cells for text. A useful
+  PC size needs wider counters in `gbui_text` and a new `edit` layout.
+- `abi-test` fails when a header value and the kernel disagree, or when one
+  of these rules is broken.
+
+### Defects found by the audit
+
+Not fixed here; both belong to P4g and break C-008e.
+
+- `spawn_fg` and the kernel-shell `run` accept more than 37 characters of
+  argument text, but a program that reads it with `shell_args` gets only the
+  first 37, without an error. G-Shell cannot reach this: its line is shorter.
+- A typed input line over 71 characters is thrown away whole.
+
 ## Not divergences
 
 Call names, G-Shell builtins, `rm`/`rename`/`mkdir`/`restore` messages,

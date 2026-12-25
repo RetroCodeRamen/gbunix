@@ -335,7 +335,29 @@ keep their Game Boy meaning (text colour on a row background,
 navy, then teal, green, amber, red, gray and sky backgrounds
 (ABI-X86.md, P3i).
 
-`gbunix.h` defines `GB_PATH_MAX` (C-056), 37 as on the Game Boy.
+Limits (owner C-044, C-056). Programs use these names, never the numbers.
+A text buffer is the limit plus 1.
+
+| Name | Header | PC | Game Boy | Meaning |
+|---|---|---:|---:|---|
+| `GB_START_MAX` | `gbunix.h` | 37 | 37 | Launch argument text |
+| `GB_PATH_MAX`, `UI_PATH_MAX` | `gbunix.h`, `ui.h` | 37 | 37 | Absolute path |
+| `GB_LINE_MAX` | `gbunix.h` | 37 | 37 | `gb_console_readline` or script line |
+| `GB_NAME_MAX` | `gbunix.h` | 11 | 11 | File name; a `dir_next` entry is +2 |
+| `GB_ARG_MAX` | `gbunix.h` | 8 | 20 | `argv` entries, program name included |
+| `GB_TEXT_MAX` | `gbunix.h` | 200 | 200 | File that `edit` and Notes open |
+| `GB_TEXT_LINE_MAX` | `gbunix.h` | 128 | 128 | Line in `grep`, `uniq`, `sort` |
+| `SORT_BYTES_MAX`, `SORT_LINES_MAX` | `gbunix.h` | 1536, 96 | the same | Text `sort` holds |
+| `LS_MAX` | `gbunix.h` | 128 | 128 | Names `ls` puts in columns |
+| `PG_STDIN_MAX` | `gbunix.h` | 4096 | 2048 | Piped or typed text `pg` holds |
+| `GB_REPLACE_MAX` | `unistd.h` | 224 | 224 | One `gb_replace_if` |
+| `GBUI_PREVIEW_MAX` | `gbui.h` | 160 | 160 | Files preview; `GBUI_STR` makes it label text |
+| `UI_PICKER_PAGES` | `ui.h` | 28 | 28 | File picker pages |
+
+No shared program uses the names that the Game Boy headers lack yet, so
+their sources still hold the numbers. `abi-test` compares the constants with
+the kernel's limits; change both together. Planned values:
+[PLATFORM-DIFFERENCES.md](PLATFORM-DIFFERENCES.md), "Shared limits".
 
 PC-only power wrappers live in `tanux_power.h`: `tanux_reboot` and
 `tanux_poweroff`. Packed `/usr/bin/reboot` and `/usr/bin/shutdown`

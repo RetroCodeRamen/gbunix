@@ -595,9 +595,9 @@ $(BUILD)/gsh.elf: $(SDK_LIB_OBJS) $(BUILD)/gsh.o $(ROOT)/user/user.ld
 $(BUILD)/gbtop.elf: $(SDK_LIB_OBJS) $(BUILD)/gbtop.o $(ROOT)/user/user.ld
 	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/gbtop.o
 
-# abi-test only: gfx.h shim (C-050 / C-051) compile-and-link check.
-# Never packed into the ramdisk.
-$(BUILD)/gfxshim.o: $(ROOT)/tests/gfxshim.c $(SDK_INC)/gbunix.h $(SDK_INC)/gfx.h | $(BUILD)
+# abi-test only: gfx.h shim (C-050 / C-051) and limit names (C-056)
+# compile-and-link check. Never packed into the ramdisk.
+$(BUILD)/gfxshim.o: $(ROOT)/tests/gfxshim.c $(SDK_INC)/gbunix.h $(SDK_INC)/gfx.h $(SDK_INC)/gbui.h $(SDK_INC)/ui.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
 $(BUILD)/gfxshim.elf: $(SDK_LIB_OBJS) $(BUILD)/gfxshim.o $(ROOT)/user/user.ld

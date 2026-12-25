@@ -60,6 +60,8 @@ Look-back shows SCROLL on the last row.
 Any other key returns to the live bottom.
 GBTop clears VGA scrollback on entry and exit.
 A G-Shell line holds at most 37 characters.
+A command takes at most 7 arguments.
+With more it prints Cannot launch.
 A submitted command shows once, after its prompt.
 The Game Boy emergency break is not on this PC.
 

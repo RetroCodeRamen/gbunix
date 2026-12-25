@@ -765,7 +765,8 @@ in the owner session's queue.
 | PC | `gb_input_read` has PAD and POINTER but no TEXT mode; no `gb_pointer` or `gb_keyboard_show`; Desk, Files, Paint, Notes and `guidemo` are not packed | C-021, C-022, C-033, C-034 | Queued: P4d3 to P4e2 |
 | PC | Floppy saving, `sync`, dirty flag and boot warning | C-036 | Queued: P4f3 (live mode and `sync` in 0.8) |
 | PC | Ships its own `pg`, `reboot` and `shutdown`; `gb_power` missing | C-054, C-055 | Queued: P4g |
-| PC | Of the C-056 names, defines only `GB_PATH_MAX`; still at Game Boy limits | C-044 | Queued: P4c2m, P4g |
+| PC | Has the C-056 names, but still at Game Boy limits; takes 8 `argv` entries, the Game Boy 20 | C-044 | Queued: P4g |
+| PC | Argument text over 37 bytes is cut for `shell_args` programs; a typed input line over 71 is discarded | C-008 | Queued: P4g |
 | PC | Packs shared sources as `args` and `formattest`, and its loader example as `hello` | C-007 | Queued: P4g |
 | PC | Children start with console descriptors 0–2, not empty ones | C-017 | Later; shared apps must not depend on it |
 | PC | `topworker` is not packed | C-031 | Queued: P4g |
@@ -805,6 +806,8 @@ OQ-8 G-Shell starts in `/home`; OQ-9 config format; OQ-10 pager names; OQ-11
 
 Newest first. Entries up to 2026-12-24 are in the archive.
 
+- 2026-12-25 (PC shared limits): PC builder. Gap table only, no clause change:
+  the PC headers have the C-056 names; two C-008 gaps found by the audit.
 - 2026-12-25 (PC mouse): PC builder. Gap table only, no clause change: the PC
   has the C-033 mouse and the shared `mouse.h` pointer.
 - 2026-12-25 (PC contract gaps): PC builder. Gap table only, no clause change:

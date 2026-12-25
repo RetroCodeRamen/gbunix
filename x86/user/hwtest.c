@@ -865,7 +865,7 @@ static void guide_chords(void)
 static void guide_line(void)
 {
     static const char name[] = "Command line";
-    char line[38];
+    char line[GB_LINE_MAX + 1];
 
     drain();
     say("Type hello and press Enter\n");

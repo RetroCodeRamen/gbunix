@@ -6,6 +6,11 @@
 #define GBUI_OK 0
 #define GBUI_CANCEL 1
 #define GBUI_ERROR (-1)
+/* Bytes the Files preview reads and shows (C-056): a plain number from 69
+ * to 255, because GBUI_STR puts it into the "Preview: 160 max" label. */
+#define GBUI_PREVIEW_MAX 160
+#define GBUI_STR_(n) #n
+#define GBUI_STR(n) GBUI_STR_(n)
 
 int gbui_window(const char *title);
 int gbui_dialog(const char *title, const char *message, const char *accept,

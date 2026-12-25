@@ -98,6 +98,8 @@ scrollback.
 A G-Shell line holds at most 37 characters. The 38th character is
 ignored. A submitted command shows once, after its prompt. If a
 background job prints while you type, the command can show twice.
+A command takes at most 7 arguments; with more it prints
+`Cannot launch`.
 
 The Game Boy emergency break (A+B+Select+Start held) is not present
 on this PC.

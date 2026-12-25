@@ -8,7 +8,7 @@
 typedef gfx_u8 u8;
 static char chosen[38],preview[160],line[21];
 static const ui_control chrome[]={
- {15,10,10,2,"   Back"},{16,0,20,0," A Click B Back"},{17,0,20,1," Files"}
+ {15,10,10,UI_PANEL,"   Back"},{16,0,20,UI_NORMAL," A Click B Back"},{17,0,20,UI_ACTIVE," Files"}
 };
 static int viewer(void){
     int fd,n,k,id;
@@ -27,9 +27,9 @@ static int viewer(void){
     gbui_window(" File preview");
     UI_DRAW(chrome);
     i=strlen(chosen);
-    if(i>20){ui_label(1,0,1,"<",2);ui_label(1,1,19,chosen+i-19,2);}
-    else ui_label(1,0,20,chosen,2);
-    ui_label(2,0,20,run?" GBX executable":art?" GBP1 icon":n<0?" Read failed":"  Preview: 160 max",2);
+    if(i>20){ui_label(1,0,1,"<",UI_PANEL);ui_label(1,1,19,chosen+i-19,UI_PANEL);}
+    else ui_label(1,0,20,chosen,UI_PANEL);
+    ui_label(2,0,20,run?" GBX executable":art?" GBP1 icon":n<0?" Read failed":"  Preview: 160 max",UI_PANEL);
     for(i=3;i<14;i++){
         j=0;
         while(n>=0 && at<n && j<20 && !run && !art){
@@ -37,12 +37,12 @@ static int viewer(void){
             if(v<32||v>126){v='.';edit=0;}
             line[j++]=v;
         }
-        line[j]=0;ui_label(i,0,20,line,0);
+        line[j]=0;ui_label(i,0,20,line,UI_NORMAL);
     }
     /* Text files offer both editors: Notes (graphical) on row 14 above
      * Edit (text) on row 15. Other types leave row 14 blank. */
     text=edit&&!art;
-    ui_label(14,0,20,"",0);
+    ui_label(14,0,20,"",UI_NORMAL);
     if(text)ui_button(14,0,10,"   Notes",1);
     ui_button(15,0,10,run?"    Run":art?"   Paint":"   Edit",run||art||edit);
     for(;;){

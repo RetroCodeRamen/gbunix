@@ -1,6 +1,11 @@
 #ifndef GBUNIX_MOUSE_H
 #define GBUNIX_MOUSE_H
 #include "input.h"
+#include "gfx.h"
+/* The pointer stays inside the content area (C-051, C-033c): 0..W-1 x
+ * 0..H-1, i.e. 159 x 143 on the GBC. Constant on the GBC; no bytes. */
+#define GB_MOUSE_XMAX ((unsigned char)(gfx_area(GFX_AREA_W)-1u))
+#define GB_MOUSE_YMAX ((unsigned char)(gfx_area(GFX_AREA_H)-1u))
 /* Single foreground cursor per native program. Keep the tiny SM83 client
  * state static to avoid repeated structure-pointer arithmetic. */
 static gb_input_event gb_mouse_event;
@@ -27,8 +32,8 @@ static int gb_mouse_frame(void){
         else if(gb_mouse_held<30)gb_mouse_held++;
         gb_mouse_old=raw;
         if(!(gb_mouse_event.button_down&GB_POINTER_PRIMARY)){
-            gb_mouse_x=gb_mouse_move(gb_mouse_x,raw&3,159);
-            gb_mouse_y=143-gb_mouse_move(143-gb_mouse_y,(raw>>2)&3,143);
+            gb_mouse_x=gb_mouse_move(gb_mouse_x,raw&3,GB_MOUSE_XMAX);
+            gb_mouse_y=GB_MOUSE_YMAX-gb_mouse_move(GB_MOUSE_YMAX-gb_mouse_y,(raw>>2)&3,GB_MOUSE_YMAX);
         }
     }
     return gb_mouse_event.button_down;

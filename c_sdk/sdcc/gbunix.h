@@ -19,6 +19,18 @@ int gb_getchar(void);
 #define GB_B 32
 #define GB_SELECT 64
 #define GB_START 128
+/* C-042 keyboard character input (keyboard first, C-012).
+ * int gb_key_char(void): the next typed character, without waiting:
+ * printable 32..126, GB_KEY_ENTER or GB_KEY_BACKSPACE (input.h TEXT codes);
+ * GB_KEY_NONE (-1) when there is no keyboard or nothing was typed. Read it
+ * right after gb_key(): a character replaces that press's button bits, and
+ * a gb_key() of 0 (a typed key with no button) means no button. The Game
+ * Boy has no keyboard until the dock, so this is the constant -1: no system
+ * call, and SDCC drops the dead branch. The PC shim returns real keys. */
+#define GB_KEY_NONE (-1)
+#define GB_KEY_ENTER 13
+#define GB_KEY_BACKSPACE 8
+#define gb_key_char() (-1)
 #define GB_REVERSE 128
 #define gb_rowcolor ((int (*)(unsigned int,unsigned int))0x30abu)
 #define gb_cellcolor ((int (*)(unsigned int,unsigned int,unsigned int))0x30b7u)
@@ -29,6 +41,15 @@ int gb_getchar(void);
 #define gb_console_reset ((int (*)(void))0x30e7u)
 /* buf must hold 38 bytes; title max 20 cells; -1 on EOF/error. */
 #define gb_console_readline ((int (*)(char *,const char *,unsigned int))0x30eau)
+/* C-021 console size query: unsigned int gb_console_size(unsigned int what).
+ * COLS = text columns, ROWS = screen text rows, KEPT = output rows the
+ * console keeps for scrollback. The GBC console is fixed (20 x 18, a
+ * 32-row G-Shell ring), so this is a constant expression with no system
+ * call; the PC shim answers from its live console. */
+#define GB_CONSOLE_COLS 0
+#define GB_CONSOLE_ROWS 1
+#define GB_CONSOLE_KEPT 2
+#define gb_console_size(what) ((what)==GB_CONSOLE_COLS?20u:(what)==GB_CONSOLE_ROWS?18u:32u)
 /* Successful session changes never return. Only PID 1 may replace.
  * A waiting root's direct foreground child may also request restart. */
 #define gb_init_switch ((int (*)(unsigned int,const char *))0x30fcu)
@@ -38,6 +59,20 @@ int gb_getchar(void);
 #define INIT_RECOVER 3
 #define INIT_REQUESTED_RECOVERY 9
 #define INIT_RESTART_LIMIT 10
+/* C-055 machine power, for the shared reboot.c and shutdown.c (C-026d).
+ * int gb_power(unsigned int what), what = GB_POWER_REBOOT or GB_POWER_OFF:
+ * write everything the system still holds in RAM to storage, then reset or
+ * power off the machine. Success does not return. It returns 0 when storage
+ * is written but the machine cannot reset or power off by itself (the caller
+ * then restarts through init, or says it is safe to switch off), and -1 when
+ * storage could not be written or the caller is not allowed (C-055b; the
+ * PC's EPERM case). The Game Boy writes battery SRAM as each
+ * write happens and has no software reset or power-off, so this is the
+ * constant 0: no system call, and SDCC drops the dead branch. The PC shim
+ * runs its kernel shutdown path (C-020, C-036b). */
+#define GB_POWER_REBOOT 1
+#define GB_POWER_OFF 2
+#define gb_power(what) (0)
 /* Boot supervisor status (read-only, no task slot). */
 #define gb_init_info ((int (*)(unsigned int))0x30edu)
 #define INIT_CAPS 0

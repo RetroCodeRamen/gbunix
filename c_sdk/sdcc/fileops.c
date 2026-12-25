@@ -35,11 +35,11 @@ static int draw(void){
     actions[2].enabled=actions[3].enabled=w&&path[1];
     actions[4].enabled=!directory&&id!=gb_raw_resolve("/dev/null")&&id!=gb_raw_resolve("/dev/zero");
     if(gbui_window(" File tools"))return -1;
-    for(n=1;n<18;n++)ui_label(n,0,20,"",0);
-    ui_label(1,0,20," File actions",2);
-    n=strlen(path);ui_label(3,0,20,path+(n>20?n-20:0),2);
-    ui_label(16,0,20,directory?" Folder":" File",0);
-    ui_label(17,0,20," A Click B Back",1);
+    for(n=1;n<18;n++)ui_label(n,0,20,"",UI_NORMAL);
+    ui_label(1,0,20," File actions",UI_PANEL);
+    n=strlen(path);ui_label(3,0,20,path+(n>20?n-20:0),UI_PANEL);
+    ui_label(16,0,20,directory?" Folder":" File",UI_NORMAL);
+    ui_label(17,0,20," A Click B Back",UI_ACTIVE);
     return gbui_menu(actions,6);
 }
 static u8 valid_name(void){

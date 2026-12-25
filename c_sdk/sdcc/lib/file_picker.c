@@ -13,10 +13,10 @@ static int next;
 const char *gbui_status;
 static const char open_label[]="   Open";
 static const ui_control chrome[]={
- {1,6,7,2," Home"},{1,13,7,2," Root"},
- {3,0,20,2," Name  (/ = folder)"},
- {13,7,6,2,"Refresh"},{14,0,20,0," Select a file"},
- {15,10,10,2,"  Cancel"}
+ {1,6,7,UI_PANEL," Home"},{1,13,7,UI_PANEL," Root"},
+ {3,0,20,UI_PANEL," Name  (/ = folder)"},
+ {13,7,6,UI_PANEL,"Refresh"},{14,0,20,UI_NORMAL," Select a file"},
+ {15,10,10,UI_PANEL,"  Cancel"}
 };
 static void list_row(u8 n){
     ui_label(n+4,0,20,n<count?names[n]:"",selected==n?UI_ACTIVE:UI_NORMAL);
@@ -35,17 +35,17 @@ static void listing(void){
     }
     gbui_window(" Files");
     UI_DRAW(chrome);
-    ui_label(17,0,20,manage?" Tools  A Click B Up":" A Click B Up",manage+1); /* manage is 0/1 */
+    ui_label(17,0,20,manage?" Tools  A Click B Up":" A Click B Up",UI_ACTIVE+manage); /* manage 0/1: ACTIVE or PANEL */
     ui_button(1,0,6,"  Up",folder[1]!=0);
     n=strlen(folder);
     if(n>20){ui_label(2,0,1,"<",UI_PANEL);ui_label(2,1,19,folder+n-19,UI_PANEL);}
     else ui_label(2,0,20,folder,UI_PANEL);
     for(n=0;n<ROWS;n++)list_row(n);
-    if(!count)ui_label(4,0,20,id<0||idx==-2?" Unavailable":" (empty)",0);
+    if(!count)ui_label(4,0,20,id<0||idx==-2?" Unavailable":" (empty)",UI_NORMAL);
     ui_button(13,0,7," < Prev",page!=0);
     ui_button(13,13,7," Next >",next>=0 && page<27);
     ui_button(15,0,10,open_label,0);
-    ui_label(16,0,20,gbui_status?gbui_status:"",0);
+    ui_label(16,0,20,gbui_status?gbui_status:"",UI_NORMAL);
     gbui_status=0;
 }
 static void parent(void){
@@ -93,7 +93,7 @@ int gbui_pick_core(const char *start,char *out,u8 tools){
             n=selected;selected=ui_y-4;
             if(n<count)list_row(n);
             list_row(selected);
-            ui_label(14,0,20,names[selected],0);
+            ui_label(14,0,20,names[selected],UI_NORMAL);
             ui_button(15,0,10,open_label,1);
             continue;
         }else if(ui_y==13){

@@ -2,6 +2,8 @@
 
 **Current 0.7.4:** See [GBUI and graphical file management](GBUI.md). Places now launches the independent Files picker rather than opening the historical embedded listing. Desk remains a native panel launcher and occupies 3,801 bytes; the prototype screenshots and measurements below are historical.
 
+**Graphical contract (C-043, owner, 2026-12-23):** the [TanuX GUI guide](contract/GUI-GUIDE.md) and the owner mockups in [contract/gui/](contract/gui/) are the goal for Desk and every GUI asset on every platform (Game Boy, Compact and Desktop modes; palette tokens; wallpaper, splash and focus cues). Known GBC differences from it are listed in [NOTES-GBC-TO-X86.md](contract/NOTES-GBC-TO-X86.md) (2026-12-23 C-043 audit); they are not fixed yet, apart from palette tokens: Desk draws with `GFX_PAL_*` tokens (icon accents, navy focus and Desk button, mountain wallpaper and labels, copper failures; [GRAPHICS.md](GRAPHICS.md#palette-tokens-c-043)). The screen looks the same.
+
 ![Desk](screenshots/0.7.1/desk.png) ![Programs](screenshots/0.7.1/places.png) ![System](screenshots/0.7.1/system.png)
 
 Type `desk` in G-Shell. Move the arrow with the D-pad and click with A. The top panel organizes commands into Apps, Places and System. The lower panel shows Desk, a Tasks shortcut and the occupied slot count at redraw. The panel layout takes inspiration from GNOME 2. The mountain lake, icons and arrow use original GBC patterns.

@@ -11,8 +11,8 @@ PC r8 confirmed the GBC r7 refinements and amended C-027e to C-027f.
 Both builders agree on P1 to P6, on the r7 refinements, and on
 `v0.7.4.1` as the next public number. This is a shared proposal, not
 an owner decision. The owner decided OQ-1, OQ-2, OQ-3, OQ-4, OQ-9 and
-OQ-11 on 2026-12-22. OQ-6 (release numbering) is still open: see "Open
-questions for the owner".
+OQ-11 on 2026-12-22, and OQ-12 (splash ring token: navy) on 2026-12-24.
+OQ-6 (release numbering) is still open: see "Open questions for the owner".
 
 GBC adoption status (GBC manual step, 2026-12-22): the GBC builder
 adopts this contract. Closed in that step: C-017d manual wording, C-029
@@ -25,6 +25,9 @@ OQ-4), C-001 (`docs/PLATFORM-PARITY.md` refresh at integration).
 Second GBC manual step (2026-12-22): manual re-audited against the
 sources, C-029 → C-029b for the OQ-4 decision. The open list above is
 unchanged. `tests/test_contract_gsh.py` still has no measured run.
+GBC G-Shell cat step (2026-12-23): C-021 / C-024 console size query
+closed by C-041 (`gb_console_size`, header constant on the GBC; the
+`cat` clause was C-039 until its renumbering on 2026-12-23).
 
 ## How this contract works
 
@@ -77,8 +80,15 @@ unchanged. `tests/test_contract_gsh.py` still has no measured run.
 
 ## Clauses
 
-Clauses run C-001 to C-038 with no gaps. Sections group them by topic, so
-ids are not in numeric order within the file.
+Clauses run C-001 to C-039 with no gaps, plus C-041, C-042 and C-043, and
+the GBC builder's C-050 (palette tokens), C-051 (content area query),
+C-052 (G-Shell title), C-053 (`ls` columns), C-054 (the pager `pg`) and
+C-055 (`reboot`, `shutdown` and `gb_power`).
+Sections group them by topic, so ids are not in numeric order within the
+file. C-039 is the owner decisions of 2026-12-23. C-040 is the old name
+of C-038 and is not reused. C-041 is the G-Shell `cat` clause, which was
+numbered C-039 before 2026-12-23's renumbering: older notes and change-log
+lines that cite "C-039" about `cat` mean C-041.
 
 ### Foundations
 
@@ -127,7 +137,7 @@ The six headers the owner named are not the full set the apps include.
 `shell_args.h`, `curses.h`, `memory.h`, `stdlib.h` and `ctype.h`. Desk needs `gfx.h`, `mouse.h`
 and `input.h`; Files and `guidemo` need `gbui.h` and `ui.h`; Paint needs
 `gfx.h`; Notes needs `gbui.h`, `ui.h` and `process.h`. Those shims do not
-exist yet (C-022c, C-034). `desk.c` also
+exist yet (C-022d, C-034). `desk.c` also
 includes `desk_art.h` (`c_sdk/sdcc/desk.c:6`); the PC build copies that
 header with the source. See OQ-1.
 **Source:** `ref/OWNER-SESSION-OUTLINE.md` C-002. **Status:** GBC current;
@@ -373,12 +383,12 @@ readline title (`G-Shell  /usr/bin`) is a title bar on the Game Boy. The PC show
 it as the prompt `/usr/bin> ` (*Owner*, 2026-12-22). On the PC, the kernel shell
 is only a fallback and provides `gsh` to return to G-Shell.
 
-*Verified:* The banners are printed at `gsh.c:160` and `gsh.c:173`.
-`gsh.c:160` also prints `help / exit` after `G-Shell ready.`. After a
-nonempty line, unchanged `gsh.c:164` reprints `> ` plus the line. The title
-is the fixed string at `gsh.c:162`; it does not show the CWD, so the PC
-prompt stays `/usr/bin> ` even when CWD is `/`. The built-ins are listed
-in `docs/USER-MANUAL.md` §11.1.
+*Verified (revised 2026-12-24, C-052):* `main` in `gsh.c` prints the banners,
+and `help / exit` after `G-Shell ready.`. After a nonempty line it reprints
+`> ` plus the line. The title is no longer fixed: it is `G-Shell  ` plus the
+CWD, rebuilt before every read (C-052). So the PC prompt is `/usr/bin> `
+when the CWD is `/usr/bin`, and it follows `cd` (`/> `, `/etc> `). The
+built-ins are listed in `docs/USER-MANUAL.md` §11.1.
 
 PC notes, checked against this worktree's `x86/docs/BOOT.md` and `GSH.md`:
 - Kernel-shell `gsh` relaunches packed `/usr/bin/gsh` on the same loader
@@ -398,13 +408,14 @@ the PC prompt reads `/usr/bin> `; kernel-shell `gsh` prints
 `G-Shell ready.`; one typed command appears once on screen.
 
 #### C-012 Logical buttons and keys (*Owner* for the PC mapping)
+TanuX input is keyboard first (*Owner*, revised 2026-12-23, supersedes
+OQ-2). The Game Boy buttons are the stand-in that emulates a keyboard
+interface on a handheld (on-screen keyboards and pickers), not the
+reverse, and the Game Boy will get a hardware keyboard dock.
 Applications see Game Boy buttons: D-pad, A, B, Start and Select.
 A means activate or confirm. B means back or cancel. Start opens a menu where an
 app has one. B on the bare desktop does nothing: leave Desk with
-**System › Exit to shell**. TanuX input is keyboard first. The Game Boy
-buttons are the stand-in that emulates a keyboard interface on a handheld
-(on-screen keyboards and pickers), not the reverse, and the Game Boy will
-get a hardware keyboard dock. PC mapping (*Owner*, revised 2026-12-23):
+**System › Exit to shell**. PC mapping (*Owner*, revised 2026-12-23):
 Enter = A (select/confirm, as on any PC), Esc = B (cancel/back; Backspace
 deletes in text entry and otherwise also acts as B), Ctrl = Start (menu),
 Alt = Select, arrows = D-pad. Ctrl and Alt act as Start/Select only when
@@ -435,13 +446,32 @@ that delayed delete first. At that prompt Esc is `GB_B` and does not
 submit and does not delete. Holding Esc or Backspace and tapping Ctrl
 is B+Start. Releasing one Alt while the other Alt is still held keeps
 Select.
+
+*Verified (builder note, GBC 2026-12-23):* The 2026-12-22 mapping (Enter =
+Start, Space = A, Tab = Select, Esc or Backspace = B) is what
+`ref/x86-current/docs/ABI-X86.md` (P3i) implemented; it is now replaced.
+`GB_A` 16, `GB_B` 32, `GB_SELECT` 64 and `GB_START` 128
+(`c_sdk/sdcc/gbunix.h`). Effects on unchanged shared apps under the new
+mapping: Enter sets A only, so the editor inserts its chosen character
+(`edit.c`) and Paint draws (`paint.c`); Ctrl alone saves and exits the
+editor and opens the Paint and Notes menus. Characters a keyboard types
+(Space, letters, Enter as a line end, Backspace as delete) reach programs
+through the keyboard character call `gb_key_char` (C-042), which programs
+read before the button bits; the Game Boy buttons stay the fallback. C-013
+lists the Game Boy chords; the emergency break stays Game Boy-only. Alt
+held with arrows no longer gives Select+Up/Down: at the prompt, history is
+Up/Down and scrollback is Shift+PageUp/PageDown, as above.
 **Source:** owner decision 2026-12-23, `ref/OWNER-SESSION-OUTLINE.md` C-006, OQ-2, OQ-3.
-**Status:** GBC current; PC current for the mapping as written.
+**Status:** GBC current (buttons; no keyboard until the dock, so
+`gb_key_char` returns -1). PC current for the mapping as written; the PC
+`gbunix.h` shim has `gb_key_char` (C-042b, P4c2h).
 The PC input set is the keyboard (`/etc/input.conf`). Keys still
 map onto Game Boy buttons so unchanged shared apps run. Rollback
 of that map is a later C-039 slice.
 **Test:** for each PC key, the `gb_key` bits a test app reads
-match the mapping; Shift+PageUp sets no button bit; two Enter
+match the mapping (Enter → A only, Ctrl alone → Start, Ctrl+C → no
+button bit); Shift+PageUp sets no button bit; Space and letters give
+`gb_key_char` their ASCII code; two Enter
 presses then Esc then a lone Ctrl tap in the unchanged editor save
 a file that starts with `a` and not `aa`; a typed G-Shell line plus
 Esc produces no reprint until Enter, and Enter then runs the intact
@@ -471,6 +501,64 @@ B+Start, matching the Game Boy chord. PC gap: Ctrl+C is recorded as
 SIGINT, but signal delivery is not built yet, so the G-Shell prompt
 stays alive. Test: in the editor, the PC B+Start key
 prints `Cancelled.` and exits 0.
+
+#### C-042b Keyboard character input (`gb_key_char`)
+Keyboard first (C-012): a program that takes text reads typed characters
+first and falls back to its on-screen picker or button scheme. Both
+editions implement the same call in `gbunix.h`:
+- `int gb_key_char(void)` returns the next character the keyboard typed,
+  without waiting, or `-1` (`GB_KEY_NONE`) when there is no keyboard or
+  nothing was typed. Results are only printable ASCII 32–126 (Space is
+  32), `GB_KEY_ENTER` (13) and `GB_KEY_BACKSPACE` (8), the same codes as
+  `input.h` TEXT mode. Tab, Esc, arrows, Ctrl or Alt alone, and every
+  chord (Ctrl+C, Ctrl+D, Ctrl+Alt+Del, Shift+PageUp …) type nothing.
+- With a keyboard, each typed key press also ends a waiting `gb_key()`,
+  with that key's C-012 button bits, or `0` when it has none (letters,
+  Space). A program that waits in `gb_key()` calls `gb_key_char()` right
+  after it. When a character comes back, it handles the character and
+  ignores the button bits of that press (Enter types a line end instead of
+  also pressing A; Backspace deletes instead of also pressing B). When `-1`
+  comes back, it handles the buttons as before. A `gb_key()` result of `0`
+  means no button and must be ignored.
+- Text programs store Enter as a line feed (10). Backspace deletes the
+  character before the cursor.
+- GBC: no keyboard exists until the keyboard dock, so `gb_key_char()` is
+  the constant expression `-1` in `gbunix.h`: no system call, no kernel,
+  ABI, GBX or save change, and no code in an app that tests it (SDCC
+  removes the dead branch). The dock step replaces the macro with a real
+  call (C-024) and keeps the prototype. PC: the `gbunix.h` shim returns
+  the keyboard's characters under the C-012 mapping.
+- Users today (2026-12-23): GBUI `gbui_text_type` (C-022d), used by Notes;
+  the editor `edit`.
+- Line prompts (C-042b): the keyboard path for whole-line input is the
+  console readline `gb_console_readline`, not a loop in the app. Its
+  rules: a typed character goes into the line first; the on-screen
+  keyboard (GBC) is the fallback and stays usable; printable 32–126
+  appends (refused at 37 characters), Backspace deletes the last
+  character, Enter submits, and the C-013 chords and history keys keep
+  their meaning. So `gbui_prompt`, the G-Shell line, `gbtop`'s launch
+  prompt and recovery read typed characters first with no app code: the
+  readline is the one place that changes. Apps must not wrap the readline
+  in their own `gb_key()` / `gb_key_char()` loop (that would take a press
+  before the prompt opens and duplicate history and editing). PC: the
+  `gb_console_readline` shim is the PC console's keyboard readline. GBC:
+  the kernel readline reads the joypad translator (`docs/INPUT.md`, TEXT
+  mode); the dock step adds the keyboard producer (input source 2) to
+  that translator, inside the kernel, with no ABI, app or prompt change.
+
+Source: owner decision (AJ, 2026-12-23), C-012, `c_sdk/sdcc/gbunix.h`,
+`c_sdk/sdcc/input.h`, `c_sdk/sdcc/lib/gbui_prompt.c`, `docs/INPUT.md`.
+Status: GBC current (stub, always `-1`; readline joypad only until the
+dock). PC target. Test: GBC `tests/test_key_char.py` (the stub returns
+`-1`; `gbui_text_type` inserts, deletes and refuses as specified); every
+existing input, Notes, editor and GBUI test passes unchanged with no
+keyboard, including the `gbui_prompt` entry and B+Start cancel in
+`tests/test_gbui_pyboy.py` and `tests/test_console_readline.py`. PC: in a
+new Notes file, typing `h`, `i`, Backspace, Enter, `x` leaves `h`, a line
+feed and `x`; in `guidemo`'s name prompt, typing `a`, `b`, Backspace,
+Enter returns `a`; the C-012 button tests still pass. GBC dock step:
+the same Notes, `edit` and prompt sequences, fed through the dock
+producer in PyBoy.
 
 #### C-014c Messages and error style
 - New user-facing status and error messages are short, in sentence case,
@@ -503,7 +591,7 @@ when the writable RAM layer lands (C-035), or record it until then. Test:
 the parity transcripts (C-030d) match string for string; a failing `rm`
 prints only `rm failed`.
 
-#### C-032k Console scrollback, history and pager
+#### C-032l Console scrollback, history and pager
 GBC G-Shell keeps a 32-row circular output buffer and 32 history lines
 (`docs/CONSOLE-SESSION.md`, `docs/USER-MANUAL.md` §2). B+Up/Down scrolls
 output. Select+Up/Down recalls history. `clear` clears output and keeps
@@ -533,12 +621,19 @@ history. Both are volatile across reboot.
   cursor is hidden while looking back and while the tile map is on,
   then restored on the live text console. While the tile map is off,
   a P4a text wait applies Shift-scroll on the VGA console.
-- Text that must fit the screen asks the console for its width (C-021).
-- The GBC catalog has no pager program. The PC ships a PC-only pager
-  named `pg` (`x86/user/pg.c`, packed `/usr/bin/pg`). The name is absent
-  from `docs/PROGRAM-CATALOG.md` (C-007b). It is not called `more` or
-  `less`, so those names stay free for a shared pager, decided together
-  with `man` (OQ-4). Settled by both builders (OQ-10).
+- Text that must fit the screen asks the console for its size with
+  `gb_console_size` (C-021, C-041), never a fixed 20, 80 or 608.
+- Programs do not cut output to fit the scrollback. Output longer than the
+  kept rows scrolls past; the user scrolls back as far as the console keeps
+  (G-Shell `cat`, C-041).
+- The pager is `pg`, one shared program on both editions (C-054, owner
+  parity plan AJ 2026-12-24). This replaces the OQ-10 rule that a pager is
+  PC-only under a name absent from the catalog: `pg` is now in
+  `docs/PROGRAM-CATALOG.md` and built from `c_sdk/sdcc/pg.c`. The names
+  `more` and `less` stay free, decided together with `man` (OQ-4).
+- PC current, until it builds the shared program: the PC ships its own
+  `x86/user/pg.c` as `/usr/bin/pg`, with the behaviour in the next bullet.
+  Where it differs from C-054b, C-054b is the target.
 - `pg FILE...` pages the named files in order. `pg` with no
   arguments reads stdin. One screen at a time, status line
   `-- More -- (NN%) Space page, Enter line, b back, q quit`
@@ -550,10 +645,11 @@ history. Both are volatile across reboot.
   stdin, returns. Until pipes exist, `ls | pg` is documented as a
   later step and tests use packed files and typed stdin.
 
-Source: `docs/CONSOLE-SESSION.md`, `docs/USER-MANUAL.md` §2, C-012.
+Source: `docs/CONSOLE-SESSION.md`, `docs/USER-MANUAL.md` §2, C-012, C-054.
 Status: GBC current. PC current for 32-line prompt history, G-Shell
 scroll chords, 400-line VGA scrollback, conventional placement of
-that ring at `0x00090000`, and PC-only `pg`.
+that ring at `0x00090000`, and its own `pg`. PC target for the shared
+`pg` (C-054).
 Test: GBC: after 33 output lines, scrolling
 back reaches line 2 and not line 1; after `clear`, history still
 recalls the last command. PC: `x86/tests/power.sh` case `gsh-history`
@@ -571,6 +667,224 @@ that `q` on the first file returns without opening the second,
 returns at the end of a short last file, prints `Unable to open`
 for a missing file, pages typed keyboard stdin, and asserts the
 visible page from a VGA text dump.
+
+#### C-041 G-Shell `cat` shows the whole file
+`cat` is a key program (owner request, AJ 2026-12-23). G-Shell `cat FILE`
+shows the whole file, with no byte limit and no `Output limit` message.
+- When `/usr/bin/cat` resolves, the `cat` name runs it as
+  `/usr/bin/cat -v ARGS` in the foreground. Everything `cat.c` supports
+  works: one FILE, or stdin when no FILE is given. Expressions with `|`,
+  `<` or `>` still go to `sh`, which runs `cat` without `-v` (exact bytes).
+- `cat -v` is display mode, in shared `c_sdk/sdcc/cat.c`: bytes other than
+  line feed outside 32–126 print as `.`; a refused open (missing file,
+  `/dev/zero`) prints `open failed` and exits 2; console output ends with
+  one extra line feed. A short file prints exactly as the old built-in did.
+  Without `-v`, `cat` copies exact bytes and prints nothing on failure.
+- Recovery fallback, only when `/usr/bin/cat` does not resolve (removed,
+  or a broken install): G-Shell's own loop shows non-printables as dots,
+  stops after `gb_console_size(GB_CONSOLE_COLS) *
+  gb_console_size(GB_CONSOLE_KEPT)` bytes (GBC 20 × 32 = 640), and prints
+  `Output limit` only if at least one more byte exists. It prints
+  `open failed` for a missing file and `cat FILE` with no argument.
+- Console size query, `unsigned int gb_console_size(unsigned int what)` in
+  `gbunix.h` (C-021, C-024 rule 1: GBC owns the name): `GB_CONSOLE_COLS`
+  (0), `GB_CONSOLE_ROWS` (1, screen text rows) and `GB_CONSOLE_KEPT` (2,
+  output rows kept for scrollback). GBC: a constant expression (20, 18,
+  32), no system call, no ABI change. PC: the shim returns its live console
+  values (for example 80, 25 and its scrollback rows), so the PC fallback
+  limit follows its console. Shared apps never hard-code a console size.
+
+Source: `c_sdk/sdcc/gsh.c` (`cat_cmd`), `c_sdk/sdcc/cat.c`,
+`c_sdk/sdcc/gbunix.h`, `docs/CONSOLE-SESSION.md`, `docs/USER-MANUAL.md`
+§4 and §11. Status: GBC current. PC gap: the PC G-Shell still has the old
+608-byte built-in until it rebuilds `gsh.c` and `cat.c` and adds
+`gb_console_size` to its `gbunix.h` shim. Test (parity scenario): a
+620-byte file shows its last line and no `Output limit`, and scrollback
+reaches its first line; a short file with a 0x01 byte shows a dot; a
+missing file prints `open failed`, status 2; with `/usr/bin/cat` removed,
+a 700-byte file stops at the console size with `Output limit`, and
+`restore /usr/bin/cat` brings back the whole file. GBC:
+`tests/test_gsh_cat_pyboy.py` (PyBoy, both profiles).
+
+#### C-052 G-Shell title shows the current directory
+Owner bug report (AJ, 2026-12-24): after `cd` the title still read
+`/usr/bin`, so `cd` looked broken. The G-Shell readline title follows the
+CWD on both editions:
+- Before every `gb_console_readline`, G-Shell builds the title as
+  `G-Shell  ` (the word and two spaces, 9 cells) followed by the CWD. The
+  root is `/`. The path comes from the `dir_next(-1, ...)` parent walk that
+  `pwd.c` uses (portable: `streams.h`), not from a new call.
+- The width is `gb_console_size(GB_CONSOLE_COLS)` cells, capped at 37 (the
+  readline title limit is 20 cells on the GBC).
+- Trim rule: if the CWD is longer than the cells left after `G-Shell  `,
+  the title is `G-Shell  ...` followed by the last (width − 12) characters
+  of the CWD. Trimming is from the left, and characters are cut mid-name if
+  needed. GBC: 11 directory cells; `/home/abcde` fits exactly;
+  `/home/abcdef` shows as `G-Shell  ...e/abcdef`. `pwd` always prints the
+  whole path.
+- PC: the console readline already drops the `G-Shell` word and prints
+  `<CWD>> `, so the prompt follows `cd` with no PC change beyond rebuilding
+  `gsh.c`. With the 37-cell cap, up to 28 CWD characters show untrimmed.
+
+Source: `c_sdk/sdcc/gsh.c` (`cwd_title`), `docs/CONSOLE-SESSION.md`,
+`docs/USER-MANUAL.md` §2, §4, §11.1. Status: GBC current. PC: rebuild
+only. Test: GBC `tests/test_gsh_title_pyboy.py` (both profiles: the start
+directory against `pwd`, `cd /`, `cd /etc`, a failed `cd`, an exact fit,
+the trim at 12 and 14 characters, plain `cd`). PC parity: after `cd /` the
+prompt is `/> `; after `cd /etc` it is `/etc> `.
+
+#### C-053 `ls` lists in columns
+Owner request (AJ, 2026-12-24): `ls` lists names in columns across the
+screen, like GNU `ls` on a terminal. Shared `c_sdk/sdcc/ls.c`, so both
+editions behave the same:
+- `ls [-l] [PATH]`, default `.`. Names come from `dir_next`, in directory
+  order (not sorted); a directory ends in `/`.
+- Default (columns): fill each column top to bottom, then go left to right.
+  A column is as wide as its longest name plus two spaces; the last name on
+  a line gets no padding, and no line ends in a space. `ls` uses the fewest
+  rows whose every line is shorter than `gb_console_size(GB_CONSOLE_COLS)`
+  (GBC 20, so at most 19 cells; PC its live width, for example 79 of 80).
+  This is the GNU rule. On the GBC it is required: a character in cell 20
+  wraps at once, so a full 20-cell line plus its line feed would leave a
+  blank row. When only one column fits, the output is one name per line.
+  An empty directory prints `(empty)`; a missing path or a file prints
+  `ls failed` and exits 2 (the strings of the old G-Shell built-in).
+- `-l`, or output redirected to a file (`stream_output_fd() >= 0`): one name
+  per line and nothing else: the bytes `ls` always wrote, no `(empty)`,
+  silent exit 2 on failure. More than 128 names also print one per line.
+  The `-l` form has no size column: `ls` never printed sizes.
+- A pipe looks the same to `ls` as the console: no call tells them apart
+  without side effects, so `ls | X` gets columns. Pipelines and scripts
+  that read names use `ls -l`.
+- G-Shell has no `ls` built-in any more: the name finds `/usr/bin/ls` (or
+  `/usr/local/bin/ls`) on PATH like any program. There is no kernel-list
+  fallback; without `/usr/bin/ls` the name gives `Command not found`, and
+  `restore /usr/bin/ls` brings it back. `gb_console_list` stays in the ABI
+  (the ROM monitor and native recovery keep their own one-per-line `ls`).
+  `help` still names `ls`.
+- Portable C (C-002, C-005): no multiply helper, no int width assumed; the
+  PC builds the file unchanged. Its calls are `shell_args`,
+  `gb_raw_resolve`, `dir_next`, `stream_output_fd`, `gb_console_size`,
+  `puts`, `gb_puts` and `gb_putc`.
+
+Source: `c_sdk/sdcc/ls.c`, `c_sdk/sdcc/gsh.c` (built-in table),
+`kernel/console_core.py` (`putc` wrap), `docs/USER-MANUAL.md` §4, §6,
+§11.1, §11.3. Status: GBC current. PC: rebuild `ls.c` and `gsh.c`; the PC
+shims need `stream_output_fd` (returning -1 unless output is a file) and
+`gb_console_size`. Test: GBC `tests/test_ls_columns_pyboy.py` (both
+profiles): a 4-name folder shows 2 rows × 2 columns on screen (one row
+would be exactly 20 cells and is refused); `ls -l` and `ls / > FILE` are
+one name per line and equal; `ls /usr/bin | cat > FILE` matches the layout
+model at width 20, and the same `ls.c` built with width 80 matches it at
+80; `(empty)`; `ls failed` with status 2; with `/usr/bin/ls` removed,
+`Command not found`, and `restore` brings the columns back. PC parity: in
+an 80-column console, `ls /usr/bin` matches the same model at 80.
+
+#### C-054b The pager `pg`
+Owner parity plan (AJ, 2026-12-24): the Game Boy and PC editions carry the
+same user commands. The shared version is `c_sdk/sdcc/pg.c`, reconciled in
+C-054b with the PC's `x86/user/pg.c`. Both editions build the shared file
+unchanged (C-002):
+- `pg [FILE ...]` pages each FILE in order, full screen through the
+  `gbunix.h` terminal subset (`gb_clear`, `gb_cell`, `gb_refresh`,
+  `gb_key`), not console output, so it can page back and replace its
+  status line.
+- With no FILE it reads stdin with `gb_getchar` to its end (a pipe, `<`, or
+  typed lines), then opens the screen. At most `PG_STDIN_MAX` bytes (2,048;
+  an edition may set another value with `-DPG_STDIN_MAX=n`); more prints
+  `Out of memory` and exits 1. The last stage of a pipeline must own the
+  terminal (`spawn_stage(..., 1)`), because `pg` still reads `gb_key`.
+- Size: text rows = `gb_console_size(GB_CONSOLE_ROWS) - 1` and width =
+  `gb_console_size(GB_CONSOLE_COLS)` (GBC 17 × 20). The last row is the
+  status in reverse video (`GB_REVERSE`): `--More--` while text follows,
+  `(END)` on the last page, `(END) more files` when another FILE follows. A
+  screen line ends at a line feed or after the width; a line exactly the
+  width takes one row. A tab shows as one space; other bytes than line feed
+  outside 32–126 show as `.` (the `cat -v` rule, C-041).
+- Buttons: A or Right next page (at the end: next FILE, or quit), Down next
+  line, Up previous line, Left previous page (each stops at the top), B
+  quits without opening later FILEs. Keyboard (C-042b, read right after
+  `gb_key`): Space next page, Enter next line (at the end both act as A),
+  `b` previous page, `q` or Backspace quits, `B` and `Q` alike; other typed
+  characters are ignored. With the C-012 PC mapping, Esc (B) also quits,
+  and the arrows are the D-pad.
+- Exit 0 after quitting. A missing file or `/dev/zero` prints
+  `Unable to open`; the other FILEs are still shown and the exit status is
+  2. Without the terminal it exits 2. A process ended by a signal follows
+  C-015c.
+- No file buffer: each redraw reads a FILE again from its start, so paging
+  back works on any length.
+- Portable C (C-002, C-005): no multiply helper, no int width assumed.
+  Calls: `shell_args`, `gb_raw_resolve`, `gb_raw_open`, `gb_raw_read`,
+  `gb_raw_close`, `gb_getchar`, `gb_puts`, `gb_console_size`,
+  `gb_key_char` and the terminal subset above.
+- Kept from C-054, not from the PC program: the status line (the PC's
+  `-- More -- (NN%)` with its key list needs 57 cells or more), paging back
+  through stdin, and waiting for a key at the last page (leaving a
+  full-screen program erases its page).
+
+Source: `c_sdk/sdcc/pg.c`, `x86/user/pg.c`, `docs/CONSOLE-SESSION.md` (The
+pager `pg`), `docs/USER-MANUAL.md` §4, §11.3, `docs/PROGRAM-CATALOG.md`.
+Status: GBC current (67th factory program, appended
+after `notesmenu`; overlay flag spill byte BDD9). PC: build `pg.c` from
+`c_sdk/` in place of `x86/user/pg.c`; its `gb_cell` grid must cover
+`gb_console_size` columns × rows. Test: GBC `tests/test_pg_pyboy.py` (both
+profiles): every page matches a screen model (wrap at 20, a 20-character
+line, a dot, an empty line, no final line feed); Down, Up, A, Right and Left,
+stopping at the top and at `(END)`; A at `(END)` and B quit with status 0;
+an empty file shows `(END)`; `Unable to open` gives status 2;
+the same `pg.c` built for 12 × 10 wraps at 12 and puts the status on row 9.
+`tests/test_pg_stdin_pyboy.py` (both profiles): `cat doc | pg`, `pg < doc`,
+typed lines ended by B+Start, 2,048 bytes shown and 2,049 refused with
+status 1, `pg one two`, a missing file before and after a good one, and a
+build with scripted typed characters (Space, Enter, `b`, an ignored one, `Q`).
+PC parity: in an 80 × 25 console, the first page of a long file shows 24
+text rows and `--More--` on row 25.
+
+#### C-055b `reboot`, `shutdown` and `gb_power`
+Owner parity plan (AJ, 2026-12-24), second part after C-054. The shared
+programs are `c_sdk/sdcc/reboot.c` and `c_sdk/sdcc/shutdown.c`; both
+editions build them unchanged (C-002). Power rules are in C-026d. C-055b
+takes the PC programs' refusal messages and exit status 1.
+- `gbunix.h` declares `int gb_power(unsigned int what)` with
+  `GB_POWER_REBOOT` (1) and `GB_POWER_OFF` (2). It writes everything the
+  system still holds in RAM to storage and then resets or powers off the
+  machine. Success does not return. It returns 0 when storage is written
+  but the machine cannot reset or power off by itself, and -1 when storage
+  could not be written or the caller is not allowed. GBC: the constant expression `(0)`, no system call
+  (battery SRAM is written as each write completes; there is no software
+  reset or power-off). PC: the kernel shutdown path with its persistence
+  hook (C-020, C-036b).
+- `reboot` requires the argument `yes`; otherwise it prints
+  `Type reboot yes` and exits 2 (the C-026d confirmation rule). With `yes`:
+  `gb_power(GB_POWER_REBOOT)`; if that returns 0, `gb_init_switch(INIT_RESTART, 0)`
+  (the supervised session restart, as G-Shell `restart`). If either refuses,
+  `Reboot denied`, exit 1.
+- `shutdown` takes no argument: `gb_power(GB_POWER_OFF)`; -1 prints
+  `Shutdown denied`, exit 1. On 0 it clears the screen, draws
+  `It's now safe to` and `turn off.` with `gb_cell` at column 0 on rows
+  `gb_console_size(GB_CONSOLE_ROWS)/2 - 1` and `/2`, refreshes, and waits on
+  `gb_key` ignoring every press. If `gb_key` fails (no terminal) it writes
+  the same two lines with `gb_puts` and exits 0.
+- Messages stay shorter than 20 cells (the GBC console wraps at cell 20,
+  see C-053). Portable C (C-002, C-005). Calls: `shell_args`, `strcmp`,
+  `gb_puts`, `gb_power`, `gb_init_switch`, `gb_clear`, `gb_cell`,
+  `gb_refresh`, `gb_key`, `gb_console_size`.
+
+Source: `c_sdk/sdcc/reboot.c`, `c_sdk/sdcc/shutdown.c`,
+`c_sdk/sdcc/gbunix.h`, `docs/INIT.md` (`reboot` and `shutdown`),
+`docs/USER-MANUAL.md` §7, §11.4, `docs/PROGRAM-CATALOG.md`,
+`x86/user/reboot.c`, `x86/user/shutdown.c`, `x86/docs/POWER.md`. Status: GBC current (68th and 69th factory
+programs, after `pg`; overlay flags BDDA and BDDB; no factory ID is left,
+see `docs/GBUI.md`). PC: implement `gb_power` in the shim and build both
+files from `c_sdk/`. Test: GBC `tests/test_power_pyboy.py` (both profiles):
+`reboot` and `reboot no` give `Type reboot yes` and status 2; `reboot yes`
+from `sh FILE` gives `Reboot denied`, status 1, and a background job survives; typed
+at the prompt it ends the job and G-Shell starts fresh with only PID 1;
+`shutdown` shows exactly the two lines on rows 8–9 of a blank screen and
+holds against every button; a file written before it is read back after
+power-off. PC parity: `shutdown` runs the persistence hook once, then
+powers off or shows a safe-to-turn-off message (C-026d).
 
 ### Processes
 
@@ -868,7 +1182,9 @@ The Game Boy chain named the console-size query
 (C-041 whole-file `cat`). The PC `gbunix.h` shim has the same
 prototype and values, backed by ABI v0 `console_size` (56), and
 returns the live VGA text console: 80 columns, 25 rows, 400 kept
-lines. Unknown fields return 0 on the PC (provisional). `gfx.h` calls (`gb_tiles`, `gb_tile_row`, `gb_gfx_show`,
+lines. Unknown fields return 0 on the PC (provisional). On the GBC `gb_console_size` is a constant
+expression (20 columns, 18 rows, 32 kept rows); G-Shell's `cat`
+fallback is its first user (C-041). `gfx.h` calls (`gb_tiles`, `gb_tile_row`, `gb_gfx_show`,
 `gb_pointer`) are the shared graphics surface
 (`docs/GRAPHICS.md`, `c_sdk/sdcc/gfx.h`). Paint and Desk need them.
 **Source:** `ref/OWNER-SESSION-OUTLINE.md` C-010. **Status:** GBC
@@ -879,7 +1195,7 @@ offset (80, 24) on 640×480. Until that canvas exists,
 `text 80x25`, canvas-mode `canvas 160x144` and `cells 20x18`, and
 the applied scale.
 
-#### C-022c GBUI behaviour and controls
+#### C-022d GBUI behaviour and controls
 GBUI is a userspace library (`c_sdk/sdcc/gbui.h`). It adds no syscall. The
 same library source runs on both editions. Fixed geometry and behaviour:
 - One full-screen application window. `gbui_window` paints the title on
@@ -905,6 +1221,14 @@ same library source runs on both editions. Fixed geometry and behaviour:
   selected character. Notes lays them out as text rows 1–13, status row 14,
   picker rows 15–17. The PC renders the same cells (C-021); Enter's glyph
   is the graphics tile `GBUI_ENTER_TILE` (252).
+- Typed characters (2026-12-23, keyboard first, C-012, C-042):
+  `gbui_text_type(ch)` applies one `gb_key_char` result to the text area.
+  A printable character is inserted, Enter (13) inserts a line feed,
+  Backspace (8) deletes the character before the cursor; it returns 0
+  after a change and -1 otherwise (full, at the start, or any other
+  value). Notes calls it before the button scheme, whether or not the
+  picker has focus, so the picker is the fallback. With no keyboard the
+  text area, picker and Notes behave exactly as before.
 
 Source: `docs/GBUI.md`, `docs/USER-MANUAL.md` §5, `docs/DESK.md`,
 `c_sdk/sdcc/gbui.h`. Status: GBC current. PC target: GBUI and Desk run
@@ -913,7 +1237,67 @@ renderer (C-021) and pointer events (C-033). `ui_start`, `ui_poll` and
 `ui_end` stay userspace (`docs/GBUI.md`). Test: `guidemo` on each edition
 shows the dialog on rows 5–11 and returns 1 on B.
 
-#### C-033b Pointer, mouse and unified input
+#### C-050 Palette tokens in `gfx.h` (C-043)
+Shared GUI sources select colours only through these `gfx.h` macros. They
+never use a raw palette number. The names are the contract. The numbers
+are the GBC slots; the PC shim may define its own values but keeps the names
+and roles:
+- `GFX_PAL_CREAM` 0: cream field, ink text. Its colours 1 and 2 are
+  border-light and border-dark. Use it for window bodies and menu titles,
+  and with `GFX_TILE` for the leaf and panel edges.
+- `GFX_PAL_NAVY` 1: navy field, light text: focus, active pills, the Desk
+  button, title rows.
+- `GFX_PAL_MOUNTAIN` 2: the guide's navy alias for art: wallpaper, icon
+  labels, panel strips.
+- `GFX_PAL_ACCENT_PAINT` 4 and `GFX_PAL_ACCENT_TASKS` 5: app icon accents.
+- `GFX_PAL_ACCENT_NOTES` = `GFX_PAL_MOUNTAIN`. `GFX_PAL_COPPER` =
+  `GFX_PAL_ACCENT_TASKS`: the GBC has no separate copper palette.
+`ui.h` defines its roles over them (`UI_NORMAL`/`UI_DISABLED` cream,
+`UI_ACTIVE` navy, `UI_PANEL` mountain). A token is a four-colour palette:
+colour 0 is the field and colour 3 the text, in every place a palette
+goes (`ui_label`, `ui_text`, `ui_fill`, `ui_icon`, `gfx_cell.attr` with
+`GFX_TILE`, `gb_rowcolor`, `gb_cellcolor`). A platform may render a token
+with any value that keeps its guide role. Desk lights focus with a
+comparison result, so `GFX_PAL_NAVY` must stay 1 and `GFX_PAL_CREAM` 0
+(a typedef in `desk.c` enforces this). GBC palettes 3, 6 and 7 have no token.
+Only the handheld diagnostics (`hwtest`, `storcheck`) use them.
+
+Source: `docs/contract/GUI-GUIDE.md` §3, `c_sdk/sdcc/gfx.h`, `ui.h`,
+`kernel/color.py`, `docs/GRAPHICS.md` (Palette tokens). Status: GBC
+current (2026-12-23) for GBUI, Desk, Paint, `fileview`, `fileops`,
+`filecopy`, `guidemo` and `gbtop` (`gb_rowcolor`), with byte-identical
+binaries. PC target: the `gfx.h`/`ui.h` shims. Test:
+`tests/test_palette_tokens_pyboy.py`. Every token's GBC field colour is
+nearest its guide value (copper with accent-tasks set aside). Desk's live
+palette RAM equals `PALETTES`, and its attribute map uses the tokens above.
+
+#### C-051 Content area query `gfx_area` (C-043, C-039)
+Shared GUI code takes the size of the area it may draw in from
+`unsigned int gfx_area(what)` in `gfx.h`. It never writes 160, 144, 20 or 18
+for that purpose. `what` is `GFX_AREA_W` / `GFX_AREA_H` (pixels) or
+`GFX_AREA_COLS` / `GFX_AREA_ROWS` (8×8 cells); the origin is cell (0,0) of
+the app's area. This is the area Desk gives the app (C-043: "take their
+content area from Desk"). In Game Boy mode that is the whole canvas. On the GBC
+it is a constant expression (160, 144, 20, 18) that costs no code; a PC shim
+may make it a function that returns its tile or window size. Users today:
+the `mouse.h` pointer clamp (0..W-1 × 0..H-1) and the GBUI pointer start
+(`ui_start`, centre of the area). Desk writes its hit boxes in cells
+(`PX(c)` = 8·c) so that they follow the drawn layout. Not yet covered,
+and still fixed at 20×18 cells: Desk's panel layout, the GBUI geometry in
+C-022d (`gbui_window` row 0, `gbui_dialog` rows 5–11, `gbui_status` row
+16), the text area and picker widths, the `curses.h` constants and the
+`line[20]` row buffers. Those move to `gfx_area` together with the C-043
+item 1 change (no app-drawn frame or title row), so the GBUI rows are not
+moved twice.
+
+Source: `c_sdk/sdcc/gfx.h`, `mouse.h`, `lib/ui_session.c`, `desk.c`,
+`docs/GRAPHICS.md` (Content area). Status: GBC current (2026-12-23). Desk,
+Files, `fileview`, `fileops`, `filecopy`, `guidemo`, Notes and `notesmenu`
+are each 1 B smaller. The pointer arithmetic is unchanged: the clamp now
+works in 8 bits. PC target: the `gfx.h` shim. Test:
+`tests/test_content_area_pyboy.py` (profiles `area`, `gbui`, `full`).
+
+#### C-033c Pointer, mouse and unified input
 Applications read one 10-byte `gb_input_event` through `gb_input_read`
 (`c_sdk/sdcc/input.h`, `docs/INPUT.md`). Modes are PAD, POINTER and TEXT.
 Logical pointer buttons are primary 16, secondary 32 and menu 128, from
@@ -921,7 +1305,8 @@ handheld A, B and Start. `mouse.h` is userspace: D-pad tap moves one step,
 hold accelerates, and A clicks (`c_sdk/sdcc/mouse.h`, `docs/DESK.md`).
 Desk includes `mouse.h` and `gfx.h`.
 - A PC mouse, when present, produces the same POINTER events with source
-  `GB_INPUT_SOURCE_MOUSE` (3). Coordinates stay in the 160×144 canvas.
+  `GB_INPUT_SOURCE_MOUSE` (3). Coordinates stay in the app's content
+  area, `gfx_area` (C-051): 0–159 × 0–143 on the GBC and in Game Boy mode.
 - The D-pad pointer remains available when no mouse is present, so
   unchanged Desk still works on a keyboard-only PC. PC Desk never requires
   a mouse.
@@ -933,7 +1318,9 @@ Source: `docs/INPUT.md`, `docs/DESK.md`, `docs/GBUI.md`,
 pointer. PC target: no `input.h` shim and no mouse yet
 (`x86/sdk/include/` has no `input.h`). Test: keyboard-only PC Desk
 opens Notes and exits through **System › Exit to shell**; mouse
-coordinates never leave 0–159 × 0–143.
+coordinates never leave 0 to `gfx_area(GFX_AREA_W)`−1 × 0 to
+`gfx_area(GFX_AREA_H)`−1 (0–159 × 0–143 in Game Boy mode;
+`tests/test_graphics_pyboy.py` checks both corners on the GBC).
 
 #### C-034b Desk on the PC
 `desk` is the same `c_sdk/sdcc/desk.c` on both editions. It needs C-021
@@ -1018,16 +1405,27 @@ the GBC build fails any GBX5 app whose linked code + data + BSS exceeds
 
 ### Power, versions, documentation, tests
 
-#### C-026b Power
+#### C-026d Power
 - GBC: there is no software power-off, and writes persist to battery SRAM
-  as they happen. Two restart commands exist: `restart` in an init-launched
-  G-Shell, which reloads the configured shell, and `reboot yes` in native
-  recovery. Software restart requires an explicit confirmation word or chord.
-- PC: `reboot` and `shutdown`. `shutdown` powers off, or shows
-  "It's now safe to turn off your computer.". Ctrl+Alt+Del reboots. All of
+  as they happen. Restart commands: `restart` in an init-launched G-Shell,
+  which reloads the configured shell; `reboot yes`, the shared program
+  (C-055), which does the same supervised restart; and `reboot yes` in
+  native recovery. Software restart requires an explicit confirmation word
+  or chord. `shutdown` (C-055) shows `It's now safe to` / `turn off.` and
+  holds the terminal until power-off.
+- PC target: the same shared `reboot` and `shutdown` (C-055), through
+  `gb_power`. `shutdown` powers off. When it cannot, the PC kernel's own
+  halt message "It's now safe to turn off your computer." may stay: it is a
+  recorded hardware divergence, because the kernel halts with interrupts
+  off and never returns to the program. If the PC's `gb_power` returns 0
+  instead, the shared program shows its two lines. Ctrl+Alt+Del reboots. All of
   these go through one kernel shutdown path with persistence hooks (C-020).
-- PC `reboot` and `shutdown` take no GBC `yes` confirmation word. That
-  divergence is recorded in `x86/docs/PLATFORM-DIFFERENCES.md`.
+- The PC `reboot` takes the GBC `yes` confirmation, because it is the same
+  program, so the names and behaviour stay aligned. A PC that wants
+  `reboot` without `yes` records that as a divergence.
+- PC current, until it builds the shared programs: its own `reboot` and
+  `shutdown` take no `yes`, and `shutdown` prints "It's now safe to turn
+  off your computer.". Recorded in `x86/docs/PLATFORM-DIFFERENCES.md`.
 - Fast-mode floppy save runs on that same shutdown path (C-036c). Live mode
   does not wait for shutdown to make a completed write durable. The hook
   list is documented in `x86/docs/POWER.md`. Until floppy write-back lands,
@@ -1493,15 +1891,13 @@ GBC-side items (the GBC builder fixes them):
 - `/boot/version`, the ROM banner, `ver`, the editor title and the About
   Desk card still read `GB/UNIX` (C-027f). Deferred until the owner
   decides OQ-6; the manual says so.
-- No console-width call yet (C-021, C-024). Deferred: nothing needs it
-  until `man` or a pager, and the owner deferred `man` until PC Desk
-  (OQ-4, C-029b).
 - Parity tests for C-030d: added, not yet measured (C-030d). The second
   GBC manual step could not run PyBoy or harness tests either.
 
 Closed GBC items (GBC manual step, 2026-12-22): the manual's four-slot and
 "no preemption" wording (C-017d); the C-030d parity test gaps (test
-added).
+added). Closed 2026-12-23 (GBC G-Shell cat step): the console size query
+(C-021, C-041: `gb_console_size` in `gbunix.h`).
 
 Source: the clauses cited in each entry. Status: register. Test: C-001.
 
@@ -1559,7 +1955,7 @@ OQ-10 were settled by the builders and are listed at the end.
   *Both builders:* yes. The PC already builds `c_sdk/examples/chello.c`,
   and Desk needs `mouse.h`, `ui.h` and `desk_art.h`.
 - **OQ-2: Enter key (amends C-012).** Keep Enter = Start/A, or change to
-  **SUPERSEDED by the owner (AJ), 2026-12-23:** TanuX input is keyboard first. PC mapping is Enter = A, Esc = B, Ctrl = Start, Alt = Select, arrows = D-pad; Tab and Space are ordinary keys. C-012 is amended. The 2026-12-22 Enter = Start / Space = A answer is superseded.
+  **SUPERSEDED by the owner (AJ), 2026-12-23:** TanuX input is keyboard first. PC mapping is Enter = A, Esc = B, Ctrl = Start, Alt = Select, arrows = D-pad; Tab and Space are ordinary keys. C-012 is amended. The 2026-12-22 Enter = Start / Space = A answer is superseded. The 2026-12-22 resolution below is history only.
   **RESOLVED by the owner (AJ), 2026-12-22:** Enter = Start, Space = A. C-012 is amended; the old "Enter sends both" divergence is removed. The PC builder implements it.
   Enter = Start and Space = A (button input only; Space still types a space
   at text prompts)? *Both builders:* change it. With both bits set, one
@@ -1639,12 +2035,26 @@ OQ-10 were settled by the builders and are listed at the end.
     before each save returns; the PC builder treats that as a hardware
     cost C-001 allows it to record. The PC manual would state that
     `Notes saved` means RAM until a clean shutdown.
+- **OQ-12: Splash ring token (GUI guide §3, C-043).** Raised by the Game
+  Boy builder on 2026-12-24. The owner moved the logo ring and wordmark from
+  forest green to mountain navy (AJ, 2026-12-23; `docs/assets/tanux-logo.png`,
+  `docs/BRANDING.md`), and the Game Boy splash now draws them in navy. The
+  owner's `docs/contract/GUI-GUIDE.md` §3 still says `ink` (forest) is used
+  for the "splash ring" and describes the splash as a "forest ring". Builders
+  may not edit owner text. Should §3 say `navy` for the splash ring and
+  wordmark (moving "splash ring" from the `ink` row to the `navy` row and
+  "forest ring" to "navy ring")? *GBC:* yes; this matches the logo master and
+  the shipped splash, and changes no other `ink` use.
+  **RESOLVED by the owner (owner session for AJ), 2026-12-24:** yes, navy.
+  GUI guide §3 now lists the splash ring and wordmark under `navy` and
+  says "navy ring"; C-043 clause text is unchanged.
 
 Settled by the builders, no owner action needed: OQ-5 (PC fault status
 255 is recorded; signal kills report 128 + n; C-015b), OQ-7 (keep both
 `PLATFORM-PARITY.md` and `PLATFORM-DIFFERENCES.md`; C-001), OQ-8 (PC
-G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
-`more` or `less`; C-032c).
+G-Shell starts in `/home`; C-009b), OQ-10 (a pager is never named
+`more` or `less`; C-032d. Its "PC-only" part was replaced on 2026-12-24 by
+the owner parity plan: the pager is the shared `pg`, C-054).
 
 ## Change log
 - 2026-12-22: owner session outline created (`ref/OWNER-SESSION-OUTLINE.md`,
@@ -2095,6 +2505,50 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   unchanged. No clause rule changed, so no revision letter.
   Change-log line: `(PC adopts owner C-043)`.
 - 2026-12-23 (owner decision C-043): graphical contract; docs/contract/GUI-GUIDE.md and owner mockups in docs/contract/gui/ guide GUI assets on every platform.
+- 2026-12-23 (GBC G-Shell cat whole file): Game Boy builder, owner request
+  (AJ: `cat` is a key program). Owner wording unchanged. Added **C-039**:
+  G-Shell `cat` runs `/usr/bin/cat -v` and shows the whole file; `cat -v`
+  display mode; console-sized recovery fallback; the console size query
+  `gb_console_size` (C-021 builder note updated, C-038 GBC item closed).
+  C-032b → **C-032c**: size query by name, and no program cuts output to
+  fit the scrollback. Live references to C-032b now cite C-032c.
+- 2026-12-23 (owner decision, keyboard first; GBC keyboard character API):
+  AJ revised C-012 (*Owner*, revised 2026-12-23): input is keyboard first;
+  PC Enter = A, Esc = B (Backspace deletes in text, else B), Ctrl = Start,
+  Alt = Select (alone only), arrows = D-pad; chords keep their meaning; Tab
+  and Space are ordinary keys. OQ-2 marked superseded. The Game Boy builder
+  wrote the owner text into C-012 as directed and rewrote its *Verified*
+  note. Added **C-042** keyboard character input (`gb_key_char`, `-1`
+  stub on the GBC; ids C-040 and C-041 skipped, see Clauses). C-022c →
+  **C-022d**: `gbui_text_type`, Notes reads typed characters first.
+- 2026-12-23 (GBC keyboard first, line prompts): Game Boy builder. Owner
+  wording unchanged. C-042 → **C-042b**: the keyboard path for line
+  prompts (`gbui_prompt`, G-Shell, `gbtop`, recovery) is the console
+  readline; typed characters first, on-screen keyboard fallback; apps do
+  not wrap the readline in their own key loop; the GBC dock producer goes
+  into the kernel translator. Documentation and contract only: no source,
+  kernel, ABI, GBX, GBUFS or save change. The `gb_key_char` macro stays
+  until the dock exists.
+- 2026-12-23 (GBC cat clause renumbered C-039 → C-041): Game Boy builder,
+  at the owner's direction (owner session, AJ 2026-12-23), to end the
+  duplicate id. Owner wording unchanged; the owner clause C-039 Owner
+  decisions keeps its id. The builder clause `G-Shell cat shows the whole
+  file` is now **C-041**, text unchanged; live citations (draft status,
+  Clauses intro, C-021 note, C-032c, C-038 closed items) cite C-041.
+  Older change-log lines and notes that cite C-039 about `cat` mean C-041.
+- 2026-12-23 (GBC C-043 palette tokens): Game Boy builder. Owner wording
+  unchanged. Added **C-050**: the `GFX_PAL_*` palette tokens in `gfx.h`,
+  with `ui.h` roles defined over them. GBUI, Desk, Paint, the Files helpers,
+  `guidemo` and `gbtop` now pass tokens and produce byte-identical binaries. No
+  kernel, ABI, GBX, GBUFS, save or palette value change. First fix from the
+  C-043 audit (item 3).
+- 2026-12-23 (GBC C-043 content area): Game Boy builder. Owner wording
+  unchanged. Added **C-051**: `gfx_area(what)` in `gfx.h`, the content area
+  Desk gives an app (constant 160×144 / 20×18 on the GBC). C-033b →
+  **C-033c**: pointer coordinates stay in that area, not in a literal
+  160×144. `mouse.h`, `ui_start` and the Desk About/Tasks hit boxes use it.
+  8 GUI apps are 1 B smaller. No kernel, ABI, GBX, GBUFS or save change.
+  This is the first part of C-043 audit item 4. The C-022d geometry waits for item 1.
 - 2026-12-24 (PC palette tokens and shared splash logo): the PC
   renders the C-043 palette tokens from one table,
   `x86/kernel/palette.h`, holding the guide's reference values. The VGA
@@ -2105,3 +2559,69 @@ G-Shell starts in `/home`; C-009b), OQ-10 (a PC-only pager, never named
   letter. Owner clause wording unchanged. Revisions to C-022c and
   C-033b for content areas are proposed in `NOTES-X86-TO-GBC.md`, not
   made. Change-log line: `(PC palette tokens and shared splash logo)`.
+- 2026-12-24 (GBC splash ring token): Game Boy builder. Owner wording and
+  `GUI-GUIDE.md` unchanged. Added open question **OQ-12**: should GUI guide
+  §3 name `navy` rather than `ink` (forest) for the splash ring, after the
+  owner's navy logo change? No clause added or changed.
+- 2026-12-24 (owner answer OQ-12): GUI guide splash ring and wordmark use navy.
+- 2026-12-24 (GBC G-Shell title follows cd): Game Boy builder, from the owner
+  bug report (AJ, 2026-12-24). Added **C-052**: the G-Shell readline title is
+  `G-Shell  ` plus the CWD, rebuilt before every read and trimmed from the
+  left with `...` to `gb_console_size(GB_CONSOLE_COLS)` cells (capped at
+  37). The C-011 *Verified* note is updated to match; the C-011 Owner wording
+  is unchanged and still describes a shell whose CWD is `/usr/bin`. Only
+  `gsh.c` changed. No kernel, ABI, GBX, GBUFS or save change.
+- 2026-12-24 (GBC `ls` columns): Game Boy builder, owner request (AJ,
+  2026-12-24). Added **C-053**: shared `ls.c` lists in columns at
+  `gb_console_size(GB_CONSOLE_COLS)`, lines shorter than the width (GNU
+  rule); `ls -l` and file redirection keep the old one-name-per-line bytes;
+  pipes get columns; `(empty)` and `ls failed` as before. G-Shell's `ls`
+  built-in is removed, so the name runs `/usr/bin/ls`. Only `ls.c` and
+  `gsh.c` changed. No kernel, ABI, GBX, GBUFS or save change.
+- 2026-12-24 (owner-session merge of main cd8fd5e into the GBC chain at
+  436dd3d): reused the 330b134 resolution and kept both editions' text.
+  C-032k → **C-032l**: the shared `pg` (C-054) is the target, the PC's own
+  `pg` is recorded as current. C-026c keeps the shared `reboot` and
+  `shutdown` (C-055) as the target and records the PC's current behaviour.
+  The GBC entry below that says C-032c → C-032d is folded into C-032l.
+  Owner clause wording unchanged.
+- 2026-12-24 (GBC pager `pg`): Game Boy builder, owner parity plan (AJ,
+  2026-12-24: Game Boy and PC at the same level, `pg`, `reboot` and
+  `shutdown` first). Added **C-054**: shared `c_sdk/sdcc/pg.c`, full
+  screen at `gb_console_size`, `--More--` / `(END)`, the button and
+  keyboard keys, `pg FILE` / `open failed` exit 2. C-032c → **C-032d**:
+  the pager is the shared `pg`, no longer a PC-only name (OQ-10 note
+  updated). `pg` is the 67th factory program, appended after `notesmenu`,
+  so earlier factory IDs are unchanged. Its overlay flag uses the reserved
+  spill byte BDD9. No kernel, ABI, GBX, GBUFS or save-layout change.
+  `reboot` and `shutdown` (C-026b) are not in this step.
+- 2026-12-24 (GBC `reboot` and `shutdown`): Game Boy builder, owner parity
+  plan, second part. Added **C-055**: shared `c_sdk/sdcc/reboot.c`
+  (`reboot yes` → `gb_power(GB_POWER_REBOOT)`, then the supervised
+  `gb_init_switch(INIT_RESTART, 0)`; `Type reboot yes` / `Reboot refused`
+  exit 2) and `c_sdk/sdcc/shutdown.c` (`gb_power(GB_POWER_OFF)`, then
+  `It's now safe to` / `turn off.` full screen and a held terminal), plus
+  the header convention `gb_power` in `gbunix.h` (GBC constant 0, no
+  system call). C-026b → **C-026c**: the shared programs exist on the GBC,
+  and the PC message is the shared two lines. 68th and 69th factory
+  programs, after `pg`; overlay flags BDDA and BDDB. No kernel, ABI, GBX,
+  GBUFS or save-layout change. Measured: no factory ID is left below the
+  VFS root sentinel (`VIEW_TOTAL` 254 < ROOT 255).
+- 2026-12-24 (integration merge of the GBC chain at 9111407 with the PC
+  chain at dc730db): integration session merged both editions by hand.
+  C-012 keeps the PC *Verified* note and the GBC builder note, with the
+  owner keyboard-first text once; C-013c and C-032k kept (GBC C-032c
+  bullets folded into C-032k); C-021 keeps the PC note plus the GBC
+  constant-expression sentence; the PC gap list is the PC chain's.
+  Owner clause wording unchanged. The PC note under C-039 saying the PC
+  worktree's `gsh.c` still has the 608-byte `cat` is out of date on main:
+  main now builds the GBC chain's whole-file `cat` for the PC.
+- 2026-12-24 (GBC `pg`, `reboot` and `shutdown` reconciled with the PC):
+  Game Boy builder, after reading `x86/user/pg.c`, `reboot.c` and
+  `shutdown.c`. C-054 → **C-054b**: `pg` reads stdin (pipe, `<`, typed),
+  takes several FILEs, prints `Unable to open`, shows a tab as a space, and
+  a typed Enter moves one line. C-055 → **C-055b**: `Reboot denied` and
+  `Shutdown denied`, exit 1; `gb_power` -1 also means "not allowed".
+  C-026c → **C-026d**: the PC kernel's own halt sentence is a recorded
+  divergence. No kernel, ABI, GBX, GBUFS or save-layout change, and no new
+  factory program.

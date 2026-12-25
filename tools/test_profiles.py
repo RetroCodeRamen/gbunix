@@ -44,8 +44,8 @@ SDCC = {
     'test_043', 'test_abi_gate_native', 'test_abi_gate_pyboy', 'test_background', 'test_blocking',
     'test_console_readline', 'test_extent_heap', 'test_five_resident', 'test_four', 'test_gbui_pyboy',
     'test_graphics_pyboy', 'test_gsh', 'test_gsh_signals_pyboy', 'test_gsh_swap_pyboy', 'test_gui_pyboy', 'test_handoff', 'test_init',
-    'test_inline_publish', 'test_input_events_pyboy', 'test_lifecycle', 'test_m2e_scheduler',
-    'test_memory_inventory', 'test_preemption', 'test_proc_ps_max', 'test_processes', 'test_relocation',
+    'test_inline_publish', 'test_input_events_pyboy', 'test_key_char', 'test_lifecycle', 'test_ls_columns_pyboy', 'test_m2e_scheduler',
+    'test_memory_inventory', 'test_pg_pyboy', 'test_pg_stdin_pyboy', 'test_preemption', 'test_proc_ps_max', 'test_processes', 'test_relocation',
     'test_resources', 'test_rombank', 'test_scheduler', 'test_sdcc_bridge', 'test_sdcc_fs',
     'test_sdcc_hlcheck', 'test_sdcc_real', 'test_sdcc_runtime', 'test_segmented_runtime',
     'test_signals_native', 'test_spawn', 'test_startup_args', 'test_streams', 'test_supervision',
@@ -56,25 +56,25 @@ SDCC = {
 FULL = [
     'test_043', 'test_abi_gate', 'test_abi_gate_native', 'test_abi_gate_pyboy', 'test_background',
     'test_banked', 'test_bankhooks', 'test_blocking', 'test_blockredo', 'test_blockredo_pyboy', 'test_c',
-    'test_cbank', 'test_chains', 'test_compact', 'test_console_readline', 'test_console_service',
+    'test_cbank', 'test_chains', 'test_compact', 'test_console_readline', 'test_content_area_pyboy', 'test_console_service',
     'test_console_session', 'test_console_session_pyboy', 'test_contract_gsh', 'test_coverredo', 'test_coverredo_pyboy',
     'test_covers', 'test_dense', 'test_desk_controls_pyboy', 'test_desk_edit_pyboy', 'test_desk_notes_pyboy', 'test_desk_paint_pyboy', 'test_durability', 'test_editor', 'test_editor_pyboy',
     'test_eight_resident_pyboy', 'test_extent_heap', 'test_extents', 'test_factory_recovery',
     'test_files_newpic_pyboy', 'test_files_notes_pyboy', 'test_files_paint_pyboy', 'test_files_save_pyboy', 'test_five_resident', 'test_format', 'test_four', 'test_gbtop_pyboy', 'test_gbui_copy_fail_pyboy',
-    'test_gbui_pyboy', 'test_graphics', 'test_graphics_pyboy', 'test_gsh', 'test_gsh_pyboy',
-    'test_gsh_signals_pyboy', 'test_gsh_swap_pyboy', 'test_gui_pyboy', 'test_handoff', 'test_history', 'test_hwtest', 'test_init',
+    'test_gbui_pyboy', 'test_graphics', 'test_graphics_pyboy', 'test_gsh', 'test_gsh_cat_pyboy', 'test_gsh_pyboy',
+    'test_gsh_signals_pyboy', 'test_gsh_swap_pyboy', 'test_gsh_title_pyboy', 'test_gui_pyboy', 'test_handoff', 'test_history', 'test_hwtest', 'test_init',
     'test_init_pyboy', 'test_inline_atomic', 'test_inline_publish', 'test_input_events',
-    'test_input_events_pyboy', 'test_ir_redo', 'test_libc043', 'test_lifecycle', 'test_lookup',
+    'test_input_events_pyboy', 'test_ir_redo', 'test_key_char', 'test_libc043', 'test_lifecycle', 'test_lookup', 'test_ls_columns_pyboy',
     'test_m2e_interrupt_pyboy', 'test_m2e_scheduler', 'test_maintenance', 'test_memory_inventory',
     'test_native', 'test_nine_resident_pyboy', 'test_notes_pyboy', 'test_overlay_foundation', 'test_overlay_lifecycle',
-    'test_overlay_lifecycle_pyboy', 'test_overlay_pyboy', 'test_paint_storage', 'test_pinned_contexts',
-    'test_preemption', 'test_preemption_pyboy', 'test_proc_ps_max', 'test_processes', 'test_pyboy',
+    'test_overlay_lifecycle_pyboy', 'test_overlay_pyboy', 'test_paint_storage', 'test_palette_tokens_pyboy', 'test_pg_pyboy', 'test_pg_stdin_pyboy', 'test_pinned_contexts',
+    'test_power_pyboy', 'test_preemption', 'test_preemption_pyboy', 'test_proc_ps_max', 'test_processes', 'test_pyboy',
     'test_qualification', 'test_recovery_native', 'test_recovery_native_pyboy', 'test_relax',
     'test_relocation', 'test_replace', 'test_replace_pyboy', 'test_resources', 'test_rombank',
     'test_romfs', 'test_save_tool', 'test_scheduler', 'test_scheduler_pyboy', 'test_sdcc_bridge',
     'test_sdcc_fs', 'test_sdcc_hlcheck', 'test_sdcc_real', 'test_sdcc_runtime', 'test_segmented_format',
     'test_segmented_runtime', 'test_services', 'test_services_pyboy', 'test_signals', 'test_signals_native',
-    'test_slice', 'test_splash', 'test_splash_pyboy', 'test_spawn', 'test_sram32', 'test_sram_capacity', 'test_sram_probe', 'test_stack',
+    'test_slice', 'test_splash', 'test_splash_navy_pyboy', 'test_splash_pyboy', 'test_spawn', 'test_sram32', 'test_sram_capacity', 'test_sram_probe', 'test_stack',
     'test_stack_pyboy', 'test_startup_args', 'test_startup_args_pyboy', 'test_state', 'test_stdio',
     'test_storage_v9', 'test_storcheck', 'test_streams', 'test_streams_pyboy', 'test_supervision',
     'test_swap', 'test_swap_auto', 'test_swap_auto_direct', 'test_swap_faults', 'test_swap_lease_release',
@@ -91,9 +91,33 @@ PROFILES = {
     'signals': ['test_signals', 'test_signals_native', 'test_abi_gate', 'test_abi_gate_native', 'test_m2e_scheduler',
                 'test_m2e_interrupt_pyboy', 'test_gsh_signals_pyboy'],
     # Contract parity rows (docs/contract/CONTRACT.md C-030d) on the GBC.
-    'contract': ['test_contract_gsh', 'test_gsh', 'test_gsh_pyboy', 'test_gsh_signals_pyboy', 'test_editor',
-                 'test_console_readline'],
-    'supervision': ['test_gsh', 'test_gsh_pyboy', 'test_contract_gsh','test_gsh_signals_pyboy', 'test_gbtop_pyboy', 'test_gsh_swap_pyboy',
+    'contract': ['test_contract_gsh', 'test_gsh', 'test_gsh_pyboy', 'test_gsh_cat_pyboy', 'test_gsh_signals_pyboy',
+                 'test_gsh_title_pyboy', 'test_editor', 'test_console_readline'],
+    # C-052 G-Shell title follows cd, plus the shell suites whose built-in
+    # error paths were compacted in the same step.
+    'title': ['test_gsh_title_pyboy', 'test_gsh', 'test_gsh_pyboy', 'test_contract_gsh', 'test_gsh_cat_pyboy',
+              'test_console_readline', 'test_gsh_signals_pyboy'],
+    # C-041 G-Shell cat: whole file, recovery fallback, streams through cat.
+    'cat': ['test_gsh_cat_pyboy', 'test_gsh', 'test_contract_gsh', 'test_streams_pyboy', 'test_startup_args_pyboy',
+            'test_factory_recovery', 'test_console_session_pyboy'],
+    # C-053 ls in columns: layout at 20 and 80, ls -l / redirect bytes, no
+    # G-Shell built-in, plus every suite that lists folders or pipes ls.
+    'ls': ['test_ls_columns_pyboy', 'test_gsh', 'test_gsh_pyboy', 'test_contract_gsh', 'test_streams',
+           'test_streams_pyboy', 'test_overlay_pyboy', 'test_gsh_cat_pyboy', 'test_gsh_title_pyboy',
+           'test_memory_inventory'],
+    # C-054 shared pager pg (the 67th factory program): paging keys, screen
+    # model, a second console size, plus the catalog-count and factory-ID
+    # suites that a new factory program touches. C-054b: stdin, pipes,
+    # several files and typed keys (test_pg_stdin_pyboy), and the streams.
+    'pg': ['test_pg_pyboy', 'test_pg_stdin_pyboy', 'test_streams_pyboy', 'verify_reference', 'test_compact', 'test_durability', 'test_overlay_lifecycle',
+           'test_memory_inventory', 'test_gsh', 'test_gsh_cat_pyboy', 'test_ls_columns_pyboy', 'test_editor_pyboy'],
+    # C-055 shared reboot and shutdown (the 68th and 69th factory programs):
+    # confirmation, supervised restart, the safe message and hold, plus the
+    # catalog-count and factory-ID suites, init restart and recovery reboot.
+    'power': ['test_power_pyboy', 'verify_reference', 'test_compact', 'test_durability', 'test_overlay_lifecycle',
+              'test_memory_inventory', 'test_pg_pyboy', 'test_init_pyboy', 'test_recovery_native_pyboy',
+              'test_preemption_pyboy'],
+    'supervision': ['test_gsh','test_gsh_pyboy', 'test_contract_gsh', 'test_gsh_cat_pyboy','test_gsh_signals_pyboy', 'test_gbtop_pyboy', 'test_gsh_swap_pyboy',
                     'test_supervision', 'test_swap_pyboy', 'test_signals', 'test_signals_native'],
     'scheduler': ['test_scheduler', 'test_scheduler_pyboy', 'test_preemption', 'test_preemption_pyboy',
                   'test_m2e_scheduler', 'test_pinned_contexts', 'test_blocking', 'test_lifecycle', 'test_stack'],
@@ -105,7 +129,26 @@ PROFILES = {
              'test_graphics_pyboy', 'test_input_events', 'test_input_events_pyboy', 'test_editor_pyboy',
              'test_desk_edit_pyboy', 'test_desk_notes_pyboy', 'test_files_save_pyboy',
              'test_desk_controls_pyboy', 'test_desk_paint_pyboy', 'test_files_paint_pyboy',
-             'test_files_newpic_pyboy', 'test_notes_pyboy', 'test_files_notes_pyboy'],
+             'test_files_newpic_pyboy', 'test_notes_pyboy', 'test_files_notes_pyboy', 'test_key_char',
+             'test_palette_tokens_pyboy', 'test_content_area_pyboy'],
+    # C-051 content area query (C-043 item 4): gfx_area, the pointer clamp
+    # and centre, Desk hit-box edges, plus the pointer-driven GUI suites.
+    'area': ['test_content_area_pyboy', 'test_graphics_pyboy', 'test_desk_controls_pyboy', 'test_gbui_pyboy',
+             'test_gui_pyboy', 'test_input_events_pyboy', 'test_palette_tokens_pyboy'],
+    # C-043 palette tokens: token roles and Desk attributes, plus the GUI
+    # round trips whose screens now draw through the tokens.
+    'tokens': ['test_palette_tokens_pyboy', 'test_desk_controls_pyboy', 'test_desk_paint_pyboy',
+               'test_desk_notes_pyboy', 'test_files_paint_pyboy', 'test_files_newpic_pyboy',
+               'test_gbui_pyboy', 'test_gbui_copy_fail_pyboy', 'test_graphics_pyboy', 'test_splash_pyboy',
+               'test_splash_navy_pyboy'],
+    # Splash in mountain navy (owner 2026-12-23): pinned colours, ROM bytes
+    # and PyBoy palette RAM, plus the splash behaviour suites.
+    'splash': ['test_splash_navy_pyboy', 'test_splash', 'test_splash_pyboy'],
+    # C-012 / C-042 keyboard first: gb_key_char stub and gbui_text_type, plus
+    # every text-entry suite unchanged with no keyboard present.
+    'keyboard': ['test_key_char', 'test_notes_pyboy', 'test_files_notes_pyboy', 'test_desk_notes_pyboy',
+                 'test_editor', 'test_editor_pyboy', 'test_desk_edit_pyboy', 'test_gbui_pyboy',
+                 'test_input_events', 'test_input_events_pyboy', 'test_console_readline'],
     'install': ['test_overlay_foundation', 'test_overlay_pyboy', 'test_overlay_lifecycle', 'test_memory_inventory',
                 'test_factory_recovery'],
     'sdk': ['test_sdcc_bridge', 'test_sdcc_runtime', 'test_sdcc_real', 'test_sdcc_hlcheck', 'test_relocation',
@@ -113,8 +156,8 @@ PROFILES = {
 }
 PROFILES['integration'] = list(dict.fromkeys(
     PROFILES['abi'] + PROFILES['signals'] + PROFILES['scheduler'] + PROFILES['swap'] +
-    ['test_gsh', 'test_gsh_pyboy', 'test_contract_gsh', 'test_gsh_signals_pyboy', 'test_supervision', 'test_gbtop_pyboy', 'test_init_pyboy',
-     'test_recovery_native_pyboy', 'test_splash', 'test_splash_pyboy', 'test_stack_pyboy', 'test_qualification']))
+    ['test_gsh', 'test_gsh_pyboy', 'test_gsh_cat_pyboy', 'test_gsh_title_pyboy', 'test_ls_columns_pyboy', 'test_pg_pyboy', 'test_pg_stdin_pyboy', 'test_power_pyboy', 'test_contract_gsh', 'test_gsh_signals_pyboy', 'test_supervision', 'test_gbtop_pyboy', 'test_init_pyboy',
+     'test_recovery_native_pyboy', 'test_splash', 'test_splash_navy_pyboy', 'test_splash_pyboy', 'test_stack_pyboy', 'test_qualification']))
 PROFILES['full'] = FULL
 
 PREPARE = [['build.py'], ['-m', 'tools.make_demo_save'], ['-m', 'tools.make_demo_save', '--full'],

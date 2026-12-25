@@ -56,6 +56,11 @@ int gbui_text_draw(void);
 gfx_u8 gbui_text_key(gfx_u8 key);
 int gbui_text_insert(char ch);
 int gbui_text_backspace(void);
+/* Keyboard first (C-042, lib/gbui_type.c): apply one gb_key_char() result
+ * to the text area. Printable 32..126 is inserted, GB_KEY_ENTER inserts LF,
+ * GB_KEY_BACKSPACE deletes before pos; 0 after a change, -1 otherwise
+ * (full, pos 0, any other value). No redraw. Call it before the picker. */
+int gbui_text_type(int ch);
 /* On-screen character picker (lib/gbui_picker.c), one per process: one
  * key per cell on rows row..row+2 (row <= 15), 20 columns, panel palette.
  * Page 0 letters and common punctuation, page 1 digits and the other

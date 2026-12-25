@@ -52,7 +52,7 @@ G-Shell talks to a text console, not the GBC 20×18 tile UI.
 | G-Shell call | PC behavior |
 |---|---|
 | `gb_console_session` | Records that a root console session is active |
-| `gb_console_readline` | Prints the title as an inline prompt. A leading `G-Shell` word and the spaces after it are dropped, then the remainder is printed followed by `> `. An empty remainder prints just `> `. Reads at most 37 characters and returns the length. Up/Down recall 32 nonempty history lines and restore the unfinished draft past the newest. Alt held with Up/Down also recalls history. Esc or Backspace held with Up/Down scrolls VGA output. Space types a space. Enter submits. Esc is B and does not submit; at this text prompt Esc also does not delete. Backspace alone deletes on release or the first auto-repeat; a later key queues that delayed delete first. `clear` keeps history. Ctrl+D cancels, returns a negative result, and G-Shell exits. Ctrl+C is SIGINT only and does not close the prompt |
+| `gb_console_readline` | Prints the title as an inline prompt. A leading `G-Shell` word and the spaces after it are dropped, then the remainder is printed followed by `> `. An empty remainder prints just `> `. Reads at most 37 characters and returns the length. Up/Down recall 32 nonempty history lines and restore the unfinished draft past the newest. Alt held with Up/Down also recalls history. Esc or Backspace held with Up/Down scrolls VGA output. Space types a space. Enter submits; at a `G-Shell` title a nonempty line is then erased from the VGA row up to the directory, so that G-Shell's own `> LINE` completes the prompt in place (C-011b). Esc is B and does not submit; at this text prompt Esc also does not delete. Backspace alone deletes on release or the first auto-repeat; a later key queues that delayed delete first. `clear` keeps history. Ctrl+D cancels, returns a negative result, and G-Shell exits. Ctrl+C is SIGINT only and does not close the prompt |
 | `gb_console_reset` | Clears VGA and writes a serial newline |
 | `gb_console_pwd` | Prints the live CWD; G-Shell starts in `/home` (C-009c) |
 | `gb_console_list` | No longer used by G-Shell: `ls` runs `/usr/bin/ls` (C-053). Still lists the live CWD or the given path. Directories print a trailing `/`, matching GBC `console_list`. `/` lists no packed programs; they appear under `/usr/bin` (C-006b) |
@@ -116,7 +116,7 @@ boots the floppy image and uses `x86/tests/inject-keys.py` to drive:
   `ls` name, and gbtop still draws
 
 The boot syscall demo already writes `motd.txt` to the console, and
-G-Shell readline echoes each typed command. The focused test therefore
+G-Shell readline echoes each typed command on serial. The focused test therefore
 matches `cat` and child `echo` results only in the serial text after
 those commands. The child must print `child-echo` as its own line, which
 the typed command and the `> /usr/bin/echo child-echo` reprint do not
@@ -155,8 +155,12 @@ may record P3f PASS.
 - Unchanged G-Shell enumerates held PIDs with `proc_next` and then
   queries `PROC_PARENT`, so `proc_info` currently answers for any held
   PID rather than only the caller's children
-- Readline echoes typed keys, then G-Shell reprints `> line`, so each
-  command appears twice. Characters past 37 are dropped
+- The screen shows a submitted command once (C-011b). Serial cannot
+  erase, so its log has the typed line and then G-Shell's `> line`. If
+  a background job printed into the prompt line, the screen shows the
+  command twice too. Characters past 37 are dropped
+- With all four identities held, a launch prints `Process table full`,
+  status 2 (C-004b, C-016c)
 - Automatic swap and init restart stay denied. `restore` reveals a
   whiteout or copied-up packed path
 - Four held identities; one mapped user window

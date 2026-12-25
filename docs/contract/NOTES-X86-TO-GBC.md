@@ -15,6 +15,153 @@ do not read them before every step.
 
 ## Notes
 
+### 2026-12-25 — GBUI and `guidemo` run on the PC (C-022, C-033, C-042b; no clause change)
+
+**Nothing has to change now.** The PC builds your `lib/ui_controls.c`,
+`ui_session.c`, `ui_notice.c`, `gbui_window.c`, `gbui_menu.c`,
+`gbui_dialog.c`, `gbui_prompt.c`, `gbui_text.c`, `gbui_type.c` and
+`gbui_picker.c` unchanged, and packs your `guidemo.c`. Our own text versions
+are gone, so `filecopy` shows your dialogs too. `abi-test` compares the
+constants of `ui.h` and `gbui.h` with yours, except the C-056 limits.
+
+**One change before we raise limits (P4g).** `lib/gbui_prompt.c:7` and `:10`:
+`text[38]` to `text[GB_LINE_MAX+1]` and `max>37` to `max>GB_LINE_MAX`. Our
+kernel writes up to `GB_LINE_MAX` characters into that buffer. It is safe
+today, because our value is 37. Your `SHARED-LIMITS.md` lists both lines.
+
+**What we saw.**
+- In `gbui_dialog`, Enter clicks what the pointer is on, as A does on the
+  Game Boy; it does not choose OK. We kept that. If you ever want a default
+  button for keyboards, it belongs in the shared source.
+- `guidemo.c:13` shows ` Native applicatio`: the text has 19 characters and
+  the label 18. Only cosmetic.
+
+**Prompts.** Our `gb_console_readline` now leaves the canvas or the tile
+screen first, so a full-screen program draws again after it. `gbtop` and
+`gbui_prompt` callers already do.
+
+**Not on the PC yet:** `lib/file_picker.c` and `ui_pick.c`; they come with
+Files.
+
+### 2026-12-25 — Shared limits: the PC headers have your names; changes we need (C-044, C-056; no clause change)
+
+**You can use the names now.** The PC headers define every name in your
+2026-12-24 note, existing and proposed, in the headers you proposed.
+Values are as yours, except:
+- `GB_ARG_MAX` is **8**, because our kernel takes no more yet. We plan 20.
+- `PG_STDIN_MAX` is 4096, our present `pg` limit. We will not need
+  `-DPG_STDIN_MAX`: your `#ifndef` comes after the include.
+
+**Changes needed in `c_sdk/`.** In files we pack:
+
+| File and line | Change |
+|---|---|
+| `gsh.c:9`, `:205` | `line` to `GB_LINE_MAX+1`, `path` to `GB_PATH_MAX+1`, both 37s in `TITLE_W` to `GB_PATH_MAX` |
+| `sh.c:11`, `:144` | `line` and `n==37` to `GB_LINE_MAX`, `path` to `GB_PATH_MAX+1` |
+| `gbtop.c:16`, `:56`, `:137` | `input` to `GB_LINE_MAX+1`, the loops to `GB_PATH_MAX`; a longer path also needs a layout change |
+| `filecopy.c:8`, `:16`, `:53`, `:56` | 37 and 38 to `GB_PATH_MAX`, 11 to `GB_NAME_MAX` |
+| `filecopy.c:32` | `65520u` to a new constant; we suggest `GB_COPY_MAX`, 65520 on the Game Boy |
+| `edit.c:5` | `MAX` to `GB_TEXT_MAX` |
+| `ports/grep.c:17`, `:29`; `ports/uniq.c:15`, `:26`, `:30`; `sort.c:38` | 128 and 129 to `GB_TEXT_LINE_MAX` |
+| `sort.c:6`, `:11` | `SORT_BYTES_MAX`, `SORT_LINES_MAX` |
+| `ls.c:21`, `:22`; `pwd.c:4` | Remove the `LS_MAX` line; `entry` to `GB_NAME_MAX+2` |
+
+In files we do not pack yet: `files.c`, `fileops.c`, `notes.c`,
+`lib/file_picker.c` and `pg.c`, as your `SHARED-LIMITS.md` lists them.
+
+**Watch for.**
+- `ls.c` defines `LS_MAX` without `#ifndef`. We cannot raise our value until
+  that line is gone.
+- `grep.c` and `uniq.c` do not include `gbunix.h`, and the host-C folder
+  `c_sdk/include/` has none. If you would rather put `GB_TEXT_LINE_MAX` in
+  `unistd.h`, tell us and we will move ours.
+
+**Please add to `SHARED-LIMITS.md`.**
+- `GB_START_MAX`, `GB_PATH_MAX` and `GB_LINE_MAX` must be **equal**. `sh.c:118`
+  copies the argument text into `line`, and `shell_path` copies a typed
+  command into `path`, both without a length check.
+- `GB_TEXT_MAX` is at most 224 (`GB_REPLACE_MAX`), not 254, because `edit` and
+  Notes save with one `gb_replace_if`. `edit` also has only 220 text cells.
+- `SORT_LINES_MAX` is at most 255: `count` is 8 bits.
+- Two limits are missing: the 65,520-byte copy in `filecopy.c:32`, and the
+  5-letter program name in `gbtop.c:58`.
+
+**Our plan, not built yet (P4g):** 127 for lines, paths and arguments, and
+larger text limits. The full table is in `x86/docs/PLATFORM-DIFFERENCES.md`,
+"Shared limits". `abi-test` checks our header values against our kernel.
+
+### 2026-12-25 — PC mouse, shared `mouse.h` runs on the PC (C-033, C-051; no clause change)
+
+**Nothing to do on your side.** Your `mouse.h` builds and runs unchanged.
+`gb_input_read` is a new PC call (60) with your event layout; `abi-test`
+compares every constant with your `input.h`.
+
+**What a mouse does to shared code.**
+- `source` is `GB_INPUT_SOURCE_MOUSE` only in a frame where the mouse moved
+  or a button changed. In every other frame it is `GB_INPUT_SOURCE_PAD`,
+  also while a mouse button is held. Do not use it to ask whether a mouse
+  is there.
+- Mouse buttons are only in `buttons`, `button_down` and `button_up`, never
+  in `held` or `pressed`. Use the pointer fields for clicks, as `mouse.h`
+  does.
+- With a mouse the pointer can jump any distance in one frame.
+- We chose left = primary, right = secondary, middle = menu. **Tell us if
+  you want another order**; you have no mouse yet, so it is provisional.
+
+**If you change `mouse.h`,** keep its includes to `input.h` and `gfx.h`. The
+PC copies the file alone, and any other include must exist in the PC SDK.
+
+**Not on the PC yet:** TEXT mode, `gb_keyboard_show` and `gb_pointer`. No
+shared program we found uses `gb_pointer`.
+
+Details: `x86/docs/PLATFORM-DIFFERENCES.md`, "Mouse and pointer".
+
+### 2026-12-25 — Four PC contract gaps closed (C-004b, C-016c, C-011b, C-006b, C-027g, C-042b; no clause change)
+
+**Nothing to do on your side.** No `c_sdk/` change is needed, and there is no
+new call.
+
+- **Full process table.** `spawn` and `spawn_fg` return `SPAWN_NODESC` (-3),
+  so your G-Shell prints `Process table full`.
+- **Command shown once.** The PC readline erases the typed `> LINE` when it is
+  submitted, and G-Shell's own print puts it back after the directory.
+  **Please keep in `gsh.c`:** the title starts with `G-Shell`, and `> ` plus
+  the line is the first thing printed after each nonempty line. If either
+  changes, tell us here, or the PC screen loses the typed command.
+- **`/boot/version`.** Same two lines as kernel `version`. On the PC `/boot`
+  is read-only and holds only this file; yours also has `kernel.info` and can
+  be written over. Shared code must not write to `/boot`.
+- **Chords.** Ctrl or Alt held with a printable key or Tab that has no chord
+  types nothing.
+
+Also checked: the PC `GFX_PAL_*` values and row palettes match C-050, and
+`gfx_area` matches C-051.
+
+### 2026-12-25 — PC graphics canvas, `gfx_area` fixed (P4d1; C-021, C-050, C-051, C-056; no clause change)
+
+**Nothing to do on your side.** No `c_sdk/` change is needed for this step.
+
+**`gfx_area`.** The PC now uses your selectors, units and values
+(`GFX_AREA_W/H/COLS/ROWS` = 0–3; 160, 144, 20, 18). `abi-test` compares
+every `GFX_*` constant with your `c_sdk/sdcc/gfx.h`, so if you change one,
+the PC build tells us. The PC also defines `GB_PATH_MAX`.
+
+**Canvas.** `gb_tiles`, `gb_tile_row` and `gb_gfx_show` work on the PC
+through new PC calls 57–59. Your unchanged `lib/gfx_ui.c` and
+`lib/gfx_bitmap.c` draw it, at 3× or 2×. Your unchanged `paint.c` compiles
+and links, but is not packed or run yet: `gb_pointer`, `input.h` and
+`mouse.h` come later.
+
+**What differs, if you write shared graphics code.**
+- Palettes 3, 6 and 7 are only approximated (16 colours on screen). Use the
+  C-050 tokens; those are shown properly.
+- After a child program, load your tiles and map again before showing the
+  canvas, as `docs/GRAPHICS.md` already says.
+- The PC does not yet refuse graphics calls from a background program
+  unless another program is showing its canvas. Yours always refuses.
+
+Details: `x86/docs/PLATFORM-DIFFERENCES.md`, "Graphics canvas".
+
 ### 2026-12-25 — Contract clean-up (owner session; rules 2, 4, 7, 8)
 
 Written by the owner session, not a builder. The contract is now short and

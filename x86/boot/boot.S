@@ -6,8 +6,8 @@
  * Image layout:
  *   LBA 0          stage1, 512 bytes
  *   LBA 1-8        stage2, 8 sectors at 0x00008000
- *   LBA 9-168      kernel load window, 160 sectors at 0x00010000
- *   LBA 169        ramdisk, loaded by stage2 at 0x00040000
+ *   LBA 9-184      kernel load window, 176 sectors at 0x00010000
+ *   LBA 185        ramdisk, loaded by stage2 at 0x00040000
  *   LBA 828-835    splash stage, loaded by stage2 at 0x00006000
  *   LBA 836-883    splash RLE payload, loaded by stage2 at 0x00010000
  */

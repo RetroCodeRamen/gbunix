@@ -34,7 +34,10 @@ and [overlay lifecycle](../../docs/OVERLAY-LIFECYCLE.md):
   that directory, or a descendant of it, refuses removal. `/` and the
   `/home` anchor stay protected, matching GBC. PC `/etc` also stays in
   this slice: packed factory configs would not follow a rename without
-  factory-directory bindings. Empty factory directories
+  factory-directory bindings. `/boot` and everything below it is
+  read-only: create, write, replace, unlink, `mkdir`, `rmdir` and
+  rename return `-EROFS`. `canwrite` returns 0 and `gb_replace_if`
+  returns `-1` there. Empty factory directories
   `/usr`, `/usr/bin`, `/usr/local`, and `/usr/local/bin` may be removed
   and restored. A same-parent directory rename keeps child paths and
   rewrites every held CWD that sits in that directory or below it.

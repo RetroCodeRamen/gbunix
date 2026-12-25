@@ -162,11 +162,11 @@ def wait_prompt_after(marker, timeout):
     return False
 
 def require_half_screen_back(rows, live, label):
-    # Packed /usr/bin/ls -l /usr/bin prints 63 one-per-line names (pgwrap.txt,
+    # Packed /usr/bin/ls -l /usr/bin prints 64 one-per-line names (pgwrap.txt,
     # the pager test fixture, sits after pg). G-Shell also reprints
     # `> /usr/bin/ls -l /usr/bin` under the typed command. After that listing the
-    # live screen starts at sdargs (name 40). Shift+PageUp moves 12
-    # rows, so the look-back starts at name 28 (orphan) and still shows
+    # live screen starts at sdargs (name 41). Shift+PageUp moves 12
+    # rows, so the look-back starts at name 29 (orphan) and still shows
     # later names such as pwd. The boot greeting is still required by
     # the walk-back above, not by this dump.
     text = "\n".join(rows)
@@ -187,9 +187,9 @@ def without_scroll(row):
     return row
 
 def require_one_line_back(rows, live, label):
-    # /usr/bin/ls -l /usr/bin prints 63 one-per-line names. After that listing the
-    # live screen holds names 40-63 plus the prompt, so a one-line look-back
-    # reveals name 39 (screen) and never a startup line. SCROLL overlays the
+    # /usr/bin/ls -l /usr/bin prints 64 one-per-line names. After that listing the
+    # live screen holds names 41-64 plus the prompt, so a one-line look-back
+    # reveals name 40 (screen) and never a startup line. SCROLL overlays the
     # last look-back row; dump_vga rstrip()s, so strip that marker before
     # comparing the shifted live row.
     text = "\n".join(rows)
@@ -234,7 +234,7 @@ try:
     if not live_rows[24].startswith("/home>"):
         raise SystemExit("live prompt is not on the last VGA row: %r" % live_rows[24])
     if live_rows[0] != "sdargs":
-        raise SystemExit("live screen after 63 ls names did not start at sdargs: %r" % live_rows[0])
+        raise SystemExit("live screen after 64 ls names did not start at sdargs: %r" % live_rows[0])
 
     # A 32-line buffer would already have dropped the boot greeting.
     # Walk back until that greeting reappears, which needs well over
@@ -345,6 +345,13 @@ try:
     outputs = serial_text().count("\nsbhist\n")
     if reprints < 1 or outputs < 1:
         raise SystemExit("echo sbhist produced no G-Shell reprint or output")
+    # C-011b: on the screen the command shows once, after its prompt. The
+    # serial log cannot erase, so it has the typed line and the reprint.
+    time.sleep(0.2)
+    once = ["/home> echo sbhist", "sbhist", "/home>"]
+    rows = dump_vga(sock, vga_home)
+    if rows[22:] != once or sum("echo sbhist" in r for r in rows) != 1:
+        raise SystemExit("command does not show exactly once: %r" % rows[18:])
 
     sendkey(sock, "up")
     time.sleep(0.2)
@@ -360,6 +367,16 @@ try:
         raise SystemExit("G-Shell prompt missing after Up recall")
     if serial_text().count("\nsbhist\n") < outputs + 1:
         raise SystemExit("recalled echo sbhist produced no second output line")
+    time.sleep(0.2)
+    rows = dump_vga(sock, vga_home)
+    if rows[20:] != once[:2] + once:
+        raise SystemExit("recalled command does not show exactly once: %r" % rows[18:])
+    # An empty line still moves to a new prompt line.
+    sendkey(sock, "ret")
+    time.sleep(0.3)
+    rows = dump_vga(sock, vga_home)
+    if rows[19:] != once[:2] + once + ["/home>"]:
+        raise SystemExit("empty line went wrong: %r" % rows[18:])
 
     reprints = serial_text().count(SBHIST_REPRINT)
     outputs = serial_text().count("\nsbhist\n")

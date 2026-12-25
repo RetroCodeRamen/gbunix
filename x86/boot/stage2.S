@@ -1,5 +1,5 @@
 /* TanuX PC P1c/P3a real-mode stage2, loaded at 0x8000.
- * Bounded 8-sector window. Loads the 160-sector kernel window at
+ * Bounded 8-sector window. Loads the 176-sector kernel window at
  * 0x00010000 and the read-only ramdisk at 0x00040000 with INT 13h,
  * then, after the real-mode TanuX splash, collects a validated INT 15h
  * E820 map into 0x00005000, falls back to INT 12h conventional size on
@@ -14,7 +14,7 @@
  *   0x00006000  splash stage, at most 8 sectors
  *   0x00007C00  stage1 / real-mode stack top
  *   0x00008000  this stub, 8 sectors
- *   0x00010000  splash payload during the splash; later kernel, 80 KiB
+ *   0x00010000  splash payload during the splash; later kernel, 88 KiB
  *   0x00040000  ramdisk conventional load, at most 320 KiB
  */
     .code16
@@ -23,9 +23,9 @@
     .equ KERNEL_ENTRY, 0x00010000
     .equ KERNEL_LOAD_SEG, 0x1000
     .equ KERNEL_LBA_START, 9
-    .equ KERNEL_SECTORS, 160
+    .equ KERNEL_SECTORS, 176
     .equ RAMDISK_LOAD_SEG, 0x4000
-    .equ RAMDISK_LBA_START, 169
+    .equ RAMDISK_LBA_START, 185
     .equ SPLASH_LOAD_SEG, 0x0600
     .equ SPLASH_LBA_START, 828
     .equ SPLASH_SECTORS, 8

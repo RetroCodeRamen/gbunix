@@ -1,5 +1,91 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b/CLI checkpoint results
 
+## PC GBUI toolkit and `guidemo` (C-022, C-033)
+
+Status: **PENDING coordinator qualification**. On 2026-12-25 the
+builder ran `make -C x86 clean` and then `make -C x86 test` in this
+worktree: exit 0. QEMU is not ThinkPad validation: the windows have not
+run on the ThinkPad.
+
+- `gbui-test` (new) runs `guidemo` with the mouse at scale 3, the keys at
+  scale 3 and the mouse at scale 2: window, menu, disabled item, dialog,
+  prompt, Close, and G-Shell afterwards. Screendumps are compared with
+  the whole expected canvas, pointer included.
+- `hwtest-test` requires the new `GBUI calls` and `GBUI window` checks.
+- `abi-test` compares the `UI_*` and `GBUI_*` constants with the shared
+  headers, except `GBUI_PREVIEW_MAX` and `UI_PICKER_PAGES`.
+- `writefs-test` now clicks Copy and OK in `filecopy`, which uses the
+  shared dialogs instead of the old text prompts.
+
+The ramdisk has 71 files, 186,368 B.
+
+## PC mouse and shared `mouse.h` pointer (C-033, C-051)
+
+Status: **PENDING coordinator qualification**. On 2026-12-25 the
+builder ran `make -C x86 test` in this worktree, on an existing build
+directory (no `clean` directly before it): exit 0, every target. QEMU is
+not ThinkPad validation: the mouse has not run on the ThinkPad.
+
+- `mouse-test` (new) runs `hwtest mouse` with injected QEMU mouse and key
+  events: position at scale 3 and 2, three buttons, a drag, a click
+  shorter than a frame, clamping at two opposite corners, the pointer
+  picture in screendumps, and the arrow keys.
+- `abi-test` compares 14 `input.h` constants with the shared header.
+- `hwtest-test` requires the new `Arrow pointer` and `Mouse` checks.
+- Not tested: a PC without a mouse (QEMU's always has one), and lost
+  packet bytes.
+
+`kernel.bin` is 83,176 B. The load window grew from 160 to 176 sectors
+(90,112 B, 6,936 B free), and the ramdisk moved from LBA 169 to 185;
+`ramdisk.sh` has the new number. Three earlier runs failed in
+`mouse-test` through faults in the new script; the kernel was not changed
+for them.
+
+## PC contract gaps (C-004b, C-016c, C-011b, C-006b, C-027g, C-042b)
+
+Status: **PENDING coordinator qualification**. On 2026-12-25 the
+builder ran `make -C x86 clean` and then `make -C x86 test` in this
+worktree: exit 0. QEMU is not ThinkPad validation.
+
+- `jobs-test`: a full process table prints `Process table full`.
+- `scrollback-test`: the VGA screen shows a submitted command once.
+- `etc-test`: `/boot/version` equals kernel `version`, and changes to
+  `/boot` are refused.
+- `keys-test`: Ctrl or Alt with an unassigned key types nothing.
+- `hwtest-test`: the new checks `Process table`, `Boot version`,
+  `Key chords` and `Command line`.
+
+An earlier full run failed in `spawn-test`, which expected `-1` for a
+full table. It now expects `SPAWN_NODESC` (-3). The exact `ls /`
+listings in the tests now include `boot/`.
+
+## PC graphics canvas, `gfx_area` fixed (P4d1; C-021, C-050, C-051)
+
+Status: **PENDING coordinator qualification**. On 2026-12-25 the
+builder ran `make -C x86 test` in this worktree, on an existing build
+directory (no `clean` directly before it): exit 0, every target. QEMU is
+not ThinkPad validation: the canvas has not run on the ThinkPad, and
+its drawing speed there is not measured.
+
+- `canvas-test` (new) compares QEMU screendumps of `hwtest canvas` with
+  the whole expected picture, at scale 3 and at scale 2 from
+  `/etc/screen.conf`: 640×480, centred, cream border, every Game Boy
+  pixel one uniform block. After the 3× picture the text screen is
+  identical to the one before, and earlier text is still there. The
+  picture uses the five token palettes; the approximated palettes 3, 6
+  and 7 are not in it.
+- `abi-test` compares all 16 `GFX_*` constants with the shared
+  `c_sdk/sdcc/gfx.h` and links unchanged `paint.c`, which is not packed
+  or run.
+- `hwtest-test` requires the new `Graphics calls` and `Canvas` checks,
+  including a killed program that was showing the canvas.
+
+The first full run failed in `canvas-test`: the test's own helper did not
+accept a command that prints nothing. The helper was fixed; the kernel
+was not changed for it. An earlier build put `kernel.bin` at 82,952 B,
+over its 81,920 B window. The kernel is now compiled with 4-byte stack
+alignment (`-mpreferred-stack-boundary=2`): 80,136 B, 1,784 B free.
+
 ## PC SDK `malloc` (C-002)
 
 Status: **PENDING coordinator qualification**. On 2026-12-24 the

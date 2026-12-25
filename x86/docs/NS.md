@@ -20,11 +20,12 @@ packed-file view so retained ramdisk tests keep their transcript.
 
 The kernel synthesizes these directories over the packed TRD1
 image. Overlay rename and rmdir may hide or rename an empty
-factory directory except `/`, `/home` and `/etc`:
+factory directory except `/`, `/home`, `/etc` and `/boot`:
 
 | Path | Contents |
 |---|---|
-| `/` | directories `home`, `usr` and `etc`, plus factory files `MANUAL.TXT`, `README.TXT` and `motd.txt` |
+| `/` | directories `home`, `usr`, `etc` and `boot`, plus factory files `MANUAL.TXT`, `README.TXT` and `motd.txt` |
+| `/boot` | read-only; generated file `version`, the same two lines as kernel `version` (C-006b, C-027g) |
 | `/etc` | factory files `input.conf` (`set=keyboard`), `screen.conf` (`scale=3`) and `store.conf` (`mode=fast`) |
 | `/usr` | directories `bin` and `local` |
 | `/usr/bin` | every packed program and reject fixture, plus the pager test text `pgwrap.txt` |
@@ -41,10 +42,12 @@ original path stops resolving.
 
 Canonical program paths are `/usr/bin/NAME`. Factory text files live
 at `/README.TXT`, `/motd.txt`, and `/MANUAL.TXT`. `/usr/local/bin/NAME` does not
-resolve.
+resolve. The packed name `version` resolves only as `/boot/version`.
+The Makefile writes that file from `VERSION` and `x86/MILESTONE`. Any
+change to `/boot` or below it fails with `-EROFS`.
 
 G-Shell `ls /` prints only the synthesized `/` entries (`home/`,
-`etc/`, `usr/`), the three factory text files and overlay children of
+`usr/`, `etc/`, `boot/`), the three factory text files and overlay children of
 `/`. Packed programs appear only under `/usr/bin` (C-006b), matching
 the Game Boy layout. Earlier PC builds also printed every packed
 program at `/` for a retained transcript; that is gone. Whiteout and
@@ -122,13 +125,14 @@ Packed `ls` and `pwd` use GBC IDs over this same view:
 | 4 | `/usr/local` |
 | 5 | `/usr/local/bin` |
 | 6 | `/etc` |
+| 7 | `/boot` |
 | `32+index` | packed file |
 | 112 + slot | overlay entry |
 
 G-Shell `ls` also appends `/` after a directory name. `dir_next` copies a visible name into 13 bytes and appends `/` for a
 directory. Start at 0 and pass the last ID plus one. `dir=-1` walks
 parents; `start=255` means the live CWD. Path-accurate `dir_next` at
-`/` lists `home/`, `usr/`, `etc/`, `MANUAL.TXT`, `README.TXT`, and `motd.txt`. Packed
+`/` lists `home/`, `usr/`, `etc/`, `boot/`, `MANUAL.TXT`, `README.TXT`, and `motd.txt`. Packed
 programs appear under `/usr/bin`. `ls /etc` lists `input.conf`,
 `screen.conf` and `store.conf`. A packed name keeps its packed ID
 after copy-up, so that last-ID-plus-one walk still sees every later
@@ -148,7 +152,7 @@ drive G-Shell over serial:
 - every `ls` output matches the C-053 column layout
 - after the prompt, `pwd` prints `/home` and `ls` prints `(empty)`
 - `cd /` then `ls`, and `ls /`, list only `home/`, `usr/`, `etc/`,
-  `MANUAL.TXT`, `README.TXT` and `motd.txt`: no program names
+  `boot/`, `MANUAL.TXT`, `README.TXT` and `motd.txt`: no program names
 - `ls /usr/bin` still lists `chello`, `gsh` and `cat`
 - `cd /etc`, `pwd` prints `/etc`, `ls` lists exactly `input.conf`,
   `screen.conf` and `store.conf`
@@ -177,7 +181,7 @@ measurement is still required before RESULTS.md may record P3h PASS.
 
 - Synthesized directories over packed TRD1 files
 - P4b overlay is RAM-only; no GBUFS and no persistence
-- No `/proc`, `/dev`, `/boot` or `/lib`
+- No `/proc`, `/dev` or `/lib`; `/boot` holds only `version`
 - This image reads `/etc/input.conf` and keeps the keyboard set.
   This image reads `/etc/screen.conf` and applies scale 2 or 3.
   This image reads `/etc/store.conf` and applies `fast` or `live`

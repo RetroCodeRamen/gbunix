@@ -18,8 +18,8 @@ coordinator qualification.
 |---|---|
 | LBA 0, bytes 0–511 | 16-bit BIOS boot sector with FAT12 BPB and `55 AA` |
 | LBA 1–8 | Bounded real-mode stage2, loaded at physical `0x00008000` |
-| LBA 9–168 | Flat 32-bit kernel load window, loaded at physical `0x00010000` |
-| LBA 169 | Read-only ramdisk, loaded by stage2 at physical `0x00040000` |
+| LBA 9–184 | Flat 32-bit kernel load window, loaded at physical `0x00010000` |
+| LBA 185 | Read-only ramdisk, loaded by stage2 at physical `0x00040000` |
 | LBA 828–835 | Real-mode TanuX splash stage, loaded by stage2 at physical `0x00006000` |
 | LBA 836–883 | Splash palette and RLE artwork, at most 24 KiB, loaded at `0x00010000` |
 | LBA 884 | Unused on the normal image. Byte 0 `0xA5` disables power-off methods. Byte 1 `0x5A` is the only way to enable QEMU PM1a / isa-debug-exit |
@@ -27,14 +27,15 @@ coordinator qualification.
 The image file is a 1.44 MiB raw floppy (`512 * 2880` bytes) built only
 under `x86/build/`. The path remains `x86/build/gbunix.img`. Stage1 stays
 exactly 512 bytes. Stage2 is capped at 8 sectors (4 KiB). The kernel load
-window is 160 sectors (80 KiB). Kernel C files compile with `-Os`
+window is 176 sectors (88 KiB; 160 until 2026-12-25). Kernel C files compile with `-Os`
 so `kernel.bin` stays inside that window. The splash stage is capped
 at 8 sectors.
-The splash payload is capped at 24 KiB and placed at LBA 828 so the
-kernel window and ramdisk LBAs stay unchanged. The ramdisk is at most
-320 KiB, so even a maximum ramdisk ends at LBA 808 and does not overlap
-the splash. The Makefile rejects a stage1 that is not 512 bytes, a
-stage2 larger than 8 sectors, a kernel binary larger than 160 sectors, a
+The splash starts at LBA 828, and its payload is capped at 24 KiB. The
+ramdisk is at most 320 KiB, so even a maximum ramdisk ends at LBA 824 and
+does not overlap the splash. Only LBA 825–827 are left between them: the
+kernel window cannot grow again unless the splash moves or the ramdisk
+limit shrinks. The Makefile rejects a stage1 that is not 512 bytes, a
+stage2 larger than 8 sectors, a kernel binary larger than 176 sectors, a
 ramdisk larger than 320 KiB, splash code larger than 8 sectors, and
 splash data larger than 24 KiB. It also checks that the image contains
 those payloads at the LBA offsets above.
@@ -154,9 +155,9 @@ kernel window and the ramdisk. After the splash returns, stage2:
    protected-mode interface when AX=`5303h` succeeds. Writes the power
    boot block at `0x00005420`. Reads LBA 884 for the test-only
    methods-disabled and QEMU-methods flags. See [POWER.md](POWER.md).
-6. Loads the 160-sector kernel window from LBA 9 to `0x00010000`. A
+6. Loads the 176-sector kernel window from LBA 9 to `0x00010000`. A
    kernel read failure prints `kernel disk error` and halts.
-7. Loads the ramdisk from LBA 169 to `0x00040000`, using the header
+7. Loads the ramdisk from LBA 185 to `0x00040000`, using the header
    `image_bytes` field to decide the sector count, capped at 320 KiB.
    A ramdisk read failure leaves the boot-info status unavailable; boot
    continues.

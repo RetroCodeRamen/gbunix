@@ -9,7 +9,10 @@
  *
  * Work files live in /home/hwt.d, which is removed at the end. */
 
+#include "gbui.h"
 #include "gbunix.h"
+#include "gfx.h"
+#include "mouse.h" /* unchanged c_sdk/sdcc/mouse.h */
 #include "process.h"
 #include "stdlib.h"
 #include "streams.h"
@@ -35,7 +38,7 @@
 static const char *names[MAX_RESULTS];
 static unsigned char results[MAX_RESULTS];
 static unsigned count, passed, failed, skipped;
-static char logbuf[4096];
+static char logbuf[6144];
 static unsigned loglen;
 static unsigned char block[16384];
 static char text[1024], want[1024];
@@ -457,6 +460,33 @@ static int check_spawn(void)
     return 1;
 }
 
+/* Fill every process slot: the next launch must say the table is full,
+ * and killing the children must give the slots back. */
+static int check_table(void)
+{
+    int pid[8];
+    int room = proc_info(0, PROC_SYS_CAPACITY) - proc_info(0, PROC_SYS_LIVE);
+    int n = 0;
+    int full = 0;
+    int stage = SPAWN_NODESC;
+    int ok = 1;
+    int i;
+
+    while (n < 8 && (full = spawn_fg(SELF, "-loop")) >= 0)
+        pid[n++] = full;
+    if (full == SPAWN_NODESC)
+        stage = spawn_stage("/usr/bin/true", "", 1);
+    for (i = 0; i < n; i++) {
+        if (proc_kill(pid[i]) || waitpid(pid[i]) != 143)
+            ok = 0;
+    }
+    NEED(full == SPAWN_NODESC && stage == SPAWN_NODESC);
+    NEED(n == room);
+    NEED(ok);
+    NEED(run("/usr/bin/true", "") == 0);
+    return 1;
+}
+
 static int elapsed(int since)
 {
     return (proc_info(0, PROC_SYS_IDLE) - since) & 32767;
@@ -650,6 +680,120 @@ static int check_config(void)
     return 1;
 }
 
+/* /boot/version: "TanuX X" and "PC <milestone> experimental", read-only. */
+static int check_version(void)
+{
+    static const char path[] = "/boot/version";
+    const char *p = text;
+
+    NEED(get_file(path) > 0);
+    strcpy(want, text);
+    NEED(memcmp(p, "TanuX ", 6) == 0);
+    while (*p && *p != '\n')
+        p++;
+    NEED(memcmp(p, "\nPC ", 4) == 0);
+    p++;
+    while (*p && *p != '\n')
+        p++;
+    NEED(p[0] == '\n' && p[1] == 0);
+    NEED(gb_raw_canwrite(path) == 0);
+    NEED(gb_raw_openwrite(path, 1) < 0);
+    NEED(gb_unlink(path) != 0 && mkdir("/boot/x") != 0);
+    NEED(file_is(path, want));
+    return 1;
+}
+
+/* Content area, argument limits, and the canvas of a killed program: the
+ * screen shows it for a moment, then text must be back. */
+static int check_graphics(void)
+{
+    const gfx_cell *cells = (const gfx_cell *)(const void *)block;
+    int pid;
+    int tries;
+    int shown = 0;
+
+    NEED(gfx_area(GFX_AREA_W) == 160u && gfx_area(GFX_AREA_H) == 144u);
+    NEED(gfx_area(GFX_AREA_COLS) == 20u && gfx_area(GFX_AREA_ROWS) == 18u);
+    memset(block, 0, 256);
+    NEED(gb_tiles(0, 0, block) == -1 && gb_tiles(0, 9, block) == -1);
+    NEED(gb_tiles(255, 2, block) == -1 && gb_tiles(255, 1, block) == 0);
+    NEED(gb_tile_row(18, 0, 1, cells) == -1 && gb_tile_row(0, 19, 2, cells) == -1);
+    NEED(gb_tile_row(0, 0, 0, cells) == -1 && gb_tile_row(0, 0, 21, cells) == -1);
+    NEED(gb_tile_row(17, 0, 20, cells) == 0);
+    NEED(gb_gfx_show(2) == -1);
+    /* A pointer needs the canvas; a refused call leaves the event alone. */
+    memset(&gb_mouse_event, 7, sizeof gb_mouse_event);
+    NEED(gb_input_read(GB_INPUT_POINTER, &gb_mouse_event) == -1);
+    NEED(gb_input_read(3, &gb_mouse_event) == -1);
+    NEED(gb_mouse_event.source == 7 && gb_mouse_event.x == 7);
+    NEED(gb_input_read(GB_INPUT_PAD, &gb_mouse_event) == 0);
+    NEED(gb_mouse_event.source == GB_INPUT_SOURCE_PAD);
+    NEED(gb_mouse_event.x == 0 && gb_mouse_event.buttons == 0);
+    pid = spawn_fg(SELF, "-canvas");
+    NEED(pid > 1);
+    for (tries = 0; tries < 100 && !shown; tries++) {
+        (void)sleep_ticks(2);
+        shown = gb_tiles(255, 1, block) == -1; /* only its owner may draw */
+    }
+    (void)proc_kill(pid);
+    NEED(waitpid(pid) == 143);
+    NEED(shown);
+    NEED(gb_tiles(255, 1, block) == 0);
+    return 1;
+}
+
+static void point(gfx_u8 row, gfx_u8 col)
+{
+    ui_y = row;
+    ui_x = col;
+}
+
+/* The GBUI calls that need no screen: hit boxes, bounds, text area and
+ * character picker (docs/GBUI.md). */
+static int check_gbui(void)
+{
+    static const gbui_item menu[] = {
+        { 1, 0, 7, 1, 1, " Edit" }, { 1, 14, 6, 3, 0, " Print" }
+    };
+    static char buf[8];
+    gbui_text *t = &gbui_text_area;
+
+    NEED(gbui_menu(menu, 2) == 0 && gbui_window(" Test") == 0);
+    NEED(ui_label(0, 14, 7, "", UI_NORMAL) == -1);
+    NEED(ui_label(18, 0, 1, "", UI_NORMAL) == -1);
+    point(1, 6);
+    NEED(gbui_action(menu, 2, GB_POINTER_PRIMARY) == 1);
+    NEED(gbui_action(menu, 2, GB_POINTER_SECONDARY) == 0);
+    NEED(gbui_action(menu, 2, -1) == 0);
+    point(1, 7);
+    NEED(gbui_action(menu, 2, GB_POINTER_PRIMARY) == 0);
+    point(1, 14); /* disabled */
+    NEED(gbui_action(menu, 2, GB_POINTER_PRIMARY) == 0);
+    NEED(!gbui_close(GB_POINTER_PRIMARY));
+    point(0, 14);
+    NEED(gbui_close(GB_POINTER_PRIMARY) && !gbui_close(-1));
+    NEED(ui_poll() == -1); /* no canvas */
+    NEED(gbui_prompt("x", text, 0) == GBUI_ERROR);
+
+    memset(t, 0, sizeof *t);
+    t->buf = buf;
+    t->max = 4;
+    t->rows = 2;
+    NEED(gbui_text_type('a') == 0 && gbui_text_type(GB_KEY_ENTER) == 0);
+    NEED(gbui_text_type('b') == 0 && gbui_text_type('c') == 0);
+    NEED(gbui_text_type('d') == -1 && memcmp(buf, "a\nbc", 4) == 0);
+    NEED(gbui_text_key(GB_UP) == 1 && t->pos == 1);
+    NEED(gbui_text_key(GB_UP) == 0 && gbui_text_draw() == 0);
+    NEED(gbui_text_type(GB_KEY_BACKSPACE) == 0 && t->len == 3 && *buf == '\n');
+    NEED(gbui_text_type(GB_KEY_BACKSPACE) == -1);
+
+    memset(&gbui_keys, 0, sizeof gbui_keys);
+    NEED(gbui_picker_draw() == 0 && gbui_picker_key(GB_A) == 'a');
+    NEED(gbui_picker_key(GB_RIGHT) == 0 && gbui_picker_key(GB_A) == 'b');
+    NEED(gbui_picker_key(GB_SELECT) == 0 && gbui_picker_key(GB_A) == '1');
+    return 1;
+}
+
 /* ---- guided checks ---- */
 
 static int bits, ch;
@@ -755,6 +899,48 @@ static void guide_ctrl_c(void)
         result(name, SKIP, 0, "no signal on this build");
 }
 
+/* Chords without a meaning type nothing and press no button (C-042b), so
+ * Enter must be the first key that arrives. */
+static void guide_chords(void)
+{
+    static const char name[] = "Key chords";
+
+    drain();
+    say("Press Ctrl+K, then Alt+K, then Enter\n");
+    read_key();
+    if (ch == 's')
+        result(name, SKIP, 0, "skipped");
+    else
+        result(name, bits == GB_A && ch == GB_KEY_ENTER ? PASS : FAIL, 0, 0);
+}
+
+/* The prompt and the reprint of G-Shell: the command shows once (C-011b). */
+static void guide_line(void)
+{
+    static const char name[] = "Command line";
+    char line[GB_LINE_MAX + 1];
+
+    drain();
+    say("Type hello and press Enter\n");
+    if (gb_console_readline(line, "G-Shell  /test", 0) < 0) {
+        gb_puts("\n");
+        result(name, FAIL, 0, "cancelled");
+        return;
+    }
+    if (*line) {
+        gb_puts("> ");
+        gb_puts(line);
+        gb_puts("\n");
+    }
+    drain();
+    say("Press Enter if /test> hello shows once, n if hello shows again below it\n");
+    do
+        read_key();
+    while (ch != GB_KEY_ENTER && ch != 'n' && ch != 's');
+    result(name, ch == GB_KEY_ENTER ? PASS : ch == 'n' ? FAIL : SKIP, 0,
+           ch == 's' ? "skipped" : 0);
+}
+
 static void guide_scroll(void)
 {
     static const char name[] = "Shift+PageUp";
@@ -776,6 +962,215 @@ static void guide_scroll(void)
            ch == 's' ? "skipped" : 0);
 }
 
+/* The picture that x86/tests/canvas.sh compares pixel by pixel. */
+static int show_picture(void)
+{
+    static const struct {
+        const char *name;
+        gfx_u8 pal;
+    } rows[] = {
+        { "cream   ", GFX_PAL_CREAM },
+        { "navy    ", GFX_PAL_NAVY },
+        { "mountain", GFX_PAL_MOUNTAIN },
+        { "paint   ", GFX_PAL_ACCENT_PAINT },
+        { "tasks   ", GFX_PAL_ACCENT_TASKS },
+    };
+    static const gfx_u8 art_ids[] = { 5, 6, 7, 8 };
+    static gfx_u8 tile[5][16]; /* four solid colours and a corner */
+    static gfx_u8 art[64];
+    gfx_u8 i;
+    gfx_u8 c;
+    int bad = 0;
+
+    for (c = 0; c < 4; c++) {
+        for (i = 0; i < 16; i++)
+            tile[c][i] = (c >> (i & 1)) & 1 ? 255 : 0;
+    }
+    for (i = 0; i < 16; i++)
+        tile[4][i] = i < 2 ? 255 : 128;
+    bad |= gfx_load(0, 5, tile[0]);
+    bad |= ui_fill(0, 0, 20, 18, ' ', GFX_PAL_CREAM);
+    bad |= ui_text(0, 1, " TanuX PC canvas  ", GFX_PAL_NAVY);
+    bad |= ui_fill(0, 0, 1, 1, 4, GFX_TILE | GFX_PAL_NAVY);
+    bad |= ui_fill(0, 19, 1, 1, 4, GFX_TILE | GFX_FLIP_X | GFX_PAL_NAVY);
+    bad |= ui_fill(17, 0, 1, 1, 4, GFX_TILE | GFX_FLIP_Y | GFX_PAL_NAVY);
+    bad |= ui_fill(17, 19, 1, 1, 4,
+                   GFX_TILE | GFX_FLIP_X | GFX_FLIP_Y | GFX_PAL_NAVY);
+    for (i = 0; i < 5; i++) {
+        bad |= ui_text(2 + 2 * i, 1, rows[i].name, rows[i].pal);
+        for (c = 0; c < 4; c++)
+            bad |= ui_fill(2 + 2 * i, 10 + 2 * c, 2, 1, c, GFX_TILE | rows[i].pal);
+    }
+    bad |= ui_fill(12, 6, 1, 1, 'R' | GB_REVERSE, GFX_PAL_CREAM);
+    bad |= ui_text(15, 1, "Enter if good", GFX_PAL_CREAM);
+    bad |= ui_text(16, 1, "n bad   s skip", GFX_PAL_CREAM);
+    /* Loading a tile that is on the screen changes the screen. */
+    memset(art, 0, sizeof art);
+    bad |= gfx_load(5, 4, art);
+    bad |= ui_icon(12, 2, art_ids, GFX_PAL_CREAM);
+    bad |= gb_gfx_show(GFX_CANVAS);
+    for (i = 0; i < 16; i++) {
+        for (c = 0; c < 16; c++)
+            gfx_pixel(art, c, i, ((c >> 2) + (i >> 1)) & 3);
+    }
+    if (gfx_get(art, 4, 2) != 2)
+        bad = -1;
+    bad |= gfx_load(5, 4, art);
+    return bad;
+}
+
+static void guide_canvas(void)
+{
+    static const char name[] = "Canvas";
+
+    drain();
+    say("A picture shows: five rows of clean colour blocks, a frame corner in\n"
+        "each corner. Press Enter if it is good, n if not\n");
+    if (show_picture()) {
+        (void)gb_gfx_show(GFX_TEXT);
+        result(name, FAIL, 0, "call failed");
+        return;
+    }
+    do
+        read_key();
+    while (ch != GB_KEY_ENTER && ch != 'n' && ch != 's');
+    if (gb_gfx_show(GFX_TEXT))
+        ch = 'n';
+    result(name, ch == GB_KEY_ENTER ? PASS : ch == 'n' ? FAIL : SKIP, 0,
+           ch == 's' ? "skipped" : 0);
+}
+
+static void put_num(const char *label, unsigned v)
+{
+    char num[5];
+
+    num[0] = (char)('0' + v / 100u % 10u);
+    num[1] = (char)('0' + v / 10u % 10u);
+    num[2] = (char)('0' + v % 10u);
+    num[3] = 0;
+    gb_puts(label);
+    gb_puts(num);
+}
+
+/* The box at the left edge: cells 0-7 of rows 6-11. */
+#define BOX_ROW  6
+#define BOX_COLS 8
+#define BOX_ROWS 6
+
+/* Move the pointer with the shared mouse.h and click in the box, with the
+ * arrow keys and Enter or with the mouse. Every other button change is
+ * printed (not in the report); x86/tests/mouse.sh reads those lines. */
+static void guide_pointer(const char *name, const char *prompt, int source)
+{
+    static const gfx_u8 arrow[16] = { /* as in c_sdk/sdcc/lib/ui_session.c */
+        128, 0, 192, 0, 160, 64, 144, 96, 136, 112, 188, 64, 200, 16, 152, 0
+    };
+    const gb_input_event *e = &gb_mouse_event;
+    int bad = 0;
+    int down;
+
+    drain();
+    say(prompt);
+    bad |= ui_fill(0, 0, 20, 18, ' ', GFX_PAL_CREAM);
+    bad |= ui_fill(BOX_ROW, 0, BOX_COLS, BOX_ROWS, ' ', GFX_PAL_NAVY);
+    bad |= ui_text(BOX_ROW + 2, 1, "Click", GFX_PAL_NAVY);
+    bad |= ui_text(BOX_ROW + 3, 1, "here", GFX_PAL_NAVY);
+    bad |= ui_text(16, 1, "n bad   s skip", GFX_PAL_CREAM);
+    bad |= gb_tiles(255, 1, arrow);
+    bad |= gb_gfx_show(GFX_CANVAS);
+    gb_mouse_x = (unsigned char)(gfx_area(GFX_AREA_W) / 2);
+    gb_mouse_y = (unsigned char)(gfx_area(GFX_AREA_H) / 2);
+    gb_mouse_old = 255;
+    gb_mouse_held = 0;
+    for (;;) {
+        down = bad ? -1 : gb_mouse_frame();
+        if (down < 0) {
+            (void)gb_gfx_show(GFX_TEXT);
+            result(name, FAIL, 0, "call failed");
+            return;
+        }
+        ch = gb_key_char();
+        if (ch == 'n' || ch == 's')
+            break;
+        if ((down & GB_POINTER_PRIMARY) && e->source == source &&
+            e->x < 8 * BOX_COLS && e->y >= 8 * BOX_ROW &&
+            e->y < 8 * (BOX_ROW + BOX_ROWS)) {
+            ch = GB_KEY_ENTER;
+            break;
+        }
+        if (down || e->button_up) {
+            put_num("  at ", e->x);
+            put_num(" ", e->y);
+            put_num(" down ", (unsigned)down);
+            put_num(" up ", e->button_up);
+            put_num(" held ", e->buttons);
+            put_num(" source ", e->source);
+            gb_puts("\n");
+        }
+        yield();
+    }
+    if (gb_gfx_show(GFX_TEXT))
+        ch = 'n';
+    result(name, ch == GB_KEY_ENTER ? PASS : ch == 'n' ? FAIL : SKIP, 0,
+           ch == 's' ? "skipped" : 0);
+}
+
+static void guide_pointers(void)
+{
+    guide_pointer("Arrow pointer",
+                  "Move the pointer into the box with the arrow keys, press Enter\n",
+                  GB_INPUT_SOURCE_PAD);
+    guide_pointer("Mouse",
+                  "Move the pointer into the box with the mouse, click left\n",
+                  GB_INPUT_SOURCE_MOUSE);
+}
+
+/* A real GBUI window, menu and dialog. */
+static void guide_gbui(void)
+{
+    static const char name[] = "GBUI window";
+    static const gbui_item menu[] = {
+        { 5, 1, 6, 1, 1, " Good" }, { 5, 8, 5, 2, 1, " Bad" },
+        { 5, 14, 5, 3, 0, " Off" }
+    };
+    gfx_u8 row;
+    int bad;
+    int k;
+
+    drain();
+    say("A window shows. Click Good if it looks right, Bad if not; Off does\n"
+        "nothing. Then click Yes in the dialog\n");
+    bad = ui_start() || gbui_window(" HW test");
+    for (row = 1; row < 18; row++)
+        bad |= ui_label(row, 0, 20, "", UI_NORMAL);
+    bad |= ui_label(3, 1, 18, "Click Good or Bad", UI_NORMAL);
+    bad |= ui_label(16, 1, 18, "n bad   s skip", UI_NORMAL);
+    bad |= gbui_menu(menu, 3);
+    for (ch = 0; !bad && ch != 'n' && ch != 's' && ch != GB_KEY_ENTER;) {
+        k = ui_poll();
+        if (k < 0) {
+            bad = 1;
+            break;
+        }
+        ch = gb_key_char();
+        if (ch == GB_KEY_ENTER) /* it clicks, and types as well */
+            ch = 0;
+        if (gbui_close(k) || gbui_action(menu, 3, k) > 1) {
+            ch = 'n';
+        } else if (gbui_action(menu, 3, k) == 1) {
+            k = gbui_dialog(" Dialog", " Click Yes or No", "  Yes", "   No");
+            bad = k == GBUI_ERROR;
+            ch = k == GBUI_OK ? GB_KEY_ENTER : 'n';
+        }
+    }
+    ui_end();
+    if (bad)
+        result(name, FAIL, 0, "call failed");
+    else
+        result(name, ch == GB_KEY_ENTER ? PASS : ch == 'n' ? FAIL : SKIP, 0,
+               ch == 's' ? "skipped" : 0);
+}
+
 /* ---- summary, report and power ---- */
 
 static void cell(unsigned i)
@@ -790,15 +1185,16 @@ static void cell(unsigned i)
 
 static void summary(void)
 {
-    unsigned rows = (count + 1u) / 2u;
+    unsigned rows = (count + 2u) / 3u;
     unsigned i;
+    unsigned j;
 
     say("\nTanuX PC HW TEST SUMMARY\n");
     for (i = 0; i < rows; i++) {
         cell(i);
-        if (i + rows < count) {
+        for (j = i + rows; j < count; j += rows) {
             say("     ");
-            cell(i + rows);
+            cell(j);
         }
         say("\n");
     }
@@ -854,6 +1250,8 @@ static int child(const char *mode)
         (void)sig_catch(SIGF_TERM);
     if (strcmp(mode, "-file") == 0)
         (void)put_file("bg", "bg");
+    if (strcmp(mode, "-canvas") == 0)
+        (void)gb_gfx_show(GFX_CANVAS);
     for (i = 0; i < 1000; i++) { /* ends by itself if never signalled */
         if (sig_pending() & SIGF_TERM)
             return 7;
@@ -870,6 +1268,18 @@ int main(int argc, char **argv)
 
     if (argc > 1 && argv[1][0] == '-')
         return child(argv[1]);
+    if (argc > 1 && strcmp(argv[1], "canvas") == 0) { /* only this check */
+        guide_canvas();
+        return failed ? 1 : 0;
+    }
+    if (argc > 1 && strcmp(argv[1], "mouse") == 0) { /* only the pointer */
+        guide_pointers();
+        return failed ? 1 : 0;
+    }
+    if (argc > 1 && strcmp(argv[1], "gbui") == 0) { /* only the window */
+        guide_gbui();
+        return failed ? 1 : 0;
+    }
     /* The checks need every free process slot (Game Boy: "Run bgstop
      * first."). G-Shell and hwtest hold two. */
     if (proc_info(0, PROC_SYS_LIVE) > 2) {
@@ -892,12 +1302,16 @@ int main(int argc, char **argv)
     run_auto("Directories", check_dirs);
     run_auto("Child CWD", check_cwd);
     run_auto("Spawn and wait", check_spawn);
+    run_auto("Process table", check_table);
     run_auto("Timer sleep", check_timer);
     run_auto("Background job", check_jobs);
     run_auto("Signals", check_signals);
     run_auto("FD limits", check_fds);
     run_auto("Text utilities", check_text);
     run_auto("Config files", check_config);
+    run_auto("Boot version", check_version);
+    run_auto("Graphics calls", check_graphics);
+    run_auto("GBUI calls", check_gbui);
     cleanup();
 
     say("\nKey checks: do what each line asks.\n"
@@ -905,7 +1319,12 @@ int main(int argc, char **argv)
     for (i = 0; i < sizeof keys / sizeof keys[0]; i++)
         guide_key(&keys[i]);
     guide_ctrl_c();
+    guide_chords();
+    guide_line();
     guide_scroll();
+    guide_canvas();
+    guide_pointers();
+    guide_gbui();
 
     summary();
     if (write_log()) {

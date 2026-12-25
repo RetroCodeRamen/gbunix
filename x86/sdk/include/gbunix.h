@@ -31,6 +31,30 @@ int gb_startup_arg(unsigned int which, char *buf);
 #define GB_START_NAME 0
 #define GB_START_ARGS 1
 #define GB_START_MAX 37
+/* Limits a user can notice (owner C-044, names C-056). Shared programs use
+ * these names, never the numbers. abi-test checks them against the kernel:
+ * change both sides together. Planned PC values and what blocks them are in
+ * x86/docs/PLATFORM-DIFFERENCES.md, "Shared limits". */
+/* Longest absolute path; buffers are GB_PATH_MAX+1. */
+#define GB_PATH_MAX GB_START_MAX
+/* Longest readline or script line; buffers are GB_LINE_MAX+1. */
+#define GB_LINE_MAX 37
+/* Longest file name; a dir_next entry buffer is GB_NAME_MAX+2. */
+#define GB_NAME_MAX 11
+/* Most argv entries, program name included. The Game Boy has 20. */
+#define GB_ARG_MAX 8
+/* Largest file edit and Notes open. */
+#define GB_TEXT_MAX 200
+/* Longest line in grep, uniq and sort. */
+#define GB_TEXT_LINE_MAX 128
+/* Most text and lines sort holds. */
+#define SORT_BYTES_MAX 1536
+#define SORT_LINES_MAX 96
+/* Most names ls puts in columns. ls.c still has its own identical
+ * definition, so another value here does not compile yet. */
+#define LS_MAX 128
+/* Most piped or typed bytes pg holds. The Game Boy has 2048. */
+#define PG_STDIN_MAX 4096
 
 int gb_console_pwd(void);
 int gb_console_list(const char *path);

@@ -11,8 +11,9 @@ and the owner mockups in [docs/contract/gui/](../../docs/contract/gui/)
 are the graphical contract on every platform (owner C-043). The PC's
 640×480 4:3 display is a Compact-mode display. Until the PC has
 Compact mode, it may show the Game Boy mode scaled (the 3× canvas,
-C-021) as a stopgap. Today it has neither: Game Boy canvas mode still
-maps 20×18 cells onto VGA text (see Display below). Known conflicts
+C-021) as a stopgap. That canvas exists for programs that draw graphics
+(see Graphics canvas below); 20×18 text programs still use VGA text (see
+Display). Known conflicts
 with the guide are listed in
 [NOTES-X86-TO-GBC.md](../../docs/contract/NOTES-X86-TO-GBC.md)
 (2026-12-23, PC adopts owner C-043); 2026-12-24 fixed the colour and
@@ -58,33 +59,90 @@ shared-logo items (below).
   navy logo (2026-12-24); the build and `palette-test` use only
   `docs/assets/tanux-logo.png`.
 
-### Plan: Compact mode and the scaled Game Boy stopgap (provisional)
+### Graphics canvas (2026-12-25)
 
-Not built; recorded so the next display steps have one target (C-021,
-C-039, C-043, guide §2). The owner has not scheduled Compact tiling
-(guide rule 6), so the first slice is the stopgap.
+`gb_gfx_show(1)` switches to VGA mode 12h (640×480, 16 colours) and draws
+the 160×144 canvas at the `/etc/screen.conf` scale, centred on cream: 3×
+= 480×432 at (80, 24), 2× = 320×288 at (160, 96). Tiles, font, flips and
+palettes follow `docs/GRAPHICS.md`. Differences from the Game Boy:
 
-1. **Stopgap first: scaled Game Boy mode.** VGA mode 12h (640×480, 16
-   colours, planar) is a standard VGA mode, so the ThinkPad 380ED should
-   have it (unvalidated). Its 16 colours fit the token table, so `palette.h` carries
-   over: DAC entries 0–15 = `TX_VGA_*`. The 160×144 canvas is drawn at
-   the `/etc/screen.conf` scale, centred: 3× = 480×432 at (80, 24), 2×
-   = 320×288 at (160, 96). The border is cream. Cells are 8×8 Game
-   Boy tiles from the shared font, so `gb_cell`, `gb_tiles` and
-   `gb_tile_row` (C-022c reverse-video glyphs 128–255, tile 252) have
-   one renderer. Console text stays on VGA text mode 03h. The kernel
-   switches to 12h when a canvas app first draws (today's `enter_tile`)
-   and back to 03h in `term_leave`. A protected-mode switch reprograms
-   the VGA registers directly (no BIOS call). Font and DAC are then
-   reloaded.
+- **Colours.** The Game Boy has 8 palettes of 4 colours; mode 12h shows 16
+  colours at once. The five palettes with a token (0, 1, 2, 4, 5) need
+  exactly 16 and are shown as they are, except that tokens replace cream,
+  navy, the two borders, white (cream) and near-black (ink), as in the row
+  palettes above. Palettes 3, 6 and 7 have no token (C-050) and use
+  near colours: 3 (green) shows as a teal ramp, 6 as grays, 7 as blue-green.
+  This is why no VESA 256-colour mode is needed.
+- **Two text screens.** `gb_clear`, `gb_cell` and `gb_refresh` still draw
+  on VGA text, not in graphics. `gb_refresh` hides the canvas, as on the
+  Game Boy. Provisional: they may move to the canvas when Desk arrives.
+- **Console text.** Text printed while the canvas shows is kept and is on
+  the text screen afterwards.
+- **One owner.** While a program shows the canvas, graphics calls from
+  another one return -1. The Game Boy refuses every graphics call from a
+  program that is not in the foreground; the PC does not track that yet,
+  so a background program can load tiles, or show its canvas, while none
+  is shown.
+- **Child programs.** The text screen returns when the program calls
+  `waitpid`, not already when the child starts.
+- **`gb_pointer`** is missing. No shared program uses it.
+
+### Mouse and pointer (2026-12-25)
+
+`mouse.h` is the shared file, so the arrow keys move the pointer as the
+D-pad does. Differences from the Game Boy:
+
+- **A mouse.** It is a second source of the same events (C-033), as
+  `docs/INPUT.md` planned for a dock mouse. Left, right and middle are
+  primary, secondary and menu: A, B and Start. Provisional, because the
+  Game Boy has no mouse to compare with. A two-button mouse or the
+  TrackPoint has no menu button; Ctrl does that.
+- **Speed.** One mouse count is one screen pixel, without acceleration.
+  Provisional, until it is tried on the ThinkPad.
+- **Frame rate.** 50 input events a second, from the 100 Hz timer; the
+  Game Boy has 60. The arrow-key pointer is a sixth slower.
+- **Short presses.** The PC reports a key or click that was over before the
+  next frame. The Game Boy samples and misses it. The PC has interrupts for
+  both devices.
+- **Pointer colours.** Ink, cream and amber from the PC palette stand for
+  the Game Boy's dark outline, white and amber.
+- **TEXT mode** of `gb_input_read` and `gb_keyboard_show` are not built.
+
+### GBUI windows (2026-12-25)
+
+The PC builds the shared GBUI sources unchanged, so windows, menus, dialogs
+and the text area look and act as on the Game Boy, and every click target is
+a canvas cell, whatever the scale. Differences:
+
+- **Prompts.** `gbui_prompt` uses the text screen on both editions. On the
+  PC that is the 80×25 console: the title is the prompt (`Your name (11
+  max)> `) and the keyboard types the line. Enter accepts and Ctrl+D
+  cancels; Esc does nothing there, as at every PC prompt.
+- **After a prompt.** Earlier text and the scrollback are gone when the
+  program ends, because the shared source clears the text screen first. The
+  prompt line stays above the new shell prompt.
+- **Dialogs with the keyboard.** Enter clicks what the pointer is on; it is
+  not an OK key. This is the Game Boy behaviour, kept on purpose. Esc
+  cancels.
+- **`filecopy`** has these dialogs now. Earlier PC builds had a text
+  version in which Enter confirmed.
+- **File picker.** `ui_pick`, `gbui_browse` and `gbui_status` are not on the
+  PC yet; they come with Files.
+
+### Plan: Compact mode (provisional)
+
+Not built; recorded so the next display steps have one target (C-039,
+C-043, guide §2). The owner has not scheduled Compact tiling (guide
+rule 6).
+
+1. **Done:** the scaled Game Boy stopgap, above.
 2. **Compact mode later (owner request).** Same 640×480 mode 12h
    surface. Desk draws the top panel (leaf, Apps, Places, System;
    Safe, clock), the bottom panel (Desk, active app pill, `N/4`) and
    the icon column, and gives the active app a tile beside the icon
    column. The app gets its content area from Desk (guide rule 1)
-   through the content-area call that the Game Boy builder adds to
-   `gbui.h`/`gfx.h`. The PC mirrors that call when it exists
-   (C-024b).
+   through `gfx_area` (C-051), which the PC already has; today it
+   returns the full 160×144 canvas.
 3. **Choice in `/etc` (C-039):** provisional `/etc/screen.conf` key
    `mode=gameboy` (the stopgap) or `mode=compact`, beside today's
    `scale=`. The Game Boy has not decided this; the file grammar is
@@ -102,13 +160,14 @@ C-039, C-043, guide §2). The owner has not scheduled Compact tiling
 | Explicit `/NAME` launch | `/echo` is not a file: `Command not found` | Same (C-006b, 2026-12-24). Earlier PC builds ran `/usr/bin/NAME` | No divergence. The old alias in `ns_spawn` served retained tests, which now type `/usr/bin/NAME` or the bare name |
 | Pager wrap fixture | No pager | Test-only `/usr/bin/pgwrap.txt` packed from `x86/tests/fixtures/pgwrap.txt` | Keeps pager test text out of the user manual (owner, 2026-12-24). Packed beside the reject fixtures because TRD1 has no test-only area; `pg /usr/bin/pgwrap.txt` is harmless to users |
 | Prompt | Title bar `G-Shell  ` and the current directory, 20 cells | The current directory inline, `/home> `, from a title of up to 37 cells | Owner PC prompt, 2026-12-22; the directory follows C-052 (2026-12-24). Same shared `gsh.c`; the wider console shows more of the path |
+| Submitted command | Typed in the prompt area; G-Shell prints `> LINE` in the output | The PC readline erases the typed `> LINE`, so G-Shell's print completes `/home> LINE` on the same row. The serial log keeps both lines. If a job printed into the row, the screen shows both too | The PC prompt is inline in the output (C-011b), and serial cannot erase. Same shared `gsh.c` |
 | `ls` width | Columns at 20 cells | Columns at 80 | Same shared `ls.c` (C-053); `gb_console_size` differs (C-041) |
 | Packed name length | 11 | TRD1 packed names may be 15; overlay create and rename stay at 11 | TRD1 dirent slots are 15 bytes. Overlay names follow GBC 11 so `dir_next` can copy the name, or the name plus `/`, into the 13-byte GBC entry buffer |
 | Writable store | GBUFS on battery SRAM | RAM overlay, lost on reboot | PC persistence is a later Owner step |
 | Overlay capacity | 112 records, ~118 KiB blocks | 128 entries, 1 MiB | Owner P4b bound for this slice |
 | `/rom` view | Present | Absent | No cartridge ROM; packed TRD1 is the factory image |
 | Console colours | Row palette 0 dark text on cream LCD | Palette tokens: ink on cream; row palettes 0–7 as Game Boy text-on-background with cream / ink text (see Palette tokens on the PC) | Guide rule 3 (C-043); the VGA DAC is programmed from `x86/kernel/palette.h` |
-| Display | 20×18 LCD | Native VGA text 80×25; Game Boy canvas mode still maps 20×18 cells onto that text screen | No graphics canvas yet. Display code keeps native 80×25 and canvas-mode 160×144 / 20×18 in `x86/kernel/display.c`. Scale 2 or 3 is read from `/etc/screen.conf` and does not change the VGA picture until the canvas exists |
+| Display | 20×18 LCD | Native VGA text 80×25; 20×18 text programs use part of that screen; graphics programs get the 160×144 canvas at 2× or 3× on 640×480 | See Graphics canvas above. `x86/kernel/display.h` holds the sizes and `/etc/screen.conf` the scale; the graphics resolution belongs to the driver ([DRIVERS.md](DRIVERS.md)) |
 | Keyboard | Handheld buttons; A appends, B deletes, Start submits | Keyboard first: Enter = A, Esc = B, lone Ctrl = Start, lone Alt = Select, Space and Tab ordinary | Owner decision 2026-12-23 revising C-012 and OQ-2. Game Boy buttons emulate a keyboard on a handheld; the PC uses a real keyboard. Enter still submits a text line because that is PC confirm. At a PC text prompt Esc (B) does not submit and does not delete; Backspace deletes. Game Boy readline B deletes the last character |
 | Reboot / shutdown | `restart` or `reboot yes`; no software power-off | `reboot` and `shutdown` with no confirmation word; ABI v0 `sys_reboot` (50) and `sys_poweroff` (51); APM, then QEMU PM1a / isa-debug-exit only when the test-only QEMU methods flag is set, then the safe-to-turn-off halt | PC hardware can reset and power off; GBC confirmation words stay GBC-only. Calls 50 and 51 are PC-only (C-023, C-024b). QEMU ports are not written on the ThinkPad |
 | Kernel-shell return | Recovery `gsh` | Kernel-shell `gsh` relaunches `/usr/bin/gsh` | Owner hardware note 2026-12-22: after G-Shell exit the fallback shell needs a named return command |
@@ -135,7 +194,8 @@ C-039, C-043, guide §2). The owner has not scheduled Compact tiling
 | User `--gc-sections` | SDCC links the needed library objects | PC user links drop unused SDK functions | The 320 KiB ramdisk window ends at VGA scrollback `0x00090000`. FILE stdio must not grow every packed image |
 | Overlay write chunk | GBC raw write up to 255 bytes | Kernel commits overlay writes in 64-byte chunks | Bounded kernel copy buffer; committed prefix still advances the fd |
 | Kernel-shell `run` | Recovery launches factory paths | Kernel-shell `run` still loads packed ramdisk names | Retained P3c/P3d transcripts use the flat packed view; G-Shell `spawn` is overlay-aware |
-| Factory directory IDs | Six GBUFS directory IDs with SRAM bindings | Five synthesized PC dirs (`/usr`, `/usr/bin`, `/usr/local`, `/usr/local/bin`, `/etc`) plus protected `/` and `/home` | PC packed image has no `/bin`, `/boot` or `/lib`; stable IDs are 1–6 |
+| Factory directory IDs | Six GBUFS directory IDs with SRAM bindings | Six synthesized PC dirs (`/usr`, `/usr/bin`, `/usr/local`, `/usr/local/bin`, `/etc`, `/boot`) plus protected `/` and `/home` | PC packed image has no `/bin` or `/lib`; stable IDs are 1–7 |
+| `/boot` | Ordinary factory directory with `version` and `kernel.info`; a saved file can hide a factory one | Read-only (`-EROFS`) and holds only `version`, generated from `VERSION` and `x86/MILESTONE` | C-006b, C-027g. The file must match what kernel `version` prints, so it cannot be edited. `kernel.info` describes the Game Boy ROM |
 | `/etc` protection | GBC `/etc` is an ordinary factory directory | PC `/etc` stays, like `/home` | Packed factory configs would not follow a rename without factory-directory bindings. Provisional until those bindings exist |
 | Factory `/etc` files | Blank GBC storage gets no config file; a missing file means built-in defaults | The boot floppy packs `/etc/input.conf` (`set=keyboard`), `/etc/screen.conf` (`scale=3`) and `/etc/store.conf` (`mode=fast`) | The PC factory image is the floppy, not a blank save. Missing `input.conf` still means the keyboard set. Missing `screen.conf` still means scale 3. Missing `store.conf` still means `fast`. `/etc/input.conf` is provisional until the Game Boy edition agrees the name |
 | PC input set | Joypad buttons; later a keyboard dock | Keyboard is the platform input set. Keys still map onto Game Boy buttons (C-012) | C-039: each platform has its own input set. Shared apps still call `gb_key`. Rollback of the key-to-button map waits until those apps can handle a missing Game Boy button |
@@ -153,24 +213,6 @@ C-039, C-043, guide §2). The owner has not scheduled Compact tiling
 
 ## Provisional
 
-- **C-050 palette tokens and C-051 `gfx_area` (2026-12-24).** The
-  Game Boy chain's declarations are not in this worktree; the PC
-  `x86/sdk/include/gfx.h` shim adds them so shared `gbtop.c` from the
-  integration branch compiles. `GFX_PAL_NAVY` = 1, `GFX_PAL_MOUNTAIN`
-  = 2 and `GFX_PAL_COPPER` = 5 are the Game Boy row-palette slots
-  `gbtop.c` already passes to `gb_rowcolor`, drawn by `term.c` from the
-  `x86/kernel/palette.h` token table (navy, row teal, row red).
-  `unsigned int gfx_area(unsigned int what)` with `GFX_AREA_X/Y/W/H`
-  (0–3) is the content-area query from the PC C-022d / C-033c
-  proposal, shaped like `gb_console_size`; the PC has only Game Boy
-  canvas mode, so it returns 0, 0, 20, 18 cells. At integration, copy
-  the Game Boy names, values and signature over these; slot 5 may move
-  from row red to the `copper` token if the Game Boy retunes it.
-  Still open: the merged `c_sdk/sdcc/gfx.h` defines
-  `GFX_AREA_W/H/COLS/ROWS` = 0–3 (160, 144, 20, 18), so field numbers
-  0–3 and the meaning of `W`/`H` (pixels, not cells) differ from this
-  shim. The shim and `x86/tests/gfxshim.c` must adopt the shared names
-  before a shared program that uses `gfx_area` is packed.
 - Overlay IDs start at 112, after packed IDs `32+index` through the
   80-name ramdisk cap. `dir_next` keeps packed IDs `32+index`
   after copy-up so the GBC last-ID-plus-one walk stays valid.
@@ -223,19 +265,81 @@ C-039, C-043, guide §2). The owner has not scheduled Compact tiling
 - `gb_console_size` returns the kept lines (400) for an unknown field,
   as the Game Boy macro does (32 there). No longer provisional,
   2026-12-24; earlier PC builds returned 0.
-- The PC `gbui.h` shim has `gbui_text_type`, `gbui_text_insert` and
-  `gbui_text_backspace`, but not `gbui_text_draw`, `gbui_text_key` or
-  the character picker: the shared `gbui_text.c` draws with
-  `gb_tile_row`, which the PC does not have yet.
 - `gb_key_char` and `gb_key` on the PC follow C-042b (no longer
   provisional, 2026-12-24): printable ASCII, Enter 13 and Backspace 8
   only, Tab types nothing, and each typed key ends one `gb_key()` wait.
-  One known gap: Ctrl or Alt held with a letter that has no chord of
-  its own (Ctrl+S) still types the letter; C-042b says chords type
-  nothing.
+  Ctrl or Alt held with a printable key or Tab that has no chord of its
+  own (Ctrl+S) types nothing (2026-12-25).
 - Shift scroll keys pressed while a program is printing are dropped.
   New output already returns to the live bottom, so a queued delta
   would otherwise apply late at the next prompt.
+
+## Shared limits
+
+Audit for owner clause C-044, 2026-12-25, by reading the sources. The PC
+SDK headers now define the C-056 names at today's values
+([SDK-X86.md](SDK-X86.md)). No limit has been raised yet: the parity sweep
+(P4g) does that. "Proposed" is the PC value for that step, not built or
+tested. Paths without a folder are in `c_sdk/sdcc/`; `ports/grep.c` and
+`ports/uniq.c` are in `c_sdk/`. Line numbers are of this date.
+
+### Paths, lines and arguments
+
+| Limit now | Where | What the user notices | Proposed |
+|---|---|---|---|
+| Command line, 37 | `gsh.c:9`; kernel `gshsvc.h:11` | The 38th key is ignored | `GB_LINE_MAX` 127 |
+| Script line, 37 | `sh.c:11`, `:144` | `sh: bad line`, and the script stops | `GB_LINE_MAX` 127 |
+| Prompts, 37 | `gbtop.c:16`; `lib/gbui_prompt.c:7`, `:10` | The 38th key is ignored | `GB_LINE_MAX` 127. The kernel writes up to that many bytes, so both sources must use the name first |
+| Path, 37 | `gsh.c:9`, `sh.c:11`, `filecopy.c:8`, `:16`, `:53`, `:56`; kernel `syscall.h:97`, `ns.h:11`, `overlay.h:16`, `user_ctx.h:132` | A deeper folder or longer path fails, for example `cd failed`. A copy target loses 7 more characters to `.gbcopy` | `GB_PATH_MAX` 127 |
+| Path, not packed yet, 37 | `files.c:8`, `fileops.c:9`, `:55`, `:65`, `notes.c:19`, `:52`, `lib/file_picker.c:7` | The same in Files and Notes | `GB_PATH_MAX` 127 |
+| Prompt title, 37 | `gsh.c:205`; kernel `gshsvc.h:14` | A directory over 28 characters shows as `...` and its end | `GB_PATH_MAX`, but the prompt must leave room to type |
+| Path in GBTop, 37 | `gbtop.c:56`, `:137` | A longer path is cut | Needs a layout change; it has two 20-cell rows |
+| Argument text, 37 | `x86/sdk/include/shell_args.h`, `x86/sdk/lib/gbunix.c` `gb_startup_arg` | See the first defect below | `GB_START_MAX` 127 |
+| Arguments, 7 and the name | kernel `syscall.h:99`; `x86/sdk/lib/process.c:41`, `:79` | `Cannot launch`. **Lower than the Game Boy**, which takes 19 | `GB_ARG_MAX` 20 |
+| File name, 11 | `shell_path.h:12`, `filecopy.c:16`, `fileops.c:9`, `:83`, `ls.c:22`, `pwd.c:4`; kernel `overlay.h:15` | A longer name is refused | `GB_NAME_MAX` stays 11 (C-007b) |
+| Program name in GBTop, 5 | `gbtop.c:10`, `:58` | `hwtest` shows as `hwtes` | Layout, no constant |
+
+### Text and lists
+
+| Limit now | Where | What the user notices | Proposed |
+|---|---|---|---|
+| Text file, 200 bytes | `edit.c:5`, `notes.c:15` | `File too large`; typing stops at 200 | `GB_TEXT_MAX` stays 200 for now, see below |
+| One safe replace, 224 bytes | `x86/sdk/include/unistd.h`; kernel `overlay.h:23` | Nothing today; it caps the line above | `GB_REPLACE_MAX` stays, until `GB_TEXT_MAX` grows |
+| Files preview, 160 bytes | `fileview.c:9` (already `GBUI_PREVIEW_MAX`) | The preview stops early | `GBUI_PREVIEW_MAX` 220: the 11 rows of 20 cells hold no more |
+| Line, 128 | `ports/grep.c:17`, `:29`, `ports/uniq.c:15`, `:30`, `sort.c:38` | `grep`: `Nontext/long line`; `uniq` and `sort` stop, status 2 | `GB_TEXT_LINE_MAX` 1024 |
+| Sort, 1,536 bytes and 96 lines | `sort.c:6`, `:11` | No output, status 2 | `SORT_BYTES_MAX` 16384, `SORT_LINES_MAX` 255 (the count is 8 bits) |
+| `ls` columns, 128 names | `ls.c:21` | One name per line | `LS_MAX` 256: more than the 80 packed and 128 saved entries together |
+| `pg` input, 4,096 bytes | `x86/user/pg.c`; 2,048 in the shared `pg.c:27` | `Out of memory` | `PG_STDIN_MAX` 32768 |
+| File copy, 65,520 bytes | `filecopy.c:32` | `Copy refused`, although the PC can store 1 MiB | A new name, `GB_COPY_MAX`: 1048576 |
+| File picker, 28 pages | `lib/file_picker.c:8`, `:46`, `:102` | Later files cannot be reached | `UI_PICKER_PAGES` stays 28: 252 names are enough |
+| Typed input line, 71 | kernel `syscall.c:29` | `syscall: line too long`, and the line is lost | 127, and refuse the key instead (C-008e) |
+| History, 32 lines | kernel `gshsvc.c:17` | Older commands are gone | Stays 32 (C-032) |
+
+### Before a value is raised
+
+- **`GB_START_MAX`, `GB_PATH_MAX` and `GB_LINE_MAX` must be equal.** `sh.c`
+  copies its argument text into the line buffer, and `shell_path` copies a
+  typed command into the path buffer, both without a length check. A larger
+  source limit would overflow the buffer.
+- **127 needs kernel work:** all kernel limits in the first table, the size
+  assertion on the working directories in `user_ctx.c:130`, the 72-byte
+  argument buffers in `process.c`, and a check of kernel stack use, because
+  path buffers are locals. `vga_rub` erases one row only, so a command that
+  wraps past column 80 would show twice.
+- **`GB_TEXT_MAX`** cannot pass 224, because `edit` and Notes save with one
+  `gb_replace_if`, nor 219, because `edit` has 220 cells for text. A useful
+  PC size needs wider counters in `gbui_text` and a new `edit` layout.
+- `abi-test` fails when a header value and the kernel disagree, or when one
+  of these rules is broken.
+
+### Defects found by the audit
+
+Not fixed here; both belong to P4g and break C-008e.
+
+- `spawn_fg` and the kernel-shell `run` accept more than 37 characters of
+  argument text, but a program that reads it with `shell_args` gets only the
+  first 37, without an error. G-Shell cannot reach this: its line is shorter.
+- A typed input line over 71 characters is thrown away whole.
 
 ## Not divergences
 

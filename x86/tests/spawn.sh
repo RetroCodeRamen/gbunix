@@ -191,8 +191,8 @@ try:
         raise SystemExit("echo wait status was not 0")
     if "spawn: cat status 0" not in got:
         raise SystemExit("cat wait status was not 0")
-    if "nest: depth rejected -1" not in got:
-        raise SystemExit("nested spawn depth limit was not enforced as -1")
+    if "nest: depth rejected -3" not in got:
+        raise SystemExit("nested spawn depth limit was not enforced as SPAWN_NODESC (-3)")
     if "spawn: nest status 0" not in got:
         raise SystemExit("nest wait status was not 0")
     if "spawn: fault status 255" not in got:
@@ -281,7 +281,7 @@ need "spawn: echo status 0"
 need "spawn: cat status 0"
 need "spawn: parent resume pid "
 need "nest: parent resume pid "
-need "nest: depth rejected -1"
+need "nest: depth rejected -3"
 need "spawn: nest status 0"
 need "spawn: fault status 255"
 need "orphan: spawn "
@@ -334,7 +334,7 @@ if end < 0:
 got = text[start:end]
 if "p3e\n" not in got or motd not in got:
     raise SystemExit("spawn child output missing")
-if "spawn: fault status 255" not in got or "nest: depth rejected -1" not in got:
+if "spawn: fault status 255" not in got or "nest: depth rejected -3" not in got:
     raise SystemExit("spawn status/depth checks missing")
 if "spawn: orphan status 255" not in got or "spawn: slots ok" not in got:
     raise SystemExit("orphan grandchild reap/slot checks missing")

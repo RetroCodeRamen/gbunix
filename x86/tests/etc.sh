@@ -2,12 +2,14 @@
 # Focused QEMU regression for TanuX PC /etc and factory configuration
 # files (C-006b, C-010b, C-039). Boots the floppy image, drives G-Shell,
 # and requires /etc, exact packed listings, and the packed set=keyboard,
-# scale=3 and mode=fast defaults. Writes only under x86/build. Does not
+# scale=3 and mode=fast defaults. /boot/version (C-006b, C-027g) must be
+# read-only and match the kernel shell's version. Writes only under x86/build. Does not
 # touch physical disks or the network. QEMU is not ThinkPad validation.
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 PC_VERSION_LINE="PC $(cat "$ROOT/MILESTONE") experimental"; export PC_VERSION_LINE
+TANUX_LINE="TanuX $(cat "$ROOT/../VERSION")"; export TANUX_LINE
 BUILD="$ROOT/build"
 IMG="$BUILD/gbunix.img"
 SERIAL="$BUILD/etc-serial.log"
@@ -110,6 +112,8 @@ def type_text(sock, text):
             sendkey(sock, "dot")
         elif ch == "-":
             sendkey(sock, "minus")
+        elif ch == ">":
+            sendkey(sock, "shift-dot")
         elif "a" <= ch <= "z":
             sendkey(sock, ch)
         elif "A" <= ch <= "Z":
@@ -189,7 +193,7 @@ if not wait_for(GSH_PROMPT, 6.0):
 sock = connect_monitor(4.0)
 try:
     rest = require_ok("/usr/bin/ls -l /", 6.0)
-    exact_output(rest, "home/\nusr/\netc/\nMANUAL.TXT\nREADME.TXT\nmotd.txt\n",
+    exact_output(rest, "home/\nusr/\netc/\nboot/\nMANUAL.TXT\nREADME.TXT\nmotd.txt\n",
                  "packed ls -l /")
     rest = require_ok("ls /", 6.0)
     names = ls_names(rest, "G-Shell ls /")
@@ -198,7 +202,7 @@ try:
     # C-006b: packed programs are listed under /usr/bin only.
     for entry in names:
         if entry not in (
-                "home/", "usr/", "etc/", "MANUAL.TXT", "README.TXT", "motd.txt"):
+                "home/", "usr/", "etc/", "boot/", "MANUAL.TXT", "README.TXT", "motd.txt"):
             raise SystemExit("G-Shell ls / listed a non-root name: %r" % rest)
     if "input.conf" in names or "screen.conf" in names or "store.conf" in names:
         raise SystemExit("G-Shell ls / listed an /etc file: %r" % rest)
@@ -228,6 +232,23 @@ try:
     rest = require_ok("rmdir /etc", 4.0, needles=("rmdir failed",))
     rest = require_ok("cat /etc/screen.conf", 6.0)
     exact_output(rest, "scale=3\n\n", "cat /etc/screen.conf after refused rmdir")
+    # /boot/version: two lines, listed, and nothing under /boot changes.
+    env = __import__("os").environ
+    version = env["TANUX_LINE"] + "\n" + env["PC_VERSION_LINE"] + "\n"
+    rest = require_ok("cat /boot/version", 6.0)
+    exact_output(rest, version + "\n", "cat /boot/version")
+    for cmd in ("rm /boot/version", "rename /boot/version v", "restore /boot/version",
+                "mkdir /boot/x", "rmdir /boot", "rename /boot b",
+                "echo x > /boot/version", "echo x >> /boot/version",
+                "echo x > /boot/new"):
+        require_ok(cmd, 8.0, needles=("failed",))
+    rest = require_ok("cat /version", 4.0, needles=("open failed",))
+    GSH_PROMPT = "/boot> "
+    require_ok("cd /boot", 4.0, banned=("cd failed",))
+    exact_output(require_ok("pwd", 4.0), "/boot\n", "pwd in /boot")
+    exact_output(require_ok("/usr/bin/pwd", 4.0), "/boot\n", "/usr/bin/pwd in /boot")
+    exact_output(require_ok("ls -l", 6.0), "version\n", "ls -l in /boot")
+    exact_output(require_ok("cat version", 6.0), version + "\n", "cat version")
     run_line(sock, "exit")
     if not wait_for("G-Shell closed.", 6.0):
         raise SystemExit("G-Shell closed. missing after exit")
@@ -236,8 +257,8 @@ try:
     if not wait_for("tanux> ", 4.0):
         raise SystemExit("kernel shell prompt missing")
     run_line(sock, "version")
-    if not wait_for(__import__("os").environ["PC_VERSION_LINE"], 4.0):
-        raise SystemExit("version did not report the PC milestone line")
+    if not wait_for("tanux> version\n" + version + "tanux> ", 4.0):
+        raise SystemExit("kernel version does not match /boot/version")
 finally:
     sock.close()
 print("PASS: /etc listing, packed input.conf, screen.conf and store.conf, missing init.conf")

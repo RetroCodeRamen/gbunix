@@ -3,7 +3,8 @@
 # Typed characters, Space, Enter (newline) and Backspace edit text in the
 # shared editor (C-042b), Esc deletes there as B and does not
 # submit a typed G-Shell line, a lone Ctrl tap is Start, a lone Alt tap
-# is Select, Space types a space, Ctrl+C leaves the session running
+# is Select, Ctrl or Alt held with a key without a chord types nothing,
+# Space types a space, Ctrl+C leaves the session running
 # because SIGINT is not delivered yet, and Ctrl+D still ends input.
 # Writes only under x86/build. Does not touch physical disks or the
 # network. QEMU is not ThinkPad validation.
@@ -179,6 +180,15 @@ if not wait_for(GSH_PROMPT, 6.0):
 sock = connect_monitor(4.0)
 try:
     require_ok("echo a b", 6.0, needles=("a b",))
+
+    # C-042b: Ctrl or Alt held with a key that has no chord types nothing.
+    type_text(sock, "echo x")
+    for key in ("ctrl-s", "alt-q", "ctrl-5", "alt-spc", "ctrl-tab"):
+        sendkey(sock, key)
+    run_line(sock, "y")
+    rest = wait_prompt_after("echo xy", 6.0)
+    if rest != "xy\n":
+        raise SystemExit("a Ctrl or Alt chord typed something: %r" % rest)
 
     before_partial = len(serial_text())
     type_text(sock, "echo keepln")

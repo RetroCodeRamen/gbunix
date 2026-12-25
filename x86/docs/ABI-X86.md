@@ -92,8 +92,12 @@ process when one exists. `iret` restores the saved user flags.
 | 54 | `input_info` | field | — | — | Input field value, or `-EINVAL` |
 | 55 | `store_info` | field | — | — | Store field value, or `-EINVAL` |
 | 56 | `console_size` | field | — | — | Console field value, or `-EINVAL` |
+| 57 | `gfx_tiles` | first | count | data | 0 after loading 16-byte tiles |
+| 58 | `gfx_row` | y + x·256 + count·65536 | cells | — | 0 after setting canvas cells |
+| 59 | `gfx_show` | page | — | — | 0; page 1 shows the canvas, 0 the text screen |
+| 60 | `input_read` | mode | event | — | 0 after writing one 10-byte input event |
 
-Next free PC number is 57. `proc_signal` follows `docs/M4A-SIGNALS.md`
+Next free PC number is 61. `proc_signal` follows `docs/M4A-SIGNALS.md`
 at the C boundary: probe 0, SIGINT 2, SIGKILL 9, SIGTERM 15, catch
 `0x40`, pending `0x41`. Kernel results are the GBC `SIG_*` codes, not
 errno. `proc_kill_gen` stays forced termination with status 143. A
@@ -183,9 +187,8 @@ width (160), 3 canvas-mode height (144), 4 applied scale (2 or 3),
 5 canvas-mode cell columns (20), 6 canvas-mode cell rows (18).
 Unknown fields return `-EINVAL`. The 160×144 and 20×18 values are
 canvas-mode geometry. The live console stays the native 80×25 VGA
-text screen. Scale 2 or 3 is stored for canvas mode. This image
-still has no upscaled graphics canvas, so scale does not change
-the VGA picture. A missing or invalid `/etc/screen.conf` applies
+text screen. Scale 2 or 3 applies to the graphics canvas the next time
+a program shows it (`gfx_show`). A missing or invalid `/etc/screen.conf` applies
 scale 3 and leaves a bad file on disk. The SDK wrapper
 `tanux_display_info` returns the field value, or `-1` on failure.
 
@@ -230,7 +233,8 @@ one byte from `term_getchar` (33) without blocking and returns it as
 a typed character: printable ASCII, Enter `GB_KEY_ENTER` (13, the
 queue holds LF) and Backspace `GB_KEY_BACKSPACE` (8). An empty queue,
 Tab and the Ctrl+D byte return `GB_KEY_NONE` (-1); other control bytes
-are skipped.
+are skipped. While Ctrl or Alt is held, a printable key or Tab that is
+not part of a chord queues no byte and sets no button bit (C-042b).
 
 `term_key` (30, `gb_key`) also ends its wait on a typed key (C-042b).
 Each queued byte is reported once, in typing order, with the button
@@ -242,6 +246,60 @@ While a program owns the tile screen, Backspace queues its byte on
 press together with B, so one press is one result; at a text prompt it
 still waits for release. `term_poll` (31) still returns only button
 edges, and a press it returned is not reported again by `term_key`.
+
+`gfx_tiles`, `gfx_row` and `gfx_show` back the shared SDK calls
+`gb_tiles`, `gb_tile_row` and `gb_gfx_show` (`docs/GRAPHICS.md`, C-021).
+The canvas is 20×18 cells of 8×8 pixels:
+
+- `gfx_tiles` loads 1–8 tiles; `first` + `count` is at most 256. A tile is
+  the Game Boy format: 8 rows of 2 bytes, low colour bit first, left pixel
+  in bit 7. Cells on the screen that use the tile change at once.
+- `gfx_row` sets 1–20 cells of one row. A cell is two bytes, tile and
+  attribute. Attribute bits: 0–2 palette, 3 graphics tile (clear means the
+  text font, where 128–255 are reverse video), 5 flip X, 6 flip Y. Bits 4
+  and 7 are ignored.
+- `gfx_show` 1 switches the screen to 640×480 graphics and draws the
+  canvas at the `/etc/screen.conf` scale, centred on cream. `gfx_show` 0
+  returns to the text screen, which is as it was plus any text written
+  meanwhile. Each is a no-op when already done.
+- Tiles and cells stay from one program to the next, as in Game Boy video
+  memory, so a program draws everything it shows.
+- The text screen also returns when the program that shows the canvas ends
+  or is killed, calls `wait` or `term_refresh` (`gb_refresh`), at shutdown
+  and on a fatal kernel error.
+- While the canvas shows, keys follow the full-screen rules of
+  `term_key`, and Shift scrolling is ignored.
+- Errors: `-EINVAL` for a range, `-EFAULT` for a bad pointer, `-EPERM`
+  while another program shows the canvas. The SDK returns `-1` for each.
+
+`input_read` backs `gb_input_read` (`docs/INPUT.md`, C-033). It waits for
+the next frame, 20 ms after the last one, and lets other programs run
+meanwhile. Then it writes one event of ten bytes: source, held, pressed,
+released, key, x, y, buttons, button_down, button_up.
+
+- Mode 0 (PAD): source 1 and the C-012 button bits in `held`, `pressed`
+  and `released`. The other fields are 0. A key tapped between two frames
+  counts as pressed and held once.
+- Mode 1 (POINTER): the caller must be showing the canvas, and x, y in the
+  event must be on it. Graphics tile 255 shows there as a sprite over the
+  cells: colour 0 transparent, 1 ink, 2 cream, 3 amber. `gfx_show` hides
+  it. The buttons are 16 primary (A or left), 32 secondary (B or right)
+  and 128 menu (Start or middle), from keys and mouse together.
+- When the mouse did something since the last event, source is 3 and x, y
+  is the place the mouse took the pointer to, starting from the x, y in
+  the event. Otherwise source is 1 and x, y come back unchanged. Mouse
+  buttons never appear in `held`, `pressed` or `released`.
+- Mouse counts are screen pixels: at scale 3, three counts move one canvas
+  pixel. The rest is kept for the next event. The pointer stops at the
+  canvas edges.
+- One event has at most one mouse button change, and x, y is its place, so
+  a click is not lost or moved when a program is slow.
+- What is held when `gfx_show` 1 opens the canvas counts only after a
+  release.
+- Mode 2 (TEXT) is not built. Errors use up no input and leave the event
+  unchanged: `-EINVAL` for a mode or a place off the canvas, `-EFAULT`
+  for a bad pointer, `-EPERM` in mode 1 without the canvas, or in either
+  mode while another program shows it. The SDK returns `-1` for each.
 
 `sys_reboot` and `sys_poweroff` enter the single kernel shutdown path
 documented in [POWER.md](POWER.md). Both calls are PC-only (C-023).
@@ -255,6 +313,19 @@ to `-1` (C-004b).
 (20 before 2026-12-24, which cut a C-052 directory after 11
 characters). G-Shell's title is `G-Shell  ` plus the current directory;
 the kernel drops the `G-Shell` word, so the prompt is `/home> `.
+If the caller shows the canvas or owns the tile screen, the call first
+returns to the plain text console: the tile screen is cleared, the cursor
+shows, and keys typed before are dropped. The caller draws again
+afterwards, as `gbtop` and `gbui_prompt` do. GBUI adds no call.
+
+G-Shell prints `> LINE` after each nonempty line it reads. When a
+nonempty line is submitted at a `G-Shell` title, `console_readline`
+erases `> LINE` from the VGA row and leaves the cursor after `/home`,
+so that print completes the prompt in place and the command shows once
+(C-011b). It erases only if the row holds exactly the prompt and the
+line; otherwise, for example after a background job printed there, it
+starts a new line and the command shows twice. Any other title, and
+the serial console, always get the new line.
 
 `console_readline` follows GBC cancel semantics: Ctrl+D (B+Start)
 returns a negative result and leaves the destination unchanged.
@@ -284,7 +355,7 @@ Unknown call numbers return `-ENOSYS`.
 | `ENOENT` | 2 | Missing ramdisk name; ramdisk unavailable |
 | `EBADF` | 9 | Closed, out-of-range, or wrong-direction fd |
 | `ECHILD` | 10 | `wait` of a PID that is not a direct child |
-| `EAGAIN` | 11 | Process table full |
+| `EAGAIN` | 11 | Process table full; the SDK returns `SPAWN_NODESC` (-3) |
 | `ENOMEM` | 12 | No free page for a spawn image |
 | `EFAULT` | 14 | Bad user pointer or length |
 | `EIO` | 5 | Overlay copy-up could not read packed bytes |
@@ -295,7 +366,7 @@ Unknown call numbers return `-ENOSYS`.
 | `EINVAL` | 22 | Empty path, extra `spawn` argv entries, or `readdir` buffer too small |
 | `EMFILE` | 24 | No free descriptor slot |
 | `ENOSPC` | 28 | Overlay entry or data bound reached |
-| `EROFS` | 30 | Write or truncate of a read-only ramdisk fd |
+| `EROFS` | 30 | Write or truncate of a read-only ramdisk fd; any change to `/boot` or below it |
 | `ENAMETOOLONG` | 36 | Path longer than the call's limit without NUL |
 | `ENOSYS` | 38 | Unknown call number |
 | `ENOTEMPTY` | 39 | `rmdir` of a directory that still has children |
@@ -504,9 +575,9 @@ is EOF. The PC SDK wrapper `gb_getchar_raw` is `term_getchar` with
 `block=1` and does not echo. Packed `pg` uses that wrapper for
 Space, Enter, `b` and `q`. No new `int 0x80` number was added.
 
-`resolve` returns 255 for `/`, 1–6 for the synthesized directories
+`resolve` returns 255 for `/`, 1–7 for the synthesized directories
 (`/home` 1, `/usr` 2, `/usr/bin` 3, `/usr/local` 4, `/usr/local/bin` 5,
-`/etc` 6), and `32+index` for a packed file that has not been copied up.
+`/etc` 6, `/boot` 7), and `32+index` for a packed file that has not been copied up.
 `dir_next` copies a visible name
 into 13 bytes, appends `/` for a directory, and follows GBC start
 and parent rules: start at 0, then pass the last ID plus one. A
@@ -611,7 +682,7 @@ returns a null `FILE *`. `fgets` keeps the terminating newline.
 `stdin` reads the line-buffered keyboard path. No new
 `int 0x80` number was added. Redirected
 fd 1 is the overlay file installed by `stream_bind`. Next free
-PC number is 57. See [SDK-X86.md](SDK-X86.md).
+PC number is 61. See [SDK-X86.md](SDK-X86.md).
 
 SDK `malloc` has the results of the Game Boy `sys_alloc` (3033,
 `docs/ABI.md`) for an ordinary child: zeroed 16-byte steps, `NULL` for

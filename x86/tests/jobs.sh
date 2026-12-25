@@ -349,6 +349,42 @@ try:
     run_line("status")
     require_status_137(3, "second post-collect")
 
+    # C-004b, C-016c: G-Shell and three jobs fill the four slots. Every
+    # further launch says so, starts nothing and gives status 2.
+    fills = []
+    for _ in range(3):
+        before = len(started_pids(text()))
+        run_line("jobloop &")
+        if not wait_count(" started", before + 1, 10.0):
+            raise SystemExit("could not fill the process table: %r" % fills)
+        if not wait_prompt_after(" started", 10.0):
+            raise SystemExit("prompt missing while filling the process table")
+        fills.append(latest_started_pid(text()))
+    for n, cmd in enumerate(("chello", "chello &"), 1):
+        hellos = text().count("Hello from C!")
+        run_line(cmd)
+        if not wait_count("Process table full", n, 10.0):
+            raise SystemExit("%s with a full table did not print Process table full" % cmd)
+        if not wait_prompt_after("Process table full", 10.0):
+            raise SystemExit("prompt missing after Process table full")
+        if text().count("Hello from C!") != hellos:
+            raise SystemExit("%s ran with a full table" % cmd)
+    if "Cannot launch" in text():
+        raise SystemExit("a full table still printed Cannot launch")
+    for gone in fills:
+        run_line("kill %s" % gone)
+        if not wait_prompt_after("> kill %s\n" % gone, 10.0):
+            raise SystemExit("prompt missing after kill of a table-full job")
+        run_line("wait %s" % gone)
+        if not wait_prompt_after("> wait %s\n" % gone, 10.0):
+            raise SystemExit("prompt missing after wait of a table-full job")
+    hellos = text().count("Hello from C!")
+    run_line("chello")
+    if not wait_count("Hello from C!", hellos + 1, 6.0):
+        raise SystemExit("chello did not run after the table was freed")
+    if not wait_prompt_after("Hello from C!", 6.0):
+        raise SystemExit("prompt missing after chello")
+
     jobs_before = text().count("> jobs\n")
     run_line("jobs")
     if not wait_count("> jobs\n", jobs_before + 1, 4.0):

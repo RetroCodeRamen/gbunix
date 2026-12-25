@@ -2,6 +2,7 @@
 #define GB_SHELL_PATH_H
 #include <unistd.h>
 #include <string.h>
+#include "gbunix.h"
 /* i386 shim of c_sdk/sdcc/shell_path.h. Unchanged gsh.c includes this
  * header. Search order matches G-Shell: explicit path, then
  * /usr/local/bin, then /usr/bin. Resolve is path-accurate, so a miss in
@@ -18,7 +19,7 @@ static int shell_path(const char *cmd, char *path)
             ;
         return 1;
     }
-    if (strlen(cmd) > 11)
+    if (strlen(cmd) > GB_NAME_MAX)
         return 0;
     q = "/usr/local/bin/";
     while (*q)

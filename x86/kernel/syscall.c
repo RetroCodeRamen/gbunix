@@ -1,5 +1,7 @@
+#include "canvas.h"
 #include "cpu.h"
 #include "display.h"
+#include "event.h"
 #include "gshsvc.h"
 #include "input.h"
 #include "kbd.h"
@@ -513,7 +515,12 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
 
     case SYS_WAIT: {
         int status = 0;
-        int wrc = loader_wait((int)ebx, &status);
+        int wrc;
+
+        /* A foreground child gets the text screen, as on the Game Boy,
+         * and may then show the canvas itself. */
+        canvas_release(user_ident_pid());
+        wrc = loader_wait((int)ebx, &status);
 
         if (wrc != 0)
             rc = wrc;
@@ -1232,6 +1239,22 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
 
     case SYS_CONSOLE_SIZE:
         rc = console_size(ebx);
+        break;
+
+    case SYS_GFX_TILES:
+        rc = canvas_tiles(ebx, ecx, edx);
+        break;
+
+    case SYS_GFX_ROW:
+        rc = canvas_row(ebx, ecx);
+        break;
+
+    case SYS_GFX_SHOW:
+        rc = canvas_show(ebx);
+        break;
+
+    case SYS_INPUT_READ:
+        rc = event_read(ebx, ecx);
         break;
 
     default:

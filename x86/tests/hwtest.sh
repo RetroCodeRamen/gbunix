@@ -1,8 +1,9 @@
 #!/bin/sh
 # Focused QEMU regression for the PC self-test /usr/bin/hwtest. Boots the
 # floppy image and runs hwtest from G-Shell three times:
-#   1. answers every key prompt with that key, checks the Shift+PageUp
-#      look-back in a VGA text dump, requires every check to PASS except
+#   1. answers every key prompt with that key, checks in VGA text dumps
+#      that a typed line shows once (C-011b) and the Shift+PageUp
+#      look-back, requires every check to PASS except
 #      Ctrl+C (SKIP: this kernel does not deliver SIGINT yet), requires
 #      the whole summary on one screen, returns to the shell with status
 #      0, and compares /home/hwtest.log with what was printed;
@@ -66,9 +67,10 @@ import os, socket, sys, time
 monitor, serial, vga = sys.argv[1:4]
 PROMPT = "/home> "
 AUTO = ["Pager pg", "Console size", "Memory", "Ramdisk", "Files", "Restore",
-        "Directories", "Child CWD", "Spawn and wait", "Timer sleep",
-        "Background job", "Signals", "FD limits", "Text utilities",
-        "Config files"]
+        "Directories", "Child CWD", "Spawn and wait", "Process table",
+        "Timer sleep", "Background job", "Signals", "FD limits",
+        "Text utilities", "Config files", "Boot version", "Graphics calls",
+        "GBUI calls"]
 KEYS = [("Key Enter", "Press Enter", "ret"),
         ("Key Esc", "Press Esc", "esc"),
         ("Key Backspace", "Press Backspace", "backspace"),
@@ -81,7 +83,14 @@ KEYS = [("Key Enter", "Press Enter", "ret"),
         ("Key Right", "Press Right", "right"),
         ("Key Ctrl+D", "Hold Ctrl and press D", "ctrl-d")]
 CTRL_C = "Hold Ctrl and press C, then press Enter"
+CHORDS = "Press Ctrl+K, then Alt+K, then Enter"
+LINE = "Type hello and press Enter"
+ONCE = "Press Enter if /test> hello shows once, n if hello shows again below it"
 SCROLL = "Then press Enter if it did, n if it did not"
+CANVAS = "Press Enter if it is good, n if not" # canvas.sh checks the picture
+ARROWS = "Move the pointer into the box with the arrow keys, press Enter"
+MOUSE = "Move the pointer into the box with the mouse, click left" # see mouse.sh
+WINDOW = "nothing. Then click Yes in the dialog" # see gbui.sh
 POWER = "r = reboot, o = power off, Enter = back to the shell"
 
 def serial_text():
@@ -153,16 +162,69 @@ def dump_vga():
     return ["".join(chr(c) for c in chars[r * 80:r * 80 + 80]).rstrip()
             for r in range(25)]
 
+def answer_canvas(at, key, line):
+    """The prompt comes just before the picture, which drops earlier keys."""
+    at = wait_from(at, CANVAS + "\n", 5.0)
+    time.sleep(1.0)
+    sendkey(key)
+    return wait_from(at, line, 5.0)
+
+def use_pointers(at):
+    """The box is at the left edge, level with the pointer."""
+    at = wait_from(at, ARROWS + "\n", 5.0)
+    time.sleep(1.0)
+    sock.sendall(b"sendkey left 1500\n")
+    time.sleep(1.7)
+    sendkey("ret")
+    at = wait_from(at, "PASS  Arrow pointer\n", 5.0)
+    at = wait_from(at, MOUSE + "\n", 5.0)
+    time.sleep(1.0)
+    for _ in range(4):
+        sock.sendall(b"mouse_move -100 0\n")
+        time.sleep(0.05)
+    sock.sendall(b"mouse_button 1\n")
+    time.sleep(0.1)
+    sock.sendall(b"mouse_button 0\n")
+    return wait_from(at, "PASS  Mouse\n", 5.0)
+
+def use_window(at):
+    """Click Good in the window, then Yes: three counts per canvas pixel,
+    from the centre (80, 72) to (32, 44) and on to (48, 84)."""
+    at = wait_from(at, WINDOW + "\n", 5.0)
+    time.sleep(1.0)
+    for dx, dy in ((-72, -42), (24, 60)):
+        for _ in range(2):
+            sock.sendall(b"mouse_move %d %d\n" % (dx, dy))
+            time.sleep(0.1)
+        sock.sendall(b"mouse_button 1\n")
+        time.sleep(0.1)
+        sock.sendall(b"mouse_button 0\n")
+        time.sleep(0.4)
+    return wait_from(at, "PASS  GBUI window\n", 5.0)
+
+def refuse_pointers(at, key, word, note):
+    for name, prompt in (("Arrow pointer", ARROWS), ("Mouse", MOUSE),
+                         ("GBUI window", WINDOW)):
+        at = wait_from(at, prompt + "\n", 5.0)
+        time.sleep(1.0)
+        sendkey(key)
+        at = wait_from(at, "%s  %s%s\n" % (word, name, note), 5.0)
+        status[name] = word
+    return at
+
+def type_hello(at):
+    at = wait_from(at, LINE + "\n", 5.0)
+    for key in ("h", "e", "l", "l", "o", "ret"):
+        sendkey(key)
+    return wait_from(at, ONCE + "\n", 5.0)
+
 def expected_summary(status):
     names = list(status)
-    rows = (len(names) + 1) // 2
+    rows = (len(names) + 2) // 3
     out = ["TanuX PC HW TEST SUMMARY"]
     for i in range(rows):
-        row = "%-16s%s" % (names[i], status[names[i]])
-        if i + rows < len(names):
-            right = names[i + rows]
-            row += "     %-16s%s" % (right, status[right])
-        out.append(row)
+        out.append("     ".join("%-16s%s" % (name, status[name])
+                                for name in names[i::rows]))
     n = {v: list(status.values()).count(v) for v in ("PASS", "FAIL", "SKIP")}
     out.append("PASS %d  FAIL %d  SKIP %d" % (n["PASS"], n["FAIL"], n["SKIP"]))
     out.append("TESTS FAILED" if n["FAIL"]
@@ -208,6 +270,19 @@ try:
     sendkey("ret")
     at = wait_from(at, "SKIP  Key Ctrl+C (no signal on this build)\n", 5.0)
     status["Key Ctrl+C"] = "SKIP"
+    at = wait_from(at, CHORDS + "\n", 5.0)
+    for key in ("ctrl-k", "alt-k", "ret"):
+        sendkey(key)
+    at = wait_from(at, "PASS  Key chords\n", 5.0)
+    status["Key chords"] = "PASS"
+    at = type_hello(at)
+    time.sleep(0.2)
+    live = dump_vga()
+    if live[21:] != [LINE, "/test> hello", ONCE, ""]:
+        raise SystemExit("typed line does not show exactly once: %r" % live[18:])
+    sendkey("ret")
+    at = wait_from(at, "PASS  Command line\n", 5.0)
+    status["Command line"] = "PASS"
     at = wait_from(at, SCROLL + "\n", 5.0)
     time.sleep(0.2)
     live = dump_vga()
@@ -221,6 +296,12 @@ try:
     sendkey("ret")
     at = wait_from(at, "PASS  Shift+PageUp\n", 5.0)
     status["Shift+PageUp"] = "PASS"
+    at = answer_canvas(at, "ret", "PASS  Canvas\n")
+    status["Canvas"] = "PASS"
+    at = use_pointers(at)
+    status["Arrow pointer"] = status["Mouse"] = "PASS"
+    at = use_window(at)
+    status["GBUI window"] = "PASS"
     finish(at, status)
     printed = serial_text()[report_at:]
     report = printed[:printed.index("Report: pg /home/hwtest.log\n")]
@@ -231,9 +312,11 @@ try:
     # The work directory is gone; only the report is left.
     if run_line("ls -l") != "hwtest.log\n":
         raise SystemExit("hwtest left files in /home")
-    # The report has everything printed except the numbered scroll lines.
+    # The report has everything printed except the numbered scroll lines
+    # and the typed hello (twice on serial, which cannot erase).
     want = "".join(line + "\n" for line in report.split("\n")[:-1]
-                   if not line.startswith("scroll line "))
+                   if not line.startswith("scroll line ")
+                   and line not in ("/test> hello", "> hello"))
     got = run_line("cat /home/hwtest.log")
     if got != want + "\n":
         raise SystemExit("report %r != %r" % (got, want + "\n"))
@@ -275,10 +358,21 @@ try:
     sendkey("c")
     at = wait_from(at, "FAIL  Key Ctrl+C\n", 5.0)
     status["Key Ctrl+C"] = "FAIL"
+    at = wait_from(at, CHORDS + "\n", 5.0)
+    sendkey("k")
+    at = wait_from(at, "FAIL  Key chords\n", 5.0)
+    status["Key chords"] = "FAIL"
+    at = type_hello(at)
+    sendkey("n")
+    at = wait_from(at, "FAIL  Command line\n", 5.0)
+    status["Command line"] = "FAIL"
     at = wait_from(at, SCROLL + "\n", 5.0)
     sendkey("n")
     at = wait_from(at, "FAIL  Shift+PageUp\n", 5.0)
     status["Shift+PageUp"] = "FAIL"
+    at = answer_canvas(at, "n", "FAIL  Canvas\n")
+    status["Canvas"] = "FAIL"
+    at = refuse_pointers(at, "n", "FAIL", "")
     finish(at, status)
     sendkey("ret")
     wait_from(at, "\n" + PROMPT, 6.0)
@@ -297,10 +391,21 @@ try:
     sendkey("s")
     at = wait_from(at, "SKIP  Key Ctrl+C (skipped)\n", 5.0)
     status["Key Ctrl+C"] = "SKIP"
+    at = wait_from(at, CHORDS + "\n", 5.0)
+    sendkey("s")
+    at = wait_from(at, "SKIP  Key chords (skipped)\n", 5.0)
+    status["Key chords"] = "SKIP"
+    at = type_hello(at)
+    sendkey("s")
+    at = wait_from(at, "SKIP  Command line (skipped)\n", 5.0)
+    status["Command line"] = "SKIP"
     at = wait_from(at, SCROLL + "\n", 5.0)
     sendkey("s")
     at = wait_from(at, "SKIP  Shift+PageUp (skipped)\n", 5.0)
     status["Shift+PageUp"] = "SKIP"
+    at = answer_canvas(at, "s", "SKIP  Canvas (skipped)\n")
+    status["Canvas"] = "SKIP"
+    at = refuse_pointers(at, "s", "SKIP", " (skipped)")
     finish(at, status)
     sendkey("r")
     wait_from(at, "power: shutdown hooks done", 8.0)

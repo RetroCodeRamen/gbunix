@@ -767,16 +767,12 @@ in the owner session's queue.
 
 | Edition | Gap | Clause | Plan |
 |---|---|---|---|
-| PC | Process table full returns `-1`, so G-Shell prints `Cannot launch` | C-004, C-016 | Queued: PC contract gaps |
-| PC | A submitted command appears twice on screen | C-011 | Queued: PC contract gaps |
-| PC | `/boot/version` does not exist | C-006, C-027 | Queued: PC contract gaps |
-| PC | Ctrl or Alt with an unassigned letter types the letter | C-042 | Queued: PC contract gaps |
 | PC | Ctrl+C is read but does not reach the foreground job | C-013, C-018 | Queued: kill, signals and jobs |
-| PC | `gfx_area` uses other selector numbers and units than the shared header | C-051 | Queued: P4d1 |
-| PC | No graphics canvas, `input.h`, `mouse.h` or mouse yet; Desk, Files, Paint, Notes and `guidemo` are not packed | C-021, C-022, C-033, C-034 | Queued: P4d1 to P4e2 |
+| PC | `gb_input_read` has PAD and POINTER but no TEXT mode; no `gb_pointer` or `gb_keyboard_show`; the GBUI file picker is missing; Desk, Files, Paint and Notes are not packed | C-021, C-022, C-033, C-034 | Queued: P4e1, P4e2 |
 | PC | Floppy saving, `sync`, dirty flag and boot warning | C-036 | Queued: P4f3 (live mode and `sync` in 0.8) |
 | PC | Ships its own `pg`, `reboot` and `shutdown`; `gb_power` missing | C-054, C-055 | Queued: P4g |
-| PC | Does not define the C-056 names; still at Game Boy limits | C-044 | Queued: P4c2m, P4g |
+| PC | Has the C-056 names, but still at Game Boy limits; takes 8 `argv` entries, the Game Boy 20 | C-044 | Queued: P4g |
+| PC | Argument text over 37 bytes is cut for `shell_args` programs; a typed input line over 71 is discarded | C-008 | Queued: P4g |
 | PC | Packs shared sources as `args` and `formattest`, and its loader example as `hello` | C-007 | Queued: P4g |
 | PC | Children start with console descriptors 0–2, not empty ones | C-017 | Later; shared apps must not depend on it |
 | PC | `topworker` is not packed | C-031 | Queued: P4g |
@@ -816,13 +812,23 @@ OQ-8 G-Shell starts in `/home`; OQ-9 config format; OQ-10 pager names; OQ-11
 
 Newest first. Entries up to 2026-12-24 are in the archive.
 
+- 2026-12-25 (PC GBUI): PC builder. Gap table only, no clause change: the PC
+  builds the shared C-022 toolkit, except the file picker, and packs `guidemo`.
+- 2026-12-25 (PC shared limits): PC builder. Gap table only, no clause change:
+  the PC headers have the C-056 names; two C-008 gaps found by the audit.
+- 2026-12-25 (PC mouse): PC builder. Gap table only, no clause change: the PC
+  has the C-033 mouse and the shared `mouse.h` pointer.
+- 2026-12-25 (PC contract gaps): PC builder. Gap table only, no clause change:
+  four PC rows closed (C-004b and C-016c, C-011b, C-006b and C-027g, C-042b).
+- 2026-12-25 (P4d1): PC builder. Gap table only, no clause change: PC
+  `gfx_area` matches C-051, and the PC has the C-021 graphics canvas.
 - 2026-12-25 (GBC names for the shared limits): C-056b → C-056c. The Game Boy
   headers define every name; the shared files the PC does not pack use them.
-- 2026-12-24 (release 0.7.4.2, carried over from main at integration): Game Boy
-  `/boot/version` has its second line and the About Desk card reads `TanuX`.
-  Gap table only, no clause change.
 - 2026-12-25 (clean-up): owner session, approved by AJ. History moved to
   `archive/`; status moved into one gap table; id ranges written down (rule 2).
   Changed rules: C-055c and C-026e (PC `reboot` needs no `yes`, owner), C-011b
   (prompt follows `cd`), C-008e (37 is the Game Boy value), C-019c (one set of
   `open` flags). Other clauses were shortened without changing the rule.
+- 2026-12-24 (release 0.7.4.2, carried over from main at integration): Game Boy
+  `/boot/version` has its second line and the About Desk card reads `TanuX`.
+  Gap table only, no clause change.

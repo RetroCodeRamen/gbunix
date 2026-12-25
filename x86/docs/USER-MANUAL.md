@@ -82,6 +82,7 @@ run. That mapping is temporary. On this PC:
 | Shift+PageUp / Shift+PageDown | Scroll the VGA console half a screen |
 | Shift+Up / Shift+Down | Scroll the VGA console one line |
 | Ctrl+Alt+Del | Reboot |
+| Ctrl or Alt held + any other letter, digit, sign, Space or Tab | Types nothing |
 
 History holds 32 nonempty submitted lines. Down past the newest line
 restores the unfinished draft. `clear` clears output and keeps
@@ -95,8 +96,10 @@ are dropped. Opening or leaving a tile app such as GBTop clears VGA
 scrollback.
 
 A G-Shell line holds at most 37 characters. The 38th character is
-ignored. Each submitted command currently appears twice: once as you
-type, and again as the `> line` reprint.
+ignored. A submitted command shows once, after its prompt. If a
+background job prints while you type, the command can show twice.
+A command takes at most 7 arguments; with more it prints
+`Cannot launch`.
 
 The Game Boy emergency break (A+B+Select+Start held) is not present
 on this PC.
@@ -131,15 +134,16 @@ Names are case-sensitive. Overlay create and rename names are at most
 
 | Path | Purpose on this PC |
 |---|---|
-| `/` | Only `home/`, `usr/`, `etc/` and the factory files `MANUAL.TXT`, `README.TXT`, `motd.txt` (plus files you save there). No programs |
+| `/` | Only `home/`, `usr/`, `etc/`, `boot/` and the factory files `MANUAL.TXT`, `README.TXT`, `motd.txt` (plus files you save there). No programs |
 | `/home` | User files; the starting directory; empty after boot |
 | `/etc` | System configuration. This image packs `input.conf`, `screen.conf` and `store.conf` |
+| `/boot` | Read-only. `cat /boot/version` prints the release and the PC milestone |
 | `/usr/bin` | Factory programs, reject fixtures and the pager test text `pgwrap.txt`. `ls /usr/bin` lists them |
 | `/usr/local/bin` | Preferred PATH directory; empty after boot |
 | `/usr`, `/usr/local` | Parent directories of the program folders |
 
 `/bin` and `/rom` stay Game Boy-only and are not on this PC image.
-`/boot`, `/lib`, `/proc` and `/dev` wait for later PC storage work.
+`/lib`, `/proc` and `/dev` wait for later PC storage work.
 
 `/etc/input.conf` holds one line, `set=keyboard`. `/etc/screen.conf`
 holds one line, `scale=3`. `/etc/store.conf` holds one line,
@@ -147,12 +151,34 @@ holds one line, `scale=3`. `/etc/store.conf` holds one line,
 `/etc/input.conf`, `/etc/screen.conf` and `/etc/store.conf`. A missing
 or invalid `input.conf` keeps the keyboard set and leaves a bad file
 on disk. Type `input` to print the applied set and the temporary
-button map. `scale=2` or `scale=3` is kept for Game Boy canvas mode.
-A missing or invalid `screen.conf` uses scale 3 and leaves a bad file
-on disk so you can repair it. Type `screen` to print the native 80×25
-text size, the canvas-mode sizes, and the applied scale. The live
-console stays VGA text 80×25. The upscaled graphics canvas is not on
-this image, so changing scale does not change the picture yet.
+button map. `scale=2` or `scale=3` sets how large graphics programs
+draw. A missing or invalid `screen.conf` uses scale 3 and leaves a bad
+file on disk so you can repair it. Type `screen` to print the native
+80×25 text size, the canvas-mode sizes, and the applied scale. The live
+console stays VGA text 80×25. A graphics program switches the screen to
+a 640×480 picture with a cream border: the Game Boy's 160×144 picture
+drawn 480×432 at scale 3 or 320×288 at scale 2. The text screen returns
+when the program ends. A new scale counts from the next time a program
+shows its picture. On this image `guidemo`, `filecopy` and `hwtest` draw
+graphics.
+
+Graphics programs can have a pointer. Move it with a PS/2 mouse or
+TrackPoint, or with the arrow keys: tap for one step, hold to go faster.
+The left button or Enter clicks, the right button or Esc goes back, and
+the middle button or a lone Ctrl tap opens a menu. The text screen has no
+pointer. At start the kernel prints `mouse: PS/2 on IRQ12` or
+`mouse: none found`. Plug the mouse in before you switch the PC on. Try
+the pointer with `hwtest mouse`.
+
+`guidemo` is a small example of the standard window: an Edit menu that
+asks for a name, an About dialog, a disabled Print item, and Close. Click
+an item with the pointer. While a dialog is open, only its buttons work.
+Enter clicks what the pointer is on; it does not choose OK by itself. Esc
+cancels a dialog and closes the window. A name prompt uses the text
+screen: type the name (at most 11 characters) and press Enter, or Ctrl+D
+to keep the old one; Esc does nothing there. A longer name is ignored.
+After a prompt the earlier text on the console is gone.
+
 `mode=fast` or `mode=live` is kept as the floppy mode. A missing or
 invalid `store.conf` uses `fast` and leaves a bad file on disk so you
 can repair it. Type `store` to print `mode fast` or `mode live`. In
@@ -172,12 +198,13 @@ top of it:
 - `rename OLD NEW` stays in the same directory
 - `mkdir` / `rmdir` create and remove empty directories
 - `/`, `/home` and `/etc` stay
+- nothing in `/boot` can be changed, added or removed
 - overlay writes live in RAM until reboot
 
 The overlay holds at most 128 entries and 1 MiB of file data. The
 packed image holds at most 80 names and 320 KiB.
 
-`ls /` prints only `home/`, `usr/`, `etc/`, the three factory text
+`ls /` prints only `home/`, `usr/`, `etc/`, `boot/`, the three factory text
 files and any files you saved at `/`. Programs are listed only by
 `ls /usr/bin`, as on the Game Boy. `ls /etc` prints `input.conf`, then
 `screen.conf`, then `store.conf`.
@@ -211,7 +238,9 @@ go to the RAM overlay.
 refuses an existing destination.
 
 `filecopy /absolute/source` asks `Copy to: /path`. Type an absolute
-destination, press Enter, then confirm with Enter (A). Esc cancels.
+destination and press Enter; Ctrl+D cancels. Then a window asks
+`Create new file?`: click Copy or Cancel. Esc also cancels. When it says
+`File copied`, click OK.
 
 `sh FILE` runs a script, one command per line. Redirects `<`, `>`
 and `>>` work. A pipe such as `cat /motd.txt | cat` is not available:
@@ -295,7 +324,8 @@ This G-Shell has no `fg` or `bg` built-in. GBTop forced kill reports
 `topworker` is not packed yet.
 
 G-Shell occupies one of four held identities, including unreaped
-children.
+children. When all four are used, starting a program prints
+`Process table full`, status 2. Use `kill PID` or `wait PID` to free one.
 
 ## 7. Kernel shell
 
@@ -306,7 +336,8 @@ falls back to the kernel shell. The kernel then prints
 Kernel-shell commands: `help`, `echo`, `clear`, `mem`, `uptime`,
 `version`, `ls`, `cat`, `run`, `gsh`, `reboot`, `shutdown`.
 `version` prints the release (`TanuX 0.7.4.2`) and the PC
-milestone (`PC P4c2n experimental`). `run NAME` loads a packed ramdisk
+milestone (`PC P4c2n experimental`), the same two lines as
+`/boot/version`. `run NAME` loads a packed ramdisk
 name. Kernel-shell `ls` lists packed names and sizes. The kernel
 shell and its `run` programs start at `/` (G-Shell starts at
 `/home`) and accept a line of at most 72 bytes.
@@ -371,6 +402,10 @@ One example each. Diagnostic names are marked.
 | `screen` | `screen` | Prints `text 80x25`, `canvas 160x144`, `cells 20x18`, and `scale` 2 or 3 |
 | `store` | `store` | Prints `mode fast` or `mode live` from `/etc/store.conf` |
 | `hwtest` | `hwtest` | Tests this PC and writes `/home/hwtest.log`; see section 10 |
+| `hwtest` | `hwtest canvas` | Tests only the graphics picture; press Enter if it is good, `n` if not |
+| `hwtest` | `hwtest mouse` | Tests only the pointer, first with the arrow keys, then with the mouse |
+| `hwtest` | `hwtest gbui` | Tests only the window, menu and dialog |
+| `guidemo` | `guidemo` | Example of the standard GBUI window, menu, dialog and prompt; Close or Esc returns |
 | `conprobe` | `conprobe` | Diagnostic. Prints `cols 80`, `rows 25`, `kept 400`, `bad 400` (an unknown size field), `text ....rrr..rr h\|xy` (a fixed text-entry check), then `keys`; then prints `key N` for each typed key (Enter is `key 13`, Backspace `key 8`) and returns after Enter |
 | `reboot` | `reboot` | Restarts |
 | `shutdown` | `shutdown` | Powers off or shows the safe halt |
@@ -410,7 +445,7 @@ One example each. Diagnostic names are marked.
 | `gbtop` | `gbtop` | Task list. Esc prints `Monitor closed.` |
 | `edit` | `edit /home/note.txt` | Opens the editor. Type text; a lone Ctrl tap saves, Ctrl+D cancels |
 | `copy` | `copy /motd.txt /home/a` | Prints `Copied.` |
-| `filecopy` | `filecopy /motd.txt` | Asks for a destination path |
+| `filecopy` | `filecopy /motd.txt` | Asks for a destination path, then to confirm in a window |
 | `sh` | `sh /home/s` | Runs a script you saved in RAM |
 | `hello` | `hello` | PC loader example. Prints argc and argv |
 | `fault` | `fault` | Diagnostic. Recovers with status 255 |
@@ -430,8 +465,8 @@ One example each. Diagnostic names are marked.
 | `toobig` | `toobig` | Reject fixture |
 | `pgwrap.txt` | `pg /usr/bin/pgwrap.txt` | Pager test text, not a program. Shows one line longer than 80 columns wrapped onto two rows |
 
-Desk, Files, Paint, the editor-from-Desk path, `guidemo` and
-`topworker` are not packed on this image.
+Desk, Files, Paint, the editor-from-Desk path and `topworker` are not
+packed on this image.
 
 ## 10. Self-test: `hwtest`
 
@@ -444,18 +479,44 @@ It clears the screen, then runs these checks by itself: `Pager pg`,
 `Console size`, `Memory` (including `malloc`, the memory call for
 programs), `Ramdisk` (reads every packed program twice), `Files`,
 `Restore`, `Directories`, `Child CWD`, `Spawn and wait`,
-`Timer sleep`, `Background job`, `Signals`, `FD limits`,
-`Text utilities` and `Config files`. `Config files` only reads your
+`Process table`, `Timer sleep`, `Background job`, `Signals`,
+`FD limits`, `Text utilities`, `Config files`, `Boot version`,
+`Graphics calls` and `GBUI calls` (window functions). `Graphics calls`
+shows an empty graphics screen for a moment. `Config files` only reads your
 `/etc` files. `Restore` changes and restores `/usr/bin/pgwrap.txt`, so
 your own edit of that file is lost.
 
 Then it asks for keys: Enter, Esc, Backspace, Space, a lone Ctrl tap, a
-lone Alt tap, the four arrows, Ctrl+D, Ctrl+C and Shift+PageUp. Do what
+lone Alt tap, the four arrows, Ctrl+D, Ctrl+C, `Key chords`,
+`Command line` and Shift+PageUp. Do what
 each line asks. After three wrong keys the check fails. Type `s` to
 skip a check or `n` to mark it failed. For Shift+PageUp, press Enter if
 `SCROLL` and earlier lines appeared, or `n` if not. Ctrl+C shows `SKIP`
 on this build, because the signal is not delivered to programs yet; it
-fails if Ctrl+C types something or acts as a button.
+fails if Ctrl+C types something or acts as a button. For `Key chords`,
+press Ctrl+K, Alt+K and then Enter: the two chords must type nothing.
+For `Command line`, type `hello` and press Enter. Then press Enter if
+`/test> hello` shows once, or `n` if `hello` shows again below it.
+
+The next check, `Canvas`, shows a picture: a title, five rows of four
+colour blocks, a small pattern, and a frame corner in each corner. Press
+Enter if the edges and colours are clean, `n` if not, or `s` to skip. The
+text screen must then return. `hwtest canvas` runs only this check and
+writes no report.
+
+Then come `Arrow pointer` and `Mouse`. Move the pointer into
+the dark box at the left. The first time use the arrow keys and press
+Enter; the second time use the mouse and click its left button. Type `s`
+if there is no mouse, or `n` if the pointer does not follow. A click
+anywhere else is listed on the text screen with its place, buttons and
+source (1 keys, 3 mouse). `hwtest mouse` runs only these two checks and
+writes no report.
+
+The last check, `GBUI window`, shows a window with three buttons. Click
+`Off`: nothing may happen. Click `Good` if the window looks right, then
+`Yes` in the dialog that opens. `Bad`, `Close` and `No` mark the check
+failed. In the window you can also type `s` or `n`. `hwtest gbui` runs only
+this check and writes no report.
 
 The summary fits one screen and ends with `ALL TESTS PASSED`,
 `DONE; SOME SKIPPED` or `TESTS FAILED`. A failed automatic check names
@@ -478,13 +539,13 @@ does. The report is in RAM and is lost at reboot, so read it first.
 - One mapped user program at a time; four held identities; the PIT
   switches among runnable programs
 - Floating-point state is not saved when the PIT switches programs
-- Table-full spawn prints `Cannot launch`
 - Ctrl+C does not yet deliver SIGINT
 - `pg` ignores Ctrl+C while it waits for a key
-- Desk, graphics canvas, mouse and persistent storage are not on this image
+- Desk and persistent storage are not on this image. Only `guidemo`, `filecopy` and `hwtest` use the mouse
+- The graphics picture and the mouse have been tested in QEMU only, not on the ThinkPad
 - `/etc/input.conf` is read; `input` shows the keyboard set. Keys still map onto Game Boy buttons
-- `/etc/screen.conf` is read; `screen` shows the applied scale. The graphics canvas is absent, so scale does not change the VGA picture yet
+- `/etc/screen.conf` is read; `screen` shows the applied scale. Scale changes graphics only, not text
 - `/etc/store.conf` is read; `store` shows the applied mode. Floppy write-back is not on this image, so both modes keep overlay writes in RAM until reboot
 - SM83 Game Boy programs do not run
-- VGA text 80×25, not the upscaled 160×144 canvas
+- The console and full-screen text programs (`gbtop`, `edit`) use VGA text 80×25, not graphics
 - G-Shell command lines are 37 characters; kernel-shell lines are 72 bytes

@@ -1,5 +1,4 @@
 #include "gbunix.h"
-#include "gfx.h"
 #include "tanux_sys.h"
 #include "unistd.h"
 
@@ -352,19 +351,4 @@ int gb_init_switch(unsigned int mode, const char *path)
                             (int)(unsigned long)path, 0);
 
     return rc < 0 ? -1 : rc;
-}
-
-/* C-051 content area (provisional, gfx.h). The PC runs shared apps only
- * in Game Boy canvas mode, so the area is the full 20 x 18 cell screen
- * at row 0, column 0 (x86/kernel/display.h DISP_CANVAS_COLS / ROWS). */
-unsigned int gfx_area(unsigned int what)
-{
-    switch (what) {
-    case GFX_AREA_W:
-        return 20u;
-    case GFX_AREA_H:
-        return 18u;
-    default:
-        return 0u;
-    }
 }

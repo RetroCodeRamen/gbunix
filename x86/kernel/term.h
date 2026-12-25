@@ -24,5 +24,10 @@ int term_poll(void);
 int term_getchar(uint32_t block);
 void term_leave(void);
 int term_active(void);
+/* Full-screen key rules while the graphics canvas shows. */
+void term_canvas_keys(int on);
+/* Buttons pressed since the last sample, and those held now. A tap that
+ * already ended counts as held once. */
+void term_sample(int *held, int *pressed);
 
 #endif

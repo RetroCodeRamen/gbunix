@@ -3,7 +3,7 @@
  * ahead of the SDCC original so unchanged echo.c/cat.c can compile. */
 #include "gbunix.h"
 
-static char gb_shell_argbuf[38];
+static char gb_shell_argbuf[GB_START_MAX + 1];
 
 static const char *shell_args(void)
 {

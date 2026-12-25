@@ -44,9 +44,13 @@ static int is_etc_conf(const char *name)
            names_eq(name, "store.conf");
 }
 
+/* Packed name of /boot/version, which the build generates (C-027g). */
+#define BOOT_FILE "version"
+
 static int is_factory(const char *name)
 {
-    return is_root_factory(name) || is_etc_conf(name);
+    return is_root_factory(name) || is_etc_conf(name) ||
+           names_eq(name, BOOT_FILE);
 }
 
 static int packed_lookup(const char *name, uint32_t *index_out,
@@ -194,8 +198,8 @@ int ns_ramdisk_kind(const char *canon)
     if (canon == 0 || canon[0] != '/')
         return NS_MISSING;
     if (names_eq(canon, "/") || names_eq(canon, "/home") ||
-        names_eq(canon, "/etc") || names_eq(canon, "/usr") ||
-        names_eq(canon, "/usr/bin") || names_eq(canon, "/usr/local") ||
+        names_eq(canon, "/etc") || names_eq(canon, "/boot") ||
+        names_eq(canon, "/usr") || names_eq(canon, "/usr/bin") || names_eq(canon, "/usr/local") ||
         names_eq(canon, "/usr/local/bin"))
         return NS_DIR;
     if (canon[1] == 0)
@@ -220,6 +224,8 @@ int ns_ramdisk_kind(const char *canon)
             return NS_FILE;
         return NS_MISSING;
     }
+    if (names_eq(base, BOOT_FILE))
+        return names_eq(canon, "/boot/" BOOT_FILE) ? NS_FILE : NS_MISSING;
     if (canon[1] == 'u' && canon[2] == 's' && canon[3] == 'r' &&
         canon[4] == '/' && canon[5] == 'b' && canon[6] == 'i' &&
         canon[7] == 'n' && canon[8] == '/' && names_eq(canon + 9, base))
@@ -465,12 +471,21 @@ int ns_list(const char *canon, ns_list_fn fn, void *ctx)
                     usr_name = base_of_canon(usr);
                 fn(usr_name, 0, 1, ctx);
             }
+            fn("boot", 0, 1, ctx);
         }
         /* Only the factory text files live at /. Packed programs are
          * listed under /usr/bin, as on the Game Boy (C-006b). */
         list_packed(fn, ctx, 1, 0, 0, "/");
         if (overlay_ready())
             overlay_list_children("/", fn, ctx);
+        return 0;
+    }
+    if (names_eq(canon, "/boot")) { /* read-only, so no overlay children */
+        uint32_t index;
+        uint32_t size;
+
+        if (fn && packed_lookup(BOOT_FILE, &index, &size) == 0)
+            fn(BOOT_FILE, size, 0, ctx);
         return 0;
     }
     {
@@ -553,6 +568,7 @@ int ns_list(const char *canon, ns_list_fn fn, void *ctx)
 #define NS_ID_USR_LOCAL  4
 #define NS_ID_LOCAL_BIN  5
 #define NS_ID_ETC        6
+#define NS_ID_BOOT       7
 #define NS_ID_ROOT       255
 #define NS_ID_FILE0      32
 
@@ -571,6 +587,8 @@ static int dir_id_of_packed(const char *canon)
         return NS_ID_HOME;
     if (names_eq(canon, "/etc"))
         return NS_ID_ETC;
+    if (names_eq(canon, "/boot"))
+        return NS_ID_BOOT;
     if (names_eq(canon, "/usr"))
         return NS_ID_USR;
     if (names_eq(canon, "/usr/bin"))
@@ -602,6 +620,8 @@ static const char *packed_canon_of_dir(int id)
         return "/home";
     if (id == NS_ID_ETC)
         return "/etc";
+    if (id == NS_ID_BOOT)
+        return "/boot";
     if (id == NS_ID_USR)
         return "/usr";
     if (id == NS_ID_USR_BIN)
@@ -724,7 +744,7 @@ int ns_dir_next(const char *cwd, int dir, int start, char *entry)
             }
             if (factory_view &&
                 (names_eq(view, "/home") || names_eq(view, "/etc") ||
-                 names_eq(view, "/usr")))
+                 names_eq(view, "/boot") || names_eq(view, "/usr")))
                 return NS_ID_ROOT;
             if (factory_view &&
                 (names_eq(view, "/usr/bin") || names_eq(view, "/usr/local")))
@@ -798,6 +818,11 @@ int ns_dir_next(const char *cwd, int dir, int start, char *entry)
                 return -2;
             return NS_ID_ETC;
         }
+        if (start <= NS_ID_BOOT) {
+            if (copy_entry(entry, "boot", 1) != 0)
+                return -2;
+            return NS_ID_BOOT;
+        }
         {
             uint32_t i;
             uint32_t n = ramdisk_file_count();
@@ -843,6 +868,18 @@ int ns_dir_next(const char *cwd, int dir, int start, char *entry)
             }
         }
         return -1;
+    }
+
+    if (dir == NS_ID_BOOT) {
+        uint32_t index;
+        uint32_t size;
+
+        if (packed_lookup(BOOT_FILE, &index, &size) != 0 ||
+            start > NS_ID_FILE0 + (int)index)
+            return -1;
+        if (copy_entry(entry, BOOT_FILE, 0) != 0)
+            return -2;
+        return NS_ID_FILE0 + (int)index;
     }
 
     if (dir == NS_ID_USR) {

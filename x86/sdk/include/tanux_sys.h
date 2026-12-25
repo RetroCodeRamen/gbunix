@@ -59,6 +59,10 @@
 #define TANUX_SYS_INPUT        54
 #define TANUX_SYS_STORE        55
 #define TANUX_SYS_CONSOLE_SIZE 56
+#define TANUX_SYS_GFX_TILES    57
+#define TANUX_SYS_GFX_ROW      58
+#define TANUX_SYS_GFX_SHOW     59
+#define TANUX_SYS_INPUT_READ   60
 
 int tanux_syscall3(int nr, int a, int b, int c);
 void tanux_exit(int status);

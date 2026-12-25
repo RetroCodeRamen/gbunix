@@ -1,3 +1,4 @@
+#include "canvas.h"
 #include "cpu.h"
 #include "io.h"
 #include "kbd.h"
@@ -283,6 +284,7 @@ static void power_shutdown(int poweroff)
     if (shutting_down)
         halt_forever();
     shutting_down = 1;
+    canvas_hide(); /* the messages below, and the BIOS, need text mode */
     close_everything();
     run_hooks();
     if (!poweroff) {

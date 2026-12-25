@@ -23,6 +23,8 @@ void *memset(void *dst, int c, size_t n);
 #define MAX_PAGE_TABLES 20u /* 64 MiB identity window plus user VA tables */
 
 #define VGA_TEXT_PAGE 0x000B8000u
+#define VGA_GFX_PHYS  0x000A0000u /* graphics window, vga12.c */
+#define VGA_GFX_BYTES 0x00010000u
 
 static uint32_t *page_dir;
 static uint32_t page_dir_phys;
@@ -204,6 +206,8 @@ int paging_init(void)
 
     if (map_identity_page(VGA_TEXT_PAGE) != 0)
         return -1;
+    if (map_identity_range(VGA_GFX_PHYS, VGA_GFX_PHYS + VGA_GFX_BYTES) != 0)
+        return -1;
 
     /* Stage2 leaves the ramdisk in conventional memory. Map that window so
      * the kernel can validate it after CR0.PG. These pages are not PMM-owned. */
@@ -384,6 +388,8 @@ static int user_page_forbidden(uint32_t phys)
     if (phys >= k0 && phys < k1)
         return 1;
     if (phys == VGA_TEXT_PAGE)
+        return 1;
+    if (phys >= VGA_GFX_PHYS && phys < VGA_GFX_PHYS + VGA_GFX_BYTES)
         return 1;
     if (phys >= page_down(VGA_SB_PHYS) &&
         phys < page_up(VGA_SB_PHYS + VGA_SB_BYTES))

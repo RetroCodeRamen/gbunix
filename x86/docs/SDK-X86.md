@@ -37,6 +37,8 @@ kernel-shell `run`.
 | `x86/sdk/lib/unistd.c` | `open`, `close`, `read`, `write`, `_exit` |
 | `x86/sdk/lib/stdlib.c` | `atoi`, `malloc`, `exit` |
 | `x86/sdk/lib/ctype.c` | `isspace`, `isdigit`, `isalpha` |
+| `x86/sdk/lib/gfx.c` | `gb_tiles`, `gb_tile_row`, `gb_gfx_show`, `gfx_area` |
+| `x86/sdk/lib/event.c` | `gb_input_read` |
 | `x86/sdk/lib/process.c` | `getpid`, `spawn`, `spawn_fg`, `waitpid`, `proc_signal` |
 | `x86/sdk/include/process.h` | G-Shell process names |
 | `x86/sdk/include/shell_path.h` | G-Shell PATH search shim |
@@ -116,7 +118,8 @@ works for that program.
 
 `gb_raw_resolve` now returns the GBC directory or file ID. Directories
 such as `/`, `/usr/bin` and `/etc` succeed. Packed
-`/etc/input.conf`, `/etc/screen.conf` and `/etc/store.conf` resolve as files.
+`/etc/input.conf`, `/etc/screen.conf`, `/etc/store.conf` and
+`/boot/version` resolve as files.
 `gb_raw_resolve("/dev/zero")`
 returns `-1` because that name is not on the ramdisk. `cat` therefore
 does not treat a missing `/dev/zero` as a reason to skip a real file.
@@ -164,7 +167,9 @@ Expected exact output:
 
 `version` reports `TanuX PC P3h`. P3e also packs `spawn`, `nest`, and
 `orphan` for `make -C x86 spawn-test`. `spawn_fg` rejects overlong argument
-text instead of truncating it. See [PROCESS.md](PROCESS.md).
+text instead of truncating it. `spawn` and `spawn_fg` return
+`SPAWN_NODESC` (-3) when the process table is full (C-004b, C-016c).
+See [PROCESS.md](PROCESS.md).
 
 P3f copies unchanged `c_sdk/sdcc/gsh.c`, compiles it against the SDK
 shims, and packs ramdisk name `gsh`. The shims now provide every
@@ -222,6 +227,8 @@ SDK mappings that mirror GBC C semantics:
 | `gb_raw_resolve` | `resolve` | directory/file ID or `-1` |
 | `dir_next` | `dir_next` | ID, `-1`, or `-2` |
 | `proc_namechar` / `proc_snap` | name and 32-byte snapshot | GBC-style |
+| `gb_tiles` / `gb_tile_row` / `gb_gfx_show` | `gfx_tiles` 57 / `gfx_row` 58 / `gfx_show` 59 | 0 or `-1` |
+| `gb_input_read` | `input_read` 60 | 0 or `-1` |
 | `sleep_ticks` | `sleep` | 0 or `-1` |
 | `proc_signal` | `proc_signal` | 0 or M4a `-1`..`-4`; catch/pending use pid 0 |
 | `send` / `recv` / `recv_wait` / `peer_status` | not built yet | `-1` |
@@ -260,7 +267,8 @@ whole-file `cat`; the PC returns the live VGA text console (80
 columns, 25 rows, 400 kept lines). `gb_key_char` never waits. It
 returns printable ASCII as typed and maps the queued LF from Enter to
 13 and Backspace to 8. Tab and Ctrl+D return `GB_KEY_NONE`; other
-control bytes are skipped. A program that takes text calls `gb_key()`
+control bytes are skipped. A letter, digit, sign, Space or Tab pressed
+while Ctrl or Alt is held, and not part of a chord, queues nothing. A program that takes text calls `gb_key()`
 and then `gb_key_char()`: when a character comes back it ignores the
 buttons of that press. Shared `edit` works this way. Packed PC-only `/usr/bin/conprobe` prints the three
 sizes, `bad 400` for an unknown field and a fixed `gbui_text_type`
@@ -272,23 +280,99 @@ the Game Boy prototype. It applies one `gb_key_char` result to
 `gbui_text_area`: printable characters insert, Enter inserts a line
 feed, Backspace deletes before the cursor. It returns 0 after a change
 and -1 otherwise (full, at the start, or any other value), and does not
-redraw. The PC builds the unchanged `c_sdk/sdcc/lib/gbui_type.c`. The
-shim also has the `gbui_text` type, `gbui_text_insert` and
-`gbui_text_backspace`, written in `x86/sdk/lib/gbui.c` to match
-`gbui_text.c`. `gbui_text_draw`, `gbui_text_key` and the character
-picker are not on the PC yet because `gbui_text.c` needs `gb_tile_row`.
-No kernel call was added.
+redraw. No kernel call was added.
 
-Palette tokens (owner C-043, `docs/contract/GUI-GUIDE.md` §3): the
-Game Boy SDK has no palette-token or content-area call yet
-(`c_sdk/sdcc/gfx.h`, `gbui.h`), so the PC `gfx.h` and `gbui.h` shims
-add none. No new SDK call or ABI number in this step. `gb_rowcolor`
-palettes 0–7 keep their Game Boy meaning (text colour on a row
-background, `kernel/color.py`). The kernel renders them from the PC
-token table `x86/kernel/palette.h`: 0 ink on cream, 1 cream on navy,
-then teal, green, amber, red, gray and sky backgrounds (ABI-X86.md,
-P3i). When the Game Boy builder adds a token or content-area API,
-the PC shims mirror its names and values (C-024b).
+GBUI (`ui.h`, `gbui.h`, C-022): windows, menus, dialogs, prompts, the text
+area and the character picker. `docs/GBUI.md` describes the calls. The PC
+headers have the names, values and prototypes of `c_sdk/sdcc`; `abi-test`
+compares the constants. The code is the unchanged `c_sdk/sdcc/lib` sources
+listed in `GBUI_LIB` in `x86/Makefile`. No kernel call was added.
+
+- `ui_start` shows the canvas with the pointer in the centre, `ui_poll`
+  waits for a frame and returns the newly pressed pointer buttons, and
+  `ui_end` returns to the text screen. `ui_x` and `ui_y` are the cell under
+  the pointer.
+- Rows, columns and hit boxes are canvas cells. A program never sees screen
+  pixels or the scale. `make -C x86 gbui-test` clicks the same canvas places
+  at scale 3 and 2.
+- `gbui_prompt` leaves the canvas and reads the line with
+  `gb_console_readline`. Call `ui_start` and draw again afterwards.
+- `ui_pick`, `gbui_browse` and `gbui_status` are not declared yet: the file
+  picker comes with Files.
+
+`guidemo` (unchanged `c_sdk/sdcc/guidemo.c`) is the example; `filecopy`
+uses the same dialogs.
+
+Graphics (`gfx.h`, C-021, C-050, C-051): the PC header has the names,
+values and prototypes of `c_sdk/sdcc/gfx.h`; `abi-test` compares every
+`GFX_*` constant. `docs/GRAPHICS.md` describes the calls.
+
+- `gb_tiles`, `gb_tile_row` and `gb_gfx_show` are functions in
+  `x86/sdk/lib/gfx.c`.
+- `gfx_load`, `ui_fill`, `ui_text`, `ui_icon`, `gfx_get` and `gfx_pixel`
+  are the unchanged `c_sdk/sdcc/lib/gfx_ui.c` and `gfx_bitmap.c`.
+- `gfx_area(what)` returns 160, 144, 20 and 18 for `GFX_AREA_W`, `H`,
+  `COLS` and `ROWS`, and 18 for anything else, as the shared macro does.
+- `gb_pointer` is not there. No shared program uses it; they use `mouse.h`.
+- A program that shows the canvas and starts another one calls `waitpid`
+  as usual; that returns the text screen. It then redraws and shows its
+  canvas again, as on the Game Boy.
+
+Unchanged `c_sdk/sdcc/paint.c` compiles and links (`abi-test`). It is not
+packed yet. `make -C x86 canvas-test` compares the picture of
+`hwtest canvas` pixel by pixel.
+
+Pointer (`input.h`, `mouse.h`, C-033): `x86/sdk/include/input.h` has the
+names, values and event layout of `c_sdk/sdcc/input.h` (`abi-test` compares
+the constants). `gb_input_read` is a function over call 60; ABI-X86.md has
+the rules. `mouse.h` is the unchanged `c_sdk/sdcc/mouse.h`. The Makefile
+copies it alone to `x86/build/shared/`, so that its includes find the PC
+headers; a program that needs it gets `-I$(SHARED_INC)` and depends on
+`$(SHARED_INC)/mouse.h`.
+
+- `gb_mouse_frame()` returns the newly pressed pointer buttons, or -1. It
+  keeps `gb_mouse_x` and `gb_mouse_y` in canvas pixels, whatever the scale.
+- With the arrow keys, `mouse.h` moves the pointer itself: 1 pixel a
+  frame, then 2, then 3, counted in `gb_mouse_held`. `gb_mouse_old` holds
+  the last buttons. The mouse does not change those two.
+- Load a pointer picture into tile 255 and call `gb_gfx_show(1)` first.
+- Not there yet: `GB_INPUT_TEXT` returns -1, and `gb_keyboard_show` is not
+  declared.
+
+`hwtest mouse` is the example; `make -C x86 mouse-test` drives it with
+injected QEMU mouse and key events.
+
+Palette tokens (owner C-043, `docs/contract/GUI-GUIDE.md` §3) are the
+`GFX_PAL_*` names. On the canvas a token selects a four-colour palette
+from `CV_PALETTES` in `x86/kernel/palette.h`. `gb_rowcolor` palettes 0–7
+keep their Game Boy meaning (text colour on a row background,
+`kernel/color.py`) and use the same file: 0 ink on cream, 1 cream on
+navy, then teal, green, amber, red, gray and sky backgrounds
+(ABI-X86.md, P3i).
+
+Limits (owner C-044, C-056). Programs use these names, never the numbers.
+A text buffer is the limit plus 1.
+
+| Name | Header | PC | Game Boy | Meaning |
+|---|---|---:|---:|---|
+| `GB_START_MAX` | `gbunix.h` | 37 | 37 | Launch argument text |
+| `GB_PATH_MAX`, `UI_PATH_MAX` | `gbunix.h`, `ui.h` | 37 | 37 | Absolute path |
+| `GB_LINE_MAX` | `gbunix.h` | 37 | 37 | `gb_console_readline` or script line |
+| `GB_NAME_MAX` | `gbunix.h` | 11 | 11 | File name; a `dir_next` entry is +2 |
+| `GB_ARG_MAX` | `gbunix.h` | 8 | 20 | `argv` entries, program name included |
+| `GB_TEXT_MAX` | `gbunix.h` | 200 | 200 | File that `edit` and Notes open |
+| `GB_TEXT_LINE_MAX` | `gbunix.h` | 128 | 128 | Line in `grep`, `uniq`, `sort` |
+| `SORT_BYTES_MAX`, `SORT_LINES_MAX` | `gbunix.h` | 1536, 96 | the same | Text `sort` holds |
+| `LS_MAX` | `gbunix.h` | 128 | 128 | Names `ls` puts in columns |
+| `PG_STDIN_MAX` | `gbunix.h` | 4096 | 2048 | Piped or typed text `pg` holds |
+| `GB_REPLACE_MAX` | `unistd.h` | 224 | 224 | One `gb_replace_if` |
+| `GBUI_PREVIEW_MAX` | `gbui.h` | 160 | 160 | Files preview; `GBUI_STR` makes it label text |
+| `UI_PICKER_PAGES` | `ui.h` | 28 | 28 | File picker pages |
+
+No shared program uses the names that the Game Boy headers lack yet, so
+their sources still hold the numbers. `abi-test` compares the constants with
+the kernel's limits; change both together. Planned values:
+[PLATFORM-DIFFERENCES.md](PLATFORM-DIFFERENCES.md), "Shared limits".
 
 PC-only power wrappers live in `tanux_power.h`: `tanux_reboot` and
 `tanux_poweroff`. Packed `/usr/bin/reboot` and `/usr/bin/shutdown`
@@ -318,7 +402,7 @@ PC-only store wrappers live in `tanux_store.h`:
 |---|---|---|
 | `edit` | `c_sdk/sdcc/edit.c` | `gb_raw_canwrite`, `gb_replace_if`, `gb_key_char`; typed text and Enter (newline) insert, lone Ctrl saves, Ctrl+D cancels |
 | `copy` | `c_sdk/sdcc/copy.c` | `open` with `O_WRONLY\|O_CREAT` |
-| `filecopy` | `c_sdk/sdcc/filecopy.c` | Needs the PC `gbui.h` shim and `gb_raw_create` |
+| `filecopy` | `c_sdk/sdcc/filecopy.c` | Uses GBUI dialogs and `gb_raw_create` |
 | `sh` | `c_sdk/sdcc/sh.c` | Script runner; file redirects work; a pipe (`\|`) fails closed because `stream_bind` rejects a non-zero writer |
 | `ovfill` | `x86/user/ovfill.c` | PC helper for the 128-entry bound, the 1 MiB data bound, copy-up launch, and raw seek/truncate/`replace_if` checks |
 | `reboot` | `x86/user/reboot.c` | PC-only; packed so G-Shell finds `reboot` on PATH |
@@ -495,7 +579,8 @@ out of programs that do not call them. The 320 KiB ramdisk
 window ends where VGA scrollback starts at `0x00090000`.
 PC-only `display_info` is `int 0x80` call 53. PC-only `input_info`
 is call 54. PC-only `store_info` is call 55. Next free PC number
-is 57 (56 is `console_size`).
+is 61 (56 is `console_size`, 57–59 the graphics canvas, 60
+`input_read`).
 
 `void *malloc(unsigned int n)` in `stdlib.h` follows the Game Boy
 call (`c_sdk/runtime.c` `malloc`, `kalloc`, `docs/ABI.md` raw
@@ -515,23 +600,24 @@ carry it. The `Memory` check of `hwtest` tests these rules.
 `char` is signed in PC GCC and unsigned on the Game Boy. A shared
 source that depends on it needs `-funsigned-char` for its object; the
 Makefile sets this for `cblock.o`. `make -C x86 abi-test` compiles and
-links unchanged `cfile.c` and `cblock.c`, which are not packed yet
+links unchanged `cfile.c`, `cblock.c` and `paint.c`, which are not packed yet
 ([PARITY-NOTES.md](PARITY-NOTES.md)).
 
-History counts use the G-Shell reprint line `\n> command\n`, so the
-readline echo cannot fake a recall.
+History counts in the tests use the G-Shell reprint line
+`\n> command\n` in the serial log, so the readline echo cannot fake a
+recall. The screen shows each command once (C-011b).
 
 ## Limitations
 
 - Four-slot process table with PIT round-robin, `yield`, and `sleep`.
-  Table-full spawn maps to `-1`. P3f launches G-Shell on this table.
+  Table-full spawn maps to `SPAWN_NODESC` (-3). P3f launches G-Shell on this table.
   x87 floating-point state is not saved across a process switch.
 - At most 80 packed names; P3h paths follow the synthesized namespace
   and live CWD. Overlay files live in RAM and vanish on reboot
 - Overlay bounds are 128 entries and 1 MiB of file data
 - `printf` supports `%`, `%c`, `%s`, `%d`, `%u`, `%x`, and `%X`
 - `malloc` has a 4,080-byte heap and no `free`
-- No full hosted libc, no pipes, no full GBUI canvas
+- No full hosted libc, no pipes, no GBUI file picker
 - FILE stdio is the SDCC stream subset, not a hosted libc
 - Argument text reconstructed for `shell_args` is capped at 37 bytes
 - Public text stdin remains the kernel line-buffered keyboard path

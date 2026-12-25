@@ -920,6 +920,12 @@ static int protected_dir(const char *canon)
            names_eq(canon, "/etc");
 }
 
+/* /boot holds the build's version record and is read-only (C-027g). */
+static int read_only(const char *canon)
+{
+    return prefix_under(canon, "/boot");
+}
+
 void overlay_init(void)
 {
     memset(ents, 0, sizeof ents);
@@ -1100,6 +1106,8 @@ int overlay_mkdir(const char *canon)
         return SYS_ENOENT;
     if (canon == 0 || canon[0] != '/')
         return SYS_EINVAL;
+    if (read_only(canon))
+        return SYS_EROFS;
     base = base_of(canon);
     if (!name_ok(base))
         return SYS_EINVAL;
@@ -1135,6 +1143,8 @@ int overlay_unlink(const char *canon)
 
     if (!ov_ready)
         return SYS_ENOENT;
+    if (read_only(canon))
+        return SYS_EROFS;
     kind = visible_kind_base(canon);
     if (kind == OV_NONE)
         return SYS_ENOENT;
@@ -1151,6 +1161,8 @@ int overlay_rmdir(const char *canon)
         return SYS_ENOENT;
     if (protected_dir(canon))
         return SYS_EPERM;
+    if (read_only(canon))
+        return SYS_EROFS;
     kind = visible_kind_base(canon);
     if (kind == OV_NONE)
         return SYS_ENOENT;
@@ -1176,6 +1188,8 @@ int overlay_rename(const char *old_canon, const char *new_name)
         return SYS_EINVAL;
     if (protected_dir(old_canon))
         return SYS_EPERM;
+    if (read_only(old_canon))
+        return SYS_EROFS;
     kind = visible_kind_base(old_canon);
     if (kind == OV_NONE)
         return SYS_ENOENT;
@@ -1387,6 +1401,8 @@ int overlay_create(const char *canon)
         return -SYS_ENOENT;
     if (canon == 0)
         return -SYS_EINVAL;
+    if (read_only(canon))
+        return -SYS_EROFS;
     base = base_of(canon);
     if (!name_ok(base))
         return -SYS_EINVAL;
@@ -1421,6 +1437,8 @@ int overlay_openwrite(const char *canon, int truncate)
 
     if (!ov_ready)
         return -SYS_ENOENT;
+    if (read_only(canon))
+        return -SYS_EROFS;
     kind = visible_kind_base(canon);
     if (kind == OV_DIR)
         return -SYS_EISDIR;
@@ -1537,7 +1555,7 @@ int overlay_canwrite(const char *canon)
 
     if (kind == OV_NONE)
         return -1;
-    if (kind == OV_DIR)
+    if (kind == OV_DIR || read_only(canon))
         return 0;
     if (kind == OV_FILE)
         return 1;
@@ -1613,7 +1631,7 @@ int overlay_replace_if(const char *canon, const void *data, uint32_t len,
 
     if (len > OV_REPLACE_MAX)
         return -1;
-    if (len > 0 && data == 0)
+    if ((len > 0 && data == 0) || read_only(canon))
         return -1;
     kind = visible_kind_base(canon);
     missing = kind == OV_NONE;

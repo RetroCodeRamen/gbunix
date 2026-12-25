@@ -1,3 +1,4 @@
+#include "canvas.h"
 #include "cpu.h"
 #include "display.h"
 #include "kbd.h"
@@ -55,6 +56,31 @@ static void paint_cell(unsigned row, unsigned col)
     vga_put_cell(row, vcol + 1u, ' ', attr);
 }
 
+static void take_keys(void)
+{
+    /* Drop the Enter that launched the app so it is not a GBC A. */
+    kbd_drain();
+    kbd_key_mode(1);
+    pad_holdoff = (uint8_t)kbd_pad_held();
+}
+
+static void give_keys(void)
+{
+    pad_holdoff = 0;
+    kbd_key_mode(0);
+    kbd_drain();
+}
+
+void term_canvas_keys(int on)
+{
+    if (tile_on) /* already set, and still needed afterwards */
+        return;
+    if (on)
+        take_keys();
+    else
+        give_keys();
+}
+
 static void enter_tile(void)
 {
     unsigned r;
@@ -64,10 +90,7 @@ static void enter_tile(void)
         return;
     tile_on = 1;
     display_reload();
-    /* Drop the Enter that launched the app so it is not a GBC A. */
-    kbd_drain();
-    kbd_key_mode(1);
-    pad_holdoff = (uint8_t)kbd_pad_held();
+    take_keys();
     vga_scroll_lock(1);
     vga_fill(TX_ATTR_TEXT);
     for (r = 0; r < TERM_GB_ROWS; r++) {
@@ -84,12 +107,11 @@ int term_active(void)
 
 void term_leave(void)
 {
-    if (!tile_on)
+    /* While the canvas shows, another program ended: keep its state. */
+    if (!tile_on || canvas_active())
         return;
     tile_on = 0;
-    pad_holdoff = 0;
-    kbd_key_mode(0);
-    kbd_drain();
+    give_keys();
     vga_scroll_lock(0);
     vga_clear();
 }
@@ -106,10 +128,17 @@ static int pad_fresh(int bits)
  * wait still uses the VGA console and must apply those keys. */
 static void term_take_scroll(void)
 {
-    if (tile_on)
+    if (tile_on || canvas_active())
         (void)kbd_scroll_take();
     else
         vga_scroll_service();
+}
+
+void term_sample(int *held, int *pressed)
+{
+    term_take_scroll();
+    *pressed = pad_fresh(kbd_pad_pressed());
+    *held = pad_fresh(kbd_pad_held()) | *pressed;
 }
 
 static int term_need_ident(void)
@@ -155,6 +184,7 @@ int term_refresh(void)
 
     if (term_need_ident() != 0)
         return -SYS_EPERM;
+    canvas_release(user_ident_pid()); /* gb_refresh selects the text map */
     enter_tile();
     for (r = 0; r < TERM_GB_ROWS; r++) {
         for (c = 0; c < TERM_GB_COLS; c++)

@@ -11,9 +11,9 @@
   "all_match_committed": true,
   "all_match_rom_manifest": true,
   "rom_manifest_entries": 69,
-  "disk_bytes_gbx": 140883,
-  "current_reservation_bytes_if_each_launched_once": 135184,
-  "loaded_high_water_bytes_sum_single_bank": 132266,
+  "disk_bytes_gbx": 140785,
+  "current_reservation_bytes_if_each_launched_once": 135072,
+  "loaded_high_water_bytes_sum_single_bank": 132166,
   "by_family": {
    "asm-app_sdk": 6,
    "asm-banked": 1,
@@ -744,21 +744,21 @@
   "desk": {
    "family": "sdcc-leader",
    "category": "desktop-editing",
-   "gbx_file_bytes": 4412,
+   "gbx_file_bytes": 4314,
    "header": {
-    "payload_bytes": 3966,
+    "payload_bytes": 3866,
     "extra_banks": 0,
     "flag": 3,
-    "mem_len": 4033,
+    "mem_len": 3933,
     "relocatable": true,
-    "relocation_count": 207,
+    "relocation_count": 208,
     "spawnable_child": false,
     "spawnable_foreground": true,
     "flag_name": "group leader"
    },
    "current_banks": 1,
-   "current_runtime_reservation_bytes": 4048,
-   "sha256": "407f2e7061270134cbbdc7ccac02e50b1966582af063652f86b330e600f106d2",
+   "current_runtime_reservation_bytes": 3936,
+   "sha256": "bd2afbb5bae1d018f3a79467874f4cbdd33e390488d34b77703acf92dc31fef4",
    "matches_committed": true,
    "matches_rom_manifest": true,
    "stack": {
@@ -768,24 +768,24 @@
    "footprint": {
     "bridge_reserved_bytes": 0,
     "bridge_used_bytes": 0,
-    "code_bytes": 3967,
+    "code_bytes": 3867,
     "initialized_data_bytes": 0,
     "initializer_shadow_bytes": 0,
     "uninitialized_data_bytes": 66,
     "alignment_gap_bytes": 0,
-    "linked_high_water_bytes": 4033,
-    "loaded_high_water_bytes": 4033,
-    "disk_payload_bytes": 3966,
+    "linked_high_water_bytes": 3933,
+    "loaded_high_water_bytes": 3933,
+    "disk_payload_bytes": 3866,
     "zero_tail_not_on_disk_bytes": 67,
-    "arena_tail_free_bytes": 63
+    "arena_tail_free_bytes": 163
    },
    "areas": {
     "_CODE": [
      "0xd000",
-     3967
+     3867
     ],
     "_DATA": [
-     "0xdf7f",
+     "0xdf1b",
      66
     ]
    },
@@ -794,19 +794,19 @@
     "desk"
    ],
    "relocations": {
-    "word": 191,
+    "word": 192,
     "low_byte": 8,
     "high_byte": 8,
     "bridge_entry_word": 0,
     "layout_stable": true,
     "unclassified": 0,
     "method": "ASxxxx object relocation records, independently relinked",
-    "linker_relocatable_total": 207,
+    "linker_relocatable_total": 208,
     "fixed_bridge_literals": 0,
     "fixed_arena_literals": 0
    },
    "fixed_literals": {
-    "syscall_gate": 18
+    "syscall_gate": 14
    },
    "heap": {
     "available": false,
@@ -4913,34 +4913,34 @@
     "g16_first": {
      "admitted": 5,
      "failed": [],
-     "resident_bytes": 18592,
-     "free_bytes": 1888,
+     "resident_bytes": 18480,
+     "free_bytes": 2000,
      "largest_hole": 1376,
      "probes": 15
     },
     "g16_best": {
      "admitted": 5,
      "failed": [],
-     "resident_bytes": 18592,
-     "free_bytes": 1888,
+     "resident_bytes": 18480,
+     "free_bytes": 2000,
      "largest_hole": 1376,
      "probes": 25
     },
     "g64_first": {
      "admitted": 5,
      "failed": [],
-     "resident_bytes": 18752,
-     "free_bytes": 1728,
+     "resident_bytes": 18624,
+     "free_bytes": 1856,
      "largest_hole": 1344,
-     "probes": 10
+     "probes": 13
     },
     "g64_best": {
      "admitted": 5,
      "failed": [],
-     "resident_bytes": 18752,
-     "free_bytes": 1728,
+     "resident_bytes": 18624,
+     "free_bytes": 1856,
      "largest_hole": 1344,
-     "probes": 20
+     "probes": 23
     },
     "g256_first": {
      "admitted": 5,
@@ -4962,7 +4962,7 @@
      "achievable_smallest_first": 5,
      "upper_bound_by_bytes": 5
     },
-    "sum_need_bytes": 18555,
+    "sum_need_bytes": 18455,
     "pool_bytes": 20480,
     "current_model_fits": false,
     "current_model_banks_needed": 5
@@ -4984,8 +4984,8 @@
       "gbtop",
       "filecopy"
      ],
-     "resident_bytes": 19760,
-     "free_bytes": 720,
+     "resident_bytes": 19648,
+     "free_bytes": 832,
      "largest_hole": 432,
      "probes": 29
     },
@@ -4995,8 +4995,8 @@
       "gbtop",
       "filecopy"
      ],
-     "resident_bytes": 19760,
-     "free_bytes": 720,
+     "resident_bytes": 19648,
+     "free_bytes": 832,
      "largest_hole": 432,
      "probes": 40
     },
@@ -5006,10 +5006,10 @@
       "gbtop",
       "filecopy"
      ],
-     "resident_bytes": 19968,
-     "free_bytes": 512,
+     "resident_bytes": 19840,
+     "free_bytes": 640,
      "largest_hole": 384,
-     "probes": 18
+     "probes": 24
     },
     "g64_best": {
      "admitted": 6,
@@ -5017,10 +5017,10 @@
       "gbtop",
       "filecopy"
      ],
-     "resident_bytes": 19968,
-     "free_bytes": 512,
+     "resident_bytes": 19840,
+     "free_bytes": 640,
      "largest_hole": 384,
-     "probes": 29
+     "probes": 35
     },
     "g256_first": {
      "admitted": 6,
@@ -5048,7 +5048,7 @@
      "achievable_smallest_first": 6,
      "upper_bound_by_bytes": 6
     },
-    "sum_need_bytes": 26831,
+    "sum_need_bytes": 26731,
     "pool_bytes": 20480,
     "current_model_fits": false,
     "current_model_banks_needed": 8
@@ -5533,7 +5533,7 @@
     "copies_with_gsh": 4
    },
    "desk": {
-    "need_bytes": 4033,
+    "need_bytes": 3933,
     "heap_known": true,
     "copies_with_gsh": 4
    },
@@ -5818,37 +5818,37 @@
     "ops": 4000,
     "seed": 74,
     "admission_failures": 599,
-    "failures_despite_enough_total_free": 458,
+    "failures_despite_enough_total_free": 461,
     "peak_live_including_gsh": 17,
     "mean_live_including_gsh": 6.76,
-    "probes": 9415
+    "probes": 9413
    },
    "g16_best": {
     "ops": 4000,
     "seed": 74,
     "admission_failures": 606,
-    "failures_despite_enough_total_free": 405,
+    "failures_despite_enough_total_free": 403,
     "peak_live_including_gsh": 17,
-    "mean_live_including_gsh": 6.96,
-    "probes": 13994
+    "mean_live_including_gsh": 7.06,
+    "probes": 14150
    },
    "g64_first": {
     "ops": 4000,
     "seed": 74,
-    "admission_failures": 600,
-    "failures_despite_enough_total_free": 449,
+    "admission_failures": 602,
+    "failures_despite_enough_total_free": 453,
     "peak_live_including_gsh": 17,
-    "mean_live_including_gsh": 6.67,
-    "probes": 7933
+    "mean_live_including_gsh": 6.6,
+    "probes": 8006
    },
    "g64_best": {
     "ops": 4000,
     "seed": 74,
-    "admission_failures": 592,
-    "failures_despite_enough_total_free": 377,
+    "admission_failures": 585,
+    "failures_despite_enough_total_free": 364,
     "peak_live_including_gsh": 16,
     "mean_live_including_gsh": 6.86,
-    "probes": 12036
+    "probes": 12023
    }
   }
  },
@@ -5921,9 +5921,9 @@
     "full_bank_pages": 9
    },
    "desk": {
-    "resident_bytes": 4033,
-    "pages_504": 9,
-    "raw_sram_bytes": 4608,
+    "resident_bytes": 3933,
+    "pages_504": 8,
+    "raw_sram_bytes": 4096,
     "full_bank_pages": 9
    },
    "diagdisk": {

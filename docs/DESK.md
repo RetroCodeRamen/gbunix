@@ -6,13 +6,26 @@
 
 ![Desk](screenshots/0.7.1/desk.png) ![Programs](screenshots/0.7.1/places.png) ![System](screenshots/0.7.1/system.png)
 
-Type `desk` in G-Shell. Move the arrow with the D-pad and click with A. The top panel organizes commands into Apps, Places and System. The lower panel shows Desk, a Tasks shortcut and the occupied slot count at redraw. The panel layout takes inspiration from GNOME 2. The mountain lake, icons and arrow use original GBC patterns.
+Type `desk` in G-Shell. Move the arrow with the D-pad and click with A. The top panel organizes commands into Apps, Places and System. The lower panel shows Desk, a Tasks shortcut and the page counter. The panel layout takes inspiration from GNOME 2. The mountain lake, icons and arrow use original GBC patterns.
 
 **To leave Desk, click System, release A, move to Exit to shell and click again.** B closes the current menu or window. On the bare desktop B has no effect. Holding A while moving onto Exit cannot activate the command. Start opens Apps. There is no keyboard shortcut for an ordinary exit.
 
 - Apps and the desktop icons launch Paint, Notes and Tasks as foreground programs. Each child retains its own controls. Desk restores the desktop and pointer after the child returns.
 - Places reads /home, /usr/bin and /proc. Each page lists up to nine entries. Click More to advance. Click X or press B to close. Browsing is read-only.
 - System contains Task Manager, About Desk and Exit to shell. The last action returns to the launching environment. G-Shell remains the default boot environment.
+
+## Page counter and layout (2026-12-25, C-034, C-051)
+
+**Counter.** The guide's lower panel ends in a page counter (`2/4` in the mockup). Desk used to show the number of live processes there. It now shows `1/1`: Desk has one page, because an app replaces it on the whole screen and there are no workspaces. The counter uses the last three columns (17–19). A notice such as `Picture not saved` fills the 17 columns before it, so the counter stays visible.
+
+**Layout.** Desk takes its size from `gfx_area`. The lower panel is the last row, the panel edges are the rows next to the two panels, and the About card is centred across the screen. The menus, the icon column and the Tasks shortcut keep their distance from the left edge. In an area larger than 20 × 18 cells the wallpaper repeats its last column and row. Rows are drawn in pieces of at most 20 cells, because a buffer cannot take its size from `gfx_area`. Apart from the counter, the Game Boy screen is unchanged.
+
+| Desk | Before | After |
+|---|---:|---:|
+| GBX file, bytes | 4,412 | 4,314 |
+| Arena (`mem_len` of 4,096), bytes | 4,033 | 3,933 |
+
+`edit` (4,031) and `termdemo` (921), which use `curses.h`, keep their sizes. The ROM stays 256 KiB for both cartridge profiles. Test: `tests/test_desk_panels_pyboy.py`.
 
 ## Engineering
 

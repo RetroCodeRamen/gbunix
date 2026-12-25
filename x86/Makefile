@@ -941,7 +941,7 @@ $(BUILD)/ramdisk.img: $(ROOT)/tools/mkramdisk.py $(ROOT)/tools/packgbx.py \
 		$(ROOT)/rootfs/README.TXT $(ROOT)/rootfs/motd.txt \
 		$(ROOT)/rootfs/MANUAL.TXT $(ROOT)/rootfs/input.conf \
 		$(ROOT)/rootfs/screen.conf $(ROOT)/rootfs/store.conf \
-		$(ROOT)/tests/fixtures/pgwrap.txt \
+		$(ROOT)/tests/fixtures/pgwrap.txt $(VERSION_FILE) $(MILESTONE_FILE) \
 		$(BUILD)/rootfs/hello $(BUILD)/rootfs/fault \
 		$(BUILD)/rootfs/chello $(BUILD)/rootfs/echo $(BUILD)/rootfs/cat \
 		$(BUILD)/rootfs/spawn $(BUILD)/rootfs/nest $(BUILD)/rootfs/orphan \
@@ -962,6 +962,8 @@ $(BUILD)/ramdisk.img: $(ROOT)/tools/mkramdisk.py $(ROOT)/tools/packgbx.py \
 	cp $(ROOT)/rootfs/README.TXT $(ROOT)/rootfs/motd.txt \
 		$(ROOT)/rootfs/MANUAL.TXT $(ROOT)/rootfs/input.conf \
 		$(ROOT)/rootfs/screen.conf $(ROOT)/rootfs/store.conf $(BUILD)/rootfs/
+	# /boot/version (C-027g): the two lines of the kernel shell's version.
+	printf 'TanuX %s\nPC %s experimental\n' '$(TANUX_VERSION)' '$(TANUX_MILESTONE)' > $(BUILD)/rootfs/version
 	# Test-only pager wrap text; ns places non-factory names at /usr/bin.
 	cp $(ROOT)/tests/fixtures/pgwrap.txt $(BUILD)/rootfs/pgwrap.txt
 	python3 $(ROOT)/tools/packgbx.py --fixture badhdr --out $(BUILD)/rootfs/badhdr

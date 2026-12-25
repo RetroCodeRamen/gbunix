@@ -99,9 +99,8 @@ rule 6).
    Safe, clock), the bottom panel (Desk, active app pill, `N/4`) and
    the icon column, and gives the active app a tile beside the icon
    column. The app gets its content area from Desk (guide rule 1)
-   through the content-area call that the Game Boy builder adds to
-   `gbui.h`/`gfx.h`. The PC mirrors that call when it exists
-   (C-024b).
+   through `gfx_area` (C-051), which the PC already has; today it
+   returns the full 160×144 canvas.
 3. **Choice in `/etc` (C-039):** provisional `/etc/screen.conf` key
    `mode=gameboy` (the stopgap) or `mode=compact`, beside today's
    `scale=`. The Game Boy has not decided this; the file grammar is
@@ -119,6 +118,7 @@ rule 6).
 | Explicit `/NAME` launch | `/echo` is not a file: `Command not found` | Same (C-006b, 2026-12-24). Earlier PC builds ran `/usr/bin/NAME` | No divergence. The old alias in `ns_spawn` served retained tests, which now type `/usr/bin/NAME` or the bare name |
 | Pager wrap fixture | No pager | Test-only `/usr/bin/pgwrap.txt` packed from `x86/tests/fixtures/pgwrap.txt` | Keeps pager test text out of the user manual (owner, 2026-12-24). Packed beside the reject fixtures because TRD1 has no test-only area; `pg /usr/bin/pgwrap.txt` is harmless to users |
 | Prompt | Title bar `G-Shell  ` and the current directory, 20 cells | The current directory inline, `/home> `, from a title of up to 37 cells | Owner PC prompt, 2026-12-22; the directory follows C-052 (2026-12-24). Same shared `gsh.c`; the wider console shows more of the path |
+| Submitted command | Typed in the prompt area; G-Shell prints `> LINE` in the output | The PC readline erases the typed `> LINE`, so G-Shell's print completes `/home> LINE` on the same row. The serial log keeps both lines. If a job printed into the row, the screen shows both too | The PC prompt is inline in the output (C-011b), and serial cannot erase. Same shared `gsh.c` |
 | `ls` width | Columns at 20 cells | Columns at 80 | Same shared `ls.c` (C-053); `gb_console_size` differs (C-041) |
 | Packed name length | 11 | TRD1 packed names may be 15; overlay create and rename stay at 11 | TRD1 dirent slots are 15 bytes. Overlay names follow GBC 11 so `dir_next` can copy the name, or the name plus `/`, into the 13-byte GBC entry buffer |
 | Writable store | GBUFS on battery SRAM | RAM overlay, lost on reboot | PC persistence is a later Owner step |
@@ -152,7 +152,8 @@ rule 6).
 | User `--gc-sections` | SDCC links the needed library objects | PC user links drop unused SDK functions | The 320 KiB ramdisk window ends at VGA scrollback `0x00090000`. FILE stdio must not grow every packed image |
 | Overlay write chunk | GBC raw write up to 255 bytes | Kernel commits overlay writes in 64-byte chunks | Bounded kernel copy buffer; committed prefix still advances the fd |
 | Kernel-shell `run` | Recovery launches factory paths | Kernel-shell `run` still loads packed ramdisk names | Retained P3c/P3d transcripts use the flat packed view; G-Shell `spawn` is overlay-aware |
-| Factory directory IDs | Six GBUFS directory IDs with SRAM bindings | Five synthesized PC dirs (`/usr`, `/usr/bin`, `/usr/local`, `/usr/local/bin`, `/etc`) plus protected `/` and `/home` | PC packed image has no `/bin`, `/boot` or `/lib`; stable IDs are 1–6 |
+| Factory directory IDs | Six GBUFS directory IDs with SRAM bindings | Six synthesized PC dirs (`/usr`, `/usr/bin`, `/usr/local`, `/usr/local/bin`, `/etc`, `/boot`) plus protected `/` and `/home` | PC packed image has no `/bin` or `/lib`; stable IDs are 1–7 |
+| `/boot` | Ordinary factory directory with `version` and `kernel.info`; a saved file can hide a factory one | Read-only (`-EROFS`) and holds only `version`, generated from `VERSION` and `x86/MILESTONE` | C-006b, C-027g. The file must match what kernel `version` prints, so it cannot be edited. `kernel.info` describes the Game Boy ROM |
 | `/etc` protection | GBC `/etc` is an ordinary factory directory | PC `/etc` stays, like `/home` | Packed factory configs would not follow a rename without factory-directory bindings. Provisional until those bindings exist |
 | Factory `/etc` files | Blank GBC storage gets no config file; a missing file means built-in defaults | The boot floppy packs `/etc/input.conf` (`set=keyboard`), `/etc/screen.conf` (`scale=3`) and `/etc/store.conf` (`mode=fast`) | The PC factory image is the floppy, not a blank save. Missing `input.conf` still means the keyboard set. Missing `screen.conf` still means scale 3. Missing `store.conf` still means `fast`. `/etc/input.conf` is provisional until the Game Boy edition agrees the name |
 | PC input set | Joypad buttons; later a keyboard dock | Keyboard is the platform input set. Keys still map onto Game Boy buttons (C-012) | C-039: each platform has its own input set. Shared apps still call `gb_key`. Rollback of the key-to-button map waits until those apps can handle a missing Game Boy button |
@@ -229,9 +230,8 @@ rule 6).
 - `gb_key_char` and `gb_key` on the PC follow C-042b (no longer
   provisional, 2026-12-24): printable ASCII, Enter 13 and Backspace 8
   only, Tab types nothing, and each typed key ends one `gb_key()` wait.
-  One known gap: Ctrl or Alt held with a letter that has no chord of
-  its own (Ctrl+S) still types the letter; C-042b says chords type
-  nothing.
+  Ctrl or Alt held with a printable key or Tab that has no chord of its
+  own (Ctrl+S) types nothing (2026-12-25).
 - Shift scroll keys pressed while a program is printing are dropped.
   New output already returns to the live bottom, so a queued delta
   would otherwise apply late at the next prompt.

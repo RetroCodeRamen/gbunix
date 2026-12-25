@@ -3,8 +3,8 @@
 
 /* i386 mappings of the G-Shell process.h surface.
  * Jump-table addresses are not used. Failures collapse toward the GBC
- * C boundary: spawn/spawn_fg keep -2 for a missing name and -4 for no
- * memory. Table full is -1, not SPAWN_NODESC. waitpid and getpid use -1. */
+ * C boundary: the spawn calls return -2 for a missing name, -3 for a full
+ * process table and -4 for no memory (C-004b). waitpid and getpid use -1. */
 
 int getpid(void);
 int yield(void);

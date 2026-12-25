@@ -458,6 +458,33 @@ static int check_spawn(void)
     return 1;
 }
 
+/* Fill every process slot: the next launch must say the table is full,
+ * and killing the children must give the slots back. */
+static int check_table(void)
+{
+    int pid[8];
+    int room = proc_info(0, PROC_SYS_CAPACITY) - proc_info(0, PROC_SYS_LIVE);
+    int n = 0;
+    int full = 0;
+    int stage = SPAWN_NODESC;
+    int ok = 1;
+    int i;
+
+    while (n < 8 && (full = spawn_fg(SELF, "-loop")) >= 0)
+        pid[n++] = full;
+    if (full == SPAWN_NODESC)
+        stage = spawn_stage("/usr/bin/true", "", 1);
+    for (i = 0; i < n; i++) {
+        if (proc_kill(pid[i]) || waitpid(pid[i]) != 143)
+            ok = 0;
+    }
+    NEED(full == SPAWN_NODESC && stage == SPAWN_NODESC);
+    NEED(n == room);
+    NEED(ok);
+    NEED(run("/usr/bin/true", "") == 0);
+    return 1;
+}
+
 static int elapsed(int since)
 {
     return (proc_info(0, PROC_SYS_IDLE) - since) & 32767;
@@ -651,6 +678,29 @@ static int check_config(void)
     return 1;
 }
 
+/* /boot/version: "TanuX X" and "PC <milestone> experimental", read-only. */
+static int check_version(void)
+{
+    static const char path[] = "/boot/version";
+    const char *p = text;
+
+    NEED(get_file(path) > 0);
+    strcpy(want, text);
+    NEED(memcmp(p, "TanuX ", 6) == 0);
+    while (*p && *p != '\n')
+        p++;
+    NEED(memcmp(p, "\nPC ", 4) == 0);
+    p++;
+    while (*p && *p != '\n')
+        p++;
+    NEED(p[0] == '\n' && p[1] == 0);
+    NEED(gb_raw_canwrite(path) == 0);
+    NEED(gb_raw_openwrite(path, 1) < 0);
+    NEED(gb_unlink(path) != 0 && mkdir("/boot/x") != 0);
+    NEED(file_is(path, want));
+    return 1;
+}
+
 /* Content area, argument limits, and the canvas of a killed program: the
  * screen shows it for a moment, then text must be back. */
 static int check_graphics(void)
@@ -785,6 +835,48 @@ static void guide_ctrl_c(void)
         result(name, PASS, 0, 0);
     else
         result(name, SKIP, 0, "no signal on this build");
+}
+
+/* Chords without a meaning type nothing and press no button (C-042b), so
+ * Enter must be the first key that arrives. */
+static void guide_chords(void)
+{
+    static const char name[] = "Key chords";
+
+    drain();
+    say("Press Ctrl+K, then Alt+K, then Enter\n");
+    read_key();
+    if (ch == 's')
+        result(name, SKIP, 0, "skipped");
+    else
+        result(name, bits == GB_A && ch == GB_KEY_ENTER ? PASS : FAIL, 0, 0);
+}
+
+/* The prompt and the reprint of G-Shell: the command shows once (C-011b). */
+static void guide_line(void)
+{
+    static const char name[] = "Command line";
+    char line[38];
+
+    drain();
+    say("Type hello and press Enter\n");
+    if (gb_console_readline(line, "G-Shell  /test", 0) < 0) {
+        gb_puts("\n");
+        result(name, FAIL, 0, "cancelled");
+        return;
+    }
+    if (*line) {
+        gb_puts("> ");
+        gb_puts(line);
+        gb_puts("\n");
+    }
+    drain();
+    say("Press Enter if /test> hello shows once, n if hello shows again below it\n");
+    do
+        read_key();
+    while (ch != GB_KEY_ENTER && ch != 'n' && ch != 's');
+    result(name, ch == GB_KEY_ENTER ? PASS : ch == 'n' ? FAIL : SKIP, 0,
+           ch == 's' ? "skipped" : 0);
 }
 
 static void guide_scroll(void)
@@ -1008,12 +1100,14 @@ int main(int argc, char **argv)
     run_auto("Directories", check_dirs);
     run_auto("Child CWD", check_cwd);
     run_auto("Spawn and wait", check_spawn);
+    run_auto("Process table", check_table);
     run_auto("Timer sleep", check_timer);
     run_auto("Background job", check_jobs);
     run_auto("Signals", check_signals);
     run_auto("FD limits", check_fds);
     run_auto("Text utilities", check_text);
     run_auto("Config files", check_config);
+    run_auto("Boot version", check_version);
     run_auto("Graphics calls", check_graphics);
     cleanup();
 
@@ -1022,6 +1116,8 @@ int main(int argc, char **argv)
     for (i = 0; i < sizeof keys / sizeof keys[0]; i++)
         guide_key(&keys[i]);
     guide_ctrl_c();
+    guide_chords();
+    guide_line();
     guide_scroll();
     guide_canvas();
 

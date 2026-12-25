@@ -5,6 +5,8 @@ static int map_spawn_error(int rc)
 {
     if (rc == -2)
         return SPAWN_NOTFOUND;
+    if (rc == -11) /* EAGAIN: process table full (C-004b) */
+        return SPAWN_NODESC;
     if (rc == -12)
         return SPAWN_NOMEM;
     if (rc < 0)

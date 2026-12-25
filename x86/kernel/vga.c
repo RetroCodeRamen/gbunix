@@ -365,6 +365,32 @@ void vga_copy_row(unsigned row, char *out, unsigned cap)
     out[n] = 0;
 }
 
+int vga_rub(const char *keep, const char *rub)
+{
+    unsigned kept = 0;
+    unsigned end;
+    unsigned i;
+
+    while (keep[kept])
+        kept++;
+    end = kept;
+    while (rub[end - kept])
+        end++;
+    if (vga_col != end)
+        return 0;
+    for (i = 0; i < end; i++) {
+        char want = i < kept ? keep[i] : rub[i - kept];
+
+        if ((uint8_t)vga_cell(vga_row, i) != (uint8_t)want)
+            return 0;
+    }
+    for (i = kept; i < end; i++)
+        vga_mem[vga_row * VGA_COLS + i] = (uint16_t)(' ' | (vga_attr << 8));
+    vga_col = kept;
+    vga_update_cursor();
+    return 1;
+}
+
 void vga_put_cell(unsigned row, unsigned col, char ch, uint8_t attr)
 {
     if (row >= VGA_ROWS || col >= VGA_COLS)

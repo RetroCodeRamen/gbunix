@@ -112,7 +112,7 @@ GSH_PROMPT_OLD = "G-Shell  /"
 
 # C-006b: a fresh G-Shell `ls /` shows only these names. Packed programs
 # appear only under /usr/bin.
-ROOT_NAMES = ("home/", "usr/", "etc/", "MANUAL.TXT", "README.TXT", "motd.txt")
+ROOT_NAMES = ("home/", "usr/", "etc/", "boot/", "MANUAL.TXT", "README.TXT", "motd.txt")
 
 
 def require_root_listing(blob, label, extra=()):
@@ -122,7 +122,7 @@ def require_root_listing(blob, label, extra=()):
     stray = [name for name in names if name not in allowed]
     if stray:
         raise SystemExit("%s listed non-root names %r: %r" % (label, stray, blob))
-    for name in ("home/", "usr/", "etc/", "MANUAL.TXT", "README.TXT"):
+    for name in ("home/", "usr/", "etc/", "boot/", "MANUAL.TXT", "README.TXT"):
         if name not in names:
             raise SystemExit("%s missed %r: %r" % (label, name, blob))
 

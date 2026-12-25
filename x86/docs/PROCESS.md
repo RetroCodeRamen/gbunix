@@ -133,15 +133,15 @@ session ends, `tss.esp0` returns to the boot trap stack.
 | SDK call | Kernel path | C result |
 |---|---|---|
 | `getpid` | `getpid` | PID or `-1` |
-| `spawn(path)` | `spawn(path, argv)` with `argv[0]=path` | PID, `-2` missing, `-4` no memory, `-1` other |
-| `spawn_fg(path, args)` | `spawn` after splitting `args` on spaces | PID, `-2` missing, `-4` no memory, `-1` other |
+| `spawn(path)` | `spawn(path, argv)` with `argv[0]=path` | PID, `-2` missing, `-3` table full, `-4` no memory, `-1` other |
+| `spawn_fg(path, args)` | `spawn` after splitting `args` on spaces | PID, `-2` missing, `-3` table full, `-4` no memory, `-1` other |
 | `waitpid(pid)` | `wait(pid)` | status or `-1` |
 | `proc_kill_gen(pid, gen)` | `proc_kill_gen` | 0 or `-1`; forced kill reports 143 |
 | `proc_signal(pid, gen, sig)` | `proc_signal` | 0 or M4a `-1`..`-4`; default action 128+n |
 
-Table full (`-EAGAIN`) maps to `-1`, not `SPAWN_NODESC`. `SPAWN_NODESC`
-is the GBC no-descriptor code and is unused on this PC table. G-Shell
-treats any spawn failure other than `SPAWN_NOTFOUND` as a launch error.
+Table full (`-EAGAIN`) maps to `SPAWN_NODESC` (`-3`), as on the Game
+Boy (C-004b, C-016c). Unchanged G-Shell then prints
+`Process table full`, status 2.
 
 P3f adds `yield`, `proc_next`, `proc_info`, and `proc_kill_gen` so
 unchanged G-Shell can enumerate and reap its children. `PROC_STATE`

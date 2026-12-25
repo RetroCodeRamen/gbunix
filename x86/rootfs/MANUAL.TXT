@@ -42,6 +42,8 @@ also acts as B. At a text prompt Backspace
 deletes on release or the first auto-repeat.
 A lone Ctrl tap = Start. A lone Alt tap = Select.
 Ctrl or Alt used in a chord keep the chord.
+Held with any other letter, digit, sign, Space
+or Tab, they type nothing.
 Hold Esc or Backspace and tap Ctrl for B+Start.
 Space types a space. Tab is an ordinary key.
 Ctrl+D = B+Start: cancel, end input, leave G-Shell.
@@ -58,7 +60,7 @@ Look-back shows SCROLL on the last row.
 Any other key returns to the live bottom.
 GBTop clears VGA scrollback on entry and exit.
 A G-Shell line holds at most 37 characters.
-Each submitted command currently appears twice.
+A submitted command shows once, after its prompt.
 The Game Boy emergency break is not on this PC.
 
 3. First session
@@ -76,12 +78,16 @@ save a file in /home.
 
 4. Files and folders
 /
-  MANUAL.TXT README.TXT motd.txt home/ usr/ etc/
+  MANUAL.TXT README.TXT motd.txt
+  home/ usr/ etc/ boot/
 /home
   User files. Empty after boot.
 /etc
   System configuration. Packs input.conf,
   screen.conf and store.conf.
+/boot
+  Read-only. cat /boot/version prints the release
+  and the PC milestone.
 /usr/bin
   Factory programs, reject fixtures and the pager
   test file pgwrap.txt. Programs are listed only
@@ -89,7 +95,7 @@ save a file in /home.
 /usr/local/bin
   Preferred PATH folder. Empty after boot.
 /bin and /rom stay Game Boy-only.
-/boot /lib /proc /dev are not on this image.
+/lib /proc /dev are not on this image.
 /etc/input.conf is set=keyboard.
 /etc/screen.conf is scale=3.
 /etc/store.conf is mode=fast.
@@ -127,7 +133,8 @@ A writable open copies those bytes into RAM.
 rm of a packed file hides it until restore.
 rename OLD NEW stays in the same directory.
 mkdir and rmdir work on empty directories.
-/ /home and /etc stay.
+/ /home and /etc stay. Nothing in /boot can be
+changed, added or removed.
 Overlay names are at most 11 characters.
 Packed names may be 15 characters.
 Overlay limit: 128 entries and 1 MiB.
@@ -235,6 +242,9 @@ If a program faults, its children stop.
 gbtop draws the 20x18 tile map. Esc returns
 and prints Monitor closed.
 Four held identities, including unreaped children.
+G-Shell is one. When all are used, starting a
+program prints Process table full, status 2.
+Use kill PID or wait PID to free one.
 topworker is not packed yet.
 
 7. Kernel shell
@@ -243,7 +253,8 @@ The kernel prints:
 Type gsh to return to G-Shell, or shutdown / reboot.
 Commands: help echo clear mem uptime version ls
 cat run gsh reboot shutdown
-version prints the release and PC milestone.
+version prints the same two lines as /boot/version:
+the release and the PC milestone.
 run NAME loads a packed ramdisk name.
 Kernel-shell lines hold at most 72 bytes.
 
@@ -401,9 +412,10 @@ prints PASS, FAIL or SKIP. End background jobs first,
 or it prints Stop other jobs first.
 It clears the screen, then checks by itself: pager,
 console size, memory and malloc, packed files, saving,
-restore, folders, programs, timer, jobs, signals,
-open files, text programs, the /etc settings and
-graphics. The screen shows graphics for a moment.
+restore, folders, programs, a full process table,
+timer, jobs, signals, open files, text programs, the
+/etc settings, /boot/version and graphics. The screen
+shows graphics for a moment.
 Then it asks for keys: Enter, Esc, Backspace, Space,
 Ctrl, Alt, arrows, Ctrl+D, Ctrl+C and Shift+PageUp.
 Do what each line asks. A wrong key can be tried
@@ -411,6 +423,10 @@ three times. s skips a check. n marks it failed.
 For Shift+PageUp press Enter if SCROLL appeared, or n.
 Ctrl+C shows SKIP on this build: it is not delivered
 to programs yet.
+Key chords: Ctrl+K and Alt+K must type nothing.
+Command line: type hello and press Enter. Then press
+Enter if /test> hello shows once, n if hello shows
+again below it.
 Last it shows a picture: a title, five rows of four
 colour blocks, a small pattern, and a frame corner in
 each corner. Press Enter if edges and colours are
@@ -434,7 +450,6 @@ No pipes yet. Redirects work.
 One mapped user program at a time.
 The PIT switches among runnable programs.
 Floating-point state is not saved on a switch.
-Table-full spawn prints Cannot launch.
 Ctrl+C does not yet deliver SIGINT.
 Desk and the mouse are absent.
 Graphics on the ThinkPad are untested.

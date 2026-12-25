@@ -117,7 +117,8 @@ works for that program.
 
 `gb_raw_resolve` now returns the GBC directory or file ID. Directories
 such as `/`, `/usr/bin` and `/etc` succeed. Packed
-`/etc/input.conf`, `/etc/screen.conf` and `/etc/store.conf` resolve as files.
+`/etc/input.conf`, `/etc/screen.conf`, `/etc/store.conf` and
+`/boot/version` resolve as files.
 `gb_raw_resolve("/dev/zero")`
 returns `-1` because that name is not on the ramdisk. `cat` therefore
 does not treat a missing `/dev/zero` as a reason to skip a real file.
@@ -165,7 +166,9 @@ Expected exact output:
 
 `version` reports `TanuX PC P3h`. P3e also packs `spawn`, `nest`, and
 `orphan` for `make -C x86 spawn-test`. `spawn_fg` rejects overlong argument
-text instead of truncating it. See [PROCESS.md](PROCESS.md).
+text instead of truncating it. `spawn` and `spawn_fg` return
+`SPAWN_NODESC` (-3) when the process table is full (C-004b, C-016c).
+See [PROCESS.md](PROCESS.md).
 
 P3f copies unchanged `c_sdk/sdcc/gsh.c`, compiles it against the SDK
 shims, and packs ramdisk name `gsh`. The shims now provide every
@@ -262,7 +265,8 @@ whole-file `cat`; the PC returns the live VGA text console (80
 columns, 25 rows, 400 kept lines). `gb_key_char` never waits. It
 returns printable ASCII as typed and maps the queued LF from Enter to
 13 and Backspace to 8. Tab and Ctrl+D return `GB_KEY_NONE`; other
-control bytes are skipped. A program that takes text calls `gb_key()`
+control bytes are skipped. A letter, digit, sign, Space or Tab pressed
+while Ctrl or Alt is held, and not part of a chord, queues nothing. A program that takes text calls `gb_key()`
 and then `gb_key_char()`: when a character comes back it ignores the
 buttons of that press. Shared `edit` works this way. Packed PC-only `/usr/bin/conprobe` prints the three
 sizes, `bad 400` for an unknown field and a fixed `gbui_text_type`
@@ -538,13 +542,14 @@ Makefile sets this for `cblock.o`. `make -C x86 abi-test` compiles and
 links unchanged `cfile.c`, `cblock.c` and `paint.c`, which are not packed yet
 ([PARITY-NOTES.md](PARITY-NOTES.md)).
 
-History counts use the G-Shell reprint line `\n> command\n`, so the
-readline echo cannot fake a recall.
+History counts in the tests use the G-Shell reprint line
+`\n> command\n` in the serial log, so the readline echo cannot fake a
+recall. The screen shows each command once (C-011b).
 
 ## Limitations
 
 - Four-slot process table with PIT round-robin, `yield`, and `sleep`.
-  Table-full spawn maps to `-1`. P3f launches G-Shell on this table.
+  Table-full spawn maps to `SPAWN_NODESC` (-3). P3f launches G-Shell on this table.
   x87 floating-point state is not saved across a process switch.
 - At most 80 packed names; P3h paths follow the synthesized namespace
   and live CWD. Overlay files live in RAM and vanish on reboot

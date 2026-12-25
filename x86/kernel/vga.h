@@ -5,6 +5,9 @@
 
 void vga_init(void);
 void vga_clear(void);
+/* If the cursor row reads exactly KEEP then RUB up to the cursor, erase
+ * RUB and return 1. Otherwise change nothing and return 0. */
+int vga_rub(const char *keep, const char *rub);
 void vga_putc(char c);
 void vga_puts(const char *s);
 uint16_t vga_cell(unsigned row, unsigned col);

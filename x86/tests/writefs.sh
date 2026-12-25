@@ -252,7 +252,7 @@ try:
     rest = require_ok("/usr/bin/ls -l /", 6.0)
     exact_output(
         rest,
-        "home/\nusr/\netc/\nMANUAL.TXT\nREADME.TXT\nmotd.txt\nzz\n",
+        "home/\nusr/\netc/\nboot/\nMANUAL.TXT\nREADME.TXT\nmotd.txt\nzz\n",
         "packed ls after factory copy-up",
     )
     rest = require_ok("ls /", 4.0)

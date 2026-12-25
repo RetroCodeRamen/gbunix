@@ -187,7 +187,7 @@ try:
     rest = wait_prompt_after("/usr/bin/ls -l /", 6.0)
     if rest is None:
         raise SystemExit("/usr/bin/ls -l / was not reprinted")
-    expect_root = "home/\nusr/\netc/\nMANUAL.TXT\nREADME.TXT\nmotd.txt\n"
+    expect_root = "home/\nusr/\netc/\nboot/\nMANUAL.TXT\nREADME.TXT\nmotd.txt\n"
     exact_output(rest, expect_root, "packed ls -l /")
     run_line(sock, "/usr/bin/ls /")
     rest = wait_prompt_after("/usr/bin/ls /", 6.0)

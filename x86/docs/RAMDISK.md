@@ -176,6 +176,9 @@ may record P3a PASS.
   (67 packed names). The TRD1 cap stays 80 names and 320 KiB
 - Self-test slice packs `hwtest` from `x86/user/hwtest.c` (69 packed
   names). The TRD1 cap stays 80 names and 320 KiB
+- Boot slice packs the generated text file `version`, shown as
+  `/boot/version` (70 packed names). The TRD1 cap stays 80 names and
+  320 KiB
 - Conventional load occupies `0x00040000` and assumes the kernel image,
   BSS, and stack stay below that address. The 400-line VGA scrollback
   ring lives at `0x00090000`, after the maximum ramdisk extent

@@ -15,6 +15,27 @@ do not read them before every step.
 
 ## Notes
 
+### 2026-12-25 — Four PC contract gaps closed (C-004b, C-016c, C-011b, C-006b, C-027g, C-042b; no clause change)
+
+**Nothing to do on your side.** No `c_sdk/` change is needed, and there is no
+new call.
+
+- **Full process table.** `spawn` and `spawn_fg` return `SPAWN_NODESC` (-3),
+  so your G-Shell prints `Process table full`.
+- **Command shown once.** The PC readline erases the typed `> LINE` when it is
+  submitted, and G-Shell's own print puts it back after the directory.
+  **Please keep in `gsh.c`:** the title starts with `G-Shell`, and `> ` plus
+  the line is the first thing printed after each nonempty line. If either
+  changes, tell us here, or the PC screen loses the typed command.
+- **`/boot/version`.** Same two lines as kernel `version`. On the PC `/boot`
+  is read-only and holds only this file; yours also has `kernel.info` and can
+  be written over. Shared code must not write to `/boot`.
+- **Chords.** Ctrl or Alt held with a printable key or Tab that has no chord
+  types nothing.
+
+Also checked: the PC `GFX_PAL_*` values and row palettes match C-050, and
+`gfx_area` matches C-051.
+
 ### 2026-12-25 — PC graphics canvas, `gfx_area` fixed (P4d1; C-021, C-050, C-051, C-056; no clause change)
 
 **Nothing to do on your side.** No `c_sdk/` change is needed for this step.

@@ -345,6 +345,13 @@ try:
     outputs = serial_text().count("\nsbhist\n")
     if reprints < 1 or outputs < 1:
         raise SystemExit("echo sbhist produced no G-Shell reprint or output")
+    # C-011b: on the screen the command shows once, after its prompt. The
+    # serial log cannot erase, so it has the typed line and the reprint.
+    time.sleep(0.2)
+    once = ["/home> echo sbhist", "sbhist", "/home>"]
+    rows = dump_vga(sock, vga_home)
+    if rows[22:] != once or sum("echo sbhist" in r for r in rows) != 1:
+        raise SystemExit("command does not show exactly once: %r" % rows[18:])
 
     sendkey(sock, "up")
     time.sleep(0.2)
@@ -360,6 +367,16 @@ try:
         raise SystemExit("G-Shell prompt missing after Up recall")
     if serial_text().count("\nsbhist\n") < outputs + 1:
         raise SystemExit("recalled echo sbhist produced no second output line")
+    time.sleep(0.2)
+    rows = dump_vga(sock, vga_home)
+    if rows[20:] != once[:2] + once:
+        raise SystemExit("recalled command does not show exactly once: %r" % rows[18:])
+    # An empty line still moves to a new prompt line.
+    sendkey(sock, "ret")
+    time.sleep(0.3)
+    rows = dump_vga(sock, vga_home)
+    if rows[19:] != once[:2] + once + ["/home>"]:
+        raise SystemExit("empty line went wrong: %r" % rows[18:])
 
     reprints = serial_text().count(SBHIST_REPRINT)
     outputs = serial_text().count("\nsbhist\n")

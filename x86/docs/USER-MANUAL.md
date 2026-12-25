@@ -82,6 +82,7 @@ run. That mapping is temporary. On this PC:
 | Shift+PageUp / Shift+PageDown | Scroll the VGA console half a screen |
 | Shift+Up / Shift+Down | Scroll the VGA console one line |
 | Ctrl+Alt+Del | Reboot |
+| Ctrl or Alt held + any other letter, digit, sign, Space or Tab | Types nothing |
 
 History holds 32 nonempty submitted lines. Down past the newest line
 restores the unfinished draft. `clear` clears output and keeps
@@ -95,8 +96,8 @@ are dropped. Opening or leaving a tile app such as GBTop clears VGA
 scrollback.
 
 A G-Shell line holds at most 37 characters. The 38th character is
-ignored. Each submitted command currently appears twice: once as you
-type, and again as the `> line` reprint.
+ignored. A submitted command shows once, after its prompt. If a
+background job prints while you type, the command can show twice.
 
 The Game Boy emergency break (A+B+Select+Start held) is not present
 on this PC.
@@ -131,15 +132,16 @@ Names are case-sensitive. Overlay create and rename names are at most
 
 | Path | Purpose on this PC |
 |---|---|
-| `/` | Only `home/`, `usr/`, `etc/` and the factory files `MANUAL.TXT`, `README.TXT`, `motd.txt` (plus files you save there). No programs |
+| `/` | Only `home/`, `usr/`, `etc/`, `boot/` and the factory files `MANUAL.TXT`, `README.TXT`, `motd.txt` (plus files you save there). No programs |
 | `/home` | User files; the starting directory; empty after boot |
 | `/etc` | System configuration. This image packs `input.conf`, `screen.conf` and `store.conf` |
+| `/boot` | Read-only. `cat /boot/version` prints the release and the PC milestone |
 | `/usr/bin` | Factory programs, reject fixtures and the pager test text `pgwrap.txt`. `ls /usr/bin` lists them |
 | `/usr/local/bin` | Preferred PATH directory; empty after boot |
 | `/usr`, `/usr/local` | Parent directories of the program folders |
 
 `/bin` and `/rom` stay Game Boy-only and are not on this PC image.
-`/boot`, `/lib`, `/proc` and `/dev` wait for later PC storage work.
+`/lib`, `/proc` and `/dev` wait for later PC storage work.
 
 `/etc/input.conf` holds one line, `set=keyboard`. `/etc/screen.conf`
 holds one line, `scale=3`. `/etc/store.conf` holds one line,
@@ -175,12 +177,13 @@ top of it:
 - `rename OLD NEW` stays in the same directory
 - `mkdir` / `rmdir` create and remove empty directories
 - `/`, `/home` and `/etc` stay
+- nothing in `/boot` can be changed, added or removed
 - overlay writes live in RAM until reboot
 
 The overlay holds at most 128 entries and 1 MiB of file data. The
 packed image holds at most 80 names and 320 KiB.
 
-`ls /` prints only `home/`, `usr/`, `etc/`, the three factory text
+`ls /` prints only `home/`, `usr/`, `etc/`, `boot/`, the three factory text
 files and any files you saved at `/`. Programs are listed only by
 `ls /usr/bin`, as on the Game Boy. `ls /etc` prints `input.conf`, then
 `screen.conf`, then `store.conf`.
@@ -298,7 +301,8 @@ This G-Shell has no `fg` or `bg` built-in. GBTop forced kill reports
 `topworker` is not packed yet.
 
 G-Shell occupies one of four held identities, including unreaped
-children.
+children. When all four are used, starting a program prints
+`Process table full`, status 2. Use `kill PID` or `wait PID` to free one.
 
 ## 7. Kernel shell
 
@@ -309,7 +313,8 @@ falls back to the kernel shell. The kernel then prints
 Kernel-shell commands: `help`, `echo`, `clear`, `mem`, `uptime`,
 `version`, `ls`, `cat`, `run`, `gsh`, `reboot`, `shutdown`.
 `version` prints the release (`TanuX 0.7.4.2+dev`) and the PC
-milestone (`PC P4c2i experimental`). `run NAME` loads a packed ramdisk
+milestone (`PC P4c2i experimental`), the same two lines as
+`/boot/version`. `run NAME` loads a packed ramdisk
 name. Kernel-shell `ls` lists packed names and sizes. The kernel
 shell and its `run` programs start at `/` (G-Shell starts at
 `/home`) and accept a line of at most 72 bytes.
@@ -448,19 +453,24 @@ It clears the screen, then runs these checks by itself: `Pager pg`,
 `Console size`, `Memory` (including `malloc`, the memory call for
 programs), `Ramdisk` (reads every packed program twice), `Files`,
 `Restore`, `Directories`, `Child CWD`, `Spawn and wait`,
-`Timer sleep`, `Background job`, `Signals`, `FD limits`,
-`Text utilities`, `Config files` and `Graphics calls`. The last one shows
+`Process table`, `Timer sleep`, `Background job`, `Signals`,
+`FD limits`, `Text utilities`, `Config files`, `Boot version` and
+`Graphics calls`. The last one shows
 an empty graphics screen for a moment. `Config files` only reads your
 `/etc` files. `Restore` changes and restores `/usr/bin/pgwrap.txt`, so
 your own edit of that file is lost.
 
 Then it asks for keys: Enter, Esc, Backspace, Space, a lone Ctrl tap, a
-lone Alt tap, the four arrows, Ctrl+D, Ctrl+C and Shift+PageUp. Do what
+lone Alt tap, the four arrows, Ctrl+D, Ctrl+C, `Key chords`,
+`Command line` and Shift+PageUp. Do what
 each line asks. After three wrong keys the check fails. Type `s` to
 skip a check or `n` to mark it failed. For Shift+PageUp, press Enter if
 `SCROLL` and earlier lines appeared, or `n` if not. Ctrl+C shows `SKIP`
 on this build, because the signal is not delivered to programs yet; it
-fails if Ctrl+C types something or acts as a button.
+fails if Ctrl+C types something or acts as a button. For `Key chords`,
+press Ctrl+K, Alt+K and then Enter: the two chords must type nothing.
+For `Command line`, type `hello` and press Enter. Then press Enter if
+`/test> hello` shows once, or `n` if `hello` shows again below it.
 
 The last check, `Canvas`, shows a picture: a title, five rows of four
 colour blocks, a small pattern, and a frame corner in each corner. Press
@@ -489,7 +499,6 @@ does. The report is in RAM and is lost at reboot, so read it first.
 - One mapped user program at a time; four held identities; the PIT
   switches among runnable programs
 - Floating-point state is not saved when the PIT switches programs
-- Table-full spawn prints `Cannot launch`
 - Ctrl+C does not yet deliver SIGINT
 - `pg` ignores Ctrl+C while it waits for a key
 - Desk, mouse and persistent storage are not on this image

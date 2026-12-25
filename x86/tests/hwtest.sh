@@ -1,8 +1,9 @@
 #!/bin/sh
 # Focused QEMU regression for the PC self-test /usr/bin/hwtest. Boots the
 # floppy image and runs hwtest from G-Shell three times:
-#   1. answers every key prompt with that key, checks the Shift+PageUp
-#      look-back in a VGA text dump, requires every check to PASS except
+#   1. answers every key prompt with that key, checks in VGA text dumps
+#      that a typed line shows once (C-011b) and the Shift+PageUp
+#      look-back, requires every check to PASS except
 #      Ctrl+C (SKIP: this kernel does not deliver SIGINT yet), requires
 #      the whole summary on one screen, returns to the shell with status
 #      0, and compares /home/hwtest.log with what was printed;
@@ -66,9 +67,9 @@ import os, socket, sys, time
 monitor, serial, vga = sys.argv[1:4]
 PROMPT = "/home> "
 AUTO = ["Pager pg", "Console size", "Memory", "Ramdisk", "Files", "Restore",
-        "Directories", "Child CWD", "Spawn and wait", "Timer sleep",
-        "Background job", "Signals", "FD limits", "Text utilities",
-        "Config files", "Graphics calls"]
+        "Directories", "Child CWD", "Spawn and wait", "Process table",
+        "Timer sleep", "Background job", "Signals", "FD limits",
+        "Text utilities", "Config files", "Boot version", "Graphics calls"]
 KEYS = [("Key Enter", "Press Enter", "ret"),
         ("Key Esc", "Press Esc", "esc"),
         ("Key Backspace", "Press Backspace", "backspace"),
@@ -81,6 +82,9 @@ KEYS = [("Key Enter", "Press Enter", "ret"),
         ("Key Right", "Press Right", "right"),
         ("Key Ctrl+D", "Hold Ctrl and press D", "ctrl-d")]
 CTRL_C = "Hold Ctrl and press C, then press Enter"
+CHORDS = "Press Ctrl+K, then Alt+K, then Enter"
+LINE = "Type hello and press Enter"
+ONCE = "Press Enter if /test> hello shows once, n if hello shows again below it"
 SCROLL = "Then press Enter if it did, n if it did not"
 CANVAS = "Press Enter if it is good, n if not" # canvas.sh checks the picture
 POWER = "r = reboot, o = power off, Enter = back to the shell"
@@ -161,6 +165,12 @@ def answer_canvas(at, key, line):
     sendkey(key)
     return wait_from(at, line, 5.0)
 
+def type_hello(at):
+    at = wait_from(at, LINE + "\n", 5.0)
+    for key in ("h", "e", "l", "l", "o", "ret"):
+        sendkey(key)
+    return wait_from(at, ONCE + "\n", 5.0)
+
 def expected_summary(status):
     names = list(status)
     rows = (len(names) + 1) // 2
@@ -216,6 +226,19 @@ try:
     sendkey("ret")
     at = wait_from(at, "SKIP  Key Ctrl+C (no signal on this build)\n", 5.0)
     status["Key Ctrl+C"] = "SKIP"
+    at = wait_from(at, CHORDS + "\n", 5.0)
+    for key in ("ctrl-k", "alt-k", "ret"):
+        sendkey(key)
+    at = wait_from(at, "PASS  Key chords\n", 5.0)
+    status["Key chords"] = "PASS"
+    at = type_hello(at)
+    time.sleep(0.2)
+    live = dump_vga()
+    if live[21:] != [LINE, "/test> hello", ONCE, ""]:
+        raise SystemExit("typed line does not show exactly once: %r" % live[18:])
+    sendkey("ret")
+    at = wait_from(at, "PASS  Command line\n", 5.0)
+    status["Command line"] = "PASS"
     at = wait_from(at, SCROLL + "\n", 5.0)
     time.sleep(0.2)
     live = dump_vga()
@@ -241,9 +264,11 @@ try:
     # The work directory is gone; only the report is left.
     if run_line("ls -l") != "hwtest.log\n":
         raise SystemExit("hwtest left files in /home")
-    # The report has everything printed except the numbered scroll lines.
+    # The report has everything printed except the numbered scroll lines
+    # and the typed hello (twice on serial, which cannot erase).
     want = "".join(line + "\n" for line in report.split("\n")[:-1]
-                   if not line.startswith("scroll line "))
+                   if not line.startswith("scroll line ")
+                   and line not in ("/test> hello", "> hello"))
     got = run_line("cat /home/hwtest.log")
     if got != want + "\n":
         raise SystemExit("report %r != %r" % (got, want + "\n"))
@@ -285,6 +310,14 @@ try:
     sendkey("c")
     at = wait_from(at, "FAIL  Key Ctrl+C\n", 5.0)
     status["Key Ctrl+C"] = "FAIL"
+    at = wait_from(at, CHORDS + "\n", 5.0)
+    sendkey("k")
+    at = wait_from(at, "FAIL  Key chords\n", 5.0)
+    status["Key chords"] = "FAIL"
+    at = type_hello(at)
+    sendkey("n")
+    at = wait_from(at, "FAIL  Command line\n", 5.0)
+    status["Command line"] = "FAIL"
     at = wait_from(at, SCROLL + "\n", 5.0)
     sendkey("n")
     at = wait_from(at, "FAIL  Shift+PageUp\n", 5.0)
@@ -309,6 +342,14 @@ try:
     sendkey("s")
     at = wait_from(at, "SKIP  Key Ctrl+C (skipped)\n", 5.0)
     status["Key Ctrl+C"] = "SKIP"
+    at = wait_from(at, CHORDS + "\n", 5.0)
+    sendkey("s")
+    at = wait_from(at, "SKIP  Key chords (skipped)\n", 5.0)
+    status["Key chords"] = "SKIP"
+    at = type_hello(at)
+    sendkey("s")
+    at = wait_from(at, "SKIP  Command line (skipped)\n", 5.0)
+    status["Command line"] = "SKIP"
     at = wait_from(at, SCROLL + "\n", 5.0)
     sendkey("s")
     at = wait_from(at, "SKIP  Shift+PageUp (skipped)\n", 5.0)

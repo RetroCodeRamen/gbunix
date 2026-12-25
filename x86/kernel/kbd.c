@@ -442,6 +442,11 @@ void kbd_on_irq(void)
     if (release)
         return;
 
+    /* C-042b: a chord types nothing, also one without a meaning such as
+     * Ctrl+S. Enter goes on: it is still the A button. */
+    if ((ctrl_held() || alt_held()) && keymap[code] != '\n')
+        return;
+
     if (code == 0x0F) { /* Tab is an ordinary key again (C-012). */
         bs_commit_if_pending();
         kbd_enqueue((uint8_t)'\t', 0);

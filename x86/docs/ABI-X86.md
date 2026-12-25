@@ -232,7 +232,8 @@ one byte from `term_getchar` (33) without blocking and returns it as
 a typed character: printable ASCII, Enter `GB_KEY_ENTER` (13, the
 queue holds LF) and Backspace `GB_KEY_BACKSPACE` (8). An empty queue,
 Tab and the Ctrl+D byte return `GB_KEY_NONE` (-1); other control bytes
-are skipped.
+are skipped. While Ctrl or Alt is held, a printable key or Tab that is
+not part of a chord queues no byte and sets no button bit (C-042b).
 
 `term_key` (30, `gb_key`) also ends its wait on a typed key (C-042b).
 Each queued byte is reported once, in typing order, with the button
@@ -283,6 +284,15 @@ to `-1` (C-004b).
 characters). G-Shell's title is `G-Shell  ` plus the current directory;
 the kernel drops the `G-Shell` word, so the prompt is `/home> `.
 
+G-Shell prints `> LINE` after each nonempty line it reads. When a
+nonempty line is submitted at a `G-Shell` title, `console_readline`
+erases `> LINE` from the VGA row and leaves the cursor after `/home`,
+so that print completes the prompt in place and the command shows once
+(C-011b). It erases only if the row holds exactly the prompt and the
+line; otherwise, for example after a background job printed there, it
+starts a new line and the command shows twice. Any other title, and
+the serial console, always get the new line.
+
 `console_readline` follows GBC cancel semantics: Ctrl+D (B+Start)
 returns a negative result and leaves the destination unchanged.
 Up/Down at the prompt recall session history and restore the
@@ -311,7 +321,7 @@ Unknown call numbers return `-ENOSYS`.
 | `ENOENT` | 2 | Missing ramdisk name; ramdisk unavailable |
 | `EBADF` | 9 | Closed, out-of-range, or wrong-direction fd |
 | `ECHILD` | 10 | `wait` of a PID that is not a direct child |
-| `EAGAIN` | 11 | Process table full |
+| `EAGAIN` | 11 | Process table full; the SDK returns `SPAWN_NODESC` (-3) |
 | `ENOMEM` | 12 | No free page for a spawn image |
 | `EFAULT` | 14 | Bad user pointer or length |
 | `EIO` | 5 | Overlay copy-up could not read packed bytes |
@@ -322,7 +332,7 @@ Unknown call numbers return `-ENOSYS`.
 | `EINVAL` | 22 | Empty path, extra `spawn` argv entries, or `readdir` buffer too small |
 | `EMFILE` | 24 | No free descriptor slot |
 | `ENOSPC` | 28 | Overlay entry or data bound reached |
-| `EROFS` | 30 | Write or truncate of a read-only ramdisk fd |
+| `EROFS` | 30 | Write or truncate of a read-only ramdisk fd; any change to `/boot` or below it |
 | `ENAMETOOLONG` | 36 | Path longer than the call's limit without NUL |
 | `ENOSYS` | 38 | Unknown call number |
 | `ENOTEMPTY` | 39 | `rmdir` of a directory that still has children |
@@ -531,9 +541,9 @@ is EOF. The PC SDK wrapper `gb_getchar_raw` is `term_getchar` with
 `block=1` and does not echo. Packed `pg` uses that wrapper for
 Space, Enter, `b` and `q`. No new `int 0x80` number was added.
 
-`resolve` returns 255 for `/`, 1–6 for the synthesized directories
+`resolve` returns 255 for `/`, 1–7 for the synthesized directories
 (`/home` 1, `/usr` 2, `/usr/bin` 3, `/usr/local` 4, `/usr/local/bin` 5,
-`/etc` 6), and `32+index` for a packed file that has not been copied up.
+`/etc` 6, `/boot` 7), and `32+index` for a packed file that has not been copied up.
 `dir_next` copies a visible name
 into 13 bytes, appends `/` for a directory, and follows GBC start
 and parent rules: start at 0, then pass the last ID plus one. A

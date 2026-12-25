@@ -1,5 +1,23 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b/CLI checkpoint results
 
+## PC contract gaps (C-004b, C-016c, C-011b, C-006b, C-027g, C-042b)
+
+Status: **PENDING coordinator qualification**. On 2026-12-25 the
+builder ran `make -C x86 clean` and then `make -C x86 test` in this
+worktree: exit 0. QEMU is not ThinkPad validation.
+
+- `jobs-test`: a full process table prints `Process table full`.
+- `scrollback-test`: the VGA screen shows a submitted command once.
+- `etc-test`: `/boot/version` equals kernel `version`, and changes to
+  `/boot` are refused.
+- `keys-test`: Ctrl or Alt with an unassigned key types nothing.
+- `hwtest-test`: the new checks `Process table`, `Boot version`,
+  `Key chords` and `Command line`.
+
+An earlier full run failed in `spawn-test`, which expected `-1` for a
+full table. It now expects `SPAWN_NODESC` (-3). The exact `ls /`
+listings in the tests now include `boot/`.
+
 ## PC graphics canvas, `gfx_area` fixed (P4d1; C-021, C-050, C-051)
 
 Status: **PENDING coordinator qualification**. On 2026-12-25 the

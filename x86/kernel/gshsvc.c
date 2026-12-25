@@ -236,6 +236,26 @@ static void redraw_line(char *line, unsigned *len, const char *next, unsigned nl
     *len = nlen;
 }
 
+/* End a submitted line. G-Shell prints "> LINE" itself after each nonempty
+ * line, because the Game Boy prompt leaves the screen. Take "> LINE" off
+ * the screen again, so its reprint completes "/home> LINE" in the same
+ * place and the command shows once (C-011b). When a job has printed into
+ * the line, start a new line instead. The serial log cannot erase and
+ * keeps both. */
+static void end_line(const char *rest, int gsh, const char *line, unsigned len)
+{
+    char typed[CONSOLE_LINE_MAX + 3u];
+    unsigned i;
+
+    typed[0] = '>';
+    typed[1] = ' ';
+    for (i = 0; i <= len; i++)
+        typed[i + 2u] = line[i];
+    if (!gsh || len == 0 || !vga_rub(rest, typed))
+        vga_putc('\n');
+    serial_putc('\n');
+}
+
 int gsh_console_readline(uint32_t buf, uint32_t title, uint32_t flags)
 {
     char prompt[CONSOLE_TITLE_MAX + 1u];
@@ -337,8 +357,8 @@ int gsh_console_readline(uint32_t buf, uint32_t title, uint32_t flags)
             return -SYS_EINVAL;
         }
         if (ch == '\n') {
-            both_putc('\n');
             line[len] = 0;
+            end_line(rest, rest != prompt, line, len);
             hist_push(line, len);
             for (i = 0; i <= len; i++) {
                 uint8_t b = (uint8_t)line[i];

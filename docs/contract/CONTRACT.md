@@ -83,7 +83,8 @@ closed by C-041 (`gb_console_size`, header constant on the GBC; the
 Clauses run C-001 to C-039 with no gaps, plus C-041, C-042 and C-043, and
 the GBC builder's C-050 (palette tokens), C-051 (content area query),
 C-052 (G-Shell title), C-053 (`ls` columns), C-054 (the pager `pg`) and
-C-055 (`reboot`, `shutdown` and `gb_power`).
+C-055 (`reboot`, `shutdown` and `gb_power`), and the PC builder's C-100
+(PC `hwtest`).
 Sections group them by topic, so ids are not in numeric order within the
 file. C-039 is the owner decisions of 2026-12-23. C-040 is the old name
 of C-038 and is not reused. C-041 is the G-Shell `cat` clause, which was
@@ -1702,7 +1703,7 @@ run):
 | Editor statuses | none | editor is not packed |
 | 40 typed characters | none | drops past 37; echo not documented |
 | CLI script `echo` `>` then `grep`/`head`/`tail`/`wc` | `cli-test` | script creates `/home/t`; exact `sh /home/go` output is `alpha one`, `alpha one`, `beta two`, `2 4 19` |
-| CLI `uniq` / `cmp` / `sum` / `strings` / `basename` / `dirname` / `true` / `false` | `cli-test` | `uniq /home/u` is `aa` then `bb`; `uniq -c /home/u` is `2 aa` then `1 bb`; `uniq -c` status line is `2`; identical `cmp` prints `Files are identical`; differing `cmp /home/t /home/u` prints `Differ at byte 1` and status line is `1`; `strings /motd.txt` reprints the three packed motd lines; `basename /motd.txt` is `motd.txt`; `dirname /home/t` is `/home`; `true` status 0; `false` status 1 |
+| CLI `uniq` / `cmp` / `sum` / `strings` / `basename` / `dirname` / `true` / `false` | `cli-test` | `uniq /home/u` is `aa` then `bb`; `uniq -c /home/u` is `2 aa` then `1 bb`; `uniq -c` status line is `2`; identical `cmp` prints `Files are identical`; differing `cmp /home/t /home/u` prints `Differ at byte 1` and status line is `1`; `strings /motd.txt` reprints the four packed motd lines; `basename /motd.txt` is `motd.txt`; `dirname /home/t` is `/home`; `true` status 0; `false` status 1 |
 | CLI `sdwc` / `sduniq` / `sdcmp` | `cli-test` | `sdwc /home/t` is `2 4 19`; `sduniq /home/u` is `aa` then `bb`; `sduniq -c /home/u` is `2 aa` then `1 bb`; identical `sdcmp` prints `Files are identical`; differing `sdcmp /home/t /home/u` prints `Differ at byte 1` and status line is `1` |
 | CLI `sdcp` / `sdfmt` / `sddata` | `cli-test` | `sdcp` usage is `sdcp SRC DST` and status `2`; `sdcp /motd.txt /home/cp` prints `Copied.` and status `0`; a second copy prints `Destination exists` and status `2`; `sdcp /home/cp /home/cp` prints `Same path` and status `2`; `sdfmt` prints `C -32768 65535 BEEF % !` and status `0`; `sddata` prints `Z` and status `0` |
 | CLI `fmtdemo` / `sdstream` / `streamdemo` / `readline` | `cli-test` | `fmtdemo` prints `Value:-3276` then `65535 beef BEEF % !` and status `0`; `sdstream` prints `SDCC stream OK` and status `0` after `cd /home`; `streamdemo` prints `FILE I/O OK` and status `0`; `readline` prints `Enter text:` then `You typed: hello` after a typed line; Ctrl+D prints `EOF` and status `0`. Retained `/usr/bin/ls -l /usr/bin` lists `readline` before `reboot` |
@@ -1745,6 +1746,28 @@ Source: `docs/TESTING.md`, `tests/test_gsh.py`, `tests/test_gsh_pyboy.py`,
 `x86/docs/NS.md`, `x86/docs/SDK-X86.md`. Status:
 both current for their own suites. Parity table mapped on both editions;
 the gaps are listed above.
+
+#### C-100 PC self-test `hwtest`
+- The PC packs `/usr/bin/hwtest`, so the owner can test each build on the
+  real machine. It has the name and the `PASS` / `FAIL` / `SKIP` summary of
+  the Game Boy `hwtest`, but its own source, `x86/user/hwtest.c`. This is a
+  recorded exception to C-007b: the Game Boy program tests mapper banks,
+  SRAM and the LCD, which a PC does not have.
+- Automatic checks run first, then guided key checks with an on-screen
+  prompt each. In guided checks `s` skips and `n` marks a failure.
+- The summary fits one console screen. Its last line is
+  `ALL TESTS PASSED`, `DONE; SOME SKIPPED` or `TESTS FAILED`, as on the Game
+  Boy. Exit status is 1 after any failure and 0 otherwise.
+- The full report goes to `/home/hwtest.log`.
+- Reboot and power off are offered last and are not counted as checks.
+- Every PC step that adds or changes a user-visible feature adds or updates
+  its `hwtest` check in the same step (owner rule, 2026-12-23). A `SKIP`
+  that a step makes testable becomes a real check in that step.
+
+Source: owner request (AJ, 2026-12-23), `c_sdk/sdcc/hwtest.c`,
+`x86/user/hwtest.c`. Status: PC current; Ctrl+C is a `SKIP` until the PC
+delivers SIGINT (C-018). The GBC keeps its own `hwtest`.
+Test: `make -C x86 hwtest-test`.
 
 ### Divergence register
 
@@ -1871,6 +1894,8 @@ Record (PC-only by design):
 - PC-only `/usr/bin/conprobe` prints `gb_console_size` and the
   `gb_key_char` codes. The Game Boy catalog has no `conprobe`
   (C-007b, C-041).
+- PC `hwtest` has the Game Boy name but its own source, because the Game
+  Boy program tests cartridge hardware (C-007b, C-100).
 
 Not a divergence: `proc_info` answering for any held PID is GBC behaviour
 (C-017e).
@@ -2627,3 +2652,9 @@ the owner parity plan: the pager is the shared `pg`, C-054).
   updated; the C-038x converge entry is removed because it converged.
   No rule changed, so no new clause id and no revision letter. No new
   call, ABI number or format. Owner clause wording unchanged.
+- 2026-12-24 (PC self-test `hwtest`): PC builder, owner request (AJ,
+  2026-12-23). Added **C-100**: the PC packs its own `hwtest`, writes
+  `/home/hwtest.log`, and every later PC step adds its check. C-038x
+  records the same-name exception to C-007b. The motd has a fourth line,
+  `hwtest tests this PC.` No new call, ABI number or format. Owner clause
+  wording unchanged.

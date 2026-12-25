@@ -1,5 +1,30 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b/CLI checkpoint results
 
+## PC self-test `hwtest` (C-100)
+
+Status: **PENDING coordinator qualification**. On 2026-12-24 the
+builder ran `make -C x86 test` in this worktree, on an existing build
+directory (no `clean` first): exit 0, every target. QEMU is not
+ThinkPad validation, and `hwtest` has not run on the ThinkPad.
+
+`/usr/bin/hwtest` is built from `x86/user/hwtest.c` and uses existing
+calls only. `make -C x86 hwtest-test` runs it three times in QEMU:
+
+- every key answered correctly: 27 `PASS`, 0 `FAIL`, 1 `SKIP`, status 0,
+  the summary on one VGA screen, and `/home/hwtest.log` equal to the
+  printed report;
+- wrong keys and `n`: `TESTS FAILED`, status 1. A running background job
+  is refused first;
+- every guided check skipped, then `r`, which resets the machine.
+
+The one `SKIP` is Ctrl+C: this kernel does not deliver SIGINT to
+programs yet. The power-off choice `o` is not exercised by this test;
+`power-test` covers the `shutdown` program.
+
+The new packed name changed the exact `/usr/bin` lists in `textapps.sh`
+and `writefs.sh` and the row positions in `scrollback.sh`; the new motd
+line changed the motd text in `cli.sh`.
+
 ## PC `/NAME` launch alias retired (C-006b)
 
 Status: **PENDING coordinator qualification**. QEMU is not ThinkPad

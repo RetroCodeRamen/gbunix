@@ -51,6 +51,8 @@ If G-Shell cannot start, the kernel shell appears with the prompt
 
 The boot greeting motd includes `Type pg /MANUAL.TXT for the manual.`
 Type that command, then read the first page and press `q` to return.
+Its last line, `hwtest tests this PC.`, names the self-test
+(section 10).
 
 ## 2. Keyboard
 
@@ -368,6 +370,7 @@ One example each. Diagnostic names are marked.
 | `input` | `input` | Prints `set keyboard` and `map buttons` |
 | `screen` | `screen` | Prints `text 80x25`, `canvas 160x144`, `cells 20x18`, and `scale` 2 or 3 |
 | `store` | `store` | Prints `mode fast` or `mode live` from `/etc/store.conf` |
+| `hwtest` | `hwtest` | Tests this PC and writes `/home/hwtest.log`; see section 10 |
 | `conprobe` | `conprobe` | Diagnostic. Prints `cols 80`, `rows 25`, `kept 400`, `bad 0`, then `keys`; then prints `key N` for each typed key (Enter is `key 13`, Backspace `key 8`) and returns after Enter |
 | `reboot` | `reboot` | Restarts |
 | `shutdown` | `shutdown` | Powers off or shows the safe halt |
@@ -430,7 +433,41 @@ One example each. Diagnostic names are marked.
 Desk, Files, Paint, the editor-from-Desk path, `guidemo` and
 `topworker` are not packed on this image.
 
-## 10. Limits
+## 10. Self-test: `hwtest`
+
+`hwtest` checks what this build supports on the machine in front of
+you. Each check prints `PASS`, `FAIL` or `SKIP`. End background jobs
+first (`jobs`, then `kill PID`); otherwise it prints
+`Stop other jobs first` and exits 1.
+
+It clears the screen, then runs these checks by itself: `Pager pg`,
+`Console size`, `Memory`, `Ramdisk` (reads every packed program
+twice), `Files`, `Restore`, `Directories`, `Child CWD`,
+`Spawn and wait`, `Timer sleep`, `Background job`, `Signals`,
+`FD limits`, `Text utilities` and `Config files`. `Config files` only
+reads your `/etc` files. `Restore` changes and restores
+`/usr/bin/pgwrap.txt`, so your own edit of that file is lost.
+
+Then it asks for keys: Enter, Esc, Backspace, Space, a lone Ctrl tap, a
+lone Alt tap, the four arrows, Ctrl+D, Ctrl+C and Shift+PageUp. Do what
+each line asks. After three wrong keys the check fails. Type `s` to
+skip a check or `n` to mark it failed. For Shift+PageUp, press Enter if
+`SCROLL` and earlier lines appeared, or `n` if not. Ctrl+C shows `SKIP`
+on this build, because the signal is not delivered to programs yet; it
+fails if Ctrl+C types something or acts as a button.
+
+The summary fits one screen and ends with `ALL TESTS PASSED`,
+`DONE; SOME SKIPPED` or `TESTS FAILED`. A failed automatic check names
+the step that failed; include that number when you report it. Read the
+full report with `pg /home/hwtest.log`.
+
+Last, `r` reboots, `o` powers off and Enter returns to the shell.
+Reboot and power off are not counted as checks: watch what the machine
+does. The report is in RAM and is lost at reboot, so read it first.
+`status` then prints `0`, or `1` if a check failed. `hwtest` works in
+`/home/hwt.d` and removes that directory.
+
+## 11. Limits
 
 - Pre-1.0 experimental PC image
 - QEMU is not ThinkPad validation; 32 MiB QEMU RAM is the current goal

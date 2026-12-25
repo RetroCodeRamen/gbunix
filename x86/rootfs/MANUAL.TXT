@@ -19,6 +19,7 @@ tanux> . Type gsh there. A folder path over 28
 characters shows as ... and its last 25.
 The motd includes:
 Type pg /MANUAL.TXT for the manual.
+hwtest tests this PC.
 The console is ink text on a cream field. The first
 boot line is navy. The SCROLL marker is a dark pill.
 
@@ -285,6 +286,8 @@ screen       screen
              prints text, canvas, cells, scale
 store        store
              prints mode fast or mode live
+hwtest       hwtest
+             tests this PC; see section 11
 conprobe     conprobe
              diagnostic; cols 80, rows 25, kept 400,
              bad 0, keys, then key N per typed key;
@@ -386,7 +389,31 @@ pgwrap.txt   pager test text, not a program;
 Desk, Files, Paint, guidemo and topworker are
 not packed on this image.
 
-11. Limits
+11. Self-test: hwtest
+hwtest checks what this build supports. Each check
+prints PASS, FAIL or SKIP. End background jobs first,
+or it prints Stop other jobs first.
+It clears the screen, then checks by itself: pager,
+console size, memory, packed files, saving, restore,
+folders, programs, timer, jobs, signals, open files,
+text programs and the /etc settings.
+Then it asks for keys: Enter, Esc, Backspace, Space,
+Ctrl, Alt, arrows, Ctrl+D, Ctrl+C and Shift+PageUp.
+Do what each line asks. A wrong key can be tried
+three times. s skips a check. n marks it failed.
+For Shift+PageUp press Enter if SCROLL appeared, or n.
+Ctrl+C shows SKIP on this build: it is not delivered
+to programs yet.
+The summary fits one screen and ends with
+ALL TESTS PASSED, DONE; SOME SKIPPED or TESTS FAILED.
+FAIL lines name the step that failed.
+Read the full report with pg /home/hwtest.log.
+Then r reboots, o powers off, Enter returns to the
+shell. The report is in RAM and is lost at reboot.
+status shows 0, or 1 if a check failed.
+hwtest uses the folder /home/hwt.d and removes it.
+
+12. Limits
 Pre-1.0 experimental PC image.
 QEMU is not ThinkPad validation.
 32 MiB QEMU RAM is the current goal.

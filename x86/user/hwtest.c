@@ -1,0 +1,881 @@
+/* PC self-test. Packed as /usr/bin/hwtest, the PC counterpart of the
+ * Game Boy c_sdk/sdcc/hwtest.c: automatic checks, then guided checks,
+ * PASS / FAIL / SKIP per check and one summary screen. The full report
+ * goes to /home/hwtest.log (RAM overlay, lost at reboot).
+ *
+ * Every PC step that adds a user-visible feature adds its check here:
+ * write a function that returns 1 (pass) or 0, use NEED() for each
+ * step, and add one run_auto() line in main().
+ *
+ * Work files live in /home/hwt.d, which is removed at the end. */
+
+#include "gbunix.h"
+#include "process.h"
+#include "streams.h"
+#include "string.h"
+#include "tanux_display.h"
+#include "tanux_input.h"
+#include "tanux_power.h"
+#include "tanux_store.h"
+#include "unistd.h"
+
+#define SELF "/usr/bin/hwtest"
+#define DIR  "/home/hwt.d"
+#define LOG  "/home/hwtest.log"
+#define SPARE "/usr/bin/pgwrap.txt" /* factory text nobody needs meanwhile */
+
+#define PASS 1
+#define FAIL 2
+#define SKIP 3
+
+#define MAX_RESULTS 40u
+#define NAME_WIDTH  16u
+
+static const char *names[MAX_RESULTS];
+static unsigned char results[MAX_RESULTS];
+static unsigned count, passed, failed, skipped;
+static char logbuf[4096];
+static unsigned loglen;
+static unsigned char block[16384];
+static char text[1024], want[1024];
+static int step; /* number of the NEED() that failed, for the report */
+
+#define NEED(c) do { step++; if (!(c)) return 0; } while (0)
+
+/* ---- output ---- */
+
+static void say(const char *s)
+{
+    gb_puts(s);
+    while (*s && loglen < sizeof logbuf)
+        logbuf[loglen++] = *s++;
+}
+
+static void say_uint(unsigned v)
+{
+    char buf[12];
+    unsigned n = sizeof buf;
+
+    buf[--n] = 0;
+    do {
+        buf[--n] = (char)('0' + v % 10u);
+        v /= 10u;
+    } while (v);
+    say(buf + n);
+}
+
+static const char *word(unsigned v)
+{
+    return v == PASS ? "PASS" : v == FAIL ? "FAIL" : "SKIP";
+}
+
+/* NOTE explains a SKIP; a FAIL with STEP names the failed step. */
+static void result(const char *name, unsigned v, int at, const char *note)
+{
+    if (count < MAX_RESULTS) {
+        names[count] = name;
+        results[count++] = (unsigned char)v;
+    }
+    if (v == PASS)
+        passed++;
+    else if (v == FAIL)
+        failed++;
+    else
+        skipped++;
+    say(word(v));
+    say("  ");
+    say(name);
+    if (v == FAIL && at) {
+        say(" (step ");
+        say_uint((unsigned)at);
+        say(")");
+    }
+    if (note) {
+        say(" (");
+        say(note);
+        say(")");
+    }
+    say("\n");
+}
+
+static void run_auto(const char *name, int (*check)(void))
+{
+    int ok;
+
+    step = 0;
+    ok = check();
+    result(name, ok ? PASS : FAIL, step, 0);
+}
+
+/* ---- file helpers ---- */
+
+static int put_file(const char *path, const char *s)
+{
+    int fd = gb_raw_openwrite(path, 1);
+    int n = (int)strlen(s);
+    int ok;
+
+    if (fd < 0)
+        return 0;
+    ok = gb_raw_write(fd, s, (unsigned)n) == n;
+    if (gb_raw_close(fd))
+        ok = 0;
+    return ok;
+}
+
+/* Whole small file into text[]; -1 when it does not open or fit. */
+static int get_file(const char *path)
+{
+    int fd = gb_raw_open(path);
+    unsigned used = 0;
+    int n = 0;
+
+    text[0] = 0;
+    if (fd < 0)
+        return -1;
+    while (used < sizeof text - 1u &&
+           (n = gb_raw_read(fd, text + used, sizeof text - 1u - used)) > 0)
+        used += (unsigned)n;
+    gb_raw_close(fd);
+    text[used] = 0;
+    return n < 0 || used == sizeof text - 1u ? -1 : (int)used;
+}
+
+static int file_is(const char *path, const char *s)
+{
+    return get_file(path) >= 0 && strcmp(text, s) == 0;
+}
+
+static int exists(const char *path)
+{
+    int fd = gb_raw_open(path);
+
+    if (fd < 0)
+        return 0;
+    gb_raw_close(fd);
+    return 1;
+}
+
+static int run(const char *path, const char *args)
+{
+    int pid = spawn_fg(path, args);
+
+    return pid < 0 ? pid : waitpid(pid);
+}
+
+static void cleanup(void)
+{
+    static const char *const files[] = {
+        "a", "b", "bg", "go", "m", "o", "p", "sub/x", 0
+    };
+    unsigned i;
+
+    if (chdir(DIR) == 0) {
+        for (i = 0; files[i]; i++)
+            (void)gb_unlink(files[i]);
+        (void)gb_rmdir("sub");
+    }
+    (void)chdir("/home");
+    (void)gb_rmdir(DIR);
+}
+
+/* ---- automatic checks ---- */
+
+static const char SAMPLE[] = "pear\nfig\nfig\nkiwi 7\n";
+
+/* pg clears the screen, so this check runs before anything is printed. */
+static int check_pager(void)
+{
+    NEED(put_file("a", SAMPLE));
+    NEED(put_file("go", "pg a > p\n"));
+    NEED(run("/usr/bin/sh", "go") == 0);
+    strcpy(want, SAMPLE);
+    strcpy(want + strlen(want), "\n");
+    NEED(file_is("p", want));
+    return 1;
+}
+
+static int check_console(void)
+{
+    NEED(gb_console_size(GB_CONSOLE_COLS) == 80u);
+    NEED(gb_console_size(GB_CONSOLE_ROWS) == 25u);
+    NEED(gb_console_size(GB_CONSOLE_KEPT) >= 400u); /* scrollback lines */
+    NEED(gb_console_size(99) == 0u);
+    return 1;
+}
+
+static void fill(unsigned seed)
+{
+    unsigned i;
+
+    for (i = 0; i < sizeof block; i++)
+        block[i] = (unsigned char)(i ^ (i >> 8) ^ seed);
+}
+
+static int filled(unsigned seed)
+{
+    unsigned i;
+
+    for (i = 0; i < sizeof block; i++) {
+        if (block[i] != (unsigned char)(i ^ (i >> 8) ^ seed))
+            return 0;
+    }
+    return 1;
+}
+
+/* Program memory, then 64 KiB of kernel pages behind a RAM file. */
+static int check_memory(void)
+{
+    unsigned part;
+    unsigned at;
+    int fd;
+    int ok = 1;
+
+    NEED(proc_info(0, PROC_SYS_FREE_BYTES) > 0);
+    fill(0x5A);
+    NEED(filled(0x5A));
+    fill(0xA5);
+    NEED(filled(0xA5));
+    fd = gb_raw_create("m");
+    NEED(fd >= 0);
+    for (part = 0; part < 4u; part++) {
+        fill(part);
+        for (at = 0; at < sizeof block; at += 4096u) {
+            if (gb_raw_write(fd, block + at, 4096u) != 4096)
+                ok = 0;
+        }
+    }
+    if (gb_raw_seek(fd, 0))
+        ok = 0;
+    for (part = 0; part < 4u; part++) {
+        memset(block, 0, sizeof block);
+        for (at = 0; at < sizeof block; at += 4096u) {
+            if (gb_raw_read(fd, block + at, 4096u) != 4096)
+                ok = 0;
+        }
+        if (!filled(part))
+            ok = 0;
+    }
+    gb_raw_close(fd);
+    NEED(ok);
+    NEED(gb_unlink("m") == 0);
+    return 1;
+}
+
+/* Reads every byte; the rotating sum catches a read that changes. */
+static int sum_file(int fd, unsigned *sum)
+{
+    unsigned total = 0;
+    int n;
+    int i;
+
+    *sum = 0;
+    while ((n = gb_raw_read(fd, block, 4096u)) > 0) {
+        for (i = 0; i < n; i++)
+            *sum = ((*sum << 1) | (*sum >> 31)) + block[i];
+        total += (unsigned)n;
+    }
+    return n < 0 ? -1 : (int)total;
+}
+
+/* Every packed program, read twice, straight from the boot image. */
+static int check_ramdisk(void)
+{
+    char path[32];
+    char entry[13];
+    unsigned sum1;
+    unsigned sum2;
+    unsigned files = 0;
+    int dir;
+    int id = 0;
+    int len1;
+    int len2;
+    int fd;
+
+    fd = gb_raw_open("/usr/bin/hello");
+    NEED(fd >= 0);
+    len1 = gb_raw_read(fd, text, 3);
+    gb_raw_close(fd);
+    NEED(len1 == 3 && memcmp(text, "GBX", 3) == 0);
+    dir = gb_raw_resolve("/usr/bin");
+    NEED(dir >= 0);
+    while ((id = dir_next(dir, id, entry)) >= 0) {
+        id++;
+        if (entry[strlen(entry) - 1u] == '/')
+            continue;
+        strcpy(path, "/usr/bin/");
+        strcpy(path + 9, entry);
+        fd = gb_raw_open(path);
+        NEED(fd >= 0);
+        len1 = sum_file(fd, &sum1);
+        len2 = gb_raw_seek(fd, 0) ? -1 : sum_file(fd, &sum2);
+        gb_raw_close(fd);
+        NEED(len1 >= 0 && len1 == len2 && sum1 == sum2);
+        files++;
+        step -= 2; /* keep the step number independent of the count */
+    }
+    step += 2;
+    NEED(files > 40u);
+    return 1;
+}
+
+static int check_files(void)
+{
+    char b[8];
+    int fd;
+    int ok;
+
+    (void)gb_unlink("a");
+    (void)gb_unlink("b");
+    NEED(!exists("a"));
+    fd = gb_raw_create("a");
+    NEED(fd >= 0);
+    ok = gb_raw_write(fd, "abcd", 4) == 4 && gb_raw_seek(fd, 2) == 0 &&
+         gb_raw_read(fd, b, 8) == 2 && b[0] == 'c' && b[1] == 'd' &&
+         gb_raw_read(fd, b, 1) == 0 && gb_raw_end(fd) == 0 &&
+         gb_raw_write(fd, "e", 1) == 1;
+    gb_raw_close(fd);
+    NEED(ok);
+    NEED(file_is("a", "abcde"));
+    NEED(gb_replace_if("a", "zz", 2, "yy", 2) == -3);
+    NEED(gb_replace_if("a", "zz", 2, "abcde", 5) == 0);
+    NEED(file_is("a", "zz"));
+    NEED(gb_rename("a", "b") == 0);
+    NEED(!exists("a") && file_is("b", "zz"));
+    NEED(put_file("b", "") && file_is("b", ""));
+    NEED(gb_unlink("b") == 0 && !exists("b"));
+    return 1;
+}
+
+static int check_restore(void)
+{
+    char first;
+    int ok;
+
+    NEED(get_file(SPARE) > 1);
+    first = text[0];
+    ok = put_file(SPARE, "~") && file_is(SPARE, "~");
+    if (gb_restore(SPARE))
+        ok = 0;
+    NEED(ok);
+    NEED(get_file(SPARE) > 1 && text[0] == first);
+    ok = gb_unlink(SPARE) == 0 && !exists(SPARE);
+    if (gb_restore(SPARE))
+        ok = 0;
+    NEED(ok);
+    NEED(get_file(SPARE) > 1 && text[0] == first);
+    return 1;
+}
+
+static int check_dirs(void)
+{
+    char entry[13];
+    int dir;
+    int id = 0;
+    int seen = 0;
+
+    NEED(mkdir("sub") == 0);
+    NEED(put_file("sub/x", "x"));
+    dir = gb_raw_resolve(DIR);
+    NEED(dir >= 0);
+    while ((id = dir_next(dir, id, entry)) >= 0) {
+        id++;
+        if (strcmp(entry, "sub/") == 0)
+            seen = 1;
+    }
+    NEED(seen);
+    NEED(gb_rmdir("sub") != 0); /* not empty */
+    NEED(chdir("sub") == 0 && file_is("x", "x"));
+    NEED(chdir("nope") != 0 && file_is("x", "x"));
+    NEED(chdir("..") == 0 && exists("sub/x"));
+    NEED(gb_unlink("sub/x") == 0 && gb_rmdir("sub") == 0);
+    NEED(chdir("sub") != 0);
+    return 1;
+}
+
+/* A child starts in our directory, and its cd does not move us. */
+static int check_cwd(void)
+{
+    NEED(put_file("go", "pwd > " DIR "/o\ncd /\npwd >> " DIR "/o\n"));
+    NEED(run("/usr/bin/sh", "go") == 0);
+    NEED(file_is(DIR "/o", DIR "\n/\n"));
+    NEED(exists("go"));
+    return 1;
+}
+
+static int check_spawn(void)
+{
+    int pid;
+
+    NEED(run("/usr/bin/true", "") == 0);
+    NEED(run("/usr/bin/false", "") == 1);
+    NEED(run("/usr/bin/cat", "/nope") == 2);
+    NEED(spawn("/usr/bin/nosuch") == SPAWN_NOTFOUND);
+    pid = spawn("/usr/bin/true");
+    NEED(pid > 1);
+    NEED(proc_info(pid, PROC_PARENT) == getpid());
+    NEED(waitpid(pid) == 0);
+    NEED(waitpid(pid) == -1); /* collected only once */
+    return 1;
+}
+
+static int elapsed(int since)
+{
+    return (proc_info(0, PROC_SYS_IDLE) - since) & 32767;
+}
+
+static int check_timer(void)
+{
+    int t = proc_info(0, PROC_SYS_IDLE);
+    int d;
+
+    NEED(sleep_ticks(50) == 0); /* half a second at 100 Hz */
+    d = elapsed(t);
+    NEED(d >= 50);
+    NEED(d <= 90);
+    return 1;
+}
+
+/* The child must run while this process keeps computing. */
+static int check_jobs(void)
+{
+    int pid = spawn_fg(SELF, "-file");
+    int t = proc_info(0, PROC_SYS_IDLE);
+    int ran = 0;
+    int live;
+    int killed;
+
+    NEED(pid > 1);
+    while (!ran && elapsed(t) < 300)
+        ran = file_is("bg", "bg");
+    live = proc_info(pid, PROC_STATE) != 0;
+    killed = proc_kill(pid) == 0;
+    t = waitpid(pid);
+    NEED(ran);
+    NEED(live);
+    NEED(killed && t == 143);
+    return 1;
+}
+
+static int signal_child(int sig)
+{
+    int pid = spawn_fg(SELF, "-loop");
+    int gen;
+    int ok;
+
+    if (pid < 0)
+        return -1;
+    gen = proc_info(pid, PROC_GENERATION);
+    (void)sleep_ticks(5);
+    ok = proc_signal(pid, gen, 0) == 0 && proc_info(pid, PROC_STATE) != 0 &&
+         proc_signal(pid, gen, sig) == 0;
+    if (!ok)
+        (void)proc_kill(pid);
+    gen = waitpid(pid);
+    return ok ? gen : -1;
+}
+
+static int check_signals(void)
+{
+    int pid;
+    int tries;
+    int ok;
+
+    NEED(signal_child(SIGINT) == 130);
+    NEED(signal_child(SIGKILL) == 137);
+    NEED(signal_child(SIGTERM) == 143);
+    pid = spawn_fg(SELF, "-catch");
+    NEED(pid > 1);
+    for (tries = 0; tries < 100 && proc_info(pid, PROC_SIGNALS) == 0; tries++)
+        (void)sleep_ticks(2);
+    ok = proc_signal(pid, proc_info(pid, PROC_GENERATION), SIGTERM) == 0;
+    if (!ok)
+        (void)proc_kill(pid);
+    NEED(waitpid(pid) == 7 && ok);
+    return 1;
+}
+
+/* Opens until refused, closes all, and returns how many opened. */
+static int open_all(void)
+{
+    int fd[8];
+    int n = 0;
+    int i;
+    int ok = 1;
+
+    while (n < 8 && (fd[n] = gb_raw_open("/motd.txt")) >= 0)
+        n++;
+    for (i = 0; i < n; i++) {
+        if (gb_raw_close(fd[i]))
+            ok = 0;
+    }
+    return ok ? n : -1;
+}
+
+/* The second round shows that close gave every descriptor back. A close
+ * of a closed one is not tried: the kernel prints a line about it. */
+static int check_fds(void)
+{
+    NEED(open_all() == 5); /* descriptors 3 to 7 */
+    NEED(open_all() == 5);
+    return 1;
+}
+
+static void add(const char *s)
+{
+    strcpy(want + strlen(want), s);
+}
+
+/* The rotating 16-bit checksum of c_sdk/sdcc/ports/sum.c. */
+static void add_sum(const char *s)
+{
+    char line[] = "00000     1\n";
+    unsigned crc = 0;
+    int i;
+
+    while (*s) {
+        crc = (crc >> 1) + ((crc & 1u) ? 0x8000u : 0u);
+        crc = (crc + (unsigned char)*s++) & 0xffffu;
+    }
+    for (i = 4; i >= 0; i--) {
+        line[i] = (char)('0' + crc % 10u);
+        crc /= 10u;
+    }
+    add(line);
+}
+
+static int check_text(void)
+{
+    (void)gb_unlink("b");
+    NEED(put_file("a", SAMPLE));
+    NEED(put_file("go",
+                  "sort a > o\n"
+                  "uniq a >> o\n"
+                  "grep kiwi a >> o\n"
+                  "head -1 a >> o\n"
+                  "tail -1 a >> o\n"
+                  "wc a >> o\n"
+                  "strings a >> o\n"
+                  "sum a >> o\n"
+                  "basename /x/y >> o\n"
+                  "dirname /x/y >> o\n"
+                  "cat < a >> o\n"
+                  "echo hi there >> o\n"
+                  "copy a b >> o\n"
+                  "cmp a b >> o\n"
+                  "ls /etc >> o\n"));
+    NEED(run("/usr/bin/sh", "go") == 0);
+    want[0] = 0;
+    add("fig\nfig\nkiwi 7\npear\n");
+    add("pear\nfig\nkiwi 7\n");
+    add("kiwi 7\n");
+    add("pear\n");
+    add("kiwi 7\n");
+    add("4 5 20\n");
+    add("pear\nkiwi 7\n");
+    add_sum(SAMPLE);
+    add("y\n/x\n");
+    add(SAMPLE);
+    add("hi there\n");
+    add("Copied.\n");
+    add("Files are identical\n");
+    NEED(get_file("o") > 0);
+    NEED(memcmp(text, want, strlen(want)) == 0);
+    /* ls: one name per line into a file; the user may have added some. */
+    NEED(strlen(text) > strlen(want));
+    return 1;
+}
+
+/* The file holds exactly LINE, with or without its line end. */
+static int conf_is(const char *path, const char *line)
+{
+    int n = get_file(path);
+
+    if (n > 0 && text[n - 1] == '\n')
+        text[--n] = 0;
+    if (n > 0 && text[n - 1] == '\r')
+        text[--n] = 0;
+    return n > 0 && strcmp(text, line) == 0;
+}
+
+/* Applied settings match /etc; anything invalid means the default.
+ * The user's files are only read. */
+static int check_config(void)
+{
+    NEED(tanux_input_info(TANUX_INPUT_SET) == TANUX_INPUT_SET_KEYBOARD);
+    NEED(tanux_display_info(TANUX_DISP_SCALE) ==
+         (conf_is("/etc/screen.conf", "scale=2") ? 2 : 3));
+    NEED(tanux_store_info(TANUX_STORE_MODE) ==
+         (conf_is("/etc/store.conf", "mode=live") ? TANUX_STORE_MODE_LIVE
+                                                  : TANUX_STORE_MODE_FAST));
+    NEED(tanux_display_info(TANUX_DISP_COLS) == 80);
+    return 1;
+}
+
+/* ---- guided checks ---- */
+
+static int bits, ch;
+
+/* Forget keys pressed before a prompt, including button presses. */
+static void drain(void)
+{
+    while (gb_getchar_nb() >= 0)
+        ;
+    (void)poll_key();
+}
+
+/* Next key: button bits (C-012) and typed character (C-042b). At a
+ * text console Backspace is B at once and its character on release, so
+ * wait a moment after a bare B to tell Backspace from Esc. */
+static void read_key(void)
+{
+    int i;
+
+    do {
+        bits = gb_key();
+        ch = gb_key_char();
+    } while (bits == 0 && ch == GB_KEY_NONE);
+    if (bits != GB_B || ch != GB_KEY_NONE)
+        return;
+    for (i = 0; i < 40 && ch != GB_KEY_BACKSPACE; i++) {
+        (void)sleep_ticks(2);
+        ch = gb_key_char();
+    }
+    if (ch != GB_KEY_BACKSPACE)
+        ch = GB_KEY_NONE;
+}
+
+struct key_check {
+    const char *name;
+    const char *prompt;
+    int bits;
+    int ch;
+};
+
+static const struct key_check keys[] = {
+    { "Key Enter", "Press Enter", GB_A, GB_KEY_ENTER },
+    { "Key Esc", "Press Esc", GB_B, GB_KEY_NONE },
+    { "Key Backspace", "Press Backspace", GB_B, GB_KEY_BACKSPACE },
+    { "Key Space", "Press Space", 0, ' ' },
+    { "Key Ctrl tap", "Tap Ctrl alone", GB_START, GB_KEY_NONE },
+    { "Key Alt tap", "Tap Alt alone", GB_SELECT, GB_KEY_NONE },
+    { "Key Up", "Press Up", GB_UP, GB_KEY_NONE },
+    { "Key Down", "Press Down", GB_DOWN, GB_KEY_NONE },
+    { "Key Left", "Press Left", GB_LEFT, GB_KEY_NONE },
+    { "Key Right", "Press Right", GB_RIGHT, GB_KEY_NONE },
+    { "Key Ctrl+D", "Hold Ctrl and press D", GB_B | GB_START, GB_KEY_NONE },
+};
+
+static void guide_key(const struct key_check *k)
+{
+    int tries;
+
+    drain();
+    say(k->prompt);
+    say("\n");
+    for (tries = 0; tries < 3; tries++) {
+        read_key();
+        if (bits == k->bits && ch == k->ch) {
+            result(k->name, PASS, 0, 0);
+            return;
+        }
+        if (ch == 's') {
+            result(k->name, SKIP, 0, "skipped");
+            return;
+        }
+        if (ch == 'n')
+            break;
+        say("  got buttons ");
+        say_uint((unsigned)bits);
+        say(", character ");
+        say_uint(ch < 0 ? 0u : (unsigned)ch);
+        say("\n");
+    }
+    result(k->name, FAIL, 0, 0);
+}
+
+/* Ctrl+C must type nothing and press no button. This kernel does not
+ * deliver SIGINT yet, so the signal itself is a SKIP until it does. */
+static void guide_ctrl_c(void)
+{
+    static const char name[] = "Key Ctrl+C";
+    int got;
+
+    drain();
+    (void)sig_catch(SIGF_INT);
+    say("Hold Ctrl and press C, then press Enter\n");
+    read_key();
+    got = sig_pending();
+    (void)sig_catch(0);
+    if (ch == 's')
+        result(name, SKIP, 0, "skipped");
+    else if (bits != GB_A || ch != GB_KEY_ENTER)
+        result(name, FAIL, 0, 0);
+    else if (got > 0 && (got & SIGF_INT))
+        result(name, PASS, 0, 0);
+    else
+        result(name, SKIP, 0, "no signal on this build");
+}
+
+static void guide_scroll(void)
+{
+    static const char name[] = "Shift+PageUp";
+    char line[] = "scroll line 00\n";
+    int i;
+
+    for (i = 1; i <= 30; i++) {
+        line[12] = (char)('0' + i / 10);
+        line[13] = (char)('0' + i % 10);
+        gb_puts(line); /* screen only, not the report */
+    }
+    drain();
+    say("Press Shift+PageUp: SCROLL shows at the lower right with earlier lines.\n"
+        "Then press Enter if it did, n if it did not\n");
+    do
+        read_key();
+    while (ch != GB_KEY_ENTER && ch != 'n' && ch != 's');
+    result(name, ch == GB_KEY_ENTER ? PASS : ch == 'n' ? FAIL : SKIP, 0,
+           ch == 's' ? "skipped" : 0);
+}
+
+/* ---- summary, report and power ---- */
+
+static void cell(unsigned i)
+{
+    unsigned n;
+
+    say(names[i]);
+    for (n = strlen(names[i]); n < NAME_WIDTH; n++)
+        say(" ");
+    say(word(results[i]));
+}
+
+static void summary(void)
+{
+    unsigned rows = (count + 1u) / 2u;
+    unsigned i;
+
+    say("\nTanuX PC HW TEST SUMMARY\n");
+    for (i = 0; i < rows; i++) {
+        cell(i);
+        if (i + rows < count) {
+            say("     ");
+            cell(i + rows);
+        }
+        say("\n");
+    }
+    say("PASS ");
+    say_uint(passed);
+    say("  FAIL ");
+    say_uint(failed);
+    say("  SKIP ");
+    say_uint(skipped);
+    say(failed ? "\nTESTS FAILED\n"
+               : skipped ? "\nDONE; SOME SKIPPED\n" : "\nALL TESTS PASSED\n");
+}
+
+static int write_log(void)
+{
+    int fd = gb_raw_openwrite(LOG, 1);
+    int ok;
+
+    if (fd < 0)
+        return 0;
+    ok = gb_raw_write(fd, logbuf, loglen) == (int)loglen;
+    if (gb_raw_close(fd))
+        ok = 0;
+    return ok;
+}
+
+static void offer_power(void)
+{
+    drain();
+    gb_puts("Files in RAM, this report too, are lost at reboot or power off.\n"
+            "r = reboot, o = power off, Enter = back to the shell\n");
+    for (;;) {
+        read_key();
+        if (ch == GB_KEY_ENTER)
+            return;
+        if (ch == 'r') {
+            (void)tanux_reboot();
+            gb_puts("Reboot refused\n");
+        } else if (ch == 'o') {
+            (void)tanux_poweroff();
+            gb_puts("Shutdown failed\n");
+        }
+    }
+}
+
+/* ---- child side of the job and signal checks ---- */
+
+static int child(const char *mode)
+{
+    int i;
+
+    if (strcmp(mode, "-catch") == 0)
+        (void)sig_catch(SIGF_TERM);
+    if (strcmp(mode, "-file") == 0)
+        (void)put_file("bg", "bg");
+    for (i = 0; i < 1000; i++) { /* ends by itself if never signalled */
+        if (sig_pending() & SIGF_TERM)
+            return 7;
+        (void)sleep_ticks(2);
+    }
+    return 8;
+}
+
+int main(int argc, char **argv)
+{
+    unsigned i;
+    int pager;
+    int pager_step;
+
+    if (argc > 1 && argv[1][0] == '-')
+        return child(argv[1]);
+    /* The checks need every free process slot (Game Boy: "Run bgstop
+     * first."). G-Shell and hwtest hold two. */
+    if (proc_info(0, PROC_SYS_LIVE) > 2) {
+        gb_puts("Stop other jobs first\n");
+        return 1;
+    }
+    cleanup();
+    (void)mkdir(DIR);
+    (void)chdir(DIR);
+    pager = check_pager();
+    pager_step = step;
+
+    say("TanuX PC HW TEST\n");
+    result("Pager pg", pager ? PASS : FAIL, pager_step, 0);
+    run_auto("Console size", check_console);
+    run_auto("Memory", check_memory);
+    run_auto("Ramdisk", check_ramdisk);
+    run_auto("Files", check_files);
+    run_auto("Restore", check_restore);
+    run_auto("Directories", check_dirs);
+    run_auto("Child CWD", check_cwd);
+    run_auto("Spawn and wait", check_spawn);
+    run_auto("Timer sleep", check_timer);
+    run_auto("Background job", check_jobs);
+    run_auto("Signals", check_signals);
+    run_auto("FD limits", check_fds);
+    run_auto("Text utilities", check_text);
+    run_auto("Config files", check_config);
+    cleanup();
+
+    say("\nKey checks: do what each line asks.\n"
+        "s skips a check, n marks it failed\n");
+    for (i = 0; i < sizeof keys / sizeof keys[0]; i++)
+        guide_key(&keys[i]);
+    guide_ctrl_c();
+    guide_scroll();
+
+    summary();
+    if (write_log()) {
+        gb_puts("Report: pg " LOG "\n");
+    } else {
+        gb_puts("Cannot write " LOG "\n");
+        failed++;
+    }
+    offer_power();
+    return failed ? 1 : 0;
+}

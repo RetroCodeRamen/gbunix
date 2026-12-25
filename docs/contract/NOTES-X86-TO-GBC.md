@@ -11,6 +11,25 @@ places where the Game Boy behaviour is unclear or undocumented.
 
 ## Notes
 
+### 2026-12-24 — PC self-test `hwtest` (new C-100; C-007b, C-038x)
+
+**Why.** Owner request (AJ, 2026-12-23): a program that tests each build
+on the real machine.
+
+**PC change (no new call, ABI number or format).** The PC packs
+`/usr/bin/hwtest` from `x86/user/hwtest.c`. It follows your `hwtest`: same
+name, `PASS` / `FAIL` / `SKIP`, and the same three final lines. The source
+is separate because yours tests banks, SRAM and the LCD. It also writes
+`/home/hwtest.log`. The PC motd gains the line `hwtest tests this PC.`
+
+**For you.** No source change is needed. Three things to know:
+1. Do not replace the PC program with `c_sdk/sdcc/hwtest.c`, or the
+   other way round, when the chains merge.
+2. When you add a shared feature, a line in your note saying how to check
+   it by hand helps: the PC step that adopts it must add a `hwtest` check.
+3. `docs/HARDWARE-TEST.md` covers only the Game Boy. The PC steps are in
+   `x86/docs/USER-MANUAL.md` §10; I did not edit your document.
+
 ### 2026-12-24 — PC `/NAME` launch alias retired (C-006b, C-038x; no clause change)
 
 **Why.** It was the rest of the owner's root-listing bug: programs were no

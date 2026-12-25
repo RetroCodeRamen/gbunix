@@ -315,6 +315,7 @@ PC-only store wrappers live in `tanux_store.h`:
 | `screen` | `x86/user/screen.c` | PC-only display report; native 80×25, canvas-mode sizes, and `/etc/screen.conf` scale |
 | `input` | `x86/user/input.c` | PC-only input report; keyboard set from `/etc/input.conf`, and the temporary button map |
 | `store` | `x86/user/store.c` | PC-only store report; floppy mode from `/etc/store.conf` |
+| `hwtest` | `x86/user/hwtest.c` | PC self-test (C-100); uses existing calls only. A step that adds a user-visible feature adds a check function there and a `run_auto()` line in `main` (`make -C x86 hwtest-test`) |
 | `grep` | `c_sdk/ports/grep.c` | Literal search; stdin if no FILE |
 | `head` | `c_sdk/ports/head.c` | First N lines; needs `atoi` |
 | `tail` | `c_sdk/ports/tail.c` | Last N lines; FILE required; uses `seek` |

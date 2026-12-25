@@ -14,7 +14,7 @@
 # Then it runs the SDCC twins sdwc, sduniq and sdcmp plus
 # sdargs alpha beta. Unchanged G-Shell resolves the factory name
 # through shell_path, so argv[0] is /usr/bin/sdargs, matching
-# Game Boy G-Shell. strings /motd.txt must reprint the three
+# Game Boy G-Shell. strings /motd.txt must reprint the four
 # packed motd lines. Then it runs factory sdcp, sdfmt and sddata:
 # sdcp /motd.txt /home/cp prints Copied. and a second copy of that
 # destination prints Destination exists; same-path sdcp prints
@@ -336,6 +336,7 @@ try:
         "Welcome to TanuX PC.\n"
         "Overlay writes stay in RAM and vanish on reboot.\n"
         "Type pg /MANUAL.TXT for the manual.\n"
+        "hwtest tests this PC.\n"
     )
     if rest is None or rest.replace("\r", "") != expect_strings:
         raise SystemExit("strings /motd.txt output %r != %r" % (rest, expect_strings))
@@ -409,6 +410,7 @@ try:
         "Welcome to TanuX PC.\n"
         "Overlay writes stay in RAM and vanish on reboot.\n"
         "Type pg /MANUAL.TXT for the manual.\n"
+        "hwtest tests this PC.\n"
     )
     if rest is None or expect_motd not in rest.replace("\r", ""):
         raise SystemExit("sdcp copy missed motd bytes: %r" % rest)

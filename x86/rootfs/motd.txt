@@ -1,3 +1,4 @@
 Welcome to TanuX PC.
 Overlay writes stay in RAM and vanish on reboot.
 Type pg /MANUAL.TXT for the manual.
+hwtest tests this PC.

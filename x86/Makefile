@@ -146,7 +146,7 @@ CSDK_PROCDEMO := $(CSDK)/sdcc/procdemo.c
 CSDK_PROCROOT := $(CSDK)/sdcc/proc_root.c
 CSDK_PROCPEER := $(CSDK)/sdcc/proc_peer.c
 
-.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test abi-test clean
+.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test abi-test hwtest-test clean
 
 all: image
 
@@ -501,6 +501,21 @@ $(BUILD)/conprobe.bin: $(BUILD)/conprobe.elf
 $(BUILD)/rootfs/conprobe: $(ROOT)/tools/packgbx.py $(BUILD)/conprobe.elf $(BUILD)/conprobe.bin | $(BUILD)
 	mkdir -p $(BUILD)/rootfs
 	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/conprobe.elf --bin $(BUILD)/conprobe.bin --out $@
+
+# PC self-test (owner request 2026-12-23): checks every user-visible
+# feature of this build on the real machine.
+$(BUILD)/hwtest.o: $(ROOT)/user/hwtest.c $(SDK_INC)/gbunix.h $(SDK_INC)/process.h $(SDK_INC)/streams.h $(SDK_INC)/string.h $(SDK_INC)/unistd.h $(SDK_INC)/tanux_display.h $(SDK_INC)/tanux_input.h $(SDK_INC)/tanux_power.h $(SDK_INC)/tanux_store.h | $(BUILD)
+	$(CC) $(SDK_CFLAGS) -c $< -o $@
+
+$(BUILD)/hwtest.elf: $(SDK_LIB_OBJS) $(BUILD)/hwtest.o $(ROOT)/user/user.ld
+	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/hwtest.o
+
+$(BUILD)/hwtest.bin: $(BUILD)/hwtest.elf
+	$(OBJCOPY) -O binary $< $@
+
+$(BUILD)/rootfs/hwtest: $(ROOT)/tools/packgbx.py $(BUILD)/hwtest.elf $(BUILD)/hwtest.bin | $(BUILD)
+	mkdir -p $(BUILD)/rootfs
+	python3 $(ROOT)/tools/packgbx.py --elf $(BUILD)/hwtest.elf --bin $(BUILD)/hwtest.bin --out $@
 
 $(BUILD)/chello.elf: $(SDK_LIB_OBJS) $(BUILD)/chello.o $(ROOT)/user/user.ld
 	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/chello.o
@@ -889,7 +904,7 @@ $(BUILD)/ramdisk.img: $(ROOT)/tools/mkramdisk.py $(ROOT)/tools/packgbx.py \
 		$(BUILD)/rootfs/reboot $(BUILD)/rootfs/shutdown \
 		$(BUILD)/rootfs/pg $(BUILD)/rootfs/sched $(BUILD)/rootfs/screen \
 		$(BUILD)/rootfs/input $(BUILD)/rootfs/store \
-		$(BUILD)/rootfs/conprobe \
+		$(BUILD)/rootfs/conprobe $(BUILD)/rootfs/hwtest \
 		$(BUILD)/rootfs/procdemo $(BUILD)/rootfs/proc_root \
 		$(BUILD)/rootfs/proc_peer $(BUILD)/rootfs/jobloop \
 		$(CSDK_CLI_ROOTFS) | $(BUILD)
@@ -1022,7 +1037,10 @@ palette-test: image
 abi-test: check-toolchain $(BUILD)/gfxshim.elf
 	sh $(ROOT)/tests/abi.sh
 
-test: smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test abi-test
+hwtest-test: image
+	sh $(ROOT)/tests/hwtest.sh
+
+test:smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test abi-test hwtest-test
 
 clean:
 	rm -rf $(BUILD)

@@ -81,11 +81,11 @@ hardware that this PC image does not have.
 | `diagpeer` | Internal IPC diagnostic peer |
 | `diagsram` | Internal mapper/SRAM diagnostic |
 | `tracepool` | Internal full-pool diagnostic helper |
-| `hwtest` | Integrated Game Boy hardware self-test |
+| `hwtest` | Integrated Game Boy hardware self-test. The PC packs its own `hwtest` from `x86/user/hwtest.c` (C-100) |
 | `storcheck` | Storage trace on Game Boy SRAM/SD |
 
 `allocdemo` is a native bump-allocator demo, not a portable C source in
-this tree. PC `x86/user/hwtest` does not exist yet.
+this tree.
 
 ## Not packed in this slice
 

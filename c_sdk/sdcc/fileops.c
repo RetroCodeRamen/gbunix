@@ -6,7 +6,7 @@
 #include <unistd.h>
 #include <string.h>
 typedef gfx_u8 u8;
-static char path[38],name[12],dest[38],entry[13];
+static char path[GB_PATH_MAX+1],name[GB_NAME_MAX+1],dest[GB_PATH_MAX+1],entry[GB_NAME_MAX+2];
 static gbui_item actions[]={
  {5,2,16,1,1,"   New file"},
  {7,2,16,2,1,"   New folder"},
@@ -52,7 +52,7 @@ static u8 valid_name(void){
 static const u8 sizes[2]={0,sizeof blank-1};
 static int create(u8 a){
     u8 n=strlen(path);
-    if(n+strlen(name)+(n>1)>37)return -1;
+    if(n+strlen(name)+(n>1)>GB_PATH_MAX)return -1;
     strcpy(dest,path);if(n>1)dest[n++]='/';strcpy(dest+n,name);
     if(gb_raw_resolve(dest)>=0)return -1;
     if(a==2)return mkdir(dest);
@@ -62,7 +62,7 @@ int main(void){
     const char *arg=shell_args();
     int k,r;
     u8 a;
-    if(*arg!='/'||strlen(arg)>37)return 2;
+    if(*arg!='/'||strlen(arg)>GB_PATH_MAX)return 2;
     strcpy(path,arg);original_id=gb_raw_resolve(path);
     if(ui_start()||draw())return 2;
     for(;;){
@@ -80,7 +80,7 @@ int main(void){
             if(gb_raw_resolve(path)==original_id && (dir_next(original_id,0,entry)!=-2)==directory)
                 r=directory?gb_rmdir(path):gb_unlink(path);
         }else{
-            k=gbui_prompt(a==3?"Rename: new name":"Name (11 max)",name,11);
+            k=gbui_prompt(a==3?"Rename: new name":"Name (" GBUI_STR(GB_NAME_MAX) " max)",name,GB_NAME_MAX);
             /* Clear the prompt from the text console before the GUI returns,
              * so no stale "Name (11 max)" stays in the text map. */
             gb_clear();gb_refresh();

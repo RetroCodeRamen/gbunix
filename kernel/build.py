@@ -96,7 +96,7 @@ def node(name,parent=ROOT,kind=2,text=''):
  i=N+len(romnodes); romnodes.append((name,parent,kind,text)); return i
 BIN=node('bin'); BOOT=node('boot'); LIB=node('lib'); ETC=node('etc'); USR=node('usr'); USRBIN=node('bin',USR); DEV=node('dev'); PROC=node('proc')
 for command in COMMANDS: node(command,BIN,1,'builtin '+command)
-node('version',BOOT,1,BANNER)
+node('version',BOOT,1,BANNER+'\nGame Boy Color alpha')
 node('kernel.info',BOOT,1,'SM83 ROM kernel; ABI 6')
 node('abi',LIB,1,'IDs 0-105 $3000+3n, 107+ $313E; ABI 6')
 node('README',DEV,1,'Character devices: null, zero.')

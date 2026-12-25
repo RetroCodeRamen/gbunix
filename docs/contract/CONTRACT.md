@@ -11,16 +11,16 @@ PC r8 confirmed the GBC r7 refinements and amended C-027e to C-027f.
 Both builders agree on P1 to P6, on the r7 refinements, and on
 `v0.7.4.1` as the next public number. This is a shared proposal, not
 an owner decision. The owner decided OQ-1, OQ-2, OQ-3, OQ-4, OQ-9 and
-OQ-11 on 2026-12-22, and OQ-12 (splash ring token: navy) on 2026-12-24.
-OQ-6 (release numbering) is still open: see "Open questions for the owner".
+OQ-11 on 2026-12-22, OQ-6 (release numbering, C-027f P1 to P6) on
+2026-12-22, and OQ-12 (splash ring token: navy) on 2026-12-24.
 
 GBC adoption status (GBC manual step, 2026-12-22): the GBC builder
 adopts this contract. Closed in that step: C-017d manual wording, C-029
 command reference (`docs/USER-MANUAL.md` §11), C-008d / C-009b / C-014c /
 C-015b / C-030d parity tests (`tests/test_contract_gsh.py`, added, no
 measured run yet). Still open on the GBC, listed in C-038 and
-NOTES-GBC-TO-X86.md: C-023 (`memory.h`), C-027f (runtime `GB/UNIX`
-strings, waits for OQ-6), C-021 / C-024 (console-width call, waits for
+NOTES-GBC-TO-X86.md: C-023 (`memory.h`), C-027f (`GB/UNIX` in the
+welcome line and editor title only, since 0.7.4.2), C-021 / C-024 (console-width call, waits for
 OQ-4), C-001 (`docs/PLATFORM-PARITY.md` refresh at integration).
 Second GBC manual step (2026-12-22): manual re-audited against the
 sources, C-029 → C-029b for the OQ-4 decision. The open list above is
@@ -1498,8 +1498,8 @@ Current rules (both editions):
   release beyond what a tagged release ships, until it is demonstrated
   (`docs/BRANDING.md`).
 - A version string names what was actually built. PC `version` reports
-  `TanuX PC P3i` once P3i is integrated, not `P3h`. Until OQ-6 is
-  decided, PC `version` stays that one-line milestone string.
+  the milestone in `x86/MILESTONE`, not an older one. PC `version` prints
+  the two lines of P4.
 - Why naming drifted after 0.7.4: no public number was retagged. V11
   checkpoints (`M2b` … `M4b`, ABI 6) stayed development-branch gates
   (`docs/ROADMAP.md`). The PC track used `P0` … `P3i` because the PC plan
@@ -1509,9 +1509,11 @@ Current rules (both editions):
   which would have made `P…` the PC public label. 0.7.4 already shipped
   the PC under the shared number (`tanux-pc-p2a-0.7.4.img`).
 
-Proposed rules, pending the owner (OQ-6). Until the owner decides, no
-builder changes a version string, asset name, manifest or tag because of
-them:
+Rules in force (owner, AJ 2026-12-22, OQ-6; applied since `v0.7.4.1`).
+The "today" and "proposed" remarks below describe the tree before
+`v0.7.4.1`: since then `VERSION` and `x86/MILESTONE` exist, both builds
+and every test read them, and GBC build outputs are named
+`gbunix-<VERSION>*` (`tools/version.py`):
 - **P1 One public number.** A tag `vX` releases both editions as X. Both
   images are built from the tagged commit (`docs/ROADMAP.md:55`: matching
   source and binaries). The PC ships the milestone integrated in that
@@ -1617,16 +1619,13 @@ Source: `README.md:11`, `:32`, `:82`, `:131`; `docs/README.md:3`;
 (`gbunix.img`); `x86/tests/`; `x86/docs/RESULTS.md:5`, `:101`, `:255`;
 `x86/docs/BOOT.md`; `x86/docs/BOOT.md:205`, `RESULTS.md:5`,
 `:584`, `ABI-X86.md`, `ARCHITECTURE.md`. Status: current rules are
-current on both editions. GBC gap: `/boot/version`, the banner and `ver`
-still read `GB/UNIX 0.7.4` (`kernel/build.py:97`, `:338`, `:342`); the
-runtime rebrand is an open `docs/BRANDING.md` item. Work integrated
-after the 0.7.4 release notes still builds as `0.7.4`. PC gap: `version`
-reports `P3h` in the snapshot (`x86/docs/BOOT.md:205`) and
-`P2d` in this branch's `x86/`. Snapshot P3i is implemented, not
-integrated and not qualified. P1 to P6 are proposals, agreed by both
-builders, pending the owner. Test: `cat /boot/version` and kernel
-`version` print a `0.x` or milestone label and no "1.0" or "stable".
-Once P4 to P6 are approved: line 1 equals `TanuX ` plus the contents of
+current on both editions. P1 to P6 are owner-approved (2026-12-22) and
+applied since `v0.7.4.1`; both GBC lines of `/boot/version` since
+`v0.7.4.2`. GBC gap: the welcome line and the editor title still read
+`GB/UNIX`; the runtime rebrand is an open `docs/BRANDING.md` item.
+Test: `cat /boot/version` and kernel `version` print a `0.x` or
+milestone label and no "1.0" or "stable";
+line 1 equals `TanuX ` plus the contents of
 `VERSION` on both editions; on a tagged commit `VERSION` equals the tag
 without `v` and has no `+dev`; PC `version` line 2 names the contents of
 `x86/MILESTONE`; the published PC image name contains that milestone and
@@ -1926,9 +1925,9 @@ GBC-side items (the GBC builder fixes them):
   `diagpeer.c` include it; `gbtop` is packed on the PC. Deferred: moving
   it needs a guarded fallback in `gbtop.c`, an app change to measure first
   (C-025b).
-- `/boot/version`, the ROM banner, `ver`, the editor title and the About
-  Desk card still read `GB/UNIX` (C-027f). Deferred until the owner
-  decides OQ-6; the manual says so.
+- The welcome line and the editor title still read `GB/UNIX` (C-027f).
+  `/boot/version` (two lines), the ROM banner, `ver` and the About Desk
+  card read `TanuX` since 0.7.4.2; the manual says so.
 - Parity tests for C-030d: added, not yet measured (C-030d). The second
   GBC manual step could not run PyBoy or harness tests either.
 
@@ -1981,7 +1980,7 @@ Source: owner design mockups and direction, 2026-12-23. Status: decision; no cod
 
 ## Open questions for the owner
 
-Six of the seven questions were decided by the owner on 2026-12-22 (marked RESOLVED). OQ-6 is still open. Seven questions needed an owner decision. Six have one agreed builder
+All seven questions were decided by the owner on 2026-12-22 (marked RESOLVED). Seven questions needed an owner decision. Six have one agreed builder
 recommendation; OQ-11 is disputed. Ids are stable; OQ-5, OQ-7, OQ-8 and
 OQ-10 were settled by the builders and are listed at the end.
 
@@ -2010,7 +2009,9 @@ OQ-10 were settled by the builders and are listed at the end.
   keep the command reference in the user manuals until then? *Both
   builders:* defer. `man` is a new program on the 4 KiB GBC budget
   (C-025b).
-- **OQ-6: Release numbering (C-027f). Reopened 2026-12-22 (GBC r6) at the
+- **OQ-6: Release numbering (C-027f).**
+  **RESOLVED by the owner (AJ), 2026-12-22:** shared public numbering, C-027f P1 to P6, `v0.7.4.1` first. The text below is history.
+  **Reopened 2026-12-22 (GBC r6) at the
   owner's request; PC reviewed in r6; GBC reconciled in r7; PC confirmed
   in r8.** Approve C-027f P1 to P6: one public number for both editions
   now, incremental `0.7.4.N` numbering, maturity stated per edition, and
@@ -2697,3 +2698,9 @@ the owner parity plan: the pager is the shared `pg`, C-054).
   and its line feed in one `gb_puts` call. Printed text is unchanged. Live
   citations now say C-017f; older lines keep their letters. Only `gsh.c`
   changed. No kernel, ABI, GBX, GBUFS or save-layout change.
+- 2026-12-24 (release 0.7.4.2): release reviewer. C-027f text brought in
+  line with the owner's OQ-6 decision of 2026-12-22 (draft status, "rules
+  in force", OQ-6 marked RESOLVED). GBC `/boot/version` has its second
+  line (`Game Boy Color alpha`, P4) and the About Desk card reads `TanuX`
+  without a number, so it cannot go stale; `ver` names the release. No
+  rule changed, so no new clause id and no revision letter.

@@ -129,7 +129,7 @@ static int mouse(void){
  * Game Boy mode 20x18 grid. */
 #define PX(c) ((c)*8)
 /* About Desk, rows 3-9 at columns 2-17, then the X on the title row. */
-static const char *const card[]={about_desk,""," GB/UNIX 0.7.4"," Native desktop"," A Click B Back","","        B Back"};
+static const char *const card[]={about_desk,""," TanuX"," Native desktop"," A Click B Back","","        B Back"};
 static const u8 shade[]={PILL,PLAIN,PLAIN,PLAIN,PLAIN,PLAIN,CHIP};
 static void about(void){
     int k;

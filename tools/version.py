@@ -9,8 +9,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = (ROOT / 'VERSION').read_text().strip()
-BANNER = 'TanuX ' + VERSION          # /boot/version, ROM banner, `ver` line 1
+BANNER = 'TanuX ' + VERSION          # ROM banner, `ver` and /boot/version line 1
 BANNER_B = BANNER.encode()
+BOOT_VERSION = BANNER + '\nGame Boy Color alpha'   # /boot/version (C-027f P4)
 STEM = 'gbunix-' + VERSION           # build-output prefix in dist/
 ROM = STEM + '.gbc'
 ROM32 = STEM + '-32k.gbc'

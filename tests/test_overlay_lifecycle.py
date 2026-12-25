@@ -1,5 +1,5 @@
 """Actual machine-code transaction and path lifecycle regressions."""
-from tools.version import VERSION as _TV, BANNER as _TB
+from tools.version import VERSION as _TV, BANNER as _TB, BOOT_VERSION as _BV
 from pathlib import Path
 from tests.test import CPU
 from tests.test_slice import abi
@@ -37,7 +37,7 @@ def valid(c):
     assert not inspect(c.sram)[2],inspect(c.sram)[2]
 
 old=Path('apps/gsh').read_bytes()
-version=_TB.encode()
+version=_BV.encode()
 blank=bytes(CPU().boot().sram)
 c=CPU(bytearray(blank)).boot()
 assert call(c,0x3120,'/usr/bin/gsh',0)==0

@@ -1,7 +1,7 @@
 /* PC-only looping job and SIGKILL helper. Names stay off the GBC catalog.
  * No arguments: spin until killed. One argument: SIGKILL that PID.
  * G-Shell `kill PID` is the shared force-stop. The one-argument form
- * still fills the 4-slot table in the jobs test. */
+ * still takes the last process slot in the jobs test. */
 #include "process.h"
 #include "stdio.h"
 

@@ -117,11 +117,10 @@ wait. Once the sources change, move `cfile` and `cblock` from
 | `gbtop` | `c_sdk/sdcc/gbtop.c` | Packed; text screen | Tasks, Task Manager: work |
 | `paint` | `c_sdk/sdcc/paint.c` | Packed 2026-12-25 | Paint: works, with `Picture saved` and `Picture not saved` |
 | `notes`, `notesmenu` | `c_sdk/sdcc/` | Packed 2026-12-25 | Notes: works, with `Notes saved` and `Notes not saved` |
-| `files` | `c_sdk/sdcc/files.c` | **Pending.** The shared file picker is in the SDK library | Home, Programs, Processes: `Launch failed` |
-| `fileview`, `fileops` | `c_sdk/sdcc/` | **Pending**, with Files | Started by Files |
+| `files` | `c_sdk/sdcc/files.c` | Packed 2026-12-25 | Home, Programs: work. Processes: Files opens and shows `Unavailable`, because the PC has no `/proc` yet |
+| `fileview`, `fileops` | `c_sdk/sdcc/` | Packed 2026-12-25. **Pending:** Run in the preview, which needs a `fileview.c` change | Started by Files |
 
-Desk names its programs in the shared source, so the menus show pending
-programs too. The message for them is the shared `Launch failed` (C-016c); a
-clearer one needs a `desk.c` change, described in
+Desk names its programs in the shared source. All of them are packed now, so
+no menu item is pending. The `fileview.c` change is described in
 `docs/contract/NOTES-X86-TO-GBC.md`. The table of every `c_sdk/sdcc/`
 application is in [../README.md](../README.md).

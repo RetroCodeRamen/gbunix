@@ -1,5 +1,25 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b/CLI checkpoint results
 
+## PC Files (C-022, C-034)
+
+Status: **PENDING coordinator qualification**. On 2026-12-25 the
+builder ran `make -C x86 clean` and then `make -C x86 test` in this
+worktree: exit 0. QEMU is not ThinkPad validation: Files has not run on the
+ThinkPad.
+
+- `desk-test` runs the unchanged `files`, `fileview` and `fileops` from Desk
+  and compares their whole canvas: the three Places, a preview, Notes from the
+  preview with its File menu (five programs at once), `Saved`, New folder,
+  Delete, and a second page of `/usr/bin`.
+- `spawn-test`, `jobs-test` and `hwtest-test` fill all five process slots.
+- `hwtest-test` requires the new `File browser` check.
+- Not tested: New file, New picture, Rename, Copy, and Edit and Paint from the
+  preview; the arrow keys in Files; Files at scale 2.
+- An earlier `desk-test` run stopped at once, because the test could not type
+  `-`. Its key table has it now.
+
+The ramdisk has 78 files.
+
 ## PC Notes (C-034, C-042b)
 
 Status: **PENDING coordinator qualification**. On 2026-12-25 the

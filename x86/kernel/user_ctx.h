@@ -13,7 +13,7 @@
  * before the identity becomes a zombie. P2f diagnostic I/O stays on the
  * armed 0x30 gate. P3b public calls use int 0x80 and the same table,
  * grown to 8 BSS slots so ramdisk files can occupy fds 3–7. P3e keeps
- * those diagnostics on one identity and adds a four-slot process table
+ * those diagnostics on one identity and adds a process table (USER_PROC_SLOTS)
  * for loaded programs, spawn, and wait.
  */
 
@@ -124,11 +124,12 @@ int user_ident_exit_status(void);
  */
 int user_ident_collect(uint32_t pid, uint32_t generation);
 
-/* P3e process table: at most 4 held user identities, BSS only. */
-#define USER_PROC_SLOTS 4u
+/* P3e process table: at most 5 held user identities, BSS only. G-Shell,
+ * Desk, Files, Notes and notesmenu run at the same time (P4f2). */
+#define USER_PROC_SLOTS 5u
 /* Per-slot ring-0 trap stack used as TSS ESP0 while that identity runs. */
 #define USER_PROC_KSTACK_BYTES 4096u
-/* P3h: at most 38 CWD bytes per slot, 152 static BSS bytes total. */
+/* P3h: at most 38 CWD bytes per slot, 190 static BSS bytes total. */
 #define USER_CWD_BYTES 38u
 /* P3i: packed launch basename, at most 15 characters plus NUL. */
 #define USER_NAME_BYTES 16u

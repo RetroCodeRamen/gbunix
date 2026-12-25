@@ -1260,6 +1260,40 @@ static void guide_notes(void)
     result(name, note ? FAIL : PASS, 0, note);
 }
 
+/* The real Files. It starts the preview and Notes, and Notes its menu:
+ * with G-Shell and this test every process slot is used. */
+static void guide_browser(void)
+{
+    static const char name[] = "File browser";
+    static const char file[] = "/home/hwfiles.txt";
+    const char *note = 0;
+    int changed;
+    int rc;
+
+    drain();
+    say("Press Enter to start Files. Click hwfiles.txt, Open, then Notes. Type a\n"
+        "word, tap Ctrl, click Save, hold Ctrl and press D, then click Close\n");
+    do
+        read_key();
+    while (ch != GB_KEY_ENTER && ch != 'n' && ch != 's');
+    if (ch != GB_KEY_ENTER) {
+        result(name, ch == 'n' ? FAIL : SKIP, 0, ch == 's' ? "skipped" : 0);
+        return;
+    }
+    if (!put_file(file, "old\n")) {
+        result(name, FAIL, 0, "no work file");
+        return;
+    }
+    rc = run("/usr/bin/files", "/home");
+    changed = get_file(file) > 0 && strcmp(text, "old\n") != 0;
+    (void)gb_unlink(file);
+    if (rc)
+        note = rc < 0 ? "not started" : "wrong status";
+    else if (!changed)
+        note = "no text saved";
+    result(name, note ? FAIL : PASS, 0, note);
+}
+
 /* ---- summary, report and power ---- */
 
 static void cell(unsigned i)
@@ -1381,6 +1415,10 @@ int main(int argc, char **argv)
         guide_notes();
         return failed ? 1 : 0;
     }
+    if (argc > 1 && strcmp(argv[1], "files") == 0) { /* only Files */
+        guide_browser();
+        return failed ? 1 : 0;
+    }
     /* The checks need every free process slot (Game Boy: "Run bgstop
      * first."). G-Shell and hwtest hold two. */
     if (proc_info(0, PROC_SYS_LIVE) > 2) {
@@ -1429,6 +1467,7 @@ int main(int argc, char **argv)
     guide_desk();
     guide_paint();
     guide_notes();
+    guide_browser();
 
     summary();
     if (write_log()) {

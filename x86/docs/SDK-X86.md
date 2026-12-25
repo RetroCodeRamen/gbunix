@@ -302,7 +302,8 @@ listed in `GBUI_LIB` in `x86/Makefile`. No kernel call was added.
   on the text screen. `gbui_browse` is the same with a Tools button and may
   also return `GBUI_MANAGE` (2). `const char *gbui_status` is the status line
   of its next listing. They are the unchanged `file_picker.c` and `ui_pick.c`.
-  `abi-test` compiles and links them; no packed program has run them yet.
+  `files` uses `gbui_browse` and `gbui_status`; `abi-test` compiles and links
+  `ui_pick`, which no packed program calls.
 
 `guidemo` (unchanged `c_sdk/sdcc/guidemo.c`) is the example; `filecopy`
 uses the same dialogs.
@@ -338,6 +339,14 @@ Unchanged `notes.c` and `notesmenu.c` are packed as `notes` and `notesmenu`.
 They use the GBUI text area, picker, menu, dialog and prompt, `gb_key_char`
 and `gb_replace_if`. `notesmenu` draws over the Notes window that is still in
 canvas memory. `desk-test` compares their screens too.
+
+Unchanged `files.c`, `fileview.c` and `fileops.c` are packed as `files`,
+`fileview` and `fileops`. They needed no new SDK or kernel call. `files` runs
+the picker, starts the other two with `spawn_fg`, and starts the program that
+their exit status names: 10 `edit`, 11 the file itself, 12 `filecopy`, 13
+`paint`, 14 `notes`. `fileview` knows only Game Boy GBX headers, so it never
+returns 11 for a PC program (PLATFORM-DIFFERENCES.md, "Desk"). `desk-test`
+compares their screens too.
 
 Pointer (`input.h`, `mouse.h`, C-033): `x86/sdk/include/input.h` has the
 names, values and event layout of `c_sdk/sdcc/input.h` (`abi-test` compares
@@ -626,7 +635,7 @@ recall. The screen shows each command once (C-011b).
 
 ## Limitations
 
-- Four-slot process table with PIT round-robin, `yield`, and `sleep`.
+- Five-slot process table with PIT round-robin, `yield`, and `sleep`.
   Table-full spawn maps to `SPAWN_NODESC` (-3). P3f launches G-Shell on this table.
   x87 floating-point state is not saved across a process switch.
 - At most 80 packed names; P3h paths follow the synthesized namespace

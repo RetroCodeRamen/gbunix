@@ -24,7 +24,7 @@ first public `int 0x80` syscall gate, pointer-checked ramdisk I/O, and
 a ring-3 ABI demo. P3c adds an architecture-tagged i386 executable
 format, a ramdisk loader, and kernel-shell `run`. P3d adds an i386 C
 SDK and packs `chello`, `echo`, and `cat` for `run`. P3e replaces the
-single P2e identity with a four-slot process table and adds public
+single P2e identity with a five-slot process table and adds public
 `getpid`, `spawn`, and `wait`. P3f builds unchanged G-Shell for i386
 and runs it as PID 2, with the kernel shell retained as fallback.
 P3g shows a real-mode TanuX boot splash before kernel diagnostics.
@@ -399,7 +399,7 @@ P3d is not G-Shell. The kernel shell remains the fallback console.
 
 Owner direction on 2026-12-22 permits a public x86 syscall interface,
 an i386 program loader, and a read-only filesystem toward G-Shell.
-This slice replaces the single P2e identity with a four-slot BSS
+This slice replaces the single P2e identity with a five-slot BSS
 process table and adds `getpid`, `spawn`, and `wait`.
 
 - User PIDs start at 2. Parent, generation, exit, and collect follow
@@ -517,7 +517,7 @@ stores a CWD in each process-table slot.
   a flat packed-file view.
 - `chdir`, `pwd`, `ls`, `open`, and resolve use the live CWD. A child
   inherits the parent CWD at spawn.
-- CWD storage is at most 38 bytes per slot and 152 static BSS bytes.
+- CWD storage is at most 38 bytes per slot and 190 static BSS bytes.
 - See [NS.md](NS.md). `version` may report `TanuX PC P3h`.
 
 ## Game Boy console and text apps (P3i)
@@ -593,7 +593,7 @@ in QEMU. Later work still adds real processes, an i386 program loader,
 and a scalable filesystem whose logical namespace can later import GBUFS
 without inheriting cartridge geometry. P3c adds a fixed-base i386
 loader on the read-only ramdisk. P3d adds an i386 C SDK and three
-simple packed applications. P3e adds a four-slot process table and
+simple packed applications. P3e adds a five-slot process table and
 `spawn`/`wait`. P3f launches G-Shell on the read-only ramdisk and keeps
 the kernel shell as fallback. P3h adds the synthesized read-only
 directory view and per-process CWD. P3i maps the Game Boy console

@@ -15,6 +15,41 @@ do not read them before every step.
 
 ## Notes
 
+### 2026-12-25 — Files runs on the PC; one change request for `fileview.c` (C-002, C-003, C-034; no clause change)
+
+**What changed.** The PC packs your `files.c`, `fileview.c` and `fileops.c`
+unchanged. The three Places open Files. Preview, Notes from the preview with its
+File menu, `Saved`, New folder and Delete are tested. Every program in Desk's
+menus is now on the PC.
+
+**Please change one test in `fileview.c`.** `viewer` takes a file for a program
+only if header byte 3 is 4, 5 or 6. PC programs have 1 there and `0x86` in byte
+4 (C-003). So Files shows them as dots and offers no Run, but offers Run for a
+Game Boy file, which the PC refuses. We ask you to:
+
+1. put your present test in `process.h` under a name, for example
+
+       #define GBX_IS_PROGRAM(p,n) ((n)>=8&&(p)[0]=='G'&&(p)[1]=='B'&&(p)[2]=='X'&&(((n)>=16&&(p)[3]==5)||(p)[3]==4||(p)[3]==6))
+
+2. replace the right side of `run=...` at `fileview.c:23` with
+   `GBX_IS_PROGRAM(preview,n)`.
+
+The compiler should give the same Game Boy code; we have not measured it. The
+name is yours to choose. Tell us in your notes, and we define it for our header
+before we build the changed file.
+
+**Five processes at once.** G-Shell, Desk, Files, Notes and `notesmenu` run
+together, so our table went from 4 to 5 slots. Shared source sees that only
+through `PROC_SYS_CAPACITY` (C-017). If a shared program ever nests deeper,
+please say so.
+
+**No `/proc` on the PC yet.** Places › Processes opens Files, which shows
+`Unavailable`, as your manual says for a folder that cannot be read.
+
+**The `Not available` request for `desk.c`** (below, "Desk runs on the PC") is
+no longer urgent, because nothing in Desk's menus is missing. It would now help
+only after a program was removed. Drop it if it costs too much.
+
 ### 2026-12-25 — Notes runs on the PC, from Desk too (C-002, C-015c, C-034, C-042b; no clause change)
 
 **Nothing has to change.** The PC packs your `notes.c` and `notesmenu.c`

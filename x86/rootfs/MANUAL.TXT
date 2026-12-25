@@ -115,8 +115,8 @@ The live console stays VGA text 80x25.
 A graphics program switches to a 640x480 picture
 with a cream border: 480x432 at scale 3, 320x288
 at scale 2. The text returns when it ends. A new
-scale counts from the next start. desk, paint, notes,
-guidemo, filecopy and hwtest draw graphics.
+scale counts from the next start. desk, files, paint,
+notes, guidemo, filecopy and hwtest draw graphics.
 Graphics programs can have a pointer. Move it with a
 PS/2 mouse or TrackPoint, or with the arrow keys: tap
 for one step, hold to go faster. The left button or
@@ -135,10 +135,43 @@ The icons are the Apps items again. The bottom bar has
 a Tasks shortcut and the number of live programs. Ctrl
 opens Apps. Esc or the right button closes a menu.
 To leave Desk, click System, then Exit to shell.
-The Places are not on this image yet: Desk shows
-Launch failed and goes on working. Tasks and
-Task Manager open gbtop; Esc there returns to Desk.
+The Places open Files in /home, /usr/bin or /proc.
+There is no /proc yet, so Processes shows Unavailable;
+Cancel returns to Desk. Tasks and Task Manager open
+gbtop; Esc there returns to Desk.
 cat /boot/version prints the release.
+Files shows a folder, nine names to a page; folders end
+in /. files starts it in /home, files /FOLDER in
+another folder.
+Click with the mouse, or move the pointer with the
+arrows and press Enter.
+  a name   selects it    Open    folder or preview
+  Up       folder above; so do Esc and right button
+  Home     /home         Root    /
+  < Prev  Next >         other pages
+  Refresh                first page again
+  Tools    tools for the item, or for the folder shown
+           if no item is selected
+  Cancel or Close        leaves Files
+An empty folder shows (empty). Entry changed: the item
+is gone or is something else. Path too long: more than
+37 characters.
+The preview shows the first 160 bytes, other bytes than
+text as dots. Text has Notes and Edit buttons, a Paint
+picture has Paint. After a saved change Files shows
+Saved. It shows Not saved if you discarded changes or
+saving failed, Unable to open if the program refused
+the file. Back or Esc returns to the list. Files cannot
+start PC programs yet: they show as dots, without a Run
+button. Type their name in G-Shell.
+File tools: New file, New folder, New picture, Rename,
+Delete (asks first; a folder must be empty) and Copy,
+which starts filecopy. Buttons that do not fit the item
+are pale. Type a name of at most 11 characters on the
+text screen and press Enter, or Ctrl+D to stop. Then
+a window says Done, or Failed with Operation refused.
+restore brings a deleted factory file back. All
+changes are in RAM and are lost at reboot.
 Paint opens /home/paint.gfx. Back in Desk, the bottom
 bar says Picture saved if the picture changed, or
 Picture not saved if Paint could not open the file. It
@@ -314,10 +347,12 @@ GBTop forced kill reports 143.
 If a program faults, its children stop.
 gbtop draws the 20x18 tile map. Esc returns
 and prints Monitor closed.
-Four held identities, including unreaped children.
+Five held identities, including unreaped children.
 G-Shell is one. When all are used, starting a
 program prints Process table full, status 2.
 Use kill PID or wait PID to free one.
+Desk, Files, Notes and its File menu need the other
+four together: end background jobs first.
 topworker is not packed yet.
 
 7. Kernel shell
@@ -382,9 +417,19 @@ hwtest       hwtest
              hwtest desk tests only Desk
              hwtest paint tests only Paint
              hwtest notes tests only Notes
+             hwtest files tests only Files
 desk         desk
              the desktop; leave with System,
              Exit to shell
+files        files [/FOLDER]
+             file browser; /home
+             status 2 if it could not start
+fileview     the preview of files; fileview /FILE
+             status 0 Back, 2 failed, 10 Edit,
+             13 Paint, 14 Notes
+fileops      the File tools of files; fileops /PATH
+             status 0 done or closed, 2 failed,
+             12 Copy
 paint        paint [/FILE]
              picture editor; /home/paint.gfx
              status 2 if it refused the file
@@ -495,7 +540,7 @@ toobig       reject fixture
 pgwrap.txt   pager test text, not a program;
              pg /usr/bin/pgwrap.txt wraps one
              long line at 80 columns
-files and topworker are not packed on this image.
+topworker is not packed on this image.
 
 11. Self-test: hwtest
 hwtest checks what this build supports. Each check
@@ -541,10 +586,15 @@ Then Paint: press Enter to start it, Enter to draw a
 dot, tap Ctrl, then Enter to save. It passes when a
 picture was saved. It uses its own file and removes it.
 s skips it, n fails it. hwtest paint does only this.
-Last, Notes: press Enter to start it, type a word, tap
+Then Notes: press Enter to start it, type a word, tap
 Ctrl, click Save, then press Ctrl+D. It passes when a
 text was saved, in its own file, which it removes.
 s skips it, n fails it. hwtest notes does only this.
+Last, File browser: press Enter to start Files. Click
+hwfiles.txt, Open, then Notes. Type a word, tap Ctrl,
+click Save, press Ctrl+D, then click Close in Files. It
+passes when the file changed, and removes the file.
+s skips it, n fails it. hwtest files does only this.
 The summary fits one screen and ends with
 ALL TESTS PASSED, DONE; SOME SKIPPED or TESTS FAILED.
 FAIL lines name the step that failed.
@@ -565,9 +615,9 @@ One mapped user program at a time.
 The PIT switches among runnable programs.
 Floating-point state is not saved on a switch.
 Ctrl+C does not yet deliver SIGINT.
-Desk, Paint and Notes are here, but Files is not.
-Only desk, the menu of notes, guidemo, filecopy and
-hwtest use the mouse.
+Files cannot start PC programs. There is no /proc.
+Only desk, files, the menu of notes, guidemo, filecopy
+and hwtest use the mouse.
 Graphics and mouse on the ThinkPad are untested.
 /etc/input.conf is read. input shows keyboard.
 Keys still map onto Game Boy buttons.

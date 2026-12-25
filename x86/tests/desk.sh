@@ -5,8 +5,11 @@
 # picture built here from desk_art.h, kernel/font.py and palette.h:
 #   1. mouse: the desktop, each menu by its first and last pixel, the lit
 #      item, right button (closes a menu, does nothing on the desktop),
-#      About Desk, a program that is not packed (Places > Home: Launch
-#      failed), Tasks (gbtop) and back; Paint (unchanged paint.c, its whole
+#      About Desk, Tasks (gbtop) and back; Files (unchanged files.c,
+#      fileview.c and fileops.c, compared in the same way): Places > Home,
+#      a preview, Notes from the preview with its File menu (five programs
+#      at once), saved text, New folder, Delete, Places > Programs with a
+#      second page, Places > Processes; Paint (unchanged paint.c, its whole
 #      picture compared too): Apps > Paint, draw, save (Picture saved), open
 #      again with the saved picture, save unchanged and quit without saving
 #      (no message); Notes (unchanged notes.c and notesmenu.c, compared in
@@ -205,12 +208,69 @@ def file_menu(grid):
         bar(grid, 1 + n, 0, 10, text, MOUNTAIN)
     return grid
 
-def discard(grid, title):
+def dialog(grid, title, message, accept, cancel=None):
     bar(grid, 5, 1, 18, title, NAVY)
     for row in range(6, 12):
-        bar(grid, row, 1, 18, " Discard changes?" if row == 7 else "", CREAM)
-    bar(grid, 10, 2, 8, " Discard", MOUNTAIN)
-    bar(grid, 10, 10, 8, " Cancel", MOUNTAIN)
+        bar(grid, row, 1, 18, message if row == 7 else "", CREAM)
+    bar(grid, 10, 2 if cancel else 6, 8, accept, MOUNTAIN)
+    if cancel:
+        bar(grid, 10, 10, 8, cancel, MOUNTAIN)
+    return grid
+
+def discard(grid, title):
+    return dialog(grid, title, " Discard changes?", " Discard", " Cancel")
+
+def window(title):
+    grid = [[(32, CREAM)] * 20 for _ in range(18)]
+    bar(grid, 0, 0, 14, title, NAVY)
+    bar(grid, 0, 14, 6, " Close", MOUNTAIN)
+    return grid
+
+def files(folder, names, chosen=None, status="", page=0, empty=" (empty)"):
+    """Files showing one PAGE of NAMES, all names of FOLDER."""
+    grid = window(" Files")
+    bar(grid, 1, 0, 6, "  Up", MOUNTAIN if folder != "/" else CREAM)
+    bar(grid, 1, 6, 7, " Home", MOUNTAIN)
+    bar(grid, 1, 13, 7, " Root", MOUNTAIN)
+    bar(grid, 2, 0, 20, folder, MOUNTAIN)
+    bar(grid, 3, 0, 20, " Name  (/ = folder)", MOUNTAIN)
+    for n, name in enumerate(names[9 * page:9 * page + 9] or [empty]):
+        bar(grid, 4 + n, 0, 20, name, NAVY if n == chosen else CREAM)
+    bar(grid, 13, 0, 7, " < Prev", MOUNTAIN if page else CREAM)
+    bar(grid, 13, 7, 6, "Refresh", MOUNTAIN)
+    bar(grid, 13, 13, 7, " Next >", MOUNTAIN if len(names) > 9 * page + 9 else CREAM)
+    bar(grid, 14, 0, 20, " Select a file" if chosen is None else names[9 * page + chosen], CREAM)
+    bar(grid, 15, 0, 10, "   Open", CREAM if chosen is None else MOUNTAIN)
+    bar(grid, 15, 10, 10, "  Cancel", MOUNTAIN)
+    bar(grid, 16, 0, 20, status, CREAM)
+    bar(grid, 17, 0, 20, " Tools  A Click B Up", MOUNTAIN)
+    return grid
+
+def preview(path, text):
+    """fileview on a short text file."""
+    grid = window(" File preview")
+    bar(grid, 1, 0, 20, path, MOUNTAIN)
+    bar(grid, 2, 0, 20, "  Preview: 160 max", MOUNTAIN)
+    for n, line in enumerate(text.split("\n")):
+        bar(grid, 3 + n, 0, 20, line, CREAM)
+    bar(grid, 14, 0, 10, "   Notes", MOUNTAIN)
+    bar(grid, 15, 0, 10, "   Edit", MOUNTAIN)
+    bar(grid, 15, 10, 10, "   Back", MOUNTAIN)
+    bar(grid, 16, 0, 20, " A Click B Back", CREAM)
+    bar(grid, 17, 0, 20, " Files", NAVY)
+    return grid
+
+def tools(path, folder):
+    """fileops on PATH, a folder or a file; both can be written."""
+    grid = window(" File tools")
+    bar(grid, 1, 0, 20, " File actions", MOUNTAIN)
+    bar(grid, 3, 0, 20, path, MOUNTAIN)
+    for n, (text, use) in enumerate((
+            ("   New file", folder), ("   New folder", folder), ("    Rename", True),
+            ("    Delete", True), ("     Copy", not folder), ("  New picture", folder))):
+        bar(grid, 5 + 2 * n, 2, 16, text, MOUNTAIN if use else CREAM)
+    bar(grid, 16, 0, 20, " Folder" if folder else " File", CREAM)
+    bar(grid, 17, 0, 20, " A Click B Back", NAVY)
     return grid
 
 def about(grid):
@@ -290,7 +350,8 @@ def sendkey(key, hold=30):
 def start_line(text):
     start = len(serial_text())
     for ch in text:
-        sendkey({" ": "spc", "/": "slash", ".": "dot", ">": "shift-dot"}.get(ch, ch))
+        sendkey({" ": "spc", "/": "slash", ".": "dot", ">": "shift-dot",
+                 "-": "minus"}.get(ch, ch))
     sendkey("ret")
     return wait_from(start, "> " + text + "\n", 6.0)
 
@@ -526,6 +587,95 @@ def use_notes():
     print("PASS: Apps > Notes types, saves (Notes saved), Save as, Revert, "
           "discards (Notes not saved)")
 
+def show_window(name, grid):
+    """A GBUI program that just started: its pointer is in the centre."""
+    global where
+    where = (80, 72)
+    expect(name, grid, where, NOTES_TILES, CURSOR)
+
+def look(name, grid):
+    """The same program after a click: its pointer stays."""
+    expect(name, grid, where, NOTES_TILES, CURSOR)
+
+OPEN, TOOLS, CLOSE = (40, 124), (20, 140), (140, 4)
+
+def use_files(programs):
+    """Places; /home holds only memo.txt, PROGRAMS are those of /usr/bin."""
+    path, name = "/home/memo.txt", "memo.txt"
+    click(60, 8)
+    click(60, 24) # Places > Home
+    menu_at = where
+    show_window("files-home", files("/home", [name]))
+    click(20, 36)
+    look("files-chosen", files("/home", [name], 0))
+    click(*OPEN)
+    show_window("files-preview", preview(path, "hi\n"))
+    click(40, 116) # Notes
+    show_notes("files-notes", name, "hi\n", 0)
+    type_keys("x")
+    show_notes("files-notes-x", name + "*", "xhi\n", 1)
+    sendkey("ctrl") # G-Shell, Desk, Files, Notes and its menu
+    show_helper("files-notes-menu", file_menu(notes(name + "*", "xhi\n", 1)))
+    click(20, 12) # Save
+    show_notes("files-notes-saved", name, "xhi\n", 1, " Saved")
+    sendkey("ctrl-d")
+    show_window("files-saved", files("/home", [name], status=" Saved"))
+    click(20, 36)
+    click(*OPEN)
+    show_window("files-preview-saved", preview(path, "xhi\n"))
+    click(120, 124) # Back
+    show_window("files-back", files("/home", [name]))
+    print("PASS: Places > Home opens Files; Notes from the preview saves with its menu")
+
+    at = len(serial_text())
+    click(*TOOLS) # nothing selected: the folder itself
+    show_window("tools-folder", tools("/home", True))
+    click(80, 60) # New folder
+    wait_from(at, "Name (11 max)> ", 6.0)
+    type_keys("docs\n")
+    show_window("tools-made", dialog(tools("/home", True), " Done", " Saved", "   OK"))
+    click(80, 84) # OK
+    both = [name, "docs/"]
+    show_window("files-docs", files("/home", both))
+    click(20, 44)
+    look("files-docs-chosen", files("/home", both, 1))
+    click(*OPEN)
+    look("files-docs-open", files("/home/docs", []))
+    click(20, 100, 2) # right button: up
+    look("files-up", files("/home", both))
+    click(20, 36)
+    click(*TOOLS)
+    show_window("tools-file", tools(path, False))
+    click(80, 92) # Delete
+    asked = dialog(tools(path, False), " Delete", " Remove this file?", " Delete", " Cancel")
+    look("tools-delete", asked)
+    click(40, 84)
+    look("tools-deleted", dialog(asked, " Done", " Saved", "   OK"))
+    click(80, 84)
+    show_window("files-deleted", files("/home", ["docs/"]))
+    click(*CLOSE)
+    on_desk("files-closed", menu_at)
+    print("PASS: Files makes and opens a folder and deletes a file")
+
+    click(60, 8)
+    click(60, 40) # Places > Programs
+    menu_at = where
+    show_window("files-programs", files("/usr/bin", programs))
+    click(130, 108) # Next
+    look("files-programs-next", files("/usr/bin", programs, page=1))
+    click(20, 108) # Prev
+    look("files-programs-prev", files("/usr/bin", programs))
+    click(*CLOSE)
+    on_desk("files-programs-closed", menu_at)
+
+    click(60, 8)
+    click(60, 56) # Places > Processes; the PC has no /proc yet
+    menu_at = where
+    show_window("files-processes", files("/proc", [], empty=" Unavailable"))
+    click(120, 124) # Cancel
+    on_desk("files-processes-closed", menu_at)
+    print("PASS: Places > Programs and Processes open Files and return")
+
 def begin():
     global where
     at = start_line("desk")
@@ -550,6 +700,10 @@ def finish(name, at):
         raise SystemExit("G-Shell does not work after desk")
 
 def with_mouse():
+    programs = run_line("ls -l /usr/bin").splitlines()
+    if len(programs) < 19 or run_line("ls -l") != "":
+        raise SystemExit("unexpected /usr/bin or /home: %r" % programs)
+    run_line("echo hi > /home/memo.txt")
     at = begin()
     # Titles: Apps is 0-47, Places 48-103, System 104-159, rows 0-15.
     for name, menu, first, last in (("apps", APPS, 0, 47),
@@ -578,14 +732,12 @@ def with_mouse():
         show("about-closed-" + name, 0)
     print("PASS: About Desk opens and closes")
 
-    click(60, 8)
-    click(60, 24) # Places > Home
-    show("files-missing", 0, "Launch failed")
     click(24, 104)
     wait_text("GBTOP")
     sendkey("esc")
     show("tasks-back", 0)
-    print("PASS: Files is not packed, Tasks runs and returns")
+    print("PASS: Tasks runs and returns")
+    use_files(programs)
     use_paint()
     use_notes()
 

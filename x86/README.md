@@ -160,7 +160,7 @@ a diagnostic for Game Boy hardware. **Remaining** means still to do.
 | `args.c` | `sdargs` | Running |
 | `cat.c` | `cat` | Running |
 | `copy.c` | `sdcp` | Running, also packed as `copy` |
-| `desk.c` | `desk` | Running. Paint, Notes and Tasks open; the three Places wait for `files` |
+| `desk.c` | `desk` | Running. Everything in its menus opens |
 | `diagdisk.c` | `diagdisk` | Not applicable: SD card diagnostic |
 | `diagfs.c` | `diagfs` | Not applicable: helper of the Game Boy hardware tests |
 | `diagpeer.c` | `diagpeer` | Not applicable: helper of the Game Boy hardware tests |
@@ -168,9 +168,9 @@ a diagnostic for Game Boy hardware. **Remaining** means still to do.
 | `echo.c` | `echo` | Running |
 | `edit.c` | `edit` | Running |
 | `filecopy.c` | `filecopy` | Running |
-| `fileops.c` | `fileops` | **Remaining**, with Files |
-| `files.c` | `files` | **Remaining**: the shared file picker it needs is in the SDK |
-| `fileview.c` | `fileview` | **Remaining**, with Files |
+| `fileops.c` | `fileops` | Running; started by Files |
+| `files.c` | `files` | Running; Places in Desk. There is no `/proc` yet, so Processes shows `Unavailable` |
+| `fileview.c` | `fileview` | Running; started by Files. **Remaining**: Run for PC programs, which needs a change in this source |
 | `formattest.c` | `sdfmt` | Running |
 | `gbtop.c` | `gbtop` | Running; Tasks in Desk |
 | `gbtop_worker.c` | `topworker` | **Remaining** |

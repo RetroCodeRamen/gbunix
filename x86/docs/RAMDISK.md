@@ -187,6 +187,8 @@ may record P3a PASS.
   80 names and 320 KiB
 - Notes slice packs unchanged `notes` and `notesmenu` (75 packed names). The
   TRD1 cap stays 80 names and 320 KiB
+- Files slice packs unchanged `files`, `fileview` and `fileops` (78 packed
+  names). The TRD1 cap stays 80 names and 320 KiB, so two names are free
 - Conventional load occupies `0x00040000` and assumes the kernel image,
   BSS, and stack stay below that address. The 400-line VGA scrollback
   ring lives at `0x00090000`, after the maximum ramdisk extent

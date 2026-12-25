@@ -768,7 +768,8 @@ in the owner session's queue.
 | Edition | Gap | Clause | Plan |
 |---|---|---|---|
 | PC | Ctrl+C is read but does not reach the foreground job | C-013, C-018 | Queued: kill, signals and jobs |
-| PC | `gb_input_read` has PAD and POINTER but no TEXT mode; no `gb_pointer` or `gb_keyboard_show`; Files is not packed, so Desk shows `Launch failed` for the three Places | C-021, C-022, C-033, C-034 | Queued: P4e2 and the app steps |
+| PC | `gb_input_read` has PAD and POINTER but no TEXT mode; no `gb_pointer` or `gb_keyboard_show` | C-021, C-022, C-033 | Queued: P4e2 |
+| PC | No `/proc`, so Desk's Places › Processes opens Files with `Unavailable` | C-006, C-034 | Not queued yet |
 | PC | Floppy saving, `sync`, dirty flag and boot warning | C-036 | Queued: P4f3 (live mode and `sync` in 0.8) |
 | PC | Ships its own `pg`, `reboot` and `shutdown`; `gb_power` missing | C-054, C-055 | Queued: P4g |
 | PC | Has the C-056 names, but still at Game Boy limits; takes 8 `argv` entries, the Game Boy 20 | C-044 | Queued: P4g |
@@ -782,6 +783,7 @@ in the owner session's queue.
 | GBC | `GB/UNIX` in the welcome line and the editor title | C-027 | Queued: GBC contract gaps |
 | GBC | `gbui_window` draws a title row in Game Boy mode, which the GUI guide excludes | C-022, C-043 | Queued: GUI guide steps |
 | GBC | Literal limits remain in the shared sources the PC packs: `filecopy`, `gsh`, `sh`, `gbtop`, `edit`, `sort`, `ls`, `pwd`, `grep`, `uniq` | C-044 | Queued: C-044 continuation, after the PC headers define the C-056 names |
+| GBC | `fileview.c` knows only Game Boy GBX headers, so Files offers no Run for PC programs | C-002, C-003 | Requested in the PC notes, 2026-12-25 |
 | GBC | `memory.h` is a shared header with handheld calls; `gbtop` uses it | C-023 | Later, needs measuring |
 
 ### Accepted differences
@@ -812,6 +814,9 @@ OQ-8 G-Shell starts in `/home`; OQ-9 config format; OQ-10 pager names; OQ-11
 
 Newest first. Entries up to 2026-12-24 are in the archive.
 
+- 2026-12-25 (PC Files): PC builder. Gap table only, no clause change: the PC
+  packs the shared `files`, `fileview` and `fileops` and holds five processes.
+  Two rows added: no PC `/proc`, and `fileview.c` does not know PC programs.
 - 2026-12-25 (PC Notes): PC builder. Gap table only, no clause change: the PC
   packs the shared `notes` and `notesmenu` and builds the shared file picker;
   Files is still missing.

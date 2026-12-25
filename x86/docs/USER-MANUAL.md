@@ -159,8 +159,8 @@ console stays VGA text 80×25. A graphics program switches the screen to
 a 640×480 picture with a cream border: the Game Boy's 160×144 picture
 drawn 480×432 at scale 3 or 320×288 at scale 2. The text screen returns
 when the program ends. A new scale counts from the next time a program
-shows its picture. On this image `desk`, `paint`, `notes`, `guidemo`,
-`filecopy` and `hwtest` draw graphics.
+shows its picture. On this image `desk`, `files`, `paint`, `notes`,
+`guidemo`, `filecopy` and `hwtest` draw graphics.
 
 Graphics programs can have a pointer. Move it with a PS/2 mouse or
 TrackPoint, or with the arrow keys: tap for one step, hold to go faster.
@@ -184,10 +184,49 @@ the number of live programs. Ctrl opens Apps. Esc or the right button closes
 a menu or About Desk, and does nothing on the bare desktop. **To leave Desk,
 click System, then Exit to shell.** G-Shell is then back on the text screen.
 
-The three Places are not on this image yet. Desk shows `Launch failed` in
-the bottom bar when you choose one, and goes on working.
+The three Places open Files, in `/home`, `/usr/bin` or `/proc`. This image
+has no `/proc` yet, so Processes shows `Unavailable`; Cancel returns to Desk.
 Tasks and Task Manager open `gbtop` on the text screen; Esc there returns to
 Desk. `cat /boot/version` prints the release.
+
+**Files** shows a folder, nine names to a page; folders end in `/`. `files`
+starts it from G-Shell in `/home`, and `files /absolute/folder` elsewhere.
+Click with the mouse, or move the pointer with the arrows and press Enter.
+
+| Click | What happens |
+|---|---|
+| A name | It is selected; its name appears below the list |
+| **Open** | Opens the selected folder, or previews the selected file |
+| **Up**, or Esc or the right button | The folder above |
+| **Home**, **Root** | `/home`, `/` |
+| **< Prev**, **Next >**, **Refresh** | Page back, page on, first page again |
+| **Tools** | File tools for the selected item, or for the shown folder if none is selected |
+| **Cancel** or **Close** | Leaves Files |
+
+An empty folder shows `(empty)`. `Entry changed` means the item is gone or is
+something else now. `Path too long` means more than 37 characters.
+
+The **preview** shows the first 160 bytes of a file, other bytes than text as
+dots. Text that you can change has **Notes** and **Edit** buttons, a Paint
+picture has **Paint**. When you saved a change there, Files shows `Saved`. It
+says `Not saved` if you discarded changes or saving failed, and `Unable to
+open` if the program refused the file. **Back** or Esc returns to the list.
+Files cannot start PC programs yet: they show as dots, without a **Run**
+button. Type their name in G-Shell instead.
+
+**File tools** has these buttons; those that do not fit the item are pale:
+
+| Tool | What it does |
+|---|---|
+| New file, New folder, New picture | Makes an empty file, a folder or a blank Paint picture in the folder |
+| Rename | Gives the file or folder a new name in the same place |
+| Delete | Asks first, then removes the file or the empty folder |
+| Copy | Copies the file with `filecopy`, which asks for the new path |
+
+Names have at most 11 characters. Type them on the text screen and press
+Enter, or Ctrl+D to stop. Then a window says `Done`, or `Failed` with
+`Operation refused`, for example if the name exists. Deleted factory files
+come back with `restore`. All changes are in RAM and are lost at reboot.
 
 Paint opens `/home/paint.gfx`. When you come back, the bottom bar says
 `Picture saved` if the picture changed, or `Picture not saved` if Paint could
@@ -401,9 +440,12 @@ This G-Shell has no `fg` or `bg` built-in. GBTop forced kill reports
 (`Monitor closed.`). Suspend and SRAM backing are not available.
 `topworker` is not packed yet.
 
-G-Shell occupies one of four held identities, including unreaped
-children. When all four are used, starting a program prints
+G-Shell occupies one of five held identities, including unreaped
+children. When all five are used, starting a program prints
 `Process table full`, status 2. Use `kill PID` or `wait PID` to free one.
+Desk, Files, Notes and its File menu need the other four together. While a
+background job runs, the File menu of Notes cannot open if you started Notes
+from Files in Desk; end the job first.
 
 ## 7. Kernel shell
 
@@ -485,7 +527,11 @@ One example each. Diagnostic names are marked.
 | `hwtest` | `hwtest desk` | Tests only Desk |
 | `hwtest` | `hwtest paint` | Tests only Paint |
 | `hwtest` | `hwtest notes` | Tests only Notes |
+| `hwtest` | `hwtest files` | Tests only Files, its preview and Notes from it |
 | `desk` | `desk` | The desktop; leave it with System, Exit to shell |
+| `files` | `files [/FOLDER]` | File browser; default `/home`. Exit 0 after Cancel or Close, 2 if it could not start |
+| `fileview` | started by `files` | Its preview; `fileview /FILE` works too. Exit 0 Back, 2 failed, 10 Edit, 13 Paint, 14 Notes |
+| `fileops` | started by `files` | Its File tools; `fileops /PATH` works too. Exit 0 done or closed, 2 failed, 12 Copy |
 | `paint` | `paint [/FILE]` | 16 × 16 picture editor; default `/home/paint.gfx`. Exit 0 after save or quit, 2 if it refused the file |
 | `notes` | `notes [FILE]` | Graphical text editor, 200 characters; default `/home/notes.txt`. Exit 0 closed with nothing unsaved, 2 refused, 3 closed discarding changes |
 | `notesmenu` | started by `notes` | Its File menu and `Discard changes?` dialog; not for direct use |
@@ -549,7 +595,7 @@ One example each. Diagnostic names are marked.
 | `toobig` | `toobig` | Reject fixture |
 | `pgwrap.txt` | `pg /usr/bin/pgwrap.txt` | Pager test text, not a program. Shows one line longer than 80 columns wrapped onto two rows |
 
-Files (`files`) and `topworker` are not packed on this image.
+`topworker` is not packed on this image.
 
 ## 10. Self-test: `hwtest`
 
@@ -612,10 +658,15 @@ fails). Press Enter to draw a dot, tap Ctrl, then press Enter to save. It
 passes when Paint saved a picture. It uses its own file and removes it, so
 your `/home/paint.gfx` is safe. `hwtest paint` runs only this check.
 
-The last check, `Notes`, starts Notes when you press Enter (`s` skips, `n`
+The next check, `Notes`, starts Notes when you press Enter (`s` skips, `n`
 fails). Type a word, tap Ctrl, click Save, then press Ctrl+D. It passes when
 Notes saved some text. It uses its own file and removes it, so your
 `/home/notes.txt` is safe. `hwtest notes` runs only this check.
+
+The last check, `File browser`, starts Files when you press Enter (`s` skips,
+`n` fails). Click `hwfiles.txt`, Open, then Notes. Type a word, tap Ctrl, click
+Save and press Ctrl+D; then click Close in Files. It passes when the file
+changed, and removes the file. `hwtest files` runs only this check.
 
 The summary fits one screen and ends with `ALL TESTS PASSED`,
 `DONE; SOME SKIPPED` or `TESTS FAILED`. A failed automatic check names
@@ -635,13 +686,13 @@ does. The report is in RAM and is lost at reboot, so read it first.
 - Overlay data is RAM-only and is lost at reboot
 - No floppy write-back yet
 - No pipes yet; redirects with `<`, `>`, and `>>` work
-- One mapped user program at a time; four held identities; the PIT
+- One mapped user program at a time; five held identities; the PIT
   switches among runnable programs
 - Floating-point state is not saved when the PIT switches programs
 - Ctrl+C does not yet deliver SIGINT
 - `pg` ignores Ctrl+C while it waits for a key
-- Desk, Paint and Notes are here, but Files is not: the three Places show `Launch failed`
-- Only `desk`, the menu of `notes`, `guidemo`, `filecopy` and `hwtest` use the mouse
+- Files cannot start PC programs, and there is no `/proc` for Places, Processes
+- Only `desk`, `files`, the menu of `notes`, `guidemo`, `filecopy` and `hwtest` use the mouse
 - The graphics picture and the mouse have been tested in QEMU only, not on the ThinkPad
 - `/etc/input.conf` is read; `input` shows the keyboard set. Keys still map onto Game Boy buttons
 - `/etc/screen.conf` is read; `screen` shows the applied scale. Scale changes graphics only, not text

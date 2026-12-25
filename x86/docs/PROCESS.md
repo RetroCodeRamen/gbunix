@@ -17,7 +17,8 @@ G-Shell on this table.
 
 ## Process table
 
-The table is four BSS slots. PID 1 is the kernel session and is not a
+The table is five BSS slots (`USER_PROC_SLOTS`; four before 2026-12-25).
+G-Shell, Desk, Files, Notes and `notesmenu` run at the same time. PID 1 is the kernel session and is not a
 slot. User PIDs start at 2 and are assigned round-robin from a session
 counter, skipping any PID that is still held. The counter is capped at
 `0x7FFF` and wraps back to 2. A PID implies nothing about the slot
@@ -42,7 +43,7 @@ While that identity is unreaped, a second diagnostic create is rejected.
 Loaded programs take the next round-robin PID. Kernel-shell `run` launches a
 child of PID 1 and collects it after exit or fault.
 
-At most four user identities may be held at once, including zombies.
+At most five user identities may be held at once, including zombies.
 A spawn that finds no free slot returns `-EAGAIN`. The focused test
 nests `spawn("nest")` until that limit rejects a further child.
 
@@ -166,10 +167,10 @@ test boots the floppy image, runs `run spawn`, and requires:
 - nested `nest` wait prints `nest: parent resume pid …` with the nested
   parent's own PID/ESP/registers using the same memory snapshots
 - nested `nest` spawn rejected when the table is full, printing the
-  spawn return code, and exactly two nested parent resumes
+  spawn return code, and exactly three nested parent resumes
 - faulting `fault` child wait status 255
 - `orphan` spawns a grandchild and then faults; `wait` returns 255 and
-  the parent can still hold three further READY children, proving the
+  the parent can still hold four further READY children, proving the
   leaked grandchild slot and pages were recovered
 - free pages restored after the run
 - `version` reports `TanuX PC P3h`
@@ -178,7 +179,7 @@ test boots the floppy image, runs `run spawn`, and requires:
 
 - One mapped user window; identities switch on the PIT, `yield`,
   `sleep`, `wait`, and blocking input
-- Four held user identities; the scheduler walks that table and can
+- Five held user identities; the scheduler walks that table and can
   use up to 16 slots when the bound is raised
 - Live children occupy pages until they exit, fault, or are reaped
 - Files stay read-only; P3h adds synthesized directories and per-slot CWD
@@ -194,7 +195,7 @@ test boots the floppy image, runs `run spawn`, and requires:
   `send` / `recv` / `recv_wait` are declared for packed `procdemo`
   sources and currently return `-1`
 - Boot trap stack and each process trap stack are 4 KiB; the C kernel
-  stack after BSS remains 16 KiB. Nest depth is bounded by the four-slot
+  stack after BSS remains 16 KiB. Nest depth is bounded by the five-slot
   table. The 4 KiB kernel-stack high-water mark is unmeasured
 - x87 floating-point registers are not saved on a process switch.
   Packed programs in this slice do not use the FPU

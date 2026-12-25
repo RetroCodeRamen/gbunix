@@ -636,8 +636,9 @@ program. `PROC_STATE` follows `docs/ABI.md`: 0 exited, 2 running,
 `USER_IDENT_SLEEPING` is 5 and `USER_IDENT_WAITING` is 6; syscall
 dispatch maps those to the public codes. The x87 floating-point
 registers are not saved on a process switch. The process table
-still holds 4 identities so retained spawn tests keep the same
-nest depth. The scheduler walks
+holds 5 identities (4 before 2026-12-25), so that G-Shell, Desk, Files,
+Notes and `notesmenu` can run at once; `proc_info(0, PROC_SYS_CAPACITY)`
+returns 5. The scheduler walks
 `USER_PROC_SLOTS` and can use up to 16 slots when that bound is
 raised later. A parent exit or ring-3 fault cancels that parent's
 live descendants before the scheduler picks another identity.

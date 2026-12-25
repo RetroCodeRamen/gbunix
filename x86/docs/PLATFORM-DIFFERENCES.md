@@ -128,16 +128,21 @@ a canvas cell, whatever the scale. Differences:
 - **`filecopy`** has these dialogs now. Earlier PC builds had a text
   version in which Enter confirmed.
 - **File picker.** `ui_pick`, `gbui_browse` and `gbui_status` are the shared
-  source too. No PC program runs them yet; Files will.
+  source too. Files uses them; there is no difference.
 
 ### Desk (2026-12-25)
 
 The PC builds `c_sdk/sdcc/desk.c` and `desk_art.h` unchanged (C-034), so the
 picture, menus and click targets are those of the Game Boy. Differences:
 
-- **Missing programs.** Files is not packed yet. Desk shows its shared
-  `Launch failed` for the three Places and stays open. Temporary, until Files
-  comes.
+- **Files** (`files.c`, `fileview.c`, `fileops.c`, unchanged) looks and works
+  as on the Game Boy, with two temporary differences:
+  - **No Run button for PC programs.** `fileview.c` looks for the Game Boy GBX
+    versions 4 to 6. PC programs have version 1 and `0x86` after it (C-003), so
+    the preview shows them as dots, with the button off. It offers Run for the
+    test file `sm83gbx`, which cannot start here (`Unable to open`). The fix
+    belongs in the shared source and is requested in the notes.
+  - **Places > Processes** shows `Unavailable`: the PC has no `/proc` yet.
 - **Paint** (`paint.c`, unchanged) has no difference of its own. A saved
   picture is in RAM and lost at reboot, like every file here.
 - **Notes** (`notes.c`, `notesmenu.c`, unchanged) takes typed characters
@@ -201,7 +206,7 @@ rule 6).
 | Manual reader | On-device manual | `pg /MANUAL.TXT` (`pg MANUAL.TXT` only after `cd /`) | PC-only pager; `more` and `less` stay reserved |
 | Motd pager hint | Game Boy greeting is edition-specific | `/motd.txt` includes `Type pg /MANUAL.TXT for the manual.` and `hwtest tests this PC.` | PC ships an 80-column packed manual; the Game Boy LCD is 20 columns. The hint uses the absolute path because G-Shell starts in `/home` |
 | Pager | No catalog pager | PC-only `/usr/bin/pg` from `x86/user/pg.c` | C-007b / C-032j: catalog-free name; VGA 80×25; GBC has no pager yet |
-| Jobs probe | GBC `topworker` / G-Shell `kill` | PC-only `/usr/bin/jobloop` from `x86/user/jobloop.c` | `topworker` is not packed yet. Packed `gsh.c` now has `kill`. `jobloop` remains the looping diagnostic that prints `jobloop: live`, then `jobloop: tick`. The one-argument SIGKILL helper still fills the 4-slot jobs table |
+| Jobs probe | GBC `topworker` / G-Shell `kill` | PC-only `/usr/bin/jobloop` from `x86/user/jobloop.c` | `topworker` is not packed yet. Packed `gsh.c` now has `kill`. `jobloop` remains the looping diagnostic that prints `jobloop: live`, then `jobloop: tick`. The one-argument SIGKILL helper is used by the jobs test |
 | Copied `gsh.c` parentheses | SDCC accepts `while(c=*s++)` in `parse_pid` | Shared app objects add `-Wno-error=parentheses`; the warning stays visible | Shared sources must stay unchanged. PC GCC treats that assignment as `-Wparentheses` under `-Werror`. Kernel, `x86/sdk`, and PC-only helpers still fail on it |
 | Process generation | 15-bit GBC generation | 32-bit generation stamp | PC identity already uses a 32-bit stamp. Shared `proc_info` returns `int`, so a stamp past 2³¹ is negative; `-1` still means unavailable |
 | Session-root kill | GBC PID 1 is the session root | Any direct child of kernel PID 1 may signal any other user process | PC PID 1 is the kernel session. G-Shell is one such child; kernel-shell `run` starts another |
@@ -212,7 +217,7 @@ rule 6).
 | Persistence | Immediate SRAM | RAM overlay; `/etc/store.conf` mode is read; floppy write-back later | Owner persistence step still pending. Missing `store.conf` means `fast` |
 | Pipes | Byte-stream `writer\|foreground` bind | `stream_bind` with a non-zero writer returns `-1`; `sh` reports `sh: command failed` | Pipes are not in this slice; silent success would run the reader on the keyboard |
 | Timer rate | 64 Hz VBlank | 100 Hz PIT; quantum still 2 ticks | PC timer hardware |
-| Process slots | 9 process slots | 4 held identities | Retained spawn nest test; scheduler walks `USER_PROC_SLOTS` toward 16 |
+| Process slots | 9 process slots | 5 held identities | Provisional. Enough for the deepest use today: G-Shell, Desk, Files, Notes and its menu. Each slot costs a 4 KiB kernel stack; `USER_PROC_SLOTS` can grow toward 16 |
 | Packed ramdisk names | Factory GBX catalog | TRD1 cap 80 names and 320 KiB | Game Boy factory count is a different store. The 48-name and 256 KiB caps could not hold the remaining portable factory command-line programs plus PC-only probes. This CLI slice packs `fmtdemo`, `readline`, `sdstream` and `streamdemo`. Packed `args` still ships `c_sdk/sdcc/args.c` until a later C-007b rename. Packed `formattest` still ships `c_sdk/sdcc/formattest.c` beside factory `sdfmt`. Remaining portable names are in [PARITY-NOTES.md](PARITY-NOTES.md) |
 | FILE slot count | SDCC `stream.c` keeps four FILE slots for fds 3–6 | PC shim keeps five FILE slots for fds 3–7 | PC `open` already allocates fds 3–7. FILE layout is not an ABI |
 | User `--gc-sections` | SDCC links the needed library objects | PC user links drop unused SDK functions | The 320 KiB ramdisk window ends at VGA scrollback `0x00090000`. FILE stdio must not grow every packed image |
@@ -230,7 +235,7 @@ rule 6).
 | Console size values | `gb_console_size` reports the Game Boy console (20 columns) | `gb_console_size` reports the live VGA text console: 80 columns, 25 rows, 400 kept lines (ABI v0 `console_size`, 56) | Same prototype and field numbers (C-041). The values differ because PC console text is VGA 80×25 with a 400-line scrollback (C-032k), not the 20×18 LCD. The 20×18 canvas-mode grid is never reported |
 | Console probe | No `conprobe` program | PC-only `/usr/bin/conprobe` prints `gb_console_size` and the `gb_key_char` codes | QEMU check for the shared calls (C-041, C-042). `conprobe` is absent from `docs/PROGRAM-CATALOG.md` (C-007b) |
 | Self-test `hwtest` | `c_sdk/sdcc/hwtest.c`: ROM and SRAM banks, WRAM, GBUFS, LCD palettes, joypad | Same name and summary style, own source `x86/user/hwtest.c`: files, processes, signals, timer, text programs, `/etc`, keyboard, scrollback. Skips with `s` (Game Boy START) and also writes `/home/hwtest.log` | The Game Boy checks need cartridge hardware. A keyboard test cannot use a tested key as its skip key (C-100) |
-| Self-test start condition | Refuses while persistent jobs run: `Run bgstop first.` | Refuses while any other job is held: `Stop other jobs first` | The PC has four process slots and no `bgstop`; the checks need every free slot |
+| Self-test start condition | Refuses while persistent jobs run: `Run bgstop first.` | Refuses while any other job is held: `Stop other jobs first` | The PC has five process slots and no `bgstop`; the checks need every free slot |
 | Open files during namespace change | A8 namespace calls require closed descriptors | Unlink, rename, or restore of an open file keeps that descriptor on the retired slot until the last close | PC descriptors hold a slot index; orphaning the slot prevents a reused entry from aliasing another file |
 | `malloc` heap | `kalloc` grows the program inside its 4 KiB bank, so the heap is what code and data leave free. `PROC_BYTES` grows with it | Fixed 4,080-byte heap in the program's BSS, present only in programs that call `malloc`. PC `proc_info` reports 0 for `PROC_BYTES`, with or without a heap | PC images are not confined to a 4 KiB bank. 4,080 bytes is the most one Game Boy call can add, so every request that fits there fits here, and 4,096 or more fails on both. Steps, zeroing, `NULL` cases and no `free` are the same |
 | Plain `char` | Unsigned (host-C and SDCC) | Signed in i386 GCC. `cblock.o` is compiled with `-funsigned-char` | `cblock.c` compares a `char` with `i&255`, which fails from 128 up when `char` is signed. Other shared objects keep the GCC default |
@@ -315,7 +320,7 @@ tested. Paths without a folder are in `c_sdk/sdcc/`; `ports/grep.c` and
 | Script line, 37 | `sh.c:11`, `:144` | `sh: bad line`, and the script stops | `GB_LINE_MAX` 127 |
 | Prompts, 37 | `gbtop.c:16`; `lib/gbui_prompt.c:7`, `:10` | The 38th key is ignored | `GB_LINE_MAX` 127. The kernel writes up to that many bytes, so both sources must use the name first |
 | Path, 37 | `gsh.c:9`, `sh.c:11`, `filecopy.c:8`, `:16`, `:53`, `:56`; kernel `syscall.h:97`, `ns.h:11`, `overlay.h:16`, `user_ctx.h:132` | A deeper folder or longer path fails, for example `cd failed`. A copy target loses 7 more characters to `.gbcopy` | `GB_PATH_MAX` 127 |
-| Path, not packed yet, 37 | `files.c:8`, `fileops.c:9`, `:55`, `:65`, `notes.c:19`, `:52`, `lib/file_picker.c:7` | The same in Files and Notes | `GB_PATH_MAX` 127 |
+| Path in Files and Notes, 37 | `files.c:8`, `fileops.c:9`, `:55`, `:65`, `notes.c:19`, `:52`, `lib/file_picker.c:7` | `Path too long` in Files, `Not saved` in Notes | `GB_PATH_MAX` 127 |
 | Prompt title, 37 | `gsh.c:205`; kernel `gshsvc.h:14` | A directory over 28 characters shows as `...` and its end | `GB_PATH_MAX`, but the prompt must leave room to type |
 | Path in GBTop, 37 | `gbtop.c:56`, `:137` | A longer path is cut | Needs a layout change; it has two 20-cell rows |
 | Argument text, 37 | `x86/sdk/include/shell_args.h`, `x86/sdk/lib/gbunix.c` `gb_startup_arg` | See the first defect below | `GB_START_MAX` 127 |

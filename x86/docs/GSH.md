@@ -159,10 +159,10 @@ may record P3f PASS.
   erase, so its log has the typed line and then G-Shell's `> line`. If
   a background job printed into the prompt line, the screen shows the
   command twice too. Characters past 37 are dropped
-- With all four identities held, a launch prints `Process table full`,
+- With all five identities held, a launch prints `Process table full`,
   status 2 (C-004b, C-016c)
 - Automatic swap and init restart stay denied. `restore` reveals a
   whiteout or copied-up packed path
-- Four held identities; one mapped user window
+- Five held identities; one mapped user window
 - SM83 GBX binaries still do not run natively
 - QEMU is not ThinkPad validation

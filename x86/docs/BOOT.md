@@ -342,7 +342,7 @@ and matching post-selftest free-page lines (no leak).
   ThinkPad validation.
 - P3e process table, spawn, and wait are source-complete; coordinator
   QEMU qualification pending. See [PROCESS.md](PROCESS.md).
-  Limitations: four held identities, one mapped user window, 4 KiB
+  Limitations: five held identities, one mapped user window, 4 KiB
   kernel stacks, QEMU is not ThinkPad validation.
 - P3f G-Shell launch is source-complete; coordinator QEMU qualification
   pending. See [GSH.md](GSH.md). Limitations: read-only ramdisk, no

@@ -85,6 +85,8 @@ For launchers, see [streams.h](sdcc/streams.h) and [the runner](sdcc/sh.c). shel
 
 The host C subset compiler now selects two-byte SM83 JR forms for reachable symbolic JP targets and relocates calls and data pointers in each image. Tests can request compile_file(..., relax=False) to reproduce the original absolute encoding. The independent SDCC toolchain and GBX 4 header remain unchanged.
 
+An array size in this compiler is a number or a sum of numbers, so `char line[GB_TEXT_LINE_MAX+1];` works. Other expressions are refused.
+
 ## Graphics
 
 Include [gfx.h](sdcc/gfx.h) for the four foreground graphics calls and the shared UI and bitmap routines. The SDCC library links the needed modules into the application. Use static row and tile buffers. [Graphics guide](../docs/GRAPHICS.md) covers ownership, the memory map and a minimal program. The [launcher](sdcc/desk.c) and [icon editor](sdcc/paint.c) are complete examples. Regenerate the landscape and icon header with `python -m tools.desk_art` before rebuilding if the artwork changes.

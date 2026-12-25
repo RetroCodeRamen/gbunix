@@ -1,6 +1,6 @@
 /* GB/UNIX adaptation of the two-buffer algorithm in FUZIX uniq.c.
  * Original: John Woods, 02/08/86, public domain. See PORTS.md.
- * Supports -c, -d, -u, one input file, lines up to 128 bytes. */
+ * Supports -c, -d, -u, one input file, lines up to GB_TEXT_LINE_MAX bytes. */
 #include <stdio.h>
 #include <unistd.h>
 #include <string.h>
@@ -12,7 +12,7 @@ int line(int fd,char *out) {
         if(r==-1) return -1;
         if(!r) { out[n]=0; if(n) return 1; return 0; }
         if(ch=='\n') { out[n]=0; return 1; }
-        if(!ch || n==128) return -1;
+        if(!ch || n==GB_TEXT_LINE_MAX) return -1;
         out[n++]=ch;
     }
 }
@@ -23,11 +23,11 @@ void emitline(char *s,unsigned int count,int mode) {
     puts(s);
 }
 #ifdef __SDCC
-static char a[129],b[129];
+static char a[GB_TEXT_LINE_MAX+1],b[GB_TEXT_LINE_MAX+1];
 #endif
 int main(int argc,char **argv) {
 #ifndef __SDCC
-    char a[129],b[129];
+    char a[GB_TEXT_LINE_MAX+1],b[GB_TEXT_LINE_MAX+1];
 #endif
     char *prev=a,*now=b,*tmp;
     int fd,r,mode=0,arg=1; unsigned int count=1;

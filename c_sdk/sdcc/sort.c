@@ -3,12 +3,12 @@
 #include <stdio.h>
 #include <string.h>
 #include "shell_args.h"
-static char data[1536],*lines[96];
+static char data[SORT_BYTES_MAX],*lines[SORT_LINES_MAX];
 static unsigned char buf[64],count;
 static unsigned int used,start;
 static int finish(void){
     unsigned char i=count;
-    if(i==96 || used>=sizeof(data))return 0;
+    if(i==SORT_LINES_MAX || used>=sizeof(data))return 0;
     data[used++]=0;
     while(i && strcmp(lines[i-1],data+start)>0){
         lines[i]=lines[i-1];--i;
@@ -35,7 +35,7 @@ int main(void){
         for(i=0;i<n;++i){
             if(buf[i]==10){if(!finish())goto bad;}
             else{
-                if(!buf[i] || used-start==128 || used>=sizeof(data)-1)goto bad;
+                if(!buf[i] || used-start==GB_TEXT_LINE_MAX || used>=sizeof(data)-1)goto bad;
                 data[used++]=buf[i];
             }
         }

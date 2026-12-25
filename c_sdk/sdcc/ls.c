@@ -18,8 +18,7 @@
 #include "gbunix.h"
 #include "streams.h"
 #include "shell_args.h"
-#define LS_MAX 128
-static char entry[13];
+static char entry[GB_NAME_MAX+2];
 static int ids[LS_MAX];
 static unsigned char len[LS_MAX],wid[LS_MAX];
 static unsigned int n,rows,w;

@@ -122,15 +122,19 @@ int gb_getchar(void);
 #define GB_NAME_MAX 11
 /* Most argv entries, program name included; the array is +1 for the NULL. */
 #define GB_ARG_MAX 20
-/* Largest file edit and Notes open, at most 254. */
+/* Largest file edit and Notes open, at most 219: edit has 220 text cells,
+ * one of them for the cursor. */
 #define GB_TEXT_MAX 200
-/* Longest line in grep, uniq and sort. */
+/* Longest line in grep, uniq and sort. c_sdk/include/unistd.h repeats it
+ * for the host-C programs. */
 #define GB_TEXT_LINE_MAX 128
 /* Most text bytes and lines sort holds. */
 #define SORT_BYTES_MAX 1536
 #define SORT_LINES_MAX 96
 /* Most names ls puts in columns. */
 #define LS_MAX 128
+/* Most bytes the Files copy program copies. */
+#define GB_COPY_MAX 65520u
 /* Most piped or typed bytes pg holds; -DPG_STDIN_MAX=n also sets it. */
 #ifndef PG_STDIN_MAX
 #define PG_STDIN_MAX 2048

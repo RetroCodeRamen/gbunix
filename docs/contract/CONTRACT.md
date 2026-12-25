@@ -606,7 +606,7 @@ secondary 32 and menu 128, from A, B and Start.
 It is left only through **System › Exit to shell**. Notes opens
 `/usr/bin/notes /home/notes.txt`. See `docs/DESK.md`.
 
-#### C-056c Names of the shared limits (C-044)
+#### C-056d Names of the shared limits (C-044)
 - `GB_PATH_MAX` (`gbunix.h`) is the longest absolute path, without the NUL;
   buffers are `GB_PATH_MAX+1`. GBC: `GB_START_MAX`, 37. `UI_PATH_MAX` is its
   older name.
@@ -614,10 +614,11 @@ It is left only through **System › Exit to shell**. Notes opens
   GBC: 160. It stays a plain number, because it goes into the label.
 - `gbunix.h` also names `GB_LINE_MAX`, `GB_NAME_MAX`, `GB_ARG_MAX`,
   `GB_TEXT_MAX`, `GB_TEXT_LINE_MAX`, `SORT_BYTES_MAX`, `SORT_LINES_MAX`,
-  `LS_MAX` and `PG_STDIN_MAX`; `ui.h` names `UI_PICKER_PAGES`.
-- An edition may choose other values: `GB_START_MAX` at least `GB_PATH_MAX`,
-  `GB_PATH_MAX` at most 254, `GBUI_PREVIEW_MAX` 69 to 255. The rules for the
-  other names are in SHARED-LIMITS.md.
+  `LS_MAX`, `GB_COPY_MAX` and `PG_STDIN_MAX`; `ui.h` names `UI_PICKER_PAGES`.
+- An edition may choose other values. `GB_START_MAX`, `GB_PATH_MAX` and
+  `GB_LINE_MAX` are equal and at most 254; `GB_TEXT_MAX` is at most 219;
+  `GBUI_PREVIEW_MAX` is 69 to 255. The other rules are in SHARED-LIMITS.md.
+- The cap on the G-Shell title (C-052) is `GB_PATH_MAX`.
 - Source the other edition already packs uses a new name only after that
   edition's header defines it.
 - [SHARED-LIMITS.md](SHARED-LIMITS.md) lists every limit, its name and its
@@ -755,8 +756,9 @@ Recorded by the owner session for AJ; both editions carry this text verbatim. (C
 Shared applications do not assume Game Boy sizes. Line length, path length and list or text buffer limits that a user can notice come from the platform: a query call or a constant that each edition's SDK header defines, never a literal 37, 38 or 160 in shared source. The Game Boy keeps its current values. The PC may use larger ones. Screen size already works this way (C-021, gb_console_size). An edition may keep a small fixed buffer where memory requires it, if the limit is named in the SDK header and documented.
 
 Builder note: names are in C-056, the audit in [SHARED-LIMITS.md](SHARED-LIMITS.md).
-The Game Boy headers define every name, and the shared files the PC does not
-pack use them. The files the PC packs follow once its headers have the names.
+The Game Boy headers define every name, and the shared files use them. Two
+literals are left, both marked Open there: the copy size in `filecopy.c` and
+the buffer in `pwd.c`.
 
 ## Gaps and divergences
 
@@ -781,7 +783,8 @@ in the owner session's queue.
 | GBC | Shared `reboot` always requires `yes` | C-055 | Queued: GBC contract gaps |
 | GBC | `GB/UNIX` in the welcome line and the editor title | C-027 | Queued: GBC contract gaps |
 | GBC | `gbui_window` draws a title row in Game Boy mode, which the GUI guide excludes | C-022, C-043 | Queued: GUI guide steps |
-| GBC | Literal limits remain in the shared sources the PC packs: `filecopy`, `gsh`, `sh`, `gbtop`, `edit`, `sort`, `ls`, `pwd`, `grep`, `uniq` | C-044 | Queued: C-044 continuation, after the PC headers define the C-056 names |
+| PC | `gbunix.h` has no `GB_COPY_MAX` | C-044, C-056 | Queued: P4g |
+| GBC | `filecopy` still has the literal 65,520-byte copy limit; `pwd` has a literal 256-byte buffer (low priority) | C-044 | `filecopy`: after the PC header defines `GB_COPY_MAX` |
 | GBC | `memory.h` is a shared header with handheld calls; `gbtop` uses it | C-023 | Later, needs measuring |
 
 ### Accepted differences
@@ -812,6 +815,9 @@ OQ-8 G-Shell starts in `/home`; OQ-9 config format; OQ-10 pager names; OQ-11
 
 Newest first. Entries up to 2026-12-24 are in the archive.
 
+- 2026-12-25 (GBC shared limits in packed files): C-056c → C-056d. The ten
+  shared files the PC packs use the names. Start, path and line limits must be
+  equal, `GB_TEXT_MAX` is at most 219, and `GB_COPY_MAX` is new.
 - 2026-12-25 (PC GBUI): PC builder. Gap table only, no clause change: the PC
   builds the shared C-022 toolkit, except the file picker, and packs `guidemo`.
 - 2026-12-25 (PC shared limits): PC builder. Gap table only, no clause change:

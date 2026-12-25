@@ -5,7 +5,7 @@
 #include "process.h"
 #include <unistd.h>
 #include <string.h>
-static char src[38],dst[38],stage[38];
+static char src[GB_PATH_MAX+1],dst[GB_PATH_MAX+1],stage[GB_PATH_MAX+1];
 static unsigned char buf[128];
 static const char *name;
 static int prepare(void){
@@ -13,7 +13,7 @@ static int prepare(void){
     if(dst[0]!='/'||gb_raw_resolve(dst)>=0||dst[n-1]=='/')return -1;
     while(i>1&&dst[i-1]!='/')i--;
     name=dst+i;
-    if(!*name||strlen(name)>11||i+7>37||!strcmp(name,".")||!strcmp(name,".."))return -1;
+    if(!*name||strlen(name)>GB_NAME_MAX||i+7>GB_PATH_MAX||!strcmp(name,".")||!strcmp(name,".."))return -1;
     for(j=0;(c=name[j]);j++)if(c<33||c>126)return -1;
     memcpy(stage,dst,i);strcpy(stage+i,".gbcopy");
     if(!strcmp(stage,dst)||gb_raw_resolve(stage)>=0)return -1;
@@ -50,10 +50,10 @@ static int draw(void){
 int main(void){
     const char *arg=shell_args();
     int k,id;
-    if(*arg!='/'||strlen(arg)>37)return 2;
+    if(*arg!='/'||strlen(arg)>GB_PATH_MAX)return 2;
     strcpy(src,arg);id=gb_raw_resolve(src);
     if(id<0||id==gb_raw_resolve("/dev/null")||id==gb_raw_resolve("/dev/zero"))return 2;
-    k=gbui_prompt("Copy to: /path",dst,37);
+    k=gbui_prompt("Copy to: /path",dst,GB_PATH_MAX);
     if(k==1)return 0;
     if(ui_start()||draw())return 2;
     if(k<0||prepare()){

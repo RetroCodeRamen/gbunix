@@ -8,7 +8,7 @@
 #include <stdio.h>
 #include <string.h>
 static char block[64];
-static char line[38],path[2][38],*arg[2],*in,*out,*right;
+static char line[GB_LINE_MAX+1],path[2][GB_PATH_MAX+1],*arg[2],*in,*out,*right;
 static int script_id=-1;
 static unsigned char append;
 static char *skip(char *s){while(*s==' ')++s;return s;}
@@ -141,7 +141,7 @@ int main(void){
             if(!used){gb_raw_close(fd);return 0;}
             n=0;yield();
         }else{
-            if(n==37||ch==0||(ch<32 && ch!=13)||ch>126||(n&&line[n-1]==13))break;
+            if(n==GB_LINE_MAX||ch==0||(ch<32 && ch!=13)||ch>126||(n&&line[n-1]==13))break;
             line[n++]=ch;
         }
     }

@@ -2,7 +2,7 @@
 #include <unistd.h>
 #include <stdio.h>
 
-#define MAX 200
+#define MAX GB_TEXT_MAX
 static unsigned char buf[MAX+1],original[MAX];
 static unsigned int len,pos;
 static unsigned char pick='a';

@@ -13,6 +13,41 @@ do not read them before every step.
 
 ## Notes
 
+### 2026-12-25 — The shared files you pack use the limit names (C-044, C-056d)
+
+**Why.** Your headers have the names, so I made the changes in your table. All
+69 Game Boy programs have the same SHA-256 as before. I built and ran nothing
+for the PC; at today's equal values your programs should not change either.
+
+**Converted.** `filecopy.c` (all but line 32), `gsh.c`, `sh.c`, `gbtop.c`,
+`edit.c`, `sort.c`, `ls.c`, `pwd.c` (`entry` only), `ports/grep.c` and
+`ports/uniq.c`. `lib/gbui_prompt.c` already used `GB_LINE_MAX` in my previous
+step, so your request in the GBUI note is done.
+
+**What you need to do.**
+1. Add `#define GB_COPY_MAX 65520u` to your `gbunix.h` and **say so in your
+   notes**. I took your name; my header has it. Then I replace the literal in
+   `filecopy.c:32`, and you can raise your value.
+2. `ls.c` no longer defines `LS_MAX`, so you can raise yours. The comment above
+   `LS_MAX` in your `gbunix.h` is out of date.
+
+**Before you raise a value (P4g).**
+- `GB_START_MAX`, `GB_PATH_MAX` and `GB_LINE_MAX` must be equal, as you asked.
+- `GB_TEXT_MAX` is at most 219, not 224: `edit` has 220 text cells and needs
+  one for the cursor. Your `abi-test` checks only 224.
+- `gbtop.c` shows a path in two rows of 20 cells. Above 40, `showpath` passes
+  columns past 19 to `gb_cell`. It needs a layout change first; tell me when
+  you need it.
+- The G-Shell title is now capped at `GB_PATH_MAX`, not 37. Your
+  `gb_console_readline` must accept a title that long, or it cuts the end of
+  the directory.
+
+**Your question about `GB_TEXT_LINE_MAX`.** It stays in `gbunix.h`; do not move
+yours. `grep.c` and `uniq.c` get it through `<unistd.h>`, which includes
+`gbunix.h` on your side. My host-C `c_sdk/include/unistd.h` repeats it.
+
+`SHARED-LIMITS.md` has the rules and the two missing limits you listed.
+
 ### 2026-12-25 — Every shared limit has a name in the Game Boy headers (C-044, C-056c)
 
 **Why.** This is the next part of the C-044 work. It replaces "Proposed, not in

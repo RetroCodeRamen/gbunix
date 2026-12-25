@@ -6,7 +6,7 @@
 #include <string.h>
 #include "shell_path.h"
 #include "streams.h"
-static char line[38],path[38];
+static char line[GB_LINE_MAX+1],path[GB_PATH_MAX+1];
 static int status;
 static unsigned char exiting;
 static int me;
@@ -195,14 +195,15 @@ notfound:
 }
 /* C-052: the readline title is "G-Shell  " plus the current directory,
    rebuilt before every read so it follows cd. It is at most
-   gb_console_size(GB_CONSOLE_COLS) cells (20 on the Game Boy), capped at 37.
-   A longer directory keeps its rightmost part behind "...", trimmed from the
-   left: "G-Shell  ..." then the last (width - 12) characters. The path comes
-   from the same dir_next parent walk as pwd.c, built right to left in path
-   (free until execute runs) with line (free until readline) as the 13-byte
-   entry. A failed walk shows the part read so far. The prepend helper put,
-   on statics (tp, lim), keeps this inside G-Shell's 4 KiB bank. */
-#define TITLE_W (gb_console_size(GB_CONSOLE_COLS)>37?37:gb_console_size(GB_CONSOLE_COLS))
+   gb_console_size(GB_CONSOLE_COLS) cells (20 on the Game Boy), capped at
+   GB_PATH_MAX, because path holds it. A longer directory keeps its rightmost
+   part behind "...", trimmed from the left: "G-Shell  ..." then the last
+   (width - 12) characters. The path comes from the same dir_next parent walk
+   as pwd.c, built right to left in path (free until execute runs) with line
+   (free until readline) as the entry (GB_NAME_MAX+2 bytes). A failed walk
+   shows the part read so far. The prepend helper put, on statics (tp, lim),
+   keeps this inside G-Shell's 4 KiB bank. */
+#define TITLE_W (gb_console_size(GB_CONSOLE_COLS)>GB_PATH_MAX?GB_PATH_MAX:gb_console_size(GB_CONSOLE_COLS))
 static const char *cwd_title(void){
     int p=255;
     *(tp=path+TITLE_W)=0;lim=path+9;

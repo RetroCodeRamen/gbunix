@@ -446,10 +446,13 @@ void kbd_on_irq(void)
     if (release)
         return;
 
-    /* C-042b: a chord types nothing, also one without a meaning such as
-     * Ctrl+S. Enter goes on: it is still the A button. */
-    if ((ctrl_held() || alt_held()) && keymap[code] != '\n')
+    /* C-042c: a chord types nothing, also one without a meaning such as
+     * Ctrl+S. Enter is then only the A button, which a text program needs
+     * for its on-screen picker. */
+    if (ctrl_held() || alt_held()) {
+        pad_own_add(edge);
         return;
+    }
 
     if (code == 0x0F) { /* Tab is an ordinary key again (C-012). */
         bs_commit_if_pending();

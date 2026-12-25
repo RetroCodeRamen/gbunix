@@ -268,7 +268,10 @@ columns, 25 rows, 400 kept lines). `gb_key_char` never waits. It
 returns printable ASCII as typed and maps the queued LF from Enter to
 13 and Backspace to 8. Tab and Ctrl+D return `GB_KEY_NONE`; other
 control bytes are skipped. A letter, digit, sign, Space or Tab pressed
-while Ctrl or Alt is held, and not part of a chord, queues nothing. A program that takes text calls `gb_key()`
+while Ctrl or Alt is held, and not part of a chord, queues nothing.
+Enter pressed while Ctrl or Alt is held gives `GB_A` from `gb_key()` and
+no character (C-042c), so a text program can still use its on-screen
+picker. A program that takes text calls `gb_key()`
 and then `gb_key_char()`: when a character comes back it ignores the
 buttons of that press. Shared `edit` works this way. Packed PC-only `/usr/bin/conprobe` prints the three
 sizes, `bad 400` for an unknown field and a fixed `gbui_text_type`

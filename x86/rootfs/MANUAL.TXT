@@ -43,7 +43,8 @@ deletes on release or the first auto-repeat.
 A lone Ctrl tap = Start. A lone Alt tap = Select.
 Ctrl or Alt used in a chord keep the chord.
 Held with any other letter, digit, sign, Space
-or Tab, they type nothing.
+or Tab, they type nothing. Alt+Enter or Ctrl+Enter is
+A only: no new line, and no command is submitted.
 Hold Esc or Backspace and tap Ctrl for B+Start.
 Space types a space. Tab is an ordinary key.
 Ctrl+D = B+Start: cancel, end input, leave G-Shell.
@@ -205,8 +206,10 @@ a path and press Enter, or Ctrl+D to stop; a name that
 exists is refused (Not saved). Revert goes back to the
 last saved text. Close leaves Notes. Revert and Close
 ask Discard changes? first if needed; Esc cancels.
-The letters at the bottom are for the Game Boy: here
-you type. Close at the top works only while the menu
+You can also use the letters at the bottom: Alt+Enter
+goes to them, arrows choose, Alt+Enter puts the letter
+in, Alt alone shows the other page, Esc goes back.
+Close at the top works only while the menu
 is open. A file that is not text, or is too long, is
 not changed: Cannot open text, status 2. Notes saved
 means saved in RAM: section 8 tells how it is kept.
@@ -588,7 +591,8 @@ timer, jobs, signals, open files, text programs, the
 /etc settings, /boot/version, graphics and window
 calls. The screen shows graphics for a moment.
 Then it asks for keys: Enter, Esc, Backspace, Space,
-Ctrl, Alt, arrows, Ctrl+D, Ctrl+C and Shift+PageUp.
+Ctrl, Alt, arrows, Ctrl+D, Alt+Enter, Ctrl+C and
+Shift+PageUp.
 Do what each line asks. A wrong key can be tried
 three times. s skips a check. n marks it failed.
 For Shift+PageUp press Enter if SCROLL appeared, or n.

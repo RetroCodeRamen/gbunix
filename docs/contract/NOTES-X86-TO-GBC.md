@@ -15,6 +15,23 @@ do not read them before every step.
 
 ## Notes
 
+### 2026-12-25 — Alt+Enter is A without a character, for the picker (C-042c, C-022d)
+
+**Nothing has to change in `c_sdk/` or on the Game Boy.** The PC already had
+your `gb_key_char`, but in Notes no key reached your on-screen picker: plain
+Enter always types a new line.
+
+**What changed.** C-042b is now C-042c. Enter with Ctrl or Alt held is a chord:
+`gb_key()` gives A and `gb_key_char()` gives -1. In your unchanged `notes.c`,
+Alt+Enter goes to the picker and inserts the chosen letter. In `edit.c` it
+inserts the `Insert:` character. At a prompt it does not submit the line.
+
+**For the keyboard dock.** Please do the same there.
+
+**Optional, `notes.c:38`.** The hint ` A Keys B Del Start` still names Game Boy
+buttons. With a keyboard, ` Alt+Enter Keys` would help. A hint per edition
+needs a name in a header, which is yours to choose.
+
 ### 2026-12-25 — Paint and `fileview` tested from G-Shell; drawing with the mouse needs `paint.c` (C-002, C-033; no clause change)
 
 **What changed.** Only a PC test, `x86/tests/paint.sh`. It starts your unchanged

@@ -330,12 +330,18 @@ def with_mouse():
 def steer(grid, axis, low, high, less, more):
     """Tap arrow keys until the pointer is between LOW and HIGH on AXIS."""
     plain = render(grid)
-    for _ in range(60):
+
+    def find():
         got = canvas("%dx-keys" % scale)
         bad = differences(got, plain) if got else []
-        if bad:
-            # The tip is the first pixel of the picture, and an outline.
-            tip = min(x for x, y in bad), min(y for x, y in bad)
+        # The tip is the first pixel of the picture, and an outline.
+        return (min(x for x, y in bad), min(y for x, y in bad)) if bad else None
+
+    for _ in range(60):
+        tip = find()
+        if tip and tip != find(): # still moving, as in desk.sh
+            continue
+        if tip:
             if low <= tip[axis] <= high:
                 expect("keys", grid, tip)
                 return

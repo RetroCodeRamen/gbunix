@@ -1,5 +1,24 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b/CLI checkpoint results
 
+## PC keyboard and on-screen picker (C-042c)
+
+Status: **PENDING coordinator qualification**. On 2026-12-25 the builder ran
+`make -C x86 desk-test` and then `make -C x86 test` in this worktree, without
+a `clean` first: exit 0 both times. QEMU is not ThinkPad validation.
+
+- `desk-test` types text and Backspace in Notes, types a new file name in the
+  `Save as` prompt and compares both saved files. New: Alt+Enter goes to the
+  on-screen picker and inserts its letter, a typed letter still goes in, Esc
+  leaves the picker, and the saved text is compared.
+- `keys-test` now requires that Ctrl+Enter and Alt+Enter do not submit a
+  command line. It already typed into `edit` and compared the saved file.
+- `hwtest-test` requires the new `Key Alt+Enter` check.
+- The first coordinator gate then failed in `gbui-test`, which had passed
+  before: its arrow-key helper measured the pointer once, while it was still
+  moving. The helper now measures twice, as `desk-test` does. The picture
+  comparison is unchanged.
+- Not tested: Alt+Enter in `edit`, and the second page of the picker in Notes.
+
 ## PC Paint and preview from G-Shell (C-002, C-021, C-033)
 
 Status: **PENDING coordinator qualification**. On 2026-12-25 the

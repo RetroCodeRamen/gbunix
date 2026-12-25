@@ -80,6 +80,7 @@ run. That mapping is temporary. On this PC:
 | Shift+PageUp / Shift+PageDown | Scroll the VGA console half a screen |
 | Shift+Up / Shift+Down | Scroll the VGA console one line |
 | Ctrl+Alt+Del | Reboot |
+| Alt or Ctrl held + Enter | A only: types no new line and does not submit a command. Use it for the on-screen letters of Notes |
 | Ctrl or Alt held + any other letter, digit, sign, Space or Tab | Types nothing |
 
 History holds 32 nonempty submitted lines. Down past the newest line
@@ -280,8 +281,13 @@ pointer with the arrows and press Enter. Esc closes the menu.
 Revert and Close ask `Discard changes?` first if there are unsaved changes.
 Click **Discard** to go on; **Cancel** or Esc returns to the text. The `Close`
 in the title bar works only while the menu is open, because Notes itself has
-no pointer. The letters at the bottom are the Game Boy's keyboard; here you
-type instead, and Alt only shows their other page.
+no pointer.
+
+The letters at the bottom are the Game Boy's on-screen keyboard. You do not
+need them, but they work: hold Alt and press Enter to go to them, choose a
+letter with the arrows, and press Alt+Enter again to put it in the text. Alt
+alone shows their other page. You can still type meanwhile. Esc goes back to
+the text.
 
 A folder, a device, a longer file or one that is not plain text is left as it
 is: Notes prints `Cannot open text` and ends with status 2. `Notes saved`
@@ -352,8 +358,8 @@ inserts a newline, and so does a lone Alt tap (Select). Backspace or
 Esc deletes the character before the cursor. Left and Right move the
 cursor. A lone Ctrl tap is Start and saves (`Saved.`). Ctrl+D is
 B+Start, prints `Cancelled.` and exits 0. Up and Down change the Game
-Boy `Insert:` character, which you do not need with a keyboard. Saves
-go to the RAM overlay.
+Boy `Insert:` character, and Alt+Enter inserts it; you do not need them
+with a keyboard. Saves go to the RAM overlay.
 
 `copy SRC DST` copies to a new destination and prints `Copied.` It
 refuses an existing destination.
@@ -661,7 +667,7 @@ shows an empty graphics screen for a moment. `Config files` only reads your
 your own edit of that file is lost.
 
 Then it asks for keys: Enter, Esc, Backspace, Space, a lone Ctrl tap, a
-lone Alt tap, the four arrows, Ctrl+D, Ctrl+C, `Key chords`,
+lone Alt tap, the four arrows, Ctrl+D, Alt+Enter, Ctrl+C, `Key chords`,
 `Command line` and Shift+PageUp. Do what
 each line asks. After three wrong keys the check fails. Type `s` to
 skip a check or `n` to mark it failed. For Shift+PageUp, press Enter if

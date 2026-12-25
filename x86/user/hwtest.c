@@ -848,6 +848,7 @@ static const struct key_check keys[] = {
     { "Key Left", "Press Left", GB_LEFT, GB_KEY_NONE },
     { "Key Right", "Press Right", GB_RIGHT, GB_KEY_NONE },
     { "Key Ctrl+D", "Hold Ctrl and press D", GB_B | GB_START, GB_KEY_NONE },
+    { "Key Alt+Enter", "Hold Alt and press Enter", GB_A, GB_KEY_NONE },
 };
 
 static void guide_key(const struct key_check *k)

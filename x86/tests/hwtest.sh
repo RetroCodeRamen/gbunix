@@ -81,7 +81,8 @@ KEYS = [("Key Enter", "Press Enter", "ret"),
         ("Key Down", "Press Down", "down"),
         ("Key Left", "Press Left", "left"),
         ("Key Right", "Press Right", "right"),
-        ("Key Ctrl+D", "Hold Ctrl and press D", "ctrl-d")]
+        ("Key Ctrl+D", "Hold Ctrl and press D", "ctrl-d"),
+        ("Key Alt+Enter", "Hold Alt and press Enter", "alt-ret")]
 CTRL_C = "Hold Ctrl and press C, then press Enter"
 CHORDS = "Press Ctrl+K, then Alt+K, then Enter"
 LINE = "Type hello and press Enter"

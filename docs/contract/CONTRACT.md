@@ -205,7 +205,7 @@ Ctrl+C gives no button.
 | Start+Select | SIGINT to the foreground non-root job | Ctrl+C |
 | A+B+Select+Start held ~1 s | Emergency break to the ROM prompt | none (GBC only) |
 
-#### C-042b Keyboard character input (`gb_key_char`)
+#### C-042c Keyboard character input (`gb_key_char`)
 Keyboard first (C-012): a program that takes text reads typed characters
 first and falls back to its on-screen picker or button scheme. Both
 editions implement the same call in `gbunix.h`:
@@ -215,6 +215,9 @@ editions implement the same call in `gbunix.h`:
   32), `GB_KEY_ENTER` (13) and `GB_KEY_BACKSPACE` (8), the same codes as
   `input.h` TEXT mode. Tab, Esc, arrows, Ctrl or Alt alone, and every
   chord (Ctrl+C, Ctrl+D, Ctrl+Alt+Del, Shift+PageUp …) type nothing.
+- Enter with Ctrl or Alt held is such a chord: `gb_key()` gives A and
+  `gb_key_char()` gives `-1`. So a program whose plain Enter types a line
+  end keeps its on-screen picker usable from a keyboard.
 - With a keyboard, each typed key press also ends a waiting `gb_key()`,
   with that key's C-012 button bits, or `0` when it has none (letters,
   Space). A program that waits in `gb_key()` calls `gb_key_char()` right
@@ -818,6 +821,8 @@ OQ-8 G-Shell starts in `/home`; OQ-9 config format; OQ-10 pager names; OQ-11
 
 Newest first. Entries up to 2026-12-24 are in the archive.
 
+- 2026-12-25 (PC keyboard and picker): PC builder. C-042b → C-042c: Enter with
+  Ctrl or Alt held is A and types nothing.
 - 2026-12-25 (PC floppy saving): PC builder. C-035b → C-035c (the RAM layer no
   longer ends at reboot). C-036d → C-036e (a failed save stops the shutdown;
   `mode=live` works as `fast` and says so until it exists). Gap row reduced to

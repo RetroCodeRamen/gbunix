@@ -16,9 +16,10 @@
 #      the same way): Apps > Notes, type, save (Notes saved), open again,
 #      Save as, Revert, discard (Notes not saved); System > Exit to shell;
 #   2. keys: Enter opens Paint on a damaged picture (Picture not saved),
-#      Ctrl opens Apps, Esc closes it, Notes saves with the keys alone and
-#      refuses a file that is not text (Notes not saved), arrows and Enter
-#      leave through System > Exit to shell.
+#      Ctrl opens Apps, Esc closes it, Notes takes a letter from its
+#      on-screen picker (Alt+Enter), saves with the keys alone and refuses
+#      a file that is not text (Notes not saved), arrows and Enter leave
+#      through System > Exit to shell.
 # After each exit the screendump must be the 720x400 text screen with the
 # G-Shell prompt, and desk must have ended with status 0.
 # Writes only under x86/build. Does not touch physical disks or the
@@ -186,8 +187,9 @@ CURSOR = [int(v) for v in re.search(r"cursor\[\]=\{([\d,]+)\}",
 HINT = " A Keys B Del Start"
 FILE_MENU = (" Save", " Save as", " Revert", " Close")
 
-def notes(name, text, at, status=HINT):
-    """The Notes window with the text cursor before character AT."""
+def notes(name, text, at, status=HINT, pick=0, focus=False):
+    """The Notes window with the text cursor before character AT and picker
+    key PICK selected, in reverse while the picker has the FOCUS."""
     grid = [[(32, CREAM)] * 20 for _ in range(18)]
     bar(grid, 0, 0, 14, " " + name, NAVY)
     bar(grid, 0, 14, 6, " Close", MOUNTAIN)
@@ -199,8 +201,9 @@ def notes(name, text, at, status=HINT):
         row, col = (row + 1, 0) if ch == "\n" else (row, col + 1)
     bar(grid, 14, 0, 20, status, NAVY)
     for i, ch in enumerate(KEYS[:60]):
-        pal = NAVY if i == 0 else MOUNTAIN # the first key is selected
-        grid[15 + i // 20][i % 20] = (252, TILE | pal) if ch == "\n" else (ord(ch), pal)
+        pal = NAVY if i == pick else MOUNTAIN
+        lit = 128 if focus and i == pick else 0
+        grid[15 + i // 20][i % 20] = (252, TILE | pal) if ch == "\n" else (ord(ch) | lit, pal)
     return grid
 
 def file_menu(grid):
@@ -819,13 +822,26 @@ def with_keys():
     type_keys("k")
     text = "PC\nkHello"
     show_notes("keys-notes-typed", "notes.txt*", text, 4)
+    # The on-screen picker: Alt+Enter is A without typing a new line (C-042c).
+    sendkey("alt-ret")
+    show_notes("keys-picker", "notes.txt*", text, 4, HINT, 0, True)
+    sendkey("right")
+    show_notes("keys-picker-b", "notes.txt*", text, 4, HINT, 1, True)
+    sendkey("alt-ret")
+    show_notes("keys-picked", "notes.txt*", "PC\nkbHello", 5, HINT, 1, True)
+    type_keys("z") # the keyboard still types while the picker has the focus
+    text = "PC\nkbzHello"
+    show_notes("keys-picker-typed", "notes.txt*", text, 6, HINT, 1, True)
+    sendkey("esc") # back to the text; deletes nothing
+    show_notes("keys-picker-left", "notes.txt*", text, 6, HINT, 1)
+    print("PASS: Notes takes a letter from the on-screen picker and from the keyboard")
     sendkey("ctrl")
-    grid = file_menu(notes("notes.txt*", text, 4))
+    grid = file_menu(notes("notes.txt*", text, 6, HINT, 1))
     show_helper("keys-notes-menu", grid)
     steer(grid, 0, 0, 79, "left", "right", NOTES_TILES, CURSOR)
     steer(grid, 1, 8, 15, "up", "down", NOTES_TILES, CURSOR)
     sendkey("ret") # Save: this Enter must not reach the text
-    show_notes("keys-notes-saved", "notes.txt", text, 4, " Saved")
+    show_notes("keys-notes-saved", "notes.txt", text, 6, " Saved", 1)
     sendkey("ctrl-d")
     on_desk("keys-notes-back", icon, "Notes saved", NAVY)
     sendkey("ctrl")
@@ -845,6 +861,8 @@ def with_keys():
     steer(SYSTEM, 1, 48, 63, "up", "down")
     sendkey("ret")
     finish("keys-exit", at)
+    if run_line("cat /home/notes.txt") != text + "\n": # cat adds a line feed
+        raise SystemExit("Notes did not save the typed and picked letters")
     print("PASS: Ctrl, Esc, arrows, and Enter on Exit to shell")
 
 def refused():

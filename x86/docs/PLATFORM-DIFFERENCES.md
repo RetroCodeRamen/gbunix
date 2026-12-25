@@ -146,10 +146,11 @@ picture, menus and click targets are those of the Game Boy. Differences:
 - **Paint** (`paint.c`, unchanged) has no difference of its own. A saved
   picture is in RAM until a clean shutdown, like every file here.
 - **Notes** (`notes.c`, `notesmenu.c`, unchanged) takes typed characters
-  (C-042b). Enter therefore always starts a new line and never goes to the
-  character picker, as A does on the Game Boy. The picker still shows; only
-  Alt acts on it, and changes its page. Esc is B, so it deletes a character
-  as Backspace does. Save as uses the text-screen prompt described above.
+  (C-042c). Enter alone therefore always starts a new line. Alt+Enter is A
+  without the character: it goes to the character picker and puts the chosen
+  letter in the text, as A does on the Game Boy. Alt alone changes the
+  picker's page. Esc is B, so it deletes a character as Backspace does, or
+  leaves the picker. Save as uses the text-screen prompt described above.
 - **Between Notes and its menu** the PC switches to the text screen and back,
   because `spawn_fg` gives the child the text screen. The Game Boy does the
   same, but a PC monitor may take a moment to follow.
@@ -300,7 +301,9 @@ rule 6).
   provisional, 2026-12-24): printable ASCII, Enter 13 and Backspace 8
   only, Tab types nothing, and each typed key ends one `gb_key()` wait.
   Ctrl or Alt held with a printable key or Tab that has no chord of its
-  own (Ctrl+S) types nothing (2026-12-25).
+  own (Ctrl+S) types nothing (2026-12-25). Ctrl or Alt held with Enter is
+  the A button and types nothing (C-042c). A keyboard needs this because its
+  plain Enter gives both; the Game Boy's A button never types a character.
 - Shift scroll keys pressed while a program is printing are dropped.
   New output already returns to the live bottom, so a queued delta
   would otherwise apply late at the next prompt.

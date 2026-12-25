@@ -237,6 +237,7 @@ queue holds LF) and Backspace `GB_KEY_BACKSPACE` (8). An empty queue,
 Tab and the Ctrl+D byte return `GB_KEY_NONE` (-1); other control bytes
 are skipped. While Ctrl or Alt is held, a printable key or Tab that is
 not part of a chord queues no byte and sets no button bit (C-042b).
+Enter queues no byte then either, but still gives A (C-042c).
 
 `term_key` (30, `gb_key`) also ends its wait on a typed key (C-042b).
 Each queued byte is reported once, in typing order, with the button

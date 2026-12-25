@@ -325,7 +325,7 @@ jobs
 gbtop
 ```
 
-`topworker &` prints `N started` and returns to the prompt. `jobs` lists this shell's background jobs as `PID running`, `PID swapped`, `PID done STATUS`, with `pending` when a caught signal is waiting. `wait PID` collects a job's status and returns it. Before each new launch, G-Shell reports and collects finished jobs (`PID exit STATUS`). Exiting G-Shell ends its jobs.
+`topworker &` prints `N started` and returns to the prompt. The job may already be running by then, but its own output never lands inside that line. `jobs` lists this shell's background jobs as `PID running`, `PID swapped`, `PID done STATUS`, with `pending` when a caught signal is waiting. `wait PID` collects a job's status and returns it. Before each new launch, G-Shell reports and collects finished jobs (`PID exit STATUS`). Exiting G-Shell ends its jobs.
 
 **Interrupt the foreground job.** Press Start+Select together, without A or B. This sends SIGINT. A program that does not catch it ends with status 130 and you return to the program that started it; background jobs continue. A program that catches SIGINT is only notified; press the chord again (after releasing it) to end it anyway. Unsaved data in that program is lost.
 
@@ -454,7 +454,7 @@ Notation: PATH and FILE are arguments; `[ ]` marks an optional part (do not type
 | `swap [on\|off]` | Show or set automatic swap (section 7) | `Swap denied`; usage `swap [on\|off]` |
 | `restart [/PATH]` | End the session and reload the configured shell, or try PATH once | `Restart denied` |
 | `exit` | End G-Shell (`G-Shell closed.`), ending its jobs | — |
-| `COMMAND &` | Start COMMAND in the background (`N started`); no arguments | `BG args unsupported`, `Foreground only` |
+| `COMMAND &` | Start COMMAND in the background (`N started`, always printed whole); no arguments | `BG args unsupported`, `Foreground only` |
 | `A \| B`, `< FILE`, `> FILE`, `>> FILE` | Run through `sh` (section 6) | `sh: command failed` |
 
 A failed built-in sets status 2. `help` also names `ls`, which is not a built-in: it is the program `/usr/bin/ls` (section 11.3).

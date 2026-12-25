@@ -506,10 +506,15 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
             break;
         }
         prc = loader_spawn(path, spawn_argv, argc, &pid);
-        if (prc != 0)
+        if (prc != 0) {
             rc = prc;
-        else
-            rc = pid;
+            break;
+        }
+        /* A foreground child may run before the caller reaches wait, so it
+         * gets the screen now. No child, no change of screen. */
+        if (edx != 0)
+            canvas_release(user_ident_pid());
+        rc = pid;
         break;
     }
 

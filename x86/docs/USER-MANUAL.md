@@ -159,8 +159,8 @@ console stays VGA text 80×25. A graphics program switches the screen to
 a 640×480 picture with a cream border: the Game Boy's 160×144 picture
 drawn 480×432 at scale 3 or 320×288 at scale 2. The text screen returns
 when the program ends. A new scale counts from the next time a program
-shows its picture. On this image `desk`, `paint`, `guidemo`, `filecopy`
-and `hwtest` draw graphics.
+shows its picture. On this image `desk`, `paint`, `notes`, `guidemo`,
+`filecopy` and `hwtest` draw graphics.
 
 Graphics programs can have a pointer. Move it with a PS/2 mouse or
 TrackPoint, or with the arrow keys: tap for one step, hold to go faster.
@@ -184,8 +184,8 @@ the number of live programs. Ctrl opens Apps. Esc or the right button closes
 a menu or About Desk, and does nothing on the bare desktop. **To leave Desk,
 click System, then Exit to shell.** G-Shell is then back on the text screen.
 
-Notes and the three Places are not on this image yet. Desk shows
-`Launch failed` in the bottom bar when you choose one, and goes on working.
+The three Places are not on this image yet. Desk shows `Launch failed` in
+the bottom bar when you choose one, and goes on working.
 Tasks and Task Manager open `gbtop` on the text screen; Esc there returns to
 Desk. `cat /boot/version` prints the release.
 
@@ -209,6 +209,44 @@ The small picture at the top right is the real size. If saving fails,
 `Save failed!` appears and your drawing stays on the screen. A file that is
 not a Paint picture is left as it is: Paint prints `Cannot open art` and ends
 with status 2. Pictures are in RAM and are lost at reboot.
+
+Notes opens `/home/notes.txt`; the first save creates it. When you come
+back, the bottom bar says `Notes saved` if the file changed, or
+`Notes not saved` if you discarded changes or Notes refused the file. It says
+nothing if the file is the same as before.
+
+`notes` edits that file from G-Shell too, and `notes FILE` another one: plain
+text of at most 200 characters. Just type:
+
+| Key | Action |
+|---|---|
+| Letters, digits, signs, Space | Go in before the cursor |
+| Enter | New line |
+| Backspace or Esc | Delete the character before the cursor |
+| Arrows | Move the cursor |
+| Ctrl alone | File menu |
+| Ctrl+D | Close |
+
+The title shows the file name, with `*` after it while there are unsaved
+changes. In the **File menu**, click an item with the mouse, or move the
+pointer with the arrows and press Enter. Esc closes the menu.
+
+- **Save** writes the file and shows `Saved`, or `Not saved` if it could not.
+- **Save as** asks for a new file on the text screen. Type a path of at most
+  37 characters and press Enter, or Ctrl+D to stop. A name that exists is
+  refused (`Not saved`). The new file is then the open one.
+- **Revert** goes back to the text last opened or saved.
+- **Close** leaves Notes.
+
+Revert and Close ask `Discard changes?` first if there are unsaved changes.
+Click **Discard** to go on; **Cancel** or Esc returns to the text. The `Close`
+in the title bar works only while the menu is open, because Notes itself has
+no pointer. The letters at the bottom are the Game Boy's keyboard; here you
+type instead, and Alt only shows their other page.
+
+A folder, a device, a longer file or one that is not plain text is left as it
+is: Notes prints `Cannot open text` and ends with status 2. Files are in RAM
+and are lost at reboot. `edit` is the text-screen editor for the same files.
 
 `guidemo` is a small example of the standard window: an Edit menu that
 asks for a name, an About dialog, a disabled Print item, and Close. Click
@@ -446,8 +484,11 @@ One example each. Diagnostic names are marked.
 | `hwtest` | `hwtest gbui` | Tests only the window, menu and dialog |
 | `hwtest` | `hwtest desk` | Tests only Desk |
 | `hwtest` | `hwtest paint` | Tests only Paint |
+| `hwtest` | `hwtest notes` | Tests only Notes |
 | `desk` | `desk` | The desktop; leave it with System, Exit to shell |
 | `paint` | `paint [/FILE]` | 16 × 16 picture editor; default `/home/paint.gfx`. Exit 0 after save or quit, 2 if it refused the file |
+| `notes` | `notes [FILE]` | Graphical text editor, 200 characters; default `/home/notes.txt`. Exit 0 closed with nothing unsaved, 2 refused, 3 closed discarding changes |
+| `notesmenu` | started by `notes` | Its File menu and `Discard changes?` dialog; not for direct use |
 | `guidemo` | `guidemo` | Example of the standard GBUI window, menu, dialog and prompt; Close or Esc returns |
 | `conprobe` | `conprobe` | Diagnostic. Prints `cols 80`, `rows 25`, `kept 400`, `bad 400` (an unknown size field), `text ....rrr..rr h\|xy` (a fixed text-entry check), then `keys`; then prints `key N` for each typed key (Enter is `key 13`, Backspace `key 8`) and returns after Enter |
 | `reboot` | `reboot` | Restarts |
@@ -508,8 +549,7 @@ One example each. Diagnostic names are marked.
 | `toobig` | `toobig` | Reject fixture |
 | `pgwrap.txt` | `pg /usr/bin/pgwrap.txt` | Pager test text, not a program. Shows one line longer than 80 columns wrapped onto two rows |
 
-Files (`files`), Notes (`notes`) and `topworker` are not packed on this
-image.
+Files (`files`) and `topworker` are not packed on this image.
 
 ## 10. Self-test: `hwtest`
 
@@ -567,10 +607,15 @@ if Desk looked right or `n` if not. `s` or `n` instead of the first Enter
 skips or fails the check. `hwtest desk` runs only this check and writes no
 report.
 
-The last check, `Paint`, starts Paint when you press Enter (`s` skips, `n`
+The next check, `Paint`, starts Paint when you press Enter (`s` skips, `n`
 fails). Press Enter to draw a dot, tap Ctrl, then press Enter to save. It
 passes when Paint saved a picture. It uses its own file and removes it, so
 your `/home/paint.gfx` is safe. `hwtest paint` runs only this check.
+
+The last check, `Notes`, starts Notes when you press Enter (`s` skips, `n`
+fails). Type a word, tap Ctrl, click Save, then press Ctrl+D. It passes when
+Notes saved some text. It uses its own file and removes it, so your
+`/home/notes.txt` is safe. `hwtest notes` runs only this check.
 
 The summary fits one screen and ends with `ALL TESTS PASSED`,
 `DONE; SOME SKIPPED` or `TESTS FAILED`. A failed automatic check names
@@ -595,8 +640,8 @@ does. The report is in RAM and is lost at reboot, so read it first.
 - Floating-point state is not saved when the PIT switches programs
 - Ctrl+C does not yet deliver SIGINT
 - `pg` ignores Ctrl+C while it waits for a key
-- Desk and Paint are here, but Notes and Files are not: Notes and the three Places show `Launch failed`
-- Only `desk`, `guidemo`, `filecopy` and `hwtest` use the mouse
+- Desk, Paint and Notes are here, but Files is not: the three Places show `Launch failed`
+- Only `desk`, the menu of `notes`, `guidemo`, `filecopy` and `hwtest` use the mouse
 - The graphics picture and the mouse have been tested in QEMU only, not on the ThinkPad
 - `/etc/input.conf` is read; `input` shows the keyboard set. Keys still map onto Game Boy buttons
 - `/etc/screen.conf` is read; `screen` shows the applied scale. Scale changes graphics only, not text

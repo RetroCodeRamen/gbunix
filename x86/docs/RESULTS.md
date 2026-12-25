@@ -1,5 +1,23 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b/CLI checkpoint results
 
+## PC Notes (C-034, C-042b)
+
+Status: **PENDING coordinator qualification**. On 2026-12-25 the
+builder ran `make -C x86 clean` and then `make -C x86 test` in this
+worktree: exit 0. QEMU is not ThinkPad validation: Notes has not run on the
+ThinkPad.
+
+- `desk-test` runs the unchanged `notes` and `notesmenu` from Desk and
+  compares their whole canvas: typing, File menu, Save, Save as, Revert,
+  `Discard changes?`, a save with the keys alone, and a refused file.
+- Before the `spawn_fg` change in the kernel, the same test failed because
+  the File menu did not open. It now opens the menu six times in a row.
+- `hwtest-test` requires the new `Notes` check.
+- `abi-test` compiles and links the shared file picker. Nothing runs it yet.
+- Not tested: Notes at scale 2, a full disk, and text longer than one window.
+
+The ramdisk has 75 files, 205,312 B.
+
 ## PC Desk (C-034)
 
 Status: **PENDING coordinator qualification**. On 2026-12-25 the

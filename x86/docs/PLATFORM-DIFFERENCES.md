@@ -127,19 +127,27 @@ a canvas cell, whatever the scale. Differences:
   cancels.
 - **`filecopy`** has these dialogs now. Earlier PC builds had a text
   version in which Enter confirmed.
-- **File picker.** `ui_pick`, `gbui_browse` and `gbui_status` are not on the
-  PC yet; they come with Files.
+- **File picker.** `ui_pick`, `gbui_browse` and `gbui_status` are the shared
+  source too. No PC program runs them yet; Files will.
 
 ### Desk (2026-12-25)
 
 The PC builds `c_sdk/sdcc/desk.c` and `desk_art.h` unchanged (C-034), so the
 picture, menus and click targets are those of the Game Boy. Differences:
 
-- **Missing programs.** Notes and Files are not packed yet. Desk shows
-  its shared `Launch failed` for them and stays open. Temporary, until those
-  programs come.
+- **Missing programs.** Files is not packed yet. Desk shows its shared
+  `Launch failed` for the three Places and stays open. Temporary, until Files
+  comes.
 - **Paint** (`paint.c`, unchanged) has no difference of its own. A saved
   picture is in RAM and lost at reboot, like every file here.
+- **Notes** (`notes.c`, `notesmenu.c`, unchanged) takes typed characters
+  (C-042b). Enter therefore always starts a new line and never goes to the
+  character picker, as A does on the Game Boy. The picker still shows; only
+  Alt acts on it, and changes its page. Esc is B, so it deletes a character
+  as Backspace does. Save as uses the text-screen prompt described above.
+- **Between Notes and its menu** the PC switches to the text screen and back,
+  because `spawn_fg` gives the child the text screen. The Game Boy does the
+  same, but a PC monitor may take a moment to follow.
 - **After Desk.** Exit to shell returns to the 80×25 text screen with the
   earlier text still there, unless a program started from Desk cleared it.
 - **Mouse and keys** are as in "Mouse and pointer" above. Desk never needs a

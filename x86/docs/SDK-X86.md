@@ -297,8 +297,12 @@ listed in `GBUI_LIB` in `x86/Makefile`. No kernel call was added.
   at scale 3 and 2.
 - `gbui_prompt` leaves the canvas and reads the line with
   `gb_console_readline`. Call `ui_start` and draw again afterwards.
-- `ui_pick`, `gbui_browse` and `gbui_status` are not declared yet: the file
-  picker comes with Files.
+- `int ui_pick(const char *start, char *out)` is the file picker. It returns
+  0 with the chosen path in `out`, 1 for cancel and -1 for an error, and ends
+  on the text screen. `gbui_browse` is the same with a Tools button and may
+  also return `GBUI_MANAGE` (2). `const char *gbui_status` is the status line
+  of its next listing. They are the unchanged `file_picker.c` and `ui_pick.c`.
+  `abi-test` compiles and links them; no packed program has run them yet.
 
 `guidemo` (unchanged `c_sdk/sdcc/guidemo.c`) is the example; `filecopy`
 uses the same dialogs.
@@ -319,14 +323,21 @@ values and prototypes of `c_sdk/sdcc/gfx.h`; `abi-test` compares every
 - `gfx_area(what)` returns 160, 144, 20 and 18 for `GFX_AREA_W`, `H`,
   `COLS` and `ROWS`, and 18 for anything else, as the shared macro does.
 - `gb_pointer` is not there. No shared program uses it; they use `mouse.h`.
-- A program that shows the canvas and starts another one calls `waitpid`
-  as usual; that returns the text screen. It then redraws and shows its
-  canvas again, as on the Game Boy.
+- A program that shows the canvas and starts another one with `spawn_fg`
+  gives up the canvas at once, so the child can show it even if it runs
+  before the caller reaches `waitpid`. If `spawn_fg` fails, the canvas
+  stays. After `waitpid` the program redraws and shows its canvas again, as
+  on the Game Boy. `spawn` leaves the canvas alone until `waitpid`.
 
 Unchanged `c_sdk/sdcc/paint.c` is packed as `paint`. It needed no new SDK or
 kernel call: it draws with `gfx.h`, waits in `gb_key` and saves with
 `gb_replace_if`. `desk-test` compares its screens pixel by pixel, and `make
 -C x86 canvas-test` does the same for the picture of `hwtest canvas`.
+
+Unchanged `notes.c` and `notesmenu.c` are packed as `notes` and `notesmenu`.
+They use the GBUI text area, picker, menu, dialog and prompt, `gb_key_char`
+and `gb_replace_if`. `notesmenu` draws over the Notes window that is still in
+canvas memory. `desk-test` compares their screens too.
 
 Pointer (`input.h`, `mouse.h`, C-033): `x86/sdk/include/input.h` has the
 names, values and event layout of `c_sdk/sdcc/input.h` (`abi-test` compares

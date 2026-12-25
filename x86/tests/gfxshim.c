@@ -14,6 +14,9 @@ _Static_assert(sizeof preview == sizeof "Preview: 160 max",
                "GBUI_PREVIEW_MAX must be a plain three-digit number");
 static char path[UI_PATH_MAX + 1], line[GB_LINE_MAX + 1];
 
+/* The shared file picker compiles and links. No packed program runs it yet. */
+int (*const pickers[])(const char *, char *) = { ui_pick, gbui_browse };
+
 int main(void)
 {
     unsigned char xmax = (unsigned char)(gfx_area(GFX_AREA_W) - 1u);
@@ -26,6 +29,9 @@ int main(void)
     gb_rowcolor(13, GFX_PAL_COPPER);
     if (preview[9] == 0 || path[UI_PATH_MAX] != 0 || line[GB_LINE_MAX] != 0)
         return 2;
+    gbui_status = " Saved";
+    if (path[0] && pickers[path[0] & 1](path, path))
+        return 3;
     return xmax != 159 || ymax != 143 || x != 80 || y != 72 ||
            gfx_area(GFX_AREA_COLS) != 20u || gfx_area(GFX_AREA_ROWS) != 18u;
 }

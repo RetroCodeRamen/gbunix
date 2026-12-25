@@ -67,7 +67,7 @@ int spawn_fg(const char *path, const char *args)
     }
     argv[argc] = 0;
     rc = tanux_syscall3(TANUX_SYS_SPAWN, (int)(unsigned long)path,
-                        (int)(unsigned long)argv, 0);
+                        (int)(unsigned long)argv, 1); /* foreground */
     if (rc == -2)
         return SPAWN_NOTFOUND;
     return map_spawn_error(rc);

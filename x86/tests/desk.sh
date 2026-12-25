@@ -5,14 +5,17 @@
 # picture built here from desk_art.h, kernel/font.py and palette.h:
 #   1. mouse: the desktop, each menu by its first and last pixel, the lit
 #      item, right button (closes a menu, does nothing on the desktop),
-#      About Desk, a program that is not packed (Notes: Launch failed),
-#      Tasks (gbtop) and back; Paint (unchanged paint.c, its whole picture
-#      compared too): Apps > Paint, draw, save (Picture saved), open again
-#      with the saved picture, save unchanged and quit without saving (no
-#      message); System > Exit to shell;
+#      About Desk, a program that is not packed (Places > Home: Launch
+#      failed), Tasks (gbtop) and back; Paint (unchanged paint.c, its whole
+#      picture compared too): Apps > Paint, draw, save (Picture saved), open
+#      again with the saved picture, save unchanged and quit without saving
+#      (no message); Notes (unchanged notes.c and notesmenu.c, compared in
+#      the same way): Apps > Notes, type, save (Notes saved), open again,
+#      Save as, Revert, discard (Notes not saved); System > Exit to shell;
 #   2. keys: Enter opens Paint on a damaged picture (Picture not saved),
-#      Ctrl opens Apps, Esc closes it, arrows and Enter leave through
-#      System > Exit to shell.
+#      Ctrl opens Apps, Esc closes it, Notes saves with the keys alone and
+#      refuses a file that is not text (Notes not saved), arrows and Enter
+#      leave through System > Exit to shell.
 # After each exit the screendump must be the 720x400 text screen with the
 # G-Shell prompt, and desk must have ended with status 0.
 # Writes only under x86/build. Does not touch physical disks or the
@@ -40,7 +43,7 @@ fi
 
 rm -f "$SERIAL" "$QEMU_LOG" "$MONITOR" "$DUMP"-*.ppm "$DUMP-text.bin"
 
-timeout -k 2 280 "$QEMU" \
+timeout -k 2 400 "$QEMU" \
     -machine pc \
     -cpu pentium \
     -m 32 \
@@ -170,6 +173,46 @@ def paint(art, at, ink, foot, tone=NAVY):
     bar(grid, 17, 0, 20, foot, tone)
     return grid, tiles
 
+PICKER = source("c_sdk", "sdcc", "lib", "gbui_picker.c")
+KEYS = "".join(re.search(r'keys\[\]=\s*"(.*)"\s*"(.*)";', PICKER).groups())
+KEYS = KEYS.encode("ascii").decode("unicode_escape")
+ENTER = [int(v) for v in re.search(r"enter\[\]=\{([\d,]+)\}", PICKER).group(1).split(",")]
+NOTES_TILES = [0] * (252 * 16) + ENTER
+CURSOR = [int(v) for v in re.search(r"cursor\[\]=\{([\d,]+)\}",
+          source("c_sdk", "sdcc", "lib", "ui_session.c")).group(1).split(",")]
+HINT = " A Keys B Del Start"
+FILE_MENU = (" Save", " Save as", " Revert", " Close")
+
+def notes(name, text, at, status=HINT):
+    """The Notes window with the text cursor before character AT."""
+    grid = [[(32, CREAM)] * 20 for _ in range(18)]
+    bar(grid, 0, 0, 14, " " + name, NAVY)
+    bar(grid, 0, 14, 6, " Close", MOUNTAIN)
+    row, col = 1, 0
+    for i, ch in enumerate(text + " "):
+        if col == 20:
+            row, col = row + 1, 0
+        grid[row][col] = (ord(" " if ch == "\n" else ch) | (128 if i == at else 0), CREAM)
+        row, col = (row + 1, 0) if ch == "\n" else (row, col + 1)
+    bar(grid, 14, 0, 20, status, NAVY)
+    for i, ch in enumerate(KEYS[:60]):
+        pal = NAVY if i == 0 else MOUNTAIN # the first key is selected
+        grid[15 + i // 20][i % 20] = (252, TILE | pal) if ch == "\n" else (ord(ch), pal)
+    return grid
+
+def file_menu(grid):
+    for n, text in enumerate(FILE_MENU):
+        bar(grid, 1 + n, 0, 10, text, MOUNTAIN)
+    return grid
+
+def discard(grid, title):
+    bar(grid, 5, 1, 18, title, NAVY)
+    for row in range(6, 12):
+        bar(grid, row, 1, 18, " Discard changes?" if row == 7 else "", CREAM)
+    bar(grid, 10, 2, 8, " Discard", MOUNTAIN)
+    bar(grid, 10, 10, 8, " Cancel", MOUNTAIN)
+    return grid
+
 def about(grid):
     for n, (text, pal) in enumerate((
             ("About Desk", NAVY), ("", CREAM), (" TanuX", CREAM),
@@ -183,7 +226,7 @@ def pixel(data, tile, x, y):
     at = tile * 16 + y * 2
     return (data[at] >> (7 - x) & 1) | (data[at + 1] >> (7 - x) & 1) << 1
 
-def render(grid, pointer=None, tiles=ART["patterns"]):
+def render(grid, pointer=None, tiles=ART["patterns"], arrow=ART["arrow"]):
     out = [[None] * 160 for _ in range(144)]
     for row in range(18):
         for col in range(20):
@@ -196,7 +239,7 @@ def render(grid, pointer=None, tiles=ART["patterns"]):
     if pointer:
         for y in range(8):
             for x in range(8):
-                c = pixel(ART["arrow"], 0, x, y)
+                c = pixel(arrow, 0, x, y)
                 px, py = pointer[0] + x, pointer[1] + y
                 if c and px < 160 and py < 144:
                     out[py][px] = POINTER[c]
@@ -309,9 +352,9 @@ def differences(got, want): # the VGA DAC keeps 6 bits per channel
             if got[y][x] is None or
             any(abs(a - b) > 4 for a, b in zip(got[y][x], want[y][x]))]
 
-def expect(name, grid, pointer, tiles=ART["patterns"]):
+def expect(name, grid, pointer, tiles=ART["patterns"], arrow=ART["arrow"]):
     """Wait until the whole canvas shows GRID with the pointer at POINTER."""
-    want = render(grid, pointer, tiles)
+    want = render(grid, pointer, tiles, arrow)
     deadline = time.time() + 6.0
     while True:
         got = canvas(name)
@@ -390,6 +433,99 @@ def use_paint():
     show("paint-quit", 0)
     print("PASS: Apps > Paint draws, saves (Picture saved), opens again, quits")
 
+def show_notes(name, *state):
+    expect(name, notes(*state), None, NOTES_TILES)
+
+def show_helper(name, grid):
+    """notesmenu over the Notes window; its pointer starts in the centre."""
+    global where
+    where = (80, 72)
+    expect(name, grid, where, NOTES_TILES, CURSOR)
+
+def on_desk(name, at, *note):
+    """Desk again, with its own pointer where it was."""
+    global where
+    where = at
+    show(name, 0, *note)
+
+def type_keys(text):
+    for ch in text:
+        sendkey({" ": "spc", "/": "slash", ".": "dot", "\n": "ret"}.get(
+            ch, "shift-" + ch.lower() if ch.isupper() else ch))
+
+def save_as(path):
+    at = len(serial_text())
+    sendkey("ctrl")
+    show_helper("notes-as-menu", file_menu(notes("notes.txt", "PC\nHello", 0)))
+    click(20, 20) # Save as
+    wait_from(at, "Save as> ", 6.0)
+    type_keys(path + "\n")
+
+def use_notes():
+    """Every way out of Notes, and what Desk says after it."""
+    icon = (24, 56)
+    click(8, 8)
+    click(24, 40) # Apps > Notes
+    menu_at = where
+    show_notes("notes-new", "notes.txt", "", 0)
+    type_keys("PC\nHellx")
+    sendkey("backspace")
+    type_keys("o")
+    text = "PC\nHello"
+    show_notes("notes-typed", "notes.txt*", text, 8)
+    # Notes still owns the picture when it starts the menu, so open it often.
+    for _ in range(6):
+        sendkey("ctrl")
+        show_helper("notes-menu", file_menu(notes("notes.txt*", text, 8)))
+        sendkey("esc")
+        show_notes("notes-menu-closed", "notes.txt*", text, 8)
+    sendkey("ctrl")
+    show_helper("notes-menu", file_menu(notes("notes.txt*", text, 8)))
+    click(20, 12) # Save
+    show_notes("notes-saved", "notes.txt", text, 8, " Saved")
+    sendkey("ctrl-d")
+    on_desk("notes-back", menu_at, "Notes saved", NAVY)
+
+    click(*icon) # the saved text is there again
+    show_notes("notes-again", "notes.txt", text, 0)
+    sendkey("ctrl-d")
+    on_desk("notes-unchanged", icon)
+
+    click(*icon)
+    show_notes("notes-third", "notes.txt", text, 0)
+    type_keys("x")
+    show_notes("notes-x", "notes.txt*", "x" + text, 1)
+    sendkey("ctrl")
+    show_helper("notes-x-menu", file_menu(notes("notes.txt*", "x" + text, 1)))
+    click(20, 28) # Revert
+    expect("notes-revert", discard(file_menu(notes("notes.txt*", "x" + text, 1)), " Revert"),
+           where, NOTES_TILES, CURSOR)
+    click(40, 84) # Discard
+    show_notes("notes-reverted", "notes.txt", text, 0)
+
+    save_as("/home/two.txt")
+    show_notes("notes-as", "two.txt", text, 0, " Saved")
+    sendkey("ctrl-d")
+    on_desk("notes-as-back", icon) # notes.txt itself did not change
+
+    click(*icon)
+    show_notes("notes-fourth", "notes.txt", text, 0)
+    save_as("/home/two.txt") # there already
+    show_notes("notes-as-refused", "notes.txt", text, 0, " Not saved")
+    type_keys("y")
+    show_notes("notes-y", "notes.txt*", "y" + text, 1)
+    asked = discard(notes("notes.txt*", "y" + text, 1), " Close")
+    sendkey("ctrl-d")
+    show_helper("notes-close", asked)
+    sendkey("esc") # the same as Cancel
+    show_notes("notes-kept", "notes.txt*", "y" + text, 1)
+    sendkey("ctrl-d")
+    show_helper("notes-close-again", asked)
+    click(40, 84) # Discard
+    on_desk("notes-discarded", icon, "Notes not saved")
+    print("PASS: Apps > Notes types, saves (Notes saved), Save as, Revert, "
+          "discards (Notes not saved)")
+
 def begin():
     global where
     at = start_line("desk")
@@ -442,14 +578,16 @@ def with_mouse():
         show("about-closed-" + name, 0)
     print("PASS: About Desk opens and closes")
 
-    click(24, 72)
-    show("notes-missing", 0, "Launch failed")
+    click(60, 8)
+    click(60, 24) # Places > Home
+    show("files-missing", 0, "Launch failed")
     click(24, 104)
     wait_text("GBTOP")
     sendkey("esc")
     show("tasks-back", 0)
-    print("PASS: Notes is not packed, Tasks runs and returns")
+    print("PASS: Files is not packed, Tasks runs and returns")
     use_paint()
+    use_notes()
 
     click(110, 8)
     move(159, 63)
@@ -457,6 +595,9 @@ def with_mouse():
     click(100, 56)
     finish("exit", at)
     print("PASS: System > Exit to shell with the mouse")
+    for path in ("/home/notes.txt", "/home/two.txt"): # cat adds a line feed
+        if run_line("cat " + path) != "PC\nHello\n":
+            raise SystemExit("Notes did not save " + path)
 
 def wait_text(word):
     deadline = time.time() + 6.0
@@ -480,12 +621,23 @@ def locate(menu):
                 return tip
     return None
 
-def steer(menu, axis, low, high, less, more):
-    """Tap arrow keys until the pointer is between LOW and HIGH on AXIS."""
+def locate_on(grid, tiles, arrow):
+    """The same on a picture that does not follow the pointer."""
+    got = canvas("keys")
+    bad = differences(got, render(grid, None, tiles)) if got else []
+    if not bad:
+        return None
+    tip = min(x for x, y in bad), min(y for x, y in bad)
+    return None if differences(got, render(grid, tip, tiles, arrow)) else tip
+
+def steer(menu, axis, low, high, less, more, *look):
+    """Tap arrow keys until the pointer is between LOW and HIGH on AXIS.
+    MENU is Desk's menu or, with its tiles and pointer in LOOK, a grid."""
     global where
+    find = locate_on if look else locate
     for _ in range(80):
-        tip = locate(menu)
-        if tip and tip != locate(menu): # still moving
+        tip = find(menu, *look)
+        if tip and tip != find(menu, *look): # still moving
             continue
         if tip and low <= tip[axis] <= high:
             where = tip
@@ -504,6 +656,30 @@ def with_keys():
     if "Cannot open art\n" not in serial_text()[at:]:
         raise SystemExit("Paint did not say why it refused the picture")
     print("PASS: a damaged picture gives Picture not saved")
+
+    sendkey("ctrl") # opening and closing a menu clears the message
+    sendkey("esc")
+    steer(0, 1, 48, 79, "up", "down") # the Notes icon
+    icon = where
+    sendkey("ret")
+    show_notes("keys-notes", "notes.txt", "PC\nHello", 0)
+    sendkey("down")
+    type_keys("k")
+    text = "PC\nkHello"
+    show_notes("keys-notes-typed", "notes.txt*", text, 4)
+    sendkey("ctrl")
+    grid = file_menu(notes("notes.txt*", text, 4))
+    show_helper("keys-notes-menu", grid)
+    steer(grid, 0, 0, 79, "left", "right", NOTES_TILES, CURSOR)
+    steer(grid, 1, 8, 15, "up", "down", NOTES_TILES, CURSOR)
+    sendkey("ret") # Save: this Enter must not reach the text
+    show_notes("keys-notes-saved", "notes.txt", text, 4, " Saved")
+    sendkey("ctrl-d")
+    on_desk("keys-notes-back", icon, "Notes saved", NAVY)
+    sendkey("ctrl")
+    sendkey("esc")
+    print("PASS: Notes saves with the keys alone")
+
     sendkey("ctrl")
     show("ctrl-apps", APPS)
     sendkey("esc")
@@ -519,6 +695,22 @@ def with_keys():
     finish("keys-exit", at)
     print("PASS: Ctrl, Esc, arrows, and Enter on Exit to shell")
 
+def refused():
+    """Notes must leave a file that is not text alone, and Desk says so."""
+    run_line("rm /home/notes.txt")
+    run_line("copy /usr/bin/hello /home/notes.txt")
+    at = begin()
+    click(24, 56)
+    show("notes-refused", 0, "Notes not saved")
+    if "Cannot open text\n" not in serial_text()[at:]:
+        raise SystemExit("Notes did not say why it refused the file")
+    click(110, 8)
+    click(100, 56)
+    finish("refused-exit", at)
+    if run_line("cmp /usr/bin/hello /home/notes.txt") != "Files are identical\n":
+        raise SystemExit("Notes changed a file it refused")
+    print("PASS: a file that is not text gives Notes not saved")
+
 wait_from(0, "TanuX splash: waiting for key", 10.0)
 sock = connect_monitor(4.0)
 try:
@@ -527,6 +719,7 @@ try:
     wait_from(at, PROMPT, 6.0)
     with_mouse()
     with_keys()
+    refused()
 finally:
     sock.close()
 PY

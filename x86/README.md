@@ -160,7 +160,7 @@ a diagnostic for Game Boy hardware. **Remaining** means still to do.
 | `args.c` | `sdargs` | Running |
 | `cat.c` | `cat` | Running |
 | `copy.c` | `sdcp` | Running, also packed as `copy` |
-| `desk.c` | `desk` | Running. Paint and Tasks open; Notes and the three Places wait for `notes` and `files` |
+| `desk.c` | `desk` | Running. Paint, Notes and Tasks open; the three Places wait for `files` |
 | `diagdisk.c` | `diagdisk` | Not applicable: SD card diagnostic |
 | `diagfs.c` | `diagfs` | Not applicable: helper of the Game Boy hardware tests |
 | `diagpeer.c` | `diagpeer` | Not applicable: helper of the Game Boy hardware tests |
@@ -169,7 +169,7 @@ a diagnostic for Game Boy hardware. **Remaining** means still to do.
 | `edit.c` | `edit` | Running |
 | `filecopy.c` | `filecopy` | Running |
 | `fileops.c` | `fileops` | **Remaining**, with Files |
-| `files.c` | `files` | **Remaining**: needs the shared file picker |
+| `files.c` | `files` | **Remaining**: the shared file picker it needs is in the SDK |
 | `fileview.c` | `fileview` | **Remaining**, with Files |
 | `formattest.c` | `sdfmt` | Running |
 | `gbtop.c` | `gbtop` | Running; Tasks in Desk |
@@ -181,8 +181,8 @@ a diagnostic for Game Boy hardware. **Remaining** means still to do.
 | `initialized.c` | `sddata` | Running |
 | `install.c` | `install` | **Remaining**: needs `gb_publish` |
 | `ls.c` | `ls` | Running |
-| `notes.c` | `notes` | **Remaining** |
-| `notesmenu.c` | `notesmenu` | **Remaining**, with Notes |
+| `notes.c` | `notes` | Running |
+| `notesmenu.c` | `notesmenu` | Running; started by Notes |
 | `paint.c` | `paint` | Running |
 | `pg.c` | `pg` | **Remaining**: the PC still has its own `pg` |
 | `procdemo.c` | `procdemo` | **Remaining**: packed, but the PC has no mailbox calls yet |

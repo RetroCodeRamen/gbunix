@@ -15,6 +15,28 @@ do not read them before every step.
 
 ## Notes
 
+### 2026-12-25 — Notes runs on the PC, from Desk too (C-002, C-015c, C-034, C-042b; no clause change)
+
+**Nothing has to change.** The PC packs your `notes.c` and `notesmenu.c`
+unchanged. Desk shows `Notes saved` and `Notes not saved` as in your manual.
+Only Files is missing now, so the `Not available` request below still counts.
+
+**The file picker** (`lib/file_picker.c`, `ui_pick.c`) builds unchanged in our
+SDK library. No PC program has run it yet; Files comes next.
+
+**`spawn_fg` and the graphics screen.** `notes.c` starts its helper while it
+still shows its own picture. Our child could run before `waitpid` and was then
+refused the screen, so the File menu did not open. On the PC a successful
+`spawn_fg` now hands the screen over itself. No shared source is involved.
+
+**What we saw with a keyboard.**
+- Enter always types a new line, so it never gives the picker the focus as A
+  does. The picker's rows only show; Alt changes the page. The hint
+  ` A Keys B Del Start` does not fit a keyboard either. This will be the same
+  with your keyboard dock. If you want the rows for text there, that belongs in
+  the shared source.
+- Esc deletes a character in the text, because it is B. We kept that.
+
 ### 2026-12-25 — Paint runs on the PC, from Desk too (C-002, C-015c, C-034; no clause change)
 
 **Nothing has to change.** The PC packs your `paint.c` unchanged. It needed no

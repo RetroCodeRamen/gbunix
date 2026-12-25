@@ -43,7 +43,7 @@ process when one exists. `iret` restores the saved user flags.
 | 5 | `close` | fd | — | — | 0 |
 | 6 | `readdir` | index | namebuf | namelen | Name length; 0 past the end |
 | 7 | `getpid` | — | — | — | Current PID |
-| 8 | `spawn` | path | argv | — | Child PID |
+| 8 | `spawn` | path | argv | foreground | Child PID |
 | 9 | `wait` | pid | — | — | Child exit or fault status |
 | 10 | `yield` | — | — | — | 0 |
 | 11 | `proc_next` | after | — | — | Next held PID, or -1 |
@@ -265,8 +265,8 @@ The canvas is 20×18 cells of 8×8 pixels:
 - Tiles and cells stay from one program to the next, as in Game Boy video
   memory, so a program draws everything it shows.
 - The text screen also returns when the program that shows the canvas ends
-  or is killed, calls `wait` or `term_refresh` (`gb_refresh`), at shutdown
-  and on a fatal kernel error.
+  or is killed, starts a foreground child (`spawn`, below), calls `wait` or
+  `term_refresh` (`gb_refresh`), at shutdown and on a fatal kernel error.
 - While the canvas shows, keys follow the full-screen rules of
   `term_key`, and Shift scrolling is ignored.
 - Errors: `-EINVAL` for a range, `-EFAULT` for a bad pointer, `-EPERM`
@@ -594,6 +594,10 @@ PID. A path with a slash names exactly that file, so `/echo` returns
 is the image that runs, after an i386 GBX header check. A whiteout
 hides the program. The child inherits the parent CWD and is runnable
 at once. `spawn_stage` leaves the child staged until `stream_bind`.
+A nonzero EDX (SDK `spawn_fg`; `spawn` passes 0) makes it a foreground
+child: if the caller shows the canvas, the text screen returns before the
+call does, so the child can show the canvas whichever of the two runs
+first. A failed spawn leaves the canvas as it is.
 Overlong paths or argv strings are rejected, not truncated. Overlay
 `write` commits in 64-byte chunks and returns the committed prefix.
 `wait` blocks the parent until that child exits or faults, then

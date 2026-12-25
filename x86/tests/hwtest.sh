@@ -94,6 +94,7 @@ WINDOW = "nothing. Then click Yes in the dialog" # see gbui.sh
 DESK = "Press Enter to start Desk. Open each menu, then leave with System,\nExit to shell" # see desk.sh
 DESK_GOOD = "Press Enter if Desk looked right, n if not"
 PAINT = "Press Enter to start Paint. In Paint press Enter to draw a dot, tap\nCtrl, then press Enter to save" # see desk.sh
+NOTES = "Press Enter to start Notes. In Notes type a word, tap Ctrl, click\nSave, then hold Ctrl and press D" # see desk.sh
 POWER = "r = reboot, o = power off, Enter = back to the shell"
 
 def serial_text():
@@ -233,10 +234,29 @@ def use_paint(at):
         time.sleep(0.4)
     return wait_from(at, "PASS  Paint\n", 5.0)
 
+def use_notes(at):
+    """Start Notes, type hi, click Save in the menu (from the centre (80, 72)
+    to (20, 12)), close."""
+    at = wait_from(at, NOTES + "\n", 5.0)
+    sendkey("ret")
+    time.sleep(1.5)
+    for key in ("h", "i", "ctrl"):
+        sendkey(key)
+    time.sleep(1.5)
+    for _ in range(3): # three counts per canvas pixel
+        sock.sendall(b"mouse_move -60 -60\n")
+        time.sleep(0.1)
+    sock.sendall(b"mouse_button 1\n")
+    time.sleep(0.1)
+    sock.sendall(b"mouse_button 0\n")
+    time.sleep(1.5)
+    sendkey("ctrl-d")
+    return wait_from(at, "PASS  Notes\n", 5.0)
+
 def refuse_pointers(at, key, word, note):
     for name, prompt in (("Arrow pointer", ARROWS), ("Mouse", MOUSE),
                          ("GBUI window", WINDOW), ("Desk", DESK),
-                         ("Paint", PAINT)):
+                         ("Paint", PAINT), ("Notes", NOTES)):
         at = wait_from(at, prompt + "\n", 5.0)
         time.sleep(1.0)
         sendkey(key)
@@ -338,6 +358,8 @@ try:
     status["Desk"] = "PASS"
     at = use_paint(at)
     status["Paint"] = "PASS"
+    at = use_notes(at)
+    status["Notes"] = "PASS"
     finish(at, status)
     printed = serial_text()[report_at:]
     report = printed[:printed.index("Report: pg /home/hwtest.log\n")]

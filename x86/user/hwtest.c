@@ -32,7 +32,7 @@
 #define FAIL 2
 #define SKIP 3
 
-#define MAX_RESULTS 40u
+#define MAX_RESULTS 48u
 #define NAME_WIDTH  16u
 
 static const char *names[MAX_RESULTS];
@@ -1230,6 +1230,36 @@ static void guide_paint(void)
     result(name, note ? FAIL : PASS, 0, note);
 }
 
+/* The real Notes and its menu helper. The saved file decides. */
+static void guide_notes(void)
+{
+    static const char name[] = "Notes";
+    static const char file[] = "/home/hwnotes.txt";
+    const char *note = 0;
+    int size;
+    int rc;
+
+    drain();
+    say("Press Enter to start Notes. In Notes type a word, tap Ctrl, click\n"
+        "Save, then hold Ctrl and press D\n");
+    do
+        read_key();
+    while (ch != GB_KEY_ENTER && ch != 'n' && ch != 's');
+    if (ch != GB_KEY_ENTER) {
+        result(name, ch == 'n' ? FAIL : SKIP, 0, ch == 's' ? "skipped" : 0);
+        return;
+    }
+    (void)gb_unlink(file);
+    rc = run("/usr/bin/notes", file);
+    size = get_file(file);
+    (void)gb_unlink(file);
+    if (rc)
+        note = rc < 0 ? "not started" : rc == 3 ? "not saved" : "wrong status";
+    else if (size <= 0)
+        note = "no text saved";
+    result(name, note ? FAIL : PASS, 0, note);
+}
+
 /* ---- summary, report and power ---- */
 
 static void cell(unsigned i)
@@ -1347,6 +1377,10 @@ int main(int argc, char **argv)
         guide_paint();
         return failed ? 1 : 0;
     }
+    if (argc > 1 && strcmp(argv[1], "notes") == 0) { /* only Notes */
+        guide_notes();
+        return failed ? 1 : 0;
+    }
     /* The checks need every free process slot (Game Boy: "Run bgstop
      * first."). G-Shell and hwtest hold two. */
     if (proc_info(0, PROC_SYS_LIVE) > 2) {
@@ -1394,6 +1428,7 @@ int main(int argc, char **argv)
     guide_gbui();
     guide_desk();
     guide_paint();
+    guide_notes();
 
     summary();
     if (write_log()) {

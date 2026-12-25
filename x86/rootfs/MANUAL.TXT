@@ -115,8 +115,8 @@ The live console stays VGA text 80x25.
 A graphics program switches to a 640x480 picture
 with a cream border: 480x432 at scale 3, 320x288
 at scale 2. The text returns when it ends. A new
-scale counts from the next start. desk, paint, guidemo,
-filecopy and hwtest draw graphics on this image.
+scale counts from the next start. desk, paint, notes,
+guidemo, filecopy and hwtest draw graphics.
 Graphics programs can have a pointer. Move it with a
 PS/2 mouse or TrackPoint, or with the arrow keys: tap
 for one step, hold to go faster. The left button or
@@ -135,8 +135,8 @@ The icons are the Apps items again. The bottom bar has
 a Tasks shortcut and the number of live programs. Ctrl
 opens Apps. Esc or the right button closes a menu.
 To leave Desk, click System, then Exit to shell.
-Notes and the Places are not on this image yet: Desk
-shows Launch failed and goes on working. Tasks and
+The Places are not on this image yet: Desk shows
+Launch failed and goes on working. Tasks and
 Task Manager open gbtop; Esc there returns to Desk.
 cat /boot/version prints the release.
 Paint opens /home/paint.gfx. Back in Desk, the bottom
@@ -154,6 +154,29 @@ Paint does not use the mouse. If saving fails, Save
 failed! appears and the drawing stays. A file that is
 not a picture is not changed: Cannot open art, status
 2. Pictures are in RAM and are lost at reboot.
+Notes opens /home/notes.txt. Back in Desk, the bottom
+bar says Notes saved if the file changed, or Notes not
+saved if you discarded changes or Notes refused the
+file. It says nothing if the file is the same.
+notes edits that file from G-Shell, notes FILE another
+one: at most 200 characters of plain text. Just type.
+  Arrows  move          Enter  new line
+  Backspace or Esc      delete before the cursor
+  Ctrl alone            File menu
+  Ctrl+D                close
+A * after the file name means unsaved changes. In the
+File menu click with the mouse, or move the pointer
+with the arrows and press Enter; Esc closes the menu.
+Save writes the file. Save as asks for a new file: type
+a path and press Enter, or Ctrl+D to stop; a name that
+exists is refused (Not saved). Revert goes back to the
+last saved text. Close leaves Notes. Revert and Close
+ask Discard changes? first if needed; Esc cancels.
+The letters at the bottom are for the Game Boy: here
+you type. Close at the top works only while the menu
+is open. A file that is not text, or is too long, is
+not changed: Cannot open text, status 2. Files are in
+RAM and are lost at reboot.
 guidemo shows the standard window: Edit asks for a
 name, About opens a dialog, Print is disabled, Close
 returns. Click with the pointer. While a dialog is
@@ -358,12 +381,18 @@ hwtest       hwtest
              hwtest gbui tests only the window
              hwtest desk tests only Desk
              hwtest paint tests only Paint
+             hwtest notes tests only Notes
 desk         desk
              the desktop; leave with System,
              Exit to shell
 paint        paint [/FILE]
              picture editor; /home/paint.gfx
              status 2 if it refused the file
+notes        notes [FILE]
+             text editor; /home/notes.txt
+             status 0 saved or unchanged, 2 refused,
+             3 changes discarded
+notesmenu    the menu of notes; not for direct use
 guidemo      guidemo
              example window, menu, dialog, prompt;
              Close or Esc returns
@@ -466,8 +495,7 @@ toobig       reject fixture
 pgwrap.txt   pager test text, not a program;
              pg /usr/bin/pgwrap.txt wraps one
              long line at 80 columns
-files, notes and topworker are not packed on this
-image.
+files and topworker are not packed on this image.
 
 11. Self-test: hwtest
 hwtest checks what this build supports. Each check
@@ -509,10 +537,14 @@ Then Desk: press Enter to start it, open each menu,
 leave with System, Exit to shell, then press Enter if
 it looked right, n if not. s skips it.
 hwtest desk does only this.
-Last, Paint: press Enter to start it, Enter to draw a
+Then Paint: press Enter to start it, Enter to draw a
 dot, tap Ctrl, then Enter to save. It passes when a
 picture was saved. It uses its own file and removes it.
 s skips it, n fails it. hwtest paint does only this.
+Last, Notes: press Enter to start it, type a word, tap
+Ctrl, click Save, then press Ctrl+D. It passes when a
+text was saved, in its own file, which it removes.
+s skips it, n fails it. hwtest notes does only this.
 The summary fits one screen and ends with
 ALL TESTS PASSED, DONE; SOME SKIPPED or TESTS FAILED.
 FAIL lines name the step that failed.
@@ -533,8 +565,9 @@ One mapped user program at a time.
 The PIT switches among runnable programs.
 Floating-point state is not saved on a switch.
 Ctrl+C does not yet deliver SIGINT.
-Desk and Paint are here, but Notes and Files are not.
-Only desk, guidemo, filecopy and hwtest use the mouse.
+Desk, Paint and Notes are here, but Files is not.
+Only desk, the menu of notes, guidemo, filecopy and
+hwtest use the mouse.
 Graphics and mouse on the ThinkPad are untested.
 /etc/input.conf is read. input shows keyboard.
 Keys still map onto Game Boy buttons.

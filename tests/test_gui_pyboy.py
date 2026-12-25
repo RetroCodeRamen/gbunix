@@ -106,7 +106,7 @@ with TemporaryDirectory() as td:
             g.button_release('a');g.tick(10,False);tap(g,'a')
             screen(g,4,b'File preview');assert b'hello' in row(g,3) and b'world' in row(g,4)
             if not suffix:capture(g,P/'docs/screenshots/0.7.4','file-preview',lambda:True)
-            click(g,35,124);text(g,4,b'GB/UNIX EDIT')
+            click(g,35,124);text(g,4,b'TanuX EDIT')
             tap(g,'a');tap(g,'start');screen(g,3,b'Files');path(g,b'/home')
             go(g,b'binary');screen(g,4,b'File preview')
             assert row(g,3).startswith(b'..') and (g.memory[1,0x9c00+32*15]&7)==0

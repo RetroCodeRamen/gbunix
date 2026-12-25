@@ -39,7 +39,7 @@ class InputCPU(CPU):
         super().step()
 g=InputCPU(c.sram,[16,4,16,64,16,32,128]).boot()
 assert g.command('edit note')=='Saved.' and not g.keys
-assert g.screens[0][:12]==b'GB/UNIX EDIT'
+assert g.screens[0][:12]==b'TanuX EDIT  '
 assert g.screens[1][40]==ord('a')
 def file(s,name):
     files,_,errors=inspect(s);assert not errors

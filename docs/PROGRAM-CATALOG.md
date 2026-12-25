@@ -26,7 +26,7 @@ All 69 GBX files are provided at /usr/bin through GBUFS; writable shadows take p
 | fileops | Native GBUI file-management helper; New picture creates a blank GBP1 icon | 4,227 | 1 | Compact |
 | filecopy | Staged non-overwriting graphical copy | 3,013 | 1 | Compact |
 | guidemo | Independent GBUI window/menu/modal/text example | 2,375 | 1 | Compact |
-| edit | Text editor | 4,033 | 1 | Compact |
+| edit | Text editor | 4,031 | 1 | Compact |
 | notes | Graphical text editor (GBUI window, text area, character picker) | 4,647 | 1 | Compact |
 | notesmenu | Internal Notes helper: File menu and Discard changes? dialog | 2,005 | 1 | Compact |
 | false | Return failure | 602 | 1 | Normal |

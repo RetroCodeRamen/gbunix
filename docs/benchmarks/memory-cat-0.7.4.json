@@ -11,9 +11,9 @@
   "all_match_committed": true,
   "all_match_rom_manifest": true,
   "rom_manifest_entries": 69,
-  "disk_bytes_gbx": 141474,
+  "disk_bytes_gbx": 141472,
   "current_reservation_bytes_if_each_launched_once": 135648,
-  "loaded_high_water_bytes_sum_single_bank": 132795,
+  "loaded_high_water_bytes_sum_single_bank": 132793,
   "by_family": {
    "asm-app_sdk": 6,
    "asm-banked": 1,
@@ -1231,12 +1231,12 @@
   "edit": {
    "family": "sdcc-argv",
    "category": "desktop-editing",
-   "gbx_file_bytes": 4033,
+   "gbx_file_bytes": 4031,
    "header": {
-    "payload_bytes": 3651,
+    "payload_bytes": 3649,
     "extra_banks": 0,
     "flag": 1,
-    "mem_len": 3651,
+    "mem_len": 3649,
     "relocatable": true,
     "relocation_count": 176,
     "spawnable_child": true,
@@ -1245,7 +1245,7 @@
    },
    "current_banks": 1,
    "current_runtime_reservation_bytes": 3664,
-   "sha256": "a32d8dda4d15e45d4d7b20bb2bd682f1b5900b7a02c1f25649d7bb3d83b9dcfd",
+   "sha256": "cf4600a31c787c3ce44f3cef28be9af6bb8701dea54033dddc4d838e607e21e1",
    "matches_committed": true,
    "matches_rom_manifest": true,
    "stack": {
@@ -1255,32 +1255,32 @@
    "footprint": {
     "bridge_reserved_bytes": 0,
     "bridge_used_bytes": 0,
-    "code_bytes": 3117,
+    "code_bytes": 3115,
     "initialized_data_bytes": 1,
     "initializer_shadow_bytes": 1,
     "uninitialized_data_bytes": 533,
     "alignment_gap_bytes": 0,
-    "linked_high_water_bytes": 3652,
-    "loaded_high_water_bytes": 3651,
-    "disk_payload_bytes": 3651,
+    "linked_high_water_bytes": 3650,
+    "loaded_high_water_bytes": 3649,
+    "disk_payload_bytes": 3649,
     "zero_tail_not_on_disk_bytes": 0,
-    "arena_tail_free_bytes": 445
+    "arena_tail_free_bytes": 447
    },
    "areas": {
     "_CODE": [
      "0xd000",
-     3117
+     3115
     ],
     "_DATA": [
-     "0xdc2d",
+     "0xdc2b",
      533
     ],
     "_INITIALIZED": [
-     "0xde42",
+     "0xde40",
      1
     ],
     "_INITIALIZER": [
-     "0xde43",
+     "0xde41",
      1
     ]
    },
@@ -5048,7 +5048,7 @@
      "achievable_smallest_first": 6,
      "upper_bound_by_bytes": 6
     },
-    "sum_need_bytes": 26833,
+    "sum_need_bytes": 26831,
     "pool_bytes": 20480,
     "current_model_fits": false,
     "current_model_banks_needed": 8
@@ -5568,7 +5568,7 @@
     "copies_with_gsh": 128
    },
    "edit": {
-    "need_bytes": 3651,
+    "need_bytes": 3649,
     "heap_known": true,
     "copies_with_gsh": 4
    },
@@ -5963,7 +5963,7 @@
     "full_bank_pages": 9
    },
    "edit": {
-    "resident_bytes": 3651,
+    "resident_bytes": 3649,
     "pages_504": 8,
     "raw_sram_bytes": 4096,
     "full_bank_pages": 9

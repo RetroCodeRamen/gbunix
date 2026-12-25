@@ -181,7 +181,7 @@ def main():
             wait(g,lambda:shell_has(g,'Background stopped.'),'stop jobs')
             g.tick(30,False)
             type_command(g,'edit sample.txt')
-            results.append(capture(g,out,'editor',lambda:tiles(g).startswith(b'GB/UNIX EDIT') and b'alpha' in tiles(g)[40:260]))
+            results.append(capture(g,out,'editor',lambda:tiles(g).startswith(b'TanuX EDIT') and b'alpha' in tiles(g)[40:260]))
             tap(g,'start')
             wait(g,lambda:shell_has(g,'Saved.'),'editor exit')
             g.tick(30,False)

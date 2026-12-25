@@ -73,6 +73,9 @@ int gb_getchar(void);
 #define GB_POWER_REBOOT 1
 #define GB_POWER_OFF 2
 #define gb_power(what) (0)
+/* C-055: 1 if reboot.c needs the word yes, 0 if plain reboot is enough.
+ * The Game Boy asks (C-026); the PC header defines 0 (owner). */
+#define GB_REBOOT_CONFIRM 1
 /* Boot supervisor status (read-only, no task slot). */
 #define gb_init_info ((int (*)(unsigned int))0x30edu)
 #define INIT_CAPS 0

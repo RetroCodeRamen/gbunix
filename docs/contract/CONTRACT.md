@@ -392,7 +392,7 @@ unchanged (C-002):
   through stdin, and waiting for a key at the last page (leaving a
   full-screen program erases its page).
 
-#### C-055c `reboot`, `shutdown` and `gb_power`
+#### C-055d `reboot`, `shutdown` and `gb_power`
 - `gb_power(GB_POWER_REBOOT)` and `gb_power(GB_POWER_OFF)` (`gbunix.h`) write
   everything still held in RAM to storage, then reset or power off. Success
   does not return. `0` means storage is written but the machine cannot reset
@@ -400,8 +400,9 @@ unchanged (C-002):
   caller is not allowed. On the GBC it is the constant `0`.
 - `reboot`: on the **PC, plain `reboot` is enough** (*Owner*, 2026-12-24). On
   the GBC it needs the word `yes`; anything else prints `Type reboot yes` and
-  exits 2. The shared source takes this from one named constant in the SDK
-  header (C-044 style), not from an edition test. It then calls `gb_power`,
+  exits 2. The shared source takes this from `GB_REBOOT_CONFIRM` in `gbunix.h`
+  (GBC 1, PC 0), not from an edition test. Where it is 0, arguments are
+  ignored. It then calls `gb_power`,
   and if that returns 0 asks init for a session restart. If either refuses it
   prints `Reboot denied` and exits 1. `reboot yes` works on both editions.
 - `shutdown` takes no argument. On `-1` it prints `Shutdown denied` and exits
@@ -780,8 +781,6 @@ in the owner session's queue.
 | PC | `topworker` is not packed | C-031 | Queued: P4g |
 | GBC | Host-C `c_sdk/include/fcntl.h` has other `O_CREAT` values, so `cfile`, `cblock` and `capture` cannot run on the PC | C-019 | Queued: GBC contract gaps |
 | GBC | Shared ports need small portable fixes (`true`, `false`, `strings`, `head`, `tail`, `wc`, `cmp`, `gsh`) so the PC can drop its compiler exceptions | C-002 | Queued: GBC contract gaps |
-| GBC | Shared `reboot` always requires `yes` | C-055 | Queued: GBC contract gaps |
-| GBC | `GB/UNIX` in the welcome line and the editor title | C-027 | Queued: GBC contract gaps |
 | GBC | `gbui_window` draws a title row in Game Boy mode, which the GUI guide excludes | C-022, C-043 | Queued: GUI guide steps |
 | PC | `gbunix.h` has no `GB_COPY_MAX` | C-044, C-056 | Queued: P4g |
 | GBC | `filecopy` still has the literal 65,520-byte copy limit; `pwd` has a literal 256-byte buffer (low priority) | C-044 | `filecopy`: after the PC header defines `GB_COPY_MAX` |
@@ -815,6 +814,9 @@ OQ-8 G-Shell starts in `/home`; OQ-9 config format; OQ-10 pager names; OQ-11
 
 Newest first. Entries up to 2026-12-24 are in the archive.
 
+- 2026-12-25 (GBC reboot constant and names): C-055c → C-055d. The constant is
+  `GB_REBOOT_CONFIRM`. Two GBC gap rows closed: the shared `reboot` rule, and
+  `TanuX` in the welcome line and the editor title (C-027, no clause change).
 - 2026-12-25 (GBC shared limits in packed files): C-056c → C-056d. The ten
   shared files the PC packs use the names. Start, path and line limits must be
   equal, `GB_TEXT_MAX` is at most 219, and `GB_COPY_MAX` is new.

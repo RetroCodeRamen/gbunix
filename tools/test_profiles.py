@@ -45,7 +45,7 @@ SDCC = {
     'test_console_readline', 'test_extent_heap', 'test_five_resident', 'test_four', 'test_gbui_pyboy',
     'test_graphics_pyboy', 'test_gsh', 'test_gsh_signals_pyboy', 'test_gsh_swap_pyboy', 'test_gui_pyboy', 'test_handoff', 'test_init',
     'test_inline_publish', 'test_input_events_pyboy', 'test_key_char', 'test_lifecycle', 'test_ls_columns_pyboy', 'test_m2e_scheduler',
-    'test_memory_inventory', 'test_pg_pyboy', 'test_pg_stdin_pyboy', 'test_preemption', 'test_proc_ps_max', 'test_processes', 'test_relocation',
+    'test_memory_inventory', 'test_pg_pyboy', 'test_pg_stdin_pyboy', 'test_preemption', 'test_proc_ps_max', 'test_processes', 'test_reboot_confirm_pyboy', 'test_relocation',
     'test_resources', 'test_rombank', 'test_scheduler', 'test_sdcc_bridge', 'test_sdcc_fs',
     'test_sdcc_hlcheck', 'test_sdcc_real', 'test_sdcc_runtime', 'test_segmented_runtime',
     'test_signals_native', 'test_spawn', 'test_startup_args', 'test_streams', 'test_supervision',
@@ -69,7 +69,7 @@ FULL = [
     'test_native', 'test_nine_resident_pyboy', 'test_notes_pyboy', 'test_overlay_foundation', 'test_overlay_lifecycle',
     'test_overlay_lifecycle_pyboy', 'test_overlay_pyboy', 'test_paint_storage', 'test_palette_tokens_pyboy', 'test_pg_pyboy', 'test_pg_stdin_pyboy', 'test_pinned_contexts',
     'test_power_pyboy', 'test_preemption', 'test_preemption_pyboy', 'test_proc_ps_max', 'test_processes', 'test_pyboy',
-    'test_qualification', 'test_recovery_native', 'test_recovery_native_pyboy', 'test_relax',
+    'test_qualification', 'test_reboot_confirm_pyboy', 'test_recovery_native', 'test_recovery_native_pyboy', 'test_relax',
     'test_relocation', 'test_replace', 'test_replace_pyboy', 'test_resources', 'test_rombank',
     'test_romfs', 'test_save_tool', 'test_scheduler', 'test_scheduler_pyboy', 'test_sdcc_bridge',
     'test_sdcc_fs', 'test_sdcc_hlcheck', 'test_sdcc_real', 'test_sdcc_runtime', 'test_segmented_format',
@@ -118,7 +118,8 @@ PROFILES = {
     # C-055 shared reboot and shutdown (the 68th and 69th factory programs):
     # confirmation, supervised restart, the safe message and hold, plus the
     # catalog-count and factory-ID suites, init restart and recovery reboot.
-    'power': ['test_power_pyboy', 'verify_reference', 'test_compact', 'test_durability', 'test_overlay_lifecycle',
+    # test_reboot_confirm_pyboy builds reboot.c with the PC's constant too.
+    'power': ['test_power_pyboy', 'test_reboot_confirm_pyboy', 'verify_reference', 'test_compact', 'test_durability', 'test_overlay_lifecycle',
               'test_memory_inventory', 'test_pg_pyboy', 'test_init_pyboy', 'test_recovery_native_pyboy',
               'test_preemption_pyboy'],
     'supervision': ['test_gsh','test_gsh_pyboy', 'test_contract_gsh', 'test_gsh_cat_pyboy','test_gsh_signals_pyboy', 'test_gbtop_pyboy', 'test_gsh_swap_pyboy',

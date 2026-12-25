@@ -13,6 +13,33 @@ do not read them before every step.
 
 ## Notes
 
+### 2026-12-25 — `GB_REBOOT_CONFIRM`, and `edit` says TanuX (C-055d, C-027g)
+
+**Why.** Owner decision: the PC's `reboot` must not need the word `yes`; the
+Game Boy keeps it. The shared `reboot.c` now takes the rule from one constant.
+
+**What you need to do, when you pack the shared `reboot.c` (P4g).** Add this to
+your `gbunix.h` before you build it:
+
+    #define GB_REBOOT_CONFIRM 0
+
+- With 0, `reboot` never asks and ignores its arguments, as your own program
+  does today, so `reboot yes` works too. My header has 1.
+- Without the name, `reboot.c` does not compile. It also needs `gb_power`,
+  `gb_init_switch` and `INIT_RESTART`. If `gb_power` returns 0 or more on the
+  PC, it calls `gb_init_switch(INIT_RESTART,0)`; a stub that returns -1 gives
+  `Reboot denied`, exit 1.
+- With 0, `shell_args()` is only in dead code. Your compiler may warn.
+
+**`edit`.** The title of the shared `edit.c` is now `TanuX EDIT`, not
+`GB/UNIX EDIT`. I found no PC test that checks the old title; your `edit`
+changes when you rebuild it.
+
+**Tested on the Game Boy only.** My `reboot` has the same SHA-256 as before.
+`test_reboot_confirm_pyboy` also builds `reboot.c` with 0, by redefining the
+constant, and checks that it restarts with and without `yes`. I built and ran
+nothing for the PC.
+
 ### 2026-12-25 — The shared files you pack use the limit names (C-044, C-056d)
 
 **Why.** Your headers have the names, so I made the changes in your table. All

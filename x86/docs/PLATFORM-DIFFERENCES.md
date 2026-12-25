@@ -218,10 +218,13 @@ C-039, C-043, guide §2). The owner has not scheduled Compact tiling
 - The PC hides the VGA hardware cursor while looking back and while
   a GBC-cell app owns the screen. The live text console restores the
   BIOS cursor-start scanline. GBC has no separate hardware cursor.
-- `gb_console_size` returns 0 for an unknown field on the PC. The
-  Game Boy result for an unknown field is not in this worktree's
-  Game Boy docs yet; 0 is the natural "no such size" value for an
-  unsigned call. Provisional until the Game Boy notes confirm it.
+- `gb_console_size` returns the kept lines (400) for an unknown field,
+  as the Game Boy macro does (32 there). No longer provisional,
+  2026-12-24; earlier PC builds returned 0.
+- The PC `gbui.h` shim has `gbui_text_type`, `gbui_text_insert` and
+  `gbui_text_backspace`, but not `gbui_text_draw`, `gbui_text_key` or
+  the character picker: the shared `gbui_text.c` draws with
+  `gb_tile_row`, which the PC does not have yet.
 - `gb_key_char` and `gb_key` on the PC follow C-042b (no longer
   provisional, 2026-12-24): printable ASCII, Enter 13 and Backspace 8
   only, Tab types nothing, and each typed key ends one `gb_key()` wait.

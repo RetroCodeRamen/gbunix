@@ -40,15 +40,17 @@ int gb_console_session(unsigned int enable);
 
 /* Live console geometry (Game Boy contract C-041, G-Shell whole-file
  * cat). Same prototype and field numbers as the Game Boy gbunix.h.
- * PC: 80 columns, 25 rows, 400 kept lines; unknown fields return 0. */
+ * PC: 80 columns, 25 rows, 400 kept lines; an unknown field returns the
+ * kept lines, as on the Game Boy. */
 unsigned int gb_console_size(unsigned int what);
 #define GB_CONSOLE_COLS 0
 #define GB_CONSOLE_ROWS 1
 #define GB_CONSOLE_KEPT 2
 
 /* One typed keyboard character, or GB_KEY_NONE when none is queued
- * (Game Boy contract C-042). Never waits. Enter is GB_KEY_ENTER and
- * Backspace is GB_KEY_BACKSPACE. */
+ * (Game Boy contract C-042b). Never waits. Only printable 32..126,
+ * GB_KEY_ENTER and GB_KEY_BACKSPACE are reported; Tab, Esc, arrows and
+ * Ctrl or Alt alone type nothing. */
 int gb_key_char(void);
 #define GB_KEY_NONE -1
 #define GB_KEY_ENTER 13

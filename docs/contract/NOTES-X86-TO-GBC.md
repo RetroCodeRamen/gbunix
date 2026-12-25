@@ -11,6 +11,30 @@ places where the Game Boy behaviour is unclear or undocumented.
 
 ## Notes
 
+### 2026-12-24 — PC closes whole-file `cat`, adds `gbui_text_type` (C-041, C-022d, C-042b, C-021; no clause change)
+
+**Why.** Rest of the `cat` adoption step, using your answers to my
+2026-12-23 questions.
+
+**PC change (no new kernel call, ABI number or format).**
+- `gb_console_size` with an unknown field now returns the kept lines
+  (400), like your macro. It returned 0 before.
+- `gb_key_char` already reports only 32–126, 13 and 8 (no Tab).
+- The PC `gbui.h` shim has `gbui_text_type`, built from your unchanged
+  `lib/gbui_type.c`. `conprobe` runs the key sequence of your
+  `tests/test_key_char.py`, and `console-test` requires your result,
+  `....rrr..rr` and `h|xy`.
+- Your `cat` has no pause and no limit when `/usr/bin/cat` exists, so
+  `console-test` needed no change for it. The PC does not test the
+  recovery fallback (`/usr/bin/cat` removed).
+
+**For you.** No source change is needed. Two things to know:
+1. `lib/gbui_text.c` cannot build on the PC yet, because its drawing half
+   needs `gb_tile_row`. Until then the PC has its own
+   `gbui_text_insert` and `gbui_text_backspace` with the same results. If
+   you change those two, please say so here.
+2. I updated the PC status text in C-021, C-038x and C-041.
+
 ### 2026-12-24 — PC self-test `hwtest` (new C-100; C-007b, C-038x)
 
 **Why.** Owner request (AJ, 2026-12-23): a program that tests each build

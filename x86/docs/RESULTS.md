@@ -1,5 +1,21 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b/CLI checkpoint results
 
+## PC whole-file `cat` closed, `gbui_text_type` (C-041, C-022d)
+
+Status: **PENDING coordinator qualification**. On 2026-12-24 the
+builder ran `make -C x86 clean`, `make -C x86 console-test` and then
+`make -C x86 test` in this worktree: exit 0, every target. QEMU is not
+ThinkPad validation.
+
+`console-test` requires the whole-file `cat` from the unchanged shared
+`gsh.c`. `gb_console_size` now returns the kept lines (400) for an
+unknown field, as the Game Boy macro does, so the expected `conprobe`
+line changed from `bad 0` to `bad 400` and the `hwtest` console check
+changed with it. `conprobe` also runs the key sequence of the Game Boy
+`tests/test_key_char.py` through `gbui_text_type` and must print the
+same result. Not tested on the PC: G-Shell's recovery `cat` loop, used
+only when `/usr/bin/cat` is removed.
+
 ## PC self-test `hwtest` (C-100)
 
 Status: **PENDING coordinator qualification**. On 2026-12-24 the
@@ -129,7 +145,8 @@ the Game Boy prototypes, so the Game Boy chain's `gsh.c` (C-039)
 can build. PC-only `conprobe` is packed. Focused check:
 `make -C x86 console-test`; it checks the whole-file G-Shell `cat`
 only when the compiled `gsh.c` calls `gb_console_size`, otherwise
-the 608-byte cut. This worktree's `gsh.c` is still the older one.
+the 608-byte cut. That worktree's `gsh.c` was still the older one
+(superseded 2026-12-24: the whole-file `cat` is now required).
 Retained exact `/ls /usr/bin` listings now include `conprobe`;
 scrollback expects 61 `/usr/bin` names with live first row
 `sdargs`. Do not record PASS, sizes, or SHA-256 until the

@@ -92,7 +92,7 @@ kernel linker script uses separate R-E and RW load segments.
 | `0x00007C00` | Stage1 boot sector |
 | `0x00008000` | Stage2 real-mode stub, at most 8 sectors |
 | `0x00010000` | Splash payload during the splash; later kernel text/rodata/data/BSS, IDT, queues, allocator bitmaps |
-| `0x00040000` | Conventional ramdisk load, at most 320 KiB |
+| `0x00040000` | Conventional ramdisk load, at most 320 KiB; later two floppy track buffers at `0x00040000` and `0x00044000` |
 | `0x00090000`–`0x0009F9FF` | VGA scrollback cells, 64,000 bytes; not PMM-owned |
 | after BSS | 16 KiB C kernel stack; P3e also keeps a 4 KiB boot TSS trap stack and one 4 KiB BSS trap stack per process slot |
 | `0x0009F000` | Temporary protected-mode stack used only by the boot trampoline; later inside the scrollback window |
@@ -536,9 +536,9 @@ Owner direction on 2026-12-22 asks the PC build to catch up with the
 Game Boy edition by running the same TanuX application sources. This
 slice adds a bounded RAM overlay on the immutable TRD1 image: create,
 write, append, truncate, seek, rename, unlink, mkdir, rmdir, and the
-GBC raw calls those apps use. Overlay data lives in PMM pages and is
-lost on reboot. Packed `edit`, `copy`, `filecopy`, and `sh` compile
-from unchanged `c_sdk/sdcc` sources. See [OVERLAY.md](OVERLAY.md).
+GBC raw calls those apps use. Overlay data lives in PMM pages; a clean
+shutdown or reboot saves it to the floppy. Packed `edit`, `copy`,
+`filecopy`, and `sh` compile from unchanged `c_sdk/sdcc` sources. See [OVERLAY.md](OVERLAY.md).
 
 ## Power, G-Shell return, and PC keys
 
@@ -546,7 +546,8 @@ Owner direction on 2026-12-22 asks for reboot and shutdown as core
 features, a kernel-shell `gsh` return path, and the revised PC key
 mapping. Reboot, shutdown, Ctrl+Alt+Del, kernel-shell commands, and
 ABI calls 50/51 share one shutdown path with a persistence hook list.
-See [POWER.md](POWER.md). QEMU PM1a and isa-debug-exit run only when
+Its hook saves the RAM overlay to the boot floppy (`save.c`, `fdc.c`).
+See [POWER.md](POWER.md) and [OVERLAY.md](OVERLAY.md). QEMU PM1a and isa-debug-exit run only when
 the test-only QEMU methods flag is set. Owner mapping 2026-12-23:
 Enter is A, Esc is B, a lone Ctrl tap is Start, a lone Alt tap is
 Select, and Space types a space. At a text prompt Esc does not

@@ -12,12 +12,10 @@ ThinkPad 380ED; this image has been built for QEMU i386 with 32 MiB of
 RAM. Physical boot, keyboard, APM power-off and splash appearance on
 that laptop are unvalidated here.
 
-TanuX is not stable — yet. Overlay writes live in RAM and vanish on
-reboot. Floppy write-back is a later step. `/etc/store.conf` holds
-the floppy mode (`fast` or `live`). Missing or invalid files use
-`fast`. In `fast` mode a save is in RAM until a clean shutdown or
-`sync`; this image does not write the floppy yet, so both modes keep
-overlay writes in RAM until reboot.
+TanuX is not stable — yet. Your files live in RAM while it runs. A clean
+`shutdown` or `reboot` writes them to the TanuX floppy, and the next
+start loads them. If the power goes first, the changes since the last
+start are lost. Section 8 explains saving and every error message.
 
 ## 1. Getting started
 
@@ -226,7 +224,8 @@ button. Type their name in G-Shell instead.
 Names have at most 11 characters. Type them on the text screen and press
 Enter, or Ctrl+D to stop. Then a window says `Done`, or `Failed` with
 `Operation refused`, for example if the name exists. Deleted factory files
-come back with `restore`. All changes are in RAM and are lost at reboot.
+come back with `restore`. Changes reach the floppy at a clean shutdown or
+reboot (section 8).
 
 Paint opens `/home/paint.gfx`. When you come back, the bottom bar says
 `Picture saved` if the picture changed, or `Picture not saved` if Paint could
@@ -247,7 +246,8 @@ uses the keys, not the mouse:
 The small picture at the top right is the real size. If saving fails,
 `Save failed!` appears and your drawing stays on the screen. A file that is
 not a Paint picture is left as it is: Paint prints `Cannot open art` and ends
-with status 2. Pictures are in RAM and are lost at reboot.
+with status 2. `Picture saved` means saved in RAM; a clean shutdown or
+reboot writes it to the floppy (section 8).
 
 Notes opens `/home/notes.txt`; the first save creates it. When you come
 back, the bottom bar says `Notes saved` if the file changed, or
@@ -284,8 +284,9 @@ no pointer. The letters at the bottom are the Game Boy's keyboard; here you
 type instead, and Alt only shows their other page.
 
 A folder, a device, a longer file or one that is not plain text is left as it
-is: Notes prints `Cannot open text` and ends with status 2. Files are in RAM
-and are lost at reboot. `edit` is the text-screen editor for the same files.
+is: Notes prints `Cannot open text` and ends with status 2. `Notes saved`
+means saved in RAM; a clean shutdown or reboot writes the file to the floppy
+(section 8). `edit` is the text-screen editor for the same files.
 
 `guidemo` is a small example of the standard window: an Edit menu that
 asks for a name, an About dialog, a disabled Print item, and Close. Click
@@ -297,13 +298,15 @@ to keep the old one; Esc does nothing there. A longer name is ignored.
 After a prompt the earlier text on the console is gone.
 
 `mode=fast` or `mode=live` is kept as the floppy mode. A missing or
-invalid `store.conf` uses `fast` and leaves a bad file on disk so you
-can repair it. Type `store` to print `mode fast` or `mode live`. In
-`fast` mode a save is in RAM until a clean shutdown or `sync`. This
-image does not write the floppy yet, so both modes keep overlay
-writes in RAM until reboot. A missing `/etc/init.conf` is normal;
-this image does not read that file yet. Overlay edits of `/etc` live
-in RAM until reboot. `/etc` stays, like `/home`.
+invalid `store.conf` uses `fast` and leaves a bad file as it is so you
+can repair it. In `fast` mode a save is in RAM until a clean shutdown or
+reboot writes it to the floppy. Live mode, which would write at once, is
+not available yet: with `mode=live` TanuX works in fast mode, the start
+says `store: live mode is not available yet; using fast`, and `store`
+prints `mode live is not available yet`, then `mode fast`. There is no
+`sync` command yet. A missing `/etc/init.conf` is normal; this image does
+not read that file yet. Edits of `/etc` are saved like other files.
+`/etc` stays, like `/home`.
 
 The packed boot image is read-only. A writable RAM overlay sits on
 top of it:
@@ -316,9 +319,10 @@ top of it:
 - `mkdir` / `rmdir` create and remove empty directories
 - `/`, `/home` and `/etc` stay
 - nothing in `/boot` can be changed, added or removed
-- overlay writes live in RAM until reboot
+- all of these changes are saved at a clean shutdown or reboot
 
-The overlay holds at most 128 entries and 1 MiB of file data. The
+The overlay holds at most 128 entries and 1 MiB of file data, but only
+485 KiB of it fits on the floppy (section 8). The
 packed image holds at most 80 names and 320 KiB.
 
 `ls /` prints only `home/`, `usr/`, `etc/`, `boot/`, the three factory text
@@ -391,8 +395,7 @@ prints `Z`. `sdfmt` prints the same line as `formattest`. `fmtdemo`
 prints `Value:-3276`, then `65535 beef BEEF % !`. `sdstream` prints
 `SDCC stream OK`. `streamdemo` prints `FILE I/O OK`. `readline` prints
 `Enter text:`; type a line and it prints `You typed:` plus that line.
-Ctrl+D at that prompt prints `EOF`. Overlay writes live
-in RAM until reboot.
+Ctrl+D at that prompt prints `EOF`.
 
 `pg FILE...` pages one or more text files. `pg` with no arguments
 reads stdin. `pg /MANUAL.TXT` opens the packed manual from any
@@ -473,8 +476,50 @@ programs in `/usr/bin`. The kernel shell also accepts `reboot`
 and `shutdown`. Ctrl+Alt+Del reboots. None of these commands asks
 for a Game Boy `yes` confirmation word.
 
-Save anything you care about first. RAM overlay writes vanish
-unless a later persistence step writes them back.
+### Saving your files
+
+Your files are in RAM while TanuX runs. `shutdown`, `reboot` and
+Ctrl+Alt+Del write them to the TanuX floppy, and the next start loads
+them. That covers new and changed files, folders, removed factory files
+and `/etc`.
+
+- Leave the TanuX floppy in the drive, and not write-protected.
+- Wait for `store: files saved` before you switch off.
+- The first change after a start marks the floppy. That can take a second
+  or two.
+- The floppy holds 485 KiB of changed files.
+
+If you switch off without a shutdown, the changes since the start are lost.
+The next start loads the last saved files and prints
+`store: TanuX was not shut down; unsaved changes are lost`.
+
+If saving fails, TanuX does not stop. It prints `store: not saved: ` and the
+reason, then `store: the last saved copy is kept`. Your files are still in
+RAM. Put the cause right and type `shutdown` again:
+
+| Reason | What to do |
+|---|---|
+| `the floppy is full; delete some files` | Delete files you do not need |
+| `the floppy is write-protected` | Take the floppy out, close its tab, put it back |
+| `there is no floppy in the drive` | Put the TanuX floppy back |
+| `this is not the floppy TanuX started from` | Put the right one back. Other floppies are not written |
+| `the floppy could not be read or written` | Try again. If it fails again, the floppy is bad |
+| `the saved files could not be read at the start` | Nothing is saved in this session. You must switch off to start again; new changes are lost |
+
+If the floppy cannot be marked at the first change, you see
+`store: changes stay in RAM: ` and one of these reasons. You can go on
+working and put it right before the shutdown.
+
+The floppy keeps the last two saved copies. At the start you may also see:
+
+| Message | Meaning |
+|---|---|
+| `store: saved files loaded` | All is well |
+| `store: a saved copy is damaged; the other one was loaded` | Check your newest changes; they may be missing |
+| `store: the saved files are damaged and were not loaded` | No good copy is left. TanuX starts with factory files, and can save again |
+| `store: saved files not loaded: ` and a reason | The floppy could not be read. TanuX will not save in this session, to protect what is there. Restart to try again |
+
+Saving has been tested in QEMU only, not on the ThinkPad.
 
 ## 9. Command reference
 
@@ -519,7 +564,7 @@ One example each. Diagnostic names are marked.
 | `pg` | `pg /MANUAL.TXT` | Pages the manual; `q` returns |
 | `input` | `input` | Prints `set keyboard` and `map buttons` |
 | `screen` | `screen` | Prints `text 80x25`, `canvas 160x144`, `cells 20x18`, and `scale` 2 or 3 |
-| `store` | `store` | Prints `mode fast` or `mode live` from `/etc/store.conf` |
+| `store` | `store` | Prints `mode fast`; with `mode=live` in `/etc/store.conf` first `mode live is not available yet` |
 | `hwtest` | `hwtest` | Tests this PC and writes `/home/hwtest.log`; see section 10 |
 | `hwtest` | `hwtest canvas` | Tests only the graphics picture; press Enter if it is good, `n` if not |
 | `hwtest` | `hwtest mouse` | Tests only the pointer, first with the arrow keys, then with the mouse |
@@ -537,8 +582,8 @@ One example each. Diagnostic names are marked.
 | `notesmenu` | started by `notes` | Its File menu and `Discard changes?` dialog; not for direct use |
 | `guidemo` | `guidemo` | Example of the standard GBUI window, menu, dialog and prompt; Close or Esc returns |
 | `conprobe` | `conprobe` | Diagnostic. Prints `cols 80`, `rows 25`, `kept 400`, `bad 400` (an unknown size field), `text ....rrr..rr h\|xy` (a fixed text-entry check), then `keys`; then prints `key N` for each typed key (Enter is `key 13`, Backspace `key 8`) and returns after Enter |
-| `reboot` | `reboot` | Restarts |
-| `shutdown` | `shutdown` | Powers off or shows the safe halt |
+| `reboot` | `reboot` | Saves changed files to the floppy and restarts. `Reboot denied` if saving fails |
+| `shutdown` | `shutdown` | Saves changed files to the floppy, then powers off or shows the safe halt. `Shutdown denied` if saving fails |
 | `chello` | `chello` | Prints `Hello from C!` |
 | `echo` | `echo hello` | G-Shell `echo` is a built-in. `/usr/bin/echo hello` runs the packed program and prints `hello` |
 | `cat` | `cat /motd.txt` | Prints the motd |
@@ -576,7 +621,7 @@ One example each. Diagnostic names are marked.
 | `edit` | `edit /home/note.txt` | Opens the editor. Type text; a lone Ctrl tap saves, Ctrl+D cancels |
 | `copy` | `copy /motd.txt /home/a` | Prints `Copied.` |
 | `filecopy` | `filecopy /motd.txt` | Asks for a destination path, then to confirm in a window |
-| `sh` | `sh /home/s` | Runs a script you saved in RAM |
+| `sh` | `sh /home/s` | Runs a script you saved |
 | `hello` | `hello` | PC loader example. Prints argc and argv |
 | `fault` | `fault` | Diagnostic. Recovers with status 255 |
 | `spawn` | `spawn` | Diagnostic spawn/wait probe |
@@ -588,7 +633,7 @@ One example each. Diagnostic names are marked.
 | `proc_peer` | `proc_peer` | Prelinked IPC peer. Same PID 1/2 assumption as `proc_root` |
 | `nest` | `nest` | Diagnostic nested-spawn probe |
 | `orphan` | `orphan` | Diagnostic unreaped-child probe |
-| `ovfill` | `ovfill` | Diagnostic overlay-bound helper. Fills RAM files |
+| `ovfill` | `ovfill` | Diagnostic overlay-bound helper. Fills RAM files. `ovfill disk` leaves a 512 KiB `/home/big`, too big for the floppy; remove it with `rm` |
 | `badhdr` | `badhdr` | Reject fixture; `Cannot launch` |
 | `sm83gbx` | `sm83gbx` | SM83 image. Loader prints `loader: SM83 GBX rejected` |
 | `badarch` | `badarch` | Reject fixture |
@@ -675,7 +720,8 @@ full report with `pg /home/hwtest.log`.
 
 Last, `r` reboots, `o` powers off and Enter returns to the shell.
 Reboot and power off are not counted as checks: watch what the machine
-does. The report is in RAM and is lost at reboot, so read it first.
+does. Both save the report to the floppy: `/home/hwtest.log` must be there
+at the next start.
 `status` then prints `0`, or `1` if a check failed. `hwtest` works in
 `/home/hwt.d` and removes that directory.
 
@@ -683,8 +729,7 @@ does. The report is in RAM and is lost at reboot, so read it first.
 
 - Pre-1.0 experimental PC image
 - QEMU is not ThinkPad validation; 32 MiB QEMU RAM is the current goal
-- Overlay data is RAM-only and is lost at reboot
-- No floppy write-back yet
+- Files are saved only at a clean shutdown or reboot, at most 485 KiB; a power cut loses newer changes
 - No pipes yet; redirects with `<`, `>`, and `>>` work
 - One mapped user program at a time; five held identities; the PIT
   switches among runnable programs
@@ -696,7 +741,7 @@ does. The report is in RAM and is lost at reboot, so read it first.
 - The graphics picture and the mouse have been tested in QEMU only, not on the ThinkPad
 - `/etc/input.conf` is read; `input` shows the keyboard set. Keys still map onto Game Boy buttons
 - `/etc/screen.conf` is read; `screen` shows the applied scale. Scale changes graphics only, not text
-- `/etc/store.conf` is read; `store` shows the applied mode. Floppy write-back is not on this image, so both modes keep overlay writes in RAM until reboot
+- `/etc/store.conf` is read; `store` shows the applied mode. Live mode and `sync` are not available yet
 - SM83 Game Boy programs do not run
 - The console and full-screen text programs (`gbtop`, `edit`) use VGA text 80×25, not graphics
 - G-Shell command lines are 37 characters; kernel-shell lines are 72 bytes

@@ -12,12 +12,16 @@ path. `power_reboot` and `power_off` only choose reset or power-off
 after that path returns from the hooks. The path:
 
 1. Refuse a second entry while a shutdown is already running.
-2. Disable interrupts, drain the keyboard queue, and wait for COM1
-   to finish the last serial byte (`close_everything`). Overlay
-   write-back stays on the persistence hook list.
-3. Run every registered persistence hook, then print
+2. Show the text screen. Disable interrupts, drain the keyboard queue, and
+   wait for COM1 to finish the last serial byte (`close_everything`).
+3. Run the registered persistence hooks, then print
    `power: shutdown hooks done` on VGA and COM1.
 4. Reset or power off.
+
+If a hook fails, the path prints `power: shutdown stopped` instead and
+returns: programs go on, and calls 50 and 51 return the error of the hook.
+A graphics program gets its picture back after 5 seconds, the time to read
+the reason.
 
 Callers that share this path:
 
@@ -36,20 +40,18 @@ divergence is recorded in [PLATFORM-DIFFERENCES.md](PLATFORM-DIFFERENCES.md).
 ## Persistence hooks
 
 ```c
-typedef void (*power_hook_fn)(void);
+typedef int (*power_hook_fn)(void); /* 0, or a SYS_ error */
 int power_hook_add(power_hook_fn fn);
 ```
 
-At most four hooks. A later floppy fast-mode step registers one hook
-that writes the RAM overlay back to the boot floppy **before** reset
-or power-off (contract C-036c). Live mode does not wait for this hook
-to make a completed write durable. Until that step lands, the hook
-list is empty and the serial line `power: shutdown hooks done` still
-appears, so tests can see that the list ran.
+At most four hooks. `save.c` registers the one hook there is: it writes the
+RAM overlay to the boot floppy **before** reset or power-off (contract
+C-036). See [OVERLAY.md](OVERLAY.md), "Saving to the floppy".
 
-Hooks run with interrupts on so a later floppy write-back hook can wait
-for IRQ6. A hook must not return to user code. A second shutdown entry
-is refused while the path is already running.
+A hook prints why it failed. Hooks run with interrupts on, but they may run
+inside the timer interrupt (Ctrl+Alt+Del), so they must not wait for an
+interrupt or for `pit_ticks`; the floppy driver polls. A Ctrl+Alt+Del during
+a shutdown or while the floppy is in use waits until that is over.
 
 ## Reboot
 
@@ -134,7 +136,8 @@ off.
 ## ABI and programs
 
 `sys_reboot` and `sys_poweroff` take no arguments. Success does not
-return. A caller outside the G-Shell session tree receives `-EPERM`.
+return. A caller outside the G-Shell session tree receives `-EPERM`. A failed
+save returns `-ENOSPC`, `-EROFS` or `-EIO`.
 The SDK wrappers in `x86/sdk/include/tanux_power.h` return `-1` for
 that failure (C-004b). Shared `c_sdk/` sources do not include that
 header (C-023).
@@ -166,8 +169,8 @@ test requires:
 
 ## Limitations
 
-- Overlay writes are still RAM-only. A clean shutdown does not yet
-  write the floppy.
+- If a failed Ctrl+Alt+Del interrupts a full-screen text program such as
+  `edit`, the messages stay on its screen until the program redraws.
 - Ctrl+C is recorded as SIGINT, but this kernel has no signal delivery
   yet, so Ctrl+C currently has no process effect.
 - Shift+PageUp / Shift+PageDown scroll the VGA console; see

@@ -1,7 +1,7 @@
 /* PC self-test. Packed as /usr/bin/hwtest, the PC counterpart of the
  * Game Boy c_sdk/sdcc/hwtest.c: automatic checks, then guided checks,
  * PASS / FAIL / SKIP per check and one summary screen. The full report
- * goes to /home/hwtest.log (RAM overlay, lost at reboot).
+ * goes to /home/hwtest.log (saved to the floppy at a clean shutdown).
  *
  * Every PC step that adds a user-visible feature adds its check here:
  * write a function that returns 1 (pass) or 0, use NEED() for each
@@ -385,6 +385,8 @@ static int check_files(void)
     NEED(!exists("a") && file_is("b", "zz"));
     NEED(put_file("b", "") && file_is("b", ""));
     NEED(gb_unlink("b") == 0 && !exists("b"));
+    /* The kernel knows that there is something to save (C-036). */
+    NEED(tanux_store_info(TANUX_STORE_CHANGED) == 1);
     return 1;
 }
 
@@ -1347,7 +1349,7 @@ static int write_log(void)
 static void offer_power(void)
 {
     drain();
-    gb_puts("Files in RAM, this report too, are lost at reboot or power off.\n"
+    gb_puts("Both save files: /home/hwtest.log must be there at the next start.\n"
             "r = reboot, o = power off, Enter = back to the shell\n");
     for (;;) {
         read_key();

@@ -249,10 +249,36 @@ int canvas_mine(void)
     return active && owner == user_ident_pid();
 }
 
-int canvas_show(uint32_t page)
+static void open_canvas(void)
 {
     unsigned row;
     unsigned col;
+
+    vga_text_hide();
+    drv->enter(colors);
+    drv->fill(CV_CREAM);
+    for (row = 0; row < DISP_CANVAS_ROWS; row++) {
+        for (col = 0; col < DISP_CANVAS_COLS; col++)
+            draw_cell(row, col);
+    }
+    drv->show();
+}
+
+int canvas_peek(int text)
+{
+    if (!active)
+        return 0;
+    if (text) {
+        drv->leave();
+        vga_text_show();
+    } else {
+        open_canvas();
+    }
+    return 1;
+}
+
+int canvas_show(uint32_t page)
+{
     int rc = need_ident();
 
     if (rc != 0)
@@ -280,16 +306,9 @@ int canvas_show(uint32_t page)
     scale = display_scale();
     left = (drv->width - DISP_CANVAS_W * scale) / 2u;
     top = (drv->height - DISP_CANVAS_H * scale) / 2u;
-    vga_text_hide();
     active = 1;
     owner = user_ident_pid();
-    drv->enter(colors);
-    drv->fill(CV_CREAM);
-    for (row = 0; row < DISP_CANVAS_ROWS; row++) {
-        for (col = 0; col < DISP_CANVAS_COLS; col++)
-            draw_cell(row, col);
-    }
-    drv->show();
+    open_canvas();
     return 0;
 }
 

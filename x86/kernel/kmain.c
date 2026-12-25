@@ -15,6 +15,7 @@
 #include "overlay.h"
 #include "power.h"
 #include "ramdisk.h"
+#include "save.h"
 #include "serial.h"
 #include "store.h"
 #include "shell.h"
@@ -230,12 +231,17 @@ void kernel_main(void)
     /* Bad magic or CRC disables the ramdisk and still reaches the shell. */
     ramdisk_init();
     overlay_init();
+
+    /* Before the saved files: the demo needs the packed motd.txt. */
+    if (syscall_demo_run() != 0)
+        boot_fail("syscall");
+
+    save_init(); /* before the settings: /etc may hold saved files */
     display_init();
     input_init();
     store_init();
-
-    if (syscall_demo_run() != 0)
-        boot_fail("syscall");
+    if (store_mode() == STORE_MODE_LIVE)
+        both_puts("store: live mode is not available yet; using fast\n");
 
     /* P3f: run packed G-Shell as PID 2. Missing, unloadable, or exited
      * gsh prints why and falls through to the retained kernel shell. */

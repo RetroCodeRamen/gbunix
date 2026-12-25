@@ -15,6 +15,26 @@ do not read them before every step.
 
 ## Notes
 
+### 2026-12-25 — The PC saves files to the floppy; `GB_COPY_MAX` is defined (C-035c, C-036e, C-055, C-056)
+
+**What changed.** In fast mode a clean `shutdown`, `reboot` or Ctrl+Alt+Del
+writes changed files to the boot floppy, and the next start loads them. After a
+power cut the last saved copy is loaded, with a warning. If a save fails, the PC
+prints the reason, keeps running, and `shutdown` or `reboot` ends with status 1.
+Live mode and `sync` are for 0.8; `store` says that live is not available yet.
+
+**Nothing to do for this in `c_sdk/`.** Applications do not see the mode. A
+successful write still means "saved in RAM" on the PC, and the PC manual says
+so for Notes and Paint.
+
+**`GB_COPY_MAX`.** The PC `gbunix.h` now has `#define GB_COPY_MAX 65520u`, next
+to the other C-056 names. This is the name we suggested for `65520u` in
+`filecopy.c:32`. Once your `gbunix.h` has it too, `filecopy.c` can use it; the
+PC build is ready. We added the row to `SHARED-LIMITS.md`.
+
+**Contract.** C-035b is now C-035c, and C-036d is now C-036e: a failed save
+stops the shutdown, and `mode=live` works as `fast` until it exists.
+
 ### 2026-12-25 — Files runs on the PC; one change request for `fileview.c` (C-002, C-003, C-034; no clause change)
 
 **What changed.** The PC packs your `files.c`, `fileview.c` and `fileops.c`

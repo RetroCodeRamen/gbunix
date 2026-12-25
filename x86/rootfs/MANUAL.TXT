@@ -170,8 +170,8 @@ which starts filecopy. Buttons that do not fit the item
 are pale. Type a name of at most 11 characters on the
 text screen and press Enter, or Ctrl+D to stop. Then
 a window says Done, or Failed with Operation refused.
-restore brings a deleted factory file back. All
-changes are in RAM and are lost at reboot.
+restore brings a deleted factory file back. Changes
+reach the floppy at a clean shutdown: section 8.
 Paint opens /home/paint.gfx. Back in Desk, the bottom
 bar says Picture saved if the picture changed, or
 Picture not saved if Paint could not open the file. It
@@ -186,7 +186,7 @@ another one: 16 x 16 points in four tones. Keys:
 Paint does not use the mouse. If saving fails, Save
 failed! appears and the drawing stays. A file that is
 not a picture is not changed: Cannot open art, status
-2. Pictures are in RAM and are lost at reboot.
+2. Pictures reach the floppy at a clean shutdown.
 Notes opens /home/notes.txt. Back in Desk, the bottom
 bar says Notes saved if the file changed, or Notes not
 saved if you discarded changes or Notes refused the
@@ -208,8 +208,8 @@ ask Discard changes? first if needed; Esc cancels.
 The letters at the bottom are for the Game Boy: here
 you type. Close at the top works only while the menu
 is open. A file that is not text, or is too long, is
-not changed: Cannot open text, status 2. Files are in
-RAM and are lost at reboot.
+not changed: Cannot open text, status 2. Notes saved
+means saved in RAM: section 8 tells how it is kept.
 guidemo shows the standard window: Edit asks for a
 name, About opens a dialog, Print is disabled, Close
 returns. Click with the pointer. While a dialog is
@@ -222,17 +222,19 @@ nothing. A longer name is ignored. After a prompt the
 earlier text on the console is gone.
 mode=fast or mode=live is kept as floppy mode.
 A missing or invalid store.conf uses fast and
-leaves a bad file on disk. Type store to print
-mode fast or mode live. In fast mode a save is
-in RAM until a clean shutdown or sync. This
-image does not write the floppy yet, so both
-modes keep overlay writes in RAM until reboot.
+leaves a bad file as it is. Type store to print
+the mode. In fast mode a save is in RAM until a
+clean shutdown or reboot writes it to the floppy.
+Live mode, which writes at once, is not available
+yet: with mode=live, store prints
+mode live is not available yet, then mode fast.
+There is no sync command yet.
 A missing /etc/init.conf is normal.
-Overlay edits of /etc vanish at reboot.
+Edits of /etc are saved like other files.
 /etc stays, like /home.
 
-The packed image is read-only. Overlay writes live
-in RAM and vanish on reboot.
+The packed image is read-only. Your changes live
+in RAM and are saved at shutdown: section 8.
 cat of a packed file reads the packed bytes.
 A writable open copies those bytes into RAM.
 rm of a packed file hides it until restore.
@@ -242,7 +244,8 @@ mkdir and rmdir work on empty directories.
 changed, added or removed.
 Overlay names are at most 11 characters.
 Packed names may be 15 characters.
-Overlay limit: 128 entries and 1 MiB.
+Overlay limit: 128 entries and 1 MiB. The floppy
+holds 485 KiB of them.
 Packed image limit: 80 names and 320 KiB.
 ls / prints only the folders and the three factory
 text files. ls /usr/bin lists the programs. Run one
@@ -308,7 +311,6 @@ sdstream prints SDCC stream OK.
 streamdemo prints FILE I/O OK.
 readline prints Enter text: then You typed: and the
 typed line. Ctrl+D prints EOF.
-Overlay writes vanish at reboot.
 
 pg FILE... pages files. pg with no arguments reads
 stdin. Each page is 24 rows, then:
@@ -373,7 +375,40 @@ ThinkPad APM power-off is unvalidated on hardware.
 QEMU test ports are not used on a normal boot.
 Ctrl+Alt+Del reboots.
 These commands take no Game Boy yes word.
-RAM overlay writes vanish at reboot.
+
+Your files are in RAM while TanuX runs. shutdown,
+reboot and Ctrl+Alt+Del write them to the TanuX
+floppy, and the next start loads them. Leave the
+floppy in the drive, not write-protected. Wait for
+store: files saved before you switch off.
+If you switch off without shutdown, changes since
+the start are lost. The next start loads the last
+saved files and prints
+store: TanuX was not shut down; unsaved changes
+are lost
+If saving fails, TanuX does not stop. It prints
+store: not saved: and the reason, then
+store: the last saved copy is kept
+Your files are still in RAM. Put it right and type
+shutdown again. The reasons:
+the floppy is full; delete some files
+  The floppy holds 485 KiB of changed files.
+the floppy is write-protected
+  Close the tab in the corner of the disk.
+there is no floppy in the drive
+  Put the TanuX floppy back.
+this is not the floppy TanuX started from
+  Put the right one back. Others are not written.
+the floppy could not be read or written
+  Try again. If it fails again, the disk is bad.
+the saved files could not be read at the start
+  Nothing is saved this time. To start again you
+  must switch off; new changes are lost.
+The first change after a start marks the floppy,
+which takes a second or two. If that fails you see
+store: changes stay in RAM: and the reason.
+If a saved copy is damaged, the start says so and
+loads the other one, if that is whole.
 
 9. G-Shell built-ins
 help      works; prints the Game Boy help text
@@ -408,7 +443,7 @@ input        input
 screen       screen
              prints text, canvas, cells, scale
 store        store
-             prints mode fast or mode live
+             prints mode fast; live is not ready yet
 hwtest       hwtest
              tests this PC; see section 11
              hwtest canvas tests only the graphics
@@ -600,7 +635,8 @@ ALL TESTS PASSED, DONE; SOME SKIPPED or TESTS FAILED.
 FAIL lines name the step that failed.
 Read the full report with pg /home/hwtest.log.
 Then r reboots, o powers off, Enter returns to the
-shell. The report is in RAM and is lost at reboot.
+shell. r and o save the report to the floppy; it must
+be there at the next start.
 status shows 0, or 1 if a check failed.
 hwtest uses the folder /home/hwt.d and removes it.
 
@@ -608,8 +644,8 @@ hwtest uses the folder /home/hwt.d and removes it.
 Pre-1.0 experimental PC image.
 QEMU is not ThinkPad validation.
 32 MiB QEMU RAM is the current goal.
-Overlay data is RAM-only and lost at reboot.
-No floppy write-back yet.
+Files are saved only at a clean shutdown or reboot,
+at most 485 KiB. A power cut loses newer changes.
 No pipes yet. Redirects work.
 One mapped user program at a time.
 The PIT switches among runnable programs.
@@ -624,7 +660,8 @@ Keys still map onto Game Boy buttons.
 /etc/screen.conf is read. screen shows scale.
 Scale changes graphics only, not text.
 /etc/store.conf is read. store shows the mode.
-Floppy write-back is not on this image.
+Live mode and sync are not available yet.
+Saving is untested on the ThinkPad.
 SM83 Game Boy programs do not run.
 The console and full-screen text programs use
 VGA text 80x25, not graphics.

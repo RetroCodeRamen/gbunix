@@ -138,7 +138,8 @@ ramdisk index; only `overlay_has_file` selects overlay bytes.
 directories may be removed or renamed; a directory rename rewrites
 held CWDs under that path. `replace_if` compares, then installs a new
 page chain, so a failed replace keeps the old contents. Writes land
-in PMM-owned RAM and are lost on reboot. See [OVERLAY.md](OVERLAY.md).
+in PMM-owned RAM; a clean shutdown or reboot saves them to the floppy.
+See [OVERLAY.md](OVERLAY.md).
 
 `proc_info` returns GBC-shaped fields for any held PID: state `0`
 exited, `2` running, `3` ready, `5` waiting, `6` sleeping; parent;
@@ -205,11 +206,12 @@ button bits. The SDK wrapper `tanux_input_info` returns the field
 value, or `-1` on failure.
 
 `store_info` is a PC-only query (C-010d, C-036c, C-039). It re-reads
-`/etc/store.conf` before returning. Field 0 is the applied mode
-(1 = `fast`, 2 = `live`). Unknown fields return `-EINVAL`. A missing
+`/etc/store.conf` before returning. Field 0 is the mode in that file
+(1 = `fast`, 2 = `live`). Live mode is not built yet and works as `fast`.
+Field 1 is 1 when files differ from the copy saved on the floppy, and 0
+otherwise. Unknown fields return `-EINVAL`. A missing
 or invalid `/etc/store.conf` applies `fast`, the owner default, and
-leaves a bad file on disk. Overlay writes stay in RAM until floppy
-write-back lands, so the applied mode does not yet change durability.
+leaves a bad file on disk. Saving is described in [OVERLAY.md](OVERLAY.md).
 The SDK wrapper `tanux_store_info` returns the field value, or `-1`
 on failure.
 
@@ -305,9 +307,12 @@ released, key, x, y, buttons, button_down, button_up.
 documented in [POWER.md](POWER.md). Both calls are PC-only (C-023).
 The Game Boy edition has no matching power-off call. Success never
 returns to the caller. Failure is `-EPERM` when the caller is not
-G-Shell and is not a descendant of the live G-Shell PID. The SDK
-wrappers `tanux_reboot` and `tanux_poweroff` translate that failure
-to `-1` (C-004b).
+G-Shell and is not a descendant of the live G-Shell PID. When the files
+could not be saved, the machine keeps running and the call returns
+`-ENOSPC` (floppy full), `-EROFS` (write-protected) or `-EIO`; the kernel
+has printed the reason. The SDK
+wrappers `tanux_reboot` and `tanux_poweroff` translate each failure
+to `-1` (C-004b, C-055).
 
 `console_readline` prints up to 37 characters of `title` as the prompt
 (20 before 2026-12-24, which cut a C-052 directory after 11

@@ -245,6 +245,22 @@ int main(int argc, char **argv)
         return 0;
     }
 
+    /* For persist.sh: leave a file that the save area cannot hold. */
+    if (!strcmp(mode, "disk")) {
+        static unsigned char block[1024];
+
+        fd = gb_raw_create("/home/big");
+        if (fd < 0)
+            return 2;
+        for (n = 0; n < 512u; n++) {
+            if (gb_raw_write(fd, block, sizeof block) != (int)sizeof block)
+                return 2;
+        }
+        gb_raw_close(fd);
+        puts("disk ready");
+        return 0;
+    }
+
     if (!strcmp(mode, "bytes")) {
         static unsigned char chunk[256];
         unsigned total = 0;

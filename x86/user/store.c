@@ -1,5 +1,6 @@
 /* PC-only store report. Packed as /usr/bin/store.
- * Prints the floppy mode applied from /etc/store.conf. */
+ * Prints the floppy mode in use. mode=live in /etc/store.conf is not
+ * built yet: it works as fast, and this program says so. */
 
 #include "stdio.h"
 #include "tanux_store.h"
@@ -13,7 +14,8 @@ int main(void)
         return 0;
     }
     if (mode == TANUX_STORE_MODE_LIVE) {
-        puts("mode live");
+        puts("mode live is not available yet");
+        puts("mode fast");
         return 0;
     }
     puts("Store failed");

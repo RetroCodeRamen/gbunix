@@ -478,16 +478,18 @@ save-at-shutdown mode and live write-through mode) and later FAT32 with an
 install folder at `C:\TanuX` (*Owner*). Applications see the same file
 semantics on both editions.
 
-Builder note: the PC has the RAM layer (C-035). Floppy saving is C-036, FAT32
-is C-037. The GBUFS on-disk layout itself is not shared.
+Builder note: the PC has the RAM layer (C-035) and saves it to the floppy at a
+clean shutdown (C-036, fast mode). FAT32 is C-037. The GBUFS on-disk layout
+itself is not shared.
 
-#### C-035b PC writable RAM layer
-Until reboot, applications see the same results as on GBUFS: create, write,
-`seek`, `unlink`, `mkdir`, `rmdir`, `rename`, `restore` and `gb_replace_if`. A
-write to a factory path makes a shadow copy; `restore` removes it. This layer
-never writes the floppy or a hard disk. See `x86/docs/OVERLAY.md`.
+#### C-035c PC writable RAM layer
+Applications see the same results as on GBUFS: create, write, `seek`,
+`unlink`, `mkdir`, `rmdir`, `rename`, `restore` and `gb_replace_if`. A write to
+a factory path makes a shadow copy; `restore` removes it. The layer is in RAM;
+C-036 says when it reaches the floppy. It never writes a hard disk. See
+`x86/docs/OVERLAY.md`.
 
-#### C-036d PC floppy persistence
+#### C-036e PC floppy persistence
 Two modes, set by `/etc/store.conf`; `fast` is the default (*Owner*, OQ-11).
 - **Fast:** writes go to RAM. A clean `reboot` or `shutdown` writes them to
   the floppy. An unclean stop loses changes since the last save.
@@ -495,7 +497,9 @@ Two modes, set by `/etc/store.conf`; `fast` is the default (*Owner*, OQ-11).
 - `sync` writes RAM to the floppy on demand. A dirty flag makes the next boot
   warn after an unclean stop. The manual says that `Notes saved` in fast mode
   means RAM until a clean shutdown or `sync` (*Owner*, OQ-11).
-- A failed save never damages the last good copy or the bootable system.
+- A failed save never damages the last good copy or the bootable system. It
+  names the reason and stops the shutdown, so the files are still in RAM.
+- Until live mode exists, `mode=live` works as `fast` and says so.
 - Applications do not test the mode.
 
 #### C-037 PC FAT32 install folder
@@ -770,7 +774,7 @@ in the owner session's queue.
 | PC | Ctrl+C is read but does not reach the foreground job | C-013, C-018 | Queued: kill, signals and jobs |
 | PC | `gb_input_read` has PAD and POINTER but no TEXT mode; no `gb_pointer` or `gb_keyboard_show` | C-021, C-022, C-033 | Queued: P4e2 |
 | PC | No `/proc`, so Desk's Places › Processes opens Files with `Unavailable` | C-006, C-034 | Not queued yet |
-| PC | Floppy saving, `sync`, dirty flag and boot warning | C-036 | Queued: P4f3 (live mode and `sync` in 0.8) |
+| PC | Live floppy mode and `sync` | C-036 | 0.8 |
 | PC | Ships its own `pg`, `reboot` and `shutdown`; `gb_power` missing | C-054, C-055 | Queued: P4g |
 | PC | Has the C-056 names, but still at Game Boy limits; takes 8 `argv` entries, the Game Boy 20 | C-044 | Queued: P4g |
 | PC | Argument text over 37 bytes is cut for `shell_args` programs; a typed input line over 71 is discarded | C-008 | Queued: P4g |
@@ -814,6 +818,10 @@ OQ-8 G-Shell starts in `/home`; OQ-9 config format; OQ-10 pager names; OQ-11
 
 Newest first. Entries up to 2026-12-24 are in the archive.
 
+- 2026-12-25 (PC floppy saving): PC builder. C-035b → C-035c (the RAM layer no
+  longer ends at reboot). C-036d → C-036e (a failed save stops the shutdown;
+  `mode=live` works as `fast` and says so until it exists). Gap row reduced to
+  live mode and `sync`. The PC header has `GB_COPY_MAX` (C-056).
 - 2026-12-25 (PC Files): PC builder. Gap table only, no clause change: the PC
   packs the shared `files`, `fileview` and `fileops` and holds five processes.
   Two rows added: no PC `/proc`, and `fileview.c` does not know PC programs.

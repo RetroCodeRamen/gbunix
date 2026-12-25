@@ -3,7 +3,8 @@
 # (C-010d, C-036c, C-039). Boots the floppy image, drives G-Shell,
 # and requires packed `store` to report the applied mode, including
 # overlay apply of live and fast, malformed fallback, missing-file
-# default, and restore. Floppy write-back is not on this image.
+# default, and restore. Live mode is not built, and `store` must say so.
+# Saving to the floppy is tested by persist.sh.
 # Writes only under x86/build. Does not touch physical disks or
 # the network. QEMU is not ThinkPad validation.
 set -eu
@@ -62,7 +63,7 @@ import socket, sys, time
 monitor, serial = sys.argv[1:3]
 GSH_PROMPT = "/home> "
 STORE_FAST = "mode fast\n"
-STORE_LIVE = "mode live\n"
+STORE_LIVE = "mode live is not available yet\nmode fast\n"
 
 def serial_text():
     try:

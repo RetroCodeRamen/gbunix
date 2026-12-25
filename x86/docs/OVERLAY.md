@@ -11,8 +11,76 @@ QEMU success is not hardware validation. No physical disk is written.
 
 Keep the packed boot image immutable and let G-Shell and the packed
 TanuX applications create, write, rename, and delete files in RAM.
-Writes live in PMM-owned pages. A reboot loses every overlay change.
-Persistence is a later step.
+Writes live in PMM-owned pages. A clean shutdown saves them to the boot
+floppy and the next start loads them; a power cut loses the changes since
+the last save.
+
+## Saving to the floppy
+
+Fast mode of contract C-036: `x86/kernel/save.c` over the floppy driver
+`x86/kernel/fdc.c`. The save area is cylinders 25 to 79 of the boot floppy,
+after all boot sectors. The kernel writes nowhere else.
+
+| LBA | Contents |
+|---|---|
+| 900 | Dirty flag: `TXSF`, then 1 while files differ from the saved copy |
+| 901–935 | Unused |
+| 936–1907 | Saved copy 0: one header sector, then at most 497,152 bytes |
+| 1908–2879 | Saved copy 1, the same |
+
+The header holds `TXSV`, version 1, a sequence number, the entry count, the
+byte count and CRC-32 of the data, the names of renamed factory directories,
+and a CRC-32 of itself. The data is one 44-byte record per overlay entry
+(size, kind, path), each followed by the bytes of the file. Files, folders,
+whiteouts and copied-up factory files are all saved, `/etc` included. A
+deleted file that a program still has open is not. The format may change in
+any release (C-028).
+
+**Start.** `save_init` reads both headers and the flag. It checks the whole
+newest copy before it touches the overlay, then loads it. If that copy is
+damaged or unreadable it takes the other one and says so. If the data of the
+only copy cannot be read, nothing is saved in that session, because the copy
+may be readable next time. A set or unreadable flag gives the warning about an
+unclean stop. QEMU returns zeros for a sector it cannot read, so the tests
+cover damaged copies but not read errors.
+
+The kernel's own syscall check runs before this, and the first G-Shell always
+comes from the packed image. So no saved file, not even a removed
+`/usr/bin/gsh`, can stop the machine from starting.
+
+**First change.** The first system call that changes a file sets the dirty flag
+on the floppy. That takes about a second or two on a real drive, once per
+session. A session without changes writes nothing.
+
+**Shutdown.** The hook writes the copy that is *not* the good one, reads every
+track back and compares it, and writes the header last. Until the header is
+whole, the old copy counts, so a power cut or an error at any point leaves a
+good copy. Then the flag is cleared.
+
+**The right disk.** Before each write session the boot sector and both headers
+must be the ones seen at the start. Another floppy is never written, with one
+exception: a second floppy made from the same image, with no files saved on
+it, cannot be told apart.
+
+**Errors.** The save prints `store: not saved: ` and the reason, then
+`store: the last saved copy is kept`. The shutdown stops and everything keeps
+running, so the user can put the disk right, or delete files, and try again.
+
+| Reason | Kernel error |
+|---|---|
+| `the floppy is full; delete some files` | `-ENOSPC` |
+| `the floppy is write-protected` | `-EROFS` |
+| `there is no floppy in the drive` | `-EIO` |
+| `this is not the floppy TanuX started from` | `-EIO` |
+| `the floppy could not be read or written` | `-EIO` |
+| `the saved files could not be read at the start` | `-EIO` |
+
+In the last case nothing is saved in that session, because a save would
+replace files that the user never saw. RAM can hold 1 MiB of files but one
+saved copy only 485 KiB, so "full" shows at the save, not at the write.
+
+The two track buffers are at `0x00040000` and `0x00044000`, in the ramdisk
+load window, which is free once the ramdisk is copied.
 
 ## Semantics mirrored from GBUFS
 
@@ -177,13 +245,23 @@ entries can be created again, then the test leaves G-Shell, runs
 `version`, and requires free pages to return to the pre-G-Shell
 baseline.
 
+`x86/tests/persist.sh` (`persist-test`) tests the saving on copies of the
+image: shutdown, `reboot` and Ctrl+Alt+Del; a power cut; a write error in the
+middle of a save; a write-protected, missing, exchanged and full floppy; a
+damaged copy; and that the system area never changes. The other tests run
+QEMU through `build/qemu-snapshot`, which throws disk writes away, so they all
+start from the image as built. Started by hand without make, a test script
+writes to `build/gbunix.img`.
+
 `version` may report `TanuX PC P3h`. Independent coordinator
 measurement is still required before RESULTS.md may record P4b PASS.
 
 ## Limitations
 
-- Overlay data is RAM-only and is lost on reboot
-- No GBUFS format, no disk persistence, no `/rom` view
+- Changes since the last clean shutdown are lost when the power goes; live
+  mode and `sync` come in 0.8
+- No GBUFS format, no `/rom` view
+- The floppy driver knows one drive: A, 1.44 MB. It has run in QEMU only
 - Pipes are not implemented; `stream_bind` rejects a non-zero writer
   and `sh` prints `sh: command failed`. File redirects of one staged
   child still work

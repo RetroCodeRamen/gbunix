@@ -35,6 +35,7 @@ static struct ov_page pages[OV_MAX_PAGES];
 static uint32_t ov_used;
 static uint32_t ov_data;
 static uint32_t ov_pages;
+static uint32_t ov_changes;
 static int ov_ready;
 
 /* Same-parent factory directory bindings. Empty bind keeps the packed name. */
@@ -274,6 +275,8 @@ static int slot_rw(int slot, uint32_t offset, void *buf, uint32_t n, int writing
         ents[slot].kind != OV_FILE)
         return -1;
     e = &ents[slot];
+    if (writing && !e->orphan)
+        ov_changes++;
     while (done < n) {
         uint32_t pos = offset + done;
         uint32_t page_i = pos / PMM_PAGE_SIZE;
@@ -605,6 +608,7 @@ static int copy_up(const char *canon)
     ents[slot].first = OV_NO_PAGE;
     ents[slot].size = 0;
     ov_used++;
+    ov_changes++;
     if (size > 0) {
         int rc = ensure_pages(&ents[slot], size);
 
@@ -659,6 +663,7 @@ static int make_empty_file(const char *canon)
     ents[slot].first = OV_NO_PAGE;
     ents[slot].size = 0;
     ov_used++;
+    ov_changes++;
     return slot;
 }
 
@@ -673,6 +678,8 @@ static void drop_slot(int slot)
             ov_data = 0;
         free_page_chain(ents[slot].first);
     }
+    if (!ents[slot].orphan)
+        ov_changes++;
     ents[slot].used = 0;
     ents[slot].kind = OV_NONE;
     ents[slot].orphan = 0;
@@ -690,6 +697,7 @@ static void retire_slot(int slot)
     if (user_fd_ov_slot_busy(slot)) {
         ents[slot].orphan = 1;
         ents[slot].path[0] = 0;
+        ov_changes++;
         return;
     }
     drop_slot(slot);
@@ -721,6 +729,7 @@ static int install_whiteout(const char *canon)
     ents[slot].kind = OV_WHITEOUT;
     ents[slot].first = OV_NO_PAGE;
     ov_used++;
+    ov_changes++;
     return 0;
 }
 
@@ -748,6 +757,7 @@ static int whiteout_path(const char *canon)
                     ov_data = 0;
                 free_page_chain(ents[slot].first);
             }
+            ov_changes++;
             ents[slot].kind = OV_WHITEOUT;
             ents[slot].orphan = 0;
             ents[slot].first = OV_NO_PAGE;
@@ -1119,6 +1129,7 @@ int overlay_mkdir(const char *canon)
     if (slot >= 0 && ents[slot].kind == OV_WHITEOUT) {
         if (user_fd_ov_slot_busy(slot))
             return SYS_EBUSY;
+        ov_changes++;
         ents[slot].kind = OV_DIR;
         ents[slot].first = OV_NO_PAGE;
         ents[slot].size = 0;
@@ -1134,6 +1145,7 @@ int overlay_mkdir(const char *canon)
     ents[slot].kind = OV_DIR;
     ents[slot].first = OV_NO_PAGE;
     ov_used++;
+    ov_changes++;
     return 0;
 }
 
@@ -1265,6 +1277,7 @@ int overlay_rename(const char *old_canon, const char *new_name)
             ents[slot].first = OV_NO_PAGE;
             ov_used++;
         }
+        ov_changes++;
         if (dest_white)
             drop_slot(dest_slot);
         if (slot < 0 || ents[slot].kind == OV_WHITEOUT)
@@ -1366,6 +1379,7 @@ int overlay_restore(const char *canon)
         if (renamed) {
             int cur_slot = find_ent(current);
 
+            ov_changes++;
             rewrite_children(current, canon);
             (void)user_cwd_rewrite(current, canon);
             if (cur_slot >= 0)
@@ -1422,6 +1436,7 @@ int overlay_create(const char *canon)
     if (slot >= 0 && ents[slot].kind == OV_WHITEOUT) {
         if (user_fd_ov_slot_busy(slot))
             return -SYS_EBUSY;
+        ov_changes++;
         ents[slot].kind = OV_FILE;
         ents[slot].first = OV_NO_PAGE;
         ents[slot].size = 0;
@@ -1521,6 +1536,8 @@ int overlay_truncate_slot(int slot, uint32_t *size_out)
         ov_data = 0;
     free_page_chain(e->first);
     e->first = OV_NO_PAGE;
+    if (e->size != 0 && !e->orphan)
+        ov_changes++;
     e->size = 0;
     if (size_out)
         *size_out = 0;
@@ -1698,7 +1715,47 @@ int overlay_replace_if(const char *canon, const void *data, uint32_t len,
     else
         ov_data = len;
     ents[slot].size = len;
+    ov_changes++;
     return 0;
+}
+
+uint32_t overlay_changes(void)
+{
+    return ov_changes;
+}
+
+int overlay_export(unsigned slot, struct ov_rec *rec)
+{
+    const struct ov_ent *e = &ents[slot];
+
+    /* An orphan is a deleted file that a program still has open. */
+    if (!e->used || e->orphan)
+        return 0;
+    memset(rec, 0, sizeof *rec);
+    rec->size = e->size;
+    rec->kind = e->kind;
+    (void)copy_str(rec->path, sizeof rec->path, e->path);
+    return 1;
+}
+
+int overlay_import(const struct ov_rec *rec)
+{
+    int slot;
+
+    if (rec->path[0] != '/' || rec->path[OV_PATH_MAX - 1u] != 0 ||
+        rec->kind < OV_FILE || rec->kind > OV_WHITEOUT ||
+        (rec->kind != OV_FILE && rec->size != 0) || find_ent(rec->path) >= 0)
+        return -1;
+    slot = make_empty_file(rec->path);
+    if (slot >= 0)
+        ents[slot].kind = rec->kind;
+    return slot < 0 ? -1 : slot;
+}
+
+char *overlay_binds(void)
+{
+    _Static_assert(sizeof factory_bind == OV_BINDS_BYTES, "saved format");
+    return factory_bind[0];
 }
 
 int overlay_id_of(const char *canon)

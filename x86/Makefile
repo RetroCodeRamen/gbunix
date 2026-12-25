@@ -46,7 +46,8 @@ KERNEL_HDRS := $(ROOT)/kernel/io.h $(ROOT)/kernel/serial.h $(ROOT)/kernel/vga.h 
                $(ROOT)/kernel/display.h $(ROOT)/kernel/input.h \
                $(ROOT)/kernel/store.h $(ROOT)/kernel/palette.h \
                $(ROOT)/kernel/canvas.h $(ROOT)/kernel/gfxdrv.h \
-               $(ROOT)/kernel/mouse.h $(ROOT)/kernel/event.h
+               $(ROOT)/kernel/mouse.h $(ROOT)/kernel/event.h \
+               $(ROOT)/kernel/fdc.h $(ROOT)/kernel/save.h
 
 KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/user_probe_asm.o \
                $(BUILD)/kmain.o $(BUILD)/vga.o $(BUILD)/serial.o $(BUILD)/kstring.o \
@@ -59,7 +60,8 @@ KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/user_probe_asm.o \
                $(BUILD)/sched.o $(BUILD)/sched_switch.o $(BUILD)/display.o \
                $(BUILD)/input.o $(BUILD)/store.o \
                $(BUILD)/canvas.o $(BUILD)/vga12.o \
-               $(BUILD)/mouse.o $(BUILD)/event.o
+               $(BUILD)/mouse.o $(BUILD)/event.o \
+               $(BUILD)/fdc.o $(BUILD)/save.o
 
 STAGE2_SECTORS := 8
 KERNEL_SECTORS := 176
@@ -183,12 +185,24 @@ CSDK_PROCDEMO := $(CSDK)/sdcc/procdemo.c
 CSDK_PROCROOT := $(CSDK)/sdcc/proc_root.c
 CSDK_PROCPEER := $(CSDK)/sdcc/proc_peer.c
 
-.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test canvas-test mouse-test gbui-test desk-test abi-test hwtest-test clean
+# TanuX writes to its boot floppy. The tests get a QEMU that throws those
+# writes away, so they all start from the same image and the built image stays
+# as built. Only persist.sh, on its own copies, uses the real one.
+QEMU_REAL := $(or $(QEMU),qemu-system-i386)
+QEMU_SNAPSHOT := $(BUILD)/qemu-snapshot
+override QEMU := $(QEMU_SNAPSHOT)
+export QEMU QEMU_REAL
+
+.PHONY: persist-test all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test canvas-test mouse-test gbui-test desk-test abi-test hwtest-test clean
 
 all: image
 
 $(BUILD):
 	mkdir -p $(BUILD)
+
+$(QEMU_SNAPSHOT): $(ROOT)/Makefile | $(BUILD)
+	printf '#!/bin/sh\nTMPDIR="%s" exec "%s" -snapshot "$$@"\n' '$(BUILD)' '$(QEMU_REAL)' > $@
+	chmod +x $@
 
 check-toolchain: | $(BUILD)
 	@command -v $(AS) >/dev/null || { echo "missing assembler: $(AS)"; exit 1; }
@@ -1007,7 +1021,7 @@ $(BUILD)/ramdisk.img: $(ROOT)/tools/mkramdisk.py $(ROOT)/tools/packgbx.py \
 	python3 $(ROOT)/tools/mkramdisk.py --rootfs $(BUILD)/rootfs --out $@
 	@python3 -c "import pathlib; n=pathlib.Path('$@').stat().st_size; assert 0<n<=$(RAMDISK_MAX_BYTES), f'ramdisk {n} exceeds $(RAMDISK_MAX_BYTES) bytes'; assert n%512==0, 'ramdisk is not sector-aligned'"
 
-image: check-toolchain $(BUILD)/boot.bin $(BUILD)/stage2.bin $(BUILD)/kernel.bin $(BUILD)/ramdisk.img $(BUILD)/splash.bin $(BUILD)/splash.dat
+image: check-toolchain $(QEMU_SNAPSHOT) $(BUILD)/boot.bin $(BUILD)/stage2.bin $(BUILD)/kernel.bin $(BUILD)/ramdisk.img $(BUILD)/splash.bin $(BUILD)/splash.dat
 	python3 -c "import pathlib; p=pathlib.Path('$(BUILD)/gbunix.img'); p.write_bytes(bytes(512*2880))"
 	dd if=$(BUILD)/boot.bin of=$(BUILD)/gbunix.img conv=notrunc status=none
 	dd if=$(BUILD)/stage2.bin of=$(BUILD)/gbunix.img seek=1 conv=notrunc status=none
@@ -1114,6 +1128,9 @@ input-test: image
 store-test: image
 	sh $(ROOT)/tests/store.sh
 
+persist-test: image
+	sh $(ROOT)/tests/persist.sh
+
 console-test: image
 	sh $(ROOT)/tests/console.sh
 
@@ -1138,7 +1155,7 @@ abi-test: check-toolchain $(BUILD)/gfxshim.elf $(CSDK_WAIT_ELFS)
 hwtest-test: image
 	sh $(ROOT)/tests/hwtest.sh
 
-test: desk-test gbui-test mouse-test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test canvas-test abi-test hwtest-test
+test: persist-test desk-test gbui-test mouse-test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test canvas-test abi-test hwtest-test
 
 clean:
 	rm -rf $(BUILD)

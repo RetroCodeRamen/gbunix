@@ -3,8 +3,8 @@
 This note documents the first i386 port of the TanuX C SDK. It sits on
 the P3b `int 0x80` ABI, the P3c loader, the P3a read-only ramdisk, and
 the P4b RAM overlay. P3f also builds unchanged G-Shell. Overlay writes
-are lost on reboot. Persistence is a later step. This is not ThinkPad
-validation.
+are saved to the boot floppy at a clean shutdown ([OVERLAY.md](OVERLAY.md)).
+This is not ThinkPad validation.
 
 QEMU success is not hardware validation. No physical disk is written.
 
@@ -391,6 +391,7 @@ A text buffer is the limit plus 1.
 | `SORT_BYTES_MAX`, `SORT_LINES_MAX` | `gbunix.h` | 1536, 96 | the same | Text `sort` holds |
 | `LS_MAX` | `gbunix.h` | 128 | 128 | Names `ls` puts in columns |
 | `PG_STDIN_MAX` | `gbunix.h` | 4096 | 2048 | Piped or typed text `pg` holds |
+| `GB_COPY_MAX` | `gbunix.h` | 65520 | 65520, still a number in `filecopy.c` | Largest file `filecopy` copies |
 | `GB_REPLACE_MAX` | `unistd.h` | 224 | 224 | One `gb_replace_if` |
 | `GBUI_PREVIEW_MAX` | `gbui.h` | 160 | 160 | Files preview; `GBUI_STR` makes it label text |
 | `UI_PICKER_PAGES` | `ui.h` | 28 | 28 | File picker pages |
@@ -419,8 +420,11 @@ and `map buttons`. Shared `c_sdk/` sources do not include that
 header.
 
 PC-only store wrappers live in `tanux_store.h`:
-`tanux_store_info`. Packed `/usr/bin/store` prints `mode fast` or
-`mode live`. Shared `c_sdk/` sources do not include that header.
+`tanux_store_info`. `TANUX_STORE_MODE` is the mode in `/etc/store.conf`;
+`TANUX_STORE_CHANGED` is 1 when files differ from the saved copy. Packed
+`/usr/bin/store` prints `mode fast`. For `mode=live` it first prints
+`mode live is not available yet`. Shared `c_sdk/` sources do not include that
+header.
 
 ## P4b writable overlay applications
 
@@ -430,7 +434,7 @@ PC-only store wrappers live in `tanux_store.h`:
 | `copy` | `c_sdk/sdcc/copy.c` | `open` with `O_WRONLY\|O_CREAT` |
 | `filecopy` | `c_sdk/sdcc/filecopy.c` | Uses GBUI dialogs and `gb_raw_create` |
 | `sh` | `c_sdk/sdcc/sh.c` | Script runner; file redirects work; a pipe (`\|`) fails closed because `stream_bind` rejects a non-zero writer |
-| `ovfill` | `x86/user/ovfill.c` | PC helper for the 128-entry bound, the 1 MiB data bound, copy-up launch, and raw seek/truncate/`replace_if` checks |
+| `ovfill` | `x86/user/ovfill.c` | PC helper for the 128-entry bound, the 1 MiB data bound, copy-up launch, and raw seek/truncate/`replace_if` checks; `ovfill disk` leaves a file too big for the floppy |
 | `reboot` | `x86/user/reboot.c` | PC-only; packed so G-Shell finds `reboot` on PATH |
 | `shutdown` | `x86/user/shutdown.c` | PC-only; packed so G-Shell finds `shutdown` on PATH |
 | `pg` | `x86/user/pg.c` | PC-only pager; `pg FILE...` or stdin; Space/Enter/`b`/`q` |
@@ -639,7 +643,7 @@ recall. The screen shows each command once (C-011b).
   Table-full spawn maps to `SPAWN_NODESC` (-3). P3f launches G-Shell on this table.
   x87 floating-point state is not saved across a process switch.
 - At most 80 packed names; P3h paths follow the synthesized namespace
-  and live CWD. Overlay files live in RAM and vanish on reboot
+  and live CWD. Overlay files live in RAM until a clean shutdown saves them
 - Overlay bounds are 128 entries and 1 MiB of file data
 - `printf` supports `%`, `%c`, `%s`, `%d`, `%u`, `%x`, and `%X`
 - `malloc` has a 4,080-byte heap and no `free`

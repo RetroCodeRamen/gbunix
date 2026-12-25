@@ -2,6 +2,7 @@
 #include "ns.h"
 #include "overlay.h"
 #include "ramdisk.h"
+#include "save.h"
 #include "syscall.h"
 
 #include <stdint.h>
@@ -138,6 +139,8 @@ int store_info(uint32_t field)
     switch (field) {
     case STORE_FIELD_MODE:
         return (int)st_mode;
+    case STORE_FIELD_CHANGED:
+        return save_changed();
     default:
         return -SYS_EINVAL;
     }

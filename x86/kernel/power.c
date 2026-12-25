@@ -1,9 +1,11 @@
 #include "canvas.h"
 #include "cpu.h"
+#include "fdc.h"
 #include "io.h"
 #include "kbd.h"
 #include "palette.h"
 #include "power.h"
+#include "save.h"
 #include "serial.h"
 #include "user_ctx.h"
 #include "vga.h"
@@ -77,26 +79,23 @@ static void publish_flags(void)
         boot->flags = live_power.flags;
 }
 
-static void run_hooks(void)
+static int run_hooks(void)
 {
     unsigned i;
+    int rc = 0;
 
-    /* Interrupts stay on so a later floppy write-back hook can wait
-     * for IRQ6. The shutting_down flag refuses a second entry. */
     cpu_sti();
-    for (i = 0; i < hook_n; i++) {
-        if (hooks[i])
-            hooks[i]();
-    }
+    for (i = 0; i < hook_n && rc == 0; i++)
+        rc = hooks[i]();
     cpu_cli();
-    both_puts("power: shutdown hooks done\n");
+    both_puts(rc == 0 ? "power: shutdown hooks done\n"
+                      : "power: shutdown stopped\n");
+    return rc;
 }
 
 static void close_everything(void)
 {
-    /* Overlay writes live in RAM until a persistence hook writes them
-     * back. Fast-mode floppy save registers that hook here. Closing
-     * identities is unnecessary: this path never returns to user code. */
+    /* Programs keep their identities: a failed save returns to them. */
     cpu_cli();
     kbd_drain();
     serial_drain();
@@ -278,42 +277,59 @@ int power_gsh_allowed(void)
     return 0;
 }
 
-/* One shutdown path: close, run persistence hooks, then reset or power off. */
-static void power_shutdown(int poweroff)
+/* One shutdown path: close, run persistence hooks, then reset or power off.
+ * If a hook fails, everything goes on as before. */
+static int power_shutdown(int poweroff)
 {
+    uint32_t flags = cpu_save_flags();
+    int peek;
+    int rc;
+
     if (shutting_down)
         halt_forever();
     shutting_down = 1;
-    canvas_hide(); /* the messages below, and the BIOS, need text mode */
+    /* The messages below, and the BIOS, need text mode. */
+    peek = canvas_peek(1);
     close_everything();
-    run_hooks();
+    rc = run_hooks();
+    if (rc != 0) {
+        if (peek) {
+            fdc_delay(5000); /* time to read why */
+            (void)canvas_peek(0);
+        }
+        shutting_down = 0;
+        cpu_restore_flags(flags);
+        return -rc;
+    }
     if (!poweroff) {
         reboot_8042();
         reboot_cf9();
         triple_fault();
     }
-    if (power_methods_disabled()) {
+    if (power_methods_disabled())
         show_safe_and_halt();
-        return;
-    }
     if (live_power.flags & BOOT_POWER_FLAG_APM)
         enter_real_poweroff();
     try_pm_poweroff();
     show_safe_and_halt();
+    return 0;
 }
 
-void power_reboot(void)
+int power_reboot(void)
 {
-    power_shutdown(0);
+    return power_shutdown(0);
 }
 
-void power_off(void)
+int power_off(void)
 {
-    power_shutdown(1);
+    return power_shutdown(1);
 }
 
 void power_poll(void)
 {
+    /* Called on timer ticks too, so also in the middle of a save. */
+    if (shutting_down || save_busy())
+        return;
     if (kbd_cad_take())
-        power_reboot();
+        (void)power_reboot();
 }

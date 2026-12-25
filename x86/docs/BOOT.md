@@ -23,6 +23,7 @@ coordinator qualification.
 | LBA 828–835 | Real-mode TanuX splash stage, loaded by stage2 at physical `0x00006000` |
 | LBA 836–883 | Splash palette and RLE artwork, at most 24 KiB, loaded at `0x00010000` |
 | LBA 884 | Unused on the normal image. Byte 0 `0xA5` disables power-off methods. Byte 1 `0x5A` is the only way to enable QEMU PM1a / isa-debug-exit |
+| LBA 900–2879 | Save area for the user's files, zero on a new image. See [OVERLAY.md](OVERLAY.md) |
 
 The image file is a 1.44 MiB raw floppy (`512 * 2880` bytes) built only
 under `x86/build/`. The path remains `x86/build/gbunix.img`. Stage1 stays

@@ -4,7 +4,7 @@ This note documents the P3h logical namespace over the P3a TRD1
 ramdisk, plus the P4b RAM overlay children. It follows GBC directory
 names where those names exist on this packed image. It is not a new
 on-disk format, not GBUFS, and not ThinkPad validation. Overlay
-writes are lost on reboot.
+writes are saved at a clean shutdown; see [OVERLAY.md](OVERLAY.md).
 
 QEMU success is not hardware validation. No physical disk is written.
 

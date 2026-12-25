@@ -129,8 +129,10 @@ Acceptance:
   is deferred to P4c. Pending coordinator qualification.
 - P4b: writable RAM overlay on the read-only ramdisk, G-Shell
   `rm`/`rename`/`mkdir`, and packed `edit`/`copy`/`filecopy`/`sh`.
-  Focused QEMU `writefs.sh`. Overlay writes are lost on reboot.
-  Pending coordinator qualification.
+  Focused QEMU `writefs.sh`. Pending coordinator qualification.
+- P4f3: fast floppy mode. A clean shutdown or reboot saves changed files
+  to the boot floppy and the next boot loads them. Focused QEMU
+  `persist.sh`. Pending coordinator qualification.
 - Clear architecture and boot documentation, including how to reproduce.
 - Prefer existing toolchain and 32-bit legacy BIOS hardware; no UEFI dependency.
 - No writes to physical disks; image files only.

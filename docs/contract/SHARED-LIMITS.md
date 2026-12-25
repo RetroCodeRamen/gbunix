@@ -30,6 +30,7 @@ too.
 | `LS_MAX` | `gbunix.h` | 128 | defined; `ls.c` still has its own equal copy | Most names `ls` puts in columns |
 | `PG_STDIN_MAX` | `gbunix.h` | 2048 | in use; `-DPG_STDIN_MAX=n` also sets it | Most piped or typed text `pg` holds |
 | `UI_PICKER_PAGES` | `ui.h` | 28 | in use | Most pages in the file picker (9 rows each) |
+| `GB_COPY_MAX` | `gbunix.h` | 65520 | only the PC header defines it; `filecopy.c` still has the number | Largest file `filecopy` copies |
 
 "Defined, not used yet" names wait for the PC's header, because the PC packs
 the files that need them. Rules an edition must keep when it chooses other

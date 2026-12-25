@@ -133,7 +133,8 @@ may record P3f PASS.
 ## Limitations
 
 - Packed ramdisk with a synthesized directory view and a RAM overlay; see [NS.md](NS.md) and [OVERLAY.md](OVERLAY.md)
-- `/home` starts empty; overlay writes are lost on reboot
+- `/home` starts empty on a new floppy; overlay writes are saved only at
+  a clean shutdown or reboot
 - `/etc` holds packed `input.conf`, `screen.conf` and `store.conf`.
   `input` reports the keyboard set. `screen` reports the applied
   scale. `store` reports the applied floppy mode

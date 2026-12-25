@@ -144,7 +144,7 @@ picture, menus and click targets are those of the Game Boy. Differences:
     belongs in the shared source and is requested in the notes.
   - **Places > Processes** shows `Unavailable`: the PC has no `/proc` yet.
 - **Paint** (`paint.c`, unchanged) has no difference of its own. A saved
-  picture is in RAM and lost at reboot, like every file here.
+  picture is in RAM until a clean shutdown, like every file here.
 - **Notes** (`notes.c`, `notesmenu.c`, unchanged) takes typed characters
   (C-042b). Enter therefore always starts a new line and never goes to the
   character picker, as A does on the Game Boy. The picker still shows; only
@@ -192,7 +192,7 @@ rule 6).
 | Submitted command | Typed in the prompt area; G-Shell prints `> LINE` in the output | The PC readline erases the typed `> LINE`, so G-Shell's print completes `/home> LINE` on the same row. The serial log keeps both lines. If a job printed into the row, the screen shows both too | The PC prompt is inline in the output (C-011b), and serial cannot erase. Same shared `gsh.c` |
 | `ls` width | Columns at 20 cells | Columns at 80 | Same shared `ls.c` (C-053); `gb_console_size` differs (C-041) |
 | Packed name length | 11 | TRD1 packed names may be 15; overlay create and rename stay at 11 | TRD1 dirent slots are 15 bytes. Overlay names follow GBC 11 so `dir_next` can copy the name, or the name plus `/`, into the 13-byte GBC entry buffer |
-| Writable store | GBUFS on battery SRAM | RAM overlay, lost on reboot | PC persistence is a later Owner step |
+| Writable store | GBUFS on battery SRAM | RAM overlay, saved to the boot floppy at a clean shutdown | A floppy is too slow to write at every change (C-036, owner default `fast`) |
 | Overlay capacity | 112 records, ~118 KiB blocks | 128 entries, 1 MiB | Owner P4b bound for this slice |
 | `/rom` view | Present | Absent | No cartridge ROM; packed TRD1 is the factory image |
 | Console colours | Row palette 0 dark text on cream LCD | Palette tokens: ink on cream; row palettes 0–7 as Game Boy text-on-background with cream / ink text (see Palette tokens on the PC) | Guide rule 3 (C-043); the VGA DAC is programmed from `x86/kernel/palette.h` |
@@ -214,7 +214,9 @@ rule 6).
 | Pager keys | — | Space page, Enter line, `b` back, `q` quit | PC text keys; GBC stdin is line-oriented, so a later shared pager needs a raw key path |
 | Pager width | 20-column LCD | Hard-coded native 80 columns until a console-width call exists | C-021; neither edition has that call yet. 80 is the PC VGA width, not 160×144 |
 | Pager screen | — | `gb_console_reset` clears VGA text and scrollback on each page | Need a blank 80×25 page; `gb_clear` would enter the 20×18 tile map |
-| Persistence | Immediate SRAM | RAM overlay; `/etc/store.conf` mode is read; floppy write-back later | Owner persistence step still pending. Missing `store.conf` means `fast` |
+| Persistence | Immediate SRAM | Fast mode: `shutdown`, `reboot` and Ctrl+Alt+Del write the files to the boot floppy, and the next start loads them. A power cut loses the changes since then, and the next start warns. `mode=live` is accepted but works as `fast` and says so; live mode and `sync` come in 0.8. Missing `store.conf` means `fast` | A floppy is slow and has no battery RAM (C-036) |
+| Failed save | Cannot happen at power-off: SRAM is already written | The kernel prints `store: not saved:` and the reason, the machine keeps running, and `shutdown` or `reboot` prints `Shutdown denied` or `Reboot denied` with status 1 (C-055). Ctrl+Alt+Del stops too | A floppy can be full, write-protected, missing, exchanged or bad. Going on would lose the files; switching the power off still gives them up on purpose. The kernel messages are provisional |
+| Room for files | GBUFS size of the cartridge; a write fails when it is full | RAM holds 1 MiB, one saved copy 485 KiB; more shows as `the floppy is full` at shutdown | Two copies share the free floppy space, so that a failed save never damages the good one |
 | Pipes | Byte-stream `writer\|foreground` bind | `stream_bind` with a non-zero writer returns `-1`; `sh` reports `sh: command failed` | Pipes are not in this slice; silent success would run the reader on the keyboard |
 | Timer rate | 64 Hz VBlank | 100 Hz PIT; quantum still 2 ticks | PC timer hardware |
 | Process slots | 9 process slots | 5 held identities | Provisional. Enough for the deepest use today: G-Shell, Desk, Files, Notes and its menu. Each slot costs a 4 KiB kernel stack; `USER_PROC_SLOTS` can grow toward 16 |
@@ -339,7 +341,7 @@ tested. Paths without a folder are in `c_sdk/sdcc/`; `ports/grep.c` and
 | Sort, 1,536 bytes and 96 lines | `sort.c:6`, `:11` | No output, status 2 | `SORT_BYTES_MAX` 16384, `SORT_LINES_MAX` 255 (the count is 8 bits) |
 | `ls` columns, 128 names | `ls.c:21` | One name per line | `LS_MAX` 256: more than the 80 packed and 128 saved entries together |
 | `pg` input, 4,096 bytes | `x86/user/pg.c`; 2,048 in the shared `pg.c:27` | `Out of memory` | `PG_STDIN_MAX` 32768 |
-| File copy, 65,520 bytes | `filecopy.c:32` | `Copy refused`, although the PC can store 1 MiB | A new name, `GB_COPY_MAX`: 1048576 |
+| File copy, 65,520 bytes | `filecopy.c:32` | `Copy refused`, although the PC can hold 1 MiB in RAM | `GB_COPY_MAX`, now defined as `65520u`: 1048576. One floppy save holds 485 KiB |
 | File picker, 28 pages | `lib/file_picker.c:8`, `:46`, `:102` | Later files cannot be reached | `UI_PICKER_PAGES` stays 28: 252 names are enough |
 | Typed input line, 71 | kernel `syscall.c:29` | `syscall: line too long`, and the line is lost | 127, and refuse the key instead (C-008e) |
 | History, 32 lines | kernel `gshsvc.c:17` | Older commands are gone | Stays 32 (C-032) |

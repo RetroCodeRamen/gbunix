@@ -55,6 +55,8 @@ int gb_startup_arg(unsigned int which, char *buf);
 #define LS_MAX 128
 /* Most piped or typed bytes pg holds. The Game Boy has 2048. */
 #define PG_STDIN_MAX 4096
+/* Most bytes filecopy copies (owner session, 2026-12-25). */
+#define GB_COPY_MAX 65520u
 
 int gb_console_pwd(void);
 int gb_console_list(const char *path);

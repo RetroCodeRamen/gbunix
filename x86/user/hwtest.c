@@ -11,6 +11,7 @@
 
 #include "gbunix.h"
 #include "process.h"
+#include "stdlib.h"
 #include "streams.h"
 #include "string.h"
 #include "tanux_display.h"
@@ -224,7 +225,41 @@ static int filled(unsigned seed)
     return 1;
 }
 
-/* Program memory, then 64 KiB of kernel pages behind a RAM file. */
+static int zeroed(const unsigned char *p, unsigned n)
+{
+    while (n--) {
+        if (*p++)
+            return 0;
+    }
+    return 1;
+}
+
+/* malloc: Game Boy kalloc rules, on the PC's 4,080-byte heap. Uses the
+ * whole heap, so it can run only once per process. */
+static int check_malloc(void)
+{
+    unsigned char *a;
+    unsigned char *b;
+    unsigned char *c;
+
+    NEED(malloc(0) == NULL);
+    NEED(malloc(4096) == NULL);
+    NEED(malloc(~0u) == NULL);
+    a = malloc(1);
+    NEED(a != NULL && ((unsigned long)a & 15u) == 0);
+    NEED(zeroed(a, 16));
+    memset(a, 0xFF, 16);
+    b = malloc(17); /* refusals took nothing; 17 rounds up to 32 */
+    NEED(b == a + 16 && zeroed(b, 32));
+    memset(b, 0xFF, 32);
+    NEED(malloc(4080 - 48 + 1) == NULL);
+    c = malloc(4080 - 48); /* exactly the rest */
+    NEED(c == b + 32 && zeroed(c, 4080 - 48));
+    NEED(malloc(1) == NULL);
+    return 1;
+}
+
+/* Program memory, malloc, then 64 KiB of kernel pages behind a RAM file. */
 static int check_memory(void)
 {
     unsigned part;
@@ -237,6 +272,8 @@ static int check_memory(void)
     NEED(filled(0x5A));
     fill(0xA5);
     NEED(filled(0xA5));
+    if (!check_malloc())
+        return 0;
     fd = gb_raw_create("m");
     NEED(fd >= 0);
     for (part = 0; part < 4u; part++) {

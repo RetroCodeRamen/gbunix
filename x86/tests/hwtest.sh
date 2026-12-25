@@ -241,16 +241,22 @@ try:
     # 2. Refusal while a job runs, then failures must be reported.
     # jobloop prints tick lines at any time, so these waits look for the
     # wanted line and then the prompt instead of comparing exact output.
-    at = start_line("jobloop &")
-    at = wait_from(at, " started\n", 6.0)
-    pid = serial_text()[:at].rsplit(" started", 1)[0].split()[-1]
+    # G-Shell writes a number, the text after it and the line end in
+    # separate calls, so jobloop can print between them. jobloop prints no
+    # digits: the digits of the output are the number G-Shell printed.
+    begin = start_line("jobloop &")
+    at = wait_from(begin, " started", 6.0)
+    pid = "".join(c for c in serial_text()[begin:at] if c in "0123456789")
+    if not pid:
+        raise SystemExit("no PID before ' started'")
     wait_from(at, PROMPT, 6.0)
     at = start_line("hwtest")
     at = wait_from(at, "Stop other jobs first\n", 6.0)
     wait_from(at, PROMPT, 6.0)
-    at = start_line("status")
-    at = wait_from(at, "1\n", 6.0)
-    wait_from(at, PROMPT, 6.0)
+    begin = start_line("status")
+    at = wait_from(begin, PROMPT, 6.0)
+    if "".join(c for c in serial_text()[begin:at] if c in "0123456789") != "1":
+        raise SystemExit("refused hwtest did not exit 1")
     wait_from(start_line("kill " + pid), PROMPT, 6.0)
     wait_from(start_line("wait " + pid), PROMPT, 6.0)
 

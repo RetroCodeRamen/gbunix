@@ -97,11 +97,16 @@ unpacked until a later slice.
 | Name | Source | Why it waits |
 |---|---|---|
 | `capture` | `c_sdk/ports/capture.c` | Factory Game Boy `capture` is a host-C build. `c_sdk/include/fcntl.h` defines `O_CREAT` as 1, and `c_sdk/runtime.c` `open` treats flag 1 as create. Unchanged `capture.c` calls `open(FILE, O_CREAT)`. PC shims follow SDCC `c_sdk/sdcc/fcntl.h`, where `O_CREAT` is 4, and reject a create open that is not writable. Portable source change needed: `fd=open(argv[1],O_WRONLY\|O_CREAT);`. This slice does not edit `c_sdk/` |
-| `cfile` | `c_sdk/examples/cfile.c` | Unchanged source calls `open("/home/cfile.bin",O_CREAT)`, then `truncate`, `write`, `seek` and `read`. Factory Game Boy `cfile` is a host-C build, so `O_CREAT` is 1. The source compiles against PC shims, but that open is not writable under SDCC `O_CREAT` 4. After the write it reads the file back, so the portable change is `fd=open("/home/cfile.bin",O_RDWR\|O_CREAT);`. Host-C `c_sdk/include/fcntl.h` has no `O_RDWR`, and `c_sdk/runtime.c` `open` accepts only flags 0 or 1, so the Game Boy builder must keep the factory host-C build working. PC `seek` and `truncate` already exist. `malloc` is still absent from the PC SDK. This slice does not edit `c_sdk/` |
-| `cblock` | `c_sdk/examples/cblock.c` | Unchanged source calls `open("/home/cblock",O_CREAT)`, then writes, seeks and reads the file back. Same host-C versus SDCC flag mismatch as `cfile`. Portable change needed: `f=open("/home/cblock",O_RDWR\|O_CREAT);`, with the same host-C header constraint. This slice does not edit `c_sdk/` |
+| `cfile` | `c_sdk/examples/cfile.c` | Unchanged source calls `open("/home/cfile.bin",O_CREAT)`, then `truncate`, `write`, `seek` and `read`. Factory Game Boy `cfile` is a host-C build, so `O_CREAT` is 1. The source compiles against PC shims, but that open is not writable under SDCC `O_CREAT` 4. After the write it reads the file back, so the portable change is `fd=open("/home/cfile.bin",O_RDWR\|O_CREAT);`. Host-C `c_sdk/include/fcntl.h` has no `O_RDWR`, and `c_sdk/runtime.c` `open` accepts only flags 0 or 1, so the Game Boy builder must keep the factory host-C build working. PC `seek`, `truncate` and (since 2026-12-24) `malloc` exist, so only the open flag is missing. `abi-test` compiles and links the unchanged source. This slice does not edit `c_sdk/` |
+| `cblock` | `c_sdk/examples/cblock.c` | Unchanged source calls `open("/home/cblock",O_CREAT)`, then writes, seeks and reads the file back. Same host-C versus SDCC flag mismatch as `cfile`. Portable change needed: `f=open("/home/cblock",O_RDWR\|O_CREAT);`, with the same host-C header constraint. It also needs an unsigned `char` (it compares `b[i]` with `i&255`); the PC Makefile compiles `cblock.o` with `-funsigned-char`, so no source change is needed for that. `abi-test` compiles and links the unchanged source. This slice does not edit `c_sdk/` |
 | `install` | `c_sdk/sdcc/install.c` | Needs GBC `gb_publish` |
 | `recovery` | `c_sdk/sdcc/recovery.c` | Native recovery; later system slice |
 | `topworker` | `c_sdk/sdcc/gbtop_worker.c` | Later jobs slice |
+
+Checked again on 2026-12-24: `cfile.c`, `cblock.c`, `capture.c`, host-C
+`fcntl.h` and `runtime.c` are unchanged, so the three programs still
+wait. Once the sources change, move `cfile` and `cblock` from
+`CSDK_WAIT` to `CSDK_CLI` in `x86/Makefile`.
 
 Graphical factory programs (`desk`, `files`, `fileview`, `fileops`,
 `paint`, `guidemo`) are not command-line programs. Desk packing is a

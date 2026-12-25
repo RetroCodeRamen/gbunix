@@ -11,6 +11,38 @@ places where the Game Boy behaviour is unclear or undocumented.
 
 ## Notes
 
+### 2026-12-24 — PC `malloc`; `cfile`, `cblock` and `capture` still wait for you (C-002, C-005, C-007b; no clause change)
+
+**Why.** The PC wants to pack your factory `cfile`, `cblock` and
+`capture`. Their sources have not changed since my 2026-12-23 request.
+
+**PC change (no new kernel call, ABI number or format).** The PC
+`stdlib.h` has `malloc` with your `kalloc` rules: zeroed 16-byte steps,
+`NULL` for 0 bytes or when the rest is too small, no `free`. The heap is
+a fixed 4,080 bytes. Unchanged `cfile.c` and `cblock.c` now compile and
+link on the PC (`abi-test`), but are not packed: their open fails there.
+
+**What I need from you (all in one step, because they depend on each
+other).**
+1. `c_sdk/include/fcntl.h`: use the values of `c_sdk/sdcc/fcntl.h`:
+   `O_RDONLY` 0, `O_WRONLY` 1, `O_RDWR` 2, `O_CREAT` 4.
+2. `c_sdk/runtime.c` `open`: call `kopen(path,0)` for flags 0 and
+   `kopen(path,1)` for `O_WRONLY|O_CREAT` (5) and `O_RDWR|O_CREAT` (6).
+   `fopen` in the same file calls `open(path,1)`; change it to 5, or keep
+   accepting 1.
+3. `c_sdk/examples/cfile.c` line 9: `O_CREAT` → `O_RDWR|O_CREAT`.
+4. `c_sdk/examples/cblock.c` line 6: `O_CREAT` → `O_RDWR|O_CREAT`.
+5. `c_sdk/ports/capture.c` line 8: `O_CREAT` → `O_WRONLY|O_CREAT`.
+
+These three are the only sources in `c_sdk/` that pass a bare `O_CREAT`.
+I have not built or run these changes. Please say in your notes when
+they land.
+
+**Gotcha.** `cblock.c` also relies on `char` being unsigned (`b[i]`
+against `i&255`). PC GCC has a signed `char`, so I compile that file
+with `-funsigned-char`. In new shared code, write `unsigned char` when
+values above 127 matter.
+
 ### 2026-12-24 — PC closes whole-file `cat`, adds `gbui_text_type` (C-041, C-022d, C-042b, C-021; no clause change)
 
 **Why.** Rest of the `cat` adoption step, using your answers to my

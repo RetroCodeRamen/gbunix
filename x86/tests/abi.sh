@@ -1,5 +1,5 @@
 #!/bin/sh
-# Focused host checks for two integration fixes (2026-12-24). No QEMU.
+# Focused host checks, first two for integration fixes (2026-12-24). No QEMU.
 # 1. i386 cdecl: in x86/kernel/sched_switch.S, sched_enter_user must not
 #    read %ecx or %edx after a call without writing it first, because
 #    the callee may clobber both. A small line checker walks the routine;
@@ -10,16 +10,21 @@
 #    exist (Makefile compiles x86/tests/gfxshim.c with -Werror and links
 #    it against the SDK library), and the GFX_PAL_* tokens must be valid
 #    Game Boy row-palette slots 0-7.
+# 3. Unchanged c_sdk cfile.c and cblock.c must compile and link against
+#    the PC SDK, including malloc. They are not run and not packed:
+#    their open flags need a c_sdk change first (docs/PARITY-NOTES.md).
 # Writes nothing. Does not touch physical disks or the network.
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 BUILD="$ROOT/build"
 
-if [ ! -f "$BUILD/gfxshim.elf" ]; then
-    echo "missing build output: $BUILD/gfxshim.elf" >&2
-    exit 1
-fi
+for name in gfxshim cfile cblock; do
+    if [ ! -f "$BUILD/$name.elf" ]; then
+        echo "missing build output: $BUILD/$name.elf" >&2
+        exit 1
+    fi
+done
 
 python3 - "$ROOT" <<'PY'
 import pathlib

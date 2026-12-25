@@ -1,5 +1,28 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b/CLI checkpoint results
 
+## PC SDK `malloc` (C-002)
+
+Status: **PENDING coordinator qualification**. On 2026-12-24 the
+builder ran `make -C x86 clean` and then `make -C x86 test` in this
+worktree: exit 0, every target. QEMU is not ThinkPad validation.
+
+`malloc` follows the Game Boy `kalloc` rules on a fixed 4,080-byte
+heap. `hwtest-test` requires the `hwtest` `Memory` check to pass, which
+now covers refused sizes, 16-byte steps, zeroed blocks and a heap used
+to the last byte. `abi-test` compiles and links unchanged `cfile.c` and
+`cblock.c`. Neither is packed or run: their `open` flags need a change
+in `c_sdk/` first (`x86/docs/PARITY-NOTES.md`). The packed names and
+the TRD1 count (69) are unchanged.
+
+The first coordinator gate then failed in `hwtest-test`, after the first
+`hwtest` run had passed: the background `jobloop` printed between the
+PID and ` started`, so the test typed `kill live`. The guest was right
+and the test was wrong. `hwtest.sh` now takes the PID and the `status`
+number from the digits G-Shell printed (`jobloop` prints none while it
+loops), and requires the status to be exactly 1. After the fix the
+builder ran `make -C x86 hwtest-test` and then `make -C x86 test`, on
+the existing build directory (no `clean` first): exit 0 both times.
+
 ## PC whole-file `cat` closed, `gbui_text_type` (C-041, C-022d)
 
 Status: **PENDING coordinator qualification**. On 2026-12-24 the

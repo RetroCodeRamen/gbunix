@@ -126,6 +126,17 @@ CSDK_CLI_SRC_sdstream := $(CSDK)/sdcc/streamtest.c
 CSDK_CLI_SRC_streamdemo := $(CSDK)/examples/streamdemo.c
 CSDK_CLI_ROOTFS := $(addprefix $(BUILD)/rootfs/,$(CSDK_CLI))
 
+# Sources that build unchanged but would fail at run time until their
+# c_sdk open flags change (docs/PARITY-NOTES.md). abi-test compiles and
+# links them; they are not packed. To pack one, move it to CSDK_CLI.
+CSDK_WAIT := cfile cblock
+CSDK_CLI_SRC_cfile := $(CSDK)/examples/cfile.c
+CSDK_CLI_SRC_cblock := $(CSDK)/examples/cblock.c
+CSDK_WAIT_ELFS := $(patsubst %,$(BUILD)/%.elf,$(CSDK_WAIT))
+# cblock.c compares a plain char with i&255. char is unsigned on the
+# Game Boy and signed in i386 GCC.
+$(BUILD)/cblock.o: CSDK_CLI_CFLAGS += -funsigned-char
+
 # Unchanged C SDK sources. chello lives under examples/; sdcc/chello.c is absent.
 CSDK_CHELLO  := $(CSDK)/examples/chello.c
 CSDK_ECHO    := $(CSDK)/sdcc/echo.c
@@ -513,7 +524,7 @@ $(BUILD)/rootfs/conprobe: $(ROOT)/tools/packgbx.py $(BUILD)/conprobe.elf $(BUILD
 
 # PC self-test (owner request 2026-12-23): checks every user-visible
 # feature of this build on the real machine.
-$(BUILD)/hwtest.o: $(ROOT)/user/hwtest.c $(SDK_INC)/gbunix.h $(SDK_INC)/process.h $(SDK_INC)/streams.h $(SDK_INC)/string.h $(SDK_INC)/unistd.h $(SDK_INC)/tanux_display.h $(SDK_INC)/tanux_input.h $(SDK_INC)/tanux_power.h $(SDK_INC)/tanux_store.h | $(BUILD)
+$(BUILD)/hwtest.o: $(ROOT)/user/hwtest.c $(SDK_INC)/gbunix.h $(SDK_INC)/process.h $(SDK_INC)/stdlib.h $(SDK_INC)/streams.h $(SDK_INC)/string.h $(SDK_INC)/unistd.h $(SDK_INC)/tanux_display.h $(SDK_INC)/tanux_input.h $(SDK_INC)/tanux_power.h $(SDK_INC)/tanux_store.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
 $(BUILD)/hwtest.elf: $(SDK_LIB_OBJS) $(BUILD)/hwtest.o $(ROOT)/user/user.ld
@@ -894,7 +905,7 @@ $$(BUILD)/rootfs/$(1): $$(ROOT)/tools/packgbx.py $$(BUILD)/$(1).elf $$(BUILD)/$(
 	mkdir -p $$(BUILD)/rootfs
 	python3 $$(ROOT)/tools/packgbx.py --elf $$(BUILD)/$(1).elf --bin $$(BUILD)/$(1).bin --out $$@
 endef
-$(foreach cli,$(CSDK_CLI),$(eval $(call CSDK_CLI_RULES,$(cli))))
+$(foreach cli,$(CSDK_CLI) $(CSDK_WAIT),$(eval $(call CSDK_CLI_RULES,$(cli))))
 
 $(BUILD)/ramdisk.img: $(ROOT)/tools/mkramdisk.py $(ROOT)/tools/packgbx.py \
 		$(ROOT)/rootfs/README.TXT $(ROOT)/rootfs/motd.txt \
@@ -1043,7 +1054,7 @@ console-test: image
 palette-test: image
 	sh $(ROOT)/tests/palette.sh
 
-abi-test: check-toolchain $(BUILD)/gfxshim.elf
+abi-test: check-toolchain $(BUILD)/gfxshim.elf $(CSDK_WAIT_ELFS)
 	sh $(ROOT)/tests/abi.sh
 
 hwtest-test: image

@@ -216,9 +216,10 @@ C-041, G-Shell whole-file `cat`, renumbered from the builder C-039). It is a sha
 the prototype and field numbers match the Game Boy `gbunix.h`.
 Fields: 0 `GB_CONSOLE_COLS` (80), 1 `GB_CONSOLE_ROWS` (25),
 2 `GB_CONSOLE_KEPT` (400, the VGA scrollback lines including the
-live screen, C-032k). Unknown fields return `-EINVAL`; the SDK
-wrapper returns 0 for them (provisional, see
-[PLATFORM-DIFFERENCES.md](PLATFORM-DIFFERENCES.md)). These are the
+live screen, C-032k). Unknown fields return `-EINVAL` from the kernel;
+the SDK wrapper asks for field 2 instead, so C programs get the kept
+lines, as the Game Boy macro gives. `gbui_text_type` (C-022d) is
+library code and adds no call. These are the
 live text-console values: console text always lands on the native
 VGA text screen, also while a GBC-cell app owns the picture, so the
 20×18 canvas-mode grid is never reported here. The Game Boy

@@ -708,9 +708,9 @@ shows the whole file, with no byte limit and no `Output limit` message.
 
 Source: `c_sdk/sdcc/gsh.c` (`cat_cmd`), `c_sdk/sdcc/cat.c`,
 `c_sdk/sdcc/gbunix.h`, `docs/CONSOLE-SESSION.md`, `docs/USER-MANUAL.md`
-§4 and §11. Status: GBC current. PC gap: the PC G-Shell still has the old
-608-byte built-in until it rebuilds `gsh.c` and `cat.c` and adds
-`gb_console_size` to its `gbunix.h` shim. Test (parity scenario): a
+§4 and §11. Status: GBC current. PC current: unchanged `gsh.c` and
+`cat.c` (`make -C x86 console-test`); the recovery fallback is not
+tested on the PC. Test (parity scenario): a
 620-byte file shows its last line and no `Output limit`, and scrollback
 reaches its first line; a short file with a 0x01 byte shows a dot; a
 missing file prints `open failed`, status 2; with `/usr/bin/cat` removed,
@@ -1180,7 +1180,7 @@ The Game Boy chain named the console-size query
 (C-041 whole-file `cat`). The PC `gbunix.h` shim has the same
 prototype and values, backed by ABI v0 `console_size` (56), and
 returns the live VGA text console: 80 columns, 25 rows, 400 kept
-lines. Unknown fields return 0 on the PC (provisional). On the GBC `gb_console_size` is a constant
+lines. Unknown fields return the kept lines on both editions. On the GBC `gb_console_size` is a constant
 expression (20 columns, 18 rows, 32 kept rows); G-Shell's `cat`
 fallback is its first user (C-041). `gfx.h` calls (`gb_tiles`, `gb_tile_row`, `gb_gfx_show`,
 `gb_pointer`) are the shared graphics surface
@@ -1885,12 +1885,10 @@ Record (PC-only by design):
   (C-002, C-012, C-039).
 - PC `gb_console_size` reports the VGA text console (80, 25, 400
   kept lines), not the Game Boy 20-column console. Same prototype
-  and field numbers (C-021, C-032k, C-041). Unknown fields return 0
-  (provisional).
-- PC `gb_key_char` returns printable ASCII and Tab as typed, Enter
-  as 13 and Backspace as 8, and skips other control bytes such as
-  the Ctrl+D byte (provisional until the Game Boy C-042 notes say
-  which characters a keyboard reports).
+  and field numbers (C-021, C-032k, C-041).
+- PC `gb_key_char` follows C-042b, except that Ctrl or Alt held with
+  a letter that has no chord (Ctrl+S) still types the letter
+  (converge).
 - PC-only `/usr/bin/conprobe` prints `gb_console_size` and the
   `gb_key_char` codes. The Game Boy catalog has no `conprobe`
   (C-007b, C-041).
@@ -1946,9 +1944,8 @@ renumbered from the Game Boy builder's C-039 by owner C-043): the PC
 `ROWS` / `KEPT` = 0 / 1 / 2, live VGA 80 / 25 / 400) and
 `gb_key_char` (`GB_KEY_NONE` -1, `GB_KEY_ENTER` 13,
 `GB_KEY_BACKSPACE` 8), with the Game Boy prototypes, so the Game
-Boy chain's shared `gsh.c` can build for the PC. This worktree's
-`gsh.c` still has the 608-byte `cat`; `console-test` checks
-whichever behaviour the compiled `gsh.c` has.
+Boy chain's shared `gsh.c` can build for the PC. Since 2026-12-24 the
+PC builds that whole-file `cat`, and `console-test` requires it.
 Test: `make -C x86 store-test`; `make -C x86 console-test`.
 
 #### C-043 Graphical contract and GUI guide (*Owner*)
@@ -2658,3 +2655,10 @@ the owner parity plan: the pager is the shared `pg`, C-054).
   records the same-name exception to C-007b. The motd has a fourth line,
   `hwtest tests this PC.` No new call, ABI number or format. Owner clause
   wording unchanged.
+- 2026-12-24 (PC whole-file `cat` closed, `gbui_text_type`): PC builder.
+  The PC follows the Game Boy answers: `gb_console_size` gives the kept
+  lines for an unknown field, and the PC `gbui.h` shim has
+  `gbui_text_type` (C-022d). C-021, C-038x and C-041 status text and the
+  PC note under C-039 updated. No rule changed, so no new clause id and
+  no revision letter. No new kernel call or format. Owner clause wording
+  unchanged.

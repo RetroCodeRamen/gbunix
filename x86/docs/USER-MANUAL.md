@@ -371,7 +371,7 @@ One example each. Diagnostic names are marked.
 | `screen` | `screen` | Prints `text 80x25`, `canvas 160x144`, `cells 20x18`, and `scale` 2 or 3 |
 | `store` | `store` | Prints `mode fast` or `mode live` from `/etc/store.conf` |
 | `hwtest` | `hwtest` | Tests this PC and writes `/home/hwtest.log`; see section 10 |
-| `conprobe` | `conprobe` | Diagnostic. Prints `cols 80`, `rows 25`, `kept 400`, `bad 0`, then `keys`; then prints `key N` for each typed key (Enter is `key 13`, Backspace `key 8`) and returns after Enter |
+| `conprobe` | `conprobe` | Diagnostic. Prints `cols 80`, `rows 25`, `kept 400`, `bad 400` (an unknown size field), `text ....rrr..rr h\|xy` (a fixed text-entry check), then `keys`; then prints `key N` for each typed key (Enter is `key 13`, Backspace `key 8`) and returns after Enter |
 | `reboot` | `reboot` | Restarts |
 | `shutdown` | `shutdown` | Powers off or shows the safe halt |
 | `chello` | `chello` | Prints `Hello from C!` |

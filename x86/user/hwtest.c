@@ -200,7 +200,8 @@ static int check_console(void)
     NEED(gb_console_size(GB_CONSOLE_COLS) == 80u);
     NEED(gb_console_size(GB_CONSOLE_ROWS) == 25u);
     NEED(gb_console_size(GB_CONSOLE_KEPT) >= 400u); /* scrollback lines */
-    NEED(gb_console_size(99) == 0u);
+    /* unknown field: the kept lines, as on the Game Boy */
+    NEED(gb_console_size(99) == gb_console_size(GB_CONSOLE_KEPT));
     return 1;
 }
 

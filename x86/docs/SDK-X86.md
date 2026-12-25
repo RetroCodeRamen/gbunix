@@ -217,7 +217,7 @@ SDK mappings that mirror GBC C semantics:
 | `gb_getchar` | line-buffered `read(0)` | byte or `-1` |
 | `gb_getchar_nb` | `term_getchar` with block 0 | byte or `-1` |
 | `gb_getchar_raw` | `term_getchar` with block 1 | blocking raw byte or `-1` |
-| `gb_console_size(what)` | `console_size` (56) | `GB_CONSOLE_COLS` 80, `GB_CONSOLE_ROWS` 25, `GB_CONSOLE_KEPT` 400; 0 for an unknown field |
+| `gb_console_size(what)` | `console_size` (56) | `GB_CONSOLE_COLS` 80, `GB_CONSOLE_ROWS` 25, `GB_CONSOLE_KEPT` 400; an unknown field gives the `GB_CONSOLE_KEPT` value, as on the Game Boy |
 | `gb_key_char` | `term_getchar` with block 0 | typed character, `GB_KEY_ENTER` 13, `GB_KEY_BACKSPACE` 8, or `GB_KEY_NONE` -1; never waits |
 | `gb_raw_resolve` | `resolve` | directory/file ID or `-1` |
 | `dir_next` | `dir_next` | ID, `-1`, or `-2` |
@@ -263,9 +263,21 @@ returns printable ASCII as typed and maps the queued LF from Enter to
 control bytes are skipped. A program that takes text calls `gb_key()`
 and then `gb_key_char()`: when a character comes back it ignores the
 buttons of that press. Shared `edit` works this way. Packed PC-only `/usr/bin/conprobe` prints the three
-sizes plus `bad 0` for an unknown field, then `key N` for each
-typed key until Enter (`make -C x86 console-test`). `gbui_text_type`
-is not in the PC `gbui.h` shim yet.
+sizes, `bad 400` for an unknown field and a fixed `gbui_text_type`
+run, then `key N` for each typed key until Enter
+(`make -C x86 console-test`).
+
+`int gbui_text_type(int ch)` (C-022d) is in the PC `gbui.h` shim with
+the Game Boy prototype. It applies one `gb_key_char` result to
+`gbui_text_area`: printable characters insert, Enter inserts a line
+feed, Backspace deletes before the cursor. It returns 0 after a change
+and -1 otherwise (full, at the start, or any other value), and does not
+redraw. The PC builds the unchanged `c_sdk/sdcc/lib/gbui_type.c`. The
+shim also has the `gbui_text` type, `gbui_text_insert` and
+`gbui_text_backspace`, written in `x86/sdk/lib/gbui.c` to match
+`gbui_text.c`. `gbui_text_draw`, `gbui_text_key` and the character
+picker are not on the PC yet because `gbui_text.c` needs `gb_tile_row`.
+No kernel call was added.
 
 Palette tokens (owner C-043, `docs/contract/GUI-GUIDE.md` §3): the
 Game Boy SDK has no palette-token or content-area call yet

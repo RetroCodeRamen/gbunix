@@ -255,8 +255,12 @@ int gb_console_session(unsigned int enable)
 
 unsigned int gb_console_size(unsigned int what)
 {
-    int rc = tanux_syscall3(TANUX_SYS_CONSOLE_SIZE, (int)what, 0, 0);
+    int rc;
 
+    /* Unknown fields give the kept rows, as the Game Boy macro does. */
+    if (what > GB_CONSOLE_KEPT)
+        what = GB_CONSOLE_KEPT;
+    rc = tanux_syscall3(TANUX_SYS_CONSOLE_SIZE, (int)what, 0, 0);
     return rc < 0 ? 0u : (unsigned int)rc;
 }
 

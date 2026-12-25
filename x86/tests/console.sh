@@ -3,7 +3,10 @@
 # chain added for G-Shell whole-file cat (contract C-041) and typed
 # keys (C-042). Boots the floppy image, drives G-Shell, and requires:
 #   - PC-only conprobe to print gb_console_size COLS 80, ROWS 25,
-#     KEPT 400 and 0 for an unknown field;
+#     KEPT 400 and the KEPT value for an unknown field, as the Game Boy
+#     macro returns;
+#   - gbui_text_type to give the same results as the Game Boy
+#     tests/test_key_char.py for the same keys (C-022d);
 #   - gb_key_char to return 97, 90, 8 (Backspace) and 13 (Enter) for
 #     typed a, Z, Backspace, Enter, with no extra codes;
 #   - G-Shell cat of a 16-line file over 608 bytes (the old cat limit)
@@ -82,7 +85,7 @@ monitor, serial, manual = sys.argv[1:4]
 GSH_PROMPT = "/home> "
 # Only at the start of a line: MANUAL.TXT also names this prompt in a sentence.
 PROMPT_AT = re.compile("(?m)^" + re.escape(GSH_PROMPT))
-PROBE = "cols 80\nrows 25\nkept 400\nbad 0\nkeys\n"
+PROBE = "cols 80\nrows 25\nkept 400\nbad 400\ntext ....rrr..rr h|xy\nkeys\n"
 KEYS = "key 97\nkey 90\nkey 8\nkey 13\n"
 
 with open(manual, "r", encoding="ascii") as fh:

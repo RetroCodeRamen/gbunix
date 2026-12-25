@@ -82,6 +82,39 @@ int gbui_prompt(const char *title, char *out, gfx_u8 max)
     return GBUI_OK;
 }
 
+/* Same results as c_sdk/sdcc/lib/gbui_text.c. Build that file instead
+ * once the PC has gb_tile_row for its drawing half. */
+gbui_text gbui_text_area;
+
+int gbui_text_insert(char ch)
+{
+    gbui_text *t = &gbui_text_area;
+    unsigned i;
+
+    if (t->len >= t->max)
+        return -1;
+    for (i = t->len; i != t->pos; i--)
+        t->buf[i] = t->buf[i - 1u];
+    t->buf[i] = ch;
+    t->pos++;
+    t->len++;
+    return 0;
+}
+
+int gbui_text_backspace(void)
+{
+    gbui_text *t = &gbui_text_area;
+    unsigned i;
+
+    if (t->pos == 0)
+        return -1;
+    t->pos--;
+    t->len--;
+    for (i = t->pos; i != t->len; i++)
+        t->buf[i] = t->buf[i + 1u];
+    return 0;
+}
+
 int gbui_dialog(const char *title, const char *message, const char *accept,
                 const char *cancel)
 {

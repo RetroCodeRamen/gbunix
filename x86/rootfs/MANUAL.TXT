@@ -290,7 +290,8 @@ hwtest       hwtest
              tests this PC; see section 11
 conprobe     conprobe
              diagnostic; cols 80, rows 25, kept 400,
-             bad 0, keys, then key N per typed key;
+             bad 400, text ....rrr..rr h|xy,
+             keys, then key N per typed key;
              Enter is key 13 and returns
 reboot       reboot
 shutdown     shutdown

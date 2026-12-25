@@ -91,6 +91,7 @@ CSDK_CLI_CFLAGS := $(CSDK_APP_CFLAGS) -Wno-error=sign-compare -Wno-error=unused-
 SDK_LIB_OBJS := $(BUILD)/sdk_crt0.o $(BUILD)/sdk_syscall.o $(BUILD)/sdk_gbunix.o \
                 $(BUILD)/sdk_string.o $(BUILD)/sdk_stdio.o $(BUILD)/sdk_unistd.o \
                 $(BUILD)/sdk_process.o $(BUILD)/sdk_memory.o $(BUILD)/sdk_gbui.o \
+                $(BUILD)/sdk_gbui_type.o \
                 $(BUILD)/sdk_power.o $(BUILD)/sdk_display.o $(BUILD)/sdk_input.o \
                 $(BUILD)/sdk_store.o \
                 $(BUILD)/sdk_stdlib.o \
@@ -309,6 +310,14 @@ $(BUILD)/sdk_memory.o: $(ROOT)/sdk/lib/memory.c $(SDK_INC)/memory.h $(SDK_INC)/t
 $(BUILD)/sdk_gbui.o: $(ROOT)/sdk/lib/gbui.c $(SDK_INC)/gbui.h $(SDK_INC)/gbunix.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
+# gbui_text_type is the unchanged shared library source (C-002, C-022d).
+$(BUILD)/apps/gbui_type.c: $(CSDK)/sdcc/lib/gbui_type.c | $(BUILD)
+	mkdir -p $(BUILD)/apps
+	cp $< $@
+
+$(BUILD)/sdk_gbui_type.o: $(BUILD)/apps/gbui_type.c $(SDK_INC)/gbui.h $(SDK_INC)/ui.h $(SDK_INC)/gfx.h $(SDK_INC)/gbunix.h | $(BUILD)
+	$(CC) $(CSDK_APP_CFLAGS) -c $< -o $@
+
 $(BUILD)/sdk_power.o: $(ROOT)/sdk/lib/power.c $(SDK_INC)/tanux_power.h $(SDK_INC)/tanux_sys.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
@@ -489,7 +498,7 @@ $(BUILD)/shutdown.o: $(ROOT)/user/shutdown.c $(SDK_INC)/tanux_power.h $(SDK_INC)
 $(BUILD)/pg.o: $(ROOT)/user/pg.c $(SDK_INC)/gbunix.h $(SDK_INC)/unistd.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
-$(BUILD)/conprobe.o: $(ROOT)/user/conprobe.c $(SDK_INC)/gbunix.h $(SDK_INC)/process.h | $(BUILD)
+$(BUILD)/conprobe.o: $(ROOT)/user/conprobe.c $(SDK_INC)/gbui.h $(SDK_INC)/gbunix.h $(SDK_INC)/process.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
 $(BUILD)/conprobe.elf: $(SDK_LIB_OBJS) $(BUILD)/conprobe.o $(ROOT)/user/user.ld

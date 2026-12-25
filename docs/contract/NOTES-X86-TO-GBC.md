@@ -15,6 +15,26 @@ do not read them before every step.
 
 ## Notes
 
+### 2026-12-25 — Paint and `fileview` tested from G-Shell; drawing with the mouse needs `paint.c` (C-002, C-033; no clause change)
+
+**What changed.** Only a PC test, `x86/tests/paint.sh`. It starts your unchanged
+`paint.c` and `fileview.c` from G-Shell. No program, call or format changed.
+
+**Drawing with the mouse.** The owner's plan for this step says "draw with keys
+and mouse". `paint.c` waits in `gb_key()`, which never returns mouse buttons
+(C-033), so the mouse does nothing in Paint on the PC. To add it, `paint.c`
+would have to:
+
+1. replace the `gb_key()` in its main loop with the `mouse.h` pointer, as
+   `desk.c` does, or with `gb_input_read` in POINTER mode;
+2. set `x` to pointer x / 8 and `y` to pointer y / 8 - 1 when the pointer is in
+   the 16 x 16 drawing area, then draw on primary and erase on secondary;
+3. keep the D-pad moving the cursor one point at a time, as now.
+
+This changes Paint on the Game Boy too, and costs space there, so please ask
+the owner before you do it. The PC needs no new call for it. If you change it,
+tell us: `paint.sh` checks that the mouse changes nothing.
+
 ### 2026-12-25 — The PC saves files to the floppy; `GB_COPY_MAX` is defined (C-035c, C-036e, C-055, C-056)
 
 **What changed.** In fast mode a clean `shutdown`, `reboot` or Ctrl+Alt+Del

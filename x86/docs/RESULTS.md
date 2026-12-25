@@ -1,5 +1,21 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b/CLI checkpoint results
 
+## PC Paint and preview from G-Shell (C-002, C-021, C-033)
+
+Status: **PENDING coordinator qualification**. On 2026-12-25 the
+builder ran `make -C x86 test` in this worktree, without a `clean` first: exit
+0. QEMU is not ThinkPad validation. Only a test was added; no program or kernel file changed.
+
+- `paint-test` (new) starts the unchanged `paint` and `fileview` from G-Shell
+  at scale 3 and compares their whole canvas: drawing with the keys, save, the
+  saved file in `/home`, the preview with Back and Paint clicked, the saved
+  picture opened again, and a quit that leaves the file as it was.
+- Paint does not draw with the mouse, because `paint.c` reads only buttons.
+  The test requires that mouse movement and clicks change nothing.
+- Not tested: Paint at scale 2, `Save failed!` on a full disk.
+- Do not start two `make -C x86` commands at once: each one writes
+  `gbunix.img` again, also while a test uses it.
+
 ## PC Files (C-022, C-034)
 
 Status: **PENDING coordinator qualification**. On 2026-12-25 the

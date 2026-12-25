@@ -332,8 +332,11 @@ values and prototypes of `c_sdk/sdcc/gfx.h`; `abi-test` compares every
 
 Unchanged `c_sdk/sdcc/paint.c` is packed as `paint`. It needed no new SDK or
 kernel call: it draws with `gfx.h`, waits in `gb_key` and saves with
-`gb_replace_if`. `desk-test` compares its screens pixel by pixel, and `make
--C x86 canvas-test` does the same for the picture of `hwtest canvas`.
+`gb_replace_if`. It reads no mouse: `gb_key` never returns mouse buttons.
+`desk-test` compares its screens pixel by pixel when Desk starts it, and
+`make -C x86 paint-test` when G-Shell does, together with the `fileview`
+preview of the saved picture. `make -C x86 canvas-test` does the same for the
+picture of `hwtest canvas`.
 
 Unchanged `notes.c` and `notesmenu.c` are packed as `notes` and `notesmenu`.
 They use the GBUI text area, picker, menu, dialog and prompt, `gb_key_char`

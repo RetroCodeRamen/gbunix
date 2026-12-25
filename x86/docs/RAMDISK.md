@@ -15,15 +15,15 @@ The 1.44 MiB floppy layout is:
 |---|---|
 | 0 | stage1, exactly 512 bytes |
 | 1–8 | stage2, at most 8 sectors, loaded at `0x00008000` |
-| 9–168 | kernel load window, at most 160 sectors (80 KiB) at `0x00010000` |
-| 169 | ramdisk image, loaded by stage2 at `0x00040000` |
+| 9–184 | kernel load window, at most 176 sectors (88 KiB) at `0x00010000` |
+| 185 | ramdisk image, loaded by stage2 at `0x00040000` |
 | 828–835 | splash stage, after the maximum ramdisk extent |
 | 836–883 | splash artwork payload, at most 24 KiB |
 
-The ramdisk LBA is fixed after the full 160-sector kernel window, even
+The ramdisk LBA is fixed after the full 176-sector kernel window, even
 when the kernel binary is smaller. `x86/tools/mkramdisk.py` packs every
 regular file in `x86/rootfs/` into `x86/build/ramdisk.img`. The Makefile
-writes that image at LBA 169 and rejects a ramdisk larger than 320 KiB.
+writes that image at LBA 185 and rejects a ramdisk larger than 320 KiB.
 
 Stage1 now loads only stage2. Stage2 uses BIOS INT 13h, one sector at a
 time, to load the kernel window and then the ramdisk. The kernel load
@@ -72,7 +72,7 @@ Stage2 also writes a boot-info block at `0x00005400`:
 | 4 | conventional physical address `0x00040000` |
 | 8 | loaded `image_bytes`, or 0 on failure |
 | 12 | status: 0 loaded, 1 unavailable |
-| 16 | ramdisk LBA 169 |
+| 16 | ramdisk LBA 185 |
 
 ## Kernel handling
 

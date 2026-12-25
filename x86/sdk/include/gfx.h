@@ -5,7 +5,7 @@
 /*
  * PC counterpart of c_sdk/sdcc/gfx.h: same names, values and meaning
  * (docs/GRAPHICS.md). make -C x86 abi-test compares the constants.
- * gb_pointer is absent: the PC has no pointer yet.
+ * gb_pointer is absent: shared programs use mouse.h and gb_input_read.
  */
 typedef unsigned char gfx_u8;
 typedef struct { gfx_u8 tile, attr; } gfx_cell;

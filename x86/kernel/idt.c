@@ -200,7 +200,7 @@ void isr_dispatch(uint32_t vector, uint32_t error)
             sched_on_tick(from_user);
             return;
         }
-        if (irq == 1)
+        if (irq == 1 || irq == 12)
             kbd_on_irq();
         pic_eoi(irq);
         return;

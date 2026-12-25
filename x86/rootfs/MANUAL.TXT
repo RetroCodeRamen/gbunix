@@ -115,6 +115,15 @@ with a cream border: 480x432 at scale 3, 320x288
 at scale 2. The text returns when it ends. A new
 scale counts from the next start. Only hwtest
 draws graphics on this image; try hwtest canvas.
+Graphics programs can have a pointer. Move it with a
+PS/2 mouse or TrackPoint, or with the arrow keys: tap
+for one step, hold to go faster. The left button or
+Enter clicks, the right button or Esc goes back, the
+middle button or a Ctrl tap opens a menu. The text
+screen has no pointer. At start the kernel prints
+mouse: PS/2 on IRQ12, or mouse: none found. Plug the
+mouse in before you switch the PC on.
+Try it with hwtest mouse.
 mode=fast or mode=live is kept as floppy mode.
 A missing or invalid store.conf uses fast and
 leaves a bad file on disk. Type store to print
@@ -304,6 +313,7 @@ store        store
 hwtest       hwtest
              tests this PC; see section 11
              hwtest canvas tests only the graphics
+             hwtest mouse tests only the pointer
 conprobe     conprobe
              diagnostic; cols 80, rows 25, kept 400,
              bad 400, text ....rrr..rr h|xy,
@@ -427,10 +437,16 @@ Key chords: Ctrl+K and Alt+K must type nothing.
 Command line: type hello and press Enter. Then press
 Enter if /test> hello shows once, n if hello shows
 again below it.
-Last it shows a picture: a title, five rows of four
+Then it shows a picture: a title, five rows of four
 colour blocks, a small pattern, and a frame corner in
 each corner. Press Enter if edges and colours are
 clean, n if not. hwtest canvas does only this.
+Last come Arrow pointer and Mouse. Move the pointer
+into the dark box: first with the arrow keys, then
+press Enter; next with the mouse, then click left.
+Press s if there is no mouse. Clicks elsewhere are
+listed on the text screen with their place.
+hwtest mouse does only these two.
 The summary fits one screen and ends with
 ALL TESTS PASSED, DONE; SOME SKIPPED or TESTS FAILED.
 FAIL lines name the step that failed.
@@ -451,8 +467,8 @@ One mapped user program at a time.
 The PIT switches among runnable programs.
 Floating-point state is not saved on a switch.
 Ctrl+C does not yet deliver SIGINT.
-Desk and the mouse are absent.
-Graphics on the ThinkPad are untested.
+Desk is absent. Only hwtest uses the mouse.
+Graphics and mouse on the ThinkPad are untested.
 /etc/input.conf is read. input shows keyboard.
 Keys still map onto Game Boy buttons.
 /etc/screen.conf is read. screen shows scale.

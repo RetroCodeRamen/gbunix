@@ -9,7 +9,8 @@
 # 2. PC gfx.h (C-050, C-051): every GFX_* constant must equal the shared
 #    c_sdk/sdcc/gfx.h, and build/gfxshim.elf must exist (Makefile compiles
 #    x86/tests/gfxshim.c with -Werror and links it with the SDK library).
-#    hwtest checks the values gfx_area returns.
+#    hwtest checks the values gfx_area returns. The constants of input.h
+#    (C-033) must equal c_sdk/sdcc/input.h in the same way.
 # 3. Unchanged c_sdk cfile.c, cblock.c and paint.c must compile and link
 #    against the PC SDK. They are not run and not packed: the first two
 #    need a c_sdk change first (docs/PARITY-NOTES.md), paint is a later
@@ -118,9 +119,9 @@ if err:
     raise SystemExit("cdecl: " + err)
 print("abi: sched_enter_user keeps no caller-clobbered register across a call")
 
-def constants(path):
+def constants(path, names=r"GFX_[A-Z_]+"):
     text = path.read_text(encoding="utf-8")
-    found = dict(re.findall(r"^#define\s+(GFX_[A-Z_]+)\s+(\w+)", text, re.M))
+    found = dict(re.findall(r"^#define\s+(%s)\s+(\w+)" % names, text, re.M))
     found.pop("GFX_H", None)
     def value(name):
         return int(found[name]) if found[name].isdigit() else value(found[name])
@@ -135,6 +136,16 @@ if pc != shared:
     raise SystemExit("PC gfx.h differs from c_sdk/sdcc/gfx.h: %r"
                      % sorted(set(pc.items()) ^ set(shared.items())))
 print("abi: %d gfx.h constants equal the shared header; gfxshim.elf linked" % len(pc))
+
+INPUT = r"GB_(?:INPUT|POINTER|KEY)_[A-Z_]+"
+shared = constants(root.parent / "c_sdk" / "sdcc" / "input.h", INPUT)
+pc = constants(root / "sdk" / "include" / "input.h", INPUT)
+if not {"GB_INPUT_POINTER", "GB_POINTER_MENU", "GB_KEY_CANCEL"} <= set(shared):
+    raise SystemExit("cannot read the shared input.h: %r" % sorted(shared))
+if pc != shared:
+    raise SystemExit("PC input.h differs from c_sdk/sdcc/input.h: %r"
+                     % sorted(set(pc.items()) ^ set(shared.items())))
+print("abi: %d input.h constants equal the shared header" % len(pc))
 PY
 
 echo "abi-test passed"

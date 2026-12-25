@@ -95,8 +95,9 @@ process when one exists. `iret` restores the saved user flags.
 | 57 | `gfx_tiles` | first | count | data | 0 after loading 16-byte tiles |
 | 58 | `gfx_row` | y + x·256 + count·65536 | cells | — | 0 after setting canvas cells |
 | 59 | `gfx_show` | page | — | — | 0; page 1 shows the canvas, 0 the text screen |
+| 60 | `input_read` | mode | event | — | 0 after writing one 10-byte input event |
 
-Next free PC number is 60. `proc_signal` follows `docs/M4A-SIGNALS.md`
+Next free PC number is 61. `proc_signal` follows `docs/M4A-SIGNALS.md`
 at the C boundary: probe 0, SIGINT 2, SIGKILL 9, SIGTERM 15, catch
 `0x40`, pending `0x41`. Kernel results are the GBC `SIG_*` codes, not
 errno. `proc_kill_gen` stays forced termination with status 143. A
@@ -270,6 +271,35 @@ The canvas is 20×18 cells of 8×8 pixels:
   `term_key`, and Shift scrolling is ignored.
 - Errors: `-EINVAL` for a range, `-EFAULT` for a bad pointer, `-EPERM`
   while another program shows the canvas. The SDK returns `-1` for each.
+
+`input_read` backs `gb_input_read` (`docs/INPUT.md`, C-033). It waits for
+the next frame, 20 ms after the last one, and lets other programs run
+meanwhile. Then it writes one event of ten bytes: source, held, pressed,
+released, key, x, y, buttons, button_down, button_up.
+
+- Mode 0 (PAD): source 1 and the C-012 button bits in `held`, `pressed`
+  and `released`. The other fields are 0. A key tapped between two frames
+  counts as pressed and held once.
+- Mode 1 (POINTER): the caller must be showing the canvas, and x, y in the
+  event must be on it. Graphics tile 255 shows there as a sprite over the
+  cells: colour 0 transparent, 1 ink, 2 cream, 3 amber. `gfx_show` hides
+  it. The buttons are 16 primary (A or left), 32 secondary (B or right)
+  and 128 menu (Start or middle), from keys and mouse together.
+- When the mouse did something since the last event, source is 3 and x, y
+  is the place the mouse took the pointer to, starting from the x, y in
+  the event. Otherwise source is 1 and x, y come back unchanged. Mouse
+  buttons never appear in `held`, `pressed` or `released`.
+- Mouse counts are screen pixels: at scale 3, three counts move one canvas
+  pixel. The rest is kept for the next event. The pointer stops at the
+  canvas edges.
+- One event has at most one mouse button change, and x, y is its place, so
+  a click is not lost or moved when a program is slow.
+- What is held when `gfx_show` 1 opens the canvas counts only after a
+  release.
+- Mode 2 (TEXT) is not built. Errors use up no input and leave the event
+  unchanged: `-EINVAL` for a mode or a place off the canvas, `-EFAULT`
+  for a bad pointer, `-EPERM` in mode 1 without the canvas, or in either
+  mode while another program shows it. The SDK returns `-1` for each.
 
 `sys_reboot` and `sys_poweroff` enter the single kernel shutdown path
 documented in [POWER.md](POWER.md). Both calls are PC-only (C-023).
@@ -648,7 +678,7 @@ returns a null `FILE *`. `fgets` keeps the terminating newline.
 `stdin` reads the line-buffered keyboard path. No new
 `int 0x80` number was added. Redirected
 fd 1 is the overlay file installed by `stream_bind`. Next free
-PC number is 60. See [SDK-X86.md](SDK-X86.md).
+PC number is 61. See [SDK-X86.md](SDK-X86.md).
 
 SDK `malloc` has the results of the Game Boy `sys_alloc` (3033,
 `docs/ABI.md`) for an ordinary child: zeroed 16-byte steps, `NULL` for

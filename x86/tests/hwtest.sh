@@ -87,6 +87,8 @@ LINE = "Type hello and press Enter"
 ONCE = "Press Enter if /test> hello shows once, n if hello shows again below it"
 SCROLL = "Then press Enter if it did, n if it did not"
 CANVAS = "Press Enter if it is good, n if not" # canvas.sh checks the picture
+ARROWS = "Move the pointer into the box with the arrow keys, press Enter"
+MOUSE = "Move the pointer into the box with the mouse, click left" # see mouse.sh
 POWER = "r = reboot, o = power off, Enter = back to the shell"
 
 def serial_text():
@@ -164,6 +166,33 @@ def answer_canvas(at, key, line):
     time.sleep(1.0)
     sendkey(key)
     return wait_from(at, line, 5.0)
+
+def use_pointers(at):
+    """The box is at the left edge, level with the pointer."""
+    at = wait_from(at, ARROWS + "\n", 5.0)
+    time.sleep(1.0)
+    sock.sendall(b"sendkey left 1500\n")
+    time.sleep(1.7)
+    sendkey("ret")
+    at = wait_from(at, "PASS  Arrow pointer\n", 5.0)
+    at = wait_from(at, MOUSE + "\n", 5.0)
+    time.sleep(1.0)
+    for _ in range(4):
+        sock.sendall(b"mouse_move -100 0\n")
+        time.sleep(0.05)
+    sock.sendall(b"mouse_button 1\n")
+    time.sleep(0.1)
+    sock.sendall(b"mouse_button 0\n")
+    return wait_from(at, "PASS  Mouse\n", 5.0)
+
+def refuse_pointers(at, key, word, note):
+    for name, prompt in (("Arrow pointer", ARROWS), ("Mouse", MOUSE)):
+        at = wait_from(at, prompt + "\n", 5.0)
+        time.sleep(1.0)
+        sendkey(key)
+        at = wait_from(at, "%s  %s%s\n" % (word, name, note), 5.0)
+        status[name] = word
+    return at
 
 def type_hello(at):
     at = wait_from(at, LINE + "\n", 5.0)
@@ -254,6 +283,8 @@ try:
     status["Shift+PageUp"] = "PASS"
     at = answer_canvas(at, "ret", "PASS  Canvas\n")
     status["Canvas"] = "PASS"
+    at = use_pointers(at)
+    status["Arrow pointer"] = status["Mouse"] = "PASS"
     finish(at, status)
     printed = serial_text()[report_at:]
     report = printed[:printed.index("Report: pg /home/hwtest.log\n")]
@@ -324,6 +355,7 @@ try:
     status["Shift+PageUp"] = "FAIL"
     at = answer_canvas(at, "n", "FAIL  Canvas\n")
     status["Canvas"] = "FAIL"
+    at = refuse_pointers(at, "n", "FAIL", "")
     finish(at, status)
     sendkey("ret")
     wait_from(at, "\n" + PROMPT, 6.0)
@@ -356,6 +388,7 @@ try:
     status["Shift+PageUp"] = "SKIP"
     at = answer_canvas(at, "s", "SKIP  Canvas (skipped)\n")
     status["Canvas"] = "SKIP"
+    at = refuse_pointers(at, "s", "SKIP", " (skipped)")
     finish(at, status)
     sendkey("r")
     wait_from(at, "power: shutdown hooks done", 8.0)

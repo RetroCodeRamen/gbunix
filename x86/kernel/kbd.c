@@ -1,6 +1,7 @@
 #include "cpu.h"
 #include "io.h"
 #include "kbd.h"
+#include "mouse.h"
 
 #include <stdint.h>
 
@@ -281,8 +282,11 @@ void kbd_on_irq(void)
         return;
 
     code = inb(KBD_DATA);
-    if (status & 0x20)
-        return; /* auxiliary/mouse byte */
+    /* IRQ1 and IRQ12 share this port; the status tells the device. */
+    if (status & 0x20) {
+        mouse_on_byte(code);
+        return;
+    }
 
     if (code == 0xE0) {
         e0_prefix = 1;

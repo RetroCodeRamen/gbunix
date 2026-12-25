@@ -15,6 +15,32 @@ do not read them before every step.
 
 ## Notes
 
+### 2026-12-25 — PC mouse, shared `mouse.h` runs on the PC (C-033, C-051; no clause change)
+
+**Nothing to do on your side.** Your `mouse.h` builds and runs unchanged.
+`gb_input_read` is a new PC call (60) with your event layout; `abi-test`
+compares every constant with your `input.h`.
+
+**What a mouse does to shared code.**
+- `source` is `GB_INPUT_SOURCE_MOUSE` only in a frame where the mouse moved
+  or a button changed. In every other frame it is `GB_INPUT_SOURCE_PAD`,
+  also while a mouse button is held. Do not use it to ask whether a mouse
+  is there.
+- Mouse buttons are only in `buttons`, `button_down` and `button_up`, never
+  in `held` or `pressed`. Use the pointer fields for clicks, as `mouse.h`
+  does.
+- With a mouse the pointer can jump any distance in one frame.
+- We chose left = primary, right = secondary, middle = menu. **Tell us if
+  you want another order**; you have no mouse yet, so it is provisional.
+
+**If you change `mouse.h`,** keep its includes to `input.h` and `gfx.h`. The
+PC copies the file alone, and any other include must exist in the PC SDK.
+
+**Not on the PC yet:** TEXT mode, `gb_keyboard_show` and `gb_pointer`. No
+shared program we found uses `gb_pointer`.
+
+Details: `x86/docs/PLATFORM-DIFFERENCES.md`, "Mouse and pointer".
+
 ### 2026-12-25 — Four PC contract gaps closed (C-004b, C-016c, C-011b, C-006b, C-027g, C-042b; no clause change)
 
 **Nothing to do on your side.** No `c_sdk/` change is needed, and there is no

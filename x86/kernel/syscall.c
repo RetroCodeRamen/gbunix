@@ -1,6 +1,7 @@
 #include "canvas.h"
 #include "cpu.h"
 #include "display.h"
+#include "event.h"
 #include "gshsvc.h"
 #include "input.h"
 #include "kbd.h"
@@ -1250,6 +1251,10 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
 
     case SYS_GFX_SHOW:
         rc = canvas_show(ebx);
+        break;
+
+    case SYS_INPUT_READ:
+        rc = event_read(ebx, ecx);
         break;
 
     default:

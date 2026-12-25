@@ -1,5 +1,27 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b/CLI checkpoint results
 
+## PC mouse and shared `mouse.h` pointer (C-033, C-051)
+
+Status: **PENDING coordinator qualification**. On 2026-12-25 the
+builder ran `make -C x86 test` in this worktree, on an existing build
+directory (no `clean` directly before it): exit 0, every target. QEMU is
+not ThinkPad validation: the mouse has not run on the ThinkPad.
+
+- `mouse-test` (new) runs `hwtest mouse` with injected QEMU mouse and key
+  events: position at scale 3 and 2, three buttons, a drag, a click
+  shorter than a frame, clamping at two opposite corners, the pointer
+  picture in screendumps, and the arrow keys.
+- `abi-test` compares 14 `input.h` constants with the shared header.
+- `hwtest-test` requires the new `Arrow pointer` and `Mouse` checks.
+- Not tested: a PC without a mouse (QEMU's always has one), and lost
+  packet bytes.
+
+`kernel.bin` is 83,176 B. The load window grew from 160 to 176 sectors
+(90,112 B, 6,936 B free), and the ramdisk moved from LBA 169 to 185;
+`ramdisk.sh` has the new number. Three earlier runs failed in
+`mouse-test` through faults in the new script; the kernel was not changed
+for them.
+
 ## PC contract gaps (C-004b, C-016c, C-011b, C-006b, C-027g, C-042b)
 
 Status: **PENDING coordinator qualification**. On 2026-12-25 the

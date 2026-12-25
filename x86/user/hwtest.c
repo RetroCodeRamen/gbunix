@@ -11,6 +11,7 @@
 
 #include "gbunix.h"
 #include "gfx.h"
+#include "mouse.h" /* unchanged c_sdk/sdcc/mouse.h */
 #include "process.h"
 #include "stdlib.h"
 #include "streams.h"
@@ -719,6 +720,14 @@ static int check_graphics(void)
     NEED(gb_tile_row(0, 0, 0, cells) == -1 && gb_tile_row(0, 0, 21, cells) == -1);
     NEED(gb_tile_row(17, 0, 20, cells) == 0);
     NEED(gb_gfx_show(2) == -1);
+    /* A pointer needs the canvas; a refused call leaves the event alone. */
+    memset(&gb_mouse_event, 7, sizeof gb_mouse_event);
+    NEED(gb_input_read(GB_INPUT_POINTER, &gb_mouse_event) == -1);
+    NEED(gb_input_read(3, &gb_mouse_event) == -1);
+    NEED(gb_mouse_event.source == 7 && gb_mouse_event.x == 7);
+    NEED(gb_input_read(GB_INPUT_PAD, &gb_mouse_event) == 0);
+    NEED(gb_mouse_event.source == GB_INPUT_SOURCE_PAD);
+    NEED(gb_mouse_event.x == 0 && gb_mouse_event.buttons == 0);
     pid = spawn_fg(SELF, "-canvas");
     NEED(pid > 1);
     for (tries = 0; tries < 100 && !shown; tries++) {
@@ -978,6 +987,91 @@ static void guide_canvas(void)
            ch == 's' ? "skipped" : 0);
 }
 
+static void put_num(const char *label, unsigned v)
+{
+    char num[5];
+
+    num[0] = (char)('0' + v / 100u % 10u);
+    num[1] = (char)('0' + v / 10u % 10u);
+    num[2] = (char)('0' + v % 10u);
+    num[3] = 0;
+    gb_puts(label);
+    gb_puts(num);
+}
+
+/* The box at the left edge: cells 0-7 of rows 6-11. */
+#define BOX_ROW  6
+#define BOX_COLS 8
+#define BOX_ROWS 6
+
+/* Move the pointer with the shared mouse.h and click in the box, with the
+ * arrow keys and Enter or with the mouse. Every other button change is
+ * printed (not in the report); x86/tests/mouse.sh reads those lines. */
+static void guide_pointer(const char *name, const char *prompt, int source)
+{
+    static const gfx_u8 arrow[16] = { /* as in c_sdk/sdcc/lib/ui_session.c */
+        128, 0, 192, 0, 160, 64, 144, 96, 136, 112, 188, 64, 200, 16, 152, 0
+    };
+    const gb_input_event *e = &gb_mouse_event;
+    int bad = 0;
+    int down;
+
+    drain();
+    say(prompt);
+    bad |= ui_fill(0, 0, 20, 18, ' ', GFX_PAL_CREAM);
+    bad |= ui_fill(BOX_ROW, 0, BOX_COLS, BOX_ROWS, ' ', GFX_PAL_NAVY);
+    bad |= ui_text(BOX_ROW + 2, 1, "Click", GFX_PAL_NAVY);
+    bad |= ui_text(BOX_ROW + 3, 1, "here", GFX_PAL_NAVY);
+    bad |= ui_text(16, 1, "n bad   s skip", GFX_PAL_CREAM);
+    bad |= gb_tiles(255, 1, arrow);
+    bad |= gb_gfx_show(GFX_CANVAS);
+    gb_mouse_x = (unsigned char)(gfx_area(GFX_AREA_W) / 2);
+    gb_mouse_y = (unsigned char)(gfx_area(GFX_AREA_H) / 2);
+    gb_mouse_old = 255;
+    gb_mouse_held = 0;
+    for (;;) {
+        down = bad ? -1 : gb_mouse_frame();
+        if (down < 0) {
+            (void)gb_gfx_show(GFX_TEXT);
+            result(name, FAIL, 0, "call failed");
+            return;
+        }
+        ch = gb_key_char();
+        if (ch == 'n' || ch == 's')
+            break;
+        if ((down & GB_POINTER_PRIMARY) && e->source == source &&
+            e->x < 8 * BOX_COLS && e->y >= 8 * BOX_ROW &&
+            e->y < 8 * (BOX_ROW + BOX_ROWS)) {
+            ch = GB_KEY_ENTER;
+            break;
+        }
+        if (down || e->button_up) {
+            put_num("  at ", e->x);
+            put_num(" ", e->y);
+            put_num(" down ", (unsigned)down);
+            put_num(" up ", e->button_up);
+            put_num(" held ", e->buttons);
+            put_num(" source ", e->source);
+            gb_puts("\n");
+        }
+        yield();
+    }
+    if (gb_gfx_show(GFX_TEXT))
+        ch = 'n';
+    result(name, ch == GB_KEY_ENTER ? PASS : ch == 'n' ? FAIL : SKIP, 0,
+           ch == 's' ? "skipped" : 0);
+}
+
+static void guide_pointers(void)
+{
+    guide_pointer("Arrow pointer",
+                  "Move the pointer into the box with the arrow keys, press Enter\n",
+                  GB_INPUT_SOURCE_PAD);
+    guide_pointer("Mouse",
+                  "Move the pointer into the box with the mouse, click left\n",
+                  GB_INPUT_SOURCE_MOUSE);
+}
+
 /* ---- summary, report and power ---- */
 
 static void cell(unsigned i)
@@ -1078,6 +1172,10 @@ int main(int argc, char **argv)
         guide_canvas();
         return failed ? 1 : 0;
     }
+    if (argc > 1 && strcmp(argv[1], "mouse") == 0) { /* only the pointer */
+        guide_pointers();
+        return failed ? 1 : 0;
+    }
     /* The checks need every free process slot (Game Boy: "Run bgstop
      * first."). G-Shell and hwtest hold two. */
     if (proc_info(0, PROC_SYS_LIVE) > 2) {
@@ -1120,6 +1218,7 @@ int main(int argc, char **argv)
     guide_line();
     guide_scroll();
     guide_canvas();
+    guide_pointers();
 
     summary();
     if (write_log()) {

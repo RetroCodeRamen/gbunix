@@ -134,6 +134,13 @@ static void term_take_scroll(void)
         vga_scroll_service();
 }
 
+void term_sample(int *held, int *pressed)
+{
+    term_take_scroll();
+    *pressed = pad_fresh(kbd_pad_pressed());
+    *held = pad_fresh(kbd_pad_held()) | *pressed;
+}
+
 static int term_need_ident(void)
 {
     if (!user_ctx_running() || !user_ident_held())

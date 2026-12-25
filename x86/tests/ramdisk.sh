@@ -18,7 +18,7 @@ BAD_SERIAL="$BUILD/ramdisk-crc-serial.log"
 BAD_QEMU_LOG="$BUILD/ramdisk-crc-qemu.log"
 BAD_MONITOR="$BUILD/ramdisk-crc.mon"
 QEMU=${QEMU:-qemu-system-i386}
-RAMDISK_LBA=169
+RAMDISK_LBA=185
 
 if [ ! -f "$IMG" ]; then
     echo "missing image: $IMG" >&2

@@ -1,5 +1,6 @@
 #include "canvas.h"
 #include "display.h"
+#include "event.h"
 #include "font8.h" /* generated from kernel/font.py */
 #include "gfxdrv.h"
 #include "palette.h"
@@ -56,6 +57,44 @@ static unsigned scale;
 static unsigned left;
 static unsigned top;
 
+/* The pointer is a sprite: draw_cell puts it over the cells it touches. */
+#define PTR_TILE 255u
+static const uint8_t ptr_colors[4] = { 0, CV_INK, CV_CREAM, CV_AMBER };
+static int ptr_on;
+static unsigned ptr_x;
+static unsigned ptr_y;
+static int ptr_rest_x; /* screen pixels too few for a canvas pixel */
+static int ptr_rest_y;
+
+static int under_pointer(unsigned row, unsigned col)
+{
+    return ptr_on && col * 8u + 7u - ptr_x < 15u && row * 8u + 7u - ptr_y < 15u;
+}
+
+static void add_pointer(unsigned row, unsigned col, uint8_t *px)
+{
+    unsigned y;
+    unsigned x;
+
+    for (y = 0; y < 8u; y++) {
+        unsigned line = row * 8u + y - ptr_y;
+
+        if (line >= 8u)
+            continue;
+        for (x = 0; x < 8u; x++) {
+            unsigned bit = 7u - (col * 8u + x - ptr_x);
+            unsigned c;
+
+            if (bit >= 8u)
+                continue;
+            c = ((tiles[PTR_TILE][line * 2u] >> bit) & 1u) |
+                (((tiles[PTR_TILE][line * 2u + 1u] >> bit) & 1u) << 1);
+            if (c) /* colour 0 is transparent */
+                px[y * 8u + x] = ptr_colors[c];
+        }
+    }
+}
+
 static void draw_cell(unsigned row, unsigned col)
 {
     const struct cell *c = &map[row][col];
@@ -84,7 +123,55 @@ static void draw_cell(unsigned row, unsigned col)
             px[y * 8u + x] = pal[((lo >> bit) & 1u) | (((hi >> bit) & 1u) << 1)];
         }
     }
+    if (under_pointer(row, col))
+        add_pointer(row, col, px);
     drv->cell(left + col * 8u * scale, top + row * 8u * scale, px, scale);
+}
+
+/* Redraw the cells that a pointer at X, Y touches. With SKIP, leave out
+ * those under the present pointer. */
+static void draw_around(unsigned x, unsigned y, int skip)
+{
+    unsigned row;
+    unsigned col;
+
+    for (row = y / 8u; row <= (y + 7u) / 8u && row < DISP_CANVAS_ROWS; row++) {
+        for (col = x / 8u; col <= (x + 7u) / 8u && col < DISP_CANVAS_COLS; col++) {
+            if (!skip || !under_pointer(row, col))
+                draw_cell(row, col);
+        }
+    }
+}
+
+static unsigned move_axis(unsigned pos, int delta, int *rest, int last)
+{
+    int total = *rest + delta;
+    int moved = total / (int)scale;
+    int to = (int)pos + moved;
+
+    *rest = total - moved * (int)scale;
+    if (to >= 0 && to <= last)
+        return (unsigned)to;
+    *rest = 0;
+    return to < 0 ? 0u : (unsigned)last;
+}
+
+void canvas_pointer(uint8_t *x, uint8_t *y, int dx, int dy)
+{
+    unsigned old_x = ptr_x;
+    unsigned old_y = ptr_y;
+    int was_on = ptr_on;
+
+    ptr_x = move_axis(*x, dx, &ptr_rest_x, (int)DISP_CANVAS_W - 1);
+    ptr_y = move_axis(*y, dy, &ptr_rest_y, (int)DISP_CANVAS_H - 1);
+    *x = (uint8_t)ptr_x;
+    *y = (uint8_t)ptr_y;
+    if (was_on && ptr_x == old_x && ptr_y == old_y)
+        return;
+    ptr_on = 1;
+    draw_around(ptr_x, ptr_y, 0);
+    if (was_on)
+        draw_around(old_x, old_y, 1);
 }
 
 static int need_ident(void)
@@ -118,8 +205,9 @@ int canvas_tiles(uint32_t first, uint32_t count, uint32_t data)
     /* Cells that already use these tiles change at once. */
     for (row = 0; row < DISP_CANVAS_ROWS; row++) {
         for (col = 0; col < DISP_CANVAS_COLS; col++) {
-            if ((map[row][col].attr & ATTR_TILE) &&
-                map[row][col].tile - first < count)
+            if (((map[row][col].attr & ATTR_TILE) &&
+                 map[row][col].tile - first < count) ||
+                (PTR_TILE - first < count && under_pointer(row, col)))
                 draw_cell(row, col);
         }
     }
@@ -156,6 +244,11 @@ int canvas_active(void)
     return active;
 }
 
+int canvas_mine(void)
+{
+    return active && owner == user_ident_pid();
+}
+
 int canvas_show(uint32_t page)
 {
     unsigned row;
@@ -170,9 +263,19 @@ int canvas_show(uint32_t page)
         canvas_hide();
         return 0;
     }
-    if (active)
+    if (active) {
+        /* As on the Game Boy, selecting a screen hides the pointer. */
+        if (ptr_on) {
+            ptr_on = 0;
+            draw_around(ptr_x, ptr_y, 0);
+        }
         return 0;
+    }
+    ptr_on = 0;
+    ptr_rest_x = 0;
+    ptr_rest_y = 0;
     term_canvas_keys(1);
+    event_reset();
     display_reload();
     scale = display_scale();
     left = (drv->width - DISP_CANVAS_W * scale) / 2u;

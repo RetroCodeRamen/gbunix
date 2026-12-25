@@ -55,6 +55,8 @@ await coordinator qualification.
 - Remapped 8259 PIC with spurious IRQ7/IRQ15 checks and correct EOI
 - PIT channel 0 tick counter at 100 Hz (`uint32_t`, wraps)
 - Interrupt-driven PS/2 keyboard, set-1 make codes, Shift/Caps, 32-entry queue
+- PS/2 mouse on IRQ12 (`mouse.c`, [DRIVERS.md](DRIVERS.md)); keys and mouse
+  together make the pointer events of `event.c`
 - Checked physical page allocator for verified usable pages above 1 MiB
 - Classic 4 KiB i386 paging: PMM-backed page directory/tables, identity map,
   supervisor by default, CR3 load and CR0.PG enable (no PSE/PAE, no `invlpg`)
@@ -99,7 +101,7 @@ kernel linker script uses separate R-E and RW load segments.
 | `0x3F8`–`0x3FF` | COM1 |
 | I/O `0x20`/`0x21`, `0xA0`/`0xA1` | 8259 PIC |
 | I/O `0x40`/`0x43` | PIT |
-| I/O `0x60`/`0x64` | PS/2 keyboard |
+| I/O `0x60`/`0x64` | PS/2 keyboard and mouse |
 
 Physical addresses above are unchanged. After P2a enables paging, the
 mapped ranges are identity-mapped (VA == PA). Unmapped pages fault.
@@ -316,7 +318,7 @@ This slice implements the ramdisk and kernel-shell inspection only.
 - `x86/tools/mkramdisk.py` packs `x86/rootfs/` into a `TRD1` image with
   magic, version, file count, and fixed 32-byte directory entries
   (name up to 15 characters, offset, length, CRC32).
-- The image sits at LBA 169, immediately after the 160-sector kernel
+- The image sits at LBA 185, immediately after the 176-sector kernel
   window. Stage2 loads it with INT 13h to `0x00040000`, at most 320 KiB.
 - After paging, the kernel validates magic, version, bounds, and CRC32.
   A bad image prints a clear `ramdisk:` message, disables the ramdisk,

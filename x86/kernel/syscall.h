@@ -71,6 +71,7 @@
 #define SYS_GFX_TILES       57u
 #define SYS_GFX_ROW         58u
 #define SYS_GFX_SHOW        59u
+#define SYS_INPUT_READ      60u
 
 #define SYS_EPERM           1
 #define SYS_ENOENT          2

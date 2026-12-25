@@ -6,6 +6,7 @@
 #include "io.h"
 #include "kbd.h"
 #include "mmap.h"
+#include "mouse.h"
 #include "paging.h"
 #include "pic.h"
 #include "pit.h"
@@ -106,6 +107,7 @@ void kernel_main(void)
     int rc_gsh;
     char row0[81];
     uint32_t ticks;
+    int has_mouse;
 
     cpu_cli();
     serial_ok = serial_init();
@@ -187,8 +189,11 @@ void kernel_main(void)
 
     pit_init();
     kbd_init();
+    has_mouse = mouse_init();
     pic_unmask(0);
     pic_unmask(1);
+    if (has_mouse)
+        pic_unmask(12);
     cpu_sti();
     both_puts("irq: PIT 100 Hz and PS/2 keyboard unmasked\n");
 
@@ -214,6 +219,7 @@ void kernel_main(void)
         boot_fail("greeting");
 
     power_announce();
+    both_puts(has_mouse ? "mouse: PS/2 on IRQ12\n" : "mouse: none found\n");
 
     if (user_probe_run() != 0 || !user_probe_ok())
         boot_fail("user-probe");

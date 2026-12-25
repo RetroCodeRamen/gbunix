@@ -762,7 +762,7 @@ in the owner session's queue.
 | Edition | Gap | Clause | Plan |
 |---|---|---|---|
 | PC | Ctrl+C is read but does not reach the foreground job | C-013, C-018 | Queued: kill, signals and jobs |
-| PC | No `input.h`, `mouse.h`, `gb_pointer` or mouse yet; Desk, Files, Paint, Notes and `guidemo` are not packed | C-021, C-022, C-033, C-034 | Queued: P4d2 to P4e2 |
+| PC | `gb_input_read` has PAD and POINTER but no TEXT mode; no `gb_pointer` or `gb_keyboard_show`; Desk, Files, Paint, Notes and `guidemo` are not packed | C-021, C-022, C-033, C-034 | Queued: P4d3 to P4e2 |
 | PC | Floppy saving, `sync`, dirty flag and boot warning | C-036 | Queued: P4f3 (live mode and `sync` in 0.8) |
 | PC | Ships its own `pg`, `reboot` and `shutdown`; `gb_power` missing | C-054, C-055 | Queued: P4g |
 | PC | Of the C-056 names, defines only `GB_PATH_MAX`; still at Game Boy limits | C-044 | Queued: P4c2m, P4g |
@@ -805,6 +805,8 @@ OQ-8 G-Shell starts in `/home`; OQ-9 config format; OQ-10 pager names; OQ-11
 
 Newest first. Entries up to 2026-12-24 are in the archive.
 
+- 2026-12-25 (PC mouse): PC builder. Gap table only, no clause change: the PC
+  has the C-033 mouse and the shared `mouse.h` pointer.
 - 2026-12-25 (PC contract gaps): PC builder. Gap table only, no clause change:
   four PC rows closed (C-004b and C-016c, C-011b, C-006b and C-027g, C-042b).
 - 2026-12-25 (P4d1): PC builder. Gap table only, no clause change: PC

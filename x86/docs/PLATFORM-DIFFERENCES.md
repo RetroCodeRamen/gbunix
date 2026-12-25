@@ -85,7 +85,28 @@ palettes follow `docs/GRAPHICS.md`. Differences from the Game Boy:
   is shown.
 - **Child programs.** The text screen returns when the program calls
   `waitpid`, not already when the child starts.
-- **`gb_pointer`** is missing until the PC has a pointer.
+- **`gb_pointer`** is missing. No shared program uses it.
+
+### Mouse and pointer (2026-12-25)
+
+`mouse.h` is the shared file, so the arrow keys move the pointer as the
+D-pad does. Differences from the Game Boy:
+
+- **A mouse.** It is a second source of the same events (C-033), as
+  `docs/INPUT.md` planned for a dock mouse. Left, right and middle are
+  primary, secondary and menu: A, B and Start. Provisional, because the
+  Game Boy has no mouse to compare with. A two-button mouse or the
+  TrackPoint has no menu button; Ctrl does that.
+- **Speed.** One mouse count is one screen pixel, without acceleration.
+  Provisional, until it is tried on the ThinkPad.
+- **Frame rate.** 50 input events a second, from the 100 Hz timer; the
+  Game Boy has 60. The arrow-key pointer is a sixth slower.
+- **Short presses.** The PC reports a key or click that was over before the
+  next frame. The Game Boy samples and misses it. The PC has interrupts for
+  both devices.
+- **Pointer colours.** Ink, cream and amber from the PC palette stand for
+  the Game Boy's dark outline, white and amber.
+- **TEXT mode** of `gb_input_read` and `gb_keyboard_show` are not built.
 
 ### Plan: Compact mode (provisional)
 

@@ -111,6 +111,6 @@ wait. Once the sources change, move `cfile` and `cblock` from
 Graphical factory programs (`desk`, `files`, `fileview`, `fileops`,
 `paint`, `guidemo`) are not command-line programs. Desk packing is a
 later owner slice. The graphics canvas they draw on exists since
-2026-12-25; they still wait for the pointer (`gb_pointer`, `mouse.h`),
-`input.h` or the rest of GBUI. Unchanged `paint.c` compiles and links in
+2026-12-25, and so do `mouse.h` and `gb_input_read`; they still wait for
+`ui_session.c` and the rest of GBUI. Unchanged `paint.c` compiles and links in
 `abi-test` (`CSDK_WAIT`) but is not packed.

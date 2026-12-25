@@ -158,7 +158,17 @@ a 640×480 picture with a cream border: the Game Boy's 160×144 picture
 drawn 480×432 at scale 3 or 320×288 at scale 2. The text screen returns
 when the program ends. A new scale counts from the next time a program
 shows its picture. On this image only `hwtest` draws graphics; try
-`hwtest canvas`. `mode=fast` or `mode=live` is kept as the floppy mode. A missing or
+`hwtest canvas`.
+
+Graphics programs can have a pointer. Move it with a PS/2 mouse or
+TrackPoint, or with the arrow keys: tap for one step, hold to go faster.
+The left button or Enter clicks, the right button or Esc goes back, and
+the middle button or a lone Ctrl tap opens a menu. The text screen has no
+pointer. At start the kernel prints `mouse: PS/2 on IRQ12` or
+`mouse: none found`. Plug the mouse in before you switch the PC on. Try
+the pointer with `hwtest mouse`.
+
+`mode=fast` or `mode=live` is kept as the floppy mode. A missing or
 invalid `store.conf` uses `fast` and leaves a bad file on disk so you
 can repair it. Type `store` to print `mode fast` or `mode live`. In
 `fast` mode a save is in RAM until a clean shutdown or `sync`. This
@@ -380,6 +390,7 @@ One example each. Diagnostic names are marked.
 | `store` | `store` | Prints `mode fast` or `mode live` from `/etc/store.conf` |
 | `hwtest` | `hwtest` | Tests this PC and writes `/home/hwtest.log`; see section 10 |
 | `hwtest` | `hwtest canvas` | Tests only the graphics picture; press Enter if it is good, `n` if not |
+| `hwtest` | `hwtest mouse` | Tests only the pointer, first with the arrow keys, then with the mouse |
 | `conprobe` | `conprobe` | Diagnostic. Prints `cols 80`, `rows 25`, `kept 400`, `bad 400` (an unknown size field), `text ....rrr..rr h\|xy` (a fixed text-entry check), then `keys`; then prints `key N` for each typed key (Enter is `key 13`, Backspace `key 8`) and returns after Enter |
 | `reboot` | `reboot` | Restarts |
 | `shutdown` | `shutdown` | Powers off or shows the safe halt |
@@ -472,10 +483,18 @@ press Ctrl+K, Alt+K and then Enter: the two chords must type nothing.
 For `Command line`, type `hello` and press Enter. Then press Enter if
 `/test> hello` shows once, or `n` if `hello` shows again below it.
 
-The last check, `Canvas`, shows a picture: a title, five rows of four
+The next check, `Canvas`, shows a picture: a title, five rows of four
 colour blocks, a small pattern, and a frame corner in each corner. Press
 Enter if the edges and colours are clean, `n` if not, or `s` to skip. The
 text screen must then return. `hwtest canvas` runs only this check and
+writes no report.
+
+The last two checks are `Arrow pointer` and `Mouse`. Move the pointer into
+the dark box at the left. The first time use the arrow keys and press
+Enter; the second time use the mouse and click its left button. Type `s`
+if there is no mouse, or `n` if the pointer does not follow. A click
+anywhere else is listed on the text screen with its place, buttons and
+source (1 keys, 3 mouse). `hwtest mouse` runs only these two checks and
 writes no report.
 
 The summary fits one screen and ends with `ALL TESTS PASSED`,
@@ -501,8 +520,8 @@ does. The report is in RAM and is lost at reboot, so read it first.
 - Floating-point state is not saved when the PIT switches programs
 - Ctrl+C does not yet deliver SIGINT
 - `pg` ignores Ctrl+C while it waits for a key
-- Desk, mouse and persistent storage are not on this image
-- The graphics picture has been tested in QEMU only, not on the ThinkPad
+- Desk and persistent storage are not on this image. Only `hwtest` uses the mouse
+- The graphics picture and the mouse have been tested in QEMU only, not on the ThinkPad
 - `/etc/input.conf` is read; `input` shows the keyboard set. Keys still map onto Game Boy buttons
 - `/etc/screen.conf` is read; `screen` shows the applied scale. Scale changes graphics only, not text
 - `/etc/store.conf` is read; `store` shows the applied mode. Floppy write-back is not on this image, so both modes keep overlay writes in RAM until reboot

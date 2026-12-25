@@ -38,6 +38,7 @@ kernel-shell `run`.
 | `x86/sdk/lib/stdlib.c` | `atoi`, `malloc`, `exit` |
 | `x86/sdk/lib/ctype.c` | `isspace`, `isdigit`, `isalpha` |
 | `x86/sdk/lib/gfx.c` | `gb_tiles`, `gb_tile_row`, `gb_gfx_show`, `gfx_area` |
+| `x86/sdk/lib/event.c` | `gb_input_read` |
 | `x86/sdk/lib/process.c` | `getpid`, `spawn`, `spawn_fg`, `waitpid`, `proc_signal` |
 | `x86/sdk/include/process.h` | G-Shell process names |
 | `x86/sdk/include/shell_path.h` | G-Shell PATH search shim |
@@ -227,6 +228,7 @@ SDK mappings that mirror GBC C semantics:
 | `dir_next` | `dir_next` | ID, `-1`, or `-2` |
 | `proc_namechar` / `proc_snap` | name and 32-byte snapshot | GBC-style |
 | `gb_tiles` / `gb_tile_row` / `gb_gfx_show` | `gfx_tiles` 57 / `gfx_row` 58 / `gfx_show` 59 | 0 or `-1` |
+| `gb_input_read` | `input_read` 60 | 0 or `-1` |
 | `sleep_ticks` | `sleep` | 0 or `-1` |
 | `proc_signal` | `proc_signal` | 0 or M4a `-1`..`-4`; catch/pending use pid 0 |
 | `send` / `recv` / `recv_wait` / `peer_status` | not built yet | `-1` |
@@ -295,7 +297,7 @@ values and prototypes of `c_sdk/sdcc/gfx.h`; `abi-test` compares every
   are the unchanged `c_sdk/sdcc/lib/gfx_ui.c` and `gfx_bitmap.c`.
 - `gfx_area(what)` returns 160, 144, 20 and 18 for `GFX_AREA_W`, `H`,
   `COLS` and `ROWS`, and 18 for anything else, as the shared macro does.
-- `gb_pointer` is not there: the PC has no pointer yet.
+- `gb_pointer` is not there. No shared program uses it; they use `mouse.h`.
 - A program that shows the canvas and starts another one calls `waitpid`
   as usual; that returns the text screen. It then redraws and shows its
   canvas again, as on the Game Boy.
@@ -303,6 +305,27 @@ values and prototypes of `c_sdk/sdcc/gfx.h`; `abi-test` compares every
 Unchanged `c_sdk/sdcc/paint.c` compiles and links (`abi-test`). It is not
 packed yet. `hwtest` is the only packed program that draws on the canvas;
 `make -C x86 canvas-test` compares its picture pixel by pixel.
+
+Pointer (`input.h`, `mouse.h`, C-033): `x86/sdk/include/input.h` has the
+names, values and event layout of `c_sdk/sdcc/input.h` (`abi-test` compares
+the constants). `gb_input_read` is a function over call 60; ABI-X86.md has
+the rules. `mouse.h` is the unchanged `c_sdk/sdcc/mouse.h`. The Makefile
+copies it alone to `x86/build/shared/`, so that its includes find the PC
+headers; a program that needs it gets `-I$(SHARED_INC)` and depends on
+`$(SHARED_INC)/mouse.h`.
+
+- `gb_mouse_frame()` returns the newly pressed pointer buttons, or -1. It
+  keeps `gb_mouse_x` and `gb_mouse_y` in canvas pixels, whatever the scale.
+- With the arrow keys, `mouse.h` moves the pointer itself: 1 pixel a
+  frame, then 2, then 3, counted in `gb_mouse_held`. `gb_mouse_old` holds
+  the last buttons. The mouse does not change those two.
+- Load a pointer picture into tile 255 and call `gb_gfx_show(1)` first.
+- Not there yet: `GB_INPUT_TEXT` returns -1, and `gb_keyboard_show` is not
+  declared. The PC `ui_start` and `ui_end` are still the text versions, and
+  `ui_poll` and `ui_hit` are missing.
+
+`hwtest mouse` is the example; `make -C x86 mouse-test` drives it with
+injected QEMU mouse and key events.
 
 Palette tokens (owner C-043, `docs/contract/GUI-GUIDE.md` §3) are the
 `GFX_PAL_*` names. On the canvas a token selects a four-colour palette
@@ -519,7 +542,8 @@ out of programs that do not call them. The 320 KiB ramdisk
 window ends where VGA scrollback starts at `0x00090000`.
 PC-only `display_info` is `int 0x80` call 53. PC-only `input_info`
 is call 54. PC-only `store_info` is call 55. Next free PC number
-is 60 (56 is `console_size`, 57–59 the graphics canvas).
+is 61 (56 is `console_size`, 57–59 the graphics canvas, 60
+`input_read`).
 
 `void *malloc(unsigned int n)` in `stdlib.h` follows the Game Boy
 call (`c_sdk/runtime.c` `malloc`, `kalloc`, `docs/ABI.md` raw

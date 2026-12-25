@@ -18,7 +18,7 @@ OBJCOPY  ?= objcopy
 READELF  ?= readelf
 
 # The kernel uses no SSE, so 4-byte stack alignment is enough. The default
-# of 16 pads every call and costs kilobytes of the 160-sector window.
+# of 16 pads every call and costs kilobytes of the kernel load window.
 ifeq ($(CC),clang)
 CC_TARGET := -target i386-unknown-none-elf
 CC_STACK  := -mstack-alignment=4
@@ -45,7 +45,8 @@ KERNEL_HDRS := $(ROOT)/kernel/io.h $(ROOT)/kernel/serial.h $(ROOT)/kernel/vga.h 
                $(ROOT)/kernel/power.h $(ROOT)/kernel/sched.h \
                $(ROOT)/kernel/display.h $(ROOT)/kernel/input.h \
                $(ROOT)/kernel/store.h $(ROOT)/kernel/palette.h \
-               $(ROOT)/kernel/canvas.h $(ROOT)/kernel/gfxdrv.h
+               $(ROOT)/kernel/canvas.h $(ROOT)/kernel/gfxdrv.h \
+               $(ROOT)/kernel/mouse.h $(ROOT)/kernel/event.h
 
 KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/user_probe_asm.o \
                $(BUILD)/kmain.o $(BUILD)/vga.o $(BUILD)/serial.o $(BUILD)/kstring.o \
@@ -57,12 +58,13 @@ KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/user_probe_asm.o \
                $(BUILD)/overlay.o $(BUILD)/power.o $(BUILD)/power_rm.o \
                $(BUILD)/sched.o $(BUILD)/sched_switch.o $(BUILD)/display.o \
                $(BUILD)/input.o $(BUILD)/store.o \
-               $(BUILD)/canvas.o $(BUILD)/vga12.o
+               $(BUILD)/canvas.o $(BUILD)/vga12.o \
+               $(BUILD)/mouse.o $(BUILD)/event.o
 
 STAGE2_SECTORS := 8
-KERNEL_SECTORS := 160
+KERNEL_SECTORS := 176
 KERNEL_LBA := 9
-RAMDISK_LBA := 169
+RAMDISK_LBA := 185
 RAMDISK_MAX_BYTES := 327680
 SPLASH_LBA := 828
 SPLASH_SECTORS := 8
@@ -98,7 +100,7 @@ SDK_LIB_OBJS := $(BUILD)/sdk_crt0.o $(BUILD)/sdk_syscall.o $(BUILD)/sdk_gbunix.o
                 $(BUILD)/sdk_string.o $(BUILD)/sdk_stdio.o $(BUILD)/sdk_unistd.o \
                 $(BUILD)/sdk_process.o $(BUILD)/sdk_memory.o $(BUILD)/sdk_gbui.o \
                 $(BUILD)/sdk_gbui_type.o $(BUILD)/sdk_gfx.o \
-                $(BUILD)/sdk_gfx_ui.o $(BUILD)/sdk_gfx_bitmap.o \
+                $(BUILD)/sdk_gfx_ui.o $(BUILD)/sdk_gfx_bitmap.o $(BUILD)/sdk_event.o \
                 $(BUILD)/sdk_power.o $(BUILD)/sdk_display.o $(BUILD)/sdk_input.o \
                 $(BUILD)/sdk_store.o \
                 $(BUILD)/sdk_stdlib.o \
@@ -167,7 +169,7 @@ CSDK_PROCDEMO := $(CSDK)/sdcc/procdemo.c
 CSDK_PROCROOT := $(CSDK)/sdcc/proc_root.c
 CSDK_PROCPEER := $(CSDK)/sdcc/proc_peer.c
 
-.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test canvas-test abi-test hwtest-test clean
+.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test canvas-test mouse-test abi-test hwtest-test clean
 
 all: image
 
@@ -250,7 +252,7 @@ $(BUILD)/canvas.o: $(ROOT)/kernel/canvas.c $(KERNEL_HDRS) $(BUILD)/font8.h | $(B
 	$(CC) $(CFLAGS) -I$(BUILD) -c $< -o $@
 
 # Kernel C files compile with -Os so kernel.bin stays inside the
-# 160-sector load window. These rules remain so a later CFLAGS change
+# KERNEL_SECTORS load window. These rules remain so a later CFLAGS change
 # cannot silently grow those objects back to -O2.
 $(BUILD)/user_ctx.o: $(ROOT)/kernel/user_ctx.c $(KERNEL_HDRS) | $(BUILD)
 	$(CC) $(filter-out -O2 -Os,$(CFLAGS)) -Os -c $< -o $@
@@ -358,6 +360,17 @@ $(BUILD)/apps/gfx_ui.c $(BUILD)/apps/gfx_bitmap.c: $(BUILD)/apps/gfx_%.c: $(CSDK
 
 $(BUILD)/sdk_gfx_ui.o $(BUILD)/sdk_gfx_bitmap.o: $(BUILD)/sdk_gfx_%.o: $(BUILD)/apps/gfx_%.c $(SDK_INC)/gfx.h $(SDK_INC)/gbunix.h | $(BUILD)
 	$(CC) $(CSDK_APP_CFLAGS) -c $< -o $@
+
+$(BUILD)/sdk_event.o: $(ROOT)/sdk/lib/event.c $(SDK_INC)/input.h $(SDK_INC)/gbunix.h $(SDK_INC)/tanux_sys.h | $(BUILD)
+	$(CC) $(SDK_CFLAGS) -c $< -o $@
+
+# The unchanged shared pointer helper (C-002, C-033). It is copied alone, so
+# that its own includes find the PC input.h and gfx.h.
+SHARED_INC := $(BUILD)/shared
+
+$(SHARED_INC)/mouse.h: $(CSDK)/sdcc/mouse.h | $(BUILD)
+	mkdir -p $(SHARED_INC)
+	cp $< $@
 
 $(BUILD)/sdk_power.o: $(ROOT)/sdk/lib/power.c $(SDK_INC)/tanux_power.h $(SDK_INC)/tanux_sys.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
@@ -554,8 +567,8 @@ $(BUILD)/rootfs/conprobe: $(ROOT)/tools/packgbx.py $(BUILD)/conprobe.elf $(BUILD
 
 # PC self-test (owner request 2026-12-23): checks every user-visible
 # feature of this build on the real machine.
-$(BUILD)/hwtest.o: $(ROOT)/user/hwtest.c $(SDK_INC)/gbunix.h $(SDK_INC)/gfx.h $(SDK_INC)/process.h $(SDK_INC)/stdlib.h $(SDK_INC)/streams.h $(SDK_INC)/string.h $(SDK_INC)/unistd.h $(SDK_INC)/tanux_display.h $(SDK_INC)/tanux_input.h $(SDK_INC)/tanux_power.h $(SDK_INC)/tanux_store.h | $(BUILD)
-	$(CC) $(SDK_CFLAGS) -c $< -o $@
+$(BUILD)/hwtest.o: $(ROOT)/user/hwtest.c $(SHARED_INC)/mouse.h $(SDK_INC)/input.h $(SDK_INC)/gbunix.h $(SDK_INC)/gfx.h $(SDK_INC)/process.h $(SDK_INC)/stdlib.h $(SDK_INC)/streams.h $(SDK_INC)/string.h $(SDK_INC)/unistd.h $(SDK_INC)/tanux_display.h $(SDK_INC)/tanux_input.h $(SDK_INC)/tanux_power.h $(SDK_INC)/tanux_store.h | $(BUILD)
+	$(CC) $(SDK_CFLAGS) -I$(SHARED_INC) -c $< -o $@
 
 $(BUILD)/hwtest.elf: $(SDK_LIB_OBJS) $(BUILD)/hwtest.o $(ROOT)/user/user.ld
 	$(LD) $(USER_LDFLAGS) -T $(ROOT)/user/user.ld -o $@ $(SDK_LIB_OBJS) $(BUILD)/hwtest.o
@@ -981,7 +994,7 @@ image: check-toolchain $(BUILD)/boot.bin $(BUILD)/stage2.bin $(BUILD)/kernel.bin
 	dd if=$(BUILD)/ramdisk.img of=$(BUILD)/gbunix.img seek=$(RAMDISK_LBA) conv=notrunc status=none
 	dd if=$(BUILD)/splash.bin of=$(BUILD)/gbunix.img seek=$(SPLASH_LBA) conv=notrunc status=none
 	dd if=$(BUILD)/splash.dat of=$(BUILD)/gbunix.img seek=$(SPLASH_DATA_LBA) conv=notrunc status=none
-	@python3 -c "import pathlib; p=pathlib.Path('$(BUILD)/gbunix.img'); b=p.read_bytes(); assert len(b)==512*2880; assert b[510]==0x55 and b[511]==0xAA; k=pathlib.Path('$(BUILD)/kernel.bin').read_bytes(); s=pathlib.Path('$(BUILD)/stage2.bin').read_bytes(); r=pathlib.Path('$(BUILD)/ramdisk.img').read_bytes(); sp=pathlib.Path('$(BUILD)/splash.bin').read_bytes(); sd=pathlib.Path('$(BUILD)/splash.dat').read_bytes(); assert b[512:512+len(s)]==s; assert b[$(KERNEL_LBA)*512:$(KERNEL_LBA)*512+len(k)]==k; assert b[$(RAMDISK_LBA)*512:$(RAMDISK_LBA)*512+len(r)]==r; assert b[$(SPLASH_LBA)*512:$(SPLASH_LBA)*512+len(sp)]==sp; assert b[$(SPLASH_DATA_LBA)*512:$(SPLASH_DATA_LBA)*512+len(sd)]==sd; assert $(KERNEL_LBA)==1+$(STAGE2_SECTORS); assert $(RAMDISK_LBA)==$(KERNEL_LBA)+$(KERNEL_SECTORS); assert $(SPLASH_DATA_LBA)==$(SPLASH_LBA)+$(SPLASH_SECTORS); assert $(STAGE2_SECTORS)<=8; assert $(KERNEL_SECTORS)<=160; assert len(s)==$(STAGE2_SECTORS)*512; assert len(sp)==$(SPLASH_SECTORS)*512; assert len(sd)==$(SPLASH_DATA_SECTORS)*512; assert $(RAMDISK_LBA)+($(RAMDISK_MAX_BYTES)//512)<=$(SPLASH_LBA)"
+	@python3 -c "import pathlib; p=pathlib.Path('$(BUILD)/gbunix.img'); b=p.read_bytes(); assert len(b)==512*2880; assert b[510]==0x55 and b[511]==0xAA; k=pathlib.Path('$(BUILD)/kernel.bin').read_bytes(); s=pathlib.Path('$(BUILD)/stage2.bin').read_bytes(); r=pathlib.Path('$(BUILD)/ramdisk.img').read_bytes(); sp=pathlib.Path('$(BUILD)/splash.bin').read_bytes(); sd=pathlib.Path('$(BUILD)/splash.dat').read_bytes(); assert b[512:512+len(s)]==s; assert b[$(KERNEL_LBA)*512:$(KERNEL_LBA)*512+len(k)]==k; assert b[$(RAMDISK_LBA)*512:$(RAMDISK_LBA)*512+len(r)]==r; assert b[$(SPLASH_LBA)*512:$(SPLASH_LBA)*512+len(sp)]==sp; assert b[$(SPLASH_DATA_LBA)*512:$(SPLASH_DATA_LBA)*512+len(sd)]==sd; assert $(KERNEL_LBA)==1+$(STAGE2_SECTORS); assert $(RAMDISK_LBA)==$(KERNEL_LBA)+$(KERNEL_SECTORS); assert $(SPLASH_DATA_LBA)==$(SPLASH_LBA)+$(SPLASH_SECTORS); assert $(STAGE2_SECTORS)<=8; assert $(KERNEL_SECTORS)<=176; assert len(s)==$(STAGE2_SECTORS)*512; assert len(sp)==$(SPLASH_SECTORS)*512; assert len(sd)==$(SPLASH_DATA_SECTORS)*512; assert $(RAMDISK_LBA)+($(RAMDISK_MAX_BYTES)//512)<=$(SPLASH_LBA)"
 	@python3 -c "import hashlib,json,pathlib; b=pathlib.Path('$(BUILD)/gbunix.img').read_bytes(); pathlib.Path('$(BUILD)/IMAGE-MANIFEST.json').write_text(json.dumps({'version':'$(TANUX_VERSION)','milestone':'$(TANUX_MILESTONE)','image':'gbunix.img','bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()},indent=2)+'\\n')"
 	@echo "built $(BUILD)/gbunix.img"
 
@@ -1089,13 +1102,16 @@ palette-test: image
 canvas-test: image
 	sh $(ROOT)/tests/canvas.sh
 
+mouse-test: image
+	sh $(ROOT)/tests/mouse.sh
+
 abi-test: check-toolchain $(BUILD)/gfxshim.elf $(CSDK_WAIT_ELFS)
 	sh $(ROOT)/tests/abi.sh
 
 hwtest-test: image
 	sh $(ROOT)/tests/hwtest.sh
 
-test:smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test canvas-test abi-test hwtest-test
+test: mouse-test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test canvas-test abi-test hwtest-test
 
 clean:
 	rm -rf $(BUILD)

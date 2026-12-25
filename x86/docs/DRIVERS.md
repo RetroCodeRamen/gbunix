@@ -15,6 +15,7 @@ as the fallback.
 | Text screen | VGA text 80×25 (`x86/kernel/vga.c`) | None |
 | Graphics | VGA mode 12h (`x86/kernel/vga12.c`) | None. The ThinkPad's NeoMagic NM2160 is a later step |
 | Keyboard | PS/2 (`x86/kernel/kbd.c`) | None |
+| Mouse, TrackPoint | PS/2, three-byte packets (`x86/kernel/mouse.c`) | None |
 
 ## Graphics driver interface
 
@@ -50,7 +51,26 @@ Mode 13h (320×200) is too small for a 2× canvas. VESA 256-colour modes
 are not needed: the five palettes that shared programs use fit 16 colours
 ([PLATFORM-DIFFERENCES.md](PLATFORM-DIFFERENCES.md), Graphics canvas).
 
+## PS/2 mouse (`mouse.c`)
+
+- `mouse_init` runs once at boot, before interrupts are on. It turns on the
+  auxiliary port and IRQ12 in the 8042, then sends F6 (defaults), E8 03 (8
+  counts per mm) and F4 (report movement). Without an answer it writes the
+  old controller setting back, leaves IRQ12 masked, and the kernel prints
+  `mouse: none found`.
+- Keyboard and mouse share port `0x60`. Both interrupts use one handler,
+  `kbd_on_irq`, which sorts bytes by status bit 5.
+- Packets collect in a queue of 8 entries that grows only with button
+  changes. `mouse_take` gives movement up to the next button change.
+- `x86/kernel/event.c` turns this into the events of call 60, and
+  `canvas.c` scales, clamps and draws the pointer.
+- Not supported: wheels, serial and USB mice, a mouse plugged in after
+  boot.
+
 ## Not known for the ThinkPad 380ED
+
+- Whether the TrackPoint answers these commands, and how fast the pointer
+  feels. `hwtest mouse` shows both.
 
 - Whether the panel shows mode 12h at full size, centred or scaled.
 - Whether the NM2160 needs registers beyond the standard ones when a

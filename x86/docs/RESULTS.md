@@ -1,5 +1,21 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b/CLI checkpoint results
 
+## PC Files from G-Shell (C-002, C-019, C-022, C-035)
+
+Status: **PENDING coordinator qualification**. On 2026-12-25 the builder ran
+`make -C x86 test` in this worktree, without a `clean` first: exit 0. QEMU is
+not ThinkPad validation. Only a test was added; no program or kernel file
+changed.
+
+- `files-test` (new, `tests/desk.sh files`) starts the unchanged `files` from
+  G-Shell on a folder in the writable layer and compares the whole canvas:
+  New file, New folder, Rename, a Rename to a name that is taken
+  (`Operation refused`), the preview, and removing the folder and the file.
+  Close must return to G-Shell in text mode with status 0, and `ls -l` must
+  show the same names. It is a separate, short QEMU session.
+- Not tested: New picture, Copy, and Edit and Paint from the preview; removing
+  a folder that is not empty; the arrow keys in Files; Files at scale 2.
+
 ## PC keyboard and on-screen picker (C-042c)
 
 Status: **PENDING coordinator qualification**. On 2026-12-25 the builder ran

@@ -20,8 +20,12 @@
 #      on-screen picker (Alt+Enter), saves with the keys alone and refuses
 #      a file that is not text (Notes not saved), arrows and Enter leave
 #      through System > Exit to shell.
+# "desk.sh files" (make files-test) runs another, short session with the same
+# pictures: Files started from G-Shell, New file, New folder, Rename, a refused
+# Rename, the preview, removing the folder and the file, and the folder's
+# listing in G-Shell. Each session has its own output files.
 # After each exit the screendump must be the 720x400 text screen with the
-# G-Shell prompt, and desk must have ended with status 0.
+# G-Shell prompt, and the program must have ended with status 0.
 # Writes only under x86/build. Does not touch physical disks or the
 # network. QEMU is not ThinkPad validation.
 set -eu
@@ -30,10 +34,18 @@ ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 REPO=$(CDPATH= cd -- "$ROOT/.." && pwd)
 BUILD="$ROOT/build"
 IMG="$BUILD/gbunix.img"
-SERIAL="$BUILD/desk-serial.log"
-QEMU_LOG="$BUILD/desk-qemu.log"
-MONITOR="$BUILD/desk.mon"
-DUMP="$BUILD/desk"
+SESSION=${1:-desk}
+case "$SESSION" in
+desk | files) ;;
+*)
+    echo "usage: desk.sh [desk|files]" >&2
+    exit 1
+    ;;
+esac
+SERIAL="$BUILD/$SESSION-serial.log"
+QEMU_LOG="$BUILD/$SESSION-qemu.log"
+MONITOR="$BUILD/$SESSION.mon"
+DUMP="$BUILD/$SESSION"
 QEMU=${QEMU:-qemu-system-i386}
 
 if [ ! -f "$IMG" ]; then
@@ -68,10 +80,10 @@ cleanup() {
 trap cleanup EXIT
 
 set +e
-python3 - "$MONITOR" "$SERIAL" "$DUMP" "$REPO" <<'PY'
+python3 - "$MONITOR" "$SERIAL" "$DUMP" "$REPO" "$SESSION" <<'PY'
 import os, re, socket, sys, time
 
-monitor, serial, dump, repo = sys.argv[1:5]
+monitor, serial, dump, repo, session = sys.argv[1:6]
 PROMPT = "/home> "
 SCALE = 3
 START = (32, 34) # Desk's first pointer place, on the Paint icon
@@ -698,9 +710,9 @@ def finish(name, at):
     if not rows or rows[-1] != PROMPT.rstrip():
         raise SystemExit("%s: no G-Shell prompt: %r" % (name, rows))
     if run_line("status") != "0\n":
-        raise SystemExit("desk did not exit 0")
+        raise SystemExit("%s: %s did not exit 0" % (name, session))
     if run_line("echo back") != "back\n":
-        raise SystemExit("G-Shell does not work after desk")
+        raise SystemExit("%s: G-Shell does not work after %s" % (name, session))
 
 def with_mouse():
     programs = run_line("ls -l /usr/bin").splitlines()
@@ -881,15 +893,107 @@ def refused():
         raise SystemExit("Notes changed a file it refused")
     print("PASS: a file that is not text gives Notes not saved")
 
+# ---- Files from G-Shell ----
+
+NEW_FILE, NEW_FOLDER, RENAME, DELETE = (80, 44), (80, 60), (80, 76), (80, 92)
+ACCEPT, OK = (40, 84), (80, 84)
+
+def use_tools(name, chosen, path, folder, button):
+    """Open File tools for the item on line CHOSEN, or for the shown folder,
+    and click BUTTON."""
+    if chosen is not None:
+        click(20, 36 + 8 * chosen)
+    click(*TOOLS)
+    show_window(name, tools(path, folder))
+    click(*button)
+
+def answer(name, at, prompt, text, path, folder, title=" Done", message=" Saved"):
+    """Type TEXT in the prompt, then compare the result dialog and accept it."""
+    wait_from(at, prompt + "> ", 6.0)
+    type_keys(text + "\n")
+    show_window(name, dialog(tools(path, folder), title, message, "   OK"))
+    click(*OK)
+
+def remove(name, chosen, path, folder):
+    use_tools(name + "-tools", chosen, path, folder, DELETE)
+    asked = dialog(tools(path, folder), " Delete",
+                   " Remove empty dir?" if folder else " Remove this file?",
+                   " Delete", " Cancel")
+    look(name + "-asked", asked)
+    click(*ACCEPT)
+    look(name + "-done", dialog(asked, " Done", " Saved", "   OK"))
+    click(*OK)
+
+def listing(want):
+    got = run_line("ls -l /home/w")
+    if got != want:
+        raise SystemExit("/home/w holds %r, not %r" % (got, want))
+
+def files_from_shell():
+    top, ask, rename = "/home/w", "Name (11 max)", "Rename: new name"
+    if run_line("mkdir " + top) != "":
+        raise SystemExit("mkdir failed")
+    at = start_line("files " + top)
+    show_window("empty", files(top, []))
+
+    start = len(serial_text())
+    use_tools("new-file", None, top, True, NEW_FILE)
+    answer("new-file-made", start, ask, "a.txt", top, True)
+    show_window("one", files(top, ["a.txt"]))
+    start = len(serial_text())
+    use_tools("new-folder", None, top, True, NEW_FOLDER)
+    answer("new-folder-made", start, ask, "sub", top, True)
+    show_window("two", files(top, ["a.txt", "sub/"]))
+    print("PASS: Files from G-Shell makes a file and a folder")
+
+    start = len(serial_text())
+    use_tools("rename", 0, top + "/a.txt", False, RENAME)
+    answer("renamed", start, rename, "b.txt", top + "/a.txt", False)
+    show_window("two-renamed", files(top, ["b.txt", "sub/"]))
+    path = top + "/b.txt"
+    start = len(serial_text())
+    use_tools("rename-taken", 0, path, False, RENAME)
+    answer("rename-refused", start, rename, "sub", path, False,
+           " Failed", " Operation refused")
+    look("rename-kept", tools(path, False))
+    click(*CLOSE)
+    show_window("two-kept", files(top, ["b.txt", "sub/"]))
+    print("PASS: Rename gives the new name and refuses one that is taken")
+
+    click(*CLOSE)
+    finish("closed", at)
+    listing("b.txt\nsub/\n")
+    run_line("echo hi > " + path)
+    print("PASS: Close returns to G-Shell; ls shows the same names")
+
+    at = start_line("files " + top)
+    show_window("again", files(top, ["b.txt", "sub/"]))
+    click(20, 36)
+    click(*OPEN)
+    show_window("preview", preview(path, "hi\n"))
+    click(120, 124) # Back
+    show_window("preview-back", files(top, ["b.txt", "sub/"]))
+    remove("rmdir", 1, top + "/sub", True)
+    show_window("one-left", files(top, ["b.txt"]))
+    remove("unlink", 0, path, False)
+    show_window("none-left", files(top, []))
+    click(*CLOSE)
+    finish("closed-again", at)
+    listing("")
+    print("PASS: Files previews the file, then removes it and the folder")
+
 wait_from(0, "TanuX splash: waiting for key", 10.0)
 sock = connect_monitor(4.0)
 try:
     sendkey("spc")
     at = wait_from(0, "G-Shell ready.", 22.0)
     wait_from(at, PROMPT, 6.0)
-    with_mouse()
-    with_keys()
-    refused()
+    if session == "files":
+        files_from_shell()
+    else:
+        with_mouse()
+        with_keys()
+        refused()
 finally:
     sock.close()
 PY
@@ -897,7 +1001,7 @@ status=$?
 set -e
 
 if [ "$status" -ne 0 ]; then
-    echo "Desk session failed" >&2
+    echo "$SESSION session failed" >&2
     cat "$SERIAL" >&2 || true
     cat "$QEMU_LOG" >&2 || true
     exit 1
@@ -909,4 +1013,8 @@ for bad in "SMOKE:FAIL" "exc: fatal"; do
     fi
 done
 
-echo "PASS: TanuX PC Desk"
+if [ "$SESSION" = files ]; then
+    echo "PASS: TanuX PC Files from G-Shell"
+else
+    echo "PASS: TanuX PC Desk"
+fi

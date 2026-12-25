@@ -352,7 +352,8 @@ the picker, starts the other two with `spawn_fg`, and starts the program that
 their exit status names: 10 `edit`, 11 the file itself, 12 `filecopy`, 13
 `paint`, 14 `notes`. `fileview` knows only Game Boy GBX headers, so it never
 returns 11 for a PC program (PLATFORM-DIFFERENCES.md, "Desk"). `desk-test`
-compares their screens too.
+compares their screens when Desk starts Files, and `make -C x86 files-test`
+when G-Shell does.
 
 Pointer (`input.h`, `mouse.h`, C-033): `x86/sdk/include/input.h` has the
 names, values and event layout of `c_sdk/sdcc/input.h` (`abi-test` compares

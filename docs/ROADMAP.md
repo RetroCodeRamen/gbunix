@@ -26,10 +26,11 @@ TanuX (formerly GB/UNIX) has two editions, Game Boy Color and PC, with one share
 | 0.7.3 | [Native desktop, reusable controls, file picker and preview](DESKTOP-RESULTS-0.7.3.md) | Released |
 | 0.7.4 | [GBUI toolkit, graphical file operations and content associations](GBUI-RESULTS-0.7.4.md) | Released |
 | 0.7.4.1 | ["The PC catches up": graphical Notes editor, save feedback, File tools > New picture; first PC floppy image (P4c2c: G-Shell and the shared command-line programs)](RELEASE-NOTES-0.7.4.1.md) | Released 2026-12-23 |
+| 0.7.4.2 | ["Same shell, both machines": G-Shell follows `cd`, clean PC root listing, whole-file `cat`, `ls` in columns, keyboard-first input, navy splash; Game Boy `pg`, `reboot`, `shutdown`; PC `/etc` settings, more text utilities and `hwtest` (P4c2n)](RELEASE-NOTES-0.7.4.2.md) | Released 2026-12-24 |
 
-## Current target: 0.7.4.2, owner fixes and parity groundwork
+## Current target: 0.7.4.3, the PC desktop
 
-Fixes the two problems the owner found on real hardware (the G-Shell prompt not following `cd`, and the PC `ls /` listing every program at the root) and brings both editions to the same shell level: whole-file `cat`, keyboard-first input and typed text entry, the navy logo and GUI guide on both editions, `ls` in columns, `pg`, `reboot` and `shutdown` on the Game Boy, and on the PC the remaining text utilities, `hwtest` and a clean root directory. It ships when both editions pass the full release gate and an independent clean rebuild, including the PC floppy image.
+See the parity plan below.
 
 ## Parity plan (owner, 2026-12-24)
 

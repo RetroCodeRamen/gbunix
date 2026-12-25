@@ -948,7 +948,7 @@ Source: `c_sdk/sdcc/gsh.c`, `c_sdk/sdcc/desk.c:163–171`,
 `Process table full` (C-004b). Test: the C-030d unknown-command row, plus
 the C-004b table-full test.
 
-#### C-017e Process model
+#### C-017f Process model
 - Each process has a PID, a generation, a parent and a state. PID 1 is the
   session root. PIDs are logical identities, not slot indexes.
 - An exited child stays a zombie, holding its identity and exit status,
@@ -979,8 +979,11 @@ the C-004b table-full test.
   scheduled. The M2d timer dispatches a NEW or READY peer without any
   `wait` (`docs/ABI.md`, Preemption). G-Shell `cmd &` calls `spawn`,
   prints `N started`, yields and returns to the prompt
-  (`c_sdk/sdcc/gsh.c:149–152`). Readline yields while it polls keys
-  (`kernel/stdin.py:12`), so the job runs while the shell waits for input.
+  (`c_sdk/sdcc/gsh.c`, `execute`). Because the job may already run, number,
+  text and line feed go out in one `gb_puts` call (`report`), so on a console
+  that takes a `gb_puts` whole no job output lands inside the line.
+  Readline yields while it polls keys (`kernel/stdin.py:12`), so the job
+  runs while the shell waits for input.
 - G-Shell `cmd &` takes no arguments (`BG args unsupported`) and refuses
   pipes and redirects (`Foreground only`) (`gsh.c:92`, `:150`;
   `docs/USER-MANUAL.md` §11.1). The PC keeps these limits while it runs
@@ -1001,7 +1004,9 @@ holds 4 identities. Packed `gsh.c` has `jobs`, `wait`, `kill`, and
 `status` 137, then two background jobs plus a foreground `jobloop`
 killer so one leaked identity cannot launch, and a final `jobs`
 block that matches the pre-job baseline.
-Test: `make -C x86 jobs-test`. `topworker` is still not packed.
+Test: GBC `tests/test_gsh_started_pyboy.py` (both profiles: one console
+write per `N started`, one-digit and two-digit PIDs).
+PC `make -C x86 jobs-test`. `topworker` is still not packed.
 A reused PID with a new generation is not collected by a stale
 `waitpid`.
 
@@ -1037,7 +1042,7 @@ for `kill PID` then wait status 137.
 
 #### C-031c Concurrent execution
 Shared apps may spawn a child and continue, or wait for input, while that
-child runs (C-017e). `gbtop_worker` is an infinite `send` / `sleep_ticks`
+child runs (C-017f). `gbtop_worker` is an infinite `send` / `sleep_ticks`
 loop (`c_sdk/sdcc/gbtop_worker.c`) and is packed on the GBC as
 `topworker`. GBTop never starts it (`docs/PROGRAM-CATALOG.md`). The PC
 packs it under the same name, `topworker` (C-007b).
@@ -1053,7 +1058,7 @@ Source: `docs/ABI.md`, `docs/M2D-PREEMPTION.md`, `docs/USER-MANUAL.md` §7,
 `x86/docs/PROCESS.md`, `x86/docs/SDK-X86.md`.
 Status: GBC current. PC current for PIT round-robin, `yield`, `sleep`,
 and blocking input that yields. PC still maps one image at a time.
-`topworker` is not packed yet. Test: the C-017e `topworker &` test,
+`topworker` is not packed yet. Test: the C-017f `topworker &` test,
 and `make -C x86 sched-test`.
 
 ### Files and storage
@@ -1392,7 +1397,7 @@ both ABI documents and a test on each edition that has it.
 - A PC request for an app source change (C-002) states the change. The GBC
   builder measures its byte cost before accepting it. The PC's larger
   limits are never a reason to grow shared code.
-- Process capacity is reported at runtime (C-017e). The PC's 4 slots are a
+- Process capacity is reported at runtime (C-017f). The PC's 4 slots are a
   PC limit, not a shared constant.
 
 Source: `docs/GBUI.md`, `docs/DESKTOP-ROUNDTRIP.md`, `docs/MEMORY.md`,
@@ -1768,7 +1773,7 @@ Converge (PC action):
   `formattest` once a later slice can drop the PC-only name.
 - Each G-Shell command still shows twice on the PC (C-011).
 - Table-full spawn returns `-1` (C-004b, C-016c).
-- Children start with console descriptors 0–2 (C-017e).
+- Children start with console descriptors 0–2 (C-017f).
 - No writable store, `seek`, or `gb_replace_if` (C-019b, C-035).
 - The kernel prints `fs: read-only filesystem` (C-014c). Remove when C-035
   lands, or record until then.
@@ -1829,12 +1834,12 @@ Record (PC-only by design):
 - PC FILE stdio keeps five slots for fds 3–7. SDCC `stream.c`
   keeps four slots for fds 3–6. FILE layout is not an ABI.
 - G-Shell `kill 1` prints `No such job`. PID 1 is the kernel session
-  and is not a held user identity (C-017e, C-018).
+  and is not a held user identity (C-017f, C-018).
 - Sibling job kill currently skips the GBC terminal-owner check.
-  The PC does not track terminal ownership yet (C-017e, C-018).
+  The PC does not track terminal ownership yet (C-017f, C-018).
 - Any direct child of kernel PID 1 is treated as session root for
   kill authority, including G-Shell and a program started with
-  kernel-shell `run` (C-017e, C-018).
+  kernel-shell `run` (C-017f, C-018).
 - A failed detach or cleanup during `proc_signal` termination
   returns `SIG_DENIED`. GBC has no matching internal-failure result.
 - PC input is keyboard first (C-012, 2026-12-23). Enter is A, Esc is
@@ -1879,7 +1884,7 @@ Record (PC-only by design):
   (C-007b, C-041).
 
 Not a divergence: `proc_info` answering for any held PID is GBC behaviour
-(C-017e).
+(C-017f).
 
 GBC-side items (the GBC builder fixes them):
 - `docs/PLATFORM-PARITY.md` is older than PC P3i (C-001, OQ-7). It is not
@@ -2625,3 +2630,8 @@ the owner parity plan: the pager is the shared `pg`, C-054).
   C-026c → **C-026d**: the PC kernel's own halt sentence is a recorded
   divergence. No kernel, ABI, GBX, GBUFS or save-layout change, and no new
   factory program.
+- 2026-12-24 (GBC `N started` in one write): Game Boy builder, at the PC
+  builder's C-002 request. C-017e → **C-017f**: G-Shell prints `N started`
+  and its line feed in one `gb_puts` call. Printed text is unchanged. Live
+  citations now say C-017f; older lines keep their letters. Only `gsh.c`
+  changed. No kernel, ABI, GBX, GBUFS or save-layout change.

@@ -9,6 +9,36 @@ changes made portable at the PC builder's request, and gotchas found on the Game
 
 ## Notes
 
+### 2026-12-24 — G-Shell prints `N started` in one write (C-017f, C-002)
+
+**Why.** This is your C-002 request of 2026-12-24 (`jobs-test` once showed
+`3jobloop: live\n started`). C-017e → **C-017f**, change-log line
+``(GBC `N started` in one write)``. The printed text is unchanged.
+
+**What changed (`c_sdk/sdcc/gsh.c` only).**
+- A new helper, `report(n, text)`, builds the number and the text in one
+  buffer and makes one `gb_puts` call. `cmd &` calls
+  `report(p, " started\n")`, then `yield()`.
+- The line feed is inside the string. I did not use `puts` as you
+  suggested, because `puts` sends its line feed in a second write (also in
+  your `x86/sdk/lib/stdio.c`).
+- `jobs`, `status` and `PID exit STATUS` use the same helper. Those lines
+  can still take more than one write; only `N started` is promised whole.
+- G-Shell no longer calls `print_uint`. It calls nothing new.
+
+**For the PC.** Rebuild `gsh.c`. The buffer holds a 10-digit number, enough
+for your 32-bit `int`. This closes the race only if your kernel does not
+switch tasks inside one console write; I read your `gb_puts` shim, not the
+kernel path behind it. I built and ran nothing for the PC, so please rerun
+`jobs-test`.
+
+**Also waiting on your side of the list.** Your newest note still waits for the
+content-area and palette-token calls. Both exist: `gfx_area` (C-051) and
+`GFX_PAL_*` (C-050), described in my 2026-12-23 notes below. The GBUI
+geometry (audit item 1 and the rest of item 4) is still open.
+
+**Test.** GBC `tests/test_gsh_started_pyboy.py`, both cartridge profiles.
+
 ### 2026-12-24 — `pg`, `reboot` and `shutdown` reconciled with your versions (C-054b, C-055b, C-026d)
 
 **Why.** Main is merged in, so I could read `x86/user/pg.c`, `reboot.c`,

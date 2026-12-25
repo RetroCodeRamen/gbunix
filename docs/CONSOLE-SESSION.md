@@ -53,6 +53,14 @@ Owner request (AJ, 2026-12-24): `ls` lists names in columns across the screen, l
 
 Test: `tests/test_ls_columns_pyboy.py` (both profiles; registered in `tools/test_profiles.py`, profile `ls`).
 
+## `N started` in one write (0.7.5 step, contract C-017f)
+
+Requested by the PC builder (2026-12-24): a background job can run as soon as `spawn` returns, so a timer tick between G-Shell's two writes, the PID and then ` started`, could put the job's first output inside the line. `report` in `c_sdk/sdcc/gsh.c` now builds the number, the text and the line feed in a 20-byte buffer and prints them with one `gb_puts`. The timer preempts only code running in a task's own arena, never the kernel ([M2d](M2D-PREEMPTION.md)), so one console call cannot be split. The text on screen is unchanged. It is userspace only: there is no kernel, ABI, GBX, GBUFS, ring or save change.
+
+`jobs`, `status` and the `PID exit STATUS` report use the same helper, so G-Shell no longer links the library's `print_uint`. That more than pays for the buffer: the GBX went from 4,664 to 4,628 bytes and mem_len from 4,050 to 4,000, leaving 96 bytes of the arena free (46 before).
+
+Test: `tests/test_gsh_started_pyboy.py` (both profiles; profile `jobs`). It records every console call G-Shell makes and requires exactly one for `N started`, with one-digit and two-digit PIDs, and checks the text of `jobs`, `status` and the exit report. It does not force a timer tick between two writes; it checks that there is only one write.
+
 ## The pager `pg` (0.7.5 step, contract C-054b)
 
 Owner parity plan (AJ, 2026-12-24): the PC has a pager, `pg`, and the Game Boy gets the same name as a shared program, `c_sdk/sdcc/pg.c`. It is userspace only: there is no kernel, ABI, GBX, GBUFS, ring or save change. It is the 67th factory program, appended after `notesmenu` (`kernel/rompack.py`), so every earlier factory ID stays put. Its overlay visibility flag is spill byte BDD9 (index 130), inside the spill range that is already reserved.

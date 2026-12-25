@@ -1,5 +1,24 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b/CLI checkpoint results
 
+## PC GBUI toolkit and `guidemo` (C-022, C-033)
+
+Status: **PENDING coordinator qualification**. On 2026-12-25 the
+builder ran `make -C x86 clean` and then `make -C x86 test` in this
+worktree: exit 0. QEMU is not ThinkPad validation: the windows have not
+run on the ThinkPad.
+
+- `gbui-test` (new) runs `guidemo` with the mouse at scale 3, the keys at
+  scale 3 and the mouse at scale 2: window, menu, disabled item, dialog,
+  prompt, Close, and G-Shell afterwards. Screendumps are compared with
+  the whole expected canvas, pointer included.
+- `hwtest-test` requires the new `GBUI calls` and `GBUI window` checks.
+- `abi-test` compares the `UI_*` and `GBUI_*` constants with the shared
+  headers, except `GBUI_PREVIEW_MAX` and `UI_PICKER_PAGES`.
+- `writefs-test` now clicks Copy and OK in `filecopy`, which uses the
+  shared dialogs instead of the old text prompts.
+
+The ramdisk has 71 files, 186,368 B.
+
 ## PC mouse and shared `mouse.h` pointer (C-033, C-051)
 
 Status: **PENDING coordinator qualification**. On 2026-12-25 the

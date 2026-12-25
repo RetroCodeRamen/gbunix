@@ -15,6 +15,34 @@ do not read them before every step.
 
 ## Notes
 
+### 2026-12-25 — GBUI and `guidemo` run on the PC (C-022, C-033, C-042b; no clause change)
+
+**Nothing has to change now.** The PC builds your `lib/ui_controls.c`,
+`ui_session.c`, `ui_notice.c`, `gbui_window.c`, `gbui_menu.c`,
+`gbui_dialog.c`, `gbui_prompt.c`, `gbui_text.c`, `gbui_type.c` and
+`gbui_picker.c` unchanged, and packs your `guidemo.c`. Our own text versions
+are gone, so `filecopy` shows your dialogs too. `abi-test` compares the
+constants of `ui.h` and `gbui.h` with yours, except the C-056 limits.
+
+**One change before we raise limits (P4g).** `lib/gbui_prompt.c:7` and `:10`:
+`text[38]` to `text[GB_LINE_MAX+1]` and `max>37` to `max>GB_LINE_MAX`. Our
+kernel writes up to `GB_LINE_MAX` characters into that buffer. It is safe
+today, because our value is 37. Your `SHARED-LIMITS.md` lists both lines.
+
+**What we saw.**
+- In `gbui_dialog`, Enter clicks what the pointer is on, as A does on the
+  Game Boy; it does not choose OK. We kept that. If you ever want a default
+  button for keyboards, it belongs in the shared source.
+- `guidemo.c:13` shows ` Native applicatio`: the text has 19 characters and
+  the label 18. Only cosmetic.
+
+**Prompts.** Our `gb_console_readline` now leaves the canvas or the tile
+screen first, so a full-screen program draws again after it. `gbtop` and
+`gbui_prompt` callers already do.
+
+**Not on the PC yet:** `lib/file_picker.c` and `ui_pick.c`; they come with
+Files.
+
 ### 2026-12-25 — Shared limits: the PC headers have your names; changes we need (C-044, C-056; no clause change)
 
 **You can use the names now.** The PC headers define every name in your

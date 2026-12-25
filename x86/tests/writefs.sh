@@ -282,7 +282,7 @@ try:
     exact_output(
         rest,
         "args\nbadarch\nbadhdr\nbasename\ncat\nchello\ncmp\nconprobe\ncopy\ndirname\necho\nedit\n"
-        "false\nfault\nfilecopy\nfmtdemo\nformattest\ngbtop\ngrep\ngsh\nhead\nhello\nhwtest\ninput\njobloop\nls\nnest\n"
+        "false\nfault\nfilecopy\nfmtdemo\nformattest\ngbtop\ngrep\ngsh\nguidemo\nhead\nhello\nhwtest\ninput\njobloop\nls\nnest\n"
         "orphan\novfill\npg\npgwrap.txt\nproc_peer\nproc_root\nprocdemo\npwd\nreadline\nreboot\nsched\nscreen\nsdargs\n"
         "sdcmp\nsdcp\nsddata\nsdfmt\nsdhello\nsdstream\nsduniq\nsdwc\nsh\nshutdown\nsm83gbx\nsort\nspawn\nstore\n"
         "streamdemo\nstrings\nsum\ntail\ntermdemo\ntoobig\ntrue\nuniq\nwc\n",
@@ -344,10 +344,17 @@ try:
         raise SystemExit("filecopy prompt missing")
     type_text(sock, "/home/fc")
     sendkey(sock, "ret")
-    time.sleep(0.4)
-    sendkey(sock, "ret")
-    time.sleep(0.6)
-    sendkey(sock, "ret")
+    # The dialogs are GBUI windows, as on the Game Boy: click Copy, then OK.
+    # From the centre (80, 72) to (60, 84), three counts per canvas pixel;
+    # both buttons are there.
+    time.sleep(1.0)
+    sock.sendall(b"mouse_move -60 36\n")
+    time.sleep(0.3)
+    for _ in range(2):
+        sock.sendall(b"mouse_button 1\n")
+        time.sleep(0.1)
+        sock.sendall(b"mouse_button 0\n")
+        time.sleep(1.0)
     wait_prompt_after("filecopy /motd.txt", 10.0)
     rest = require_ok("cat /home/fc", 6.0)
     for line in motd_lines:

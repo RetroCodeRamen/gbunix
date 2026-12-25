@@ -159,8 +159,8 @@ console stays VGA text 80×25. A graphics program switches the screen to
 a 640×480 picture with a cream border: the Game Boy's 160×144 picture
 drawn 480×432 at scale 3 or 320×288 at scale 2. The text screen returns
 when the program ends. A new scale counts from the next time a program
-shows its picture. On this image only `hwtest` draws graphics; try
-`hwtest canvas`.
+shows its picture. On this image `guidemo`, `filecopy` and `hwtest` draw
+graphics.
 
 Graphics programs can have a pointer. Move it with a PS/2 mouse or
 TrackPoint, or with the arrow keys: tap for one step, hold to go faster.
@@ -169,6 +169,15 @@ the middle button or a lone Ctrl tap opens a menu. The text screen has no
 pointer. At start the kernel prints `mouse: PS/2 on IRQ12` or
 `mouse: none found`. Plug the mouse in before you switch the PC on. Try
 the pointer with `hwtest mouse`.
+
+`guidemo` is a small example of the standard window: an Edit menu that
+asks for a name, an About dialog, a disabled Print item, and Close. Click
+an item with the pointer. While a dialog is open, only its buttons work.
+Enter clicks what the pointer is on; it does not choose OK by itself. Esc
+cancels a dialog and closes the window. A name prompt uses the text
+screen: type the name (at most 11 characters) and press Enter, or Ctrl+D
+to keep the old one; Esc does nothing there. A longer name is ignored.
+After a prompt the earlier text on the console is gone.
 
 `mode=fast` or `mode=live` is kept as the floppy mode. A missing or
 invalid `store.conf` uses `fast` and leaves a bad file on disk so you
@@ -229,7 +238,9 @@ go to the RAM overlay.
 refuses an existing destination.
 
 `filecopy /absolute/source` asks `Copy to: /path`. Type an absolute
-destination, press Enter, then confirm with Enter (A). Esc cancels.
+destination and press Enter; Ctrl+D cancels. Then a window asks
+`Create new file?`: click Copy or Cancel. Esc also cancels. When it says
+`File copied`, click OK.
 
 `sh FILE` runs a script, one command per line. Redirects `<`, `>`
 and `>>` work. A pipe such as `cat /motd.txt | cat` is not available:
@@ -393,6 +404,8 @@ One example each. Diagnostic names are marked.
 | `hwtest` | `hwtest` | Tests this PC and writes `/home/hwtest.log`; see section 10 |
 | `hwtest` | `hwtest canvas` | Tests only the graphics picture; press Enter if it is good, `n` if not |
 | `hwtest` | `hwtest mouse` | Tests only the pointer, first with the arrow keys, then with the mouse |
+| `hwtest` | `hwtest gbui` | Tests only the window, menu and dialog |
+| `guidemo` | `guidemo` | Example of the standard GBUI window, menu, dialog and prompt; Close or Esc returns |
 | `conprobe` | `conprobe` | Diagnostic. Prints `cols 80`, `rows 25`, `kept 400`, `bad 400` (an unknown size field), `text ....rrr..rr h\|xy` (a fixed text-entry check), then `keys`; then prints `key N` for each typed key (Enter is `key 13`, Backspace `key 8`) and returns after Enter |
 | `reboot` | `reboot` | Restarts |
 | `shutdown` | `shutdown` | Powers off or shows the safe halt |
@@ -432,7 +445,7 @@ One example each. Diagnostic names are marked.
 | `gbtop` | `gbtop` | Task list. Esc prints `Monitor closed.` |
 | `edit` | `edit /home/note.txt` | Opens the editor. Type text; a lone Ctrl tap saves, Ctrl+D cancels |
 | `copy` | `copy /motd.txt /home/a` | Prints `Copied.` |
-| `filecopy` | `filecopy /motd.txt` | Asks for a destination path |
+| `filecopy` | `filecopy /motd.txt` | Asks for a destination path, then to confirm in a window |
 | `sh` | `sh /home/s` | Runs a script you saved in RAM |
 | `hello` | `hello` | PC loader example. Prints argc and argv |
 | `fault` | `fault` | Diagnostic. Recovers with status 255 |
@@ -452,8 +465,8 @@ One example each. Diagnostic names are marked.
 | `toobig` | `toobig` | Reject fixture |
 | `pgwrap.txt` | `pg /usr/bin/pgwrap.txt` | Pager test text, not a program. Shows one line longer than 80 columns wrapped onto two rows |
 
-Desk, Files, Paint, the editor-from-Desk path, `guidemo` and
-`topworker` are not packed on this image.
+Desk, Files, Paint, the editor-from-Desk path and `topworker` are not
+packed on this image.
 
 ## 10. Self-test: `hwtest`
 
@@ -467,9 +480,9 @@ It clears the screen, then runs these checks by itself: `Pager pg`,
 programs), `Ramdisk` (reads every packed program twice), `Files`,
 `Restore`, `Directories`, `Child CWD`, `Spawn and wait`,
 `Process table`, `Timer sleep`, `Background job`, `Signals`,
-`FD limits`, `Text utilities`, `Config files`, `Boot version` and
-`Graphics calls`. The last one shows
-an empty graphics screen for a moment. `Config files` only reads your
+`FD limits`, `Text utilities`, `Config files`, `Boot version`,
+`Graphics calls` and `GBUI calls` (window functions). `Graphics calls`
+shows an empty graphics screen for a moment. `Config files` only reads your
 `/etc` files. `Restore` changes and restores `/usr/bin/pgwrap.txt`, so
 your own edit of that file is lost.
 
@@ -491,13 +504,19 @@ Enter if the edges and colours are clean, `n` if not, or `s` to skip. The
 text screen must then return. `hwtest canvas` runs only this check and
 writes no report.
 
-The last two checks are `Arrow pointer` and `Mouse`. Move the pointer into
+Then come `Arrow pointer` and `Mouse`. Move the pointer into
 the dark box at the left. The first time use the arrow keys and press
 Enter; the second time use the mouse and click its left button. Type `s`
 if there is no mouse, or `n` if the pointer does not follow. A click
 anywhere else is listed on the text screen with its place, buttons and
 source (1 keys, 3 mouse). `hwtest mouse` runs only these two checks and
 writes no report.
+
+The last check, `GBUI window`, shows a window with three buttons. Click
+`Off`: nothing may happen. Click `Good` if the window looks right, then
+`Yes` in the dialog that opens. `Bad`, `Close` and `No` mark the check
+failed. In the window you can also type `s` or `n`. `hwtest gbui` runs only
+this check and writes no report.
 
 The summary fits one screen and ends with `ALL TESTS PASSED`,
 `DONE; SOME SKIPPED` or `TESTS FAILED`. A failed automatic check names
@@ -522,7 +541,7 @@ does. The report is in RAM and is lost at reboot, so read it first.
 - Floating-point state is not saved when the PIT switches programs
 - Ctrl+C does not yet deliver SIGINT
 - `pg` ignores Ctrl+C while it waits for a key
-- Desk and persistent storage are not on this image. Only `hwtest` uses the mouse
+- Desk and persistent storage are not on this image. Only `guidemo`, `filecopy` and `hwtest` use the mouse
 - The graphics picture and the mouse have been tested in QEMU only, not on the ThinkPad
 - `/etc/input.conf` is read; `input` shows the keyboard set. Keys still map onto Game Boy buttons
 - `/etc/screen.conf` is read; `screen` shows the applied scale. Scale changes graphics only, not text

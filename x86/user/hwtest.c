@@ -9,6 +9,7 @@
  *
  * Work files live in /home/hwt.d, which is removed at the end. */
 
+#include "gbui.h"
 #include "gbunix.h"
 #include "gfx.h"
 #include "mouse.h" /* unchanged c_sdk/sdcc/mouse.h */
@@ -37,7 +38,7 @@
 static const char *names[MAX_RESULTS];
 static unsigned char results[MAX_RESULTS];
 static unsigned count, passed, failed, skipped;
-static char logbuf[4096];
+static char logbuf[6144];
 static unsigned loglen;
 static unsigned char block[16384];
 static char text[1024], want[1024];
@@ -741,6 +742,58 @@ static int check_graphics(void)
     return 1;
 }
 
+static void point(gfx_u8 row, gfx_u8 col)
+{
+    ui_y = row;
+    ui_x = col;
+}
+
+/* The GBUI calls that need no screen: hit boxes, bounds, text area and
+ * character picker (docs/GBUI.md). */
+static int check_gbui(void)
+{
+    static const gbui_item menu[] = {
+        { 1, 0, 7, 1, 1, " Edit" }, { 1, 14, 6, 3, 0, " Print" }
+    };
+    static char buf[8];
+    gbui_text *t = &gbui_text_area;
+
+    NEED(gbui_menu(menu, 2) == 0 && gbui_window(" Test") == 0);
+    NEED(ui_label(0, 14, 7, "", UI_NORMAL) == -1);
+    NEED(ui_label(18, 0, 1, "", UI_NORMAL) == -1);
+    point(1, 6);
+    NEED(gbui_action(menu, 2, GB_POINTER_PRIMARY) == 1);
+    NEED(gbui_action(menu, 2, GB_POINTER_SECONDARY) == 0);
+    NEED(gbui_action(menu, 2, -1) == 0);
+    point(1, 7);
+    NEED(gbui_action(menu, 2, GB_POINTER_PRIMARY) == 0);
+    point(1, 14); /* disabled */
+    NEED(gbui_action(menu, 2, GB_POINTER_PRIMARY) == 0);
+    NEED(!gbui_close(GB_POINTER_PRIMARY));
+    point(0, 14);
+    NEED(gbui_close(GB_POINTER_PRIMARY) && !gbui_close(-1));
+    NEED(ui_poll() == -1); /* no canvas */
+    NEED(gbui_prompt("x", text, 0) == GBUI_ERROR);
+
+    memset(t, 0, sizeof *t);
+    t->buf = buf;
+    t->max = 4;
+    t->rows = 2;
+    NEED(gbui_text_type('a') == 0 && gbui_text_type(GB_KEY_ENTER) == 0);
+    NEED(gbui_text_type('b') == 0 && gbui_text_type('c') == 0);
+    NEED(gbui_text_type('d') == -1 && memcmp(buf, "a\nbc", 4) == 0);
+    NEED(gbui_text_key(GB_UP) == 1 && t->pos == 1);
+    NEED(gbui_text_key(GB_UP) == 0 && gbui_text_draw() == 0);
+    NEED(gbui_text_type(GB_KEY_BACKSPACE) == 0 && t->len == 3 && *buf == '\n');
+    NEED(gbui_text_type(GB_KEY_BACKSPACE) == -1);
+
+    memset(&gbui_keys, 0, sizeof gbui_keys);
+    NEED(gbui_picker_draw() == 0 && gbui_picker_key(GB_A) == 'a');
+    NEED(gbui_picker_key(GB_RIGHT) == 0 && gbui_picker_key(GB_A) == 'b');
+    NEED(gbui_picker_key(GB_SELECT) == 0 && gbui_picker_key(GB_A) == '1');
+    return 1;
+}
+
 /* ---- guided checks ---- */
 
 static int bits, ch;
@@ -1072,6 +1125,52 @@ static void guide_pointers(void)
                   GB_INPUT_SOURCE_MOUSE);
 }
 
+/* A real GBUI window, menu and dialog. */
+static void guide_gbui(void)
+{
+    static const char name[] = "GBUI window";
+    static const gbui_item menu[] = {
+        { 5, 1, 6, 1, 1, " Good" }, { 5, 8, 5, 2, 1, " Bad" },
+        { 5, 14, 5, 3, 0, " Off" }
+    };
+    gfx_u8 row;
+    int bad;
+    int k;
+
+    drain();
+    say("A window shows. Click Good if it looks right, Bad if not; Off does\n"
+        "nothing. Then click Yes in the dialog\n");
+    bad = ui_start() || gbui_window(" HW test");
+    for (row = 1; row < 18; row++)
+        bad |= ui_label(row, 0, 20, "", UI_NORMAL);
+    bad |= ui_label(3, 1, 18, "Click Good or Bad", UI_NORMAL);
+    bad |= ui_label(16, 1, 18, "n bad   s skip", UI_NORMAL);
+    bad |= gbui_menu(menu, 3);
+    for (ch = 0; !bad && ch != 'n' && ch != 's' && ch != GB_KEY_ENTER;) {
+        k = ui_poll();
+        if (k < 0) {
+            bad = 1;
+            break;
+        }
+        ch = gb_key_char();
+        if (ch == GB_KEY_ENTER) /* it clicks, and types as well */
+            ch = 0;
+        if (gbui_close(k) || gbui_action(menu, 3, k) > 1) {
+            ch = 'n';
+        } else if (gbui_action(menu, 3, k) == 1) {
+            k = gbui_dialog(" Dialog", " Click Yes or No", "  Yes", "   No");
+            bad = k == GBUI_ERROR;
+            ch = k == GBUI_OK ? GB_KEY_ENTER : 'n';
+        }
+    }
+    ui_end();
+    if (bad)
+        result(name, FAIL, 0, "call failed");
+    else
+        result(name, ch == GB_KEY_ENTER ? PASS : ch == 'n' ? FAIL : SKIP, 0,
+               ch == 's' ? "skipped" : 0);
+}
+
 /* ---- summary, report and power ---- */
 
 static void cell(unsigned i)
@@ -1086,15 +1185,16 @@ static void cell(unsigned i)
 
 static void summary(void)
 {
-    unsigned rows = (count + 1u) / 2u;
+    unsigned rows = (count + 2u) / 3u;
     unsigned i;
+    unsigned j;
 
     say("\nTanuX PC HW TEST SUMMARY\n");
     for (i = 0; i < rows; i++) {
         cell(i);
-        if (i + rows < count) {
+        for (j = i + rows; j < count; j += rows) {
             say("     ");
-            cell(i + rows);
+            cell(j);
         }
         say("\n");
     }
@@ -1176,6 +1276,10 @@ int main(int argc, char **argv)
         guide_pointers();
         return failed ? 1 : 0;
     }
+    if (argc > 1 && strcmp(argv[1], "gbui") == 0) { /* only the window */
+        guide_gbui();
+        return failed ? 1 : 0;
+    }
     /* The checks need every free process slot (Game Boy: "Run bgstop
      * first."). G-Shell and hwtest hold two. */
     if (proc_info(0, PROC_SYS_LIVE) > 2) {
@@ -1207,6 +1311,7 @@ int main(int argc, char **argv)
     run_auto("Config files", check_config);
     run_auto("Boot version", check_version);
     run_auto("Graphics calls", check_graphics);
+    run_auto("GBUI calls", check_gbui);
     cleanup();
 
     say("\nKey checks: do what each line asks.\n"
@@ -1219,6 +1324,7 @@ int main(int argc, char **argv)
     guide_scroll();
     guide_canvas();
     guide_pointers();
+    guide_gbui();
 
     summary();
     if (write_log()) {

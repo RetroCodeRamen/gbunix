@@ -69,7 +69,8 @@ PROMPT = "/home> "
 AUTO = ["Pager pg", "Console size", "Memory", "Ramdisk", "Files", "Restore",
         "Directories", "Child CWD", "Spawn and wait", "Process table",
         "Timer sleep", "Background job", "Signals", "FD limits",
-        "Text utilities", "Config files", "Boot version", "Graphics calls"]
+        "Text utilities", "Config files", "Boot version", "Graphics calls",
+        "GBUI calls"]
 KEYS = [("Key Enter", "Press Enter", "ret"),
         ("Key Esc", "Press Esc", "esc"),
         ("Key Backspace", "Press Backspace", "backspace"),
@@ -89,6 +90,7 @@ SCROLL = "Then press Enter if it did, n if it did not"
 CANVAS = "Press Enter if it is good, n if not" # canvas.sh checks the picture
 ARROWS = "Move the pointer into the box with the arrow keys, press Enter"
 MOUSE = "Move the pointer into the box with the mouse, click left" # see mouse.sh
+WINDOW = "nothing. Then click Yes in the dialog" # see gbui.sh
 POWER = "r = reboot, o = power off, Enter = back to the shell"
 
 def serial_text():
@@ -185,8 +187,24 @@ def use_pointers(at):
     sock.sendall(b"mouse_button 0\n")
     return wait_from(at, "PASS  Mouse\n", 5.0)
 
+def use_window(at):
+    """Click Good in the window, then Yes: three counts per canvas pixel,
+    from the centre (80, 72) to (32, 44) and on to (48, 84)."""
+    at = wait_from(at, WINDOW + "\n", 5.0)
+    time.sleep(1.0)
+    for dx, dy in ((-72, -42), (24, 60)):
+        for _ in range(2):
+            sock.sendall(b"mouse_move %d %d\n" % (dx, dy))
+            time.sleep(0.1)
+        sock.sendall(b"mouse_button 1\n")
+        time.sleep(0.1)
+        sock.sendall(b"mouse_button 0\n")
+        time.sleep(0.4)
+    return wait_from(at, "PASS  GBUI window\n", 5.0)
+
 def refuse_pointers(at, key, word, note):
-    for name, prompt in (("Arrow pointer", ARROWS), ("Mouse", MOUSE)):
+    for name, prompt in (("Arrow pointer", ARROWS), ("Mouse", MOUSE),
+                         ("GBUI window", WINDOW)):
         at = wait_from(at, prompt + "\n", 5.0)
         time.sleep(1.0)
         sendkey(key)
@@ -202,14 +220,11 @@ def type_hello(at):
 
 def expected_summary(status):
     names = list(status)
-    rows = (len(names) + 1) // 2
+    rows = (len(names) + 2) // 3
     out = ["TanuX PC HW TEST SUMMARY"]
     for i in range(rows):
-        row = "%-16s%s" % (names[i], status[names[i]])
-        if i + rows < len(names):
-            right = names[i + rows]
-            row += "     %-16s%s" % (right, status[right])
-        out.append(row)
+        out.append("     ".join("%-16s%s" % (name, status[name])
+                                for name in names[i::rows]))
     n = {v: list(status.values()).count(v) for v in ("PASS", "FAIL", "SKIP")}
     out.append("PASS %d  FAIL %d  SKIP %d" % (n["PASS"], n["FAIL"], n["SKIP"]))
     out.append("TESTS FAILED" if n["FAIL"]
@@ -285,6 +300,8 @@ try:
     status["Canvas"] = "PASS"
     at = use_pointers(at)
     status["Arrow pointer"] = status["Mouse"] = "PASS"
+    at = use_window(at)
+    status["GBUI window"] = "PASS"
     finish(at, status)
     printed = serial_text()[report_at:]
     report = printed[:printed.index("Report: pg /home/hwtest.log\n")]

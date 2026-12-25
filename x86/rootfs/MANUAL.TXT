@@ -115,8 +115,8 @@ The live console stays VGA text 80x25.
 A graphics program switches to a 640x480 picture
 with a cream border: 480x432 at scale 3, 320x288
 at scale 2. The text returns when it ends. A new
-scale counts from the next start. Only hwtest
-draws graphics on this image; try hwtest canvas.
+scale counts from the next start. guidemo, filecopy
+and hwtest draw graphics on this image.
 Graphics programs can have a pointer. Move it with a
 PS/2 mouse or TrackPoint, or with the arrow keys: tap
 for one step, hold to go faster. The left button or
@@ -126,6 +126,16 @@ screen has no pointer. At start the kernel prints
 mouse: PS/2 on IRQ12, or mouse: none found. Plug the
 mouse in before you switch the PC on.
 Try it with hwtest mouse.
+guidemo shows the standard window: Edit asks for a
+name, About opens a dialog, Print is disabled, Close
+returns. Click with the pointer. While a dialog is
+open, only its buttons work. Enter clicks what the
+pointer is on; it does not choose OK by itself. Esc
+cancels a dialog and closes the window. The name
+prompt uses the text screen: at most 11 characters,
+Enter accepts, Ctrl+D keeps the old name, Esc does
+nothing. A longer name is ignored. After a prompt the
+earlier text on the console is gone.
 mode=fast or mode=live is kept as floppy mode.
 A missing or invalid store.conf uses fast and
 leaves a bad file on disk. Type store to print
@@ -175,8 +185,9 @@ edit FILE
 copy SRC DST
   Prints Copied. Refuses an existing destination.
 filecopy /motd.txt
-  Asks Copy to: /path. Enter accepts the path and
-  confirms with Enter as A. Esc cancels.
+  Asks Copy to: /path. Enter accepts the path, Ctrl+D
+  cancels. Then click Copy in the window, or Cancel.
+  Esc also cancels. Click OK at File copied.
 sh FILE
   One command per line. < > >> work.
   A pipe prints sh: command failed.
@@ -316,6 +327,10 @@ hwtest       hwtest
              tests this PC; see section 11
              hwtest canvas tests only the graphics
              hwtest mouse tests only the pointer
+             hwtest gbui tests only the window
+guidemo      guidemo
+             example window, menu, dialog, prompt;
+             Close or Esc returns
 conprobe     conprobe
              diagnostic; cols 80, rows 25, kept 400,
              bad 400, text ....rrr..rr h|xy,
@@ -415,8 +430,8 @@ toobig       reject fixture
 pgwrap.txt   pager test text, not a program;
              pg /usr/bin/pgwrap.txt wraps one
              long line at 80 columns
-Desk, Files, Paint, guidemo and topworker are
-not packed on this image.
+Desk, Files, Paint and topworker are not packed on
+this image.
 
 11. Self-test: hwtest
 hwtest checks what this build supports. Each check
@@ -426,8 +441,8 @@ It clears the screen, then checks by itself: pager,
 console size, memory and malloc, packed files, saving,
 restore, folders, programs, a full process table,
 timer, jobs, signals, open files, text programs, the
-/etc settings, /boot/version and graphics. The screen
-shows graphics for a moment.
+/etc settings, /boot/version, graphics and window
+calls. The screen shows graphics for a moment.
 Then it asks for keys: Enter, Esc, Backspace, Space,
 Ctrl, Alt, arrows, Ctrl+D, Ctrl+C and Shift+PageUp.
 Do what each line asks. A wrong key can be tried
@@ -443,12 +458,17 @@ Then it shows a picture: a title, five rows of four
 colour blocks, a small pattern, and a frame corner in
 each corner. Press Enter if edges and colours are
 clean, n if not. hwtest canvas does only this.
-Last come Arrow pointer and Mouse. Move the pointer
+Then come Arrow pointer and Mouse. Move the pointer
 into the dark box: first with the arrow keys, then
 press Enter; next with the mouse, then click left.
 Press s if there is no mouse. Clicks elsewhere are
 listed on the text screen with their place.
 hwtest mouse does only these two.
+Last, GBUI window shows a window with three buttons.
+Off must do nothing. Click Good if it looks right,
+then Yes in the dialog. Bad, Close and No mark it
+failed. s and n work in the window.
+hwtest gbui does only this.
 The summary fits one screen and ends with
 ALL TESTS PASSED, DONE; SOME SKIPPED or TESTS FAILED.
 FAIL lines name the step that failed.
@@ -469,7 +489,8 @@ One mapped user program at a time.
 The PIT switches among runnable programs.
 Floating-point state is not saved on a switch.
 Ctrl+C does not yet deliver SIGINT.
-Desk is absent. Only hwtest uses the mouse.
+Desk is absent. Only guidemo, filecopy and hwtest use
+the mouse.
 Graphics and mouse on the ThinkPad are untested.
 /etc/input.conf is read. input shows keyboard.
 Keys still map onto Game Boy buttons.

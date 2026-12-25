@@ -96,10 +96,16 @@ SDK_CFLAGS   := $(USER_CFLAGS) -I$(SDK_INC)
 # including -Wparentheses and -Wmisleading-indentation.
 CSDK_APP_CFLAGS := $(SDK_CFLAGS) -Wno-error=parentheses
 CSDK_CLI_CFLAGS := $(CSDK_APP_CFLAGS) -Wno-error=sign-compare -Wno-error=unused-parameter -Wno-error=misleading-indentation
+# Shared GBUI modules in c_sdk/sdcc/lib. The file picker (file_picker,
+# ui_pick) comes with Files.
+GBUI_LIB := ui_controls ui_session ui_notice gbui_window gbui_menu gbui_dialog \
+            gbui_prompt gbui_text gbui_type gbui_picker
+GBUI_HDRS := $(SDK_INC)/gbui.h $(SDK_INC)/ui.h $(SDK_INC)/gfx.h \
+             $(SDK_INC)/input.h $(SDK_INC)/gbunix.h
 SDK_LIB_OBJS := $(BUILD)/sdk_crt0.o $(BUILD)/sdk_syscall.o $(BUILD)/sdk_gbunix.o \
                 $(BUILD)/sdk_string.o $(BUILD)/sdk_stdio.o $(BUILD)/sdk_unistd.o \
-                $(BUILD)/sdk_process.o $(BUILD)/sdk_memory.o $(BUILD)/sdk_gbui.o \
-                $(BUILD)/sdk_gbui_type.o $(BUILD)/sdk_gfx.o \
+                $(BUILD)/sdk_process.o $(BUILD)/sdk_memory.o \
+                $(GBUI_LIB:%=$(BUILD)/sdk_%.o) $(BUILD)/sdk_gfx.o \
                 $(BUILD)/sdk_gfx_ui.o $(BUILD)/sdk_gfx_bitmap.o $(BUILD)/sdk_event.o \
                 $(BUILD)/sdk_power.o $(BUILD)/sdk_display.o $(BUILD)/sdk_input.o \
                 $(BUILD)/sdk_store.o \
@@ -133,6 +139,9 @@ CSDK_CLI_SRC_fmtdemo := $(CSDK)/examples/fmtdemo.c
 CSDK_CLI_SRC_readline := $(CSDK)/examples/readline.c
 CSDK_CLI_SRC_sdstream := $(CSDK)/sdcc/streamtest.c
 CSDK_CLI_SRC_streamdemo := $(CSDK)/examples/streamdemo.c
+# A GBUI window program. The generic rules serve it too.
+CSDK_CLI += guidemo
+CSDK_CLI_SRC_guidemo := $(CSDK)/sdcc/guidemo.c
 CSDK_CLI_ROOTFS := $(addprefix $(BUILD)/rootfs/,$(CSDK_CLI))
 
 # Sources that build unchanged but would fail at run time until their
@@ -169,7 +178,7 @@ CSDK_PROCDEMO := $(CSDK)/sdcc/procdemo.c
 CSDK_PROCROOT := $(CSDK)/sdcc/proc_root.c
 CSDK_PROCPEER := $(CSDK)/sdcc/proc_peer.c
 
-.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test canvas-test mouse-test abi-test hwtest-test clean
+.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test canvas-test mouse-test gbui-test abi-test hwtest-test clean
 
 all: image
 
@@ -338,17 +347,6 @@ $(BUILD)/sdk_process.o: $(ROOT)/sdk/lib/process.c $(SDK_INC)/process.h $(SDK_INC
 $(BUILD)/sdk_memory.o: $(ROOT)/sdk/lib/memory.c $(SDK_INC)/memory.h $(SDK_INC)/tanux_sys.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
-$(BUILD)/sdk_gbui.o: $(ROOT)/sdk/lib/gbui.c $(SDK_INC)/gbui.h $(SDK_INC)/gbunix.h | $(BUILD)
-	$(CC) $(SDK_CFLAGS) -c $< -o $@
-
-# gbui_text_type is the unchanged shared library source (C-002, C-022d).
-$(BUILD)/apps/gbui_type.c: $(CSDK)/sdcc/lib/gbui_type.c | $(BUILD)
-	mkdir -p $(BUILD)/apps
-	cp $< $@
-
-$(BUILD)/sdk_gbui_type.o: $(BUILD)/apps/gbui_type.c $(SDK_INC)/gbui.h $(SDK_INC)/ui.h $(SDK_INC)/gfx.h $(SDK_INC)/gbunix.h | $(BUILD)
-	$(CC) $(CSDK_APP_CFLAGS) -c $< -o $@
-
 $(BUILD)/sdk_gfx.o: $(ROOT)/sdk/lib/gfx.c $(SDK_INC)/gfx.h $(SDK_INC)/gbunix.h $(SDK_INC)/tanux_sys.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
@@ -371,6 +369,14 @@ SHARED_INC := $(BUILD)/shared
 $(SHARED_INC)/mouse.h: $(CSDK)/sdcc/mouse.h | $(BUILD)
 	mkdir -p $(SHARED_INC)
 	cp $< $@
+
+# The GBUI toolkit is the unchanged shared library source (C-002, C-022).
+$(GBUI_LIB:%=$(BUILD)/apps/%.c): $(BUILD)/apps/%.c: $(CSDK)/sdcc/lib/%.c | $(BUILD)
+	mkdir -p $(BUILD)/apps
+	cp $< $@
+
+$(GBUI_LIB:%=$(BUILD)/sdk_%.o): $(BUILD)/sdk_%.o: $(BUILD)/apps/%.c $(GBUI_HDRS) $(SHARED_INC)/mouse.h $(SDK_INC)/process.h $(SDK_INC)/string.h | $(BUILD)
+	$(CC) $(CSDK_APP_CFLAGS) -I$(SHARED_INC) -c $< -o $@
 
 $(BUILD)/sdk_power.o: $(ROOT)/sdk/lib/power.c $(SDK_INC)/tanux_power.h $(SDK_INC)/tanux_sys.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
@@ -513,7 +519,7 @@ $(BUILD)/copy.o: $(BUILD)/apps/copy.c $(SDK_INC)/stdio.h $(SDK_INC)/unistd.h $(S
 
 # Unchanged filecopy.c compares int n with unsigned 65520u-total.
 # Keep that warning visible; do not fail this object on it.
-$(BUILD)/filecopy.o: $(BUILD)/apps/filecopy.c $(SDK_INC)/gbui.h $(SDK_INC)/shell_args.h $(SDK_INC)/process.h $(SDK_INC)/unistd.h $(SDK_INC)/string.h
+$(BUILD)/filecopy.o: $(BUILD)/apps/filecopy.c $(GBUI_HDRS) $(SDK_INC)/shell_args.h $(SDK_INC)/process.h $(SDK_INC)/unistd.h $(SDK_INC)/string.h
 	$(CC) $(CSDK_APP_CFLAGS) -Wno-error=sign-compare -c $< -o $@
 
 $(BUILD)/sh.o: $(BUILD)/apps/sh.c $(SDK_INC)/gbunix.h $(SDK_INC)/process.h $(SDK_INC)/streams.h $(SDK_INC)/shell_args.h $(SDK_INC)/shell_path.h $(SDK_INC)/unistd.h $(SDK_INC)/stdio.h $(SDK_INC)/string.h
@@ -567,7 +573,7 @@ $(BUILD)/rootfs/conprobe: $(ROOT)/tools/packgbx.py $(BUILD)/conprobe.elf $(BUILD
 
 # PC self-test (owner request 2026-12-23): checks every user-visible
 # feature of this build on the real machine.
-$(BUILD)/hwtest.o: $(ROOT)/user/hwtest.c $(SHARED_INC)/mouse.h $(SDK_INC)/input.h $(SDK_INC)/gbunix.h $(SDK_INC)/gfx.h $(SDK_INC)/process.h $(SDK_INC)/stdlib.h $(SDK_INC)/streams.h $(SDK_INC)/string.h $(SDK_INC)/unistd.h $(SDK_INC)/tanux_display.h $(SDK_INC)/tanux_input.h $(SDK_INC)/tanux_power.h $(SDK_INC)/tanux_store.h | $(BUILD)
+$(BUILD)/hwtest.o: $(ROOT)/user/hwtest.c $(SHARED_INC)/mouse.h $(GBUI_HDRS) $(SDK_INC)/process.h $(SDK_INC)/stdlib.h $(SDK_INC)/streams.h $(SDK_INC)/string.h $(SDK_INC)/unistd.h $(SDK_INC)/tanux_display.h $(SDK_INC)/tanux_input.h $(SDK_INC)/tanux_power.h $(SDK_INC)/tanux_store.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -I$(SHARED_INC) -c $< -o $@
 
 $(BUILD)/hwtest.elf: $(SDK_LIB_OBJS) $(BUILD)/hwtest.o $(ROOT)/user/user.ld
@@ -950,6 +956,8 @@ $$(BUILD)/rootfs/$(1): $$(ROOT)/tools/packgbx.py $$(BUILD)/$(1).elf $$(BUILD)/$(
 endef
 $(foreach cli,$(CSDK_CLI) $(CSDK_WAIT),$(eval $(call CSDK_CLI_RULES,$(cli))))
 
+$(BUILD)/guidemo.o: $(GBUI_HDRS)
+
 $(BUILD)/ramdisk.img: $(ROOT)/tools/mkramdisk.py $(ROOT)/tools/packgbx.py \
 		$(ROOT)/rootfs/README.TXT $(ROOT)/rootfs/motd.txt \
 		$(ROOT)/rootfs/MANUAL.TXT $(ROOT)/rootfs/input.conf \
@@ -1105,13 +1113,16 @@ canvas-test: image
 mouse-test: image
 	sh $(ROOT)/tests/mouse.sh
 
+gbui-test: image
+	sh $(ROOT)/tests/gbui.sh
+
 abi-test: check-toolchain $(BUILD)/gfxshim.elf $(CSDK_WAIT_ELFS)
 	sh $(ROOT)/tests/abi.sh
 
 hwtest-test: image
 	sh $(ROOT)/tests/hwtest.sh
 
-test: mouse-test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test canvas-test abi-test hwtest-test
+test: gbui-test mouse-test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test canvas-test abi-test hwtest-test
 
 clean:
 	rm -rf $(BUILD)

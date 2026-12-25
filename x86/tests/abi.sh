@@ -10,7 +10,7 @@
 #    c_sdk/sdcc/gfx.h, and build/gfxshim.elf must exist (Makefile compiles
 #    x86/tests/gfxshim.c with -Werror and links it with the SDK library).
 #    hwtest checks the values gfx_area returns. The constants of input.h
-#    (C-033) must equal c_sdk/sdcc/input.h in the same way.
+#    (C-033), ui.h and gbui.h (C-022) must equal c_sdk/sdcc in the same way.
 # 3. Unchanged c_sdk cfile.c, cblock.c and paint.c must compile and link
 #    against the PC SDK. They are not run and not packed: the first two
 #    need a c_sdk change first (docs/PARITY-NOTES.md), paint is a later
@@ -151,6 +151,27 @@ if pc != shared:
     raise SystemExit("PC input.h differs from c_sdk/sdcc/input.h: %r"
                      % sorted(set(pc.items()) ^ set(shared.items())))
 print("abi: %d input.h constants equal the shared header" % len(pc))
+
+
+def gbui_constants(folder):
+    """The UI_ and GBUI_ values as written, without the C-056 limits, which
+    each edition may choose."""
+    text = "".join((folder / name).read_text(encoding="utf-8")
+                   for name in ("ui.h", "gbui.h"))
+    found = dict(re.findall(r"^#define\s+((?:UI|GBUI)_[A-Z_]+)\s+(\S+)", text, re.M))
+    for name in ("GBUI_PREVIEW_MAX", "UI_PICKER_PAGES"):
+        found.pop(name, None)
+    return found
+
+
+shared = gbui_constants(root.parent / "c_sdk" / "sdcc")
+pc = gbui_constants(root / "sdk" / "include")
+if not {"UI_ACTIVE", "GBUI_CANCEL", "GBUI_ENTER_TILE"} <= set(shared):
+    raise SystemExit("cannot read the shared ui.h and gbui.h: %r" % sorted(shared))
+if pc != shared:
+    raise SystemExit("PC ui.h or gbui.h differs from c_sdk/sdcc: %r"
+                     % sorted(set(pc.items()) ^ set(shared.items())))
+print("abi: %d ui.h and gbui.h constants equal the shared headers" % len(pc))
 
 
 def limits(*paths):

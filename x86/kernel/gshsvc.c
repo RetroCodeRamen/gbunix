@@ -1,3 +1,4 @@
+#include "canvas.h"
 #include "cpu.h"
 #include "gshsvc.h"
 #include "kbd.h"
@@ -7,6 +8,7 @@
 #include "serial.h"
 #include "sched.h"
 #include "syscall.h"
+#include "term.h"
 #include "user_ctx.h"
 #include "vga.h"
 
@@ -273,6 +275,10 @@ int gsh_console_readline(uint32_t buf, uint32_t title, uint32_t flags)
         return -SYS_EFAULT;
     if (copy_user_cstr(title, prompt, sizeof prompt) != 0)
         return -SYS_EFAULT;
+    /* A full-screen program asks for a line: go back to the plain console,
+     * with its cursor and text keys. The program draws again afterwards. */
+    canvas_release(user_ident_pid());
+    term_leave();
     rest = prompt_remainder(prompt);
     if (rest[0]) {
         both_puts(rest);

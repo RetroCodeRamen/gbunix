@@ -108,6 +108,27 @@ D-pad does. Differences from the Game Boy:
   the Game Boy's dark outline, white and amber.
 - **TEXT mode** of `gb_input_read` and `gb_keyboard_show` are not built.
 
+### GBUI windows (2026-12-25)
+
+The PC builds the shared GBUI sources unchanged, so windows, menus, dialogs
+and the text area look and act as on the Game Boy, and every click target is
+a canvas cell, whatever the scale. Differences:
+
+- **Prompts.** `gbui_prompt` uses the text screen on both editions. On the
+  PC that is the 80×25 console: the title is the prompt (`Your name (11
+  max)> `) and the keyboard types the line. Enter accepts and Ctrl+D
+  cancels; Esc does nothing there, as at every PC prompt.
+- **After a prompt.** Earlier text and the scrollback are gone when the
+  program ends, because the shared source clears the text screen first. The
+  prompt line stays above the new shell prompt.
+- **Dialogs with the keyboard.** Enter clicks what the pointer is on; it is
+  not an OK key. This is the Game Boy behaviour, kept on purpose. Esc
+  cancels.
+- **`filecopy`** has these dialogs now. Earlier PC builds had a text
+  version in which Enter confirmed.
+- **File picker.** `ui_pick`, `gbui_browse` and `gbui_status` are not on the
+  PC yet; they come with Files.
+
 ### Plan: Compact mode (provisional)
 
 Not built; recorded so the next display steps have one target (C-039,
@@ -244,10 +265,6 @@ rule 6).
 - `gb_console_size` returns the kept lines (400) for an unknown field,
   as the Game Boy macro does (32 there). No longer provisional,
   2026-12-24; earlier PC builds returned 0.
-- The PC `gbui.h` shim has `gbui_text_type`, `gbui_text_insert` and
-  `gbui_text_backspace`, but not `gbui_text_draw`, `gbui_text_key` or
-  the character picker: the shared `gbui_text.c` draws with
-  `gb_tile_row`, which the PC does not have yet.
 - `gb_key_char` and `gb_key` on the PC follow C-042b (no longer
   provisional, 2026-12-24): printable ASCII, Enter 13 and Backspace 8
   only, Tab types nothing, and each typed key ends one `gb_key()` wait.
@@ -272,7 +289,7 @@ tested. Paths without a folder are in `c_sdk/sdcc/`; `ports/grep.c` and
 |---|---|---|---|
 | Command line, 37 | `gsh.c:9`; kernel `gshsvc.h:11` | The 38th key is ignored | `GB_LINE_MAX` 127 |
 | Script line, 37 | `sh.c:11`, `:144` | `sh: bad line`, and the script stops | `GB_LINE_MAX` 127 |
-| Prompts, 37 | `gbtop.c:16`; `x86/sdk/lib/gbui.c` `gbui_prompt` | The 38th key is ignored | `GB_LINE_MAX` 127 |
+| Prompts, 37 | `gbtop.c:16`; `lib/gbui_prompt.c:7`, `:10` | The 38th key is ignored | `GB_LINE_MAX` 127. The kernel writes up to that many bytes, so both sources must use the name first |
 | Path, 37 | `gsh.c:9`, `sh.c:11`, `filecopy.c:8`, `:16`, `:53`, `:56`; kernel `syscall.h:97`, `ns.h:11`, `overlay.h:16`, `user_ctx.h:132` | A deeper folder or longer path fails, for example `cd failed`. A copy target loses 7 more characters to `.gbcopy` | `GB_PATH_MAX` 127 |
 | Path, not packed yet, 37 | `files.c:8`, `fileops.c:9`, `:55`, `:65`, `notes.c:19`, `:52`, `lib/file_picker.c:7` | The same in Files and Notes | `GB_PATH_MAX` 127 |
 | Prompt title, 37 | `gsh.c:205`; kernel `gshsvc.h:14` | A directory over 28 characters shows as `...` and its end | `GB_PATH_MAX`, but the prompt must leave room to type |

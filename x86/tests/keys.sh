@@ -181,9 +181,11 @@ sock = connect_monitor(4.0)
 try:
     require_ok("echo a b", 6.0, needles=("a b",))
 
-    # C-042b: Ctrl or Alt held with a key that has no chord types nothing.
+    # C-042c: Ctrl or Alt held with a key that has no chord types nothing,
+    # and with Enter it does not submit the line.
     type_text(sock, "echo x")
-    for key in ("ctrl-s", "alt-q", "ctrl-5", "alt-spc", "ctrl-tab"):
+    for key in ("ctrl-s", "alt-q", "ctrl-5", "alt-spc", "ctrl-tab",
+                "ctrl-ret", "alt-ret"):
         sendkey(sock, key)
     run_line(sock, "y")
     rest = wait_prompt_after("echo xy", 6.0)

@@ -22,5 +22,8 @@ void canvas_pointer(uint8_t *x, uint8_t *y, int dx, int dy);
 void canvas_release(uint32_t pid);
 /* Back to text whoever shows it: shutdown and fatal errors. */
 void canvas_hide(void);
+/* Show the text screen over a program's canvas (1), then the canvas again
+ * (0). The program notices nothing. Returns 0 when there is no canvas. */
+int canvas_peek(int text);
 
 #endif

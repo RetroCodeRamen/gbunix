@@ -46,7 +46,8 @@ KERNEL_HDRS := $(ROOT)/kernel/io.h $(ROOT)/kernel/serial.h $(ROOT)/kernel/vga.h 
                $(ROOT)/kernel/display.h $(ROOT)/kernel/input.h \
                $(ROOT)/kernel/store.h $(ROOT)/kernel/palette.h \
                $(ROOT)/kernel/canvas.h $(ROOT)/kernel/gfxdrv.h \
-               $(ROOT)/kernel/mouse.h $(ROOT)/kernel/event.h
+               $(ROOT)/kernel/mouse.h $(ROOT)/kernel/event.h \
+               $(ROOT)/kernel/fdc.h $(ROOT)/kernel/save.h
 
 KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/user_probe_asm.o \
                $(BUILD)/kmain.o $(BUILD)/vga.o $(BUILD)/serial.o $(BUILD)/kstring.o \
@@ -59,7 +60,8 @@ KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/user_probe_asm.o \
                $(BUILD)/sched.o $(BUILD)/sched_switch.o $(BUILD)/display.o \
                $(BUILD)/input.o $(BUILD)/store.o \
                $(BUILD)/canvas.o $(BUILD)/vga12.o \
-               $(BUILD)/mouse.o $(BUILD)/event.o
+               $(BUILD)/mouse.o $(BUILD)/event.o \
+               $(BUILD)/fdc.o $(BUILD)/save.o
 
 STAGE2_SECTORS := 8
 KERNEL_SECTORS := 176
@@ -96,10 +98,10 @@ SDK_CFLAGS   := $(USER_CFLAGS) -I$(SDK_INC)
 # including -Wparentheses and -Wmisleading-indentation.
 CSDK_APP_CFLAGS := $(SDK_CFLAGS) -Wno-error=parentheses
 CSDK_CLI_CFLAGS := $(CSDK_APP_CFLAGS) -Wno-error=sign-compare -Wno-error=unused-parameter -Wno-error=misleading-indentation
-# Shared GBUI modules in c_sdk/sdcc/lib. The file picker (file_picker,
-# ui_pick) comes with Files.
+# Shared GBUI modules in c_sdk/sdcc/lib. Files uses the file picker
+# (file_picker); ui_pick has no packed user yet.
 GBUI_LIB := ui_controls ui_session ui_notice gbui_window gbui_menu gbui_dialog \
-            gbui_prompt gbui_text gbui_type gbui_picker
+            gbui_prompt gbui_text gbui_type gbui_picker file_picker ui_pick
 GBUI_HDRS := $(SDK_INC)/gbui.h $(SDK_INC)/ui.h $(SDK_INC)/gfx.h \
              $(SDK_INC)/input.h $(SDK_INC)/gbunix.h
 SDK_LIB_OBJS := $(BUILD)/sdk_crt0.o $(BUILD)/sdk_syscall.o $(BUILD)/sdk_gbunix.o \
@@ -139,17 +141,22 @@ CSDK_CLI_SRC_fmtdemo := $(CSDK)/examples/fmtdemo.c
 CSDK_CLI_SRC_readline := $(CSDK)/examples/readline.c
 CSDK_CLI_SRC_sdstream := $(CSDK)/sdcc/streamtest.c
 CSDK_CLI_SRC_streamdemo := $(CSDK)/examples/streamdemo.c
-# A GBUI window program. The generic rules serve it too.
-CSDK_CLI += guidemo
+# Graphics programs. The generic rules serve them too.
+CSDK_CLI += guidemo desk paint notes notesmenu files fileview fileops
 CSDK_CLI_SRC_guidemo := $(CSDK)/sdcc/guidemo.c
+CSDK_CLI_SRC_desk := $(CSDK)/sdcc/desk.c
+CSDK_CLI_SRC_paint := $(CSDK)/sdcc/paint.c
+CSDK_CLI_SRC_notes := $(CSDK)/sdcc/notes.c
+CSDK_CLI_SRC_notesmenu := $(CSDK)/sdcc/notesmenu.c
+CSDK_CLI_SRC_files := $(CSDK)/sdcc/files.c
+CSDK_CLI_SRC_fileview := $(CSDK)/sdcc/fileview.c
+CSDK_CLI_SRC_fileops := $(CSDK)/sdcc/fileops.c
 CSDK_CLI_ROOTFS := $(addprefix $(BUILD)/rootfs/,$(CSDK_CLI))
 
 # Sources that build unchanged but would fail at run time until their
 # c_sdk open flags change (docs/PARITY-NOTES.md). abi-test compiles and
 # links them; they are not packed. To pack one, move it to CSDK_CLI.
-# paint shows that a shared graphics program builds; a later step packs it.
-CSDK_WAIT := cfile cblock paint
-CSDK_CLI_SRC_paint := $(CSDK)/sdcc/paint.c
+CSDK_WAIT := cfile cblock
 CSDK_CLI_SRC_cfile := $(CSDK)/examples/cfile.c
 CSDK_CLI_SRC_cblock := $(CSDK)/examples/cblock.c
 CSDK_WAIT_ELFS := $(patsubst %,$(BUILD)/%.elf,$(CSDK_WAIT))
@@ -178,12 +185,24 @@ CSDK_PROCDEMO := $(CSDK)/sdcc/procdemo.c
 CSDK_PROCROOT := $(CSDK)/sdcc/proc_root.c
 CSDK_PROCPEER := $(CSDK)/sdcc/proc_peer.c
 
-.PHONY: all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test canvas-test mouse-test gbui-test abi-test hwtest-test clean
+# TanuX writes to its boot floppy. The tests get a QEMU that throws those
+# writes away, so they all start from the same image and the built image stays
+# as built. Only persist.sh, on its own copies, uses the real one.
+QEMU_REAL := $(or $(QEMU),qemu-system-i386)
+QEMU_SNAPSHOT := $(BUILD)/qemu-snapshot
+override QEMU := $(QEMU_SNAPSHOT)
+export QEMU QEMU_REAL
+
+.PHONY: persist-test all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test canvas-test mouse-test gbui-test desk-test files-test paint-test abi-test hwtest-test clean
 
 all: image
 
 $(BUILD):
 	mkdir -p $(BUILD)
+
+$(QEMU_SNAPSHOT): $(ROOT)/Makefile | $(BUILD)
+	printf '#!/bin/sh\nTMPDIR="%s" exec "%s" -snapshot "$$@"\n' '$(BUILD)' '$(QEMU_REAL)' > $@
+	chmod +x $@
 
 check-toolchain: | $(BUILD)
 	@command -v $(AS) >/dev/null || { echo "missing assembler: $(AS)"; exit 1; }
@@ -362,11 +381,11 @@ $(BUILD)/sdk_gfx_ui.o $(BUILD)/sdk_gfx_bitmap.o: $(BUILD)/sdk_gfx_%.o: $(BUILD)/
 $(BUILD)/sdk_event.o: $(ROOT)/sdk/lib/event.c $(SDK_INC)/input.h $(SDK_INC)/gbunix.h $(SDK_INC)/tanux_sys.h | $(BUILD)
 	$(CC) $(SDK_CFLAGS) -c $< -o $@
 
-# The unchanged shared pointer helper (C-002, C-033). It is copied alone, so
-# that its own includes find the PC input.h and gfx.h.
+# The unchanged shared pointer helper (C-002, C-033) and Desk's pictures. They
+# are copied alone, so that mouse.h finds the PC input.h and gfx.h.
 SHARED_INC := $(BUILD)/shared
 
-$(SHARED_INC)/mouse.h: $(CSDK)/sdcc/mouse.h | $(BUILD)
+$(SHARED_INC)/mouse.h $(SHARED_INC)/desk_art.h: $(SHARED_INC)/%: $(CSDK)/sdcc/% | $(BUILD)
 	mkdir -p $(SHARED_INC)
 	cp $< $@
 
@@ -375,7 +394,7 @@ $(GBUI_LIB:%=$(BUILD)/apps/%.c): $(BUILD)/apps/%.c: $(CSDK)/sdcc/lib/%.c | $(BUI
 	mkdir -p $(BUILD)/apps
 	cp $< $@
 
-$(GBUI_LIB:%=$(BUILD)/sdk_%.o): $(BUILD)/sdk_%.o: $(BUILD)/apps/%.c $(GBUI_HDRS) $(SHARED_INC)/mouse.h $(SDK_INC)/process.h $(SDK_INC)/string.h | $(BUILD)
+$(GBUI_LIB:%=$(BUILD)/sdk_%.o): $(BUILD)/sdk_%.o: $(BUILD)/apps/%.c $(GBUI_HDRS) $(SHARED_INC)/mouse.h $(SDK_INC)/process.h $(SDK_INC)/string.h $(SDK_INC)/streams.h $(SDK_INC)/unistd.h | $(BUILD)
 	$(CC) $(CSDK_APP_CFLAGS) -I$(SHARED_INC) -c $< -o $@
 
 $(BUILD)/sdk_power.o: $(ROOT)/sdk/lib/power.c $(SDK_INC)/tanux_power.h $(SDK_INC)/tanux_sys.h | $(BUILD)
@@ -957,6 +976,14 @@ endef
 $(foreach cli,$(CSDK_CLI) $(CSDK_WAIT),$(eval $(call CSDK_CLI_RULES,$(cli))))
 
 $(BUILD)/guidemo.o: $(GBUI_HDRS)
+$(BUILD)/notes.o: $(GBUI_HDRS) $(SDK_INC)/process.h
+$(BUILD)/notesmenu.o: $(GBUI_HDRS) $(SDK_INC)/shell_args.h
+$(BUILD)/files.o $(BUILD)/fileview.o: $(GBUI_HDRS) $(SDK_INC)/shell_args.h $(SDK_INC)/process.h
+$(BUILD)/fileops.o: $(GBUI_HDRS) $(SDK_INC)/shell_args.h $(SDK_INC)/streams.h
+$(BUILD)/paint.o: $(SDK_INC)/gfx.h $(SDK_INC)/gbunix.h $(SDK_INC)/shell_args.h
+$(BUILD)/desk.o: CSDK_CLI_CFLAGS += -I$(SHARED_INC)
+$(BUILD)/desk.o: $(SDK_INC)/gfx.h $(SDK_INC)/input.h $(SDK_INC)/gbunix.h \
+	$(SDK_INC)/process.h $(SHARED_INC)/mouse.h $(SHARED_INC)/desk_art.h
 
 $(BUILD)/ramdisk.img: $(ROOT)/tools/mkramdisk.py $(ROOT)/tools/packgbx.py \
 		$(ROOT)/rootfs/README.TXT $(ROOT)/rootfs/motd.txt \
@@ -994,7 +1021,7 @@ $(BUILD)/ramdisk.img: $(ROOT)/tools/mkramdisk.py $(ROOT)/tools/packgbx.py \
 	python3 $(ROOT)/tools/mkramdisk.py --rootfs $(BUILD)/rootfs --out $@
 	@python3 -c "import pathlib; n=pathlib.Path('$@').stat().st_size; assert 0<n<=$(RAMDISK_MAX_BYTES), f'ramdisk {n} exceeds $(RAMDISK_MAX_BYTES) bytes'; assert n%512==0, 'ramdisk is not sector-aligned'"
 
-image: check-toolchain $(BUILD)/boot.bin $(BUILD)/stage2.bin $(BUILD)/kernel.bin $(BUILD)/ramdisk.img $(BUILD)/splash.bin $(BUILD)/splash.dat
+image: check-toolchain $(QEMU_SNAPSHOT) $(BUILD)/boot.bin $(BUILD)/stage2.bin $(BUILD)/kernel.bin $(BUILD)/ramdisk.img $(BUILD)/splash.bin $(BUILD)/splash.dat
 	python3 -c "import pathlib; p=pathlib.Path('$(BUILD)/gbunix.img'); p.write_bytes(bytes(512*2880))"
 	dd if=$(BUILD)/boot.bin of=$(BUILD)/gbunix.img conv=notrunc status=none
 	dd if=$(BUILD)/stage2.bin of=$(BUILD)/gbunix.img seek=1 conv=notrunc status=none
@@ -1101,6 +1128,9 @@ input-test: image
 store-test: image
 	sh $(ROOT)/tests/store.sh
 
+persist-test: image
+	sh $(ROOT)/tests/persist.sh
+
 console-test: image
 	sh $(ROOT)/tests/console.sh
 
@@ -1116,13 +1146,22 @@ mouse-test: image
 gbui-test: image
 	sh $(ROOT)/tests/gbui.sh
 
+desk-test: image
+	sh $(ROOT)/tests/desk.sh
+
+files-test: image
+	sh $(ROOT)/tests/desk.sh files
+
+paint-test: image
+	sh $(ROOT)/tests/paint.sh
+
 abi-test: check-toolchain $(BUILD)/gfxshim.elf $(CSDK_WAIT_ELFS)
 	sh $(ROOT)/tests/abi.sh
 
 hwtest-test: image
 	sh $(ROOT)/tests/hwtest.sh
 
-test: gbui-test mouse-test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test canvas-test abi-test hwtest-test
+test: files-test paint-test persist-test desk-test gbui-test mouse-test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test canvas-test abi-test hwtest-test
 
 clean:
 	rm -rf $(BUILD)

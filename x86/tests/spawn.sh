@@ -211,7 +211,7 @@ try:
         r"spawn: parent resume pid ([0-9]+) esp 0x([0-9a-f]+) ebx 0x([0-9a-f]+) esi 0x([0-9a-f]+) edi 0x([0-9a-f]+) ebp 0x([0-9a-f]+)",
         got,
     )
-    if len(spawn_resumes) < 8:
+    if len(spawn_resumes) < 9:
         raise SystemExit("spawn parent did not prove resume after wait")
     for pid, esp, ebx, esi, edi, ebp in spawn_resumes:
         if pid != spawn_pid:
@@ -222,8 +222,10 @@ try:
         r"nest: parent resume pid ([0-9]+) esp 0x([0-9a-f]+) ebx 0x([0-9a-f]+) esi 0x([0-9a-f]+) edi 0x([0-9a-f]+) ebp 0x([0-9a-f]+)",
         got,
     )
-    if len(nest_resumes) != 2:
-        raise SystemExit("nested spawn parent resumes were %d, expected 2" % len(nest_resumes))
+    # Five slots: spawn and four nests. The deepest one is refused, and
+    # the three above it each resume from a wait.
+    if len(nest_resumes) != 3:
+        raise SystemExit("nested spawn parent resumes were %d, expected 3" % len(nest_resumes))
     for pid, esp, ebx, esi, edi, ebp in nest_resumes:
         if pid == spawn_pid or int(pid) < 2:
             raise SystemExit("nested wait resumed as the wrong parent pid %s" % pid)
@@ -346,14 +348,14 @@ spawn_resumes = re.findall(
     r"spawn: parent resume pid ([0-9]+) esp 0x([0-9a-f]+)",
     got,
 )
-if len(spawn_resumes) < 8:
+if len(spawn_resumes) < 9:
     raise SystemExit("parent resume after wait was not proved")
 for pid, esp in spawn_resumes:
     if pid != spawn_pid or esp == "0":
         raise SystemExit("spawn wait resumed as pid %s esp %s" % (pid, esp))
 nest_resumes = re.findall(r"nest: parent resume pid ([0-9]+) esp 0x([0-9a-f]+)", got)
-if len(nest_resumes) != 2:
-    raise SystemExit("nested parent resumes were %d, expected 2" % len(nest_resumes))
+if len(nest_resumes) != 3:
+    raise SystemExit("nested parent resumes were %d, expected 3" % len(nest_resumes))
 for pid, esp in nest_resumes:
     if pid == spawn_pid or int(pid) < 2 or esp == "0":
         raise SystemExit("nested wait resumed as pid %s esp %s" % (pid, esp))

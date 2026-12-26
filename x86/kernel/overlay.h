@@ -6,8 +6,8 @@
 /*
  * P4b writable RAM overlay on the read-only TRD1 ramdisk.
  * Follows GBUFS overlay semantics where practical. Writes live in
- * PMM-owned pages and are lost on reboot. Persistence is a later step.
- * See x86/docs/OVERLAY.md.
+ * PMM-owned pages; save.c loads them from the boot floppy and writes them
+ * back at a clean shutdown. See x86/docs/OVERLAY.md.
  */
 
 #define OV_MAX_ENTRIES 128u
@@ -82,5 +82,26 @@ int overlay_dir_next_child(const char *parent, int start, char *name_out,
 int overlay_map_factory(const char *visible, char *mapped, unsigned cap);
 int overlay_factory_current(const char *orig, char *out, unsigned cap);
 int overlay_factory_visible(const char *orig);
+
+/* ---- floppy save (save.c) ---- */
+
+/* One entry as stored on the floppy; a file's SIZE bytes follow it. */
+struct ov_rec {
+    uint32_t size;
+    uint8_t kind;
+    uint8_t zero;
+    char path[OV_PATH_MAX];
+};
+
+#define OV_BINDS_BYTES 48u
+
+/* Grows with every change that a save would store. */
+uint32_t overlay_changes(void);
+/* Fill REC from entry SLOT. Returns 0 when there is nothing to save. */
+int overlay_export(unsigned slot, struct ov_rec *rec);
+/* Add a saved entry; a file starts empty. Returns its slot, or -1. */
+int overlay_import(const struct ov_rec *rec);
+/* The names of renamed factory directories, OV_BINDS_BYTES long. */
+char *overlay_binds(void);
 
 #endif

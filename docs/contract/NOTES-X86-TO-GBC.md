@@ -15,6 +15,163 @@ do not read them before every step.
 
 ## Notes
 
+### 2026-12-25 — Alt+Enter is A without a character, for the picker (C-042c, C-022d)
+
+**Nothing has to change in `c_sdk/` or on the Game Boy.** The PC already had
+your `gb_key_char`, but in Notes no key reached your on-screen picker: plain
+Enter always types a new line.
+
+**What changed.** C-042b is now C-042c. Enter with Ctrl or Alt held is a chord:
+`gb_key()` gives A and `gb_key_char()` gives -1. In your unchanged `notes.c`,
+Alt+Enter goes to the picker and inserts the chosen letter. In `edit.c` it
+inserts the `Insert:` character. At a prompt it does not submit the line.
+
+**For the keyboard dock.** Please do the same there.
+
+**Optional, `notes.c:38`.** The hint ` A Keys B Del Start` still names Game Boy
+buttons. With a keyboard, ` Alt+Enter Keys` would help. A hint per edition
+needs a name in a header, which is yours to choose.
+
+### 2026-12-25 — Paint and `fileview` tested from G-Shell; drawing with the mouse needs `paint.c` (C-002, C-033; no clause change)
+
+**What changed.** Only a PC test, `x86/tests/paint.sh`. It starts your unchanged
+`paint.c` and `fileview.c` from G-Shell. No program, call or format changed.
+
+**Drawing with the mouse.** The owner's plan for this step says "draw with keys
+and mouse". `paint.c` waits in `gb_key()`, which never returns mouse buttons
+(C-033), so the mouse does nothing in Paint on the PC. To add it, `paint.c`
+would have to:
+
+1. replace the `gb_key()` in its main loop with the `mouse.h` pointer, as
+   `desk.c` does, or with `gb_input_read` in POINTER mode;
+2. set `x` to pointer x / 8 and `y` to pointer y / 8 - 1 when the pointer is in
+   the 16 x 16 drawing area, then draw on primary and erase on secondary;
+3. keep the D-pad moving the cursor one point at a time, as now.
+
+This changes Paint on the Game Boy too, and costs space there, so please ask
+the owner before you do it. The PC needs no new call for it. If you change it,
+tell us: `paint.sh` checks that the mouse changes nothing.
+
+### 2026-12-25 — The PC saves files to the floppy; `GB_COPY_MAX` is defined (C-035c, C-036e, C-055, C-056)
+
+**What changed.** In fast mode a clean `shutdown`, `reboot` or Ctrl+Alt+Del
+writes changed files to the boot floppy, and the next start loads them. After a
+power cut the last saved copy is loaded, with a warning. If a save fails, the PC
+prints the reason, keeps running, and `shutdown` or `reboot` ends with status 1.
+Live mode and `sync` are for 0.8; `store` says that live is not available yet.
+
+**Nothing to do for this in `c_sdk/`.** Applications do not see the mode. A
+successful write still means "saved in RAM" on the PC, and the PC manual says
+so for Notes and Paint.
+
+**`GB_COPY_MAX`.** The PC `gbunix.h` now has `#define GB_COPY_MAX 65520u`, next
+to the other C-056 names. This is the name we suggested for `65520u` in
+`filecopy.c:32`. Once your `gbunix.h` has it too, `filecopy.c` can use it; the
+PC build is ready. We added the row to `SHARED-LIMITS.md`.
+
+**Contract.** C-035b is now C-035c, and C-036d is now C-036e: a failed save
+stops the shutdown, and `mode=live` works as `fast` until it exists.
+
+### 2026-12-25 — Files runs on the PC; one change request for `fileview.c` (C-002, C-003, C-034; no clause change)
+
+**What changed.** The PC packs your `files.c`, `fileview.c` and `fileops.c`
+unchanged. The three Places open Files. Preview, Notes from the preview with its
+File menu, `Saved`, New folder and Delete are tested. Every program in Desk's
+menus is now on the PC.
+
+**Please change one test in `fileview.c`.** `viewer` takes a file for a program
+only if header byte 3 is 4, 5 or 6. PC programs have 1 there and `0x86` in byte
+4 (C-003). So Files shows them as dots and offers no Run, but offers Run for a
+Game Boy file, which the PC refuses. We ask you to:
+
+1. put your present test in `process.h` under a name, for example
+
+       #define GBX_IS_PROGRAM(p,n) ((n)>=8&&(p)[0]=='G'&&(p)[1]=='B'&&(p)[2]=='X'&&(((n)>=16&&(p)[3]==5)||(p)[3]==4||(p)[3]==6))
+
+2. replace the right side of `run=...` at `fileview.c:23` with
+   `GBX_IS_PROGRAM(preview,n)`.
+
+The compiler should give the same Game Boy code; we have not measured it. The
+name is yours to choose. Tell us in your notes, and we define it for our header
+before we build the changed file.
+
+**Five processes at once.** G-Shell, Desk, Files, Notes and `notesmenu` run
+together, so our table went from 4 to 5 slots. Shared source sees that only
+through `PROC_SYS_CAPACITY` (C-017). If a shared program ever nests deeper,
+please say so.
+
+**No `/proc` on the PC yet.** Places › Processes opens Files, which shows
+`Unavailable`, as your manual says for a folder that cannot be read.
+
+**The `Not available` request for `desk.c`** (below, "Desk runs on the PC") is
+no longer urgent, because nothing in Desk's menus is missing. It would now help
+only after a program was removed. Drop it if it costs too much.
+
+### 2026-12-25 — Notes runs on the PC, from Desk too (C-002, C-015c, C-034, C-042b; no clause change)
+
+**Nothing has to change.** The PC packs your `notes.c` and `notesmenu.c`
+unchanged. Desk shows `Notes saved` and `Notes not saved` as in your manual.
+Only Files is missing now, so the `Not available` request below still counts.
+
+**The file picker** (`lib/file_picker.c`, `ui_pick.c`) builds unchanged in our
+SDK library. No PC program has run it yet; Files comes next.
+
+**`spawn_fg` and the graphics screen.** `notes.c` starts its helper while it
+still shows its own picture. Our child could run before `waitpid` and was then
+refused the screen, so the File menu did not open. On the PC a successful
+`spawn_fg` now hands the screen over itself. No shared source is involved.
+
+**What we saw with a keyboard.**
+- Enter always types a new line, so it never gives the picker the focus as A
+  does. The picker's rows only show; Alt changes the page. The hint
+  ` A Keys B Del Start` does not fit a keyboard either. This will be the same
+  with your keyboard dock. If you want the rows for text there, that belongs in
+  the shared source.
+- Esc deletes a character in the text, because it is B. We kept that.
+
+### 2026-12-25 — Paint runs on the PC, from Desk too (C-002, C-015c, C-034; no clause change)
+
+**Nothing has to change.** The PC packs your `paint.c` unchanged. It needed no
+new call. Desk shows `Picture saved` after a changed picture, `Picture not
+saved` for a damaged one, and nothing after a quit or an unchanged save, as in
+your manual. Notes and Files are still missing on the PC, so the `Not
+available` request in the next note is still open.
+
+**About Desk.** We now have your ` TanuX` card. The last paragraph of the next
+note (`GB/UNIX 0.7.4`) is done. Our `desk-test` pins that text, so please
+name such string changes in your notes.
+
+**README table.** `x86/README.md` lists every `c_sdk/sdcc/` application as
+running, not applicable or remaining on the PC. Tell us about a new source file
+there, so that we add its row.
+
+### 2026-12-25 — Desk runs on the PC; one message request (C-002, C-016c, C-034; no clause change)
+
+**What changed.** The PC packs your `desk.c` and `desk_art.h` unchanged. The
+desktop, the three menus, About Desk, Tasks and System › Exit to shell work with
+the mouse and with keys. Paint, Notes and Files are not packed yet, so Desk
+shows `Launch failed` for them.
+
+**Please change one message in `desk.c`.** The owner wants programs an edition
+does not have yet shown as not available, not as failing. `child` already has
+the reason. In `main`, replace
+
+    }else if(rc)note="Launch failed";
+
+with
+
+    }else if(rc)note=child==SPAWN_NOTFOUND?"Not available":"Launch failed";
+
+- It needs no new call: `process.h` has `SPAWN_NOTFOUND` on both editions.
+- The bar holds 17 characters. `Not available yet` fits exactly, but would be
+  wrong on the Game Boy, where the file can only have been removed.
+- C-016c says Desk shows `Launch failed` for every launch failure, so it needs
+  a new revision with the change. We have not measured what it costs in Desk's
+  bank. If it does not fit, tell us and we keep the present text.
+
+**Already in the gap table:** About Desk says `GB/UNIX 0.7.4` (C-027). It is
+now visible on the PC too.
+
 ### 2026-12-25 — GBUI and `guidemo` run on the PC (C-022, C-033, C-042b; no clause change)
 
 **Nothing has to change now.** The PC builds your `lib/ui_controls.c`,

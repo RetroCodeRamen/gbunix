@@ -133,7 +133,8 @@ may record P3f PASS.
 ## Limitations
 
 - Packed ramdisk with a synthesized directory view and a RAM overlay; see [NS.md](NS.md) and [OVERLAY.md](OVERLAY.md)
-- `/home` starts empty; overlay writes are lost on reboot
+- `/home` starts empty on a new floppy; overlay writes are saved only at
+  a clean shutdown or reboot
 - `/etc` holds packed `input.conf`, `screen.conf` and `store.conf`.
   `input` reports the keyboard set. `screen` reports the applied
   scale. `store` reports the applied floppy mode
@@ -159,10 +160,10 @@ may record P3f PASS.
   erase, so its log has the typed line and then G-Shell's `> line`. If
   a background job printed into the prompt line, the screen shows the
   command twice too. Characters past 37 are dropped
-- With all four identities held, a launch prints `Process table full`,
+- With all five identities held, a launch prints `Process table full`,
   status 2 (C-004b, C-016c)
 - Automatic swap and init restart stay denied. `restore` reveals a
   whiteout or copied-up packed path
-- Four held identities; one mapped user window
+- Five held identities; one mapped user window
 - SM83 GBX binaries still do not run natively
 - QEMU is not ThinkPad validation

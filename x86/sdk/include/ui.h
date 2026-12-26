@@ -6,7 +6,6 @@
 /*
  * PC counterpart of c_sdk/sdcc/ui.h: same names, values and meaning
  * (docs/GBUI.md). The functions are the unchanged c_sdk/sdcc/lib sources.
- * ui_pick is absent: the file picker comes with Files.
  *
  * Every position here is a canvas cell or pixel, never a screen pixel, so
  * a program does not depend on the scale.
@@ -40,5 +39,9 @@ gfx_u8 ui_hit(gfx_u8 row, gfx_u8 col, gfx_u8 width, gfx_u8 height);
 /* Back to the text screen. */
 void ui_end(void);
 int ui_notice(const char *title, const char *message);
+/* File picker, opened in the absolute folder START (at most UI_PATH_MAX
+ * bytes). 0 with the chosen file in OUT (UI_PATH_MAX+1 bytes), 1 cancel, -1
+ * error; OUT is left alone on cancel or error. Ends on the text screen. */
+int ui_pick(const char *start, char *out);
 
 #endif

@@ -10,6 +10,7 @@
 #include "pmm.h"
 #include "power.h"
 #include "ramdisk.h"
+#include "save.h"
 #include "serial.h"
 #include "loader.h"
 #include "overlay.h"
@@ -506,10 +507,15 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
             break;
         }
         prc = loader_spawn(path, spawn_argv, argc, &pid);
-        if (prc != 0)
+        if (prc != 0) {
             rc = prc;
-        else
-            rc = pid;
+            break;
+        }
+        /* A foreground child may run before the caller reaches wait, so it
+         * gets the screen now. No child, no change of screen. */
+        if (edx != 0)
+            canvas_release(user_ident_pid());
+        rc = pid;
         break;
     }
 
@@ -1208,8 +1214,7 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
             rc = err(SYS_EPERM);
             break;
         }
-        power_reboot();
-        rc = 0;
+        rc = power_reboot();
         break;
 
     case SYS_POWEROFF:
@@ -1217,8 +1222,7 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
             rc = err(SYS_EPERM);
             break;
         }
-        power_off();
-        rc = 0;
+        rc = power_off();
         break;
 
     case SYS_PROC_SIGNAL:
@@ -1262,6 +1266,7 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
         break;
     }
 
+    save_touch();
     if (rc == err(SYS_EBADF))
         both_puts("syscall: ebadf\n");
     if (rc == err(SYS_EFAULT))

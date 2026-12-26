@@ -2,7 +2,7 @@
 # Focused QEMU regression for TanuX PC console scrollback and G-Shell
 # history. Boots G-Shell, fills the 25-line VGA screen, walks Shift+PageUp
 # until the boot greeting is visible, dumps VGA text after a 12-row
-# Shift+PageUp, requires the earlier /usr/bin/ls -l /usr/bin name orphan plus
+# Shift+PageUp, requires the earlier /usr/bin/ls -l /usr/bin name ovfill plus
 # the SCROLL marker, then Shift+PageDown and a typed key return to the
 # live bottom. Backspace must erase a typed character. Up and Alt+Up
 # recall a command. Esc+Up, Backspace+Up and Shift+Up each look back
@@ -162,11 +162,11 @@ def wait_prompt_after(marker, timeout):
     return False
 
 def require_half_screen_back(rows, live, label):
-    # Packed /usr/bin/ls -l /usr/bin prints 64 one-per-line names (pgwrap.txt,
+    # Packed /usr/bin/ls -l /usr/bin prints 71 one-per-line names (pgwrap.txt,
     # the pager test fixture, sits after pg). G-Shell also reprints
     # `> /usr/bin/ls -l /usr/bin` under the typed command. After that listing the
-    # live screen starts at sdargs (name 41). Shift+PageUp moves 12
-    # rows, so the look-back starts at name 29 (orphan) and still shows
+    # live screen starts at sdargs (name 48). Shift+PageUp moves 12
+    # rows, so the look-back starts at name 36 (ovfill) and still shows
     # later names such as pwd. The boot greeting is still required by
     # the walk-back above, not by this dump.
     text = "\n".join(rows)
@@ -174,8 +174,8 @@ def require_half_screen_back(rows, live, label):
         raise SystemExit("%s dump missed SCROLL marker: %r" % (label, rows[-1:]))
     if rows == live:
         raise SystemExit("%s did not change the VGA text dump" % label)
-    if rows[0] != "orphan":
-        raise SystemExit("%s did not reveal the earlier ls name orphan: %r" % (label, rows[0]))
+    if rows[0] != "ovfill":
+        raise SystemExit("%s did not reveal the earlier ls name ovfill: %r" % (label, rows[0]))
     if "pwd" not in rows:
         raise SystemExit("%s dump missed earlier ls names: %r" % (label, rows[:6]))
     if rows[0] == live[0]:
@@ -187,9 +187,9 @@ def without_scroll(row):
     return row
 
 def require_one_line_back(rows, live, label):
-    # /usr/bin/ls -l /usr/bin prints 64 one-per-line names. After that listing the
-    # live screen holds names 41-64 plus the prompt, so a one-line look-back
-    # reveals name 40 (screen) and never a startup line. SCROLL overlays the
+    # /usr/bin/ls -l /usr/bin prints 71 one-per-line names. After that listing the
+    # live screen holds names 48-71 plus the prompt, so a one-line look-back
+    # reveals name 47 (screen) and never a startup line. SCROLL overlays the
     # last look-back row; dump_vga rstrip()s, so strip that marker before
     # comparing the shifted live row.
     text = "\n".join(rows)
@@ -234,7 +234,7 @@ try:
     if not live_rows[24].startswith("/home>"):
         raise SystemExit("live prompt is not on the last VGA row: %r" % live_rows[24])
     if live_rows[0] != "sdargs":
-        raise SystemExit("live screen after 64 ls names did not start at sdargs: %r" % live_rows[0])
+        raise SystemExit("live screen after 71 ls names did not start at sdargs: %r" % live_rows[0])
 
     # A 32-line buffer would already have dropped the boot greeting.
     # Walk back until that greeting reappears, which needs well over

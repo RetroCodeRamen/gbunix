@@ -24,7 +24,7 @@ first public `int 0x80` syscall gate, pointer-checked ramdisk I/O, and
 a ring-3 ABI demo. P3c adds an architecture-tagged i386 executable
 format, a ramdisk loader, and kernel-shell `run`. P3d adds an i386 C
 SDK and packs `chello`, `echo`, and `cat` for `run`. P3e replaces the
-single P2e identity with a four-slot process table and adds public
+single P2e identity with a five-slot process table and adds public
 `getpid`, `spawn`, and `wait`. P3f builds unchanged G-Shell for i386
 and runs it as PID 2, with the kernel shell retained as fallback.
 P3g shows a real-mode TanuX boot splash before kernel diagnostics.
@@ -92,7 +92,7 @@ kernel linker script uses separate R-E and RW load segments.
 | `0x00007C00` | Stage1 boot sector |
 | `0x00008000` | Stage2 real-mode stub, at most 8 sectors |
 | `0x00010000` | Splash payload during the splash; later kernel text/rodata/data/BSS, IDT, queues, allocator bitmaps |
-| `0x00040000` | Conventional ramdisk load, at most 320 KiB |
+| `0x00040000` | Conventional ramdisk load, at most 320 KiB; later two floppy track buffers at `0x00040000` and `0x00044000` |
 | `0x00090000`–`0x0009F9FF` | VGA scrollback cells, 64,000 bytes; not PMM-owned |
 | after BSS | 16 KiB C kernel stack; P3e also keeps a 4 KiB boot TSS trap stack and one 4 KiB BSS trap stack per process slot |
 | `0x0009F000` | Temporary protected-mode stack used only by the boot trampoline; later inside the scrollback window |
@@ -399,7 +399,7 @@ P3d is not G-Shell. The kernel shell remains the fallback console.
 
 Owner direction on 2026-12-22 permits a public x86 syscall interface,
 an i386 program loader, and a read-only filesystem toward G-Shell.
-This slice replaces the single P2e identity with a four-slot BSS
+This slice replaces the single P2e identity with a five-slot BSS
 process table and adds `getpid`, `spawn`, and `wait`.
 
 - User PIDs start at 2. Parent, generation, exit, and collect follow
@@ -517,7 +517,7 @@ stores a CWD in each process-table slot.
   a flat packed-file view.
 - `chdir`, `pwd`, `ls`, `open`, and resolve use the live CWD. A child
   inherits the parent CWD at spawn.
-- CWD storage is at most 38 bytes per slot and 152 static BSS bytes.
+- CWD storage is at most 38 bytes per slot and 190 static BSS bytes.
 - See [NS.md](NS.md). `version` may report `TanuX PC P3h`.
 
 ## Game Boy console and text apps (P3i)
@@ -536,9 +536,9 @@ Owner direction on 2026-12-22 asks the PC build to catch up with the
 Game Boy edition by running the same TanuX application sources. This
 slice adds a bounded RAM overlay on the immutable TRD1 image: create,
 write, append, truncate, seek, rename, unlink, mkdir, rmdir, and the
-GBC raw calls those apps use. Overlay data lives in PMM pages and is
-lost on reboot. Packed `edit`, `copy`, `filecopy`, and `sh` compile
-from unchanged `c_sdk/sdcc` sources. See [OVERLAY.md](OVERLAY.md).
+GBC raw calls those apps use. Overlay data lives in PMM pages; a clean
+shutdown or reboot saves it to the floppy. Packed `edit`, `copy`,
+`filecopy`, and `sh` compile from unchanged `c_sdk/sdcc` sources. See [OVERLAY.md](OVERLAY.md).
 
 ## Power, G-Shell return, and PC keys
 
@@ -546,7 +546,8 @@ Owner direction on 2026-12-22 asks for reboot and shutdown as core
 features, a kernel-shell `gsh` return path, and the revised PC key
 mapping. Reboot, shutdown, Ctrl+Alt+Del, kernel-shell commands, and
 ABI calls 50/51 share one shutdown path with a persistence hook list.
-See [POWER.md](POWER.md). QEMU PM1a and isa-debug-exit run only when
+Its hook saves the RAM overlay to the boot floppy (`save.c`, `fdc.c`).
+See [POWER.md](POWER.md) and [OVERLAY.md](OVERLAY.md). QEMU PM1a and isa-debug-exit run only when
 the test-only QEMU methods flag is set. Owner mapping 2026-12-23:
 Enter is A, Esc is B, a lone Ctrl tap is Start, a lone Alt tap is
 Select, and Space types a space. At a text prompt Esc does not
@@ -593,7 +594,7 @@ in QEMU. Later work still adds real processes, an i386 program loader,
 and a scalable filesystem whose logical namespace can later import GBUFS
 without inheriting cartridge geometry. P3c adds a fixed-base i386
 loader on the read-only ramdisk. P3d adds an i386 C SDK and three
-simple packed applications. P3e adds a four-slot process table and
+simple packed applications. P3e adds a five-slot process table and
 `spawn`/`wait`. P3f launches G-Shell on the read-only ramdisk and keeps
 the kernel shell as fallback. P3h adds the synthesized read-only
 directory view and per-process CWD. P3i maps the Game Boy console

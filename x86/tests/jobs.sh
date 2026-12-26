@@ -2,8 +2,8 @@
 # Focused QEMU check for PC job control and SIGKILL.
 # A background jobloop runs while G-Shell accepts commands, jobs lists
 # it, G-Shell `kill PID` ends a looping child with wait status 137, and
-# held slots return to the pre-job baseline. After the first collect, two
-# background jobs plus a foreground killer fill the 4-slot table, so one
+# held slots return to the pre-job baseline. After the first collect, three
+# background jobs plus a foreground killer fill the 5-slot table, so one
 # leaked identity cannot launch. The final jobs block must match the
 # baseline. M4b `jobs` prints `PID done STATUS`.
 # Writes only under x86/build. Does not touch physical disks or the
@@ -294,7 +294,7 @@ try:
     if ("%s running" % pid) in collected or ("%s done" % pid) in collected:
         raise SystemExit("collected PID %s still listed by jobs" % pid)
 
-    # Four held identities: G-Shell uses one. After collect, two
+    # Five held identities: G-Shell uses one. After collect, three
     # background jobs plus a foreground killer fill the table, so one
     # leaked slot cannot launch the killer.
     started_before = len(started_pids(text()))
@@ -325,6 +325,20 @@ try:
     if fill_a == fill_b:
         raise SystemExit("post-collect jobloop PIDs were not distinct")
 
+    run_line("jobloop &")
+    if not wait_count(" started", started_before + 3, 6.0):
+        raise SystemExit("third post-collect jobloop failed; a slot leaked")
+    if not wait_count("jobloop: live", live_before + 3, 6.0):
+        raise SystemExit("third post-collect jobloop did not run")
+    if not wait_prompt_after(" started", 6.0):
+        raise SystemExit("prompt missing after third post-collect jobloop &")
+    pids_after_third = started_pids(text())
+    if len(pids_after_third) < started_before + 3:
+        raise SystemExit("third post-collect jobloop PID missing")
+    fill_c = pids_after_third[-1]
+    if fill_c in (fill_a, fill_b):
+        raise SystemExit("post-collect jobloop PIDs were not distinct")
+
     killed_before = text().count("jobloop: killed")
     run_line("jobloop %s" % fill_a)
     if not wait_count("jobloop: killed", killed_before + 1, 6.0):
@@ -349,10 +363,22 @@ try:
     run_line("status")
     require_status_137(3, "second post-collect")
 
-    # C-004b, C-016c: G-Shell and three jobs fill the four slots. Every
+    killed_before = text().count("jobloop: killed")
+    run_line("jobloop %s" % fill_c)
+    if not wait_count("jobloop: killed", killed_before + 1, 6.0):
+        raise SystemExit("third post-collect looping child was not killed")
+    if not wait_prompt_after("jobloop: killed", 6.0):
+        raise SystemExit("prompt missing after third post-collect jobloop PID")
+    run_line("wait %s" % fill_c)
+    if not wait_prompt_after("> wait %s\n" % fill_c, 4.0):
+        raise SystemExit("prompt missing after third post-collect wait")
+    run_line("status")
+    require_status_137(4, "third post-collect")
+
+    # C-004b, C-016c: G-Shell and four jobs fill the five slots. Every
     # further launch says so, starts nothing and gives status 2.
     fills = []
-    for _ in range(3):
+    for _ in range(4):
         before = len(started_pids(text()))
         run_line("jobloop &")
         if not wait_count(" started", before + 1, 10.0):
@@ -398,7 +424,7 @@ try:
     if final_jobs != baseline_jobs:
         raise SystemExit("final jobs %r did not match baseline %r" %
                          (final_jobs, baseline_jobs))
-    for gone in (pid, fill_a, fill_b):
+    for gone in (pid, fill_a, fill_b, fill_c):
         if ("%s running" % gone) in final_jobs or ("%s done" % gone) in final_jobs:
             raise SystemExit("collected PID %s still listed by final jobs" % gone)
 finally:

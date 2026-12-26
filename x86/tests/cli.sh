@@ -334,7 +334,7 @@ try:
     rest = require_ok("strings /motd.txt", 6.0)
     expect_strings = (
         "Welcome to TanuX PC.\n"
-        "Overlay writes stay in RAM and vanish on reboot.\n"
+        "Files are saved only at a shutdown or at reboot.\n"
         "Type pg /MANUAL.TXT for the manual.\n"
         "hwtest tests this PC.\n"
     )
@@ -408,7 +408,7 @@ try:
     rest = require_ok("cat /home/cp", 6.0)
     expect_motd = (
         "Welcome to TanuX PC.\n"
-        "Overlay writes stay in RAM and vanish on reboot.\n"
+        "Files are saved only at a shutdown or at reboot.\n"
         "Type pg /MANUAL.TXT for the manual.\n"
         "hwtest tests this PC.\n"
     )

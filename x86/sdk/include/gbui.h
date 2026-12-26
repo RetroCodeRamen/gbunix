@@ -5,8 +5,7 @@
 /*
  * PC counterpart of c_sdk/sdcc/gbui.h: same names, values and meaning
  * (docs/GBUI.md, C-022). The functions are the unchanged c_sdk/sdcc/lib
- * sources. gbui_browse and gbui_status are absent: they are part of the
- * file picker, which comes with Files.
+ * sources.
  */
 #define GBUI_VERSION 1
 #define GBUI_OK 0
@@ -38,6 +37,13 @@ int gbui_dialog(const char *title, const char *message, const char *accept,
  * 1..37 and out holds max+1 bytes, left alone on cancel or error. The
  * caller calls ui_start and redraws afterwards. */
 int gbui_prompt(const char *title, char *out, gfx_u8 max);
+
+/* ui_pick with a Tools button, for Files: also returns GBUI_MANAGE for the
+ * selected item or, with none, the shown folder. START 0 goes back to the
+ * folder shown last in this process. */
+int gbui_browse(const char *start, char *out);
+/* Status line (row 16) of the next picker listing, which clears it. */
+extern const char *gbui_status;
 
 /* Text area, one per process: buf holds len bytes, capacity max <= 254,
  * cursor at pos, shown on rows row..row+rows-1. draw returns -1 on error;

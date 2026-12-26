@@ -81,7 +81,8 @@ KEYS = [("Key Enter", "Press Enter", "ret"),
         ("Key Down", "Press Down", "down"),
         ("Key Left", "Press Left", "left"),
         ("Key Right", "Press Right", "right"),
-        ("Key Ctrl+D", "Hold Ctrl and press D", "ctrl-d")]
+        ("Key Ctrl+D", "Hold Ctrl and press D", "ctrl-d"),
+        ("Key Alt+Enter", "Hold Alt and press Enter", "alt-ret")]
 CTRL_C = "Hold Ctrl and press C, then press Enter"
 CHORDS = "Press Ctrl+K, then Alt+K, then Enter"
 LINE = "Type hello and press Enter"
@@ -91,6 +92,12 @@ CANVAS = "Press Enter if it is good, n if not" # canvas.sh checks the picture
 ARROWS = "Move the pointer into the box with the arrow keys, press Enter"
 MOUSE = "Move the pointer into the box with the mouse, click left" # see mouse.sh
 WINDOW = "nothing. Then click Yes in the dialog" # see gbui.sh
+DESK = "Press Enter to start Desk. Open each menu, then leave with System,\nExit to shell" # see desk.sh
+DESK_GOOD = "Press Enter if Desk looked right, n if not"
+PAINT = "Press Enter to start Paint. In Paint press Enter to draw a dot, tap\nCtrl, then press Enter to save" # see desk.sh
+NOTES = "Press Enter to start Notes. In Notes type a word, tap Ctrl, click\nSave, then hold Ctrl and press D" # see desk.sh
+BROWSER = ("Press Enter to start Files. Click hwfiles.txt, Open, then Notes. Type a\n"
+           "word, tap Ctrl, click Save, hold Ctrl and press D, then click Close") # see desk.sh
 POWER = "r = reboot, o = power off, Enter = back to the shell"
 
 def serial_text():
@@ -202,9 +209,88 @@ def use_window(at):
         time.sleep(0.4)
     return wait_from(at, "PASS  GBUI window\n", 5.0)
 
+def use_desk(at):
+    """From Desk's first pointer place (32, 34) to System (116, 8), then
+    down to Exit to shell (116, 56)."""
+    at = wait_from(at, DESK + "\n", 5.0)
+    sendkey("ret")
+    time.sleep(1.5)
+    for dx, dy in ((84, -26), (0, 48)):
+        for _ in range(3): # three counts per canvas pixel
+            sock.sendall(b"mouse_move %d %d\n" % (dx, dy))
+            time.sleep(0.1)
+        sock.sendall(b"mouse_button 1\n")
+        time.sleep(0.1)
+        sock.sendall(b"mouse_button 0\n")
+        time.sleep(0.4)
+    at = wait_from(at, DESK_GOOD + "\n", 5.0)
+    sendkey("ret")
+    return wait_from(at, "PASS  Desk\n", 5.0)
+
+def use_paint(at):
+    """Start Paint, draw a dot, open the menu, save."""
+    at = wait_from(at, PAINT + "\n", 5.0)
+    sendkey("ret")
+    time.sleep(1.5)
+    for key in ("ret", "ctrl", "ret"):
+        sendkey(key)
+        time.sleep(0.4)
+    return wait_from(at, "PASS  Paint\n", 5.0)
+
+def use_notes(at):
+    """Start Notes, type hi, click Save in the menu (from the centre (80, 72)
+    to (20, 12)), close."""
+    at = wait_from(at, NOTES + "\n", 5.0)
+    sendkey("ret")
+    time.sleep(1.5)
+    for key in ("h", "i", "ctrl"):
+        sendkey(key)
+    time.sleep(1.5)
+    for _ in range(3): # three counts per canvas pixel
+        sock.sendall(b"mouse_move -60 -60\n")
+        time.sleep(0.1)
+    sock.sendall(b"mouse_button 1\n")
+    time.sleep(0.1)
+    sock.sendall(b"mouse_button 0\n")
+    time.sleep(1.5)
+    sendkey("ctrl-d")
+    return wait_from(at, "PASS  Notes\n", 5.0)
+
+def use_browser(at):
+    """Start Files; every program puts the pointer in the centre (80, 72).
+    /home holds only hwfiles.txt here, so it is the first row."""
+    def click(dx, dy): # even canvas pixels; three counts each
+        for _ in range(6):
+            sock.sendall(b"mouse_move %d %d\n" % (dx // 2, dy // 2))
+            time.sleep(0.05)
+        time.sleep(0.2)
+        sock.sendall(b"mouse_button 1\n")
+        time.sleep(0.1)
+        sock.sendall(b"mouse_button 0\n")
+        time.sleep(0.4)
+    at = wait_from(at, BROWSER + "\n", 5.0)
+    sendkey("ret")
+    time.sleep(1.5)
+    click(-60, -36) # hwfiles.txt (20, 36)
+    click(20, 88)   # Open (40, 124)
+    time.sleep(1.5)
+    click(-40, 44)  # Notes (40, 116)
+    time.sleep(1.5)
+    for key in ("h", "i", "ctrl"):
+        sendkey(key)
+    time.sleep(1.5)
+    click(-60, -60) # Save (20, 12)
+    time.sleep(1.5)
+    sendkey("ctrl-d")
+    time.sleep(1.5)
+    click(60, -68)  # Close (140, 4)
+    return wait_from(at, "PASS  File browser\n", 5.0)
+
 def refuse_pointers(at, key, word, note):
     for name, prompt in (("Arrow pointer", ARROWS), ("Mouse", MOUSE),
-                         ("GBUI window", WINDOW)):
+                         ("GBUI window", WINDOW), ("Desk", DESK),
+                         ("Paint", PAINT), ("Notes", NOTES),
+                         ("File browser", BROWSER)):
         at = wait_from(at, prompt + "\n", 5.0)
         time.sleep(1.0)
         sendkey(key)
@@ -302,6 +388,14 @@ try:
     status["Arrow pointer"] = status["Mouse"] = "PASS"
     at = use_window(at)
     status["GBUI window"] = "PASS"
+    at = use_desk(at)
+    status["Desk"] = "PASS"
+    at = use_paint(at)
+    status["Paint"] = "PASS"
+    at = use_notes(at)
+    status["Notes"] = "PASS"
+    at = use_browser(at)
+    status["File browser"] = "PASS"
     finish(at, status)
     printed = serial_text()[report_at:]
     report = printed[:printed.index("Report: pg /home/hwtest.log\n")]

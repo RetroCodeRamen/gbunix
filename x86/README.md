@@ -129,8 +129,10 @@ Acceptance:
   is deferred to P4c. Pending coordinator qualification.
 - P4b: writable RAM overlay on the read-only ramdisk, G-Shell
   `rm`/`rename`/`mkdir`, and packed `edit`/`copy`/`filecopy`/`sh`.
-  Focused QEMU `writefs.sh`. Overlay writes are lost on reboot.
-  Pending coordinator qualification.
+  Focused QEMU `writefs.sh`. Pending coordinator qualification.
+- P4f3: fast floppy mode. A clean shutdown or reboot saves changed files
+  to the boot floppy and the next boot loads them. Focused QEMU
+  `persist.sh`. Pending coordinator qualification.
 - Clear architecture and boot documentation, including how to reproduce.
 - Prefer existing toolchain and 32-bit legacy BIOS hardware; no UEFI dependency.
 - No writes to physical disks; image files only.
@@ -144,6 +146,61 @@ calling sequences. Do not freeze the current GBC jump-table addresses or
 duplicate the evolving ABI registry. Keep the initial PC boot layer independent
 of the final ABI implementation. Source portability comes before GBX
 compatibility; do not pretend SM83 binaries run natively on i386.
+
+## Parity with the Game Boy edition
+
+Every application source in `c_sdk/sdcc/`, as of 2026-12-25. The PC builds
+these files unchanged (C-002). Libraries and headers are not listed. The
+`c_sdk/ports/` and `c_sdk/examples/` programs, and more detail, are in
+[docs/PARITY-NOTES.md](docs/PARITY-NOTES.md).
+
+**Running** means packed on the floppy and usable. **Not applicable** means
+a diagnostic for Game Boy hardware. **Remaining** means still to do.
+
+| Source | Program | PC status |
+|---|---|---|
+| `args.c` | `sdargs` | Running |
+| `cat.c` | `cat` | Running |
+| `copy.c` | `sdcp` | Running, also packed as `copy` |
+| `desk.c` | `desk` | Running. Everything in its menus opens |
+| `diagdisk.c` | `diagdisk` | Not applicable: SD card diagnostic |
+| `diagfs.c` | `diagfs` | Not applicable: helper of the Game Boy hardware tests |
+| `diagpeer.c` | `diagpeer` | Not applicable: helper of the Game Boy hardware tests |
+| `diagsram.c` | `diagsram` | Not applicable: cartridge mapper and SRAM diagnostic |
+| `echo.c` | `echo` | Running |
+| `edit.c` | `edit` | Running |
+| `filecopy.c` | `filecopy` | Running |
+| `fileops.c` | `fileops` | Running; started by Files |
+| `files.c` | `files` | Running; Places in Desk. There is no `/proc` yet, so Processes shows `Unavailable` |
+| `fileview.c` | `fileview` | Running; started by Files. **Remaining**: Run for PC programs, which needs a change in this source |
+| `formattest.c` | `sdfmt` | Running |
+| `gbtop.c` | `gbtop` | Running; Tasks in Desk |
+| `gbtop_worker.c` | `topworker` | **Remaining** |
+| `gsh.c` | `gsh` | Running; no pipes yet |
+| `guidemo.c` | `guidemo` | Running |
+| `hello.c` | `sdhello` | Running |
+| `hwtest.c` | `hwtest` | Not applicable: tests Game Boy hardware. The PC has its own `hwtest` (C-100) |
+| `initialized.c` | `sddata` | Running |
+| `install.c` | `install` | **Remaining**: needs `gb_publish` |
+| `ls.c` | `ls` | Running |
+| `notes.c` | `notes` | Running |
+| `notesmenu.c` | `notesmenu` | Running; started by Notes |
+| `paint.c` | `paint` | Running |
+| `pg.c` | `pg` | **Remaining**: the PC still has its own `pg` |
+| `procdemo.c` | `procdemo` | **Remaining**: packed, but the PC has no mailbox calls yet |
+| `proc_peer.c` | `proc_peer` | **Remaining**: packed, but expects the Game Boy PIDs |
+| `proc_root.c` | `proc_root` | **Remaining**: packed, but expects to be PID 1 |
+| `pwd.c` | `pwd` | Running |
+| `reboot.c` | `reboot` | **Remaining**: the PC still has its own `reboot` |
+| `recovery.c` | `recovery` | **Remaining** |
+| `sh.c` | `sh` | Running; no pipes yet |
+| `shutdown.c` | `shutdown` | **Remaining**: the PC still has its own `shutdown` |
+| `sort.c` | `sort` | Running |
+| `storcheck.c` | `storcheck` | Not applicable: traces cartridge SRAM and SD storage |
+| `streamtest.c` | `sdstream` | Running |
+| `termdemo.c` | `termdemo` | Running |
+| `tracepool.c` | `tracepool` | Not applicable: helper of the Game Boy hardware tests |
+| `ports/sum.c` | `sum` | Running |
 
 ## Current tree
 

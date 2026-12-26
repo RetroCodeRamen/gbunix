@@ -1,5 +1,113 @@
 # P0/P1/P1b/P1c/P1d/P2a/P2b/P2c/P2d/P2e/P2f/P3a/P3b/P3c/P3d/P3e/P3f/P3g/P3h/P3i/P4b/CLI checkpoint results
 
+## PC Files from G-Shell (C-002, C-019, C-022, C-035)
+
+Status: **PENDING coordinator qualification**. On 2026-12-25 the builder ran
+`make -C x86 test` in this worktree, without a `clean` first: exit 0. QEMU is
+not ThinkPad validation. Only a test was added; no program or kernel file
+changed.
+
+- `files-test` (new, `tests/desk.sh files`) starts the unchanged `files` from
+  G-Shell on a folder in the writable layer and compares the whole canvas:
+  New file, New folder, Rename, a Rename to a name that is taken
+  (`Operation refused`), the preview, and removing the folder and the file.
+  Close must return to G-Shell in text mode with status 0, and `ls -l` must
+  show the same names. It is a separate, short QEMU session.
+- Not tested: New picture, Copy, and Edit and Paint from the preview; removing
+  a folder that is not empty; the arrow keys in Files; Files at scale 2.
+
+## PC keyboard and on-screen picker (C-042c)
+
+Status: **PENDING coordinator qualification**. On 2026-12-25 the builder ran
+`make -C x86 desk-test` and then `make -C x86 test` in this worktree, without
+a `clean` first: exit 0 both times. QEMU is not ThinkPad validation.
+
+- `desk-test` types text and Backspace in Notes, types a new file name in the
+  `Save as` prompt and compares both saved files. New: Alt+Enter goes to the
+  on-screen picker and inserts its letter, a typed letter still goes in, Esc
+  leaves the picker, and the saved text is compared.
+- `keys-test` now requires that Ctrl+Enter and Alt+Enter do not submit a
+  command line. It already typed into `edit` and compared the saved file.
+- `hwtest-test` requires the new `Key Alt+Enter` check.
+- The first coordinator gate then failed in `gbui-test`, which had passed
+  before: its arrow-key helper measured the pointer once, while it was still
+  moving. The helper now measures twice, as `desk-test` does. The picture
+  comparison is unchanged.
+- Not tested: Alt+Enter in `edit`, and the second page of the picker in Notes.
+
+## PC Paint and preview from G-Shell (C-002, C-021, C-033)
+
+Status: **PENDING coordinator qualification**. On 2026-12-25 the
+builder ran `make -C x86 test` in this worktree, without a `clean` first: exit
+0. QEMU is not ThinkPad validation. Only a test was added; no program or kernel file changed.
+
+- `paint-test` (new) starts the unchanged `paint` and `fileview` from G-Shell
+  at scale 3 and compares their whole canvas: drawing with the keys, save, the
+  saved file in `/home`, the preview with Back and Paint clicked, the saved
+  picture opened again, and a quit that leaves the file as it was.
+- Paint does not draw with the mouse, because `paint.c` reads only buttons.
+  The test requires that mouse movement and clicks change nothing.
+- Not tested: Paint at scale 2, `Save failed!` on a full disk.
+- Do not start two `make -C x86` commands at once: each one writes
+  `gbunix.img` again, also while a test uses it.
+
+## PC Files (C-022, C-034)
+
+Status: **PENDING coordinator qualification**. On 2026-12-25 the
+builder ran `make -C x86 clean` and then `make -C x86 test` in this
+worktree: exit 0. QEMU is not ThinkPad validation: Files has not run on the
+ThinkPad.
+
+- `desk-test` runs the unchanged `files`, `fileview` and `fileops` from Desk
+  and compares their whole canvas: the three Places, a preview, Notes from the
+  preview with its File menu (five programs at once), `Saved`, New folder,
+  Delete, and a second page of `/usr/bin`.
+- `spawn-test`, `jobs-test` and `hwtest-test` fill all five process slots.
+- `hwtest-test` requires the new `File browser` check.
+- Not tested: New file, New picture, Rename, Copy, and Edit and Paint from the
+  preview; the arrow keys in Files; Files at scale 2.
+- An earlier `desk-test` run stopped at once, because the test could not type
+  `-`. Its key table has it now.
+
+The ramdisk has 78 files.
+
+## PC Notes (C-034, C-042b)
+
+Status: **PENDING coordinator qualification**. On 2026-12-25 the
+builder ran `make -C x86 clean` and then `make -C x86 test` in this
+worktree: exit 0. QEMU is not ThinkPad validation: Notes has not run on the
+ThinkPad.
+
+- `desk-test` runs the unchanged `notes` and `notesmenu` from Desk and
+  compares their whole canvas: typing, File menu, Save, Save as, Revert,
+  `Discard changes?`, a save with the keys alone, and a refused file.
+- Before the `spawn_fg` change in the kernel, the same test failed because
+  the File menu did not open. It now opens the menu six times in a row.
+- `hwtest-test` requires the new `Notes` check.
+- `abi-test` compiles and links the shared file picker. Nothing runs it yet.
+- Not tested: Notes at scale 2, a full disk, and text longer than one window.
+
+The ramdisk has 75 files, 205,312 B.
+
+## PC Desk (C-034)
+
+Status: **PENDING coordinator qualification**. On 2026-12-25 the
+builder ran `make -C x86 clean` and then `make -C x86 test` in this
+worktree: exit 0. QEMU is not ThinkPad validation: Desk has not run on the
+ThinkPad.
+
+- `desk-test` (new) runs the unchanged `desk` at scale 3 and compares
+  screendumps with the whole expected canvas: desktop, three menus, lit
+  items, About Desk, `Launch failed` for Paint, Tasks and back. It leaves
+  through System > Exit to shell with the mouse and with the keys, and
+  requires the text screen, the G-Shell prompt and status 0.
+- `hwtest-test` requires the new `Desk` check.
+- Not tested: Desk at scale 2, and Notes and the Places items.
+- An earlier run stopped in `gbui-test`, in its arrow-key part: 20 canvas
+  pixels differed near the pointer. It passed in the clean run with no
+  change to that test. The likely cause, not proven, is that the test took
+  its picture while the pointer still moved.
+
 ## PC GBUI toolkit and `guidemo` (C-022, C-033)
 
 Status: **PENDING coordinator qualification**. On 2026-12-25 the

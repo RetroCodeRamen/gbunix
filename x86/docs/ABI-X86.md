@@ -43,7 +43,7 @@ process when one exists. `iret` restores the saved user flags.
 | 5 | `close` | fd | — | — | 0 |
 | 6 | `readdir` | index | namebuf | namelen | Name length; 0 past the end |
 | 7 | `getpid` | — | — | — | Current PID |
-| 8 | `spawn` | path | argv | — | Child PID |
+| 8 | `spawn` | path | argv | foreground | Child PID |
 | 9 | `wait` | pid | — | — | Child exit or fault status |
 | 10 | `yield` | — | — | — | 0 |
 | 11 | `proc_next` | after | — | — | Next held PID, or -1 |
@@ -138,7 +138,8 @@ ramdisk index; only `overlay_has_file` selects overlay bytes.
 directories may be removed or renamed; a directory rename rewrites
 held CWDs under that path. `replace_if` compares, then installs a new
 page chain, so a failed replace keeps the old contents. Writes land
-in PMM-owned RAM and are lost on reboot. See [OVERLAY.md](OVERLAY.md).
+in PMM-owned RAM; a clean shutdown or reboot saves them to the floppy.
+See [OVERLAY.md](OVERLAY.md).
 
 `proc_info` returns GBC-shaped fields for any held PID: state `0`
 exited, `2` running, `3` ready, `5` waiting, `6` sleeping; parent;
@@ -205,11 +206,12 @@ button bits. The SDK wrapper `tanux_input_info` returns the field
 value, or `-1` on failure.
 
 `store_info` is a PC-only query (C-010d, C-036c, C-039). It re-reads
-`/etc/store.conf` before returning. Field 0 is the applied mode
-(1 = `fast`, 2 = `live`). Unknown fields return `-EINVAL`. A missing
+`/etc/store.conf` before returning. Field 0 is the mode in that file
+(1 = `fast`, 2 = `live`). Live mode is not built yet and works as `fast`.
+Field 1 is 1 when files differ from the copy saved on the floppy, and 0
+otherwise. Unknown fields return `-EINVAL`. A missing
 or invalid `/etc/store.conf` applies `fast`, the owner default, and
-leaves a bad file on disk. Overlay writes stay in RAM until floppy
-write-back lands, so the applied mode does not yet change durability.
+leaves a bad file on disk. Saving is described in [OVERLAY.md](OVERLAY.md).
 The SDK wrapper `tanux_store_info` returns the field value, or `-1`
 on failure.
 
@@ -235,6 +237,7 @@ queue holds LF) and Backspace `GB_KEY_BACKSPACE` (8). An empty queue,
 Tab and the Ctrl+D byte return `GB_KEY_NONE` (-1); other control bytes
 are skipped. While Ctrl or Alt is held, a printable key or Tab that is
 not part of a chord queues no byte and sets no button bit (C-042b).
+Enter queues no byte then either, but still gives A (C-042c).
 
 `term_key` (30, `gb_key`) also ends its wait on a typed key (C-042b).
 Each queued byte is reported once, in typing order, with the button
@@ -265,8 +268,8 @@ The canvas is 20×18 cells of 8×8 pixels:
 - Tiles and cells stay from one program to the next, as in Game Boy video
   memory, so a program draws everything it shows.
 - The text screen also returns when the program that shows the canvas ends
-  or is killed, calls `wait` or `term_refresh` (`gb_refresh`), at shutdown
-  and on a fatal kernel error.
+  or is killed, starts a foreground child (`spawn`, below), calls `wait` or
+  `term_refresh` (`gb_refresh`), at shutdown and on a fatal kernel error.
 - While the canvas shows, keys follow the full-screen rules of
   `term_key`, and Shift scrolling is ignored.
 - Errors: `-EINVAL` for a range, `-EFAULT` for a bad pointer, `-EPERM`
@@ -305,9 +308,12 @@ released, key, x, y, buttons, button_down, button_up.
 documented in [POWER.md](POWER.md). Both calls are PC-only (C-023).
 The Game Boy edition has no matching power-off call. Success never
 returns to the caller. Failure is `-EPERM` when the caller is not
-G-Shell and is not a descendant of the live G-Shell PID. The SDK
-wrappers `tanux_reboot` and `tanux_poweroff` translate that failure
-to `-1` (C-004b).
+G-Shell and is not a descendant of the live G-Shell PID. When the files
+could not be saved, the machine keeps running and the call returns
+`-ENOSPC` (floppy full), `-EROFS` (write-protected) or `-EIO`; the kernel
+has printed the reason. The SDK
+wrappers `tanux_reboot` and `tanux_poweroff` translate each failure
+to `-1` (C-004b, C-055).
 
 `console_readline` prints up to 37 characters of `title` as the prompt
 (20 before 2026-12-24, which cut a C-052 directory after 11
@@ -316,7 +322,7 @@ the kernel drops the `G-Shell` word, so the prompt is `/home> `.
 If the caller shows the canvas or owns the tile screen, the call first
 returns to the plain text console: the tile screen is cleared, the cursor
 shows, and keys typed before are dropped. The caller draws again
-afterwards, as `gbtop` and `gbui_prompt` do. GBUI adds no call.
+afterwards, as `gbtop` and `gbui_prompt` do. GBUI and Desk add no call.
 
 G-Shell prints `> LINE` after each nonempty line it reads. When a
 nonempty line is submitted at a `G-Shell` title, `console_readline`
@@ -594,6 +600,10 @@ PID. A path with a slash names exactly that file, so `/echo` returns
 is the image that runs, after an i386 GBX header check. A whiteout
 hides the program. The child inherits the parent CWD and is runnable
 at once. `spawn_stage` leaves the child staged until `stream_bind`.
+A nonzero EDX (SDK `spawn_fg`; `spawn` passes 0) makes it a foreground
+child: if the caller shows the canvas, the text screen returns before the
+call does, so the child can show the canvas whichever of the two runs
+first. A failed spawn leaves the canvas as it is.
 Overlong paths or argv strings are rejected, not truncated. Overlay
 `write` commits in 64-byte chunks and returns the committed prefix.
 `wait` blocks the parent until that child exits or faults, then
@@ -632,8 +642,9 @@ program. `PROC_STATE` follows `docs/ABI.md`: 0 exited, 2 running,
 `USER_IDENT_SLEEPING` is 5 and `USER_IDENT_WAITING` is 6; syscall
 dispatch maps those to the public codes. The x87 floating-point
 registers are not saved on a process switch. The process table
-still holds 4 identities so retained spawn tests keep the same
-nest depth. The scheduler walks
+holds 5 identities (4 before 2026-12-25), so that G-Shell, Desk, Files,
+Notes and `notesmenu` can run at once; `proc_info(0, PROC_SYS_CAPACITY)`
+returns 5. The scheduler walks
 `USER_PROC_SLOTS` and can use up to 16 slots when that bound is
 raised later. A parent exit or ring-3 fault cancels that parent's
 live descendants before the scheduler picks another identity.

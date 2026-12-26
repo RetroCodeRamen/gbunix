@@ -108,8 +108,19 @@ Checked again on 2026-12-24: `cfile.c`, `cblock.c`, `capture.c`, host-C
 wait. Once the sources change, move `cfile` and `cblock` from
 `CSDK_WAIT` to `CSDK_CLI` in `x86/Makefile`.
 
-Graphical factory programs (`desk`, `files`, `fileview`, `fileops`,
-`paint`) are not command-line programs. Desk packing is a later owner
-slice. The canvas, the pointer and GBUI exist since 2026-12-25, and
-`guidemo` is packed; Files still needs the shared file picker. Unchanged `paint.c` compiles and links in
-`abi-test` (`CSDK_WAIT`) but is not packed.
+## Graphical programs
+
+| Name | Source | On the PC | In Desk |
+|---|---|---|---|
+| `guidemo` | `c_sdk/sdcc/guidemo.c` | Packed 2026-12-25 | Not in a menu, as on the Game Boy |
+| `desk` | `c_sdk/sdcc/desk.c` | Packed 2026-12-25 | |
+| `gbtop` | `c_sdk/sdcc/gbtop.c` | Packed; text screen | Tasks, Task Manager: work |
+| `paint` | `c_sdk/sdcc/paint.c` | Packed 2026-12-25 | Paint: works, with `Picture saved` and `Picture not saved` |
+| `notes`, `notesmenu` | `c_sdk/sdcc/` | Packed 2026-12-25 | Notes: works, with `Notes saved` and `Notes not saved` |
+| `files` | `c_sdk/sdcc/files.c` | Packed 2026-12-25 | Home, Programs: work. Processes: Files opens and shows `Unavailable`, because the PC has no `/proc` yet |
+| `fileview`, `fileops` | `c_sdk/sdcc/` | Packed 2026-12-25. **Pending:** Run in the preview, which needs a `fileview.c` change | Started by Files |
+
+Desk names its programs in the shared source. All of them are packed now, so
+no menu item is pending. The `fileview.c` change is described in
+`docs/contract/NOTES-X86-TO-GBC.md`. The table of every `c_sdk/sdcc/`
+application is in [../README.md](../README.md).

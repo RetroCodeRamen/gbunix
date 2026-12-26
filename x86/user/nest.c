@@ -1,4 +1,4 @@
-/* Nested spawn until the four-slot process table is full. */
+/* Nested spawn until the five-slot process table is full. */
 #include "process.h"
 #include "stdio.h"
 #include "tanux_sys.h"

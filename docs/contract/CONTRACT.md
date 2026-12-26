@@ -205,7 +205,7 @@ Ctrl+C gives no button.
 | Start+Select | SIGINT to the foreground non-root job | Ctrl+C |
 | A+B+Select+Start held ~1 s | Emergency break to the ROM prompt | none (GBC only) |
 
-#### C-042b Keyboard character input (`gb_key_char`)
+#### C-042c Keyboard character input (`gb_key_char`)
 Keyboard first (C-012): a program that takes text reads typed characters
 first and falls back to its on-screen picker or button scheme. Both
 editions implement the same call in `gbunix.h`:
@@ -215,6 +215,9 @@ editions implement the same call in `gbunix.h`:
   32), `GB_KEY_ENTER` (13) and `GB_KEY_BACKSPACE` (8), the same codes as
   `input.h` TEXT mode. Tab, Esc, arrows, Ctrl or Alt alone, and every
   chord (Ctrl+C, Ctrl+D, Ctrl+Alt+Del, Shift+PageUp …) type nothing.
+- Enter with Ctrl or Alt held is such a chord: `gb_key()` gives A and
+  `gb_key_char()` gives `-1`. So a program whose plain Enter types a line
+  end keeps its on-screen picker usable from a keyboard.
 - With a keyboard, each typed key press also ends a waiting `gb_key()`,
   with that key's C-012 button bits, or `0` when it has none (letters,
   Space). A program that waits in `gb_key()` calls `gb_key_char()` right
@@ -479,16 +482,18 @@ save-at-shutdown mode and live write-through mode) and later FAT32 with an
 install folder at `C:\TanuX` (*Owner*). Applications see the same file
 semantics on both editions.
 
-Builder note: the PC has the RAM layer (C-035). Floppy saving is C-036, FAT32
-is C-037. The GBUFS on-disk layout itself is not shared.
+Builder note: the PC has the RAM layer (C-035) and saves it to the floppy at a
+clean shutdown (C-036, fast mode). FAT32 is C-037. The GBUFS on-disk layout
+itself is not shared.
 
-#### C-035b PC writable RAM layer
-Until reboot, applications see the same results as on GBUFS: create, write,
-`seek`, `unlink`, `mkdir`, `rmdir`, `rename`, `restore` and `gb_replace_if`. A
-write to a factory path makes a shadow copy; `restore` removes it. This layer
-never writes the floppy or a hard disk. See `x86/docs/OVERLAY.md`.
+#### C-035c PC writable RAM layer
+Applications see the same results as on GBUFS: create, write, `seek`,
+`unlink`, `mkdir`, `rmdir`, `rename`, `restore` and `gb_replace_if`. A write to
+a factory path makes a shadow copy; `restore` removes it. The layer is in RAM;
+C-036 says when it reaches the floppy. It never writes a hard disk. See
+`x86/docs/OVERLAY.md`.
 
-#### C-036d PC floppy persistence
+#### C-036e PC floppy persistence
 Two modes, set by `/etc/store.conf`; `fast` is the default (*Owner*, OQ-11).
 - **Fast:** writes go to RAM. A clean `reboot` or `shutdown` writes them to
   the floppy. An unclean stop loses changes since the last save.
@@ -496,7 +501,9 @@ Two modes, set by `/etc/store.conf`; `fast` is the default (*Owner*, OQ-11).
 - `sync` writes RAM to the floppy on demand. A dirty flag makes the next boot
   warn after an unclean stop. The manual says that `Notes saved` in fast mode
   means RAM until a clean shutdown or `sync` (*Owner*, OQ-11).
-- A failed save never damages the last good copy or the bootable system.
+- A failed save never damages the last good copy or the bootable system. It
+  names the reason and stops the shutdown, so the files are still in RAM.
+- Until live mode exists, `mode=live` works as `fast` and says so.
 - Applications do not test the mode.
 
 #### C-037 PC FAT32 install folder
@@ -781,8 +788,9 @@ in the owner session's queue.
 | Edition | Gap | Clause | Plan |
 |---|---|---|---|
 | PC | Ctrl+C is read but does not reach the foreground job | C-013, C-018 | Queued: kill, signals and jobs |
-| PC | `gb_input_read` has PAD and POINTER but no TEXT mode; no `gb_pointer` or `gb_keyboard_show`; the GBUI file picker is missing; Desk, Files, Paint and Notes are not packed | C-021, C-022, C-033, C-034 | Queued: P4e1, P4e2 |
-| PC | Floppy saving, `sync`, dirty flag and boot warning | C-036 | Queued: P4f3 (live mode and `sync` in 0.8) |
+| PC | `gb_input_read` has PAD and POINTER but no TEXT mode; no `gb_pointer` or `gb_keyboard_show` | C-021, C-022, C-033 | Queued: P4e2 |
+| PC | No `/proc`, so Desk's Places › Processes opens Files with `Unavailable` | C-006, C-034 | Not queued yet |
+| PC | Live floppy mode and `sync` | C-036 | 0.8 |
 | PC | Ships its own `pg`, `reboot` and `shutdown`; `gb_power` missing | C-054, C-055 | Queued: P4g |
 | PC | Has the C-056 names, but still at Game Boy limits; takes 8 `argv` entries, the Game Boy 20 | C-044 | Queued: P4g |
 | PC | Argument text over 37 bytes is cut for `shell_args` programs; a typed input line over 71 is discarded | C-008 | Queued: P4g |
@@ -790,8 +798,8 @@ in the owner session's queue.
 | PC | Children start with console descriptors 0–2, not empty ones | C-017 | Later; shared apps must not depend on it |
 | PC | `topworker` is not packed | C-031 | Queued: P4g |
 | GBC, PC | `gbui_window` draws a title row in Game Boy mode, where the GUI guide has no inner title bar but two Desk bars around the app | C-022, C-043 | Waits for the owner: OQ-14 |
-| PC | `gbunix.h` has no `GB_COPY_MAX` | C-044, C-056 | Queued: P4g |
-| GBC | `filecopy` still has the literal 65,520-byte copy limit; `pwd` has a literal 256-byte buffer (low priority) | C-044 | `filecopy`: after the PC header defines `GB_COPY_MAX` |
+| GBC | `filecopy` still has the literal 65,520-byte copy limit; `pwd` has a literal 256-byte buffer (low priority) | C-044 | `filecopy`: ready, both headers define `GB_COPY_MAX` |
+| GBC | `fileview.c` knows only Game Boy GBX headers, so Files offers no Run for PC programs | C-002, C-003 | Requested in the PC notes, 2026-12-25 |
 | GBC | `memory.h` is a shared header with handheld calls; `gbtop` uses it | C-023 | Later, needs measuring |
 
 ### Accepted differences
@@ -834,15 +842,31 @@ Newest first. Entries up to 2026-12-24 are in the archive.
 - 2026-12-25 (GBC GBUI geometry): C-022d → C-022e, C-051 → C-051b, new OQ-14.
   GBUI positions come from `gfx_area`; the title row stays until the owner
   answers. `GB_TEXT_LINE_MAX` has one Game Boy definition (C-056, no change).
+- 2026-12-25 (PC keyboard and picker): PC builder. C-042b → C-042c: Enter with
+  Ctrl or Alt held is A and types nothing.
 - 2026-12-25 (GBC open flags and portable ports): two GBC gap rows closed, no
   clause change. Host-C `open` uses the C-019 values, and the shared ports have
   the C-002 fixes the PC builder asked for.
 - 2026-12-25 (GBC reboot constant and names): C-055c → C-055d. The constant is
   `GB_REBOOT_CONFIRM`. Two GBC gap rows closed: the shared `reboot` rule, and
   `TanuX` in the welcome line and the editor title (C-027, no clause change).
+- 2026-12-25 (PC floppy saving): PC builder. C-035b → C-035c (the RAM layer no
+  longer ends at reboot). C-036d → C-036e (a failed save stops the shutdown;
+  `mode=live` works as `fast` and says so until it exists). Gap row reduced to
+  live mode and `sync`. The PC header has `GB_COPY_MAX` (C-056).
+- 2026-12-25 (PC Files): PC builder. Gap table only, no clause change: the PC
+  packs the shared `files`, `fileview` and `fileops` and holds five processes.
+  Two rows added: no PC `/proc`, and `fileview.c` does not know PC programs.
 - 2026-12-25 (GBC shared limits in packed files): C-056c → C-056d. The ten
   shared files the PC packs use the names. Start, path and line limits must be
   equal, `GB_TEXT_MAX` is at most 219, and `GB_COPY_MAX` is new.
+- 2026-12-25 (PC Notes): PC builder. Gap table only, no clause change: the PC
+  packs the shared `notes` and `notesmenu` and builds the shared file picker;
+  Files is still missing.
+- 2026-12-25 (PC Paint): PC builder. Gap table only, no clause change: the PC
+  packs the shared `paint`; Files and Notes are still missing.
+- 2026-12-25 (PC Desk): PC builder. Gap table only, no clause change: the PC
+  packs the shared `desk`; Files, Paint and Notes are still missing.
 - 2026-12-25 (PC GBUI): PC builder. Gap table only, no clause change: the PC
   builds the shared C-022 toolkit, except the file picker, and packs `guidemo`.
 - 2026-12-25 (PC shared limits): PC builder. Gap table only, no clause change:

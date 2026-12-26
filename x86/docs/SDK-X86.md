@@ -3,8 +3,8 @@
 This note documents the first i386 port of the TanuX C SDK. It sits on
 the P3b `int 0x80` ABI, the P3c loader, the P3a read-only ramdisk, and
 the P4b RAM overlay. P3f also builds unchanged G-Shell. Overlay writes
-are lost on reboot. Persistence is a later step. This is not ThinkPad
-validation.
+are saved to the boot floppy at a clean shutdown ([OVERLAY.md](OVERLAY.md)).
+This is not ThinkPad validation.
 
 QEMU success is not hardware validation. No physical disk is written.
 
@@ -268,7 +268,10 @@ columns, 25 rows, 400 kept lines). `gb_key_char` never waits. It
 returns printable ASCII as typed and maps the queued LF from Enter to
 13 and Backspace to 8. Tab and Ctrl+D return `GB_KEY_NONE`; other
 control bytes are skipped. A letter, digit, sign, Space or Tab pressed
-while Ctrl or Alt is held, and not part of a chord, queues nothing. A program that takes text calls `gb_key()`
+while Ctrl or Alt is held, and not part of a chord, queues nothing.
+Enter pressed while Ctrl or Alt is held gives `GB_A` from `gb_key()` and
+no character (C-042c), so a text program can still use its on-screen
+picker. A program that takes text calls `gb_key()`
 and then `gb_key_char()`: when a character comes back it ignores the
 buttons of that press. Shared `edit` works this way. Packed PC-only `/usr/bin/conprobe` prints the three
 sizes, `bad 400` for an unknown field and a fixed `gbui_text_type`
@@ -297,11 +300,21 @@ listed in `GBUI_LIB` in `x86/Makefile`. No kernel call was added.
   at scale 3 and 2.
 - `gbui_prompt` leaves the canvas and reads the line with
   `gb_console_readline`. Call `ui_start` and draw again afterwards.
-- `ui_pick`, `gbui_browse` and `gbui_status` are not declared yet: the file
-  picker comes with Files.
+- `int ui_pick(const char *start, char *out)` is the file picker. It returns
+  0 with the chosen path in `out`, 1 for cancel and -1 for an error, and ends
+  on the text screen. `gbui_browse` is the same with a Tools button and may
+  also return `GBUI_MANAGE` (2). `const char *gbui_status` is the status line
+  of its next listing. They are the unchanged `file_picker.c` and `ui_pick.c`.
+  `files` uses `gbui_browse` and `gbui_status`; `abi-test` compiles and links
+  `ui_pick`, which no packed program calls.
 
 `guidemo` (unchanged `c_sdk/sdcc/guidemo.c`) is the example; `filecopy`
 uses the same dialogs.
+
+Desk (`desk`, unchanged `c_sdk/sdcc/desk.c`, C-034) does not use GBUI. It
+draws with `gfx.h`, reads the pointer with `mouse.h`, and starts programs with
+`spawn_fg` and `waitpid`. It needed no new SDK or kernel call. `make -C x86
+desk-test` compares its screens with the pictures in `desk_art.h`.
 
 Graphics (`gfx.h`, C-021, C-050, C-051): the PC header has the names,
 values and prototypes of `c_sdk/sdcc/gfx.h`; `abi-test` compares every
@@ -314,13 +327,33 @@ values and prototypes of `c_sdk/sdcc/gfx.h`; `abi-test` compares every
 - `gfx_area(what)` returns 160, 144, 20 and 18 for `GFX_AREA_W`, `H`,
   `COLS` and `ROWS`, and 18 for anything else, as the shared macro does.
 - `gb_pointer` is not there. No shared program uses it; they use `mouse.h`.
-- A program that shows the canvas and starts another one calls `waitpid`
-  as usual; that returns the text screen. It then redraws and shows its
-  canvas again, as on the Game Boy.
+- A program that shows the canvas and starts another one with `spawn_fg`
+  gives up the canvas at once, so the child can show it even if it runs
+  before the caller reaches `waitpid`. If `spawn_fg` fails, the canvas
+  stays. After `waitpid` the program redraws and shows its canvas again, as
+  on the Game Boy. `spawn` leaves the canvas alone until `waitpid`.
 
-Unchanged `c_sdk/sdcc/paint.c` compiles and links (`abi-test`). It is not
-packed yet. `make -C x86 canvas-test` compares the picture of
-`hwtest canvas` pixel by pixel.
+Unchanged `c_sdk/sdcc/paint.c` is packed as `paint`. It needed no new SDK or
+kernel call: it draws with `gfx.h`, waits in `gb_key` and saves with
+`gb_replace_if`. It reads no mouse: `gb_key` never returns mouse buttons.
+`desk-test` compares its screens pixel by pixel when Desk starts it, and
+`make -C x86 paint-test` when G-Shell does, together with the `fileview`
+preview of the saved picture. `make -C x86 canvas-test` does the same for the
+picture of `hwtest canvas`.
+
+Unchanged `notes.c` and `notesmenu.c` are packed as `notes` and `notesmenu`.
+They use the GBUI text area, picker, menu, dialog and prompt, `gb_key_char`
+and `gb_replace_if`. `notesmenu` draws over the Notes window that is still in
+canvas memory. `desk-test` compares their screens too.
+
+Unchanged `files.c`, `fileview.c` and `fileops.c` are packed as `files`,
+`fileview` and `fileops`. They needed no new SDK or kernel call. `files` runs
+the picker, starts the other two with `spawn_fg`, and starts the program that
+their exit status names: 10 `edit`, 11 the file itself, 12 `filecopy`, 13
+`paint`, 14 `notes`. `fileview` knows only Game Boy GBX headers, so it never
+returns 11 for a PC program (PLATFORM-DIFFERENCES.md, "Desk"). `desk-test`
+compares their screens when Desk starts Files, and `make -C x86 files-test`
+when G-Shell does.
 
 Pointer (`input.h`, `mouse.h`, C-033): `x86/sdk/include/input.h` has the
 names, values and event layout of `c_sdk/sdcc/input.h` (`abi-test` compares
@@ -365,6 +398,7 @@ A text buffer is the limit plus 1.
 | `SORT_BYTES_MAX`, `SORT_LINES_MAX` | `gbunix.h` | 1536, 96 | the same | Text `sort` holds |
 | `LS_MAX` | `gbunix.h` | 128 | 128 | Names `ls` puts in columns |
 | `PG_STDIN_MAX` | `gbunix.h` | 4096 | 2048 | Piped or typed text `pg` holds |
+| `GB_COPY_MAX` | `gbunix.h` | 65520 | 65520, still a number in `filecopy.c` | Largest file `filecopy` copies |
 | `GB_REPLACE_MAX` | `unistd.h` | 224 | 224 | One `gb_replace_if` |
 | `GBUI_PREVIEW_MAX` | `gbui.h` | 160 | 160 | Files preview; `GBUI_STR` makes it label text |
 | `UI_PICKER_PAGES` | `ui.h` | 28 | 28 | File picker pages |
@@ -393,8 +427,11 @@ and `map buttons`. Shared `c_sdk/` sources do not include that
 header.
 
 PC-only store wrappers live in `tanux_store.h`:
-`tanux_store_info`. Packed `/usr/bin/store` prints `mode fast` or
-`mode live`. Shared `c_sdk/` sources do not include that header.
+`tanux_store_info`. `TANUX_STORE_MODE` is the mode in `/etc/store.conf`;
+`TANUX_STORE_CHANGED` is 1 when files differ from the saved copy. Packed
+`/usr/bin/store` prints `mode fast`. For `mode=live` it first prints
+`mode live is not available yet`. Shared `c_sdk/` sources do not include that
+header.
 
 ## P4b writable overlay applications
 
@@ -404,7 +441,7 @@ PC-only store wrappers live in `tanux_store.h`:
 | `copy` | `c_sdk/sdcc/copy.c` | `open` with `O_WRONLY\|O_CREAT` |
 | `filecopy` | `c_sdk/sdcc/filecopy.c` | Uses GBUI dialogs and `gb_raw_create` |
 | `sh` | `c_sdk/sdcc/sh.c` | Script runner; file redirects work; a pipe (`\|`) fails closed because `stream_bind` rejects a non-zero writer |
-| `ovfill` | `x86/user/ovfill.c` | PC helper for the 128-entry bound, the 1 MiB data bound, copy-up launch, and raw seek/truncate/`replace_if` checks |
+| `ovfill` | `x86/user/ovfill.c` | PC helper for the 128-entry bound, the 1 MiB data bound, copy-up launch, and raw seek/truncate/`replace_if` checks; `ovfill disk` leaves a file too big for the floppy |
 | `reboot` | `x86/user/reboot.c` | PC-only; packed so G-Shell finds `reboot` on PATH |
 | `shutdown` | `x86/user/shutdown.c` | PC-only; packed so G-Shell finds `shutdown` on PATH |
 | `pg` | `x86/user/pg.c` | PC-only pager; `pg FILE...` or stdin; Space/Enter/`b`/`q` |
@@ -600,7 +637,7 @@ carry it. The `Memory` check of `hwtest` tests these rules.
 `char` is signed in PC GCC and unsigned on the Game Boy. A shared
 source that depends on it needs `-funsigned-char` for its object; the
 Makefile sets this for `cblock.o`. `make -C x86 abi-test` compiles and
-links unchanged `cfile.c`, `cblock.c` and `paint.c`, which are not packed yet
+links unchanged `cfile.c` and `cblock.c`, which are not packed yet
 ([PARITY-NOTES.md](PARITY-NOTES.md)).
 
 History counts in the tests use the G-Shell reprint line
@@ -609,11 +646,11 @@ recall. The screen shows each command once (C-011b).
 
 ## Limitations
 
-- Four-slot process table with PIT round-robin, `yield`, and `sleep`.
+- Five-slot process table with PIT round-robin, `yield`, and `sleep`.
   Table-full spawn maps to `SPAWN_NODESC` (-3). P3f launches G-Shell on this table.
   x87 floating-point state is not saved across a process switch.
 - At most 80 packed names; P3h paths follow the synthesized namespace
-  and live CWD. Overlay files live in RAM and vanish on reboot
+  and live CWD. Overlay files live in RAM until a clean shutdown saves them
 - Overlay bounds are 128 entries and 1 MiB of file data
 - `printf` supports `%`, `%c`, `%s`, `%d`, `%u`, `%x`, and `%X`
 - `malloc` has a 4,080-byte heap and no `free`

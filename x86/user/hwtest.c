@@ -1,7 +1,7 @@
 /* PC self-test. Packed as /usr/bin/hwtest, the PC counterpart of the
  * Game Boy c_sdk/sdcc/hwtest.c: automatic checks, then guided checks,
  * PASS / FAIL / SKIP per check and one summary screen. The full report
- * goes to /home/hwtest.log (RAM overlay, lost at reboot).
+ * goes to /home/hwtest.log (saved to the floppy at a clean shutdown).
  *
  * Every PC step that adds a user-visible feature adds its check here:
  * write a function that returns 1 (pass) or 0, use NEED() for each
@@ -32,7 +32,7 @@
 #define FAIL 2
 #define SKIP 3
 
-#define MAX_RESULTS 40u
+#define MAX_RESULTS 48u
 #define NAME_WIDTH  16u
 
 static const char *names[MAX_RESULTS];
@@ -385,6 +385,8 @@ static int check_files(void)
     NEED(!exists("a") && file_is("b", "zz"));
     NEED(put_file("b", "") && file_is("b", ""));
     NEED(gb_unlink("b") == 0 && !exists("b"));
+    /* The kernel knows that there is something to save (C-036). */
+    NEED(tanux_store_info(TANUX_STORE_CHANGED) == 1);
     return 1;
 }
 
@@ -846,6 +848,7 @@ static const struct key_check keys[] = {
     { "Key Left", "Press Left", GB_LEFT, GB_KEY_NONE },
     { "Key Right", "Press Right", GB_RIGHT, GB_KEY_NONE },
     { "Key Ctrl+D", "Hold Ctrl and press D", GB_B | GB_START, GB_KEY_NONE },
+    { "Key Alt+Enter", "Hold Alt and press Enter", GB_A, GB_KEY_NONE },
 };
 
 static void guide_key(const struct key_check *k)
@@ -1171,6 +1174,129 @@ static void guide_gbui(void)
                ch == 's' ? "skipped" : 0);
 }
 
+/* The real Desk, started and left by the user. */
+static void guide_desk(void)
+{
+    static const char name[] = "Desk";
+    int pid;
+
+    drain();
+    say("Press Enter to start Desk. Open each menu, then leave with System,\n"
+        "Exit to shell\n");
+    do
+        read_key();
+    while (ch != GB_KEY_ENTER && ch != 'n' && ch != 's');
+    if (ch == GB_KEY_ENTER) {
+        pid = spawn_fg("/usr/bin/desk", "");
+        if (pid < 0 || waitpid(pid) != 0) {
+            result(name, FAIL, 0, pid < 0 ? "not started" : "wrong status");
+            return;
+        }
+        drain();
+        say("Press Enter if Desk looked right, n if not\n");
+        do
+            read_key();
+        while (ch != GB_KEY_ENTER && ch != 'n' && ch != 's');
+    }
+    result(name, ch == GB_KEY_ENTER ? PASS : ch == 'n' ? FAIL : SKIP, 0,
+           ch == 's' ? "skipped" : 0);
+}
+
+/* The real Paint. The user draws and saves; the saved file decides. */
+static void guide_paint(void)
+{
+    static const char name[] = "Paint";
+    static const char picture[] = "/home/hwpaint.gfx";
+    const char *note = 0;
+    int size;
+    int rc;
+
+    drain();
+    say("Press Enter to start Paint. In Paint press Enter to draw a dot, tap\n"
+        "Ctrl, then press Enter to save\n");
+    do
+        read_key();
+    while (ch != GB_KEY_ENTER && ch != 'n' && ch != 's');
+    if (ch != GB_KEY_ENTER) {
+        result(name, ch == 'n' ? FAIL : SKIP, 0, ch == 's' ? "skipped" : 0);
+        return;
+    }
+    (void)gb_unlink(picture);
+    rc = run("/usr/bin/paint", picture);
+    size = get_file(picture);
+    (void)gb_unlink(picture);
+    text[4] = 0;
+    if (rc)
+        note = rc < 0 ? "not started" : "wrong status";
+    else if (size != 68 || strcmp(text, "GBP1") != 0)
+        note = "no picture saved";
+    result(name, note ? FAIL : PASS, 0, note);
+}
+
+/* The real Notes and its menu helper. The saved file decides. */
+static void guide_notes(void)
+{
+    static const char name[] = "Notes";
+    static const char file[] = "/home/hwnotes.txt";
+    const char *note = 0;
+    int size;
+    int rc;
+
+    drain();
+    say("Press Enter to start Notes. In Notes type a word, tap Ctrl, click\n"
+        "Save, then hold Ctrl and press D\n");
+    do
+        read_key();
+    while (ch != GB_KEY_ENTER && ch != 'n' && ch != 's');
+    if (ch != GB_KEY_ENTER) {
+        result(name, ch == 'n' ? FAIL : SKIP, 0, ch == 's' ? "skipped" : 0);
+        return;
+    }
+    (void)gb_unlink(file);
+    rc = run("/usr/bin/notes", file);
+    size = get_file(file);
+    (void)gb_unlink(file);
+    if (rc)
+        note = rc < 0 ? "not started" : rc == 3 ? "not saved" : "wrong status";
+    else if (size <= 0)
+        note = "no text saved";
+    result(name, note ? FAIL : PASS, 0, note);
+}
+
+/* The real Files. It starts the preview and Notes, and Notes its menu:
+ * with G-Shell and this test every process slot is used. */
+static void guide_browser(void)
+{
+    static const char name[] = "File browser";
+    static const char file[] = "/home/hwfiles.txt";
+    const char *note = 0;
+    int changed;
+    int rc;
+
+    drain();
+    say("Press Enter to start Files. Click hwfiles.txt, Open, then Notes. Type a\n"
+        "word, tap Ctrl, click Save, hold Ctrl and press D, then click Close\n");
+    do
+        read_key();
+    while (ch != GB_KEY_ENTER && ch != 'n' && ch != 's');
+    if (ch != GB_KEY_ENTER) {
+        result(name, ch == 'n' ? FAIL : SKIP, 0, ch == 's' ? "skipped" : 0);
+        return;
+    }
+    if (!put_file(file, "old\n")) {
+        result(name, FAIL, 0, "no work file");
+        return;
+    }
+    rc = run("/usr/bin/files", "/home");
+    changed = get_file(file) > 0 && strcmp(text, "old\n") != 0;
+    (void)gb_unlink(file);
+    if (rc)
+        note = rc < 0 ? "not started" : "wrong status";
+    else if (!changed)
+        note = "no text saved";
+    result(name, note ? FAIL : PASS, 0, note);
+}
+
 /* ---- summary, report and power ---- */
 
 static void cell(unsigned i)
@@ -1224,7 +1350,7 @@ static int write_log(void)
 static void offer_power(void)
 {
     drain();
-    gb_puts("Files in RAM, this report too, are lost at reboot or power off.\n"
+    gb_puts("Both save files: /home/hwtest.log must be there at the next start.\n"
             "r = reboot, o = power off, Enter = back to the shell\n");
     for (;;) {
         read_key();
@@ -1280,6 +1406,22 @@ int main(int argc, char **argv)
         guide_gbui();
         return failed ? 1 : 0;
     }
+    if (argc > 1 && strcmp(argv[1], "desk") == 0) { /* only Desk */
+        guide_desk();
+        return failed ? 1 : 0;
+    }
+    if (argc > 1 && strcmp(argv[1], "paint") == 0) { /* only Paint */
+        guide_paint();
+        return failed ? 1 : 0;
+    }
+    if (argc > 1 && strcmp(argv[1], "notes") == 0) { /* only Notes */
+        guide_notes();
+        return failed ? 1 : 0;
+    }
+    if (argc > 1 && strcmp(argv[1], "files") == 0) { /* only Files */
+        guide_browser();
+        return failed ? 1 : 0;
+    }
     /* The checks need every free process slot (Game Boy: "Run bgstop
      * first."). G-Shell and hwtest hold two. */
     if (proc_info(0, PROC_SYS_LIVE) > 2) {
@@ -1325,6 +1467,10 @@ int main(int argc, char **argv)
     guide_canvas();
     guide_pointers();
     guide_gbui();
+    guide_desk();
+    guide_paint();
+    guide_notes();
+    guide_browser();
 
     summary();
     if (write_log()) {

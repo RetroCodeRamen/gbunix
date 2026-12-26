@@ -12,12 +12,10 @@ ThinkPad 380ED; this image has been built for QEMU i386 with 32 MiB of
 RAM. Physical boot, keyboard, APM power-off and splash appearance on
 that laptop are unvalidated here.
 
-TanuX is not stable — yet. Overlay writes live in RAM and vanish on
-reboot. Floppy write-back is a later step. `/etc/store.conf` holds
-the floppy mode (`fast` or `live`). Missing or invalid files use
-`fast`. In `fast` mode a save is in RAM until a clean shutdown or
-`sync`; this image does not write the floppy yet, so both modes keep
-overlay writes in RAM until reboot.
+TanuX is not stable — yet. Your files live in RAM while it runs. A clean
+`shutdown` or `reboot` writes them to the TanuX floppy, and the next
+start loads them. If the power goes first, the changes since the last
+start are lost. Section 8 explains saving and every error message.
 
 ## 1. Getting started
 
@@ -82,6 +80,7 @@ run. That mapping is temporary. On this PC:
 | Shift+PageUp / Shift+PageDown | Scroll the VGA console half a screen |
 | Shift+Up / Shift+Down | Scroll the VGA console one line |
 | Ctrl+Alt+Del | Reboot |
+| Alt or Ctrl held + Enter | A only: types no new line and does not submit a command. Use it for the on-screen letters of Notes |
 | Ctrl or Alt held + any other letter, digit, sign, Space or Tab | Types nothing |
 
 History holds 32 nonempty submitted lines. Down past the newest line
@@ -159,8 +158,8 @@ console stays VGA text 80×25. A graphics program switches the screen to
 a 640×480 picture with a cream border: the Game Boy's 160×144 picture
 drawn 480×432 at scale 3 or 320×288 at scale 2. The text screen returns
 when the program ends. A new scale counts from the next time a program
-shows its picture. On this image `guidemo`, `filecopy` and `hwtest` draw
-graphics.
+shows its picture. On this image `desk`, `files`, `paint`, `notes`,
+`guidemo`, `filecopy` and `hwtest` draw graphics.
 
 Graphics programs can have a pointer. Move it with a PS/2 mouse or
 TrackPoint, or with the arrow keys: tap for one step, hold to go faster.
@@ -169,6 +168,131 @@ the middle button or a lone Ctrl tap opens a menu. The text screen has no
 pointer. At start the kernel prints `mouse: PS/2 on IRQ12` or
 `mouse: none found`. Plug the mouse in before you switch the PC on. Try
 the pointer with `hwtest mouse`.
+
+Type `desk` to start Desk, the desktop. Point at something and click it.
+The top bar has three menus:
+
+| Menu | Items |
+|---|---|
+| Apps | Paint, Notes, Tasks |
+| Places | Home, Programs, Processes |
+| System | Task Manager, About Desk, Exit to shell |
+
+The icons are the Apps items again. The bottom bar has a Tasks shortcut and
+the number of live programs. Ctrl opens Apps. Esc or the right button closes
+a menu or About Desk, and does nothing on the bare desktop. **To leave Desk,
+click System, then Exit to shell.** G-Shell is then back on the text screen.
+
+The three Places open Files, in `/home`, `/usr/bin` or `/proc`. This image
+has no `/proc` yet, so Processes shows `Unavailable`; Cancel returns to Desk.
+Tasks and Task Manager open `gbtop` on the text screen; Esc there returns to
+Desk. `cat /boot/version` prints the release.
+
+**Files** shows a folder, nine names to a page; folders end in `/`. `files`
+starts it from G-Shell in `/home`, and `files /absolute/folder` elsewhere.
+Click with the mouse, or move the pointer with the arrows and press Enter.
+
+| Click | What happens |
+|---|---|
+| A name | It is selected; its name appears below the list |
+| **Open** | Opens the selected folder, or previews the selected file |
+| **Up**, or Esc or the right button | The folder above |
+| **Home**, **Root** | `/home`, `/` |
+| **< Prev**, **Next >**, **Refresh** | Page back, page on, first page again |
+| **Tools** | File tools for the selected item, or for the shown folder if none is selected |
+| **Cancel** or **Close** | Leaves Files |
+
+An empty folder shows `(empty)`. `Entry changed` means the item is gone or is
+something else now. `Path too long` means more than 37 characters.
+
+The **preview** shows the first 160 bytes of a file, other bytes than text as
+dots. Text that you can change has **Notes** and **Edit** buttons, a Paint
+picture has **Paint**. When you saved a change there, Files shows `Saved`. It
+says `Not saved` if you discarded changes or saving failed, and `Unable to
+open` if the program refused the file. **Back** or Esc returns to the list.
+Files cannot start PC programs yet: they show as dots, without a **Run**
+button. Type their name in G-Shell instead.
+
+**File tools** has these buttons; those that do not fit the item are pale:
+
+| Tool | What it does |
+|---|---|
+| New file, New folder, New picture | Makes an empty file, a folder or a blank Paint picture in the folder |
+| Rename | Gives the file or folder a new name in the same place |
+| Delete | Asks first, then removes the file or the empty folder |
+| Copy | Copies the file with `filecopy`, which asks for the new path |
+
+Names have at most 11 characters. Type them on the text screen and press
+Enter, or Ctrl+D to stop. Then a window says `Done`, or `Failed` with
+`Operation refused`, for example if the name exists. Deleted factory files
+come back with `restore`. Changes reach the floppy at a clean shutdown or
+reboot (section 8).
+
+Paint opens `/home/paint.gfx`. When you come back, the bottom bar says
+`Picture saved` if the picture changed, or `Picture not saved` if Paint could
+not open the file. It says nothing if you quit or saved the same picture.
+
+`paint` edits that picture from G-Shell too, and `paint /absolute/file`
+another one. A picture has 16 × 16 points in four tones (68 bytes). Paint
+uses the keys, not the mouse:
+
+| Key | Action |
+|---|---|
+| Arrows | Move the cursor |
+| Enter | Draw with the current ink |
+| Esc or Backspace | Erase (background tone) |
+| Alt alone | Next of the three inks; `>` marks it |
+| Ctrl alone | Menu: then Enter saves and leaves, Esc leaves without saving, another button goes on drawing |
+
+The small picture at the top right is the real size. If saving fails,
+`Save failed!` appears and your drawing stays on the screen. A file that is
+not a Paint picture is left as it is: Paint prints `Cannot open art` and ends
+with status 2. `Picture saved` means saved in RAM; a clean shutdown or
+reboot writes it to the floppy (section 8).
+
+Notes opens `/home/notes.txt`; the first save creates it. When you come
+back, the bottom bar says `Notes saved` if the file changed, or
+`Notes not saved` if you discarded changes or Notes refused the file. It says
+nothing if the file is the same as before.
+
+`notes` edits that file from G-Shell too, and `notes FILE` another one: plain
+text of at most 200 characters. Just type:
+
+| Key | Action |
+|---|---|
+| Letters, digits, signs, Space | Go in before the cursor |
+| Enter | New line |
+| Backspace or Esc | Delete the character before the cursor |
+| Arrows | Move the cursor |
+| Ctrl alone | File menu |
+| Ctrl+D | Close |
+
+The title shows the file name, with `*` after it while there are unsaved
+changes. In the **File menu**, click an item with the mouse, or move the
+pointer with the arrows and press Enter. Esc closes the menu.
+
+- **Save** writes the file and shows `Saved`, or `Not saved` if it could not.
+- **Save as** asks for a new file on the text screen. Type a path of at most
+  37 characters and press Enter, or Ctrl+D to stop. A name that exists is
+  refused (`Not saved`). The new file is then the open one.
+- **Revert** goes back to the text last opened or saved.
+- **Close** leaves Notes.
+
+Revert and Close ask `Discard changes?` first if there are unsaved changes.
+Click **Discard** to go on; **Cancel** or Esc returns to the text. The `Close`
+in the title bar works only while the menu is open, because Notes itself has
+no pointer.
+
+The letters at the bottom are the Game Boy's on-screen keyboard. You do not
+need them, but they work: hold Alt and press Enter to go to them, choose a
+letter with the arrows, and press Alt+Enter again to put it in the text. Alt
+alone shows their other page. You can still type meanwhile. Esc goes back to
+the text.
+
+A folder, a device, a longer file or one that is not plain text is left as it
+is: Notes prints `Cannot open text` and ends with status 2. `Notes saved`
+means saved in RAM; a clean shutdown or reboot writes the file to the floppy
+(section 8). `edit` is the text-screen editor for the same files.
 
 `guidemo` is a small example of the standard window: an Edit menu that
 asks for a name, an About dialog, a disabled Print item, and Close. Click
@@ -180,13 +304,15 @@ to keep the old one; Esc does nothing there. A longer name is ignored.
 After a prompt the earlier text on the console is gone.
 
 `mode=fast` or `mode=live` is kept as the floppy mode. A missing or
-invalid `store.conf` uses `fast` and leaves a bad file on disk so you
-can repair it. Type `store` to print `mode fast` or `mode live`. In
-`fast` mode a save is in RAM until a clean shutdown or `sync`. This
-image does not write the floppy yet, so both modes keep overlay
-writes in RAM until reboot. A missing `/etc/init.conf` is normal;
-this image does not read that file yet. Overlay edits of `/etc` live
-in RAM until reboot. `/etc` stays, like `/home`.
+invalid `store.conf` uses `fast` and leaves a bad file as it is so you
+can repair it. In `fast` mode a save is in RAM until a clean shutdown or
+reboot writes it to the floppy. Live mode, which would write at once, is
+not available yet: with `mode=live` TanuX works in fast mode, the start
+says `store: live mode is not available yet; using fast`, and `store`
+prints `mode live is not available yet`, then `mode fast`. There is no
+`sync` command yet. A missing `/etc/init.conf` is normal; this image does
+not read that file yet. Edits of `/etc` are saved like other files.
+`/etc` stays, like `/home`.
 
 The packed boot image is read-only. A writable RAM overlay sits on
 top of it:
@@ -199,9 +325,10 @@ top of it:
 - `mkdir` / `rmdir` create and remove empty directories
 - `/`, `/home` and `/etc` stay
 - nothing in `/boot` can be changed, added or removed
-- overlay writes live in RAM until reboot
+- all of these changes are saved at a clean shutdown or reboot
 
-The overlay holds at most 128 entries and 1 MiB of file data. The
+The overlay holds at most 128 entries and 1 MiB of file data, but only
+485 KiB of it fits on the floppy (section 8). The
 packed image holds at most 80 names and 320 KiB.
 
 `ls /` prints only `home/`, `usr/`, `etc/`, `boot/`, the three factory text
@@ -231,8 +358,8 @@ inserts a newline, and so does a lone Alt tap (Select). Backspace or
 Esc deletes the character before the cursor. Left and Right move the
 cursor. A lone Ctrl tap is Start and saves (`Saved.`). Ctrl+D is
 B+Start, prints `Cancelled.` and exits 0. Up and Down change the Game
-Boy `Insert:` character, which you do not need with a keyboard. Saves
-go to the RAM overlay.
+Boy `Insert:` character, and Alt+Enter inserts it; you do not need them
+with a keyboard. Saves go to the RAM overlay.
 
 `copy SRC DST` copies to a new destination and prints `Copied.` It
 refuses an existing destination.
@@ -274,8 +401,7 @@ prints `Z`. `sdfmt` prints the same line as `formattest`. `fmtdemo`
 prints `Value:-3276`, then `65535 beef BEEF % !`. `sdstream` prints
 `SDCC stream OK`. `streamdemo` prints `FILE I/O OK`. `readline` prints
 `Enter text:`; type a line and it prints `You typed:` plus that line.
-Ctrl+D at that prompt prints `EOF`. Overlay writes live
-in RAM until reboot.
+Ctrl+D at that prompt prints `EOF`.
 
 `pg FILE...` pages one or more text files. `pg` with no arguments
 reads stdin. `pg /MANUAL.TXT` opens the packed manual from any
@@ -323,9 +449,12 @@ This G-Shell has no `fg` or `bg` built-in. GBTop forced kill reports
 (`Monitor closed.`). Suspend and SRAM backing are not available.
 `topworker` is not packed yet.
 
-G-Shell occupies one of four held identities, including unreaped
-children. When all four are used, starting a program prints
+G-Shell occupies one of five held identities, including unreaped
+children. When all five are used, starting a program prints
 `Process table full`, status 2. Use `kill PID` or `wait PID` to free one.
+Desk, Files, Notes and its File menu need the other four together. While a
+background job runs, the File menu of Notes cannot open if you started Notes
+from Files in Desk; end the job first.
 
 ## 7. Kernel shell
 
@@ -353,13 +482,54 @@ programs in `/usr/bin`. The kernel shell also accepts `reboot`
 and `shutdown`. Ctrl+Alt+Del reboots. None of these commands asks
 for a Game Boy `yes` confirmation word.
 
-Save anything you care about first. RAM overlay writes vanish
-unless a later persistence step writes them back.
+### Saving your files
+
+Your files are in RAM while TanuX runs. `shutdown`, `reboot` and
+Ctrl+Alt+Del write them to the TanuX floppy, and the next start loads
+them. That covers new and changed files, folders, removed factory files
+and `/etc`.
+
+- Leave the TanuX floppy in the drive, and not write-protected.
+- Wait for `store: files saved` before you switch off.
+- The first change after a start marks the floppy. That can take a second
+  or two.
+- The floppy holds 485 KiB of changed files.
+
+If you switch off without a shutdown, the changes since the start are lost.
+The next start loads the last saved files and prints
+`store: TanuX was not shut down; unsaved changes are lost`.
+
+If saving fails, TanuX does not stop. It prints `store: not saved: ` and the
+reason, then `store: the last saved copy is kept`. Your files are still in
+RAM. Put the cause right and type `shutdown` again:
+
+| Reason | What to do |
+|---|---|
+| `the floppy is full; delete some files` | Delete files you do not need |
+| `the floppy is write-protected` | Take the floppy out, close its tab, put it back |
+| `there is no floppy in the drive` | Put the TanuX floppy back |
+| `this is not the floppy TanuX started from` | Put the right one back. Other floppies are not written |
+| `the floppy could not be read or written` | Try again. If it fails again, the floppy is bad |
+| `the saved files could not be read at the start` | Nothing is saved in this session. You must switch off to start again; new changes are lost |
+
+If the floppy cannot be marked at the first change, you see
+`store: changes stay in RAM: ` and one of these reasons. You can go on
+working and put it right before the shutdown.
+
+The floppy keeps the last two saved copies. At the start you may also see:
+
+| Message | Meaning |
+|---|---|
+| `store: saved files loaded` | All is well |
+| `store: a saved copy is damaged; the other one was loaded` | Check your newest changes; they may be missing |
+| `store: the saved files are damaged and were not loaded` | No good copy is left. TanuX starts with factory files, and can save again |
+| `store: saved files not loaded: ` and a reason | The floppy could not be read. TanuX will not save in this session, to protect what is there. Restart to try again |
+
+Saving has been tested in QEMU only, not on the ThinkPad.
 
 ## 9. Command reference
 
-Man pages wait until Desk runs on the PC. This list is the command
-reference.
+There are no man pages yet. This list is the command reference.
 
 ### G-Shell built-ins
 
@@ -400,15 +570,26 @@ One example each. Diagnostic names are marked.
 | `pg` | `pg /MANUAL.TXT` | Pages the manual; `q` returns |
 | `input` | `input` | Prints `set keyboard` and `map buttons` |
 | `screen` | `screen` | Prints `text 80x25`, `canvas 160x144`, `cells 20x18`, and `scale` 2 or 3 |
-| `store` | `store` | Prints `mode fast` or `mode live` from `/etc/store.conf` |
+| `store` | `store` | Prints `mode fast`; with `mode=live` in `/etc/store.conf` first `mode live is not available yet` |
 | `hwtest` | `hwtest` | Tests this PC and writes `/home/hwtest.log`; see section 10 |
 | `hwtest` | `hwtest canvas` | Tests only the graphics picture; press Enter if it is good, `n` if not |
 | `hwtest` | `hwtest mouse` | Tests only the pointer, first with the arrow keys, then with the mouse |
 | `hwtest` | `hwtest gbui` | Tests only the window, menu and dialog |
+| `hwtest` | `hwtest desk` | Tests only Desk |
+| `hwtest` | `hwtest paint` | Tests only Paint |
+| `hwtest` | `hwtest notes` | Tests only Notes |
+| `hwtest` | `hwtest files` | Tests only Files, its preview and Notes from it |
+| `desk` | `desk` | The desktop; leave it with System, Exit to shell |
+| `files` | `files [/FOLDER]` | File browser; default `/home`. Exit 0 after Cancel or Close, 2 if it could not start |
+| `fileview` | started by `files` | Its preview; `fileview /FILE` works too. Exit 0 Back, 2 failed, 10 Edit, 13 Paint, 14 Notes |
+| `fileops` | started by `files` | Its File tools; `fileops /PATH` works too. Exit 0 done or closed, 2 failed, 12 Copy |
+| `paint` | `paint [/FILE]` | 16 × 16 picture editor; default `/home/paint.gfx`. Exit 0 after save or quit, 2 if it refused the file |
+| `notes` | `notes [FILE]` | Graphical text editor, 200 characters; default `/home/notes.txt`. Exit 0 closed with nothing unsaved, 2 refused, 3 closed discarding changes |
+| `notesmenu` | started by `notes` | Its File menu and `Discard changes?` dialog; not for direct use |
 | `guidemo` | `guidemo` | Example of the standard GBUI window, menu, dialog and prompt; Close or Esc returns |
 | `conprobe` | `conprobe` | Diagnostic. Prints `cols 80`, `rows 25`, `kept 400`, `bad 400` (an unknown size field), `text ....rrr..rr h\|xy` (a fixed text-entry check), then `keys`; then prints `key N` for each typed key (Enter is `key 13`, Backspace `key 8`) and returns after Enter |
-| `reboot` | `reboot` | Restarts |
-| `shutdown` | `shutdown` | Powers off or shows the safe halt |
+| `reboot` | `reboot` | Saves changed files to the floppy and restarts. `Reboot denied` if saving fails |
+| `shutdown` | `shutdown` | Saves changed files to the floppy, then powers off or shows the safe halt. `Shutdown denied` if saving fails |
 | `chello` | `chello` | Prints `Hello from C!` |
 | `echo` | `echo hello` | G-Shell `echo` is a built-in. `/usr/bin/echo hello` runs the packed program and prints `hello` |
 | `cat` | `cat /motd.txt` | Prints the motd |
@@ -446,7 +627,7 @@ One example each. Diagnostic names are marked.
 | `edit` | `edit /home/note.txt` | Opens the editor. Type text; a lone Ctrl tap saves, Ctrl+D cancels |
 | `copy` | `copy /motd.txt /home/a` | Prints `Copied.` |
 | `filecopy` | `filecopy /motd.txt` | Asks for a destination path, then to confirm in a window |
-| `sh` | `sh /home/s` | Runs a script you saved in RAM |
+| `sh` | `sh /home/s` | Runs a script you saved |
 | `hello` | `hello` | PC loader example. Prints argc and argv |
 | `fault` | `fault` | Diagnostic. Recovers with status 255 |
 | `spawn` | `spawn` | Diagnostic spawn/wait probe |
@@ -458,15 +639,14 @@ One example each. Diagnostic names are marked.
 | `proc_peer` | `proc_peer` | Prelinked IPC peer. Same PID 1/2 assumption as `proc_root` |
 | `nest` | `nest` | Diagnostic nested-spawn probe |
 | `orphan` | `orphan` | Diagnostic unreaped-child probe |
-| `ovfill` | `ovfill` | Diagnostic overlay-bound helper. Fills RAM files |
+| `ovfill` | `ovfill` | Diagnostic overlay-bound helper. Fills RAM files. `ovfill disk` leaves a 512 KiB `/home/big`, too big for the floppy; remove it with `rm` |
 | `badhdr` | `badhdr` | Reject fixture; `Cannot launch` |
 | `sm83gbx` | `sm83gbx` | SM83 image. Loader prints `loader: SM83 GBX rejected` |
 | `badarch` | `badarch` | Reject fixture |
 | `toobig` | `toobig` | Reject fixture |
 | `pgwrap.txt` | `pg /usr/bin/pgwrap.txt` | Pager test text, not a program. Shows one line longer than 80 columns wrapped onto two rows |
 
-Desk, Files, Paint, the editor-from-Desk path and `topworker` are not
-packed on this image.
+`topworker` is not packed on this image.
 
 ## 10. Self-test: `hwtest`
 
@@ -487,7 +667,7 @@ shows an empty graphics screen for a moment. `Config files` only reads your
 your own edit of that file is lost.
 
 Then it asks for keys: Enter, Esc, Backspace, Space, a lone Ctrl tap, a
-lone Alt tap, the four arrows, Ctrl+D, Ctrl+C, `Key chords`,
+lone Alt tap, the four arrows, Ctrl+D, Alt+Enter, Ctrl+C, `Key chords`,
 `Command line` and Shift+PageUp. Do what
 each line asks. After three wrong keys the check fails. Type `s` to
 skip a check or `n` to mark it failed. For Shift+PageUp, press Enter if
@@ -512,11 +692,32 @@ anywhere else is listed on the text screen with its place, buttons and
 source (1 keys, 3 mouse). `hwtest mouse` runs only these two checks and
 writes no report.
 
-The last check, `GBUI window`, shows a window with three buttons. Click
+`GBUI window` shows a window with three buttons. Click
 `Off`: nothing may happen. Click `Good` if the window looks right, then
 `Yes` in the dialog that opens. `Bad`, `Close` and `No` mark the check
 failed. In the window you can also type `s` or `n`. `hwtest gbui` runs only
 this check and writes no report.
+
+The next check, `Desk`, starts Desk when you press Enter. Open each menu,
+then leave with System, Exit to shell. Back on the text screen, press Enter
+if Desk looked right or `n` if not. `s` or `n` instead of the first Enter
+skips or fails the check. `hwtest desk` runs only this check and writes no
+report.
+
+The next check, `Paint`, starts Paint when you press Enter (`s` skips, `n`
+fails). Press Enter to draw a dot, tap Ctrl, then press Enter to save. It
+passes when Paint saved a picture. It uses its own file and removes it, so
+your `/home/paint.gfx` is safe. `hwtest paint` runs only this check.
+
+The next check, `Notes`, starts Notes when you press Enter (`s` skips, `n`
+fails). Type a word, tap Ctrl, click Save, then press Ctrl+D. It passes when
+Notes saved some text. It uses its own file and removes it, so your
+`/home/notes.txt` is safe. `hwtest notes` runs only this check.
+
+The last check, `File browser`, starts Files when you press Enter (`s` skips,
+`n` fails). Click `hwfiles.txt`, Open, then Notes. Type a word, tap Ctrl, click
+Save and press Ctrl+D; then click Close in Files. It passes when the file
+changed, and removes the file. `hwtest files` runs only this check.
 
 The summary fits one screen and ends with `ALL TESTS PASSED`,
 `DONE; SOME SKIPPED` or `TESTS FAILED`. A failed automatic check names
@@ -525,7 +726,8 @@ full report with `pg /home/hwtest.log`.
 
 Last, `r` reboots, `o` powers off and Enter returns to the shell.
 Reboot and power off are not counted as checks: watch what the machine
-does. The report is in RAM and is lost at reboot, so read it first.
+does. Both save the report to the floppy: `/home/hwtest.log` must be there
+at the next start.
 `status` then prints `0`, or `1` if a check failed. `hwtest` works in
 `/home/hwt.d` and removes that directory.
 
@@ -533,19 +735,19 @@ does. The report is in RAM and is lost at reboot, so read it first.
 
 - Pre-1.0 experimental PC image
 - QEMU is not ThinkPad validation; 32 MiB QEMU RAM is the current goal
-- Overlay data is RAM-only and is lost at reboot
-- No floppy write-back yet
+- Files are saved only at a clean shutdown or reboot, at most 485 KiB; a power cut loses newer changes
 - No pipes yet; redirects with `<`, `>`, and `>>` work
-- One mapped user program at a time; four held identities; the PIT
+- One mapped user program at a time; five held identities; the PIT
   switches among runnable programs
 - Floating-point state is not saved when the PIT switches programs
 - Ctrl+C does not yet deliver SIGINT
 - `pg` ignores Ctrl+C while it waits for a key
-- Desk and persistent storage are not on this image. Only `guidemo`, `filecopy` and `hwtest` use the mouse
+- Files cannot start PC programs, and there is no `/proc` for Places, Processes
+- Only `desk`, `files`, the menu of `notes`, `guidemo`, `filecopy` and `hwtest` use the mouse
 - The graphics picture and the mouse have been tested in QEMU only, not on the ThinkPad
 - `/etc/input.conf` is read; `input` shows the keyboard set. Keys still map onto Game Boy buttons
 - `/etc/screen.conf` is read; `screen` shows the applied scale. Scale changes graphics only, not text
-- `/etc/store.conf` is read; `store` shows the applied mode. Floppy write-back is not on this image, so both modes keep overlay writes in RAM until reboot
+- `/etc/store.conf` is read; `store` shows the applied mode. Live mode and `sync` are not available yet
 - SM83 Game Boy programs do not run
 - The console and full-screen text programs (`gbtop`, `edit`) use VGA text 80×25, not graphics
 - G-Shell command lines are 37 characters; kernel-shell lines are 72 bytes

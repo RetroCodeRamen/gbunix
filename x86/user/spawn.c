@@ -143,14 +143,15 @@ int main(int argc, char **argv)
     if (rc != 255)
         return 1;
 
-    /* After a faulting child that left a grandchild, four slots must
-     * still be free: this parent plus three READY children. */
+    /* After a faulting child that left a grandchild, all five
+     * slots must be usable: this parent plus four READY children. */
     {
         int slot1 = spawn("echo");
         int slot2 = spawn("echo");
         int slot3 = spawn("echo");
+        int slot4 = spawn("echo");
 
-        if (slot1 < 0 || slot2 < 0 || slot3 < 0) {
+        if (slot1 < 0 || slot2 < 0 || slot3 < 0 || slot4 < 0) {
             puts("spawn: slot leak");
             return 1;
         }
@@ -161,6 +162,9 @@ int main(int argc, char **argv)
         if (rc != 0)
             return 1;
         rc = wait_resume(slot3, me, "spawn");
+        if (rc != 0)
+            return 1;
+        rc = wait_resume(slot4, me, "spawn");
         if (rc != 0)
             return 1;
         puts("spawn: slots ok");

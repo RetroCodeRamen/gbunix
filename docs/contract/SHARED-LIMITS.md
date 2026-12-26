@@ -28,7 +28,7 @@ too.
 | `GB_TEXT_LINE_MAX` | `gblimits.h`, included by `gbunix.h` and, for host-C programs, by `c_sdk/include/unistd.h` | 128 | in use | Longest line in `grep`, `uniq` and `sort` |
 | `SORT_BYTES_MAX`, `SORT_LINES_MAX` | `gbunix.h` | 1536, 96 | in use | Most text `sort` holds |
 | `LS_MAX` | `gbunix.h` | 128 | in use | Most names `ls` puts in columns |
-| `GB_COPY_MAX` | `gbunix.h` | 65520 | defined, not used yet: the PC header needs it first | Most bytes `filecopy` copies |
+| `GB_COPY_MAX` | `gbunix.h` | 65520 | in both headers; `filecopy.c` still has the number | Most bytes `filecopy` copies |
 | `PG_STDIN_MAX` | `gbunix.h` | 2048 | in use; `-DPG_STDIN_MAX=n` also sets it | Most piped or typed text `pg` holds |
 | `UI_PICKER_PAGES` | `ui.h` | 28 | in use | Most pages in the file picker (9 rows each) |
 
@@ -112,7 +112,7 @@ The Game Boy kernel itself writes at most 37 characters for `readline` and
 | `sort.c:38` | `128` | Longest line | **Done:** `GB_TEXT_LINE_MAX` | yes |
 | `sort.c:6`, `:11` | `1536`, `96` | Total bytes and lines | **Done:** `SORT_BYTES_MAX`, `SORT_LINES_MAX` | yes |
 | `ls.c:21` | `LS_MAX 128` | Beyond it, one name per line | **Done:** moved to the header | yes |
-| `filecopy.c:32` | `65520u` | Largest file Files copies; beyond it, `Copy refused` | **Open:** `GB_COPY_MAX`, after the PC header defines it | yes |
+| `filecopy.c:32` | `65520u` | Largest file Files copies; beyond it, `Copy refused` | **Open:** `GB_COPY_MAX`, ready, both headers define it | yes |
 | `pg.c:27` | `PG_STDIN_MAX 2048` | Beyond it, `Out of memory` | **Done:** moved to the header | no; it has its own `pg.c` |
 | `lib/file_picker.c:8`, `:46`, `:102` | `[28]`, `27` | 28 pages; later files cannot be reached | **Done:** `UI_PICKER_PAGES` | no |
 | `files.c`, `desk.c` | 255 bytes | Part of a file checked for changes | No constant needed while `GB_TEXT_MAX` is at most 254 | no |

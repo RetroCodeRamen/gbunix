@@ -89,9 +89,9 @@ _Static_assert(sizeof(struct user_fd_table) <= 96u,
                "descriptor table exceeds 96 static bytes");
 
 /*
- * P3e: four held user identities in BSS. PID 1 is the kernel session and
- * is not a table slot. Zombies stay held until collect. Only one slot is
- * mapped at the fixed user VAs at a time.
+ * P3e: USER_PROC_SLOTS held user identities in BSS. PID 1 is the kernel
+ * session and is not a table slot. Zombies stay held until collect. Only
+ * one slot is mapped at the fixed user VAs at a time.
  */
 struct user_proc_slot {
     struct user_proc_rec ident;
@@ -127,8 +127,8 @@ struct user_proc_slot {
 
 _Static_assert(sizeof(((struct user_proc_slot *)0)->cwd) == USER_CWD_BYTES,
                "CWD slot is not 38 bytes");
-_Static_assert(USER_PROC_SLOTS * USER_CWD_BYTES <= 152u,
-               "CWD storage exceeds 152 static BSS bytes");
+_Static_assert(USER_PROC_SLOTS * USER_CWD_BYTES <= 190u,
+               "CWD storage exceeds 190 static BSS bytes");
 
 static int ctx_state;
 static int ctx_mode;

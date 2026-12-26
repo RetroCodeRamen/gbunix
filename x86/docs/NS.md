@@ -4,7 +4,7 @@ This note documents the P3h logical namespace over the P3a TRD1
 ramdisk, plus the P4b RAM overlay children. It follows GBC directory
 names where those names exist on this packed image. It is not a new
 on-disk format, not GBUFS, and not ThinkPad validation. Overlay
-writes are lost on reboot.
+writes are saved at a clean shutdown; see [OVERLAY.md](OVERLAY.md).
 
 QEMU success is not hardware validation. No physical disk is written.
 
@@ -58,8 +58,8 @@ files at `/`; `chello` opens only as `/usr/bin/chello`.
 
 ## Current working directory
 
-Each of the four process-table slots stores a CWD of at most 38
-bytes, 152 static BSS bytes total. PID 1 and the kernel shell use
+Each of the five process-table slots stores a CWD of at most 38
+bytes, 190 static BSS bytes total. PID 1 and the kernel shell use
 `/`. A newly created identity starts at `/` unless it is a spawned
 child, which copies the parent CWD. The parent CWD does not change
 while the child runs. `wait` remaps the parent with that parent's own
@@ -191,5 +191,5 @@ measurement is still required before RESULTS.md may record P3h PASS.
 - `pgwrap.txt` is a test-only text file packed in `/usr/bin` beside
   the reject fixtures
 - PIT round-robin among loaded programs; one mapped user window
-- Four held identities; one mapped user window
+- Five held identities; one mapped user window
 - QEMU is not ThinkPad validation

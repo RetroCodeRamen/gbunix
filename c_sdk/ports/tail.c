@@ -11,15 +11,15 @@ int main(int argc,char **argv) {
     if(!n) { close(fd); return 0; }
     while(1) {
         r=read(fd,buf,128); if(r==-1) { close(fd); return 2; } if(!r) break;
-        i=0; while(i<r) { last=buf[i++]; if(last==10) lines++; }
+        i=0; while(i<(unsigned int)r) { last=buf[i++]; if(last==10) lines++; }
     }
     if(last!=10) lines++;
     skip=0; if(lines>n) skip=lines-n;
     if(seek(fd,0)==-1) { close(fd); return 2; }
     while(1) {
         r=read(fd,buf,128); if(r==-1) { close(fd); return 2; } if(!r) break;
-        i=0; while(i<r && skip) { if(buf[i++]==10) skip--; }
-        if(write(1,buf+i,r-i)!=r-i) { close(fd); return 2; }
+        i=0; while(i<(unsigned int)r && skip) { if(buf[i++]==10) skip--; }
+        if(write(1,buf+i,r-i)!=(int)(r-i)) { close(fd); return 2; }
     }
     close(fd); return 0;
 }

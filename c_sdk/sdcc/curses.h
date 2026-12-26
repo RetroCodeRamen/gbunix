@@ -1,10 +1,13 @@
 #ifndef GBUNIX_CURSES_H
 #define GBUNIX_CURSES_H
 /* Tiny source-level curses subset for freestanding SDCC, single translation
- * unit, no WINDOW objects, no scrolling or line input. 20 x 18 cells. */
+ * unit, no WINDOW objects, no scrolling or line input. The size is the
+ * text screen's (gb_console_size, C-021): 20 x 18 constants on the Game Boy.
+ * Another platform may make it a call, so do not use LINES or COLS in an
+ * array size, a static initializer or #if. */
 #include "gbunix.h"
-#define LINES 18
-#define COLS 20
+#define LINES ((int)gb_console_size(GB_CONSOLE_ROWS))
+#define COLS ((int)gb_console_size(GB_CONSOLE_COLS))
 #define OK 0
 #define ERR (-1)
 #define A_REVERSE 0x100u

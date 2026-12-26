@@ -191,6 +191,15 @@ B goes up (and stops at /); preview and File tools return to Files on B
 and Close; the Unable to open notice (edit refuses a 201-byte file) is
 dismissed by its Close and by B; Files Cancel returns to Desk; Paint
 Start then B quits without saving; System > Exit to shell.
+Run tests.test_gbui_area_pyboy /path/to/sdcc for GBUI geometry: the
+unchanged library files draw into a 20 x 18 and a 30 x 24 area with a
+gfx_area that is not constant (instruction harness); then guidemo on both
+profiles keeps its exact title row, Close edge and dialog OK edges.
+Run tests.test_desk_panels_pyboy /path/to/sdcc for Desk's layout: the
+unchanged desk.c draws into a 20 x 18 and a 26 x 20 area (instruction
+harness: panels, wallpaper, Tasks and About hit boxes, notice), curses.h
+runs at two screen sizes, and on both profiles the lower panel shows page
+1/1 while two background jobs run.
 Run tests.test_desk_paint_pyboy for Desk > Apps > Paint on both
 profiles: with paint.gfx absent, one ink pixel and Start then A make Desk
 say Picture saved (pointer unmoved) and write a 68-byte GBP1 file with

@@ -12,13 +12,25 @@ Graphical contract (C-043, owner, 2026-12-23): GBUI follows the
 [TanuX GUI guide](contract/GUI-GUIDE.md) and the owner mockups in
 [contract/gui/](contract/gui/). Apps take their content area from Desk,
 work full screen at 160 x 144 and in a tile or window, and use palette
-tokens rather than raw colours. Where today's GBUI differs (for example
-the app-drawn title row from `gbui_window`), see the 2026-12-23 C-043
-audit in [NOTES-GBC-TO-X86.md](contract/NOTES-GBC-TO-X86.md); those
-differences are not fixed yet. Fixed so far: palette tokens. `gfx.h`
-defines `GFX_PAL_*`, `UI_NORMAL`/`UI_ACTIVE`/`UI_PANEL` are defined over
-them, and GBUI, Desk, Paint and the Files helpers pass tokens instead of
-palette numbers ([GRAPHICS.md](GRAPHICS.md#palette-tokens-c-043)).
+tokens rather than raw colours. Where today's GBUI differs, see the
+2026-12-23 C-043 audit in
+[NOTES-GBC-TO-X86.md](contract/NOTES-GBC-TO-X86.md). Fixed so far:
+
+- Palette tokens. `gfx.h` defines `GFX_PAL_*`, `UI_NORMAL`/`UI_ACTIVE`/
+  `UI_PANEL` are defined over them, and GBUI, Desk, Paint and the Files
+  helpers pass tokens instead of palette numbers
+  ([GRAPHICS.md](GRAPHICS.md#palette-tokens-c-043)).
+- Geometry. GBUI computes its rows and columns from `gfx_area`
+  ([GRAPHICS.md](GRAPHICS.md#content-area-c-051)), so they follow a larger
+  content area on another platform. The area is at least 20 x 18 cells. The
+  numbers below are for 20 x 18.
+
+Open: the title row from `gbui_window`. The guide has no inner title bar in
+Game Boy mode, but it assumes that Desk's bars stay around the app, which
+they do not today. The row stays until the owner decides (contract OQ-14).
+Apps must use `gbui_window` and `gbui_close` for it, never draw or test row 0
+themselves, and start their content on row 1. A platform with window frames
+can then replace those two functions without changing an app.
 
 ![Demonstration](screenshots/0.7.4/guidemo.png)
 ![File tools](screenshots/0.7.4/file-tools-modal.png)
@@ -59,8 +71,8 @@ depending on Desk.
   gbui_action resolves enabled, in-bounds items on a primary-click
   event only; 0 means none. Disabled items cannot invoke their actions.
   IDs are app-owned; no hidden callbacks or dynamic allocation.
-- gbui_dialog(title,message,accept,cancel): 18 x 7 tile overlay at
-  rows 5..11, columns 1..18, title and message clipped. Supply NULL for
+- gbui_dialog(title,message,accept,cancel): centred 18 x 7 tile overlay
+  (rows 5..11, columns 1..18), title and message clipped. Supply NULL for
   single-button notice. Only modal buttons or B end it; clicks outside
   cannot propagate to underlying controls. 0 accept, 1 cancel, -1 input
   or render failure. Caller must redraw covered content; no saved VRAM
@@ -82,14 +94,15 @@ depending on Desk.
   displayed directory within that process. Cancel/error leave out
   unchanged. The picker is not reentrant; do not invoke two concurrent
   sessions in a process or depend on a saved canvas after another session.
-  gbui_status (const char *): optional one-shot row-16 status line for the
-  next browser/picker listing, cleared by that listing; no modal or
+  gbui_status (const char *): optional one-shot status line on the last row
+  but one (16) for the next browser/picker listing, cleared by that listing; no modal or
   acknowledgement. Files sets " Saved" after an edit that changed the
   file; the picker's own "Path too long" / "Entry changed" use the same row.
 - gbui_text_area (gbui_text, lib/gbui_text.c, 0.7.5 for Notes): a
   multi-line in-canvas text area over the caller's buffer (buf, len,
-  max <= 254), screen rows row..row+rows-1, 20 columns, normal palette.
-  Printable ASCII and LF only; a line wraps after 20 cells and LF ends a
+  max <= 254), screen rows row..row+rows-1, the full width of the area (20
+  columns), normal palette.
+  Printable ASCII and LF only; a line wraps at that width and LF ends a
   line (taking one blank cell). pos 0..len is the cursor, drawn in
   reverse video; gbui_text_draw scrolls top to keep it visible, then
   blanks and repaints the rows. gbui_text_key applies one D-pad press
@@ -99,7 +112,7 @@ depending on Desk.
   One area per process (static state is far smaller in SDCC than
   pointer access); the caller owns the buffer, file I/O and saving.
 - gbui_keys (gbui_picker, lib/gbui_picker.c): an on-screen character
-  picker, three rows of 20 keys at row..row+2, panel palette. Page 0:
+  picker, three centred rows of 20 keys at row..row+2, panel palette. Page 0:
   letters, space, . , ? ! ' - and Enter; page 1: digits and every other
   printable symbol, space and Enter (Enter returns LF and is drawn with
   graphics tile GBUI_ENTER_TILE 252, which the draw uploads). sel is the
@@ -108,7 +121,7 @@ depending on Desk.
   A returns the key's character, anything else 0. The app decides focus
   (Notes: A in the text enters the picker, B leaves it).
 - gbui_text_type (lib/gbui_type.c, keyboard first, contract C-042 and
-  C-022d): applies one gb_key_char() result to gbui_text_area. Printable
+  C-022): applies one gb_key_char() result to gbui_text_area. Printable
   ASCII 32-126 is inserted at pos, GB_KEY_ENTER (13) inserts LF,
   GB_KEY_BACKSPACE (8) deletes the character before pos. Returns 0 after a
   change, -1 otherwise (full, at pos 0, or any other value); no redraw.

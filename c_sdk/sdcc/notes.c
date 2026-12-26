@@ -15,6 +15,9 @@ typedef gfx_u8 u8;
 #define MAX GB_TEXT_MAX
 #define T gbui_text_area
 #define K gbui_keys
+/* Layout from the content area (C-051): title row, text, one status row and
+ * the three picker rows at the bottom (1-13, 14, 15-17 on the Game Boy). */
+#define ROWS ((u8)gfx_area(GFX_AREA_ROWS))
 /* title is rebuilt by every draw(), so Save as reads its name into it.
  * path receives the raw launch argument, so it holds GB_START_MAX. */
 static char buf[MAX+1],original[MAX],path[GB_START_MAX+1],title[GB_PATH_MAX+1],ask[3];
@@ -36,7 +39,7 @@ static void draw(void){
     gbui_text_draw();
     s=status;
     if(!s)s=" A Keys B Del Start";
-    ui_label(14,0,20,s,UI_ACTIVE);
+    ui_label(ROWS-4,0,(u8)gfx_area(GFX_AREA_COLS),s,UI_ACTIVE);
     gbui_picker_draw();
 }
 /* notesmenu exit status: 1 Save, 2 Save as, 3 Revert, 4 Close (both
@@ -93,8 +96,8 @@ int main(void){
         memcpy(original,buf,n);
         original_len=T.len=n;
     }
-    T.buf=buf;T.max=MAX;T.row=1;T.rows=13;
-    K.row=15;
+    T.buf=buf;T.max=MAX;T.row=1;T.rows=ROWS-5;
+    K.row=ROWS-3;
     key=-1;
     for(;;){
         draw();

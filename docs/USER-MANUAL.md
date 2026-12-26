@@ -4,7 +4,7 @@
 
 TanuX is an original native, Unix-inspired operating system for the Game Boy Color. It is not Linux and not a desktop simulator. Until 0.7.3 it was called GB/UNIX. This manual describes what works in the current development build. The latest published download is 0.7.4.2. TanuX is alpha software, not stable: keep backups.
 
-**Names on screen.** The runtime rebrand is not finished. Since 0.7.4.1 the ROM prompt banner, `ver` and `/boot/version` read `TanuX` and the release number. `/boot/version` has a second line, `Game Boy Color alpha`, and the About Desk card reads `TanuX`. The welcome line and the editor title still read `GB/UNIX`. They name this same system. Release asset names keep the `gbunix-` prefix.
+**Names on screen.** The ROM prompt banner, `ver` and `/boot/version` read `TanuX` and the release number. `/boot/version` has a second line, `Game Boy Color alpha`, and the About Desk card reads `TanuX`. The welcome line at the ROM prompt is `TanuX ready.` and the editor title is `TanuX EDIT`; up to 0.7.4.2 both read `GB/UNIX`. The titles of `hwtest`, `storcheck` and `termdemo` still read `GB/UNIX`, which is this same system. Release asset names keep the `gbunix-` prefix.
 
 ## Contents
 
@@ -175,7 +175,9 @@ Enter `desk`. A blank save is enough. The arrow is a pointer: tap the D-pad to m
 | Desktop icons, or **Apps** | Paint, Notes and Tasks |
 | **Places** | Files in Home (`/home`), Programs (`/usr/bin`) or Processes (`/proc`) |
 | **System** | Task Manager (GBTop), About Desk, Exit to shell |
-| **Tasks** on the lower panel | GBTop. The digit at the right is the number of live processes when the panel was drawn (`+` for more than 9) |
+| **Tasks** on the lower panel | GBTop, which lists the running processes |
+
+The `1/1` at the right end of the lower panel is the page counter: page 1 of 1. Desk has one page, so it always reads `1/1`, also beside a notice such as `Notes saved`. Up to 0.7.4.2 a single digit there counted live processes; use Tasks, or `ps` in G-Shell, for that.
 
 - **Notes** opens the graphical text editor [Notes](#notes) on `/home/notes.txt` (created on the first save). When you return, the Desk status bar says `Notes saved` if the file changed, or `Notes not saved` if you closed Notes with changes it had not saved (a failed save, or **Discard**). Closing with nothing changed, or after saving unchanged text, shows nothing.
 - **Paint** opens `/home/paint.gfx` the same way. After Start then A, Desk says `Picture saved` if the picture changed, or `Picture not saved` if Paint could not open the file (for example a damaged one). Start then B (quit), a save with no change, or a failed save that you then quit show nothing.
@@ -354,7 +356,7 @@ At the launch prompt (`Run path [args]`) enter an exact path and optional argume
 
 **Restart.** In a G-Shell started by init, `restart` ends all jobs and reloads the configured shell; `restart /usr/bin/alt` tries another installed shell once. In GBTop select PID 1, press Select, then A. Restart clears history. A missing or invalid target leaves you in recovery. A shell you started by hand prints `Restart denied`. Save your work first. See [init](INIT.md).
 
-**Reboot and shutdown.** `reboot yes` does the same as `restart`: it ends every job and init starts the configured shell again, with a fresh screen and empty history. The word `yes` is required, so a stray `reboot` only prints `Type reboot yes`. Type it at the prompt of the G-Shell init started; elsewhere it prints `Reboot denied` (`status` 1). The Game Boy has no software reset, so `reboot` does not restart the boot screen; to start from the very beginning, switch the Game Boy off and on. `shutdown` shows `It's now safe to` / `turn off.` in the middle of a blank screen and then ignores the buttons until you switch off. There is nothing to wait for: every completed save is already in the cartridge's battery memory, so you may also switch off at the prompt at any time when no save is in progress. `shutdown` only makes that state clear. Background jobs keep running behind the message; stop them first if they write files. On the PC edition (later), `reboot` restarts the computer and `shutdown` turns it off or shows the same message, after writing files held in memory to the floppy.
+**Reboot and shutdown.** `reboot yes` does the same as `restart`: it ends every job and init starts the configured shell again, with a fresh screen and empty history. The word `yes` is required, so a stray `reboot` only prints `Type reboot yes`. Type it at the prompt of the G-Shell init started; elsewhere it prints `Reboot denied` (`status` 1). The Game Boy has no software reset, so `reboot` does not restart the boot screen; to start from the very beginning, switch the Game Boy off and on. `shutdown` shows `It's now safe to` / `turn off.` in the middle of a blank screen and then ignores the buttons until you switch off. There is nothing to wait for: every completed save is already in the cartridge's battery memory, so you may also switch off at the prompt at any time when no save is in progress. `shutdown` only makes that state clear. Background jobs keep running behind the message; stop them first if they write files. On the PC edition, `reboot` restarts the computer without asking for `yes`, and `shutdown` turns it off or shows the same message, after writing files held in memory to the floppy.
 
 ## 8. Installing and updating programs
 
@@ -531,7 +533,7 @@ These show the SDK; most just print a few lines. Multi-bank and prelinked demos 
 | `cbank`, `fardemo` | Segmented (GBX6) multi-bank programs and far calls |
 | `procdemo` | Process IPC (needs the ROM monitor) |
 
-GUI programs choose colours with the `GFX_PAL_*` palette tokens in `c_sdk/sdcc/gfx.h`, never raw palette numbers ([Graphics](GRAPHICS.md#palette-tokens-c-043), C-043). They take the size of their drawing area from `gfx_area(GFX_AREA_W/H/COLS/ROWS)`, not from the numbers 160, 144, 20 or 18. On the Game Boy that is always the whole 160 × 144 screen (20 × 18 cells) ([Graphics](GRAPHICS.md#content-area-c-051), C-051). Nothing on screen changes. The Desk pointer still stops at the screen edges, and the About and Tasks click areas are the same as before.
+GUI programs choose colours with the `GFX_PAL_*` palette tokens in `c_sdk/sdcc/gfx.h`, never raw palette numbers ([Graphics](GRAPHICS.md#palette-tokens-c-043), C-043). They take the size of their drawing area from `gfx_area(GFX_AREA_W/H/COLS/ROWS)`, not from the numbers 160, 144, 20 or 18. On the Game Boy that is always the whole 160 × 144 screen (20 × 18 cells) ([Graphics](GRAPHICS.md#content-area-c-051), C-051). Nothing on screen changes. The Desk pointer still stops at the screen edges, and the About and Tasks click areas are the same as before. The GBUI title row, dialogs, status line, text area and character picker, the rows of Notes, and Desk's panels, wallpaper and About card follow the same size (C-022, C-051); they also look and work as before. In programs that use `curses.h`, `LINES` and `COLS` are the size of the text screen (18 and 20 on the Game Boy); do not use them as array sizes.
 
 The [factory program catalog](PROGRAM-CATALOG.md) lists all 69 programs with sizes; [utility provenance](../c_sdk/PORTS.md) lists differences from FUZIX.
 

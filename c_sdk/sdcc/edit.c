@@ -2,13 +2,13 @@
 #include <unistd.h>
 #include <stdio.h>
 
-#define MAX 200
+#define MAX GB_TEXT_MAX
 static unsigned char buf[MAX+1],original[MAX];
 static unsigned int len,pos;
 static unsigned char pick='a';
 static void draw(void){
     unsigned int i,row=2,col=0;unsigned char ch;
-    clear();mvaddstr(0,0,"GB/UNIX EDIT");
+    clear();mvaddstr(0,0,"TanuX EDIT");
     mvaddstr(1,0,"Insert:");mvaddch(1,8,pick|A_REVERSE);
     for(i=0;i<=len;++i){
         ch=i==len?' ':buf[i];if(ch==10)ch='|';

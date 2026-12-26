@@ -13,7 +13,7 @@ static unsigned int idle_prev,sum_prev,epoch;
 static unsigned char idle_share,sampled,mode=2,confirm;
 static int sel,top,confirmed,result=-99;
 static unsigned char rootmonitor; /* -99: nothing run yet (spawn errors are -1..-4) */
-static char input[38];
+static char input[GB_LINE_MAX+1];
 /* Narrow cell coordinates locally; the ABI bridge widens them once. */
 static void cell(unsigned char y,unsigned char x,unsigned char c){gb_cell(y,x,c);}
 static void text(unsigned char y,unsigned char x,const char *s){
@@ -53,7 +53,7 @@ static int prev(int x){
 }
 static void getname(struct slotview *r){
     unsigned char i,j=0;int c;
-    for(i=0;i<38;++i){
+    for(i=0;i<GB_PATH_MAX+1;++i){
         c=proc_namechar(r->pid,i);if(c<=0)break;
         if(c==47)j=0;else if(j<5)r->name[j++]=c;
     }
@@ -133,8 +133,9 @@ static void launch(void){
     sampled=0;
 }
 static void showpath(void){
+    /* Two 20-cell rows: a GB_PATH_MAX above 40 needs a layout change. */
     unsigned char i;int c;
-    for(i=0;i<37;++i){
+    for(i=0;i<GB_PATH_MAX;++i){
         c=proc_namechar(sel,i);if(c<=0)break;
         cell(i<20?11:12,i<20?i:i-20,c);
     }

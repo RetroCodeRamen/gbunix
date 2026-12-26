@@ -14,8 +14,9 @@ typedef struct { gfx_u8 tile, attr; } gfx_cell;
  * instead of writing 160/144/20/18. On the GBC (Game Boy mode, C-043) the
  * area is always the whole 160x144 canvas, so this is a constant
  * expression that costs no bytes; a PC shim may make it a function that
- * returns its tile or window size. Fixed layouts (Desk's panels, GBUI's
- * C-022d rows) still assume 20x18 cells for now. */
+ * returns its tile or window size, so do not use it in an array size, a
+ * static initializer or #if. GBUI (C-022) and Desk follow it. Some apps'
+ * own rows still assume 20x18 cells (C-051 lists them). */
 #define GFX_AREA_W 0
 #define GFX_AREA_H 1
 #define GFX_AREA_COLS 2

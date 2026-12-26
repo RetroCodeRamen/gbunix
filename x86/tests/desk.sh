@@ -154,7 +154,7 @@ def desk(menu, lit, note=None, tone=COPPER):
             bar(grid, 3 + 2 * n, LEFT[menu], 15, "", pal)
     bar(grid, 17, 0, 7, " Desk", NAVY)
     bar(grid, 17, 7, 13, " Tasks", CREAM)
-    bar(grid, 17, 16, 1, "2", CREAM) # G-Shell and Desk
+    bar(grid, 17, 17, 3, "1/1", CREAM) # page counter (C-034c)
     if note:
         bar(grid, 17, 0, 17, note, tone)
     return grid

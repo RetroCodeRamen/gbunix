@@ -2,7 +2,9 @@
 /* Two pages of three rows of 20 keys. Page 0: letters, space, common
  * punctuation and Enter. Page 1: digits and every other printable ASCII
  * symbol, space and Enter; its last 16 keys are spaces. One picker per
- * process, drawn one cell per call. */
+ * process, drawn one cell per call. The 20 keys of a row are centred in the
+ * content area (C-051). */
+#define LEFT ((gfx_u8)((gfx_area(GFX_AREA_COLS)-20)/2))
 gbui_picker gbui_keys;
 #define K gbui_keys
 static const char keys[]=
@@ -25,7 +27,7 @@ int gbui_picker_draw(void){
             if(K.focus&&ch<128)ch|=128;
         }
         cell.tile=ch;
-        if(gb_tile_row(r,c,1,&cell))return -1;
+        if(gb_tile_row(r,LEFT+c,1,&cell))return -1;
         if(++c==20){c=0;r++;}
     }while(++n!=60);
     return 0;

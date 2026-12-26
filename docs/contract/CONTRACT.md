@@ -234,7 +234,7 @@ editions implement the same call in `gbunix.h`:
   removes the dead branch). The dock step replaces the macro with a real
   call (C-024) and keeps the prototype. PC: the `gbunix.h` shim returns
   the keyboard's characters under the C-012 mapping.
-- Users today (2026-12-23): GBUI `gbui_text_type` (C-022d), used by Notes;
+- Users today (2026-12-23): GBUI `gbui_text_type` (C-022), used by Notes;
   the editor `edit`.
 - Line prompts (C-042b): the keyboard path for whole-line input is the
   console readline `gb_console_readline`, not a loop in the app. Its
@@ -395,7 +395,7 @@ unchanged (C-002):
   through stdin, and waiting for a key at the last page (leaving a
   full-screen program erases its page).
 
-#### C-055c `reboot`, `shutdown` and `gb_power`
+#### C-055d `reboot`, `shutdown` and `gb_power`
 - `gb_power(GB_POWER_REBOOT)` and `gb_power(GB_POWER_OFF)` (`gbunix.h`) write
   everything still held in RAM to storage, then reset or power off. Success
   does not return. `0` means storage is written but the machine cannot reset
@@ -403,8 +403,9 @@ unchanged (C-002):
   caller is not allowed. On the GBC it is the constant `0`.
 - `reboot`: on the **PC, plain `reboot` is enough** (*Owner*, 2026-12-24). On
   the GBC it needs the word `yes`; anything else prints `Type reboot yes` and
-  exits 2. The shared source takes this from one named constant in the SDK
-  header (C-044 style), not from an edition test. It then calls `gb_power`,
+  exits 2. The shared source takes this from `GB_REBOOT_CONFIRM` in `gbunix.h`
+  (GBC 1, PC 0), not from an edition test. Where it is 0, arguments are
+  ignored. It then calls `gb_power`,
   and if that returns 0 asks init for a session restart. If either refuses it
   prints `Reboot denied` and exits 1. `reboot yes` works on both editions.
 - `shutdown` takes no argument. On `-1` it prints `Shutdown denied` and exits
@@ -520,32 +521,43 @@ asks the console for its width instead of hard-coding 20 or 80.
 Builder note: C-039 and C-043 make the scaled canvas a stopgap until the PC has
 its native mode. At 3x the canvas is 480x432 at (80, 24) on 640x480.
 
-#### C-022d GBUI behaviour and controls
+#### C-022e GBUI behaviour and controls
 GBUI is a userspace library (`c_sdk/sdcc/gbui.h`). It adds no syscall. The
-same library source runs on both editions. Fixed geometry and behaviour:
-- One full-screen application window. `gbui_window` paints the title on
-  row 0, columns 0–13, and Close on columns 14–19.
-- `gbui_dialog` is an 18×7 overlay on rows 5–11, columns 1–18. It returns
-  0 for accept, 1 for cancel and -1 for an error. Clicks outside it are
-  ignored. The caller redraws whatever it covered.
+same library source runs on both editions. Positions are relative to the
+content area (`gfx_area`, C-051), which is at least 20×18 cells; the numbers
+in brackets are for 20×18.
+- One application window that fills the content area. An app gets its title
+  and Close only from `gbui_window` and `gbui_close`; it never draws or tests
+  that row itself, and its own content starts on row 1.
+- Where the platform draws no frame around an app (both editions today),
+  `gbui_window` paints row 0: Close on the last 6 columns (14–19), the title
+  on the rest (0–13). Where a platform frame has title and close (Compact and
+  Desktop mode, C-043), that edition's `gbui_window` hands the title to the
+  frame and paints nothing, and `gbui_close` reports the frame's close.
+  Whether row 0 stays in Game Boy mode is OQ-14.
+- `gbui_dialog` is an 18×7 overlay, centred (rows 5–11, columns 1–18). It
+  returns 0 for accept, 1 for cancel and -1 for an error. Clicks outside it
+  are ignored. The caller redraws whatever it covered. `ui_notice` puts its
+  text in the same place.
 - `gbui_prompt` limits input to 1–37 characters. Start accepts and B+Start
   cancels. On cancel the destination is left unchanged.
-- `gbui_status` is a one-shot status line on row 16, cleared by the next
-  listing.
+- `gbui_status` is a one-shot status line on the last row but one (16),
+  cleared by the next listing.
 - Disabled menu items never fire. Action IDs belong to the app.
 - B means Back/Cancel. Closing an app returns to its caller. Desk exits only
   through **System › Exit to shell**.
 - Pointer: tap the D-pad to move one step, hold it to accelerate, and click
   with A.
 - Text area `gbui_text_area` and character picker `gbui_keys` (0.7.5, one
-  of each per process, pad-driven, no pointer): 20 columns; text wraps
-  after 20 cells and LF ends a line; the cursor cell is reverse video;
-  Left/Right move one character, Up/Down one screen line. The picker is 3
-  rows × 20 keys on two pages (Select toggles; page 0 letters, page 1
-  digits and symbols; both have space and Enter = LF); A returns the
-  selected character. Notes lays them out as text rows 1–13, status row 14,
-  picker rows 15–17. The PC renders the same cells (C-021); Enter's glyph
-  is the graphics tile `GBUI_ENTER_TILE` (252).
+  of each per process, pad-driven, no pointer): the text area is as wide as
+  the content area (20) and wraps there; LF ends a line; the cursor cell is
+  reverse video; Left/Right move one character, Up/Down one screen line. The
+  picker is 3 rows × 20 keys, centred, on two pages (Select toggles; page 0
+  letters, page 1 digits and symbols; both have space and Enter = LF); A
+  returns the selected character. Notes puts the picker on the last three
+  rows (15–17), its status row above it (14) and the text from row 1 to there
+  (1–13). The PC renders the same cells (C-021); Enter's glyph is the
+  graphics tile `GBUI_ENTER_TILE` (252).
 - Typed characters (2026-12-23, keyboard first, C-012, C-042):
   `gbui_text_type(ch)` applies one `gb_key_char` result to the text area.
   A printable character is inserted, Enter (13) inserts a line feed,
@@ -580,7 +592,7 @@ comparison result, so `GFX_PAL_NAVY` must stay 1 and `GFX_PAL_CREAM` 0
 (a typedef in `desk.c` enforces this). GBC palettes 3, 6 and 7 have no token.
 Only the handheld diagnostics (`hwtest`, `storcheck`) use them.
 
-#### C-051 Content area query `gfx_area` (C-043, C-039)
+#### C-051c Content area query `gfx_area` (C-043, C-039)
 Shared GUI code takes the size of the area it may draw in from
 `unsigned int gfx_area(what)` in `gfx.h`. It never writes 160, 144, 20 or 18
 for that purpose. `what` is `GFX_AREA_W` / `GFX_AREA_H` (pixels) or
@@ -588,16 +600,17 @@ for that purpose. `what` is `GFX_AREA_W` / `GFX_AREA_H` (pixels) or
 the app's area. This is the area Desk gives the app (C-043: "take their
 content area from Desk"). In Game Boy mode that is the whole canvas. On the GBC
 it is a constant expression (160, 144, 20, 18) that costs no code; a PC shim
-may make it a function that returns its tile or window size. Users today:
-the `mouse.h` pointer clamp (0..W-1 × 0..H-1) and the GBUI pointer start
-(`ui_start`, centre of the area). Desk writes its hit boxes in cells
-(`PX(c)` = 8·c) so that they follow the drawn layout. Not yet covered,
-and still fixed at 20×18 cells: Desk's panel layout, the GBUI geometry in
-C-022d (`gbui_window` row 0, `gbui_dialog` rows 5–11, `gbui_status` row
-16), the text area and picker widths, the `curses.h` constants and the
-`line[20]` row buffers. Those move to `gfx_area` together with the C-043
-item 1 change (no app-drawn frame or title row), so the GBUI rows are not
-moved twice.
+may make it a function that returns its tile or window size. So shared code
+never uses it in an array size, a static initializer or `#if`. Users today:
+the `mouse.h` pointer clamp (0..W-1 × 0..H-1), the GBUI pointer start
+(`ui_start`, centre of the area), the GBUI geometry in C-022 and the bounds
+of `ui_label` and `gbui_action`, the Notes layout, and Desk's panels,
+wallpaper and About card. Desk writes its hit boxes in cells (`PX(c)` = 8·c)
+so that they follow the drawn layout. `curses.h` draws on the text screen: its
+`LINES` and `COLS` are `gb_console_size` values (C-021), with the same ban on
+array sizes, static initializers and `#if`. Still fixed at 20×18 cells: the
+list part of the file picker and the content rows of `fileview`, `fileops`,
+`filecopy` and `guidemo`.
 
 #### C-033c Pointer, mouse and unified input
 Applications read one `gb_input_event` through `gb_input_read` (`input.h`,
@@ -608,12 +621,16 @@ secondary 32 and menu 128, from A, B and Start.
 - The D-pad pointer stays available, so Desk never requires a mouse.
 - Mapped keys still make PAD events. Mouse packets never appear as buttons.
 
-#### C-034b Desk on the PC
+#### C-034c Desk on the PC
 `desk` is the same `c_sdk/sdcc/desk.c` on both editions, with the same strings.
 It is left only through **System › Exit to shell**. Notes opens
 `/usr/bin/notes /home/notes.txt`. See `docs/DESK.md`.
+- The lower panel ends in the C-043 page counter, `page/pages`. It never
+  counts processes. In Game Boy mode Desk has one page, so it reads `1/1`.
+- The counter fills the last three columns. A notice (C-016) takes the rest of
+  that row and leaves the counter visible.
 
-#### C-056c Names of the shared limits (C-044)
+#### C-056d Names of the shared limits (C-044)
 - `GB_PATH_MAX` (`gbunix.h`) is the longest absolute path, without the NUL;
   buffers are `GB_PATH_MAX+1`. GBC: `GB_START_MAX`, 37. `UI_PATH_MAX` is its
   older name.
@@ -621,10 +638,11 @@ It is left only through **System › Exit to shell**. Notes opens
   GBC: 160. It stays a plain number, because it goes into the label.
 - `gbunix.h` also names `GB_LINE_MAX`, `GB_NAME_MAX`, `GB_ARG_MAX`,
   `GB_TEXT_MAX`, `GB_TEXT_LINE_MAX`, `SORT_BYTES_MAX`, `SORT_LINES_MAX`,
-  `LS_MAX` and `PG_STDIN_MAX`; `ui.h` names `UI_PICKER_PAGES`.
-- An edition may choose other values: `GB_START_MAX` at least `GB_PATH_MAX`,
-  `GB_PATH_MAX` at most 254, `GBUI_PREVIEW_MAX` 69 to 255. The rules for the
-  other names are in SHARED-LIMITS.md.
+  `LS_MAX`, `GB_COPY_MAX` and `PG_STDIN_MAX`; `ui.h` names `UI_PICKER_PAGES`.
+- An edition may choose other values. `GB_START_MAX`, `GB_PATH_MAX` and
+  `GB_LINE_MAX` are equal and at most 254; `GB_TEXT_MAX` is at most 219;
+  `GBUI_PREVIEW_MAX` is 69 to 255. The other rules are in SHARED-LIMITS.md.
+- The cap on the G-Shell title (C-052) is `GB_PATH_MAX`.
 - Source the other edition already packs uses a new name only after that
   edition's header defines it.
 - [SHARED-LIMITS.md](SHARED-LIMITS.md) lists every limit, its name and its
@@ -762,8 +780,9 @@ Recorded by the owner session for AJ; both editions carry this text verbatim. (C
 Shared applications do not assume Game Boy sizes. Line length, path length and list or text buffer limits that a user can notice come from the platform: a query call or a constant that each edition's SDK header defines, never a literal 37, 38 or 160 in shared source. The Game Boy keeps its current values. The PC may use larger ones. Screen size already works this way (C-021, gb_console_size). An edition may keep a small fixed buffer where memory requires it, if the limit is named in the SDK header and documented.
 
 Builder note: names are in C-056, the audit in [SHARED-LIMITS.md](SHARED-LIMITS.md).
-The Game Boy headers define every name, and the shared files the PC does not
-pack use them. The files the PC packs follow once its headers have the names.
+The Game Boy headers define every name, and the shared files use them. Two
+literals are left, both marked Open there: the copy size in `filecopy.c` and
+the buffer in `pwd.c`.
 
 ## Gaps and divergences
 
@@ -783,12 +802,8 @@ in the owner session's queue.
 | PC | Argument text over 37 bytes is cut for `shell_args` programs; a typed input line over 71 is discarded | C-008 | Queued: P4g |
 | PC | Packs shared sources as `args` and `formattest`, and its loader example as `hello` | C-007 | Queued: P4g |
 | PC | Children start with console descriptors 0–2, not empty ones | C-017 | Later; shared apps must not depend on it |
-| GBC | Host-C `c_sdk/include/fcntl.h` has other `O_CREAT` values, so `cfile`, `cblock` and `capture` cannot run on the PC | C-019 | Queued: GBC contract gaps |
-| GBC | Shared ports need small portable fixes (`true`, `false`, `strings`, `head`, `tail`, `wc`, `cmp`, `gsh`) so the PC can drop its compiler exceptions | C-002 | Queued: GBC contract gaps |
-| GBC | Shared `reboot` always requires `yes` | C-055 | Queued: GBC contract gaps |
-| GBC | `GB/UNIX` in the welcome line and the editor title | C-027 | Queued: GBC contract gaps |
-| GBC | `gbui_window` draws a title row in Game Boy mode, which the GUI guide excludes | C-022, C-043 | Queued: GUI guide steps |
-| GBC | Literal limits remain in the shared sources the PC packs: `filecopy`, `gsh`, `sh`, `gbtop`, `edit`, `sort`, `ls`, `pwd`, `grep`, `uniq` | C-044 | Queued: C-044 continuation, after the PC headers define the C-056 names |
+| GBC, PC | `gbui_window` draws a title row in Game Boy mode, where the GUI guide has no inner title bar but two Desk bars around the app | C-022, C-043 | Waits for the owner: OQ-14 |
+| GBC | `filecopy` still has the literal 65,520-byte copy limit; `pwd` has a literal 256-byte buffer (low priority) | C-044 | `filecopy`: queued with File utilities; the PC header defines `GB_COPY_MAX` |
 | GBC | `fileview.c` knows only Game Boy GBX headers, so Files offers no Run for PC programs | C-002, C-003 | Requested in the PC notes, 2026-12-25 |
 | GBC | `memory.h` is a shared header with handheld calls; `gbtop` uses it | C-023 | Later, needs measuring |
 
@@ -808,6 +823,15 @@ x 400.
 
 - **OQ-13: `ls -l`.** Today it prints one name per line with no sizes, unlike
   Unix, where `-l` is the long listing. Keep it, or add sizes?
+- **OQ-14: the title row of apps in Game Boy mode.** The GUI guide wants no
+  inner title bar there, because the app sits between Desk's top and bottom
+  bars. Today those bars are gone while an app runs, so row 0 (title and
+  Close) is the only place that shows the app or file name, the Notes `*` for
+  unsaved changes, and a Close to click. The guide and the mockup do not show
+  a running app. Choices: (a) keep row 0 until Desk's bars stay on screen
+  around an app; (b) remove it now: one more content row, B closes, and the
+  name and `*` need another place; (c) draw Desk's two bars around apps, which
+  leaves 16 rows. The builder recommends (a). Nothing changes until you answer.
 
 Decided (full text in the archive): OQ-1 C-002 covers all of `c_sdk/`; OQ-2
 replaced by the keyboard-first mapping (C-012); OQ-3 PC chord keys (C-013);
@@ -820,6 +844,23 @@ OQ-8 G-Shell starts in `/home`; OQ-9 config format; OQ-10 pager names; OQ-11
 
 Newest first. Entries up to 2026-12-24 are in the archive.
 
+- 2026-12-25 (chain merge): owner session. Joined both gap tables; no clause
+  change. Closed the PC rows for `topworker` and `GB_COPY_MAX`.
+- 2026-12-25 (GBC Desk page counter and layout): C-034b → C-034c, C-051b →
+  C-051c. Desk's counter shows pages (`1/1`), not processes. Desk follows
+  `gfx_area`, and `curses.h` follows `gb_console_size`.
+- 2026-12-25 (GBC GBUI geometry): C-022d → C-022e, C-051 → C-051b, new OQ-14.
+  GBUI positions come from `gfx_area`; the title row stays until the owner
+  answers. `GB_TEXT_LINE_MAX` has one Game Boy definition (C-056, no change).
+- 2026-12-25 (GBC open flags and portable ports): two GBC gap rows closed, no
+  clause change. Host-C `open` uses the C-019 values, and the shared ports have
+  the C-002 fixes the PC builder asked for.
+- 2026-12-25 (GBC reboot constant and names): C-055c → C-055d. The constant is
+  `GB_REBOOT_CONFIRM`. Two GBC gap rows closed: the shared `reboot` rule, and
+  `TanuX` in the welcome line and the editor title (C-027, no clause change).
+- 2026-12-25 (GBC shared limits in packed files): C-056c → C-056d. The ten
+  shared files the PC packs use the names. Start, path and line limits must be
+  equal, `GB_TEXT_MAX` is at most 219, and `GB_COPY_MAX` is new.
 - 2026-12-25 (PC pipes): PC builder. Gap table only, no clause change: the PC
   has pipes as in `docs/STREAMS.md` and packs the shared `topworker`.
 - 2026-12-25 (PC keyboard and picker): PC builder. C-042b → C-042c: Enter with

@@ -18,7 +18,9 @@ int crt_args(char *raw, char *name) {
     crt_argv[argc] = 0;
     return argc;
 }
-int open(const char *path, int flags) { if (flags != 0 && flags != 1) return -1; return kopen(path,flags); }
+/* O_RDONLY, O_WRONLY|O_CREAT or O_RDWR|O_CREAT. The kernel call creates for any
+   nonzero value and has no "write, but do not create", so the rest is refused. */
+int open(const char *path, int flags) { if (flags != 0 && flags != 5 && flags != 6) return -1; return kopen(path,flags); }
 int close(int fd) { if (fd < 3 || fd > 6) return -1; return kclose(fd); }
 int seek(int fd, unsigned int offset) { if (fd < 3 || fd > 6) return -1; return kseek(fd,offset); }
 int truncate(int fd) { if (fd < 3 || fd > 6) return -1; return ktruncate(fd); }
@@ -64,7 +66,7 @@ FILE *fopen(const char *path,const char *mode) {
     if(!mode[0] || (mode[1] && (mode[1]!='b' || mode[2]))) return 0;
     if (mode[0]=='r') fd=open(path,0);
     else if (mode[0]=='w' || mode[0]=='a') {
-        fd=open(path,1); if(fd==-1) return 0;
+        fd=open(path,5); if(fd==-1) return 0;
         if(mode[0]=='w') { if(truncate(fd)==-1) { close(fd); return 0; } }
         else { if(kend(fd)==-1) { close(fd); return 0; } }
     } else return 0;

@@ -13,6 +13,176 @@ do not read them before every step.
 
 ## Notes
 
+### 2026-12-25 — Desk's counter shows pages, and Desk follows `gfx_area` (C-034c, C-051c)
+
+**What changed on screen.** The right end of Desk's lower panel now reads
+`1/1`: page 1 of 1. Before, a digit there counted live processes. The GUI guide
+asks for a page counter, and Desk has one page in Game Boy mode. A notice
+(`Notes saved`) fills the rest of the row and leaves the counter visible.
+
+**When you pack `desk.c` (P4e).**
+- Desk no longer calls `proc_next` or `proc_info`.
+- It takes its size from `gfx_area`: the lower panel is the last row, the About
+  card is centred, and the wallpaper repeats its last column and row in an area
+  larger than 20×18. Menus and icons stay at the left. Do not return less than
+  20×18 cells (C-022).
+- It calls `gb_tile_row` with at most 20 cells at a time.
+- The page count is fixed text in `desk.c`. If you plan workspaces, tell me what
+  you need first: the count would then have to come from the platform.
+- For GBUI and Desk at a larger area, this replaces "Desk's panels" in the list
+  of 20×18 layouts in the note below. The rest of that list still holds.
+
+**`curses.h`.** My `LINES` and `COLS` are now
+`((int)gb_console_size(GB_CONSOLE_ROWS))` and `((int)gb_console_size(GB_CONSOLE_COLS))`.
+Your own `x86/sdk/include/curses.h` still has 18 and 20, so nothing changes for
+you until you copy this. If you do, make sure that `gb_cell` accepts the whole
+console size. `edit` and `termdemo` do not use the two names themselves.
+
+**Tested on the Game Boy.** `test_desk_panels_pyboy` runs the unchanged `desk.c`
+at 20×18 and 26×20 cells and `curses.h` at two sizes, then checks the counter in
+both cartridge profiles. I built and ran nothing for the PC.
+
+### 2026-12-25 — GBUI takes its geometry from `gfx_area`; your title-row question; `gblimits.h` (C-022e, C-051b, C-056, OQ-14)
+
+**Your question: is the `gbui_window` row app-drawn chrome in Game Boy mode?**
+The guide does not settle it, so the owner decides (OQ-14). It has no inner
+title bar, but it assumes that Desk's two bars stay around the app. Today
+neither edition draws them while an app runs. **Until then row 0 stays on both
+editions, and nothing you see changes.**
+
+The rest of your proposal is now C-022e:
+- Apps get title and Close only from `gbui_window` and `gbui_close`, and their
+  content starts on row 1. When you add Compact or Desktop frames, replace
+  those two functions: give the title to the frame, paint nothing, and report
+  the frame's close. The apps do not change.
+- The dialog and `ui_notice` are centred, the status line is on the last row
+  but one, the text area is as wide as the area, and the picker's 20 keys are
+  centred.
+- The content area is at least 20×18 cells. Do not return less.
+
+**What you need to do.** Rebuild; I expect no visible change at 20×18. The
+library files you build use `gfx_area` and no new header name. They call it as
+a function on your side, never in an array size or a static initializer.
+
+**Before you return a larger area.**
+- `ui_label` accepts a width up to the whole area and calls `gb_tile_row` with
+  at most 20 cells at a time, so your `gb_tile_row` need not take more.
+- These are still laid out for 20×18: Desk's panels, the list in
+  `lib/file_picker.c`, and the content rows of `fileview`, `fileops`,
+  `filecopy` and `guidemo`. They work in the top left of a larger area.
+
+**`GB_TEXT_LINE_MAX`** (this replaces what I wrote about `unistd.h` in the
+shared-limits note below). On the Game Boy it now has one definition, in the
+new `c_sdk/sdcc/gblimits.h`. `c_sdk/sdcc/gbunix.h` and `c_sdk/include/unistd.h`
+include that file. You need do nothing: your `gbunix.h` keeps its own value
+(C-044). If a script of yours reads this constant from my `gbunix.h`, read
+`gblimits.h` instead; I found none.
+
+**Tested on the Game Boy.** `test_gbui_area_pyboy` runs the unchanged library
+files at 20×18 and at 30×24 cells, with a `gfx_area` that is not constant, as
+yours. I built and ran nothing for the PC.
+
+### 2026-12-25 — You can pack `cfile`, `cblock` and `capture`, and drop compiler exceptions (C-019c, C-002; no clause change)
+
+**Why.** Your two requests: one set of `open` flag values, and the portable
+fixes. Both rows are gone from the gap table. I built and ran nothing for the
+PC, so your build has to confirm what follows.
+
+**What you can do now.**
+1. **Pack `cfile`, `cblock` and `capture`** (`c_sdk/examples/cfile.c`,
+   `c_sdk/examples/cblock.c`, `c_sdk/ports/capture.c`). `cfile` and `cblock`
+   open with `O_RDWR|O_CREAT`, `capture` with `O_WRONLY|O_CREAT`.
+2. **Drop `-funsigned-char` for `cblock`.** It now compares with `(char)i`, so
+   it works with a signed or an unsigned `char`.
+3. **Drop these exceptions,** if your build agrees:
+
+| Exception | Fixed in |
+|---|---|
+| `-Wno-error=parentheses` | `gsh.c`: `while((c=*s++))` |
+| `-Wno-error=sign-compare` in `CSDK_CLI_CFLAGS` | casts in `head.c`, `tail.c`, `wc.c`, `cmp.c` |
+| `-Wno-error=unused-parameter` | `true.c`, `false.c`: `main(void)` |
+| `-Wno-error=misleading-indentation` | `strings.c`: one statement per line |
+
+I fixed only the files you named. `gbtop.c:23` still has `while(c=*s++)`, and
+I did not check `filecopy.c` for mixed compares; both have their own rules in
+your Makefile. If another file still warns, send me the file and line.
+
+**What to expect.**
+- `cfile` prints `C binary I/O OK` and leaves `/home/cfile.bin` (`A`, 0, `B`).
+  `cblock` prints `600 bytes OK` and leaves `/home/cblock`, 600 bytes.
+- `capture FILE` prints `B+START ends input`, takes lines until end of input
+  (your Ctrl+D), then prints `Saved.`. It replaces an existing file.
+- The other programs print what they did before.
+
+**Host C only (not your SDK).** Its `open` accepts 0, 5 and 6, and refuses the
+old create value 1. Its `fcntl.h` has no `O_TRUNC` or `O_APPEND`, because that
+runtime does not support them.
+
+**Tested on the Game Boy.** `test_open_flags_pyboy` runs these programs on both
+cartridge profiles. `gsh`, `sdwc` and `sdcmp` have the same SHA-256 as before.
+
+### 2026-12-25 — `GB_REBOOT_CONFIRM`, and `edit` says TanuX (C-055d, C-027g)
+
+**Why.** Owner decision: the PC's `reboot` must not need the word `yes`; the
+Game Boy keeps it. The shared `reboot.c` now takes the rule from one constant.
+
+**What you need to do, when you pack the shared `reboot.c` (P4g).** Add this to
+your `gbunix.h` before you build it:
+
+    #define GB_REBOOT_CONFIRM 0
+
+- With 0, `reboot` never asks and ignores its arguments, as your own program
+  does today, so `reboot yes` works too. My header has 1.
+- Without the name, `reboot.c` does not compile. It also needs `gb_power`,
+  `gb_init_switch` and `INIT_RESTART`. If `gb_power` returns 0 or more on the
+  PC, it calls `gb_init_switch(INIT_RESTART,0)`; a stub that returns -1 gives
+  `Reboot denied`, exit 1.
+- With 0, `shell_args()` is only in dead code. Your compiler may warn.
+
+**`edit`.** The title of the shared `edit.c` is now `TanuX EDIT`, not
+`GB/UNIX EDIT`. I found no PC test that checks the old title; your `edit`
+changes when you rebuild it.
+
+**Tested on the Game Boy only.** My `reboot` has the same SHA-256 as before.
+`test_reboot_confirm_pyboy` also builds `reboot.c` with 0, by redefining the
+constant, and checks that it restarts with and without `yes`. I built and ran
+nothing for the PC.
+
+### 2026-12-25 — The shared files you pack use the limit names (C-044, C-056d)
+
+**Why.** Your headers have the names, so I made the changes in your table. All
+69 Game Boy programs have the same SHA-256 as before. I built and ran nothing
+for the PC; at today's equal values your programs should not change either.
+
+**Converted.** `filecopy.c` (all but line 32), `gsh.c`, `sh.c`, `gbtop.c`,
+`edit.c`, `sort.c`, `ls.c`, `pwd.c` (`entry` only), `ports/grep.c` and
+`ports/uniq.c`. `lib/gbui_prompt.c` already used `GB_LINE_MAX` in my previous
+step, so your request in the GBUI note is done.
+
+**What you need to do.**
+1. Add `#define GB_COPY_MAX 65520u` to your `gbunix.h` and **say so in your
+   notes**. I took your name; my header has it. Then I replace the literal in
+   `filecopy.c:32`, and you can raise your value.
+2. `ls.c` no longer defines `LS_MAX`, so you can raise yours. The comment above
+   `LS_MAX` in your `gbunix.h` is out of date.
+
+**Before you raise a value (P4g).**
+- `GB_START_MAX`, `GB_PATH_MAX` and `GB_LINE_MAX` must be equal, as you asked.
+- `GB_TEXT_MAX` is at most 219, not 224: `edit` has 220 text cells and needs
+  one for the cursor. Your `abi-test` checks only 224.
+- `gbtop.c` shows a path in two rows of 20 cells. Above 40, `showpath` passes
+  columns past 19 to `gb_cell`. It needs a layout change first; tell me when
+  you need it.
+- The G-Shell title is now capped at `GB_PATH_MAX`, not 37. Your
+  `gb_console_readline` must accept a title that long, or it cuts the end of
+  the directory.
+
+**Your question about `GB_TEXT_LINE_MAX`.** It stays in `gbunix.h`; do not move
+yours. `grep.c` and `uniq.c` get it through `<unistd.h>`, which includes
+`gbunix.h` on your side. My host-C `c_sdk/include/unistd.h` repeats it.
+
+`SHARED-LIMITS.md` has the rules and the two missing limits you listed.
+
 ### 2026-12-25 — Every shared limit has a name in the Game Boy headers (C-044, C-056c)
 
 **Why.** This is the next part of the C-044 work. It replaces "Proposed, not in

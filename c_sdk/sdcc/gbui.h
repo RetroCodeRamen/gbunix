@@ -1,7 +1,9 @@
 #ifndef GBUNIX_GBUI_H
 #define GBUNIX_GBUI_H
 #include "ui.h"
-/* GBUI alpha 1: full-screen 20x18 tile windows, one foreground canvas.
+/* GBUI alpha 1: one window that fills the content area (gfx_area, C-051, at
+ * least 20x18 cells), one foreground canvas. Rows and columns given below
+ * are for 20x18; the library computes them from gfx_area.
  * App owns its content and redraws after modal/child operations.
  * No allocation, callback stack, compositing, or new syscalls. */
 #define GBUI_VERSION 1
@@ -16,7 +18,9 @@
 #define GBUI_STR_(n) #n
 #define GBUI_STR(n) GBUI_STR_(n)
 /* Standard row-0 title and Close hotspot. ui_start/end hold display
- * ownership; window draws chrome only, never starts another session. */
+ * ownership; window draws chrome only, never starts another session.
+ * Apps use these two calls and never draw or test row 0 themselves: an
+ * edition with window frames replaces them (C-022). Content starts on row 1. */
 int gbui_window(const char *title);
 gfx_u8 gbui_close(int event);
 /* Caller-defined bounded menu rectangles. IDs 1..255, 0 is no action.
@@ -24,7 +28,7 @@ gfx_u8 gbui_close(int event);
 typedef struct {gfx_u8 row,col,width,id,enabled; const char *text;} gbui_item;
 int gbui_menu(const gbui_item *items,gfx_u8 count);
 gfx_u8 gbui_action(const gbui_item *items,gfx_u8 count,int event);
-/* Small modal in current canvas: title/message clipped to 18 tiles.
+/* Small centred modal in current canvas: title/message clipped to 18 tiles.
  * NULL cancel label = acknowledgement only. 0 accept, 1 cancel, -1 error.
  * B cancels (acknowledges a notice); outside click cannot reach caller.
  * Caller redraws covered cells after return. */
@@ -38,7 +42,7 @@ int gbui_prompt(const char *title,char *out,gfx_u8 max);
  * Pass an absolute start on first call; NULL resumes the last displayed
  * directory in this process. Ordinary ui_pick has a separate call contract. */
 int gbui_browse(const char *start,char *out);
-/* Optional one-shot status line (row 16, normal palette, 18-tile text
+/* Optional one-shot status line (last row but one, normal palette, 18-tile text
  * after a leading space by convention) for the next browser or picker
  * listing; the listing clears it. Files sets " Saved" after an edit
  * whose save changed the file. Not a modal: no acknowledgement. */
@@ -46,8 +50,8 @@ extern const char *gbui_status;
 /* Multi-line text area (lib/gbui_text.c), one per process like the
  * pointer: fill gbui_text_area before drawing. It edits the caller's
  * buffer buf (len bytes of printable ASCII and LF, capacity max <= 254)
- * on screen rows row..row+rows-1 (rows >= 1, row+rows <= 18), 20 columns,
- * normal palette. A line wraps after 20 cells; LF ends a line and takes a
+ * on screen rows row..row+rows-1 (rows >= 1, all inside the area), as wide
+ * as the area, normal palette. A line wraps there; LF ends a line and takes a
  * cell, shown blank. The cursor is the cell at pos (0..len), drawn in
  * reverse video. top is the first visible screen line; draw scrolls it so
  * the cursor line is visible, blanks the rows and writes the nonblank
@@ -68,7 +72,7 @@ int gbui_text_backspace(void);
  * (full, pos 0, any other value). No redraw. Call it before the picker. */
 int gbui_text_type(int ch);
 /* On-screen character picker (lib/gbui_picker.c), one per process: one
- * key per cell on rows row..row+2 (row <= 15), 20 columns, panel palette.
+ * key per cell on rows row..row+2, 20 centred columns, panel palette.
  * Page 0 letters and common punctuation, page 1 digits and the other
  * symbols; both hold space and Enter (LF, drawn with graphics tile
  * GBUI_ENTER_TILE, which draw uploads; unused page 1 keys are spaces).

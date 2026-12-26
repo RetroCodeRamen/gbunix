@@ -14,7 +14,7 @@ int match(const char *s,const char *p) {
     return 0;
 }
 int main(int argc,char **argv) {
-    char line[129]; char ch; int fd,got; unsigned int len=0; int found=0;
+    char line[GB_TEXT_LINE_MAX+1]; char ch; int fd,got; unsigned int len=0; int found=0;
     if(argc!=2 && argc!=3) { puts("grep TEXT FILE"); return 2; }
     if(argc==2) fd=0; else fd=open(argv[2],O_RDONLY); if(fd==-1) return 2;
     while(1) {
@@ -26,7 +26,7 @@ int main(int argc,char **argv) {
             len=0;
             if(!got) break;
         } else {
-            if(len==128 || !ch) { puts("Nontext/long line"); close(fd); return 2; }
+            if(len==GB_TEXT_LINE_MAX || !ch) { puts("Nontext/long line"); close(fd); return 2; }
             line[len++]=ch;
         }
     }

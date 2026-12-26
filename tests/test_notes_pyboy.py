@@ -130,7 +130,7 @@ def session(g, polls):
     shell(g)
 
     type_command(g, 'edit /home/n.txt')        # the text editor is unchanged
-    wait(g, lambda: tiles(g).startswith(b'GB/UNIX EDIT'), 'edit')
+    wait(g, lambda: tiles(g).startswith(b'TanuX EDIT'), 'edit')
     poll(g, polls, 'edit accepting input')
     g.button('a', 8); g.tick(30, False)
     poll(g, polls, 'edit accepting save')

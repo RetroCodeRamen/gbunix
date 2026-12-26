@@ -24,7 +24,7 @@ int main(int argc,char **argv) {
         na=read(a,left,128); nb=read(b,right,128);
         if(na==-1 || nb==-1) { close(a); close(b); puts("Read error"); return 2; }
         i=0;
-        while(i<na && i<nb) {
+        while(i<(unsigned int)na && i<(unsigned int)nb) {
             if(left[i]!=right[i]) { print("Differ at byte "); print_uint(pos+i); putchar('\n'); close(a); close(b); return 1; }
             i++;
         }

@@ -7,7 +7,12 @@ typedef gfx_u8 u8;
 static char folder[UI_PATH_MAX+1],names[ROWS][GB_NAME_MAX+2],dest[UI_PATH_MAX+1];
 static u8 starts[UI_PICKER_PAGES],page,count,selected,manage;
 static int next;
-/* Row-16 status line, shown once by the next listing. Every path that
+/* The status line and the bottom bar are the last two rows of the content
+ * area (C-051; 16 and 17 on the Game Boy). The list above them is still a
+ * fixed 20-column layout from row 0. */
+#define BAR ((u8)(gfx_area(GFX_AREA_ROWS)-1))
+#define COLS ((u8)gfx_area(GFX_AREA_COLS))
+/* One-shot status line, shown once by the next listing. Every path that
  * sets it redraws (clearing it) before returning, so it is 0 on entry
  * unless the caller set it (gbui.h). */
 const char *gbui_status;
@@ -35,7 +40,7 @@ static void listing(void){
     }
     gbui_window(" Files");
     UI_DRAW(chrome);
-    ui_label(17,0,20,manage?" Tools  A Click B Up":" A Click B Up",UI_ACTIVE+manage); /* manage 0/1: ACTIVE or PANEL */
+    ui_label(BAR,0,COLS,manage?" Tools  A Click B Up":" A Click B Up",UI_ACTIVE+manage); /* manage 0/1: ACTIVE or PANEL */
     ui_button(1,0,6,"  Up",folder[1]!=0);
     n=strlen(folder);
     if(n>20){ui_label(2,0,1,"<",UI_PANEL);ui_label(2,1,19,folder+n-19,UI_PANEL);}
@@ -45,7 +50,7 @@ static void listing(void){
     ui_button(13,0,7," < Prev",page!=0);
     ui_button(13,13,7," Next >",next>=0 && page<UI_PICKER_PAGES-1);
     ui_button(15,0,10,open_label,0);
-    ui_label(16,0,20,gbui_status?gbui_status:"",UI_NORMAL);
+    ui_label(BAR-1,0,COLS,gbui_status?gbui_status:"",UI_NORMAL);
     gbui_status=0;
 }
 static void parent(void){
@@ -85,7 +90,7 @@ int gbui_pick_core(const char *start,char *out,u8 tools){
         if(k&GB_POINTER_SECONDARY){parent();listing();continue;}
         if(!(k&GB_POINTER_PRIMARY))continue;
         if(gbui_close(k)||ui_hit(15,10,10,1)){ui_end();return 1;}
-        action=manage&&ui_hit(17,0,7,1);
+        action=manage&&ui_hit(BAR,0,7,1);
         if(ui_y==1){
             if(ui_x<6)parent();
             else {strcpy(folder,ui_x<13?"/home":"/");page=0;}

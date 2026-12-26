@@ -1,8 +1,8 @@
 # TanuX development state
 
-## Current (2026-12-25)
+## Current (2026-12-26)
 
-- **Released:** TanuX **0.7.4.3** "Desk on the PC" (2026-12-25): Game Boy Color alpha plus the PC floppy image at milestone P4f3. See the [release notes](RELEASE-NOTES-0.7.4.3.md) and [qualification](QUALIFICATION-0.7.4.3.md).
+- **Released:** TanuX **0.7.4.3** "Desk on the PC" (2026-12-26): Game Boy Color alpha plus the PC floppy image at milestone P4f3. See the [release notes](RELEASE-NOTES-0.7.4.3.md) and [qualification](QUALIFICATION-0.7.4.3.md).
 - **In development:** `main` becomes `0.7.4.4+dev` (`VERSION`) after the tag. Both editions share one version number; the PC also names its own milestone in `x86/MILESTONE`.
 - **Parity plan (owner, 2026-12-24):** the Game Boy pauses new features while the PC catches up, then both editions move in step. Done on the PC: graphics, mouse, GBUI, Desk, the floppy save at shutdown, Paint, Notes, Files and pipes. Left: mailbox calls, Ctrl+C and the parity sweep, then the serial console and `hwinfo`. See the [parity table](PLATFORM-PARITY.md).
 - **Game Boy edition, new in 0.7.4.3:** `TanuX` in the welcome line and the editor title; shared limit names (C-044), one set of `open` flags (C-019) and GBUI geometry from `gfx_area` (C-051) in the sources, with no change in behaviour intended.

@@ -28,7 +28,7 @@ TanuX (formerly GB/UNIX) has two editions, Game Boy Color and PC, with one share
 | 0.7.4.1 | ["The PC catches up": graphical Notes editor, save feedback, File tools > New picture; first PC floppy image (P4c2c: G-Shell and the shared command-line programs)](RELEASE-NOTES-0.7.4.1.md) | Released 2026-12-23 |
 | 0.7.4.2 | ["Same shell, both machines": G-Shell follows `cd`, clean PC root listing, whole-file `cat`, `ls` in columns, keyboard-first input, navy splash; Game Boy `pg`, `reboot`, `shutdown`; PC `/etc` settings, more text utilities and `hwtest` (P4c2n)](RELEASE-NOTES-0.7.4.2.md) | Released 2026-12-24 |
 
-| 0.7.4.3 | ["Desk on the PC": 640 × 480 graphics, PS/2 mouse, GBUI, Desk, Files, Notes and Paint on the PC (P4f3); files saved to the floppy at shutdown; pipes](RELEASE-NOTES-0.7.4.3.md) | Released 2026-12-25 |
+| 0.7.4.3 | ["Desk on the PC": 640 × 480 graphics, PS/2 mouse, GBUI, Desk, Files, Notes and Paint on the PC (P4f3); files saved to the floppy at shutdown; pipes](RELEASE-NOTES-0.7.4.3.md) | Released 2026-12-26 |
 
 ## Current target: 0.7.4.4
 
@@ -40,7 +40,7 @@ The Game Boy pauses new features after its parity steps while the PC catches up;
 
 | Target | Scope | Status |
 |---|---|---|
-| 0.7.4.3 | PC graphics (640 × 480, Game Boy desktop at 3×), PS/2 mouse, GBUI and **Desk on the PC**; files saved to the floppy at shutdown; Paint, Notes, Files and pipes. Owner goal: a desktop on the PC by 2026-12-31 | Released 2026-12-25 |
+| 0.7.4.3 | PC graphics (640 × 480, Game Boy desktop at 3×), PS/2 mouse, GBUI and **Desk on the PC**; files saved to the floppy at shutdown; Paint, Notes, Files and pipes. Owner goal: a desktop on the PC by 2026-12-31 | Released 2026-12-26 |
 | 0.7.4.4 (provisional) | PC mailbox calls and Ctrl+C, the parity sweep; Game Boy room for new built-in programs | Planned |
 | 0.7.5 | Milestone below; Game Boy file and script utilities once the hold lifts; then the PC serial console and `hwinfo` as sub-releases | Planned |
 

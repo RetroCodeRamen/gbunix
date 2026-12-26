@@ -355,7 +355,7 @@ and matching post-selftest free-page lines (no leak).
 - P3i Game Boy console mapping and packed text/tile apps are
   implemented in this worktree; coordinator clean-build and QEMU
   qualification remain pending. Focused check: `textapps-test`.
-  `gbtop_worker` waits for P4c concurrent execution. QEMU is not
+  QEMU is not
   ThinkPad validation.
 - Physical ThinkPad validation remains an owner-only removable-media test.
 - No physical floppy, hard disk, or ThinkPad write is performed here.

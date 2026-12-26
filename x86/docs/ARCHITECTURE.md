@@ -526,8 +526,7 @@ Owner direction on 2026-12-22 asks the PC build to run the same TanuX
 application sources. This slice maps the GBC 20×18 terminal onto VGA
 text, adds process name/snapshot queries, and packs unchanged SDK
 apps. The G-Shell prompt was `/usr/bin> ` in P3i and is now the current
-directory (C-052). `gbtop_worker` is deferred
-to P4c because it needs concurrent execution. See
+directory (C-052). See
 [ABI-X86.md](ABI-X86.md) and [SDK-X86.md](SDK-X86.md).
 
 ## Writable RAM overlay (P4b)

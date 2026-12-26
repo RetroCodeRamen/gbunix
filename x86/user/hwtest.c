@@ -565,6 +565,48 @@ static int check_signals(void)
     return 1;
 }
 
+static int check_pipes(void)
+{
+    int writer;
+    int reader;
+    int tries;
+    int state = 0;
+    int ended;
+
+    NEED(put_file("a", SAMPLE));
+    NEED(put_file("go",
+                  "cat a | sort > o\n"
+                  "cat /MANUAL.TXT | head -1 >> o\n" /* reader stops early */
+                  "cat /MANUAL.TXT | wc > p\n"
+                  "wc < /MANUAL.TXT > b\n"
+                  "cat | wc >> o\n"));               /* no terminal: no input */
+    NEED(run("/usr/bin/sh", "go") == 0);
+    NEED(file_is("o", "fig\nfig\nkiwi 7\npear\n"
+                      "TanuX PC manual (pre-1.0)\n0 0 0\n"));
+    NEED(get_file("b") > 0);
+    strcpy(want, text);
+    NEED(file_is("p", want)); /* a long file arrives whole */
+    /* A reader that never reads: the writer blocks on the full pipe, and
+     * ends with 141 when the reader is gone. */
+    writer = spawn_stage("/usr/bin/cat", "/MANUAL.TXT", 0);
+    reader = spawn_stage(SELF, "-loop", 1);
+    ended = writer > 1 && reader > 1 && stream_bind(writer, reader, -1, -1) == 0;
+    for (tries = 0; ended && state != 4 && tries < 100; tries++) {
+        (void)sleep_ticks(2);
+        state = proc_info(writer, PROC_STATE);
+    }
+    if (reader > 1) {
+        (void)proc_kill(reader);
+        (void)waitpid(reader);
+    }
+    if (!ended)
+        (void)proc_kill(writer);
+    ended = waitpid(writer);
+    NEED(state == 4);
+    NEED(ended == 141);
+    return 1;
+}
+
 /* Opens until refused, closes all, and returns how many opened. */
 static int open_all(void)
 {
@@ -1448,6 +1490,7 @@ int main(int argc, char **argv)
     run_auto("Timer sleep", check_timer);
     run_auto("Background job", check_jobs);
     run_auto("Signals", check_signals);
+    run_auto("Pipes", check_pipes);
     run_auto("FD limits", check_fds);
     run_auto("Text utilities", check_text);
     run_auto("Config files", check_config);

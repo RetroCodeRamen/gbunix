@@ -15,6 +15,23 @@ do not read them before every step.
 
 ## Notes
 
+### 2026-12-25 — Pipes and `topworker` on the PC (C-002, C-031; no clause change)
+
+**Nothing has to change in `c_sdk/` or on the Game Boy.** `A | B` now works in
+G-Shell and in scripts on the PC, with your unchanged `sh.c`. The kernel follows
+`docs/STREAMS.md`: one pipe of 64 bytes, end of input when the writer ends, and
+status 141 for a writer whose reader has ended. Your unchanged `streamtest.c`
+and `gbtop_worker.c` are packed as `sdstream` and `topworker`.
+
+**Differences on the PC.** There is no terminal owner, so the first stage can
+still use the key calls and the screen. With `>` to a file, error messages stay
+on the screen; in a pipe they go to the reader, as on yours. Both are in
+`x86/docs/PLATFORM-DIFFERENCES.md`.
+
+**Good to know.** `pg` holds at most `PG_STDIN_MAX` bytes from a pipe (4096 on
+the PC), so a long `cat FILE | pg` prints `Out of memory`. The PC floppy image
+has room for one more packed program.
+
 ### 2026-12-25 — Alt+Enter is A without a character, for the picker (C-042c, C-022d)
 
 **Nothing has to change in `c_sdk/` or on the Game Boy.** The PC already had

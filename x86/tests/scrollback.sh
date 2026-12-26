@@ -162,11 +162,11 @@ def wait_prompt_after(marker, timeout):
     return False
 
 def require_half_screen_back(rows, live, label):
-    # Packed /usr/bin/ls -l /usr/bin prints 71 one-per-line names (pgwrap.txt,
+    # Packed /usr/bin/ls -l /usr/bin prints 72 one-per-line names (pgwrap.txt,
     # the pager test fixture, sits after pg). G-Shell also reprints
     # `> /usr/bin/ls -l /usr/bin` under the typed command. After that listing the
-    # live screen starts at sdargs (name 48). Shift+PageUp moves 12
-    # rows, so the look-back starts at name 36 (ovfill) and still shows
+    # live screen starts at sdcmp (name 49). Shift+PageUp moves 12
+    # rows, so the look-back starts at name 37 (paint) and still shows
     # later names such as pwd. The boot greeting is still required by
     # the walk-back above, not by this dump.
     text = "\n".join(rows)
@@ -174,8 +174,8 @@ def require_half_screen_back(rows, live, label):
         raise SystemExit("%s dump missed SCROLL marker: %r" % (label, rows[-1:]))
     if rows == live:
         raise SystemExit("%s did not change the VGA text dump" % label)
-    if rows[0] != "ovfill":
-        raise SystemExit("%s did not reveal the earlier ls name ovfill: %r" % (label, rows[0]))
+    if rows[0] != "paint":
+        raise SystemExit("%s did not reveal the earlier ls name paint: %r" % (label, rows[0]))
     if "pwd" not in rows:
         raise SystemExit("%s dump missed earlier ls names: %r" % (label, rows[:6]))
     if rows[0] == live[0]:
@@ -187,9 +187,9 @@ def without_scroll(row):
     return row
 
 def require_one_line_back(rows, live, label):
-    # /usr/bin/ls -l /usr/bin prints 71 one-per-line names. After that listing the
-    # live screen holds names 48-71 plus the prompt, so a one-line look-back
-    # reveals name 47 (screen) and never a startup line. SCROLL overlays the
+    # /usr/bin/ls -l /usr/bin prints 72 one-per-line names. After that listing the
+    # live screen holds names 49-72 plus the prompt, so a one-line look-back
+    # reveals name 48 (sdargs) and never a startup line. SCROLL overlays the
     # last look-back row; dump_vga rstrip()s, so strip that marker before
     # comparing the shifted live row.
     text = "\n".join(rows)
@@ -197,8 +197,8 @@ def require_one_line_back(rows, live, label):
         raise SystemExit("%s dump missed SCROLL marker: %r" % (label, rows[-1:]))
     if rows == live:
         raise SystemExit("%s did not change the VGA text dump" % label)
-    if rows[0] != "screen":
-        raise SystemExit("%s did not reveal the earlier ls name screen: %r" % (label, rows[0]))
+    if rows[0] != "sdargs":
+        raise SystemExit("%s did not reveal the earlier ls name sdargs: %r" % (label, rows[0]))
     if rows[1:24] != live[:23]:
         raise SystemExit("%s did not shift the live rows by one: %r" % (label, rows[:3]))
     if without_scroll(rows[24]) != live[23]:
@@ -233,8 +233,8 @@ try:
         raise SystemExit("screen was not filled; G-Shell ready. still on live VGA")
     if not live_rows[24].startswith("/home>"):
         raise SystemExit("live prompt is not on the last VGA row: %r" % live_rows[24])
-    if live_rows[0] != "sdargs":
-        raise SystemExit("live screen after 71 ls names did not start at sdargs: %r" % live_rows[0])
+    if live_rows[0] != "sdcmp":
+        raise SystemExit("live screen after 72 ls names did not start at sdcmp: %r" % live_rows[0])
 
     # A 32-line buffer would already have dropped the boot greeting.
     # Walk back until that greeting reappears, which needs well over

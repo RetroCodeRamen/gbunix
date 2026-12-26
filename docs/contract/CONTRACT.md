@@ -783,7 +783,6 @@ in the owner session's queue.
 | PC | Argument text over 37 bytes is cut for `shell_args` programs; a typed input line over 71 is discarded | C-008 | Queued: P4g |
 | PC | Packs shared sources as `args` and `formattest`, and its loader example as `hello` | C-007 | Queued: P4g |
 | PC | Children start with console descriptors 0–2, not empty ones | C-017 | Later; shared apps must not depend on it |
-| PC | `topworker` is not packed | C-031 | Queued: P4g |
 | GBC | Host-C `c_sdk/include/fcntl.h` has other `O_CREAT` values, so `cfile`, `cblock` and `capture` cannot run on the PC | C-019 | Queued: GBC contract gaps |
 | GBC | Shared ports need small portable fixes (`true`, `false`, `strings`, `head`, `tail`, `wc`, `cmp`, `gsh`) so the PC can drop its compiler exceptions | C-002 | Queued: GBC contract gaps |
 | GBC | Shared `reboot` always requires `yes` | C-055 | Queued: GBC contract gaps |
@@ -821,6 +820,8 @@ OQ-8 G-Shell starts in `/home`; OQ-9 config format; OQ-10 pager names; OQ-11
 
 Newest first. Entries up to 2026-12-24 are in the archive.
 
+- 2026-12-25 (PC pipes): PC builder. Gap table only, no clause change: the PC
+  has pipes as in `docs/STREAMS.md` and packs the shared `topworker`.
 - 2026-12-25 (PC keyboard and picker): PC builder. C-042b → C-042c: Enter with
   Ctrl or Alt held is A and types nothing.
 - 2026-12-25 (PC floppy saving): PC builder. C-035b → C-035c (the RAM layer no

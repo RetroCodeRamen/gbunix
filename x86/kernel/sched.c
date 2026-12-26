@@ -285,6 +285,12 @@ int sched_sleep(uint32_t ticks)
     return 0;
 }
 
+void sched_block(void)
+{
+    user_ctx_set_ident_state(USER_IDENT_BLOCKED);
+    schedule_from(user_proc_kern_esp_ptr(user_proc_cur_index()), 1);
+}
+
 int sched_wait_child(int pid, int *status_out)
 {
     uint32_t parent;
@@ -344,9 +350,4 @@ void sched_cooperate(void)
 void sched_mark_staged(uint32_t pid)
 {
     user_proc_set_staged_pid(pid, 1);
-}
-
-void sched_clear_staged(uint32_t pid)
-{
-    user_proc_set_staged_pid(pid, 0);
 }

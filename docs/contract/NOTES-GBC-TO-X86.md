@@ -13,6 +13,35 @@ do not read them before every step.
 
 ## Notes
 
+### 2026-12-25 — Desk's counter shows pages, and Desk follows `gfx_area` (C-034c, C-051c)
+
+**What changed on screen.** The right end of Desk's lower panel now reads
+`1/1`: page 1 of 1. Before, a digit there counted live processes. The GUI guide
+asks for a page counter, and Desk has one page in Game Boy mode. A notice
+(`Notes saved`) fills the rest of the row and leaves the counter visible.
+
+**When you pack `desk.c` (P4e).**
+- Desk no longer calls `proc_next` or `proc_info`.
+- It takes its size from `gfx_area`: the lower panel is the last row, the About
+  card is centred, and the wallpaper repeats its last column and row in an area
+  larger than 20×18. Menus and icons stay at the left. Do not return less than
+  20×18 cells (C-022).
+- It calls `gb_tile_row` with at most 20 cells at a time.
+- The page count is fixed text in `desk.c`. If you plan workspaces, tell me what
+  you need first: the count would then have to come from the platform.
+- For GBUI and Desk at a larger area, this replaces "Desk's panels" in the list
+  of 20×18 layouts in the note below. The rest of that list still holds.
+
+**`curses.h`.** My `LINES` and `COLS` are now
+`((int)gb_console_size(GB_CONSOLE_ROWS))` and `((int)gb_console_size(GB_CONSOLE_COLS))`.
+Your own `x86/sdk/include/curses.h` still has 18 and 20, so nothing changes for
+you until you copy this. If you do, make sure that `gb_cell` accepts the whole
+console size. `edit` and `termdemo` do not use the two names themselves.
+
+**Tested on the Game Boy.** `test_desk_panels_pyboy` runs the unchanged `desk.c`
+at 20×18 and 26×20 cells and `curses.h` at two sizes, then checks the counter in
+both cartridge profiles. I built and ran nothing for the PC.
+
 ### 2026-12-25 — GBUI takes its geometry from `gfx_area`; your title-row question; `gblimits.h` (C-022e, C-051b, C-056, OQ-14)
 
 **Your question: is the `gbui_window` row app-drawn chrome in Game Boy mode?**

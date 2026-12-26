@@ -15,8 +15,8 @@ typedef struct { gfx_u8 tile, attr; } gfx_cell;
  * area is always the whole 160x144 canvas, so this is a constant
  * expression that costs no bytes; a PC shim may make it a function that
  * returns its tile or window size, so do not use it in an array size, a
- * static initializer or #if. GBUI follows it (C-022). Desk's panels and some
- * apps' own rows still assume 20x18 cells (C-051 lists them). */
+ * static initializer or #if. GBUI (C-022) and Desk follow it. Some apps'
+ * own rows still assume 20x18 cells (C-051 lists them). */
 #define GFX_AREA_W 0
 #define GFX_AREA_H 1
 #define GFX_AREA_COLS 2

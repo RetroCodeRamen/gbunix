@@ -592,7 +592,7 @@ comparison result, so `GFX_PAL_NAVY` must stay 1 and `GFX_PAL_CREAM` 0
 (a typedef in `desk.c` enforces this). GBC palettes 3, 6 and 7 have no token.
 Only the handheld diagnostics (`hwtest`, `storcheck`) use them.
 
-#### C-051b Content area query `gfx_area` (C-043, C-039)
+#### C-051c Content area query `gfx_area` (C-043, C-039)
 Shared GUI code takes the size of the area it may draw in from
 `unsigned int gfx_area(what)` in `gfx.h`. It never writes 160, 144, 20 or 18
 for that purpose. `what` is `GFX_AREA_W` / `GFX_AREA_H` (pixels) or
@@ -604,11 +604,13 @@ may make it a function that returns its tile or window size. So shared code
 never uses it in an array size, a static initializer or `#if`. Users today:
 the `mouse.h` pointer clamp (0..W-1 × 0..H-1), the GBUI pointer start
 (`ui_start`, centre of the area), the GBUI geometry in C-022 and the bounds
-of `ui_label` and `gbui_action`, and the Notes layout. Desk writes its hit
-boxes in cells (`PX(c)` = 8·c) so that they follow the drawn layout. Still
-fixed at 20×18 cells: Desk's panel layout, the list part of the file picker,
-the content rows of `fileview`, `fileops`, `filecopy` and `guidemo`, and the
-`curses.h` constants.
+of `ui_label` and `gbui_action`, the Notes layout, and Desk's panels,
+wallpaper and About card. Desk writes its hit boxes in cells (`PX(c)` = 8·c)
+so that they follow the drawn layout. `curses.h` draws on the text screen: its
+`LINES` and `COLS` are `gb_console_size` values (C-021), with the same ban on
+array sizes, static initializers and `#if`. Still fixed at 20×18 cells: the
+list part of the file picker and the content rows of `fileview`, `fileops`,
+`filecopy` and `guidemo`.
 
 #### C-033c Pointer, mouse and unified input
 Applications read one `gb_input_event` through `gb_input_read` (`input.h`,
@@ -619,10 +621,14 @@ secondary 32 and menu 128, from A, B and Start.
 - The D-pad pointer stays available, so Desk never requires a mouse.
 - Mapped keys still make PAD events. Mouse packets never appear as buttons.
 
-#### C-034b Desk on the PC
+#### C-034c Desk on the PC
 `desk` is the same `c_sdk/sdcc/desk.c` on both editions, with the same strings.
 It is left only through **System › Exit to shell**. Notes opens
 `/usr/bin/notes /home/notes.txt`. See `docs/DESK.md`.
+- The lower panel ends in the C-043 page counter, `page/pages`. It never
+  counts processes. In Game Boy mode Desk has one page, so it reads `1/1`.
+- The counter fills the last three columns. A notice (C-016) takes the rest of
+  that row and leaves the counter visible.
 
 #### C-056d Names of the shared limits (C-044)
 - `GB_PATH_MAX` (`gbunix.h`) is the longest absolute path, without the NUL;
@@ -838,19 +844,27 @@ OQ-8 G-Shell starts in `/home`; OQ-9 config format; OQ-10 pager names; OQ-11
 
 Newest first. Entries up to 2026-12-24 are in the archive.
 
-- 2026-12-25 (PC pipes): PC builder. Gap table only, no clause change: the PC
-  has pipes as in `docs/STREAMS.md` and packs the shared `topworker`.
+- 2026-12-25 (chain merge): owner session. Joined both gap tables; no clause
+  change. Closed the PC rows for `topworker` and `GB_COPY_MAX`.
+- 2026-12-25 (GBC Desk page counter and layout): C-034b → C-034c, C-051b →
+  C-051c. Desk's counter shows pages (`1/1`), not processes. Desk follows
+  `gfx_area`, and `curses.h` follows `gb_console_size`.
 - 2026-12-25 (GBC GBUI geometry): C-022d → C-022e, C-051 → C-051b, new OQ-14.
   GBUI positions come from `gfx_area`; the title row stays until the owner
   answers. `GB_TEXT_LINE_MAX` has one Game Boy definition (C-056, no change).
-- 2026-12-25 (PC keyboard and picker): PC builder. C-042b → C-042c: Enter with
-  Ctrl or Alt held is A and types nothing.
 - 2026-12-25 (GBC open flags and portable ports): two GBC gap rows closed, no
   clause change. Host-C `open` uses the C-019 values, and the shared ports have
   the C-002 fixes the PC builder asked for.
 - 2026-12-25 (GBC reboot constant and names): C-055c → C-055d. The constant is
   `GB_REBOOT_CONFIRM`. Two GBC gap rows closed: the shared `reboot` rule, and
   `TanuX` in the welcome line and the editor title (C-027, no clause change).
+- 2026-12-25 (GBC shared limits in packed files): C-056c → C-056d. The ten
+  shared files the PC packs use the names. Start, path and line limits must be
+  equal, `GB_TEXT_MAX` is at most 219, and `GB_COPY_MAX` is new.
+- 2026-12-25 (PC pipes): PC builder. Gap table only, no clause change: the PC
+  has pipes as in `docs/STREAMS.md` and packs the shared `topworker`.
+- 2026-12-25 (PC keyboard and picker): PC builder. C-042b → C-042c: Enter with
+  Ctrl or Alt held is A and types nothing.
 - 2026-12-25 (PC floppy saving): PC builder. C-035b → C-035c (the RAM layer no
   longer ends at reboot). C-036d → C-036e (a failed save stops the shutdown;
   `mode=live` works as `fast` and says so until it exists). Gap row reduced to
@@ -858,9 +872,6 @@ Newest first. Entries up to 2026-12-24 are in the archive.
 - 2026-12-25 (PC Files): PC builder. Gap table only, no clause change: the PC
   packs the shared `files`, `fileview` and `fileops` and holds five processes.
   Two rows added: no PC `/proc`, and `fileview.c` does not know PC programs.
-- 2026-12-25 (GBC shared limits in packed files): C-056c → C-056d. The ten
-  shared files the PC packs use the names. Start, path and line limits must be
-  equal, `GB_TEXT_MAX` is at most 219, and `GB_COPY_MAX` is new.
 - 2026-12-25 (PC Notes): PC builder. Gap table only, no clause change: the PC
   packs the shared `notes` and `notesmenu` and builds the shared file picker;
   Files is still missing.

@@ -175,7 +175,9 @@ Enter `desk`. A blank save is enough. The arrow is a pointer: tap the D-pad to m
 | Desktop icons, or **Apps** | Paint, Notes and Tasks |
 | **Places** | Files in Home (`/home`), Programs (`/usr/bin`) or Processes (`/proc`) |
 | **System** | Task Manager (GBTop), About Desk, Exit to shell |
-| **Tasks** on the lower panel | GBTop. The digit at the right is the number of live processes when the panel was drawn (`+` for more than 9) |
+| **Tasks** on the lower panel | GBTop, which lists the running processes |
+
+The `1/1` at the right end of the lower panel is the page counter: page 1 of 1. Desk has one page, so it always reads `1/1`, also beside a notice such as `Notes saved`. Up to 0.7.4.2 a single digit there counted live processes; use Tasks, or `ps` in G-Shell, for that.
 
 - **Notes** opens the graphical text editor [Notes](#notes) on `/home/notes.txt` (created on the first save). When you return, the Desk status bar says `Notes saved` if the file changed, or `Notes not saved` if you closed Notes with changes it had not saved (a failed save, or **Discard**). Closing with nothing changed, or after saving unchanged text, shows nothing.
 - **Paint** opens `/home/paint.gfx` the same way. After Start then A, Desk says `Picture saved` if the picture changed, or `Picture not saved` if Paint could not open the file (for example a damaged one). Start then B (quit), a save with no change, or a failed save that you then quit show nothing.
@@ -531,7 +533,7 @@ These show the SDK; most just print a few lines. Multi-bank and prelinked demos 
 | `cbank`, `fardemo` | Segmented (GBX6) multi-bank programs and far calls |
 | `procdemo` | Process IPC (needs the ROM monitor) |
 
-GUI programs choose colours with the `GFX_PAL_*` palette tokens in `c_sdk/sdcc/gfx.h`, never raw palette numbers ([Graphics](GRAPHICS.md#palette-tokens-c-043), C-043). They take the size of their drawing area from `gfx_area(GFX_AREA_W/H/COLS/ROWS)`, not from the numbers 160, 144, 20 or 18. On the Game Boy that is always the whole 160 × 144 screen (20 × 18 cells) ([Graphics](GRAPHICS.md#content-area-c-051), C-051). Nothing on screen changes. The Desk pointer still stops at the screen edges, and the About and Tasks click areas are the same as before. The GBUI title row, dialogs, status line, text area and character picker, and the rows of Notes, follow the same size (C-022); they also look and work as before.
+GUI programs choose colours with the `GFX_PAL_*` palette tokens in `c_sdk/sdcc/gfx.h`, never raw palette numbers ([Graphics](GRAPHICS.md#palette-tokens-c-043), C-043). They take the size of their drawing area from `gfx_area(GFX_AREA_W/H/COLS/ROWS)`, not from the numbers 160, 144, 20 or 18. On the Game Boy that is always the whole 160 × 144 screen (20 × 18 cells) ([Graphics](GRAPHICS.md#content-area-c-051), C-051). Nothing on screen changes. The Desk pointer still stops at the screen edges, and the About and Tasks click areas are the same as before. The GBUI title row, dialogs, status line, text area and character picker, the rows of Notes, and Desk's panels, wallpaper and About card follow the same size (C-022, C-051); they also look and work as before. In programs that use `curses.h`, `LINES` and `COLS` are the size of the text screen (18 and 20 on the Game Boy); do not use them as array sizes.
 
 The [factory program catalog](PROGRAM-CATALOG.md) lists all 69 programs with sizes; [utility provenance](../c_sdk/PORTS.md) lists differences from FUZIX.
 

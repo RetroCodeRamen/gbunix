@@ -22,7 +22,7 @@ int main(void){
  if(proc_info(p,PROC_BYTES)!=160||proc_info(0,PROC_SYS_FREE_BYTES)!=free-160)return 2;
  if(waitpid(p)||proc_info(0,PROC_SYS_FREE_BYTES)!=free)return 3;
  p=spawn_fg("/usr/bin/cbank","hello");if(p<0)return 4;
- if(proc_info(p,PROC_BYTES)!=2240||proc_info(0,PROC_SYS_FREE_BYTES)!=free-2240)return 5;
+ if(proc_info(p,PROC_BYTES)!=2272||proc_info(0,PROC_SYS_FREE_BYTES)!=free-2272)return 5;
  if(waitpid(p)||proc_info(0,PROC_SYS_FREE_BYTES)!=free)return 6;
  puts("Segment OK");return 0;
 }'''

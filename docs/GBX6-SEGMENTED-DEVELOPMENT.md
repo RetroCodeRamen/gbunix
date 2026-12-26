@@ -22,7 +22,7 @@ The legacy packers remain available for regression fixtures. Factory cbank and f
 | Application | Existing GBX5 file | GBX6 candidate | Logical member memory bytes | Rounded child extent bytes |
 |---|---:|---:|---|---:|
 | fardemo | 8225 | 211 | 56, 59, 17 | 160 |
-| cbank | 9400 | 2527 | 825, 199, 1192 | 2240 |
+| cbank | 9400 | 2569 | 825, 199, 1232 | 2272 |
 
 Legacy multi-bank code reserves three 4096-byte banks per example.
 The child reservations were verified using actual kernel PROC_BYTES and free-pool accounting. Direct ROM-shell launches use a child of a temporary or existing scheduler root. The assembly demo no longer requires workspace bank 4;

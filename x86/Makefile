@@ -47,7 +47,8 @@ KERNEL_HDRS := $(ROOT)/kernel/io.h $(ROOT)/kernel/serial.h $(ROOT)/kernel/vga.h 
                $(ROOT)/kernel/store.h $(ROOT)/kernel/palette.h \
                $(ROOT)/kernel/canvas.h $(ROOT)/kernel/gfxdrv.h \
                $(ROOT)/kernel/mouse.h $(ROOT)/kernel/event.h \
-               $(ROOT)/kernel/fdc.h $(ROOT)/kernel/save.h
+               $(ROOT)/kernel/fdc.h $(ROOT)/kernel/save.h \
+               $(ROOT)/kernel/pipe.h
 
 KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/user_probe_asm.o \
                $(BUILD)/kmain.o $(BUILD)/vga.o $(BUILD)/serial.o $(BUILD)/kstring.o \
@@ -61,7 +62,7 @@ KERNEL_OBJS := $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/user_probe_asm.o \
                $(BUILD)/input.o $(BUILD)/store.o \
                $(BUILD)/canvas.o $(BUILD)/vga12.o \
                $(BUILD)/mouse.o $(BUILD)/event.o \
-               $(BUILD)/fdc.o $(BUILD)/save.o
+               $(BUILD)/fdc.o $(BUILD)/save.o $(BUILD)/pipe.o
 
 STAGE2_SECTORS := 8
 KERNEL_SECTORS := 176
@@ -151,6 +152,9 @@ CSDK_CLI_SRC_notesmenu := $(CSDK)/sdcc/notesmenu.c
 CSDK_CLI_SRC_files := $(CSDK)/sdcc/files.c
 CSDK_CLI_SRC_fileview := $(CSDK)/sdcc/fileview.c
 CSDK_CLI_SRC_fileops := $(CSDK)/sdcc/fileops.c
+# Endless background workload for jobs and gbtop (Game Boy name).
+CSDK_CLI += topworker
+CSDK_CLI_SRC_topworker := $(CSDK)/sdcc/gbtop_worker.c
 CSDK_CLI_ROOTFS := $(addprefix $(BUILD)/rootfs/,$(CSDK_CLI))
 
 # Sources that build unchanged but would fail at run time until their
@@ -193,7 +197,7 @@ QEMU_SNAPSHOT := $(BUILD)/qemu-snapshot
 override QEMU := $(QEMU_SNAPSHOT)
 export QEMU QEMU_REAL
 
-.PHONY: persist-test all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test canvas-test mouse-test gbui-test desk-test files-test paint-test abi-test hwtest-test clean
+.PHONY: persist-test all image kernel boot stage2 splash ramdisk user sdk check-toolchain test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test pipes-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test canvas-test mouse-test gbui-test desk-test files-test paint-test abi-test hwtest-test clean
 
 all: image
 
@@ -1110,6 +1114,9 @@ sched-test: image
 jobs-test: image
 	sh $(ROOT)/tests/jobs.sh
 
+pipes-test: image
+	sh $(ROOT)/tests/pipes.sh
+
 keys-test: image
 	sh $(ROOT)/tests/keys.sh
 
@@ -1161,7 +1168,7 @@ abi-test: check-toolchain $(BUILD)/gfxshim.elf $(CSDK_WAIT_ELFS)
 hwtest-test: image
 	sh $(ROOT)/tests/hwtest.sh
 
-test: files-test paint-test persist-test desk-test gbui-test mouse-test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test canvas-test abi-test hwtest-test
+test: files-test paint-test persist-test desk-test gbui-test mouse-test smoke memory userprobe userreturn userctx userident userfd ramdisk-test syscall-test loader-test sdkapps-test spawn-test gsh-test splash-test dirs-test textapps-test writefs-test power-test scrollback-test pager-test manual-test sched-test jobs-test pipes-test keys-test cli-test etc-test display-test input-test store-test console-test palette-test canvas-test abi-test hwtest-test
 
 clean:
 	rm -rf $(BUILD)

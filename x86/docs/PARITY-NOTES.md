@@ -46,6 +46,7 @@ the same step.
 | `readline` | `c_sdk/examples/readline.c` |
 | `sdstream` | `c_sdk/sdcc/streamtest.c` |
 | `streamdemo` | `c_sdk/examples/streamdemo.c` |
+| `topworker` | `c_sdk/sdcc/gbtop_worker.c` |
 
 `sdwc`, `sdcmp` and `sduniq` are the Game Boy SDCC twins of `wc`,
 `cmp` and `uniq`. Unchanged `wc.c` still prints `wc FILE` when the
@@ -101,7 +102,6 @@ unpacked until a later slice.
 | `cblock` | `c_sdk/examples/cblock.c` | Unchanged source calls `open("/home/cblock",O_CREAT)`, then writes, seeks and reads the file back. Same host-C versus SDCC flag mismatch as `cfile`. Portable change needed: `f=open("/home/cblock",O_RDWR\|O_CREAT);`, with the same host-C header constraint. It also needs an unsigned `char` (it compares `b[i]` with `i&255`); the PC Makefile compiles `cblock.o` with `-funsigned-char`, so no source change is needed for that. `abi-test` compiles and links the unchanged source. This slice does not edit `c_sdk/` |
 | `install` | `c_sdk/sdcc/install.c` | Needs GBC `gb_publish` |
 | `recovery` | `c_sdk/sdcc/recovery.c` | Native recovery; later system slice |
-| `topworker` | `c_sdk/sdcc/gbtop_worker.c` | Later jobs slice |
 
 Checked again on 2026-12-24: `cfile.c`, `cblock.c`, `capture.c`, host-C
 `fcntl.h` and `runtime.c` are unchanged, so the three programs still

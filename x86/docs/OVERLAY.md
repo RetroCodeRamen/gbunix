@@ -262,8 +262,5 @@ measurement is still required before RESULTS.md may record P4b PASS.
   mode and `sync` come in 0.8
 - No GBUFS format, no `/rom` view
 - The floppy driver knows one drive: A, 1.44 MB. It has run in QEMU only
-- Pipes are not implemented; `stream_bind` rejects a non-zero writer
-  and `sh` prints `sh: command failed`. File redirects of one staged
-  child still work
 - One mapped user image at a time
 - QEMU is not ThinkPad validation

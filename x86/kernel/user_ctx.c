@@ -3,6 +3,7 @@
 #include "gdt.h"
 #include "idt.h"
 #include "paging.h"
+#include "pipe.h"
 #include "pmm.h"
 #include "serial.h"
 #include "syscall.h"
@@ -411,13 +412,16 @@ static void fd_install(void)
     stream_out_fd = -1;
 }
 
+/* Not ended: ready, running, sleeping, waiting or blocked. */
+int user_ident_live_state(int state)
+{
+    return state != 0 && state != USER_IDENT_EXITED &&
+           state != USER_IDENT_FAULTED;
+}
+
 static int ident_is_live(void)
 {
-    return ident.held &&
-           (ident.state == USER_IDENT_READY ||
-            ident.state == USER_IDENT_RUNNING ||
-            ident.state == USER_IDENT_SLEEPING ||
-            ident.state == USER_IDENT_WAITING);
+    return ident.held && user_ident_live_state(ident.state);
 }
 
 static int fd_owned_live(void)
@@ -840,6 +844,7 @@ static void ident_mark_terminal(int result)
         return;
     /* Every end passes here: exit, fault, kill and a parent's end. */
     canvas_release(ident.pid);
+    pipe_release(ident.pid);
     if (result == USER_CTX_FAULT || result == USER_CTX_ERR) {
         ident.state = (uint8_t)USER_IDENT_FAULTED;
         ident.exit_status = (int16_t)USER_IDENT_STATUS_FAULT;
@@ -934,11 +939,7 @@ int user_proc_live_count(void)
     int n = 0;
 
     for (i = 0; i < USER_PROC_SLOTS; i++) {
-        if (slots[i].ident.held &&
-            (slots[i].ident.state == USER_IDENT_READY ||
-             slots[i].ident.state == USER_IDENT_RUNNING ||
-             slots[i].ident.state == USER_IDENT_SLEEPING ||
-             slots[i].ident.state == USER_IDENT_WAITING))
+        if (slots[i].ident.held && user_ident_live_state(slots[i].ident.state))
             n++;
     }
     return n;
@@ -1145,12 +1146,6 @@ int user_proc_held_info(uint32_t pid, uint32_t *parent_out, uint32_t *gen_out,
     return 0;
 }
 
-static int ident_live_state(int state)
-{
-    return state == USER_IDENT_READY || state == USER_IDENT_RUNNING ||
-           state == USER_IDENT_SLEEPING || state == USER_IDENT_WAITING;
-}
-
 static uint32_t slot_parent_of(uint32_t pid)
 {
     int idx = slot_index_pid(pid);
@@ -1219,7 +1214,7 @@ static int proc_terminate_gen(uint32_t caller, uint32_t pid, uint32_t generation
         return -1;
     if (slots[idx].ident.generation != generation)
         return -1;
-    if (!ident_live_state(slots[idx].ident.state))
+    if (!user_ident_live_state(slots[idx].ident.state))
         return -1;
     if (user_proc_current_pid() != caller)
         return -1;
@@ -1260,7 +1255,7 @@ int user_proc_signals(uint32_t pid)
     if (idx < 0)
         return -1;
     state = slots[idx].ident.state;
-    if (!ident_live_state(state))
+    if (!user_ident_live_state(state))
         return 0;
     return slots[idx].sigstate;
 }
@@ -1303,7 +1298,7 @@ int user_proc_signal(uint32_t caller, uint32_t pid, uint32_t generation,
     idx = slot_index_pid(pid);
     if (idx < 0 || slots[idx].ident.generation != generation)
         return USER_SIG_NOPROC;
-    if (!ident_live_state(slots[idx].ident.state))
+    if (!user_ident_live_state(slots[idx].ident.state))
         return USER_SIG_EXITED;
     if (!user_proc_can_kill(caller, pid))
         return USER_SIG_DENIED;
@@ -1347,9 +1342,7 @@ void user_proc_reap_children(uint32_t pid)
         cgen = slots[i].ident.generation;
         user_proc_reap_children(cpid);
         proc_load_working((int)i);
-        if (ident.state == USER_IDENT_READY || ident.state == USER_IDENT_RUNNING ||
-            ident.state == USER_IDENT_SLEEPING ||
-            ident.state == USER_IDENT_WAITING) {
+        if (user_ident_live_state(ident.state)) {
             fd_close_all();
             free_owned_pages();
             ident_mark_terminal(USER_CTX_EXIT);
@@ -1715,7 +1708,19 @@ void user_fd_sync_redirect_pair(int fd)
     fds.size[other] = size;
 }
 
-int user_fd_bind_redirect(uint32_t child_pid, int in_fd, int out_fd)
+/* Slot of a staged child of the caller, or -1. */
+static int staged_child_slot(uint32_t pid)
+{
+    int idx = pid <= 0x7FFFu ? slot_index_pid(pid) : -1;
+
+    if (idx < 0 || !slots[idx].staged || slots[idx].ident.parent != ident.pid ||
+        slots[idx].ident.state != USER_IDENT_READY)
+        return -1;
+    return idx;
+}
+
+/* Everything is checked first, so a refused binding changes nothing. */
+int user_fd_bind(uint32_t writer, uint32_t child_pid, int in_fd, int out_fd)
 {
     uint32_t in_index = 0;
     uint32_t in_off = 0;
@@ -1727,8 +1732,15 @@ int user_fd_bind_redirect(uint32_t child_pid, int in_fd, int out_fd)
     int out_kind = USER_FD_CLOSED;
     int out_wr = 0;
     int child_idx;
+    int first_idx;
 
     if (!ident.held)
+        return USER_CTX_ERR;
+    child_idx = staged_child_slot(child_pid);
+    first_idx = writer != 0 ? staged_child_slot(writer) : child_idx;
+    if (child_idx < 0 || first_idx < 0)
+        return USER_CTX_ERR;
+    if (writer != 0 && (first_idx == child_idx || pipe_busy()))
         return USER_CTX_ERR;
     if (in_fd >= 3) {
         if (user_fd_file_info(in_fd, &in_index, &in_off, &in_size) != 0)
@@ -1743,18 +1755,22 @@ int user_fd_bind_redirect(uint32_t child_pid, int in_fd, int out_fd)
         out_kind = fds.kind[out_fd];
         out_wr = 1;
     }
-    child_idx = slot_index_pid(child_pid);
-    if (child_idx < 0)
-        return USER_CTX_ERR;
-    if (cur_slot == child_idx)
-        return USER_CTX_ERR;
-    /* Mutate the READY child's saved table. Leave the parent working set. */
+    /* Mutate the staged children's saved tables. Leave the parent working
+     * set. The pipe is descriptors 1 and 2 of the first stage and the input
+     * of the last; `<` belongs to the first stage and `>` to the last. */
+    if (writer != 0) {
+        slots[first_idx].fds.kind[0] = (uint8_t)USER_FD_PIPE;
+        slots[first_idx].fds.kind[1] = (uint8_t)USER_FD_PIPE;
+        slots[first_idx].fds.kind[2] = (uint8_t)USER_FD_PIPE;
+        slots[child_idx].fds.kind[0] = (uint8_t)USER_FD_PIPE;
+        pipe_open(writer, child_pid);
+    }
     if (in_kind == USER_FD_FILE || in_kind == USER_FD_OVFILE) {
-        slots[child_idx].fds.kind[0] = (uint8_t)in_kind;
-        slots[child_idx].fds.file_index[0] = (uint8_t)in_index;
-        slots[child_idx].fds.writable[0] = 0;
-        slots[child_idx].fds.offset[0] = in_off;
-        slots[child_idx].fds.size[0] = in_size;
+        slots[first_idx].fds.kind[0] = (uint8_t)in_kind;
+        slots[first_idx].fds.file_index[0] = (uint8_t)in_index;
+        slots[first_idx].fds.writable[0] = 0;
+        slots[first_idx].fds.offset[0] = in_off;
+        slots[first_idx].fds.size[0] = in_size;
     }
     if (out_kind == USER_FD_OVFILE) {
         slots[child_idx].fds.kind[1] = (uint8_t)USER_FD_OVFILE;
@@ -1771,6 +1787,8 @@ int user_fd_bind_redirect(uint32_t child_pid, int in_fd, int out_fd)
         slots[child_idx].fds.size[3] = out_size;
         slots[child_idx].stream_out = 3;
     }
+    slots[first_idx].staged = 0;
+    slots[child_idx].staged = 0;
     return USER_CTX_OK;
 }
 
@@ -2022,11 +2040,7 @@ int user_ctx_cleanup(void)
     if (ctx_state == CTX_IDLE && ctx_code == 0 && ctx_stack == 0 && load_n == 0)
         return USER_CTX_OK;
 
-    was_live = ident.held &&
-               (ident.state == USER_IDENT_READY ||
-                ident.state == USER_IDENT_RUNNING ||
-                ident.state == USER_IDENT_SLEEPING ||
-                ident.state == USER_IDENT_WAITING);
+    was_live = ident_is_live();
     /* GBC lifetime: close descriptors before the identity becomes a zombie. */
     if (was_live)
         fd_close_all();
@@ -2751,12 +2765,21 @@ void user_proc_wake_slot(int idx)
     if (idx < 0 || (unsigned)idx >= USER_PROC_SLOTS || !slots[idx].ident.held)
         return;
     if (slots[idx].ident.state != USER_IDENT_SLEEPING &&
-        slots[idx].ident.state != USER_IDENT_WAITING)
+        slots[idx].ident.state != USER_IDENT_WAITING &&
+        slots[idx].ident.state != USER_IDENT_BLOCKED)
         return;
     slots[idx].ident.state = (uint8_t)USER_IDENT_READY;
     slots[idx].wait_pid = 0;
     if (ident.held && cur_slot == idx)
         ident.state = (uint8_t)USER_IDENT_READY;
+}
+
+void user_proc_unblock(uint32_t pid)
+{
+    int idx = slot_index_pid(pid);
+
+    if (idx >= 0 && slots[idx].ident.state == USER_IDENT_BLOCKED)
+        user_proc_wake_slot(idx);
 }
 
 int user_proc_any_waiting(void)

@@ -3,9 +3,8 @@
 # packed /MANUAL.TXT with Space, Enter, b and q, then checks wrap at
 # column 80 on the test-only fixture /usr/bin/pgwrap.txt
 # (x86/tests/fixtures/pgwrap.txt), multi-file q, end of a short file, Unable to open, and
-# keyboard stdin. Asserts the visible page from a VGA text dump. Pipes
-# are not available yet, so this test uses packed files and typed stdin
-# only. Writes only under x86/build. Does not touch physical disks or
+# keyboard stdin. Asserts the visible page from a VGA text dump. pipes.sh
+# checks pg on a pipe. Writes only under x86/build. Does not touch physical disks or
 # the network. QEMU is not ThinkPad validation.
 set -eu
 

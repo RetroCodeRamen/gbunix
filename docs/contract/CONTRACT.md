@@ -796,7 +796,6 @@ in the owner session's queue.
 | PC | Argument text over 37 bytes is cut for `shell_args` programs; a typed input line over 71 is discarded | C-008 | Queued: P4g |
 | PC | Packs shared sources as `args` and `formattest`, and its loader example as `hello` | C-007 | Queued: P4g |
 | PC | Children start with console descriptors 0–2, not empty ones | C-017 | Later; shared apps must not depend on it |
-| PC | `topworker` is not packed | C-031 | Queued: P4g |
 | GBC, PC | `gbui_window` draws a title row in Game Boy mode, where the GUI guide has no inner title bar but two Desk bars around the app | C-022, C-043 | Waits for the owner: OQ-14 |
 | GBC | `filecopy` still has the literal 65,520-byte copy limit; `pwd` has a literal 256-byte buffer (low priority) | C-044 | `filecopy`: ready, both headers define `GB_COPY_MAX` |
 | GBC | `fileview.c` knows only Game Boy GBX headers, so Files offers no Run for PC programs | C-002, C-003 | Requested in the PC notes, 2026-12-25 |
@@ -839,6 +838,8 @@ OQ-8 G-Shell starts in `/home`; OQ-9 config format; OQ-10 pager names; OQ-11
 
 Newest first. Entries up to 2026-12-24 are in the archive.
 
+- 2026-12-25 (PC pipes): PC builder. Gap table only, no clause change: the PC
+  has pipes as in `docs/STREAMS.md` and packs the shared `topworker`.
 - 2026-12-25 (GBC GBUI geometry): C-022d → C-022e, C-051 → C-051b, new OQ-14.
   GBUI positions come from `gfx_area`; the title row stays until the owner
   answers. `GB_TEXT_LINE_MAX` has one Game Boy definition (C-056, no change).

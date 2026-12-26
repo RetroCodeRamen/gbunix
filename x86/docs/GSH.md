@@ -61,7 +61,7 @@ G-Shell talks to a text console, not the GBC 20×18 tile UI.
 | `spawn` / `spawn_fg` / `waitpid` | Overlay-aware launch of the effective path; child inherits parent CWD |
 | `chdir` | `/`, `.`, `..`, and synthesized directories |
 | `rename`, `unlink`, `rmdir`, `mkdir`, `restore` | Operate on the P4b RAM overlay; packed files whiteout on unlink. Unchanged `gsh.c` has no `mv` builtin; `rename PATH NAME` is the same-directory move |
-| `\|` pipeline | Forwarded to `/usr/bin/sh`; `stream_bind` rejects the writer and `sh` prints `sh: command failed` |
+| `\|` pipeline | Forwarded to `/usr/bin/sh`, which stages both programs and joins them with `stream_bind`; see [ABI-X86.md](ABI-X86.md) |
 | `gb_init_switch` | Returns failure; G-Shell then prints `Restart denied` |
 | `proc_swap_policy` | Always reports automatic backing off |
 
@@ -143,7 +143,7 @@ may record P3f PASS.
   waits for the next key. `jobs` lists those children as `running`,
   `swapped`, or `done STATUS`, with `pending` when a caught signal
   is waiting. Unchanged `gsh.c` has `kill` and no `fg` or `bg`.
-  Pipes are still later.
+  A pipeline cannot run in the background (`Foreground only`).
 - `jobs` / `wait` / `kill` / `proc_kill_gen` follow the Game Boy job
   surface in this `gsh.c`. `proc_kill_gen` reports 143. SIGKILL
   reports 137. Packed PC-only `jobloop` is the focused looping

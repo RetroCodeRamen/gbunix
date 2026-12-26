@@ -7,6 +7,7 @@
 #include "kbd.h"
 #include "store.h"
 #include "ns.h"
+#include "pipe.h"
 #include "pmm.h"
 #include "power.h"
 #include "ramdisk.h"
@@ -461,6 +462,21 @@ static int32_t sys_readdir(uint32_t index, uint32_t buf, uint32_t namelen)
     return (int32_t)n;
 }
 
+/* PROC_STATE of the Game Boy (docs/ABI.md): 0 exited, 2 running, 3 ready,
+ * 4 blocked on a pipe or staged, 5 waiting for a child, 6 sleeping. */
+static uint8_t gbc_state(uint32_t pid, int state)
+{
+    static const uint8_t map[8] = {
+        [USER_IDENT_READY] = 3, [USER_IDENT_RUNNING] = 2,
+        [USER_IDENT_SLEEPING] = 6, [USER_IDENT_WAITING] = 5,
+        [USER_IDENT_BLOCKED] = 4,
+    };
+
+    if (state == USER_IDENT_READY && user_proc_staged_pid(pid))
+        return 4;
+    return map[state & 7];
+}
+
 int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
                      int32_t *eax_out, int *status_out)
 {
@@ -479,6 +495,7 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
 
     switch (nr) {
     case SYS_EXIT:
+    end_process:
         if (user_ident_held())
             user_proc_reap_children(user_ident_pid());
         if (status_out)
@@ -546,6 +563,8 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
             rc = sys_read_stdin(ecx, edx);
         else if (kind == USER_FD_FILE || kind == USER_FD_OVFILE)
             rc = sys_read_file((int)ebx, ecx, edx);
+        else if (kind == USER_FD_PIPE && ebx == 0)
+            rc = pipe_read(ecx, edx);
         else
             rc = err(SYS_EBADF);
         break;
@@ -561,6 +580,13 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
             rc = sys_write_console((int)ebx, ecx, edx);
         else if (kind == USER_FD_OVFILE)
             rc = sys_write_file((int)ebx, ecx, edx);
+        else if (kind == USER_FD_PIPE && ebx != 0) {
+            rc = pipe_write(ecx, edx);
+            if (rc == PIPE_BROKEN) {
+                ebx = PIPE_BROKEN_STATUS;
+                goto end_process;
+            }
+        }
         else if (kind == USER_FD_FILE)
             rc = err(SYS_EROFS);
         else
@@ -663,16 +689,7 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
         }
         if (ecx == 0u) {
             /* G-Shell treats 0 as done and any non-zero as live. */
-            if (state == USER_IDENT_READY)
-                rc = 3;
-            else if (state == USER_IDENT_RUNNING)
-                rc = 2;
-            else if (state == USER_IDENT_WAITING)
-                rc = 5;
-            else if (state == USER_IDENT_SLEEPING)
-                rc = 6;
-            else
-                rc = 0;
+            rc = gbc_state(ebx, state);
         } else if (ecx == 4u) {
             rc = status;
         } else if (ecx == 7u) {
@@ -681,9 +698,7 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
             rc = (int32_t)gen;
         } else if (ecx == 9u) {
             rc = (user_proc_can_kill(user_ident_pid(), ebx) &&
-                  (state == USER_IDENT_READY || state == USER_IDENT_RUNNING ||
-                   state == USER_IDENT_SLEEPING ||
-                   state == USER_IDENT_WAITING))
+                  user_ident_live_state(state))
                      ? 1
                      : 0;
         } else if (ecx == 16u) {
@@ -882,23 +897,7 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
         blob[5] = (uint8_t)((parent >> 8) & 0xFFu);
         blob[6] = (uint8_t)((parent >> 16) & 0xFFu);
         blob[7] = (uint8_t)((parent >> 24) & 0xFFu);
-        /* GBC-shaped state: 2 running, 3 ready, 0 exited/faulted. */
-        {
-            uint32_t gbc_state = 0;
-
-            if (state == USER_IDENT_RUNNING)
-                gbc_state = 2u;
-            else if (state == USER_IDENT_READY)
-                gbc_state = 3u;
-            else if (state == USER_IDENT_WAITING)
-                gbc_state = 5u;
-            else if (state == USER_IDENT_SLEEPING)
-                gbc_state = 6u;
-            blob[8] = (uint8_t)(gbc_state & 0xFFu);
-            blob[9] = (uint8_t)((gbc_state >> 8) & 0xFFu);
-            blob[10] = (uint8_t)((gbc_state >> 16) & 0xFFu);
-            blob[11] = (uint8_t)((gbc_state >> 24) & 0xFFu);
-        }
+        blob[8] = gbc_state(ebx, state); /* 9 to 11 stay zero */
         blob[12] = (uint8_t)(gen & 0xFFu);
         blob[13] = (uint8_t)((gen >> 8) & 0xFFu);
         blob[14] = (uint8_t)((gen >> 16) & 0xFFu);
@@ -1143,7 +1142,6 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
         int foreground;
         int in_fd;
         int out_fd;
-        int child;
 
         if (!user_ctx_owned_range(ebx, 16u) ||
             user_ctx_copy_from_user(ebx, blob, 16u) != 0) {
@@ -1158,23 +1156,9 @@ int syscall_dispatch(uint32_t nr, uint32_t ebx, uint32_t ecx, uint32_t edx,
                       ((uint32_t)blob[10] << 16) | ((uint32_t)blob[11] << 24));
         out_fd = (int)((uint32_t)blob[12] | ((uint32_t)blob[13] << 8) |
                        ((uint32_t)blob[14] << 16) | ((uint32_t)blob[15] << 24));
-        if (writer != 0) {
-            rc = err(SYS_EINVAL);
-            break;
-        }
-        child = foreground;
-        if (child < 2 ||
-            user_proc_child_state(user_ident_pid(), (uint32_t)child) !=
-                USER_IDENT_READY) {
-            rc = err(SYS_EINVAL);
-            break;
-        }
-        if (user_fd_bind_redirect((uint32_t)child, in_fd, out_fd) != 0)
-            rc = err(SYS_EINVAL);
-        else {
-            sched_clear_staged((uint32_t)child);
-            rc = 0;
-        }
+        /* A negative PID is no staged child, so it is refused as well. */
+        rc = user_fd_bind((uint32_t)writer, (uint32_t)foreground, in_fd,
+                          out_fd) == 0 ? 0 : err(SYS_EINVAL);
         break;
     }
 

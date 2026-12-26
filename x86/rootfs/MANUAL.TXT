@@ -279,8 +279,14 @@ filecopy /motd.txt
   cancels. Then click Copy in the window, or Cancel.
   Esc also cancels. Click OK at File copied.
 sh FILE
-  One command per line. < > >> work.
-  A pipe prints sh: command failed.
+  One command per line. < > >> and one | work.
+A | B sends the output of A to B, also at the prompt:
+  ls -l /usr/bin | pg
+  cat /motd.txt | sort > /home/o
+  At most two commands. < belongs to the first, > or >>
+  to the last. A second | prints sh: command failed.
+  A cannot read the keyboard. status shows the result
+  of B, or of A when B worked.
 Packed grep, head, tail, wc, uniq, cmp, sum and
 strings run from a script.
 Save these lines with edit /home/go, then sh /home/go:
@@ -324,10 +330,10 @@ Long lines wrap at 80 columns.
 After a file that is not last, Space or Enter
 opens the next file. q skips later files.
 A missing file prints Unable to open.
-stdin is held up to 4096 bytes.
+stdin and a pipe are held up to 4096 bytes. More prints
+Out of memory: use pg FILE for a long file.
 Ctrl+C is ignored while pg waits.
 pg clears VGA text and scrollback.
-ls | pg waits for pipes.
 
 6. Jobs and GBTop
 chello &
@@ -358,7 +364,10 @@ program prints Process table full, status 2.
 Use kill PID or wait PID to free one.
 Desk, Files, Notes and its File menu need the other
 four together: end background jobs first.
-topworker is not packed yet.
+A | B needs three free: end other jobs if it prints
+sh: command failed.
+topworker & runs until killed. Start it once or twice,
+then gbtop lists each one. End it with kill PID.
 
 7. Kernel shell
 exit prints G-Shell closed.
@@ -578,7 +587,8 @@ toobig       reject fixture
 pgwrap.txt   pager test text, not a program;
              pg /usr/bin/pgwrap.txt wraps one
              long line at 80 columns
-topworker is not packed on this image.
+topworker    topworker &
+             endless job for jobs and gbtop
 
 11. Self-test: hwtest
 hwtest checks what this build supports. Each check
@@ -587,7 +597,7 @@ or it prints Stop other jobs first.
 It clears the screen, then checks by itself: pager,
 console size, memory and malloc, packed files, saving,
 restore, folders, programs, a full process table,
-timer, jobs, signals, open files, text programs, the
+timer, jobs, signals, pipes, open files, text programs, the
 /etc settings, /boot/version, graphics and window
 calls. The screen shows graphics for a moment.
 Then it asks for keys: Enter, Esc, Backspace, Space,
@@ -650,7 +660,7 @@ QEMU is not ThinkPad validation.
 32 MiB QEMU RAM is the current goal.
 Files are saved only at a clean shutdown or reboot,
 at most 485 KiB. A power cut loses newer changes.
-No pipes yet. Redirects work.
+A pipeline has at most two commands.
 One mapped user program at a time.
 The PIT switches among runnable programs.
 Floating-point state is not saved on a switch.

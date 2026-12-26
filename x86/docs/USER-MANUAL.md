@@ -370,10 +370,24 @@ destination and press Enter; Ctrl+D cancels. Then a window asks
 `File copied`, click OK.
 
 `sh FILE` runs a script, one command per line. Redirects `<`, `>`
-and `>>` work. A pipe such as `cat /motd.txt | cat` is not available:
-`sh` prints `sh: command failed`. Packed `grep`, `head`, `tail`,
-`wc`, `uniq`, `cmp`, `sum` and `strings` can run from a script
-after `echo` writes a file with `>`.
+and `>>` work, and so do pipes, both in a script and at the G-Shell
+prompt: `A | B` gives the output of A to B as its input. A pipeline has
+at most two commands. `<` belongs to the first and `>` to the last:
+
+```
+ls /usr/bin | pg
+ls -l / | sort
+cat /MANUAL.TXT | wc
+ls /usr/bin | sort > /home/names
+```
+
+If A gets no file with `<`, its input is empty: `cat | wc` counts 0. When
+B ends early, as in `cat /MANUAL.TXT | head -1`, A stops too. The
+status is that of B, or that of A if only A failed. Error messages of A
+go into the pipe with its output. A pipeline needs three free process
+slots; without them it prints `sh: command failed`.
+
+Example script:
 Example: save these lines with `edit /home/go`, then `sh /home/go`:
 
 ```
@@ -416,7 +430,8 @@ of stdin, also returns. A missing file prints `Unable to open` and
 leaves status 2. Stdin is held up to 4096 bytes; longer input
 prints `Out of memory`. `b` remembers 32 steps. Ctrl+C is ignored
 while `pg` waits for a key. `pg` clears the VGA text screen,
-including scrollback. `ls | pg` arrives later, when pipes exist.
+including scrollback. `ls /usr/bin | pg` pages a listing. For a file over
+4096 bytes use `pg FILE`, not `cat FILE | pg`.
 
 The on-disk manual is 80-column plain text with no tables. The
 pager's long-line wrap check uses a separate test-only file,
@@ -447,14 +462,16 @@ This G-Shell has no `fg` or `bg` built-in. GBTop forced kill reports
 
 `gbtop` draws the 20×18 tile map. Esc or Backspace returns
 (`Monitor closed.`). Suspend and SRAM backing are not available.
-`topworker` is not packed yet.
+To see it list several running programs, start `topworker &` once or
+twice first; end each with `kill PID`.
 
 G-Shell occupies one of five held identities, including unreaped
 children. When all five are used, starting a program prints
 `Process table full`, status 2. Use `kill PID` or `wait PID` to free one.
 Desk, Files, Notes and its File menu need the other four together. While a
 background job runs, the File menu of Notes cannot open if you started Notes
-from Files in Desk; end the job first.
+from Files in Desk; end the job first. `A | B` needs three free slots, so
+at most one background job can run beside it.
 
 ## 7. Kernel shell
 
@@ -645,8 +662,7 @@ One example each. Diagnostic names are marked.
 | `badarch` | `badarch` | Reject fixture |
 | `toobig` | `toobig` | Reject fixture |
 | `pgwrap.txt` | `pg /usr/bin/pgwrap.txt` | Pager test text, not a program. Shows one line longer than 80 columns wrapped onto two rows |
-
-`topworker` is not packed on this image.
+| `topworker` | `topworker &` | Endless job for `jobs` and `gbtop`. End it with `kill PID` |
 
 ## 10. Self-test: `hwtest`
 
@@ -660,7 +676,7 @@ It clears the screen, then runs these checks by itself: `Pager pg`,
 programs), `Ramdisk` (reads every packed program twice), `Files`,
 `Restore`, `Directories`, `Child CWD`, `Spawn and wait`,
 `Process table`, `Timer sleep`, `Background job`, `Signals`,
-`FD limits`, `Text utilities`, `Config files`, `Boot version`,
+`Pipes`, `FD limits`, `Text utilities`, `Config files`, `Boot version`,
 `Graphics calls` and `GBUI calls` (window functions). `Graphics calls`
 shows an empty graphics screen for a moment. `Config files` only reads your
 `/etc` files. `Restore` changes and restores `/usr/bin/pgwrap.txt`, so
@@ -736,7 +752,7 @@ at the next start.
 - Pre-1.0 experimental PC image
 - QEMU is not ThinkPad validation; 32 MiB QEMU RAM is the current goal
 - Files are saved only at a clean shutdown or reboot, at most 485 KiB; a power cut loses newer changes
-- No pipes yet; redirects with `<`, `>`, and `>>` work
+- A pipeline has at most two commands
 - One mapped user program at a time; five held identities; the PIT
   switches among runnable programs
 - Floating-point state is not saved when the PIT switches programs

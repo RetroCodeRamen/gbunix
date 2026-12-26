@@ -68,7 +68,7 @@ monitor, serial, vga = sys.argv[1:4]
 PROMPT = "/home> "
 AUTO = ["Pager pg", "Console size", "Memory", "Ramdisk", "Files", "Restore",
         "Directories", "Child CWD", "Spawn and wait", "Process table",
-        "Timer sleep", "Background job", "Signals", "FD limits",
+        "Timer sleep", "Background job", "Signals", "Pipes", "FD limits",
         "Text utilities", "Config files", "Boot version", "Graphics calls",
         "GBUI calls"]
 KEYS = [("Key Enter", "Press Enter", "ret"),

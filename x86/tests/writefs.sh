@@ -285,7 +285,7 @@ try:
         "false\nfault\nfilecopy\nfileops\nfiles\nfileview\nfmtdemo\nformattest\ngbtop\ngrep\ngsh\nguidemo\nhead\nhello\nhwtest\ninput\njobloop\nls\nnest\nnotes\nnotesmenu\n"
         "orphan\novfill\npaint\npg\npgwrap.txt\nproc_peer\nproc_root\nprocdemo\npwd\nreadline\nreboot\nsched\nscreen\nsdargs\n"
         "sdcmp\nsdcp\nsddata\nsdfmt\nsdhello\nsdstream\nsduniq\nsdwc\nsh\nshutdown\nsm83gbx\nsort\nspawn\nstore\n"
-        "streamdemo\nstrings\nsum\ntail\ntermdemo\ntoobig\ntrue\nuniq\nwc\n",
+        "streamdemo\nstrings\nsum\ntail\ntermdemo\ntoobig\ntopworker\ntrue\nuniq\nwc\n",
         "packed ls /usr/bin after program copy-up",
     )
     rest = require_ok("/usr/bin/cat /motd.txt", 6.0, needles=("Cannot launch",))

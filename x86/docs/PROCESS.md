@@ -147,8 +147,9 @@ Boy (C-004b, C-016c). Unchanged G-Shell then prints
 P3f adds `yield`, `proc_next`, `proc_info`, and `proc_kill_gen` so
 unchanged G-Shell can enumerate and reap its children. `PROC_STATE`
 returns 0 for a zombie and the Game Boy live codes otherwise: 2
-running, 3 ready, 5 waiting, 6 sleeping. Those public codes match
-`docs/ABI.md`. The kernel stores sleeping as 5 and waiting as 6,
+running, 3 ready, 4 blocked on a pipe or still staged, 5 waiting, 6
+sleeping. Those public codes match
+`docs/ABI.md`. The kernel stores sleeping as 5, waiting as 6 and blocked as 7,
 then maps them on the `proc_info` and `proc_snap` paths. See
 [GSH.md](GSH.md) and [ABI-X86.md](ABI-X86.md).
 
@@ -186,8 +187,9 @@ test boots the floppy image, runs `run spawn`, and requires:
 - P3i stores a 15-character launch basename per slot. `proc_namechar`
   and `proc_snap` read pid, parent, GBC-shaped state, generation, and
   that name. PID 1 is still the kernel session and is not a table slot
-- Child descriptors are console 0–2 only
-- Pipes are still later. P3f adds the `proc_info` / kill / G-Shell
+- Child descriptors are console 0–2 only, unless `stream_bind` changes them
+- One pipe at a time in the whole system (`x86/kernel/pipe.c`), as on the
+  Game Boy. P3f adds the `proc_info` / kill / G-Shell
   launch surface used by unchanged `gsh.c`. Packed `gsh.c` now
   exposes `kill` through `proc_signal`. `proc_kill_gen` reports
   143. A SIGKILL default action reports 137. `proc_info` answers for

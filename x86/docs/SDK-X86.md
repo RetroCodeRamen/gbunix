@@ -97,7 +97,7 @@ User code uses the documented P3b gate. See [ABI-X86.md](ABI-X86.md).
 | `spawn_stage` | `spawn_stage`; child stays staged until `stream_bind` |
 | `yield` | `yield`; returns 0 and may switch |
 | `sleep_ticks` | `sleep`; 0 or `-1` after 1–255 PIT ticks. A lone sleeper resumes after it wakes |
-| `stream_bind` / `stream_output_fd` | `stream_bind` / `stream_out`; non-zero writer returns `-1`. File output is child fd 1 and borrowed fd 3, sharing one overlay offset |
+| `stream_bind` / `stream_output_fd` | `stream_bind` / `stream_out`; a non-zero writer makes the pipe, and `-1` means refused. `stream_output_fd()` is `-1` for a pipe. File output is child fd 1 and borrowed fd 3, sharing one overlay offset |
 
 Starting directory and root listing (C-009c, C-006b; no new call or
 SDK change): G-Shell starts with CWD `/home`, so a relative name in a
@@ -194,9 +194,9 @@ rule. Packed names:
 | `sdhello` | `c_sdk/sdcc/hello.c` | Packed as `sdhello` because `hello` remains the P3c loader example |
 | `termdemo` | `c_sdk/sdcc/termdemo.c` | Uses the `curses.h` shim |
 | `formattest` | `c_sdk/sdcc/formattest.c` | Needs `snprintf` and `%X` |
+| `topworker` | `c_sdk/sdcc/gbtop_worker.c` | Endless `send`/`sleep` loop, a job for `gbtop` to show; the PC has no mailbox yet, so `send` fails and the program ignores that |
 
-`gbtop_worker` is not packed yet. It is an infinite `send`/`sleep`
-loop. This checkpoint now preempts loaded programs. A parent that
+A parent that
 exits or faults cancels its live children at once. Packed PC-only
 `sched` is the focused scheduler probe. `make -C x86 test` includes
 `x86/tests/sched.sh`.
@@ -440,7 +440,7 @@ header.
 | `edit` | `c_sdk/sdcc/edit.c` | `gb_raw_canwrite`, `gb_replace_if`, `gb_key_char`; typed text and Enter (newline) insert, lone Ctrl saves, Ctrl+D cancels |
 | `copy` | `c_sdk/sdcc/copy.c` | `open` with `O_WRONLY\|O_CREAT` |
 | `filecopy` | `c_sdk/sdcc/filecopy.c` | Uses GBUI dialogs and `gb_raw_create` |
-| `sh` | `c_sdk/sdcc/sh.c` | Script runner; file redirects work; a pipe (`\|`) fails closed because `stream_bind` rejects a non-zero writer |
+| `sh` | `c_sdk/sdcc/sh.c` | Script runner; redirects and `A \| B` work |
 | `ovfill` | `x86/user/ovfill.c` | PC helper for the 128-entry bound, the 1 MiB data bound, copy-up launch, and raw seek/truncate/`replace_if` checks; `ovfill disk` leaves a file too big for the floppy |
 | `reboot` | `x86/user/reboot.c` | PC-only; packed so G-Shell finds `reboot` on PATH |
 | `shutdown` | `x86/user/shutdown.c` | PC-only; packed so G-Shell finds `shutdown` on PATH |
@@ -535,8 +535,11 @@ packed `/MANUAL.TXT` with Space, Enter, `b` and `q`, checks wrap at
 column 80 on the test-only fixture `/usr/bin/pgwrap.txt`
 (`x86/tests/fixtures/pgwrap.txt`), pages two packed files, returns on
 a short file and on `Unable to open`, and pages typed keyboard stdin.
-It asserts the visible page from a VGA text dump. Pipes are not
-available yet, so that test does not use `ls | pg`.
+It asserts the visible page from a VGA text dump.
+`make -C x86 test` also includes `x86/tests/pipes.sh`: `sdstream`, whole
+long files through `cat` and through a pipe, `ls | sort`, `ls | pg`,
+`cat FILE | pg`, end of input, a reader that ends early, a second pipe
+refused, and two `topworker` jobs in `gbtop`.
 `make -C x86 test` also includes `x86/tests/manual.sh`, which runs
 `pg /MANUAL.TXT`, requires the first VGA page to start with
 `TanuX PC manual (pre-1.0)` and to carry no pager test text, and
@@ -654,12 +657,11 @@ recall. The screen shows each command once (C-011b).
 - Overlay bounds are 128 entries and 1 MiB of file data
 - `printf` supports `%`, `%c`, `%s`, `%d`, `%u`, `%x`, and `%X`
 - `malloc` has a 4,080-byte heap and no `free`
-- No full hosted libc, no pipes, no GBUI file picker
+- No full hosted libc; one two-stage pipe at a time
 - FILE stdio is the SDCC stream subset, not a hosted libc
 - Argument text reconstructed for `shell_args` is capped at 37 bytes
 - Public text stdin remains the kernel line-buffered keyboard path
 - Tile apps use the 20×18 Game Boy canvas-mode map on VGA; the live
   console stays native 80×25. QEMU is not ThinkPad validation
-- `gbtop_worker` is not packed yet
 - SM83 GBX binaries still do not run natively
 - QEMU is not ThinkPad validation

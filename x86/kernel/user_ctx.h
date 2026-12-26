@@ -31,6 +31,7 @@
 #define USER_IDENT_FAULTED    4
 #define USER_IDENT_SLEEPING   5
 #define USER_IDENT_WAITING    6
+#define USER_IDENT_BLOCKED    7 /* on an empty or full pipe */
 
 #define USER_IDENT_STATUS_OK    0
 #define USER_IDENT_STATUS_FAULT 255 /* internal fault status, not a public signal */
@@ -55,6 +56,7 @@
 #define USER_FD_STDERR        3 /* console write */
 #define USER_FD_FILE          4 /* ramdisk or overlay file */
 #define USER_FD_OVFILE        5 /* overlay slot in file_index */
+#define USER_FD_PIPE          6 /* either end; pipe.c knows whose is which */
 #define USER_FD_TOKEN_MAX     0xFFFFu
 
 /* P3c loaded image: 64 KiB payload+BSS plus a 16 KiB stack. */
@@ -116,6 +118,8 @@ uint32_t user_ident_pid(void);
 uint32_t user_ident_parent(void);
 uint32_t user_ident_generation(void);
 int user_ident_state(void);
+/* True for the USER_IDENT_ states of a process that has not ended. */
+int user_ident_live_state(int state);
 int user_ident_exit_status(void);
 
 /*
@@ -211,6 +215,8 @@ uint32_t user_proc_wake_at(int idx);
 void user_proc_set_waitpid(int idx, uint32_t pid);
 uint32_t user_proc_waitpid_at(int idx);
 void user_proc_wake_slot(int idx);
+/* Make PID ready if it is blocked on the pipe. PID 0 is ignored. */
+void user_proc_unblock(uint32_t pid);
 int user_proc_any_waiting(void);
 void user_ctx_mark_running(void);
 void user_ctx_mark_ready(void);
@@ -249,7 +255,9 @@ int user_fd_file_set_offset(int fd, uint32_t offset);
 int user_fd_file_set_size(int fd, uint32_t size);
 int user_fd_is_overlay(int fd);
 int user_fd_ov_slot_busy(int slot);
-int user_fd_bind_redirect(uint32_t child_pid, int in_fd, int out_fd);
+/* Commit `writer | child` (writer 0: child alone) with the caller's `<` and
+ * `>` descriptors, then let the staged children run. */
+int user_fd_bind(uint32_t writer, uint32_t child_pid, int in_fd, int out_fd);
 int user_fd_stream_out(void);
 /* Keep child fd 1 and borrowed fd 3 on the same overlay offset. */
 void user_fd_sync_redirect_pair(int fd);

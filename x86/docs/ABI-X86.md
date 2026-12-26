@@ -82,7 +82,7 @@ process when one exists. `iret` restores the saved user flags.
 | 44 | `truncate` | fd | — | — | 0 after emptying a writable overlay fd |
 | 45 | `canwrite` | path | — | — | 1 writable file, 0 directory or read-only node, `-1` missing |
 | 46 | `replace_if` | arg block | — | — | 0, `-1`, `-2`, or `-3` |
-| 47 | `stream_bind` | arg block | — | — | 0 after a single-stage redirect; `-EINVAL` if writer is non-zero |
+| 47 | `stream_bind` | arg block | — | — | 0 after a redirect, a pipe or both; `-EINVAL` if refused |
 | 48 | `stream_out` | — | — | — | Borrowed output fd, or `-1` |
 | 49 | `spawn_stage` | path | argv | foreground | Child PID; child stays staged until `stream_bind` |
 | 50 | `sys_reboot` | — | — | — | Does not return on success; `-EPERM` outside the G-Shell session tree |
@@ -142,7 +142,8 @@ in PMM-owned RAM; a clean shutdown or reboot saves them to the floppy.
 See [OVERLAY.md](OVERLAY.md).
 
 `proc_info` returns GBC-shaped fields for any held PID: state `0`
-exited, `2` running, `3` ready, `5` waiting, `6` sleeping; parent;
+exited, `2` running, `3` ready, `4` blocked on a pipe or still staged,
+`5` waiting, `6` sleeping; parent;
 generation; exit status; `PROC_CAN_KILL` for a live target the caller
 may signal; and `PROC_SIGNALS`. `proc_info(0,field)` returns system
 values: idle ticks, capacity 4, held count, table epoch, and a
@@ -150,7 +151,7 @@ capped free-byte sample.
 Unchanged G-Shell enumerates jobs by walking every held PID with
 `proc_next` and then reading `PROC_PARENT`. `proc_namechar` reads the
 packed launch basename. `proc_snap` copies pid, parent, GBC-shaped
-state (`2` running, `3` ready, `5` waiting, `6` sleeping, `0` exited),
+state (the same codes as `PROC_STATE`),
 generation and a 16-byte name into a 32-byte user buffer.
 `proc_kill_gen` still accepts the caller's own live child with a
 matching generation, a sibling job of a PID-1 child, or any user
@@ -175,6 +176,13 @@ and extends the file. If the overlay bound stops a write after some
 bytes, `write` returns that committed count and advances the
 descriptor by the same amount. `write` on fd 0 returns `-EBADF` unless
 stdin was redirected to a file.
+
+On a pipe (see `stream_bind` below), `read` waits until at least one byte
+is there and returns what is there, up to `count`; it returns 0 once the
+writer has ended and the pipe is empty. `write` waits for room until all
+bytes are in the pipe. If the reader has ended, `write` does not return:
+the process ends with status 141. `read` on descriptor 0 of a first stage
+without an input file returns 0 at once.
 
 `readdir` copies the directory name at `index` into `namebuf`,
 NUL-terminates it, and returns the name length. `namelen` must be at
@@ -406,9 +414,9 @@ The P2f per-identity table is retained and grown to 8 BSS slots:
 
 | fd | Initial role |
 |---|---|
-| 0 | stdin, console read |
-| 1 | stdout, console write |
-| 2 | stderr, console write |
+| 0 | stdin, console read; a file or pipe after `stream_bind` |
+| 1 | stdout, console write; a file or pipe after `stream_bind` |
+| 2 | stderr, console write; the pipe for the first stage of a pipeline |
 | 3–7 | closed; `open` allocates the lowest free slot |
 
 Descriptors belong to PID 2 and the current generation. Exit or fault
@@ -492,11 +500,19 @@ implement the GBC raw and namespace calls listed in `docs/ABI.md`.
 `replace_if` takes a 20-byte user block of five 32-bit words: path
 pointer, data pointer, length, expected pointer, expected length.
 `stream_bind` takes a 16-byte block of writer PID, foreground PID,
-input fd, and output fd. Writer must be 0 for a single-stage file
-redirect. A non-zero writer is a pipe request and returns `-EINVAL`.
-The GBC C wrapper maps that to `-1`, and `sh` then kills the staged
-children. The foreground child must still be READY. Input `-1` leaves
-stdin alone. Output `-1` leaves stdout alone. A file output is
+input fd, and output fd. Writer 0 means one stage. A non-zero writer
+makes a pipe: descriptors 1 and 2 of the writer go to descriptor 0 of
+the foreground child. Both must be direct children of the caller that
+are still staged. The input file goes to the first stage and the output
+file to the last; `-1` means none. Everything is checked before anything
+changes, so a refused call (`-EINVAL`, in the GBC C wrapper `-1`) leaves
+both children staged, and `sh` then kills them. On success both can run.
+
+There is one pipe in the system, 64 bytes, as in `docs/STREAMS.md`. A
+second `stream_bind` with a writer is refused until both processes of the
+first have ended. Each end belongs to a process, not to a descriptor: it
+closes when that process ends, for any reason, which wakes the other one.
+`stream_out` returns `-1` for a pipe. A file output is
 installed as child fd 1 and as borrowed fd 3, which `stream_out`
 returns. Those two descriptors share one overlay offset, so a write,
 seek, end, or truncate on either one moves the other. `canwrite` matches GBC: directories return 0. `replace_if`
@@ -638,8 +654,9 @@ kernel stack and a saved kernel ESP. A slot that is already current
 after an idle wake resumes in place. First entry clears EAX, ECX
 and EDX before `iret` so a kernel pointer does not leak to the
 program. `PROC_STATE` follows `docs/ABI.md`: 0 exited, 2 running,
-3 ready, 5 waiting for a child, 6 sleeping. Inside the kernel,
-`USER_IDENT_SLEEPING` is 5 and `USER_IDENT_WAITING` is 6; syscall
+3 ready, 4 blocked on a pipe or staged, 5 waiting for a child, 6
+sleeping. Inside the kernel, `USER_IDENT_SLEEPING` is 5,
+`USER_IDENT_WAITING` is 6 and `USER_IDENT_BLOCKED` is 7; syscall
 dispatch maps those to the public codes. The x87 floating-point
 registers are not saved on a process switch. The process table
 holds 5 identities (4 before 2026-12-25), so that G-Shell, Desk, Files,
@@ -649,8 +666,8 @@ returns 5. The scheduler walks
 raised later. A parent exit or ring-3 fault cancels that parent's
 live descendants before the scheduler picks another identity.
 This slice adds `proc_signal` and G-Shell job control from
-unchanged `gsh.c` (`jobs`, `wait`, `kill`, `COMMAND &`). Pipes
-are still later. Unchanged `gsh.c` has no `fg` or `bg` built-in.
+unchanged `gsh.c` (`jobs`, `wait`, `kill`, `COMMAND &`). Unchanged
+`gsh.c` has no `fg` or `bg` built-in.
 `kill PID` is SIGKILL through `proc_signal`. No new `int 0x80`
 number was added for this sync. Next free PC number stays 53.
 

@@ -125,14 +125,16 @@ Acceptance:
 - P3i: G-Shell prompt `/usr/bin> ` (now the current directory, such as
   `/home> `, C-052), Game Boy console API on VGA,
   process snapshot, and packed text/tile apps from unchanged
-  `c_sdk/sdcc` sources. Focused QEMU `textapps.sh`. `gbtop_worker`
-  is deferred to P4c. Pending coordinator qualification.
+  `c_sdk/sdcc` sources. Focused QEMU `textapps.sh`.
+  Pending coordinator qualification.
 - P4b: writable RAM overlay on the read-only ramdisk, G-Shell
   `rm`/`rename`/`mkdir`, and packed `edit`/`copy`/`filecopy`/`sh`.
   Focused QEMU `writefs.sh`. Pending coordinator qualification.
 - P4f3: fast floppy mode. A clean shutdown or reboot saves changed files
   to the boot floppy and the next boot loads them. Focused QEMU
   `persist.sh`. Pending coordinator qualification.
+- Pipes: `A | B` in G-Shell and `sh` as in `docs/STREAMS.md`, and packed
+  `topworker`. Focused QEMU `pipes.sh`. Pending coordinator qualification.
 - Clear architecture and boot documentation, including how to reproduce.
 - Prefer existing toolchain and 32-bit legacy BIOS hardware; no UEFI dependency.
 - No writes to physical disks; image files only.
@@ -175,8 +177,8 @@ a diagnostic for Game Boy hardware. **Remaining** means still to do.
 | `fileview.c` | `fileview` | Running; started by Files. **Remaining**: Run for PC programs, which needs a change in this source |
 | `formattest.c` | `sdfmt` | Running |
 | `gbtop.c` | `gbtop` | Running; Tasks in Desk |
-| `gbtop_worker.c` | `topworker` | **Remaining** |
-| `gsh.c` | `gsh` | Running; no pipes yet |
+| `gbtop_worker.c` | `topworker` | Running |
+| `gsh.c` | `gsh` | Running |
 | `guidemo.c` | `guidemo` | Running |
 | `hello.c` | `sdhello` | Running |
 | `hwtest.c` | `hwtest` | Not applicable: tests Game Boy hardware. The PC has its own `hwtest` (C-100) |
@@ -193,7 +195,7 @@ a diagnostic for Game Boy hardware. **Remaining** means still to do.
 | `pwd.c` | `pwd` | Running |
 | `reboot.c` | `reboot` | **Remaining**: the PC still has its own `reboot` |
 | `recovery.c` | `recovery` | **Remaining** |
-| `sh.c` | `sh` | Running; no pipes yet |
+| `sh.c` | `sh` | Running |
 | `shutdown.c` | `shutdown` | **Remaining**: the PC still has its own `shutdown` |
 | `sort.c` | `sort` | Running |
 | `storcheck.c` | `storcheck` | Not applicable: traces cartridge SRAM and SD storage |

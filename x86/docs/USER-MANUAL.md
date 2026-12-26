@@ -481,8 +481,8 @@ falls back to the kernel shell. The kernel then prints
 
 Kernel-shell commands: `help`, `echo`, `clear`, `mem`, `uptime`,
 `version`, `ls`, `cat`, `run`, `gsh`, `reboot`, `shutdown`.
-`version` prints the release (`TanuX 0.7.4.2`) and the PC
-milestone (`PC P4c2n experimental`), the same two lines as
+`version` prints the release (`TanuX 0.7.4.3`) and the PC
+milestone (`PC P4f3 experimental`), the same two lines as
 `/boot/version`. `run NAME` loads a packed ramdisk
 name. Kernel-shell `ls` lists packed names and sizes. The kernel
 shell and its `run` programs start at `/` (G-Shell starts at

@@ -1,9 +1,10 @@
 #include "gbui.h"
 /* One text area per process: static fields are far smaller than pointer
  * access in SDCC. walk() lays out every position 0..len once: line/col
- * of its cell (a wrap after 20 cells, LF ends a line). It records the
+ * of its cell (a wrap after COLS cells, LF ends a line). It records the
  * cursor cell (cl, cc), the last position on line want at a column <=
  * wcol (best), and with paint set draws each visible nonblank cell. */
+#define COLS ((gfx_u8)gfx_area(GFX_AREA_COLS))
 gbui_text gbui_text_area;
 #define T gbui_text_area
 static gfx_cell cell;
@@ -12,12 +13,12 @@ static void walk(void){
     gfx_u8 ch;
     line=next=0;best=255;
     for(i=0;;i++){
-        if(next>=20){line++;next=0;}
+        if(next>=COLS){line++;next=0;}
         col=next++;
         ch=' ';
         if(i<T.len){
             ch=T.buf[i];
-            if(ch=='\n'){next=20;ch=' ';}
+            if(ch=='\n'){next=COLS;ch=' ';}
         }
         if(i==T.pos){cl=line;cc=col;ch|=128;}
         if(line==want&&col<=wcol)best=i;
@@ -33,7 +34,7 @@ int gbui_text_draw(void){
     walk();
     if(cl<T.top)T.top=cl;
     else if(cl-T.top>=T.rows)T.top=cl-T.rows+1;
-    for(r=0;r!=T.rows;r++)if(ui_label(T.row+r,0,20,"",UI_NORMAL))return -1;
+    for(r=0;r!=T.rows;r++)if(ui_label(T.row+r,0,COLS,"",UI_NORMAL))return -1;
     paint=1;
     walk();
     paint=0;

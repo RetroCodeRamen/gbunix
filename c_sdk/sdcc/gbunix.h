@@ -73,6 +73,9 @@ int gb_getchar(void);
 #define GB_POWER_REBOOT 1
 #define GB_POWER_OFF 2
 #define gb_power(what) (0)
+/* C-055: 1 if reboot.c needs the word yes, 0 if plain reboot is enough.
+ * The Game Boy asks (C-026); the PC header defines 0 (owner). */
+#define GB_REBOOT_CONFIRM 1
 /* Boot supervisor status (read-only, no task slot). */
 #define gb_init_info ((int (*)(unsigned int))0x30edu)
 #define INIT_CAPS 0
@@ -122,15 +125,18 @@ int gb_getchar(void);
 #define GB_NAME_MAX 11
 /* Most argv entries, program name included; the array is +1 for the NULL. */
 #define GB_ARG_MAX 20
-/* Largest file edit and Notes open, at most 254. */
+/* Largest file edit and Notes open, at most 219: edit has 220 text cells,
+ * one of them for the cursor. */
 #define GB_TEXT_MAX 200
-/* Longest line in grep, uniq and sort. */
-#define GB_TEXT_LINE_MAX 128
+/* GB_TEXT_LINE_MAX, longest line in grep, uniq and sort. */
+#include "gblimits.h"
 /* Most text bytes and lines sort holds. */
 #define SORT_BYTES_MAX 1536
 #define SORT_LINES_MAX 96
 /* Most names ls puts in columns. */
 #define LS_MAX 128
+/* Most bytes the Files copy program copies. */
+#define GB_COPY_MAX 65520u
 /* Most piped or typed bytes pg holds; -DPG_STDIN_MAX=n also sets it. */
 #ifndef PG_STDIN_MAX
 #define PG_STDIN_MAX 2048

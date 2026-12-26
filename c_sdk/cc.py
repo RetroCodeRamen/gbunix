@@ -8,6 +8,11 @@ from c_sdk.app_sdk import App
 try: from .format_lower import lower
 except ImportError: from format_lower import lower
 ROOT=Path(__file__).resolve().parent
+# Array length: a number or a sum of numbers, such as GB_TEXT_LINE_MAX+1.
+def dim(n):
+ if isinstance(n,C.BinaryOp) and n.op=='+':return dim(n.left)+dim(n.right)
+ if isinstance(n,C.Constant):return int(n.value,0)
+ raise ValueError('unsupported array length')
 # Type representation: scalar 'int' or 'char', ('ptr', type), ('array', type, length).
 def typ(n):
  if isinstance(n,C.TypeDecl): return typ(n.type)
@@ -15,7 +20,7 @@ def typ(n):
   if set(n.names)<= {'unsigned','signed','int','short','char','void'}: return 'char' if 'char' in n.names else 'int'
   raise ValueError('unsupported type '+str(n.names))
  if isinstance(n,C.PtrDecl):return ('ptr',typ(n.type))
- if isinstance(n,C.ArrayDecl):return ('array',typ(n.type),int(n.dim.value,0) if n.dim else 0)
+ if isinstance(n,C.ArrayDecl):return ('array',typ(n.type),dim(n.dim) if n.dim else 0)
  raise ValueError('unsupported declaration '+type(n).__name__)
 def size(t):return 1 if t=='char' else size(t[1])*t[2] if isinstance(t,tuple) and t[0]=='array' else 2
 def ptr(t):return isinstance(t,tuple) and t[0] in ('ptr','array')

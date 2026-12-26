@@ -1,7 +1,7 @@
 #include "gbunix.h"
 #include "streams.h"
 #include <stdio.h>
-static char entry[13],path[256];
+static char entry[GB_NAME_MAX+2],path[256];
 int main(void){
     int p=255,i=255,n;
     do{

@@ -122,7 +122,7 @@ with tempfile.TemporaryDirectory() as td:
   g.tick(30,False)
   type_command(g,'sdfmt');wait(g,lambda:shell_has(g,'C -32768 65535 BEEF'),'variadic formatting')
   g.tick(30,False)
-  type_command(g,'edit note');wait(g,lambda:tiles(g).startswith(b'GB/UNIX EDIT'),'editor')
+  type_command(g,'edit note');wait(g,lambda:tiles(g).startswith(b'TanuX EDIT'),'editor')
   tap(g,'a');wait(g,lambda:tiles(g)[40]==ord('a'),'insert a')
   tap(g,'up');wait(g,lambda:tiles(g)[28]==(ord('b')|128),'select b')
   tap(g,'a');wait(g,lambda:tiles(g)[41]==ord('b'),'insert b')

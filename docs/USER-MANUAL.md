@@ -177,7 +177,7 @@ Enter `desk`. A blank save is enough. The arrow is a pointer: tap the D-pad to m
 | **System** | Task Manager (GBTop), About Desk, Exit to shell |
 | **Tasks** on the lower panel | GBTop, which lists the running processes |
 
-The `1/1` at the right end of the lower panel is the page counter: page 1 of 1. Desk has one page, so it always reads `1/1`, also beside a notice such as `Notes saved`. Up to 0.7.4.2 a single digit there counted live processes; use Tasks, or `ps` in G-Shell, for that.
+The `1/1` at the right end of the lower panel is the page counter: page 1 of 1. Desk has one page, so it always reads `1/1`, also beside a notice such as `Notes saved`. Up to 0.7.4.3 a single digit there counted live processes; use Tasks, or `ps` in G-Shell, for that.
 
 - **Notes** opens the graphical text editor [Notes](#notes) on `/home/notes.txt` (created on the first save). When you return, the Desk status bar says `Notes saved` if the file changed, or `Notes not saved` if you closed Notes with changes it had not saved (a failed save, or **Discard**). Closing with nothing changed, or after saving unchanged text, shows nothing.
 - **Paint** opens `/home/paint.gfx` the same way. After Start then A, Desk says `Picture saved` if the picture changed, or `Picture not saved` if Paint could not open the file (for example a damaged one). Start then B (quit), a save with no change, or a failed save that you then quit show nothing.

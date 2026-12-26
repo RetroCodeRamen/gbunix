@@ -8,7 +8,7 @@
 
 A small, native, Unix-inspired operating system from [Retro Code Ramen](https://retrocodera.men/), my workshop for computers from timelines that never quite happened. It runs on a **Game Boy Color** and boots on a **32-bit x86 PC** from a 1.44 MB floppy, and both editions run the same shell and the same programs, built from the same C source.
 
-[Download TanuX v0.7.4.2](https://github.com/RetroCodeRamen/tanux/releases/tag/v0.7.4.2) · [User manual](docs/USER-MANUAL.md) · [PC manual](x86/docs/USER-MANUAL.md) · [Documentation](docs/README.md) · [Roadmap](docs/ROADMAP.md) · [Develop applications](c_sdk/README.md)
+[Download TanuX v0.7.4.3](https://github.com/RetroCodeRamen/tanux/releases/tag/v0.7.4.3) · [User manual](docs/USER-MANUAL.md) · [PC manual](x86/docs/USER-MANUAL.md) · [Documentation](docs/README.md) · [Roadmap](docs/ROADMAP.md) · [Develop applications](c_sdk/README.md)
 
 > [!WARNING]
 > **TanuX is not stable — yet.** I'm still building the contract for this OS. System calls, executable and file formats, the SDK, the filesystem layout, the shell and the PC edition's interfaces are all still being designed, and anything and everything is up for change at any time. At this point I'd consider TanuX too unstable for anyone to take seriously as a platform. Try it, poke at it and have fun with it, but don't build anything you depend on against it until 1.0.
@@ -25,7 +25,7 @@ A small, native, Unix-inspired operating system from [Retro Code Ramen](https://
 | Edition | Status |
 | --- | --- |
 | **Game Boy Color** (SM83) | Alpha. A real kernel, filesystem, processes and signals, G-Shell, and a pointer-driven desktop (Desk) with Files, Paint, Notes, an editor, GBTop and the GBUI toolkit. 69 native programs ship in ROM. Runs on real hardware from a flashcart. |
-| **PC** (32-bit x86, BIOS) | Experimental, catching up fast. Boots from a floppy into protected mode with ring-3 processes, preemptive scheduling, signals and jobs, and runs **the same G-Shell and command-line programs as the Game Boy**, compiled unchanged from the shared C sources. Files live in RAM for now. Verified in QEMU and on a real ThinkPad 380ED. |
+| **PC** (32-bit x86, BIOS) | Experimental, catching up fast. Boots from a floppy into protected mode with ring-3 processes, preemptive scheduling, signals and jobs, and runs **the same G-Shell and command-line programs as the Game Boy**, compiled unchanged from the shared C sources. Since 0.7.4.3 it also runs **the same desktop**: Desk, Files, Notes and Paint at 640 × 480 with a mouse. Files are saved to the floppy at a clean shutdown. Verified in QEMU; the last build confirmed on a real ThinkPad 380ED is older (P4b3c) and has no graphics. |
 
 The two editions are built side by side against a written [contract](docs/contract/CONTRACT.md): shared names, messages, formats and behaviour, with the Game Boy as the reference and every PC difference recorded in [PLATFORM-DIFFERENCES](x86/docs/PLATFORM-DIFFERENCES.md). The [GUI guide](docs/contract/GUI-GUIDE.md) does the same for the desktop: one palette, one look, scaled to each machine.
 
@@ -45,9 +45,15 @@ The Game Boy remains the original target, not an abandoned experiment; the PC is
 
 ## The PC edition
 
-In 0.7.4, a few days ago, the PC image printed a banner and offered four commands. Now it boots to the TanuX splash, starts G-Shell, and runs the shared userland: `ls`, `cat`, `grep`, `head`, `tail`, `wc`, `sort`, `uniq`, `sum`, `strings`, `cmp`, the editor, the `pg` pager, scripts with `<`, `>` and `>>`, background jobs and `kill`. Configuration lives in `/etc`, the manual is on the disk, and the Game Boy buttons map to the keyboard (Enter = A, Esc = B, Ctrl = Start, Alt = Select) for the shared Game Boy programs. `hwtest` tests the machine you are on.
+In 0.7.4, a few days ago, the PC image printed a banner and offered four commands. Now it boots to the TanuX splash, starts G-Shell, and has a desktop. Type `desk`: it is the Game Boy's Desk, built from the same source and drawn at 3× on a 640 × 480 screen, with a PS/2 mouse or the arrow keys. Files, Notes, Paint and GBTop open from it. A clean `shutdown` or `reboot` saves your files to the TanuX floppy, and the next start loads them.
+
+The shell runs the shared userland: `ls`, `cat`, `grep`, `head`, `tail`, `wc`, `sort`, `uniq`, `sum`, `strings`, `cmp`, the editor, the `pg` pager, scripts, `<`, `>` and `>>`, two-program pipes, background jobs and `kill`. Configuration lives in `/etc`, the manual is on the disk, and the Game Boy buttons map to the keyboard (Enter = A, Esc = B, Ctrl = Start, Alt = Select) for the shared Game Boy programs. `hwtest` tests the machine you are on.
 
 <table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/pc/desk.png" alt="Desk on the PC: landscape and the Paint, Notes and Tasks icons at 640 by 480" width="400"><br>Desk</td>
+    <td align="center"><img src="docs/screenshots/pc/files.png" alt="Files on the PC listing the programs in /usr/bin" width="400"><br>Files</td>
+  </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/pc/gshell.png" alt="G-Shell on the PC listing its built-in commands" width="400"><br>G-Shell's built-in commands</td>
     <td align="center"><img src="docs/screenshots/pc/programs.png" alt="ls /usr/bin on the PC listing native programs and their sizes" width="400"><br>Native programs in <code>/usr/bin</code></td>
@@ -61,13 +67,13 @@ In 0.7.4, a few days ago, the PC image printed a banner and offered four command
   </tr>
 </table>
 
-<sub>Captured in QEMU from the current PC development build (milestone P4c2j): the 640 × 400 VGA boot splash and 720 × 400 text-mode G-Shell frames in the GUI guide's cream and ink.</sub>
+<sub>Captured in QEMU: Desk and Files at 640 × 480 from this release (P4f3); the 640 × 400 boot splash and the 720 × 400 text screens from an earlier build (P4c2j).</sub>
 
-Next on the PC: **640 × 480 graphics, a PS/2 mouse, the GBUI toolkit and Desk** — the same desktop as the Game Boy, drawn at 3×. A desktop on the PC before the end of 2026 is the goal. Then files that survive power-off (saved to the floppy at shutdown), followed by Paint, Files, pipes and job control, then a parity sweep that brings both editions to the same level, and then the serial console. After that come native-resolution modes, live floppy writes and a hard-disk install.
+Next on the PC: Ctrl+C for running programs and the rest of job control, then a parity sweep that brings both editions to the same level, and then the serial console. After that come native-resolution modes, live floppy writes and a hard-disk install.
 
 ## The Game Boy edition
 
-**TanuX 0.7.4** introduced [GBUI, the native desktop toolkit](docs/GBUI.md): full-screen windows, title bars, menus, modal dialogs and text entry. **0.7.4.1** ([release notes](docs/RELEASE-NOTES-0.7.4.1.md)) added the graphical Notes editor, save feedback in Desk and Files, and File tools > New picture. **0.7.4.2** ([release notes](docs/RELEASE-NOTES-0.7.4.2.md)) adds whole-file `cat`, keyboard-first input with typed text entry (ready for the planned dock keyboard), a terminal-size API shared with the PC, the GUI guide's palette across the desktop apps, the mountain-navy boot splash, a G-Shell prompt that follows `cd`, `ls` in columns, and the PC's `pg`, `reboot` and `shutdown`.
+**TanuX 0.7.4** introduced [GBUI, the native desktop toolkit](docs/GBUI.md): full-screen windows, title bars, menus, modal dialogs and text entry. **0.7.4.1** ([release notes](docs/RELEASE-NOTES-0.7.4.1.md)) added the graphical Notes editor, save feedback in Desk and Files, and File tools > New picture. **0.7.4.2** ([release notes](docs/RELEASE-NOTES-0.7.4.2.md)) added whole-file `cat`, keyboard-first input with typed text entry (ready for the planned dock keyboard), a terminal-size API shared with the PC, the GUI guide's palette across the desktop apps, the mountain-navy boot splash, a G-Shell prompt that follows `cd`, `ls` in columns, and the PC's `pg`, `reboot` and `shutdown`. **0.7.4.3** ([release notes](docs/RELEASE-NOTES-0.7.4.3.md)) is mainly a PC release; on the Game Boy the welcome line and the editor title now say TanuX.
 
 Type `desk` in G-Shell, choose Places and Home. Files offers Tools for creating, renaming, deleting and copying; previews offer Edit, Run or Paint. The D-pad moves the pointer and A clicks. Choose **System → Exit to shell** to leave Desk.
 
@@ -113,29 +119,29 @@ Every step on both editions goes through a written task, an independent code rev
 
 ## Run the Game Boy alpha
 
-TanuX 0.7.4.2 targets the **Game Boy Color**, in CGB mode, with a non-rumble MBC5 cartridge supporting battery-backed SRAM. It also runs in a compatible emulator.
+TanuX 0.7.4.3 targets the **Game Boy Color**, in CGB mode, with a non-rumble MBC5 cartridge supporting battery-backed SRAM. It also runs in a compatible emulator.
 
 | Download | When to use it |
 | --- | --- |
-| [Hardware kit](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.2/gbunix-0.7.4.2-hardware.zip) | Isolated 32 and 128 KiB test pairs, instructions and offline save reader. |
-| [Standard ROM](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.2/gbunix-0.7.4.2.gbc) | Default 128 KiB SRAM header; detects supported smaller mappings at boot. |
-| [32 KiB ROM](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.2/gbunix-0.7.4.2-32k.gbc) | Flashcarts that require a 32 KiB save header. |
-| [Desk GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.2/desk-0.7.4.2.gbx) | Desktop for the matching pointer-enabled kernel. |
-| [Files GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.2/files-0.7.4.2.gbx) | Graphical browser and picker; use with fileview. |
-| [File preview GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.2/fileview-0.7.4.2.gbx) | Native Files preview/action helper. |
-| [Paint GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.2/paint-0.7.4.2.gbx) | Native 16 × 16 icon editor. |
-| [Editor GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.2/edit-0.7.4.2.gbx) | Journaled text editor for this kernel. |
-| [Installer GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.2/install-0.7.4.2.gbx) | Validates a staged GBX and publishes it to the canonical path. |
-| [Recovery GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.2/recovery-0.7.4.2.gbx) | Compact factory recovery for this kernel; the trusted copy is already mounted in ROM. |
-| [G-Shell GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.2/gsh-0.7.4.2.gbx) | Use with the matching kernel and /usr/bin/sh. Older writable overlays can hide updated programs. |
-| [Script runner GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.2/sh-0.7.4.2.gbx) | Native script and pipeline runner. |
-| [GBTop GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.2/gbtop-0.7.4.2.gbx) | Native live monitor and launcher, for the matching 0.7.4.2 kernel. |
-| [Demo save](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.2/gbunix-0.7.4.2-demo.sav) | Optional sample files, for full 128 KiB geometry only. |
-| [All factory GBX executables](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.2/gbunix-0.7.4.2-gbx.zip) | 69 applications plus the factory hook, independently packaged. |
-| [SHA-256 checksums](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.2/gbunix-0.7.4.2-SHA256SUMS.txt) | Verify the downloaded release assets. |
-| [PC P4c2n floppy image](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.2/tanux-pc-p4c2n-0.7.4.2.img) | Experimental 1.44 MB BIOS image, QEMU verified; files are kept in RAM only, no hard disk support yet. See the release notes for writing it to a floppy. |
+| [Hardware kit](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.3/gbunix-0.7.4.3-hardware.zip) | Isolated 32 and 128 KiB test pairs, instructions and offline save reader. |
+| [Standard ROM](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.3/gbunix-0.7.4.3.gbc) | Default 128 KiB SRAM header; detects supported smaller mappings at boot. |
+| [32 KiB ROM](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.3/gbunix-0.7.4.3-32k.gbc) | Flashcarts that require a 32 KiB save header. |
+| [Desk GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.3/desk-0.7.4.3.gbx) | Desktop for the matching pointer-enabled kernel. |
+| [Files GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.3/files-0.7.4.3.gbx) | Graphical browser and picker; use with fileview. |
+| [File preview GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.3/fileview-0.7.4.3.gbx) | Native Files preview/action helper. |
+| [Paint GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.3/paint-0.7.4.3.gbx) | Native 16 × 16 icon editor. |
+| [Editor GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.3/edit-0.7.4.3.gbx) | Journaled text editor for this kernel. |
+| [Installer GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.3/install-0.7.4.3.gbx) | Validates a staged GBX and publishes it to the canonical path. |
+| [Recovery GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.3/recovery-0.7.4.3.gbx) | Compact factory recovery for this kernel; the trusted copy is already mounted in ROM. |
+| [G-Shell GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.3/gsh-0.7.4.3.gbx) | Use with the matching kernel and /usr/bin/sh. Older writable overlays can hide updated programs. |
+| [Script runner GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.3/sh-0.7.4.3.gbx) | Native script and pipeline runner. |
+| [GBTop GBX](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.3/gbtop-0.7.4.3.gbx) | Native live monitor and launcher, for the matching 0.7.4.3 kernel. |
+| [Demo save](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.3/gbunix-0.7.4.3-demo.sav) | Optional sample files, for full 128 KiB geometry only. |
+| [All factory GBX executables](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.3/gbunix-0.7.4.3-gbx.zip) | 69 applications plus the factory hook, independently packaged. |
+| [SHA-256 checksums](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.3/gbunix-0.7.4.3-SHA256SUMS.txt) | Verify the downloaded release assets. |
+| [PC P4f3 floppy image](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.3/tanux-pc-p4f3-0.7.4.3.img) | Experimental 1.44 MB BIOS image, QEMU verified; Desk, mouse, and files saved to the floppy at shutdown. No hard disk support yet. See the release notes for writing it to a floppy. |
 
-All factory programs are already in the ROM. A fresh save is enough to get started. To use the demo save in an emulator, close it and place a copy beside the standard ROM, renamed to match its battery-save naming convention (often gbunix-0.7.4.2.sav).
+All factory programs are already in the ROM. A fresh save is enough to get started. To use the demo save in an emulator, close it and place a copy beside the standard ROM, renamed to match its battery-save naming convention (often gbunix-0.7.4.3.sav).
 
 Back up existing saves. Use a fresh save for a different SRAM geometry and do not reuse old emulator save states. A mismatched signed filesystem is refused rather than silently reformatted.
 
@@ -199,13 +205,13 @@ The shell accepts up to 37 characters per command. The root console retains 32 h
 
 ## Run the PC edition
 
-Download the [PC floppy image](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.2/tanux-pc-p4c2n-0.7.4.2.img) from the latest release. It is a 1,474,560-byte BIOS boot floppy.
+Download the [PC floppy image](https://github.com/RetroCodeRamen/tanux/releases/download/v0.7.4.3/tanux-pc-p4f3-0.7.4.3.img) from the latest release. It is a 1,474,560-byte BIOS boot floppy.
 
 ```sh
-qemu-system-i386 -machine pc -cpu pentium -m 32 -drive file=tanux-pc-p4c2n-0.7.4.2.img,format=raw,if=floppy -boot a
+qemu-system-i386 -machine pc -cpu pentium -m 32 -drive file=tanux-pc-p4f3-0.7.4.3.img,format=raw,if=floppy -boot a
 ```
 
-On real hardware, write it to a 1.44 MB floppy and boot from it (the release notes show how). Don't install it to a hard drive: there's no disk support yet, and everything you write lives in RAM until you power off. At the splash press any key, then try `help`, `ls /usr/bin`, `cat motd.txt`, `pg MANUAL.TXT`, `wc MANUAL.TXT` and `shutdown`.
+On real hardware, write it to a 1.44 MB floppy and boot from it (the release notes show how). Use a spare floppy, not your only copy: TanuX writes your files back to it at shutdown, and that has been tested only in QEMU. Leave it in the drive and not write-protected, and leave TanuX with `shutdown` or `reboot`; if you just switch off, changes since the start are lost. Don't install it to a hard drive: there's no hard disk support yet. At the splash press any key, then try `desk`, `help`, `ls /usr/bin`, `cat motd.txt`, `pg MANUAL.TXT`, `wc MANUAL.TXT` and `shutdown`.
 
 ## Every Game Boy byte has a job
 
@@ -250,7 +256,7 @@ From the repository root:
 
 ```sh
 python3 -m c_sdk.sdcc_build hello.c hello.gbx --sdcc /path/to/sdcc
-python3 -m tools.save_tool import dist/gbunix-0.7.4.2-demo.sav hello.gbx myhello new.sav --local-bin
+python3 -m tools.save_tool import dist/gbunix-0.7.4.3-demo.sav hello.gbx myhello new.sav --local-bin
 ```
 
 Close the emulator, install new.sav under the standard ROM's battery-save filename, then boot and run `myhello`. The program is native machine code loaded by the OS, with no kernel rebuild.

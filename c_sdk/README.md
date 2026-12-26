@@ -34,7 +34,7 @@ Save as hello.c and run:
 
 ```sh
 python c_sdk/sdcc_build.py hello.c hello.gbx --sdcc /path/to/sdcc
-python -m tools.save_tool import dist/gbunix-0.7.4.2-demo.sav hello.gbx myhello new.sav --local-bin
+python -m tools.save_tool import dist/gbunix-0.7.4.3-demo.sav hello.gbx myhello new.sav --local-bin
 python -m tools.save_tool check new.sav
 ```
 

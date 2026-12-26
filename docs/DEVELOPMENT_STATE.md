@@ -1,12 +1,12 @@
 # TanuX development state
 
-## Current (2026-12-24)
+## Current (2026-12-25)
 
-- **Released:** TanuX **0.7.4.2** "Same shell, both machines" (2026-12-24): Game Boy Color alpha plus the PC floppy image at milestone P4c2n. See the [release notes](RELEASE-NOTES-0.7.4.2.md) and [qualification](QUALIFICATION-0.7.4.2.md).
-- **In development:** `main` becomes `0.7.4.3+dev` (`VERSION`) after the tag. Both editions share one version number; the PC also names its own milestone in `x86/MILESTONE`.
-- **Parity plan (owner, 2026-12-24):** the Game Boy pauses new features while the PC catches up, then both editions move in step. The PC order is: 640 × 480 graphics, PS/2 mouse, GBUI, Desk, saving files to the floppy at shutdown, Paint/FileView/Notes, Files, pipes, job control and a parity sweep, then the serial console and `hwinfo`. See the [parity table](PLATFORM-PARITY.md).
-- **Game Boy edition, new in 0.7.4.2:** whole-file `cat` (C-041), keyboard-first input and typed text entry (C-042), the GUI guide palette (C-043) and mountain-navy splash, a G-Shell prompt that follows `cd`, `ls` in columns, and the shared `pg`, `reboot` and `shutdown` programs (C-054, C-055).
-- **PC edition, on `main`:** BIOS floppy boot into protected mode, ring-3 processes, preemptive scheduling, signals and jobs, the RAM disk with `/etc` configuration, the shared G-Shell and command-line programs built unchanged from `c_sdk/`, the C-043 palette and the shared logo on the boot splash. Files live in RAM only. Verified in QEMU and on a ThinkPad 380ED.
+- **Released:** TanuX **0.7.4.3** "Desk on the PC" (2026-12-25): Game Boy Color alpha plus the PC floppy image at milestone P4f3. See the [release notes](RELEASE-NOTES-0.7.4.3.md) and [qualification](QUALIFICATION-0.7.4.3.md).
+- **In development:** `main` becomes `0.7.4.4+dev` (`VERSION`) after the tag. Both editions share one version number; the PC also names its own milestone in `x86/MILESTONE`.
+- **Parity plan (owner, 2026-12-24):** the Game Boy pauses new features while the PC catches up, then both editions move in step. Done on the PC: graphics, mouse, GBUI, Desk, the floppy save at shutdown, Paint, Notes, Files and pipes. Left: mailbox calls, Ctrl+C and the parity sweep, then the serial console and `hwinfo`. See the [parity table](PLATFORM-PARITY.md).
+- **Game Boy edition, new in 0.7.4.3:** `TanuX` in the welcome line and the editor title; shared limit names (C-044), one set of `open` flags (C-019) and GBUI geometry from `gfx_area` (C-051) in the sources, with no change in behaviour intended.
+- **PC edition:** BIOS floppy boot into protected mode, ring-3 processes, preemptive scheduling, signals and jobs, the RAM disk with `/etc` configuration, the shared G-Shell, command-line programs and desktop programs built unchanged from `c_sdk/`, 640 × 480 graphics and a PS/2 mouse. Files are in RAM while it runs and are saved to the boot floppy at a clean shutdown. Verified in QEMU; the last ThinkPad 380ED confirmation is P4b3c. The kernel has 520 bytes left in its load window at P4f3.
 - **How work flows:** each edition is built step by step against the [contract](contract/CONTRACT.md); every step has an independent review and a focused test gate, and the two development lines are integrated into `main` after a combined gate.
 - **Known limits:** the Game Boy factory program namespace is full at 69 programs (owner decision pending before new programs), G-Shell has only 96 bytes free in its bank, and physical validation of the current builds is pending.
 
